@@ -1,0 +1,179 @@
+import { useState } from 'react';
+import { formatPrice } from '../../utils/formatPrice';
+
+export function RevenueChart({ data = [] }) {
+  const [hoverIdx, setHoverIdx] = useState(null);
+  const [metric, setMetric] = useState('revenue'); // 'revenue' | 'orders'
+
+  if (!data || data.length === 0) {
+    return (
+      <div className="flex h-64 items-center justify-center text-sm text-slate-400">
+        No data available for this period.
+      </div>
+    );
+  }
+
+  const width = 680;
+  const height = 220;
+  const padX = 16;
+  const padTop = 18;
+  const padBottom = 26;
+  const plotW = width - padX * 2;
+  const plotH = height - padTop - padBottom;
+
+  const values = data.map((d) => (metric === 'revenue' ? d.revenue : d.orders));
+  const maxVal = Math.max(...values, metric === 'revenue' ? 1000 : 2);
+
+  const points = data.map((d, idx) => {
+    const val = metric === 'revenue' ? d.revenue : d.orders;
+    const x = data.length === 1 ? padX + plotW / 2 : padX + (idx / (data.length - 1)) * plotW;
+    const y = padTop + plotH - (val / maxVal) * plotH;
+    return { x, y, val, ...d };
+  });
+
+  // Smooth cubic bezier path
+  const linePath = points.reduce((acc, pt, idx) => {
+    if (idx === 0) return `M ${pt.x} ${pt.y}`;
+    const prev = points[idx - 1];
+    const cx = (prev.x + pt.x) / 2;
+    return `${acc} C ${cx} ${prev.y}, ${cx} ${pt.y}, ${pt.x} ${pt.y}`;
+  }, '');
+
+  const areaPath = `${linePath} L ${points[points.length - 1].x} ${padTop + plotH} L ${points[0].x} ${padTop + plotH} Z`;
+
+  const activeIndex = hoverIdx !== null ? hoverIdx : points.length - 1;
+  const activePt = points[activeIndex];
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p className="text-xs font-medium text-slate-500">{activePt?.label}</p>
+          <div className="mt-0.5 flex items-baseline gap-2.5">
+            <span className="text-2xl font-bold tracking-tight text-slate-900 tabular-nums">
+              {metric === 'revenue' ? formatPrice(activePt?.revenue || 0) : `${activePt?.orders || 0} orders`}
+            </span>
+            <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] font-semibold text-indigo-700 tabular-nums">
+              {metric === 'revenue'
+                ? `${activePt?.orders || 0} orders`
+                : formatPrice(activePt?.revenue || 0)}
+            </span>
+          </div>
+        </div>
+
+        <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-xs font-medium">
+          <button
+            type="button"
+            onClick={() => setMetric('revenue')}
+            className={`rounded-md px-2.5 py-1 transition ${
+              metric === 'revenue' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500'
+            }`}
+          >
+            Revenue
+          </button>
+          <button
+            type="button"
+            onClick={() => setMetric('orders')}
+            className={`rounded-md px-2.5 py-1 transition ${
+              metric === 'orders' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500'
+            }`}
+          >
+            Orders
+          </button>
+        </div>
+      </div>
+
+      <div className="relative w-full">
+        <svg viewBox={`0 0 ${width} ${height}`} className="h-56 w-full overflow-visible">
+          <defs>
+            <linearGradient id="adminAreaGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#4F46E5" stopOpacity="0.24" />
+              <stop offset="100%" stopColor="#4F46E5" stopOpacity="0.01" />
+            </linearGradient>
+          </defs>
+
+          {/* Horizontal Grid */}
+          {[0, 0.25, 0.5, 0.75, 1].map((ratio) => {
+            const y = padTop + plotH * ratio;
+            return (
+              <line
+                key={ratio}
+                x1={padX}
+                x2={width - padX}
+                y1={y}
+                y2={y}
+                stroke="#E2E8F0"
+                strokeDasharray="3 3"
+                strokeWidth="1"
+              />
+            );
+          })}
+
+          {/* Area & Smooth Line */}
+          <path d={areaPath} fill="url(#adminAreaGrad)" />
+          <path
+            d={linePath}
+            fill="none"
+            stroke="#4F46E5"
+            strokeWidth="2.5"
+            strokeLinecap="round"
+          />
+
+          {/* Active Crosshair & Dot */}
+          {activePt && (
+            <>
+              <line
+                x1={activePt.x}
+                x2={activePt.x}
+                y1={padTop}
+                y2={padTop + plotH}
+                stroke="#6366F1"
+                strokeDasharray="3 3"
+                strokeWidth="1.2"
+              />
+              <circle
+                cx={activePt.x}
+                cy={activePt.y}
+                r="5.5"
+                fill="#FFFFFF"
+                stroke="#4F46E5"
+                strokeWidth="2.5"
+              />
+            </>
+          )}
+
+          {/* Hover Hit Zones */}
+          {points.map((pt, idx) => {
+            const sliceW = plotW / Math.max(points.length, 1);
+            return (
+              <g key={pt.date}>
+                <rect
+                  x={pt.x - sliceW / 2}
+                  y={0}
+                  width={sliceW}
+                  height={height}
+                  fill="transparent"
+                  className="cursor-pointer"
+                  onMouseEnter={() => setHoverIdx(idx)}
+                  onMouseLeave={() => setHoverIdx(null)}
+                />
+                {(points.length <= 10 ||
+                  idx % Math.ceil(points.length / 7) === 0 ||
+                  idx === points.length - 1) && (
+                  <text
+                    x={pt.x}
+                    y={height - 4}
+                    textAnchor="middle"
+                    className="fill-slate-400 text-[10px] font-medium"
+                  >
+                    {pt.label}
+                  </text>
+                )}
+              </g>
+            );
+          })}
+        </svg>
+      </div>
+    </div>
+  );
+}

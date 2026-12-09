@@ -1,0 +1,88 @@
+import mongoose from 'mongoose';
+import bcrypt from 'bcryptjs';
+
+const addressSchema = new mongoose.Schema(
+  {
+    label: { type: String, trim: true, default: 'Home' },
+    fullName: { type: String, required: true, trim: true },
+    phone: { type: String, required: true, trim: true },
+    street: { type: String, required: true, trim: true },
+    city: { type: String, required: true, trim: true },
+    postalCode: { type: String, trim: true },
+    country: { type: String, default: 'Bangladesh', trim: true },
+    isDefault: { type: Boolean, default: false },
+  },
+  { _id: true }
+);
+
+const userSchema = new mongoose.Schema(
+  {
+    name: {
+      type: String,
+      required: [true, 'Name is required'],
+      trim: true,
+      minlength: 2,
+      maxlength: 80,
+    },
+    email: {
+      type: String,
+      required: [true, 'Email is required'],
+      unique: true,
+      lowercase: true,
+      trim: true,
+      index: true,
+    },
+    passwordHash: {
+      type: String,
+      required: [true, 'Password is required'],
+      select: false,
+    },
+    phone: {
+      type: String,
+      trim: true,
+    },
+    avatar: {
+      type: String,
+      default: '',
+    },
+    role: {
+      type: String,
+      enum: ['CUSTOMER', 'ADMIN'],
+      default: 'CUSTOMER',
+    },
+    addresses: [addressSchema],
+    refreshTokenHash: {
+      type: String,
+      select: false,
+    },
+    isActive: {
+      type: Boolean,
+      default: true,
+    },
+  },
+  { timestamps: true }
+);
+
+userSchema.pre('save', async function () {
+  if (!this.isModified('passwordHash')) return;
+  this.passwordHash = await bcrypt.hash(this.passwordHash, 10);
+});
+
+userSchema.methods.comparePassword = async function (candidatePassword) {
+  return bcrypt.compare(candidatePassword, this.passwordHash);
+};
+
+userSchema.methods.toSafeObject = function () {
+  return {
+    id: this._id,
+    name: this.name,
+    email: this.email,
+    phone: this.phone,
+    avatar: this.avatar,
+    role: this.role,
+    addresses: this.addresses,
+    createdAt: this.createdAt,
+  };
+};
+
+export const User = mongoose.model('User', userSchema);

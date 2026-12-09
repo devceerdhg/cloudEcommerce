@@ -1,0 +1,125 @@
+import { useRef } from 'react';
+import { Link } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { categoryApi } from '../../api/category.api';
+import { productApi } from '../../api/product.api';
+import { HeroSlider } from '../../components/shop/HeroSlider';
+import { ProductCard } from '../../components/shop/ProductCard';
+import { ProductSkeleton } from '../../components/shop/ProductSkeleton';
+import { useAdminMockStore, DEFAULT_HERO_SLIDES } from '../../store/adminMockStore';
+import { FALLBACK_CATEGORIES, HERO_BANNER_IMAGE } from '../../utils/defaultImages';
+
+export function HomePage() {
+  const storefrontCms = useAdminMockStore((s) => s.storefrontCms);
+  const categoryScrollRef = useRef(null);
+
+  const { data: categories = [], isLoading: catsLoading } = useQuery({
+    queryKey: ['categories', 'home'],
+    queryFn: () => categoryApi.getCategories(),
+  });
+
+  const { data: productsData, isLoading: productsLoading } = useQuery({
+    queryKey: ['products', 'home-for-you'],
+    queryFn: () => productApi.getProducts({ sort: 'newest', limit: 8 }),
+  });
+
+  const topCategories = categories.length > 0 ? categories : FALLBACK_CATEGORIES;
+  const forYouProducts = productsData?.products || [];
+
+  const scrollCategories = (dir) => {
+    if (!categoryScrollRef.current) return;
+    categoryScrollRef.current.scrollBy({ left: dir * 280, behavior: 'smooth' });
+  };
+
+  return (
+    <div className="space-y-10 sm:space-y-14">
+      {/* Dynamic Hero Slider (Admin Controlled) */}
+      <HeroSlider
+        slides={
+          storefrontCms.heroSlides?.length ? storefrontCms.heroSlides : DEFAULT_HERO_SLIDES
+        }
+      />
+
+      {/* Best Categories */}
+      <section className="space-y-5">
+        <div className="flex items-center justify-between">
+          <h2 className="font-serif text-2xl font-semibold text-ink sm:text-3xl">
+            Best Categories
+          </h2>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => scrollCategories(-1)}
+              aria-label="Scroll categories left"
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-line bg-white text-ink transition hover:border-ink"
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => scrollCategories(1)}
+              aria-label="Scroll categories right"
+              className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-rose-brand to-rose-deep text-white shadow-2xs transition hover:from-rose-deep hover:to-ink"
+            >
+              <ChevronRight className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+
+        {catsLoading ? (
+          <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-6">
+            {[...Array(6)].map((_, i) => (
+              <div key={i} className="aspect-[4/5] animate-pulse rounded-2xl bg-line/60" />
+            ))}
+          </div>
+        ) : (
+          <div
+            ref={categoryScrollRef}
+            className="no-scrollbar grid grid-flow-col auto-cols-[calc(33.333%-8px)] snap-x gap-3 overflow-x-auto pb-1 sm:auto-cols-[calc(25%-12px)] sm:gap-4 lg:auto-cols-[calc(16.666%-13.5px)]"
+          >
+            {topCategories.map((cat) => (
+              <Link
+                key={cat._id}
+                to={`/category/${cat.slug}`}
+                className="group flex snap-start flex-col items-center rounded-xl border border-line bg-gradient-to-b from-rose-tint/70 to-white p-1.5 text-center transition hover:border-rose-brand/50 hover:from-rose-tint hover:to-rose-tint/30 sm:p-2"
+              >
+                <div className="aspect-square w-full overflow-hidden rounded-lg bg-white">
+                  <img
+                    src={cat.image || HERO_BANNER_IMAGE}
+                    alt={cat.name}
+                    className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                  />
+                </div>
+                <span className="mt-2 line-clamp-1 text-[11px] font-semibold text-ink group-hover:text-rose-brand sm:text-xs">
+                  {cat.name}
+                </span>
+              </Link>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* For You Product Grid */}
+      <section className="space-y-5">
+        <div className="flex items-center justify-between">
+          <h2 className="font-serif text-2xl font-semibold text-ink sm:text-3xl">For You</h2>
+          <Link
+            to="/shop"
+            className="inline-flex items-center gap-1 text-xs font-semibold text-ink transition hover:text-rose-brand sm:text-sm"
+          >
+            <span>See All Product</span>
+            <ChevronRight className="h-4 w-4" />
+          </Link>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3.5 sm:gap-5 lg:grid-cols-4">
+          {productsLoading
+            ? [...Array(8)].map((_, i) => <ProductSkeleton key={i} />)
+            : forYouProducts.map((product) => <ProductCard key={product._id} product={product} />)}
+        </div>
+      </section>
+    </div>
+  );
+}

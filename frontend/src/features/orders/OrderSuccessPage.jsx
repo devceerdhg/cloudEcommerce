@@ -1,0 +1,86 @@
+import { useEffect } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { CheckCircle2, Package, ArrowRight } from 'lucide-react';
+import { orderApi } from '../../api/order.api';
+import { useCartStore } from '../../store/cartStore';
+import { formatPrice } from '../../utils/formatPrice';
+
+export function OrderSuccessPage() {
+  const { orderNumber } = useParams();
+  const resetLocalCart = useCartStore((s) => s.resetLocalCart);
+
+  useEffect(() => {
+    resetLocalCart();
+  }, [resetLocalCart]);
+
+  const { data, isLoading } = useQuery({
+    queryKey: ['order', orderNumber],
+    queryFn: () => orderApi.getOrderByNumber(orderNumber),
+  });
+
+  const order = data?.order;
+
+  if (isLoading) {
+    return <div className="mx-auto h-64 max-w-2xl animate-pulse rounded-3xl bg-line/60" />;
+  }
+
+  return (
+    <div className="mx-auto max-w-2xl rounded-3xl border border-line bg-white p-8 sm:p-10">
+      <div className="text-center">
+        <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-rose-tint text-rose-brand">
+          <CheckCircle2 className="h-8 w-8" />
+        </div>
+        <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-rose-brand">
+          Thank You
+        </p>
+        <h1 className="mt-1 font-serif text-3xl font-semibold text-ink sm:text-4xl">
+          Order Confirmed
+        </h1>
+        <p className="mt-2 text-sm text-ink-muted">
+          Order <span className="font-semibold text-ink">{orderNumber}</span> has been received.
+        </p>
+      </div>
+
+      {order && (
+        <div className="mt-8 space-y-4 rounded-2xl border border-line bg-canvas p-5 text-sm">
+          <div className="flex justify-between">
+            <span className="text-ink-muted">Payment Method</span>
+            <span className="font-semibold text-ink">{order.paymentMethod}</span>
+          </div>
+          <div className="flex justify-between">
+            <span className="text-ink-muted">Payment Status</span>
+            <span className="rounded-full bg-rose-tint px-2.5 py-0.5 text-xs font-bold text-rose-deep">
+              {order.paymentStatus}
+            </span>
+          </div>
+          <div className="flex justify-between">
+            <span className="text-ink-muted">Shipping To</span>
+            <span className="text-right font-medium text-ink">
+              {order.shippingAddress.fullName}, {order.shippingAddress.city}
+            </span>
+          </div>
+          <div className="flex justify-between border-t border-line pt-3 text-base font-bold text-ink">
+            <span>Total Amount</span>
+            <span>{formatPrice(order.totalAmount)}</span>
+          </div>
+        </div>
+      )}
+
+      <div className="mt-8 flex flex-wrap justify-center gap-3">
+        <Link
+          to={`/orders/${orderNumber}`}
+          className="inline-flex items-center gap-2 rounded-full bg-ink px-7 py-3 text-xs font-semibold uppercase tracking-[0.14em] text-canvas transition hover:bg-rose-brand"
+        >
+          <Package className="h-4 w-4" /> Track Order
+        </Link>
+        <Link
+          to="/shop"
+          className="inline-flex items-center gap-2 rounded-full border border-line bg-white px-6 py-3 text-xs font-semibold uppercase tracking-[0.14em] text-ink transition hover:border-ink"
+        >
+          Continue Shopping <ArrowRight className="h-4 w-4" />
+        </Link>
+      </div>
+    </div>
+  );
+}

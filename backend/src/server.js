@@ -1,0 +1,30 @@
+import mongoose from 'mongoose';
+import app from './app.js';
+import { connectDB } from './config/db.js';
+import { env } from './config/env.js';
+import { seedDatabase } from './utils/seed.js';
+
+const startServer = async () => {
+  const { inMemory } = await connectDB();
+
+  if (inMemory) {
+    await seedDatabase({ clearExisting: false });
+  }
+
+  const server = app.listen(env.port, () => {
+    console.log(`Server running in ${env.nodeEnv} mode on http://localhost:${env.port}`);
+  });
+
+  const shutdown = async (signal) => {
+    console.log(`\n${signal} received. Shutting down gracefully...`);
+    server.close(async () => {
+      await mongoose.disconnect();
+      process.exit(0);
+    });
+  };
+
+  process.on('SIGTERM', () => shutdown('SIGTERM'));
+  process.on('SIGINT', () => shutdown('SIGINT'));
+};
+
+startServer();

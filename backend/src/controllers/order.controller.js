@@ -1,0 +1,286 @@
+import { Cart } from '../models/cart.model.js';
+import { Coupon } from '../models/coupon.model.js';
+import { Order } from '../models/order.model.js';
+import { Payment } from '../models/payment.model.js';
+import { Product } from '../models/product.model.js';
+import { evaluateCoupon } from '../services/coupon.service.js';
+import {
+  computeShippingFee,
+  deductStockAtomically,
+  generateOrderNumber,
+  restoreStock,
+} from '../services/order.service.js';
+import { ApiError } from '../utils/ApiError.js';
+import { ApiResponse } from '../utils/ApiResponse.js';
+import { asyncHandler } from '../utils/asyncHandler.js';
+
+export const createOrder = asyncHandler(async (req, res) => {
+  const {
+    shippingAddress,
+    deliveryMethod = 'STANDARD',
+    paymentMethod,
+    notes = '',
+    directItem = null,
+  } = req.body;
+
+  let sourceItems = [];
+  let cart = null;
+
+  if (directItem) {
+    const directProd = await Product.findById(directItem.productId);
+    if (!directProd || !directProd.isActive) {
+      throw new ApiError(404, 'Selected product is no longer available');
+    }
+    sourceItems = [
+      {
+        product: directProd,
+        variantId: directItem.variantId || null,
+        quantity: directItem.quantity || 1,
+      },
+    ];
+  } else {
+    cart = await Cart.findOne({ user: req.user._id }).populate('items.product');
+    if (!cart || cart.items.length === 0) {
+      throw new ApiError(400, 'Your shopping bag is empty');
+    }
+    sourceItems = cart.items;
+  }
+
+  const orderItems = [];
+
+  for (const cartItem of sourceItems) {
+    const product = cartItem.product;
+    if (!product || !product.isActive) {
+      throw new ApiError(400, 'One or more products in your bag are no longer available');
+    }
+
+    const variant = cartItem.variantId
+      ? product.variants?.find((v) => String(v._id) === String(cartItem.variantId))
+      : null;
+
+    if (cartItem.variantId && !variant) {
+      throw new ApiError(400, `Selected option for "${product.title}" is unavailable`);
+    }
+
+    const unitPrice = variant?.priceOverride ?? product.discountPrice ?? product.basePrice;
+    const primaryImage =
+      product.images?.find((img) => img.isPrimary)?.url || product.images?.[0]?.url || '';
+
+    orderItems.push({
+      product: product._id,
+      variantId: variant?._id || null,
+      titleSnapshot: product.title,
+      skuSnapshot: variant?.sku || product.sku,
+      imageSnapshot: primaryImage,
+      variantLabel: variant ? [variant.color, variant.size].filter(Boolean).join(' · ') : '',
+      unitPrice,
+      quantity: cartItem.quantity,
+      lineTotal: unitPrice * cartItem.quantity,
+    });
+  }
+
+  const subtotal = orderItems.reduce((sum, item) => sum + item.lineTotal, 0);
+
+  let discountAmount = 0;
+  let couponCode = null;
+  if (!directItem && cart?.couponCode) {
+    const evaluated = await evaluateCoupon(cart.couponCode, subtotal);
+    discountAmount = evaluated.discountAmount;
+    couponCode = evaluated.code;
+  }
+
+  const shippingFee = computeShippingFee(subtotal, shippingAddress.city, deliveryMethod);
+  const totalAmount = Math.max(0, subtotal - discountAmount + shippingFee);
+
+  // Atomically deduct stock (rolls back automatically if any item lacks stock)
+  await deductStockAtomically(orderItems);
+
+  let order;
+  try {
+    order = await Order.create({
+      orderNumber: generateOrderNumber(),
+      user: req.user._id,
+      items: orderItems,
+      shippingAddress,
+      deliveryMethod,
+      subtotal,
+      shippingFee,
+      discountAmount,
+      totalAmount,
+      couponCode,
+      paymentMethod,
+      paymentStatus: 'PENDING',
+      orderStatus: paymentMethod === 'COD' ? 'CONFIRMED' : 'PENDING',
+      statusHistory: [
+        {
+          status: paymentMethod === 'COD' ? 'CONFIRMED' : 'PENDING',
+          note:
+            paymentMethod === 'COD'
+              ? 'Order placed with Cash on Delivery'
+              : 'Order created, awaiting SSLCommerz payment',
+        },
+      ],
+      notes,
+    });
+
+    if (couponCode) {
+      await Coupon.updateOne({ code: couponCode }, { $inc: { usedCount: 1 } });
+    }
+
+    if (paymentMethod === 'COD') {
+      await Payment.create({
+        order: order._id,
+        user: req.user._id,
+        transactionId: `COD-${order.orderNumber}`,
+        gateway: 'COD',
+        amount: totalAmount,
+        status: 'INITIATED',
+      });
+    }
+
+    if (cart) {
+      cart.items = [];
+      cart.couponCode = null;
+      await cart.save();
+    }
+  } catch (err) {
+    await restoreStock(orderItems);
+    throw err;
+  }
+
+  return res.status(201).json(
+    new ApiResponse(
+      201,
+      {
+        order,
+        requiresPayment: paymentMethod === 'SSLCOMMERZ',
+      },
+      'Order placed successfully'
+    )
+  );
+});
+
+export const getMyOrders = asyncHandler(async (req, res) => {
+  const page = Math.max(1, Number(req.query.page) || 1);
+  const limit = Math.min(20, Math.max(1, Number(req.query.limit) || 10));
+  const skip = (page - 1) * limit;
+
+  const [orders, total] = await Promise.all([
+    Order.find({ user: req.user._id }).sort({ createdAt: -1 }).skip(skip).limit(limit).lean(),
+    Order.countDocuments({ user: req.user._id }),
+  ]);
+
+  return res.status(200).json(
+    new ApiResponse(
+      200,
+      {
+        orders,
+        pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
+      },
+      'Orders fetched'
+    )
+  );
+});
+
+export const getOrderByNumber = asyncHandler(async (req, res) => {
+  const order = await Order.findOne({ orderNumber: req.params.orderNumber }).lean();
+  if (!order) {
+    throw new ApiError(404, 'Order not found');
+  }
+
+  const isOwner = String(order.user) === String(req.user._id);
+  if (!isOwner && req.user.role !== 'ADMIN') {
+    throw new ApiError(403, 'You are not authorized to view this order');
+  }
+
+  const payment = await Payment.findOne({ order: order._id }).sort({ createdAt: -1 }).lean();
+  return res.status(200).json(new ApiResponse(200, { order, payment }, 'Order fetched'));
+});
+
+export const cancelMyOrder = asyncHandler(async (req, res) => {
+  const order = await Order.findById(req.params.id);
+  if (!order) {
+    throw new ApiError(404, 'Order not found');
+  }
+
+  const isOwner = String(order.user) === String(req.user._id);
+  if (!isOwner && req.user.role !== 'ADMIN') {
+    throw new ApiError(403, 'Not authorized to cancel this order');
+  }
+
+  if (!['PENDING', 'CONFIRMED'].includes(order.orderStatus)) {
+    throw new ApiError(400, `Order cannot be cancelled once it is ${order.orderStatus}`);
+  }
+
+  order.orderStatus = 'CANCELLED';
+  order.statusHistory.push({
+    status: 'CANCELLED',
+    note: 'Cancelled by customer',
+  });
+  await order.save();
+  await restoreStock(order.items);
+
+  return res.status(200).json(new ApiResponse(200, { order }, 'Order cancelled'));
+});
+
+export const getAllOrders = asyncHandler(async (req, res) => {
+  const { status, q, page = 1, limit = 15 } = req.query;
+  const filter = {};
+  if (status) filter.orderStatus = status;
+  if (q && q.trim()) {
+    filter.orderNumber = new RegExp(q.trim(), 'i');
+  }
+
+  const pageNum = Math.max(1, Number(page) || 1);
+  const limitNum = Math.min(50, Math.max(1, Number(limit) || 15));
+
+  const [orders, total] = await Promise.all([
+    Order.find(filter)
+      .populate('user', 'name email phone')
+      .sort({ createdAt: -1 })
+      .skip((pageNum - 1) * limitNum)
+      .limit(limitNum)
+      .lean(),
+    Order.countDocuments(filter),
+  ]);
+
+  return res.status(200).json(
+    new ApiResponse(
+      200,
+      {
+        orders,
+        pagination: { page: pageNum, limit: limitNum, total, totalPages: Math.ceil(total / limitNum) },
+      },
+      'All orders fetched'
+    )
+  );
+});
+
+export const updateOrderStatus = asyncHandler(async (req, res) => {
+  const { orderStatus, note = '' } = req.body;
+  const order = await Order.findById(req.params.id);
+
+  if (!order) {
+    throw new ApiError(404, 'Order not found');
+  }
+
+  if (order.orderStatus === 'CANCELLED') {
+    throw new ApiError(400, 'Cancelled orders cannot change status');
+  }
+
+  order.orderStatus = orderStatus;
+  if (orderStatus === 'DELIVERED' && order.paymentMethod === 'COD') {
+    order.paymentStatus = 'PAID';
+  }
+  if (orderStatus === 'CANCELLED') {
+    await restoreStock(order.items);
+  }
+
+  order.statusHistory.push({
+    status: orderStatus,
+    note: note || `Status updated to ${orderStatus}`,
+  });
+
+  await order.save();
+  return res.status(200).json(new ApiResponse(200, { order }, 'Order status updated'));
+});

@@ -1,0 +1,96 @@
+import mongoose from 'mongoose';
+
+const orderItemSchema = new mongoose.Schema(
+  {
+    product: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Product',
+      required: true,
+    },
+    variantId: {
+      type: mongoose.Schema.Types.ObjectId,
+      default: null,
+    },
+    titleSnapshot: { type: String, required: true },
+    skuSnapshot: { type: String, default: '' },
+    imageSnapshot: { type: String, default: '' },
+    variantLabel: { type: String, default: '' },
+    unitPrice: { type: Number, required: true, min: 0 },
+    quantity: { type: Number, required: true, min: 1 },
+    lineTotal: { type: Number, required: true, min: 0 },
+  },
+  { _id: false }
+);
+
+const statusHistorySchema = new mongoose.Schema(
+  {
+    status: {
+      type: String,
+      enum: ['PENDING', 'CONFIRMED', 'PROCESSING', 'SHIPPED', 'DELIVERED', 'CANCELLED'],
+      required: true,
+    },
+    note: { type: String, default: '' },
+    updatedAt: { type: Date, default: Date.now },
+  },
+  { _id: false }
+);
+
+const orderSchema = new mongoose.Schema(
+  {
+    orderNumber: {
+      type: String,
+      required: true,
+      unique: true,
+      index: true,
+    },
+    user: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      required: true,
+      index: true,
+    },
+    items: {
+      type: [orderItemSchema],
+      required: true,
+    },
+    shippingAddress: {
+      fullName: { type: String, required: true, trim: true },
+      phone: { type: String, required: true, trim: true },
+      street: { type: String, required: true, trim: true },
+      city: { type: String, required: true, trim: true },
+      postalCode: { type: String, trim: true, default: '' },
+      country: { type: String, default: 'Bangladesh', trim: true },
+    },
+    deliveryMethod: {
+      type: String,
+      enum: ['STANDARD', 'EXPRESS'],
+      default: 'STANDARD',
+    },
+    subtotal: { type: Number, required: true, min: 0 },
+    shippingFee: { type: Number, required: true, min: 0 },
+    discountAmount: { type: Number, default: 0, min: 0 },
+    totalAmount: { type: Number, required: true, min: 0 },
+    couponCode: { type: String, default: null },
+    paymentMethod: {
+      type: String,
+      enum: ['COD', 'SSLCOMMERZ'],
+      required: true,
+    },
+    paymentStatus: {
+      type: String,
+      enum: ['PENDING', 'PAID', 'FAILED', 'CANCELLED', 'REFUNDED'],
+      default: 'PENDING',
+    },
+    orderStatus: {
+      type: String,
+      enum: ['PENDING', 'CONFIRMED', 'PROCESSING', 'SHIPPED', 'DELIVERED', 'CANCELLED'],
+      default: 'PENDING',
+      index: true,
+    },
+    statusHistory: [statusHistorySchema],
+    notes: { type: String, trim: true, maxlength: 500, default: '' },
+  },
+  { timestamps: true }
+);
+
+export const Order = mongoose.model('Order', orderSchema);

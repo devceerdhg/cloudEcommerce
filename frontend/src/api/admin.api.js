@@ -1,0 +1,104 @@
+import { apiClient } from './axios';
+
+export const adminApi = {
+  getAnalytics: async (range = '7d') => {
+    const { data } = await apiClient.get('/admin/analytics', { params: { range } });
+    return data.data;
+  },
+
+  // Orders
+  getOrders: async (params = {}) => {
+    const clean = Object.fromEntries(
+      Object.entries(params).filter(([, v]) => v !== '' && v !== undefined && v !== null)
+    );
+    const { data } = await apiClient.get('/orders/admin/all', { params: clean });
+    return data.data;
+  },
+  updateOrderStatus: async (orderId, payload) => {
+    const { data } = await apiClient.patch(`/orders/${orderId}/status`, payload);
+    return data.data;
+  },
+
+  // Products
+  getProducts: async (params = {}) => {
+    const clean = Object.fromEntries(
+      Object.entries(params).filter(([, v]) => v !== '' && v !== undefined && v !== null)
+    );
+    const { data } = await apiClient.get('/admin/products', { params: clean });
+    return data.data;
+  },
+  createProduct: async (payload) => {
+    const { data } = await apiClient.post('/products', payload);
+    return data.data;
+  },
+  updateProduct: async (id, payload) => {
+    const { data } = await apiClient.patch(`/products/${id}`, payload);
+    return data.data;
+  },
+  deleteProduct: async (id) => {
+    const { data } = await apiClient.delete(`/products/${id}`);
+    return data;
+  },
+  uploadImages: async (files) => {
+    const formData = new FormData();
+    files.forEach((file) => formData.append('images', file));
+    const { data } = await apiClient.post('/upload/images', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+    return data.data.files;
+  },
+
+  // Categories
+  getCategories: async () => {
+    const { data } = await apiClient.get('/admin/categories');
+    return data.data.categories;
+  },
+  createCategory: async (payload) => {
+    const { data } = await apiClient.post('/categories', payload);
+    return data.data;
+  },
+  updateCategory: async (id, payload) => {
+    const { data } = await apiClient.patch(`/categories/${id}`, payload);
+    return data.data;
+  },
+  deleteCategory: async (id) => {
+    const { data } = await apiClient.delete(`/categories/${id}`);
+    return data;
+  },
+
+  // Coupons
+  getCoupons: async () => {
+    const { data } = await apiClient.get('/coupons');
+    return data.data.coupons;
+  },
+  createCoupon: async (payload) => {
+    const { data } = await apiClient.post('/coupons', payload);
+    return data.data;
+  },
+  updateCoupon: async (id, payload) => {
+    const { data } = await apiClient.patch(`/coupons/${id}`, payload);
+    return data.data;
+  },
+  deleteCoupon: async (id) => {
+    const { data } = await apiClient.delete(`/coupons/${id}`);
+    return data;
+  },
+
+  // Users & Reviews
+  getUsers: async (params = {}) => {
+    const { data } = await apiClient.get('/admin/users', { params });
+    return data.data.users;
+  },
+  updateUser: async (id, payload) => {
+    const { data } = await apiClient.patch(`/admin/users/${id}`, payload);
+    return data.data;
+  },
+  getReviews: async () => {
+    const { data } = await apiClient.get('/admin/reviews');
+    return data.data.reviews;
+  },
+  deleteReview: async (id) => {
+    const { data } = await apiClient.delete(`/reviews/${id}`);
+    return data;
+  },
+};

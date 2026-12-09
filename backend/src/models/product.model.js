@@ -1,0 +1,134 @@
+import mongoose from 'mongoose';
+import slugify from 'slugify';
+
+const productImageSchema = new mongoose.Schema(
+  {
+    url: { type: String, required: true },
+    publicId: { type: String, default: '' },
+    isPrimary: { type: Boolean, default: false },
+  },
+  { _id: false }
+);
+
+const productVariantSchema = new mongoose.Schema(
+  {
+    size: { type: String, trim: true, default: '' },
+    color: { type: String, trim: true, default: '' },
+    colorHex: { type: String, trim: true, default: '' },
+    sku: { type: String, required: true, trim: true },
+    priceOverride: { type: Number, min: 0, default: null },
+    stock: { type: Number, required: true, min: 0, default: 0 },
+  },
+  { _id: true }
+);
+
+const specificationSchema = new mongoose.Schema(
+  {
+    key: { type: String, required: true, trim: true },
+    value: { type: String, required: true, trim: true },
+  },
+  { _id: false }
+);
+
+const productSchema = new mongoose.Schema(
+  {
+    title: {
+      type: String,
+      required: [true, 'Product title is required'],
+      trim: true,
+      maxlength: 180,
+    },
+    slug: {
+      type: String,
+      unique: true,
+      lowercase: true,
+      trim: true,
+      index: true,
+    },
+    description: {
+      type: String,
+      required: [true, 'Product description is required'],
+      trim: true,
+    },
+    brand: {
+      type: String,
+      trim: true,
+      default: 'Generic',
+      index: true,
+    },
+    category: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Category',
+      required: [true, 'Category is required'],
+      index: true,
+    },
+    basePrice: {
+      type: Number,
+      required: [true, 'Base price is required'],
+      min: 0,
+    },
+    discountPrice: {
+      type: Number,
+      min: 0,
+      default: null,
+    },
+    sku: {
+      type: String,
+      required: [true, 'SKU is required'],
+      unique: true,
+      trim: true,
+    },
+    totalStock: {
+      type: Number,
+      min: 0,
+      default: 0,
+    },
+    images: [productImageSchema],
+    variants: [productVariantSchema],
+    specifications: [specificationSchema],
+    ratingsAvg: {
+      type: Number,
+      default: 0,
+      min: 0,
+      max: 5,
+    },
+    ratingsCount: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    soldCount: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    isFeatured: {
+      type: Boolean,
+      default: false,
+      index: true,
+    },
+    isActive: {
+      type: Boolean,
+      default: true,
+      index: true,
+    },
+  },
+  { timestamps: true }
+);
+
+productSchema.index({ title: 'text', description: 'text', brand: 'text' });
+productSchema.index({ basePrice: 1, discountPrice: 1 });
+
+productSchema.pre('validate', function () {
+  if (this.title && !this.slug) {
+    this.slug = slugify(this.title, { lower: true, strict: true });
+  }
+});
+
+productSchema.pre('save', function () {
+  if (this.variants && this.variants.length > 0) {
+    this.totalStock = this.variants.reduce((sum, variant) => sum + (variant.stock || 0), 0);
+  }
+});
+
+export const Product = mongoose.model('Product', productSchema);
