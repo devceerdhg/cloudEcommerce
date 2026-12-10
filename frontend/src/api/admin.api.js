@@ -39,13 +39,36 @@ export const adminApi = {
     const { data } = await apiClient.delete(`/products/${id}`);
     return data;
   },
-  uploadImages: async (files) => {
+  uploadImages: async (files, options = {}) => {
     const formData = new FormData();
     files.forEach((file) => formData.append('images', file));
+    if (options.preset) formData.append('preset', options.preset);
+    if (options.quality) formData.append('quality', String(options.quality));
+    if (options.fit) formData.append('fit', options.fit);
     const { data } = await apiClient.post('/upload/images', formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
     });
     return data.data.files;
+  },
+  getMediaFiles: async () => {
+    const { data } = await apiClient.get('/upload/media');
+    return data.data.files;
+  },
+  deleteMediaFile: async (filename) => {
+    const { data } = await apiClient.delete(`/upload/media/${encodeURIComponent(filename)}`);
+    return data;
+  },
+  convertExternalImage: async (payload) => {
+    const { data } = await apiClient.post('/upload/external-helper', payload);
+    return data.data;
+  },
+  previewWpSync: async (payload) => {
+    const { data } = await apiClient.post('/admin/wp-sync/preview', payload);
+    return data.data;
+  },
+  importWpSelected: async (payload) => {
+    const { data } = await apiClient.post('/admin/wp-sync/import', payload);
+    return data.data;
   },
 
   // Categories

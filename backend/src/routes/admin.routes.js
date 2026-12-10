@@ -7,6 +7,7 @@ import {
   getAdminUsers,
   updateAdminUser,
 } from '../controllers/admin.controller.js';
+import { importWpSelected, previewWpSync } from '../controllers/wpSync.controller.js';
 import { authorize, protect } from '../middlewares/auth.middleware.js';
 
 const router = Router();
@@ -19,5 +20,7 @@ router.get('/categories', getAdminCategories);
 router.get('/users', getAdminUsers);
 router.patch('/users/:id', updateAdminUser);
 router.get('/reviews', getAdminReviews);
+router.post('/wp-sync/preview', previewWpSync);
+router.post('/wp-sync/import', importWpSelected);
 
 export default router;

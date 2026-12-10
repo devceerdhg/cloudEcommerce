@@ -27,6 +27,7 @@ import {
   Landmark,
   ShieldCheck,
   RefreshCw,
+  CloudDownload,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { clearAppCache } from '../../utils/clearCache';
@@ -49,7 +50,8 @@ const NAV_GROUPS = [
       { to: '/admin/products', label: 'Products', icon: Package },
       { to: '/admin/warehouses', label: 'Warehouses', icon: Warehouse },
       { to: '/admin/categories', label: 'Categories', icon: FolderTree },
-      { to: '/admin/media', label: 'Media Library', icon: ImageIcon },
+      { to: '/admin/media', label: 'Media & WebP', icon: ImageIcon },
+      { to: '/admin/wp-sync', label: 'WordPress Sync', icon: CloudDownload },
     ],
   },
   {

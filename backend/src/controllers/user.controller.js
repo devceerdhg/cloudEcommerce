@@ -1,4 +1,5 @@
 import { User } from '../models/user.model.js';
+import { optimizeBufferToWebp } from '../utils/imageOptimizer.js';
 import { ApiError } from '../utils/ApiError.js';
 import { ApiResponse } from '../utils/ApiResponse.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
@@ -36,10 +37,15 @@ export const uploadAvatar = asyncHandler(async (req, res) => {
     throw new ApiError(400, 'Please select an image file to upload');
   }
 
-  const avatarUrl = `/uploads/${req.file.filename}`;
+  const optimized = await optimizeBufferToWebp(req.file.buffer, {
+    preset: 'avatar',
+    quality: 80,
+    prefix: 'avatar',
+  });
+
   const user = await User.findByIdAndUpdate(
     req.user._id,
-    { avatar: avatarUrl },
+    { avatar: optimized.url },
     { new: true }
   );
 
@@ -49,7 +55,9 @@ export const uploadAvatar = asyncHandler(async (req, res) => {
 
   return res
     .status(200)
-    .json(new ApiResponse(200, { user: user.toSafeObject(), avatarUrl }, 'Avatar updated'));
+    .json(
+      new ApiResponse(200, { user: user.toSafeObject(), avatarUrl: optimized.url }, 'Avatar updated')
+    );
 });
 
 /**

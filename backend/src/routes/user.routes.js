@@ -9,7 +9,7 @@ import {
   uploadAvatar,
 } from '../controllers/user.controller.js';
 import { protect } from '../middlewares/auth.middleware.js';
-import { upload } from '../middlewares/upload.middleware.js';
+import { uploadMemory } from '../middlewares/upload.middleware.js';
 import { validate } from '../middlewares/validate.middleware.js';
 import {
   addressSchema,
@@ -22,7 +22,7 @@ const router = Router();
 router.use(protect);
 
 router.patch('/profile', validate(updateProfileSchema), updateProfile);
-router.post('/avatar', upload.single('avatar'), uploadAvatar);
+router.post('/avatar', uploadMemory.single('avatar'), uploadAvatar);
 router.patch('/password', validate(changePasswordSchema), changePassword);
 
 router.post('/addresses', validate(addressSchema), addAddress);

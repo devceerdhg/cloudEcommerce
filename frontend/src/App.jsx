@@ -54,6 +54,9 @@ const AdminAnalyticsPage = lazy(() =>
 const AdminMediaPage = lazy(() =>
   import('./features/admin/AdminMediaPage').then((m) => ({ default: m.AdminMediaPage }))
 );
+const AdminWpSyncPage = lazy(() =>
+  import('./features/admin/AdminWpSyncPage').then((m) => ({ default: m.AdminWpSyncPage }))
+);
 const AdminShippingPage = lazy(() =>
   import('./features/admin/AdminShippingPage').then((m) => ({ default: m.AdminShippingPage }))
 );
@@ -168,6 +171,7 @@ export default function App() {
               <Route path="categories" element={<AdminCategoriesPage />} />
               <Route path="coupons" element={<AdminCouponsPage />} />
               <Route path="media" element={<AdminMediaPage />} />
+              <Route path="wp-sync" element={<AdminWpSyncPage />} />
               <Route path="users" element={<AdminUsersPage />} />
               <Route path="reviews" element={<AdminReviewsPage />} />
               <Route path="shipping" element={<AdminShippingPage />} />

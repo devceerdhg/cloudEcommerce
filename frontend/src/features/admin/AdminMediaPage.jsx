@@ -1,51 +1,136 @@
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { Upload, Copy, Check, Search, Image as ImageIcon } from 'lucide-react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  Upload,
+  Copy,
+  Check,
+  Search,
+  Image as ImageIcon,
+  Trash2,
+  Sparkles,
+  Link2,
+  HardDrive,
+  Sliders,
+} from 'lucide-react';
 import toast from 'react-hot-toast';
 import { adminApi } from '../../api/admin.api';
 
+const PRESET_OPTIONS = [
+  { id: 'product', label: 'Product Card 4:5 (1000×1250)' },
+  { id: 'square', label: 'Square 1:1 (800×800)' },
+  { id: 'banner', label: 'Hero Banner 16:9 (1600×720)' },
+  { id: 'original', label: 'Max Width 1600px (No Crop)' },
+];
+
+function formatBytes(bytes = 0) {
+  if (!bytes) return '0 KB';
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
 export function AdminMediaPage() {
+  const queryClient = useQueryClient();
+  const [activeTab, setActiveTab] = useState('server');
   const [search, setSearch] = useState('');
-  const [uploadedAssets, setUploadedAssets] = useState([]);
   const [uploading, setUploading] = useState(false);
   const [copiedUrl, setCopiedUrl] = useState('');
 
-  const { data: prodData } = useQuery({
-    queryKey: ['admin', 'products', 'media'],
-    queryFn: () => adminApi.getProducts({ limit: 50 }),
+  // Optimization controls
+  const [preset, setPreset] = useState('product');
+  const [quality, setQuality] = useState(78);
+  const [fit, setFit] = useState('cover');
+  const [lastSavings, setLastSavings] = useState(null);
+
+  // Google Drive / External CDN helper
+  const [externalUrl, setExternalUrl] = useState('');
+  const [externalResult, setExternalResult] = useState(null);
+  const [externalLoading, setExternalLoading] = useState(false);
+
+  const { data: mediaFiles = [], isLoading: loadingMedia } = useQuery({
+    queryKey: ['admin', 'media-files'],
+    queryFn: () => adminApi.getMediaFiles(),
   });
 
-  const productImages = (prodData?.products || []).flatMap((p) =>
-    (p.images || []).map((img, i) => ({
-      id: `${p._id}-${i}`,
-      title: p.title,
-      url: img.url,
-      source: 'Catalog',
-    }))
-  );
+  const { data: prodData } = useQuery({
+    queryKey: ['admin', 'products', 'media'],
+    queryFn: () => adminApi.getProducts({ limit: 60 }),
+  });
 
-  const allMedia = [...uploadedAssets, ...productImages].filter((m) =>
-    m.title.toLowerCase().includes(search.trim().toLowerCase())
-  );
+  const deleteMutation = useMutation({
+    mutationFn: (filename) => adminApi.deleteMediaFile(filename),
+    onSuccess: () => {
+      toast.success('Media file deleted');
+      queryClient.invalidateQueries({ queryKey: ['admin', 'media-files'] });
+    },
+    onError: (err) => {
+      toast.error(err.response?.data?.message || 'Unable to delete file');
+    },
+  });
 
   const handleUpload = async (e) => {
     const files = Array.from(e.target.files || []);
     if (files.length === 0) return;
+
+    const oversized = files.find((f) => f.size > 5 * 1024 * 1024);
+    if (oversized) {
+      toast.error(`"${oversized.name}" exceeds the 5MB upload cap`);
+      e.target.value = '';
+      return;
+    }
+
     setUploading(true);
     try {
-      const filesRes = await adminApi.uploadImages(files);
-      const newItems = filesRes.map((f, idx) => ({
-        id: `up-${Date.now()}-${idx}`,
-        title: files[idx]?.name || f.publicId,
-        url: f.url,
-        source: 'Uploaded',
-      }));
-      setUploadedAssets((prev) => [...newItems, ...prev]);
-      toast.success(`${newItems.length} file(s) uploaded to Media Library`);
+      const filesRes = await adminApi.uploadImages(files, { preset, quality, fit });
+      const totalOrig = filesRes.reduce((s, f) => s + (f.originalSizeBytes || 0), 0);
+      const totalOpt = filesRes.reduce((s, f) => s + (f.sizeBytes || 0), 0);
+      const savedPct =
+        totalOrig > 0 ? Math.max(0, Math.round(((totalOrig - totalOpt) / totalOrig) * 100)) : 0;
+
+      setLastSavings({
+        count: filesRes.length,
+        original: totalOrig,
+        optimized: totalOpt,
+        savedPct,
+      });
+      toast.success(`${filesRes.length} image(s) optimized to WebP (${savedPct}% smaller)`);
+      queryClient.invalidateQueries({ queryKey: ['admin', 'media-files'] });
     } catch (err) {
       toast.error(err.response?.data?.message || 'Upload failed');
     } finally {
       setUploading(false);
+      e.target.value = '';
+    }
+  };
+
+  const handleExternalConvert = async (saveLocally = false) => {
+    if (!externalUrl.trim()) {
+      toast.error('Paste a Google Drive share link or image URL first');
+      return;
+    }
+    setExternalLoading(true);
+    try {
+      const res = await adminApi.convertExternalImage({
+        url: externalUrl.trim(),
+        saveLocally,
+        preset,
+        quality,
+      });
+      setExternalResult(res);
+      if (saveLocally) {
+        toast.success('External image imported & optimized to WebP');
+        queryClient.invalidateQueries({ queryKey: ['admin', 'media-files'] });
+      } else {
+        toast.success(
+          res.provider === 'google-drive'
+            ? 'Google Drive link converted to direct embed URL'
+            : 'External image URL ready'
+        );
+      }
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Unable to process external URL');
+    } finally {
+      setExternalLoading(false);
     }
   };
 
@@ -60,77 +145,357 @@ export function AdminMediaPage() {
     }
   };
 
+  const productImages = (prodData?.products || []).flatMap((p) =>
+    (p.images || []).map((img, i) => ({
+      id: `${p._id}-${i}`,
+      title: p.title,
+      url: img.url,
+      source: 'Catalog',
+    }))
+  );
+
+  const filteredServerMedia = mediaFiles.filter((f) =>
+    f.filename.toLowerCase().includes(search.trim().toLowerCase())
+  );
+
+  const filteredCatalogMedia = productImages.filter((m) =>
+    m.title.toLowerCase().includes(search.trim().toLowerCase())
+  );
+
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Media Library</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+            Media & WebP Optimizer
+          </h1>
           <p className="text-xs text-slate-500">
-            WordPress-style asset manager · Upload images and copy URLs for products or CMS banners
+            Auto-crop, resize & convert uploads to tiny WebP files (5MB max) or host via Google Drive / External CDN
           </p>
         </div>
 
-        <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-indigo-600">
+        <label className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-indigo-600">
           <Upload className="h-3.5 w-3.5" />
-          {uploading ? 'Uploading...' : 'Upload Media'}
-          <input type="file" multiple accept="image/*" onChange={handleUpload} className="hidden" />
+          {uploading ? 'Optimizing to WebP...' : 'Upload & Optimize'}
+          <input
+            type="file"
+            multiple
+            accept="image/jpeg,image/png,image/webp,image/gif"
+            onChange={handleUpload}
+            disabled={uploading}
+            className="hidden"
+          />
         </label>
       </div>
 
-      <div className="flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-3">
-        <div className="relative w-full sm:w-72">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
-          <input
-            type="search"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Filter media by product or filename..."
-            className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-8 pr-3 text-xs outline-none focus:border-indigo-500 focus:bg-white"
-          />
+      {/* Optimization Settings Bar */}
+      <div className="rounded-2xl border border-slate-200 bg-white p-4">
+        <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-700">
+          <Sliders className="h-3.5 w-3.5 text-indigo-600" />
+          Auto-Crop & WebP Compression Settings
         </div>
-        <span className="hidden text-xs font-medium text-slate-500 sm:inline">
-          {allMedia.length} assets
-        </span>
+        <div className="mt-3 grid gap-3 sm:grid-cols-3">
+          <div>
+            <label className="mb-1 block text-[11px] font-semibold text-slate-600">
+              Dimension Preset
+            </label>
+            <select
+              value={preset}
+              onChange={(e) => setPreset(e.target.value)}
+              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-800 outline-none focus:border-indigo-500"
+            >
+              {PRESET_OPTIONS.map((opt) => (
+                <option key={opt.id} value={opt.id}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="mb-1 block text-[11px] font-semibold text-slate-600">
+              Crop Mode
+            </label>
+            <select
+              value={fit}
+              onChange={(e) => setFit(e.target.value)}
+              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-800 outline-none focus:border-indigo-500"
+            >
+              <option value="cover">Auto Smart Crop (Fill Frame)</option>
+              <option value="inside">Fit Inside (Preserve Full Image)</option>
+            </select>
+          </div>
+
+          <div>
+            <label className="mb-1 flex items-center justify-between text-[11px] font-semibold text-slate-600">
+              <span>WebP Quality</span>
+              <span className="text-indigo-600">{quality}%</span>
+            </label>
+            <input
+              type="range"
+              min={45}
+              max={92}
+              value={quality}
+              onChange={(e) => setQuality(Number(e.target.value))}
+              className="mt-2 w-full accent-indigo-600"
+            />
+          </div>
+        </div>
+
+        {lastSavings && (
+          <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl bg-emerald-50 px-3.5 py-2 text-xs text-emerald-800">
+            <Sparkles className="h-4 w-4 text-emerald-600" />
+            <span>
+              Last batch ({lastSavings.count} file{lastSavings.count > 1 ? 's' : ''}):{' '}
+              <strong>{formatBytes(lastSavings.original)}</strong> &rarr;{' '}
+              <strong>{formatBytes(lastSavings.optimized)}</strong> WebP (
+              <strong>{lastSavings.savedPct}% smaller</strong>)
+            </span>
+          </div>
+        )}
       </div>
 
-      {allMedia.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center">
-          <ImageIcon className="mx-auto mb-2 h-8 w-8 text-slate-300" />
-          <p className="text-sm font-medium text-slate-700">No media assets found</p>
+      {/* Tabs */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-3">
+        <div className="flex flex-wrap gap-2">
+          {[
+            { id: 'server', label: `Server WebP (${mediaFiles.length})`, icon: HardDrive },
+            { id: 'catalog', label: `Catalog (${productImages.length})`, icon: ImageIcon },
+            { id: 'external', label: 'Google Drive / External CDN', icon: Link2 },
+          ].map((tab) => {
+            const Icon = tab.icon;
+            const active = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveTab(tab.id)}
+                className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold transition ${
+                  active
+                    ? 'bg-slate-900 text-white'
+                    : 'bg-slate-50 text-slate-600 hover:bg-slate-100'
+                }`}
+              >
+                <Icon className="h-3.5 w-3.5" />
+                {tab.label}
+              </button>
+            );
+          })}
         </div>
-      ) : (
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-          {allMedia.map((item) => (
-            <div
-              key={item.id}
-              className="group overflow-hidden rounded-2xl border border-slate-200 bg-white transition hover:shadow-md"
-            >
-              <div className="relative aspect-square bg-slate-100">
-                <img src={item.url} alt={item.title} className="h-full w-full object-cover" />
-                <span className="absolute left-2 top-2 rounded-md bg-slate-900/75 px-1.5 py-0.5 text-[10px] font-semibold text-white">
-                  {item.source}
-                </span>
+
+        {activeTab !== 'external' && (
+          <div className="relative w-full sm:w-64">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Filter media..."
+              className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-8 pr-3 text-xs outline-none focus:border-indigo-500 focus:bg-white"
+            />
+          </div>
+        )}
+      </div>
+
+      {/* Server WebP Library */}
+      {activeTab === 'server' && (
+        loadingMedia ? (
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-5">
+            {Array.from({ length: 5 }).map((_, i) => (
+              <div key={i} className="aspect-square animate-pulse rounded-2xl bg-slate-200" />
+            ))}
+          </div>
+        ) : filteredServerMedia.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center">
+            <ImageIcon className="mx-auto mb-2 h-8 w-8 text-slate-300" />
+            <p className="text-sm font-medium text-slate-700">No uploaded media files yet</p>
+            <p className="mt-1 text-xs text-slate-500">
+              Upload images above to automatically crop and compress them into WebP.
+            </p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+            {filteredServerMedia.map((file) => (
+              <div
+                key={file.filename}
+                className="group overflow-hidden rounded-2xl border border-slate-200 bg-white transition hover:shadow-md"
+              >
+                <div className="relative aspect-square bg-slate-100">
+                  <img
+                    src={file.url}
+                    alt={file.filename}
+                    className="h-full w-full object-cover"
+                    loading="lazy"
+                  />
+                  <span className="absolute left-2 top-2 rounded-md bg-slate-900/80 px-1.5 py-0.5 text-[10px] font-bold uppercase text-white">
+                    {file.format} · {formatBytes(file.sizeBytes)}
+                  </span>
+                </div>
+                <div className="space-y-2 p-3">
+                  <p className="truncate text-xs font-semibold text-slate-800">{file.filename}</p>
+                  <div className="flex gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => copyUrl(file.url)}
+                      className="flex flex-1 items-center justify-center gap-1 rounded-lg border border-slate-200 bg-slate-50 py-1.5 text-[11px] font-semibold text-slate-700 transition hover:bg-indigo-50 hover:text-indigo-700"
+                    >
+                      {copiedUrl === file.url ? (
+                        <>
+                          <Check className="h-3 w-3 text-emerald-600" /> Copied
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="h-3 w-3" /> Copy
+                        </>
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={deleteMutation.isPending}
+                      onClick={() => deleteMutation.mutate(file.filename)}
+                      className="flex items-center justify-center rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-rose-600 transition hover:bg-rose-50"
+                      title="Delete file"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </div>
               </div>
-              <div className="space-y-2 p-3">
-                <p className="truncate text-xs font-semibold text-slate-800">{item.title}</p>
-                <button
-                  type="button"
-                  onClick={() => copyUrl(item.url)}
-                  className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 py-1.5 text-[11px] font-semibold text-slate-700 transition hover:bg-indigo-50 hover:text-indigo-700"
-                >
-                  {copiedUrl === item.url ? (
-                    <>
-                      <Check className="h-3 w-3 text-emerald-600" /> Copied
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="h-3 w-3" /> Copy URL
-                    </>
-                  )}
-                </button>
+            ))}
+          </div>
+        )
+      )}
+
+      {/* Catalog Images */}
+      {activeTab === 'catalog' && (
+        filteredCatalogMedia.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center">
+            <ImageIcon className="mx-auto mb-2 h-8 w-8 text-slate-300" />
+            <p className="text-sm font-medium text-slate-700">No catalog images found</p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+            {filteredCatalogMedia.map((item) => (
+              <div
+                key={item.id}
+                className="overflow-hidden rounded-2xl border border-slate-200 bg-white transition hover:shadow-md"
+              >
+                <div className="relative aspect-square bg-slate-100">
+                  <img src={item.url} alt={item.title} className="h-full w-full object-cover" />
+                  <span className="absolute left-2 top-2 rounded-md bg-slate-900/75 px-1.5 py-0.5 text-[10px] font-semibold text-white">
+                    {item.source}
+                  </span>
+                </div>
+                <div className="space-y-2 p-3">
+                  <p className="truncate text-xs font-semibold text-slate-800">{item.title}</p>
+                  <button
+                    type="button"
+                    onClick={() => copyUrl(item.url)}
+                    className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 py-1.5 text-[11px] font-semibold text-slate-700 transition hover:bg-indigo-50 hover:text-indigo-700"
+                  >
+                    {copiedUrl === item.url ? (
+                      <>
+                        <Check className="h-3 w-3 text-emerald-600" /> Copied
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="h-3 w-3" /> Copy URL
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )
+      )}
+
+      {/* Google Drive / External CDN Helper */}
+      {activeTab === 'external' && (
+        <div className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
+          <h2 className="text-base font-bold text-slate-900">
+            Google Drive & Third-Party Image Host Helper
+          </h2>
+          <p className="mt-1 text-xs text-slate-500">
+            Paste a public Google Drive share link (<code>drive.google.com/file/d/.../view</code>) or any external image URL. You can either use the converted direct CDN link without using server disk space, or import &amp; compress it into a local WebP file.
+          </p>
+
+          <div className="mt-4 flex flex-col gap-3 sm:flex-row">
+            <input
+              type="url"
+              value={externalUrl}
+              onChange={(e) => setExternalUrl(e.target.value)}
+              placeholder="https://drive.google.com/file/d/1A2B3C.../view?usp=sharing"
+              className="min-h-[44px] flex-1 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2 text-xs text-slate-800 outline-none focus:border-indigo-500 focus:bg-white"
+            />
+            <button
+              type="button"
+              disabled={externalLoading}
+              onClick={() => handleExternalConvert(false)}
+              className="min-h-[44px] rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-800 transition hover:bg-slate-50 disabled:opacity-60"
+            >
+              Convert Link
+            </button>
+            <button
+              type="button"
+              disabled={externalLoading}
+              onClick={() => handleExternalConvert(true)}
+              className="min-h-[44px] rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white transition hover:bg-indigo-600 disabled:opacity-60"
+            >
+              Import &amp; Optimize WebP
+            </button>
+          </div>
+
+          {externalResult && (
+            <div className="mt-5 grid gap-4 rounded-2xl border border-slate-200 bg-slate-50 p-4 sm:grid-cols-12">
+              <div className="sm:col-span-3">
+                <div className="aspect-square overflow-hidden rounded-xl border border-slate-200 bg-white">
+                  <img
+                    src={externalResult.localFile?.url || externalResult.directUrl}
+                    alt="External preview"
+                    className="h-full w-full object-cover"
+                  />
+                </div>
+              </div>
+              <div className="space-y-3 sm:col-span-9">
+                <div>
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                    Direct Embed URL ({externalResult.provider})
+                  </p>
+                  <div className="mt-1 flex items-center gap-2">
+                    <input
+                      type="text"
+                      readOnly
+                      value={externalResult.directUrl}
+                      className="flex-1 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => copyUrl(externalResult.directUrl)}
+                      className="inline-flex min-h-[36px] items-center gap-1 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white"
+                    >
+                      <Copy className="h-3 w-3" /> Copy
+                    </button>
+                  </div>
+                </div>
+
+                {externalResult.localFile && (
+                  <div className="rounded-xl bg-emerald-50 p-3 text-xs text-emerald-800">
+                    Saved locally as WebP: <strong>{externalResult.localFile.url}</strong> (
+                    {formatBytes(externalResult.localFile.sizeBytes)} ·{' '}
+                    {externalResult.localFile.savedPercent}% smaller)
+                    <button
+                      type="button"
+                      onClick={() => copyUrl(externalResult.localFile.url)}
+                      className="ml-3 font-bold underline"
+                    >
+                      Copy Local URL
+                    </button>
+                  </div>
+                )}
               </div>
             </div>
-          ))}
+          )}
         </div>
       )}
     </div>
