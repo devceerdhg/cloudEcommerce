@@ -165,7 +165,7 @@ export const getAdminProducts = asyncHandler(async (req, res) => {
   const sortOrder = SORT_MAP[sort] || SORT_MAP.newest;
 
   const pageNum = Math.max(1, Number(page) || 1);
-  const limitNum = Math.min(50, Math.max(1, Number(limit) || 15));
+  const limitNum = Math.min(200, Math.max(1, Number(limit) || 15));
 
   const [products, total, totalCount, activeCount, draftCount, lowStockCount, outOfStockCount, featuredCount] =
     await Promise.all([

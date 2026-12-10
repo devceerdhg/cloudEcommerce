@@ -66,6 +66,7 @@ export function AdminProductsPage() {
   const [categoryFilter, setCategoryFilter] = useState('');
   const [sortBy, setSortBy] = useState('newest');
   const [page, setPage] = useState(1);
+  const [perPage, setPerPage] = useState(15);
 
   const [selectedIds, setSelectedIds] = useState([]);
   const [bulkCategoryId, setBulkCategoryId] = useState('');
@@ -79,7 +80,7 @@ export function AdminProductsPage() {
   const [saving, setSaving] = useState(false);
 
   const { data: prodData, isLoading } = useQuery({
-    queryKey: ['admin', 'products', search, stockFilter, categoryFilter, sortBy, page],
+    queryKey: ['admin', 'products', search, stockFilter, categoryFilter, sortBy, page, perPage],
     queryFn: () =>
       adminApi.getProducts({
         q: search,
@@ -87,7 +88,7 @@ export function AdminProductsPage() {
         category: categoryFilter,
         sort: sortBy,
         page,
-        limit: 15,
+        limit: perPage,
       }),
   });
 
@@ -374,6 +375,61 @@ export function AdminProductsPage() {
     }
   };
 
+  const renderPaginationBar = () => {
+    const startItem = pagination.total === 0 ? 0 : (pagination.page - 1) * perPage + 1;
+    const endItem = Math.min(pagination.total, pagination.page * perPage);
+
+    return (
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-xs">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <label className="flex items-center gap-2 font-medium text-slate-600">
+            <span>Per page:</span>
+            <select
+              value={perPage}
+              onChange={(e) => {
+                setPerPage(Number(e.target.value));
+                setPage(1);
+              }}
+              className="min-h-[36px] rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-800 outline-none focus:border-indigo-500"
+            >
+              {[15, 25, 50, 100, 200].map((count) => (
+                <option key={count} value={count}>
+                  {count}
+                </option>
+              ))}
+            </select>
+          </label>
+          <span className="text-slate-500">
+            Showing <strong className="text-slate-800">{startItem}–{endItem}</strong> of{' '}
+            <strong className="text-slate-800">{pagination.total}</strong>
+          </span>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            disabled={page <= 1}
+            onClick={() => setPage((p) => Math.max(1, p - 1))}
+            className="inline-flex min-h-[38px] items-center gap-1 rounded-xl border border-slate-200 px-3 py-1.5 font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-40"
+          >
+            <ChevronLeft className="h-4 w-4" /> Prev
+          </button>
+          <span className="px-1.5 font-semibold text-slate-700">
+            {pagination.page} / {Math.max(1, pagination.totalPages)}
+          </span>
+          <button
+            type="button"
+            disabled={page >= pagination.totalPages}
+            onClick={() => setPage((p) => p + 1)}
+            className="inline-flex min-h-[38px] items-center gap-1 rounded-xl border border-slate-200 px-3 py-1.5 font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-40"
+          >
+            Next <ChevronRight className="h-4 w-4" />
+          </button>
+        </div>
+      </div>
+    );
+  };
+
   return (
     <div className="min-w-0 space-y-5">
       {/* Header */}
@@ -615,6 +671,9 @@ export function AdminProductsPage() {
           </div>
         </div>
       )}
+
+      {/* Top Pagination & Per Page Bar */}
+      {renderPaginationBar()}
 
       {/* Mobile Cards View (md:hidden) */}
       <div className="space-y-3 md:hidden">
@@ -957,30 +1016,8 @@ export function AdminProductsPage() {
         </div>
       </div>
 
-      {/* Pagination */}
-      {pagination.totalPages > 1 && (
-        <div className="flex items-center justify-between rounded-2xl border border-slate-200 bg-white px-4 py-3 text-xs">
-          <button
-            type="button"
-            disabled={page <= 1}
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
-            className="inline-flex min-h-[40px] items-center gap-1 rounded-xl border border-slate-200 px-3.5 py-1.5 font-semibold text-slate-700 disabled:opacity-40"
-          >
-            <ChevronLeft className="h-4 w-4" /> Previous
-          </button>
-          <span className="font-medium text-slate-500">
-            Page {pagination.page} of {pagination.totalPages} ({pagination.total} total)
-          </span>
-          <button
-            type="button"
-            disabled={page >= pagination.totalPages}
-            onClick={() => setPage((p) => p + 1)}
-            className="inline-flex min-h-[40px] items-center gap-1 rounded-xl border border-slate-200 px-3.5 py-1.5 font-semibold text-slate-700 disabled:opacity-40"
-          >
-            Next <ChevronRight className="h-4 w-4" />
-          </button>
-        </div>
-      )}
+      {/* Bottom Pagination & Per Page Bar */}
+      {renderPaginationBar()}
 
       {/* Product Studio Slide-Over Drawer */}
       {drawerOpen && (
