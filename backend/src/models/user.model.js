@@ -51,6 +51,11 @@ const userSchema = new mongoose.Schema(
       default: 'CUSTOMER',
     },
     addresses: [addressSchema],
+    preferences: {
+      orderEmails: { type: Boolean, default: true },
+      orderSms: { type: Boolean, default: true },
+      newsletter: { type: Boolean, default: false },
+    },
     refreshTokenHash: {
       type: String,
       select: false,
@@ -81,6 +86,11 @@ userSchema.methods.toSafeObject = function () {
     avatar: this.avatar,
     role: this.role,
     addresses: this.addresses,
+    preferences: {
+      orderEmails: this.preferences?.orderEmails ?? true,
+      orderSms: this.preferences?.orderSms ?? true,
+      newsletter: this.preferences?.newsletter ?? false,
+    },
     createdAt: this.createdAt,
   };
 };

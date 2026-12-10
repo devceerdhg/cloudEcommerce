@@ -49,10 +49,27 @@ export function Navbar({ onOpenSearch }) {
 
       <header className="sticky top-0 z-40 border-b border-line bg-canvas/95 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-          {/* Left: Brand Logo Only */}
+          {/* Left: Brand Logo */}
           <div className="flex items-center">
-            <Link to="/" className="flex items-baseline gap-1 font-serif text-xl font-semibold tracking-tight text-ink sm:text-2xl">
-              <span>{storeName || 'Maison Rose'}</span>
+            <Link to="/" className="group flex items-center gap-2.5">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-ink text-canvas shadow-sm transition group-hover:bg-rose-brand">
+                <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path
+                    d="M6.5 9.5L12 4.5L17.5 9.5V18.5C17.5 19.05 17.05 19.5 16.5 19.5H7.5C6.95 19.5 6.5 19.05 6.5 18.5V9.5Z"
+                    stroke="currentColor"
+                    strokeWidth="1.7"
+                    strokeLinejoin="round"
+                  />
+                  <path
+                    d="M9.5 14C9.5 12.62 10.62 11.5 12 11.5C13.38 11.5 14.5 12.62 14.5 14C14.5 15.38 13.38 16.5 12 16.5C10.62 16.5 9.5 15.38 9.5 14Z"
+                    fill="#C25972"
+                    className="transition group-hover:fill-[#FAF7F5]"
+                  />
+                </svg>
+              </span>
+              <span className="font-serif text-xl font-semibold tracking-tight text-ink sm:text-2xl">
+                {storeName || 'Nakful House'}
+              </span>
             </Link>
           </div>
 

@@ -116,23 +116,36 @@ export function CheckoutPage() {
     }
   }, [enabledPayments, paymentMethod]);
 
+  const defaultSavedAddress =
+    user?.addresses?.find((a) => a.isDefault) || user?.addresses?.[0] || null;
+
   const {
     register,
     watch,
+    setValue,
     setError,
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm({
     resolver: zodResolver(checkoutSchema),
     defaultValues: {
-      fullName: user?.name || '',
-      phone: user?.phone || '',
-      street: '',
-      city: 'Dhaka',
-      postalCode: '',
+      fullName: defaultSavedAddress?.fullName || user?.name || '',
+      phone: defaultSavedAddress?.phone || user?.phone || '',
+      street: defaultSavedAddress?.street || '',
+      city: defaultSavedAddress?.city || 'Dhaka',
+      postalCode: defaultSavedAddress?.postalCode || '',
       notes: '',
     },
   });
+
+  const applySavedAddress = (addr) => {
+    setValue('fullName', addr.fullName || user?.name || '', { shouldValidate: true });
+    setValue('phone', addr.phone || user?.phone || '', { shouldValidate: true });
+    setValue('street', addr.street || '', { shouldValidate: true });
+    setValue('city', addr.city || 'Dhaka', { shouldValidate: true });
+    setValue('postalCode', addr.postalCode || '', { shouldValidate: true });
+    toast.success(`Loaded "${addr.label || 'Saved'}" address`);
+  };
 
   const watchedCity = watch('city') || 'Dhaka';
   const isCityEnabled = shippingFields.city?.enabled !== false;
@@ -376,9 +389,40 @@ export function CheckoutPage() {
         <div className="min-w-0 space-y-5 sm:space-y-6 lg:col-span-7">
           {/* Shipping Address */}
           <section className="rounded-2xl border border-line bg-white p-4 sm:rounded-3xl sm:p-8">
-            <h2 className="font-serif text-lg font-semibold text-ink sm:text-xl">
-              Shipping Details
-            </h2>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="font-serif text-lg font-semibold text-ink sm:text-xl">
+                Shipping Details
+              </h2>
+              {isAuthenticated && (
+                <Link
+                  to="/account?tab=addresses"
+                  className="text-xs font-semibold text-rose-brand hover:underline"
+                >
+                  Manage Addresses
+                </Link>
+              )}
+            </div>
+
+            {user?.addresses?.length > 0 && (
+              <div className="mt-3.5 flex flex-wrap gap-2">
+                {user.addresses.map((addr) => (
+                  <button
+                    key={addr._id}
+                    type="button"
+                    onClick={() => applySavedAddress(addr)}
+                    className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-line bg-canvas px-3.5 py-1.5 text-xs font-medium text-ink transition hover:border-rose-brand hover:bg-rose-tint"
+                  >
+                    <span className="font-semibold text-rose-brand">{addr.label || 'Saved'}</span>
+                    <span className="max-w-[160px] truncate text-ink-muted">· {addr.street}</span>
+                    {addr.isDefault && (
+                      <span className="rounded-full bg-rose-tint px-1.5 py-0.5 text-[10px] font-bold text-rose-deep">
+                        Default
+                      </span>
+                    )}
+                  </button>
+                ))}
+              </div>
+            )}
 
             <div className="mt-4 grid gap-3.5 sm:mt-5 sm:grid-cols-2 sm:gap-4">
               <div>

@@ -89,3 +89,12 @@ export const deleteReview = asyncHandler(async (req, res) => {
 
   return res.status(200).json(new ApiResponse(200, null, 'Review deleted'));
 });
+
+export const getMyReviews = asyncHandler(async (req, res) => {
+  const reviews = await Review.find({ user: req.user._id })
+    .populate('product', 'title slug images basePrice discountPrice')
+    .sort({ createdAt: -1 })
+    .lean();
+
+  return res.status(200).json(new ApiResponse(200, { reviews }, 'My reviews fetched'));
+});

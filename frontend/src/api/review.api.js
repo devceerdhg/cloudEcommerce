@@ -15,4 +15,8 @@ export const reviewApi = {
     const { data } = await apiClient.delete(`/reviews/${reviewId}`);
     return data;
   },
+  getMyReviews: async () => {
+    const { data } = await apiClient.get('/reviews/my-reviews');
+    return data.data;
+  },
 };
