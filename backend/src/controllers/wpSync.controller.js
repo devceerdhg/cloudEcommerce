@@ -452,3 +452,55 @@ export const importWpSelected = asyncHandler(async (req, res) => {
     .status(200)
     .json(new ApiResponse(200, { summary }, 'Selective WordPress import completed'));
 });
+
+/**
+ * Fetch all matching WordPress product IDs across all pages (lightweight _fields=id)
+ * so the admin can select every product at once.
+ */
+export const getAllWpProductIds = asyncHandler(async (req, res) => {
+  const {
+    siteUrl: rawUrl,
+    authType,
+    consumerKey,
+    consumerSecret,
+    username,
+    appPassword,
+    search = '',
+    categoryId = '',
+  } = req.body;
+
+  const siteUrl = normalizeSiteUrl(rawUrl);
+  const authCtx = buildAuthContext({
+    authType,
+    consumerKey,
+    consumerSecret,
+    username,
+    appPassword,
+  });
+
+  const allIds = [];
+  let page = 1;
+  let totalPages = 1;
+
+  while (page <= totalPages && page <= 50) {
+    const params = new URLSearchParams({
+      page: String(page),
+      per_page: '100',
+      _fields: 'id',
+    });
+    if (search.trim()) params.set('search', search.trim());
+    if (categoryId) params.set('category', String(categoryId));
+
+    const result = await wpFetch(siteUrl, `/wp-json/wc/v3/products?${params.toString()}`, authCtx);
+    const items = Array.isArray(result.data) ? result.data : [];
+    items.forEach((item) => {
+      if (item?.id) allIds.push(item.id);
+    });
+    totalPages = result.totalPages || 1;
+    page += 1;
+  }
+
+  return res
+    .status(200)
+    .json(new ApiResponse(200, { productIds: allIds, total: allIds.length }, 'All product IDs fetched'));
+});

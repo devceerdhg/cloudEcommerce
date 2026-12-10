@@ -24,7 +24,9 @@ export function AdminWpSyncPage() {
   const [appPassword, setAppPassword] = useState('');
 
   const [loadingPreview, setLoadingPreview] = useState(false);
+  const [selectingAll, setSelectingAll] = useState(false);
   const [importing, setImporting] = useState(false);
+  const [importProgress, setImportProgress] = useState(null);
 
   const [previewData, setPreviewData] = useState(null);
   const [page, setPage] = useState(1);
@@ -93,7 +95,25 @@ export function AdminWpSyncPage() {
     if (!previewData) return;
     const newIds = previewData.products.filter((p) => !p.alreadyExists).map((p) => p.wpId);
     setSelectedProductIds(newIds);
-    toast.success(`Selected ${newIds.length} new products`);
+    toast.success(`Selected ${newIds.length} new products on this page`);
+  };
+
+  const handleSelectAllProducts = async () => {
+    if (!siteUrl.trim()) return;
+    setSelectingAll(true);
+    try {
+      const data = await adminApi.getAllWpProductIds({
+        ...buildCredentials(),
+        search,
+        categoryId: categoryFilter,
+      });
+      setSelectedProductIds(data.productIds || []);
+      toast.success(`Selected all ${data.total} matching products across all pages`);
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Unable to fetch all product IDs');
+    } finally {
+      setSelectingAll(false);
+    }
   };
 
   const handleImportSelected = async () => {
@@ -103,23 +123,100 @@ export function AdminWpSyncPage() {
     }
 
     setImporting(true);
+    setImportSummary(null);
+
+    const agg = {
+      categoriesCreated: 0,
+      categoriesUpdated: 0,
+      categoriesSkipped: 0,
+      productsCreated: 0,
+      productsUpdated: 0,
+      productsSkipped: 0,
+      imagesOptimized: 0,
+      errors: [],
+    };
+
+    const mergeSummary = (s) => {
+      if (!s) return;
+      agg.categoriesCreated += s.categoriesCreated || 0;
+      agg.categoriesUpdated += s.categoriesUpdated || 0;
+      agg.categoriesSkipped += s.categoriesSkipped || 0;
+      agg.productsCreated += s.productsCreated || 0;
+      agg.productsUpdated += s.productsUpdated || 0;
+      agg.productsSkipped += s.productsSkipped || 0;
+      agg.imagesOptimized += s.imagesOptimized || 0;
+      if (Array.isArray(s.errors) && s.errors.length > 0) {
+        agg.errors.push(...s.errors);
+      }
+    };
+
+    const totalWork = selectedCategoryIds.length + selectedProductIds.length;
+    let completedWork = 0;
+
     try {
-      const res = await adminApi.importWpSelected({
-        ...buildCredentials(),
-        selectedCategoryIds,
-        selectedProductIds,
-        options: {
-          overwriteExisting,
-          importImages,
-          optimizeImagesToWebp,
-          imagePreset,
-          imageQuality: 78,
-        },
+      const options = {
+        overwriteExisting,
+        importImages,
+        optimizeImagesToWebp,
+        imagePreset,
+        imageQuality: 78,
+      };
+
+      // Step 1: Import selected categories first (if any)
+      if (selectedCategoryIds.length > 0) {
+        setImportProgress({
+          percent: Math.max(5, Math.round((completedWork / totalWork) * 100)),
+          phase: `Importing ${selectedCategoryIds.length} selected category(ies)...`,
+          completedItems: completedWork,
+          totalItems: totalWork,
+          liveSummary: { ...agg },
+        });
+        const catRes = await adminApi.importWpSelected({
+          ...buildCredentials(),
+          selectedCategoryIds,
+          selectedProductIds: [],
+          options,
+        });
+        mergeSummary(catRes.summary);
+        completedWork += selectedCategoryIds.length;
+      }
+
+      // Step 2: Import selected products in batches of 5 for live progress & timeout safety
+      const BATCH_SIZE = 5;
+      for (let i = 0; i < selectedProductIds.length; i += BATCH_SIZE) {
+        const batch = selectedProductIds.slice(i, i + BATCH_SIZE);
+        setImportProgress({
+          percent: Math.max(8, Math.round((completedWork / totalWork) * 100)),
+          phase: `Importing products ${i + 1}–${Math.min(i + batch.length, selectedProductIds.length)} of ${selectedProductIds.length}${optimizeImagesToWebp && importImages ? ' & optimizing images to WebP' : ''}...`,
+          completedItems: completedWork,
+          totalItems: totalWork,
+          liveSummary: { ...agg },
+        });
+
+        const prodRes = await adminApi.importWpSelected({
+          ...buildCredentials(),
+          selectedCategoryIds: [],
+          selectedProductIds: batch,
+          options,
+        });
+        mergeSummary(prodRes.summary);
+        completedWork += batch.length;
+      }
+
+      setImportProgress({
+        percent: 100,
+        phase: 'Finalizing import...',
+        completedItems: totalWork,
+        totalItems: totalWork,
+        liveSummary: { ...agg },
       });
-      setImportSummary(res.summary);
+      setImportSummary({ ...agg });
       toast.success('Selected WordPress items imported successfully!');
     } catch (err) {
       toast.error(err.response?.data?.message || 'Import failed');
+      if (completedWork > 0) {
+        setImportSummary({ ...agg });
+      }
     } finally {
       setImporting(false);
     }
@@ -363,6 +460,17 @@ export function AdminWpSyncPage() {
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <button
                 type="button"
+                disabled={selectingAll}
+                onClick={handleSelectAllProducts}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-indigo-600 disabled:opacity-60"
+              >
+                {selectingAll && <RefreshCw className="h-3 w-3 animate-spin" />}
+                {selectingAll
+                  ? 'Selecting All...'
+                  : `Select All Products (${previewData.pagination?.total || previewData.products.length})`}
+              </button>
+              <button
+                type="button"
                 onClick={() =>
                   setSelectedProductIds(previewData.products.map((p) => p.wpId))
                 }
@@ -526,12 +634,53 @@ export function AdminWpSyncPage() {
                 onClick={handleImportSelected}
                 className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-indigo-600 px-6 py-2.5 text-xs font-semibold text-white transition hover:bg-indigo-700 disabled:opacity-50"
               >
-                <CloudDownload className="h-4 w-4" />
+                {importing ? (
+                  <RefreshCw className="h-4 w-4 animate-spin" />
+                ) : (
+                  <CloudDownload className="h-4 w-4" />
+                )}
                 {importing
-                  ? 'Importing Selected Items...'
+                  ? `Importing... (${importProgress?.percent || 0}%)`
                   : `Import Selected (${selectedCategoryIds.length} Categories, ${selectedProductIds.length} Products)`}
               </button>
             </div>
+
+            {importing && importProgress && (
+              <div className="mt-5 rounded-2xl border border-indigo-200 bg-indigo-50/70 p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-indigo-950">
+                  <div className="flex items-center gap-2">
+                    <span className="inline-block h-2.5 w-2.5 animate-ping rounded-full bg-indigo-600" />
+                    <span>{importProgress.phase}</span>
+                  </div>
+                  <span className="font-bold text-indigo-700">
+                    {importProgress.completedItems} / {importProgress.totalItems} ({importProgress.percent}%)
+                  </span>
+                </div>
+
+                <div className="mt-3 h-2.5 w-full overflow-hidden rounded-full bg-indigo-100">
+                  <div
+                    className="h-full rounded-full bg-indigo-600 transition-all duration-300"
+                    style={{ width: `${importProgress.percent}%` }}
+                  />
+                </div>
+
+                <div className="mt-3 flex flex-wrap gap-4 text-[11px] text-indigo-800">
+                  <span>
+                    Created: <strong>{importProgress.liveSummary.productsCreated}</strong> products,{' '}
+                    <strong>{importProgress.liveSummary.categoriesCreated}</strong> categories
+                  </span>
+                  <span>
+                    Updated: <strong>{importProgress.liveSummary.productsUpdated}</strong>
+                  </span>
+                  <span>
+                    Skipped: <strong>{importProgress.liveSummary.productsSkipped}</strong>
+                  </span>
+                  <span>
+                    WebP Optimized: <strong>{importProgress.liveSummary.imagesOptimized}</strong>
+                  </span>
+                </div>
+              </div>
+            )}
 
             {importSummary && (
               <div className="mt-5 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-xs text-emerald-900">

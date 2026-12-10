@@ -66,6 +66,10 @@ export const adminApi = {
     const { data } = await apiClient.post('/admin/wp-sync/preview', payload);
     return data.data;
   },
+  getAllWpProductIds: async (payload) => {
+    const { data } = await apiClient.post('/admin/wp-sync/all-product-ids', payload);
+    return data.data;
+  },
   importWpSelected: async (payload) => {
     const { data } = await apiClient.post('/admin/wp-sync/import', payload);
     return data.data;
