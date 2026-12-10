@@ -15,6 +15,8 @@ const productVariantSchema = new mongoose.Schema(
     size: { type: String, trim: true, default: '' },
     color: { type: String, trim: true, default: '' },
     colorHex: { type: String, trim: true, default: '' },
+    material: { type: String, trim: true, default: '' },
+    imageUrl: { type: String, trim: true, default: '' },
     sku: { type: String, required: true, trim: true },
     priceOverride: { type: Number, min: 0, default: null },
     stock: { type: Number, required: true, min: 0, default: 0 },
@@ -72,6 +74,23 @@ const productSchema = new mongoose.Schema(
       min: 0,
       default: null,
     },
+    costPrice: {
+      type: Number,
+      min: 0,
+      default: null,
+    },
+    productType: {
+      type: String,
+      enum: ['SIMPLE', 'VARIABLE', 'BUNDLE', 'DIGITAL'],
+      default: 'SIMPLE',
+    },
+    shortDescription: {
+      type: String,
+      trim: true,
+      maxlength: 300,
+      default: '',
+    },
+    tags: [{ type: String, trim: true }],
     sku: {
       type: String,
       required: [true, 'SKU is required'],
@@ -82,6 +101,50 @@ const productSchema = new mongoose.Schema(
       type: Number,
       min: 0,
       default: 0,
+    },
+    lowStockThreshold: {
+      type: Number,
+      min: 0,
+      default: 5,
+    },
+    allowBackorder: {
+      type: Boolean,
+      default: false,
+    },
+    isPreOrder: {
+      type: Boolean,
+      default: false,
+    },
+    preOrderDate: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    minOrderQty: {
+      type: Number,
+      min: 1,
+      default: 1,
+    },
+    maxOrderQty: {
+      type: Number,
+      min: 1,
+      default: null,
+    },
+    shipping: {
+      weightGrams: { type: Number, min: 0, default: null },
+      lengthCm: { type: Number, min: 0, default: null },
+      widthCm: { type: Number, min: 0, default: null },
+      heightCm: { type: Number, min: 0, default: null },
+      shippingClass: {
+        type: String,
+        enum: ['STANDARD', 'HEAVY', 'FREE_SHIPPING'],
+        default: 'STANDARD',
+      },
+    },
+    seo: {
+      metaTitle: { type: String, trim: true, maxlength: 120, default: '' },
+      metaDescription: { type: String, trim: true, maxlength: 320, default: '' },
+      metaKeywords: { type: String, trim: true, maxlength: 250, default: '' },
     },
     images: [productImageSchema],
     variants: [productVariantSchema],

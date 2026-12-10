@@ -6,8 +6,6 @@ import {
   Search,
   Pencil,
   Trash2,
-  X,
-  Upload,
   Star,
   Copy,
   ExternalLink,
@@ -22,23 +20,12 @@ import {
 import toast from 'react-hot-toast';
 import { adminApi } from '../../api/admin.api';
 import { formatPrice } from '../../utils/formatPrice';
-import { CustomSelect } from '../../components/common/FormControls';
 import { DEFAULT_PRODUCT_IMAGE } from '../../utils/defaultImages';
-
-const EMPTY_FORM = {
-  title: '',
-  brand: '',
-  category: '',
-  sku: '',
-  basePrice: '',
-  discountPrice: '',
-  totalStock: '',
-  description: '',
-  isFeatured: false,
-  isActive: true,
-  images: [],
-  variants: [],
-};
+import {
+  INITIAL_PRODUCT_FORM,
+  mapProductToForm,
+  ProductStudioDrawer,
+} from './components/ProductStudioDrawer';
 
 const STATUS_TABS = [
   { value: '', label: 'All' },
@@ -74,9 +61,7 @@ export function AdminProductsPage() {
 
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
-  const [form, setForm] = useState(EMPTY_FORM);
-  const [imageUrlInput, setImageUrlInput] = useState('');
-  const [uploading, setUploading] = useState(false);
+  const [form, setForm] = useState(INITIAL_PRODUCT_FORM);
   const [saving, setSaving] = useState(false);
 
   const { data: prodData, isLoading } = useQuery({
@@ -221,97 +206,14 @@ export function AdminProductsPage() {
 
   const openCreate = () => {
     setEditingId(null);
-    setForm({ ...EMPTY_FORM, category: categories[0]?._id || '' });
+    setForm({ ...INITIAL_PRODUCT_FORM, category: categories[0]?._id || '' });
     setDrawerOpen(true);
   };
 
   const openEdit = (product) => {
     setEditingId(product._id);
-    setForm({
-      title: product.title || '',
-      brand: product.brand || '',
-      category: product.category?._id || product.category || '',
-      sku: product.sku || '',
-      basePrice: product.basePrice ?? '',
-      discountPrice: product.discountPrice ?? '',
-      totalStock: product.totalStock ?? 0,
-      description: product.description || '',
-      isFeatured: Boolean(product.isFeatured),
-      isActive: product.isActive !== false,
-      images: product.images || [],
-      variants: product.variants || [],
-    });
+    setForm(mapProductToForm(product));
     setDrawerOpen(true);
-  };
-
-  const handleFileUpload = async (e) => {
-    const files = Array.from(e.target.files || []);
-    if (files.length === 0) return;
-    setUploading(true);
-    try {
-      const uploaded = await adminApi.uploadImages(files, { preset: 'product', quality: 78 });
-      setForm((prev) => ({
-        ...prev,
-        images: [
-          ...prev.images,
-          ...uploaded.map((u, idx) => ({
-            url: u.url,
-            publicId: u.publicId,
-            isPrimary: prev.images.length === 0 && idx === 0,
-          })),
-        ],
-      }));
-      toast.success('Images optimized to WebP & attached');
-    } catch (err) {
-      toast.error(err.response?.data?.message || 'Image upload failed');
-    } finally {
-      setUploading(false);
-      e.target.value = '';
-    }
-  };
-
-  const addImageUrl = () => {
-    if (!imageUrlInput.trim()) return;
-    setForm((prev) => ({
-      ...prev,
-      images: [
-        ...prev.images,
-        { url: imageUrlInput.trim(), isPrimary: prev.images.length === 0 },
-      ],
-    }));
-    setImageUrlInput('');
-  };
-
-  const setPrimaryImage = (targetIdx) => {
-    setForm((prev) => ({
-      ...prev,
-      images: prev.images.map((img, idx) => ({ ...img, isPrimary: idx === targetIdx })),
-    }));
-  };
-
-  const addVariantRow = () => {
-    setForm((prev) => ({
-      ...prev,
-      variants: [
-        ...prev.variants,
-        {
-          size: '',
-          color: '',
-          colorHex: '#1F171A',
-          sku: `${prev.sku || 'SKU'}-V${prev.variants.length + 1}`,
-          priceOverride: null,
-          stock: 10,
-        },
-      ],
-    }));
-  };
-
-  const updateVariant = (idx, field, val) => {
-    setForm((prev) => {
-      const next = [...prev.variants];
-      next[idx] = { ...next[idx], [field]: val };
-      return { ...prev, variants: next };
-    });
   };
 
   const handleSubmit = async (e) => {
@@ -322,17 +224,35 @@ export function AdminProductsPage() {
     }
     setSaving(true);
     try {
+      const tags = (form.tagsText || '')
+        .split(',')
+        .map((t) => t.trim())
+        .filter(Boolean);
+
       const payload = {
         title: form.title,
+        ...(form.slug?.trim() ? { slug: form.slug.trim() } : {}),
+        shortDescription: form.shortDescription || '',
         brand: form.brand || 'Generic',
         category: form.category,
+        productType: form.productType || 'SIMPLE',
         sku: form.sku,
         basePrice: Number(form.basePrice),
         discountPrice:
           form.discountPrice === '' || form.discountPrice === null
             ? null
             : Number(form.discountPrice),
+        costPrice:
+          form.costPrice === '' || form.costPrice === null ? null : Number(form.costPrice),
         totalStock: Number(form.totalStock || 0),
+        lowStockThreshold: Number(form.lowStockThreshold ?? 5),
+        allowBackorder: Boolean(form.allowBackorder),
+        isPreOrder: Boolean(form.isPreOrder),
+        preOrderDate: form.preOrderDate || '',
+        minOrderQty: Math.max(1, Number(form.minOrderQty || 1)),
+        maxOrderQty:
+          form.maxOrderQty === '' || form.maxOrderQty === null ? null : Number(form.maxOrderQty),
+        tags,
         description: form.description,
         isFeatured: form.isFeatured,
         isActive: form.isActive,
@@ -341,10 +261,42 @@ export function AdminProductsPage() {
           size: v.size || '',
           color: v.color || '',
           colorHex: v.colorHex || '',
+          material: v.material || '',
+          imageUrl: v.imageUrl || '',
           sku: v.sku,
-          priceOverride: v.priceOverride ? Number(v.priceOverride) : null,
+          priceOverride:
+            v.priceOverride === '' || v.priceOverride === null
+              ? null
+              : Number(v.priceOverride),
           stock: Number(v.stock || 0),
         })),
+        specifications: (form.specifications || []).filter(
+          (s) => s.key?.trim() && s.value?.trim()
+        ),
+        shipping: {
+          weightGrams:
+            form.shipping?.weightGrams === '' || form.shipping?.weightGrams === null
+              ? null
+              : Number(form.shipping.weightGrams),
+          lengthCm:
+            form.shipping?.lengthCm === '' || form.shipping?.lengthCm === null
+              ? null
+              : Number(form.shipping.lengthCm),
+          widthCm:
+            form.shipping?.widthCm === '' || form.shipping?.widthCm === null
+              ? null
+              : Number(form.shipping.widthCm),
+          heightCm:
+            form.shipping?.heightCm === '' || form.shipping?.heightCm === null
+              ? null
+              : Number(form.shipping.heightCm),
+          shippingClass: form.shipping?.shippingClass || 'STANDARD',
+        },
+        seo: {
+          metaTitle: form.seo?.metaTitle || '',
+          metaDescription: form.seo?.metaDescription || '',
+          metaKeywords: form.seo?.metaKeywords || '',
+        },
       };
 
       if (editingId) {
@@ -1019,305 +971,17 @@ export function AdminProductsPage() {
       {/* Bottom Pagination & Per Page Bar */}
       {renderPaginationBar()}
 
-      {/* Product Studio Slide-Over Drawer */}
-      {drawerOpen && (
-        <div className="fixed inset-0 z-50 flex justify-end">
-          <div
-            className="animate-backdrop-in fixed inset-0 bg-slate-900/40"
-            onClick={() => setDrawerOpen(false)}
-          />
-          <aside className="animate-drawer-right relative flex h-full w-full max-w-2xl flex-col bg-white shadow-2xl">
-            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4 sm:px-6">
-              <h2 className="text-base font-semibold text-slate-900">
-                {editingId ? 'Edit Product' : 'New Product'}
-              </h2>
-              <button
-                type="button"
-                onClick={() => setDrawerOpen(false)}
-                className="flex h-10 w-10 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
 
-            <form onSubmit={handleSubmit} className="flex flex-1 flex-col overflow-hidden">
-              <div className="flex-1 space-y-5 overflow-y-auto p-5 text-xs sm:p-6">
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div className="sm:col-span-2">
-                    <label className="mb-1 block font-medium text-slate-700">Title</label>
-                    <input
-                      type="text"
-                      required
-                      value={form.title}
-                      onChange={(e) => setForm({ ...form, title: e.target.value })}
-                      className="min-h-[42px] w-full rounded-lg border border-slate-200 px-3 py-2 outline-none focus:border-slate-500"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="mb-1 block font-medium text-slate-700">Category</label>
-                    <CustomSelect
-                      value={form.category}
-                      placeholder="Select category"
-                      onChange={(category) => setForm({ ...form, category })}
-                      options={[
-                        { value: '', label: 'Select category' },
-                        ...categories.map((c) => ({ value: c._id, label: c.name })),
-                      ]}
-                    />
-                  </div>
-
-                  <div>
-                    <label className="mb-1 block font-medium text-slate-700">Brand</label>
-                    <input
-                      type="text"
-                      value={form.brand}
-                      onChange={(e) => setForm({ ...form, brand: e.target.value })}
-                      className="min-h-[42px] w-full rounded-lg border border-slate-200 px-3 py-2 outline-none focus:border-slate-500"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="mb-1 block font-medium text-slate-700">SKU</label>
-                    <input
-                      type="text"
-                      required
-                      value={form.sku}
-                      onChange={(e) => setForm({ ...form, sku: e.target.value })}
-                      className="min-h-[42px] w-full rounded-lg border border-slate-200 px-3 py-2 font-mono outline-none focus:border-slate-500"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="mb-1 block font-medium text-slate-700">
-                      Base Stock {form.variants.length > 0 && '(Auto-summed from variants)'}
-                    </label>
-                    <input
-                      type="number"
-                      min="0"
-                      disabled={form.variants.length > 0}
-                      value={form.totalStock}
-                      onChange={(e) => setForm({ ...form, totalStock: e.target.value })}
-                      className="min-h-[42px] w-full rounded-lg border border-slate-200 px-3 py-2 outline-none disabled:bg-slate-50"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="mb-1 block font-medium text-slate-700">Base Price (৳)</label>
-                    <input
-                      type="number"
-                      min="0"
-                      required
-                      value={form.basePrice}
-                      onChange={(e) => setForm({ ...form, basePrice: e.target.value })}
-                      className="min-h-[42px] w-full rounded-lg border border-slate-200 px-3 py-2 outline-none focus:border-slate-500"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="mb-1 block font-medium text-slate-700">
-                      Discount Price (৳, Optional)
-                    </label>
-                    <input
-                      type="number"
-                      min="0"
-                      value={form.discountPrice}
-                      onChange={(e) => setForm({ ...form, discountPrice: e.target.value })}
-                      className="min-h-[42px] w-full rounded-lg border border-slate-200 px-3 py-2 outline-none focus:border-slate-500"
-                    />
-                  </div>
-
-                  <div className="sm:col-span-2">
-                    <label className="mb-1 block font-medium text-slate-700">Description</label>
-                    <textarea
-                      rows={3}
-                      required
-                      value={form.description}
-                      onChange={(e) => setForm({ ...form, description: e.target.value })}
-                      className="w-full rounded-lg border border-slate-200 px-3 py-2 outline-none focus:border-slate-500"
-                    />
-                  </div>
-                </div>
-
-                {/* Images */}
-                <div className="space-y-3 rounded-xl border border-slate-200 p-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-semibold text-slate-900">
-                      Product Media (Auto-WebP)
-                    </span>
-                    <label className="inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 font-medium text-slate-700 hover:bg-slate-100">
-                      <Upload className="h-3.5 w-3.5" />
-                      {uploading ? 'Optimizing...' : 'Upload Files'}
-                      <input
-                        type="file"
-                        multiple
-                        accept="image/*"
-                        onChange={handleFileUpload}
-                        className="hidden"
-                      />
-                    </label>
-                  </div>
-
-                  <div className="flex flex-col gap-2 sm:flex-row">
-                    <input
-                      type="url"
-                      value={imageUrlInput}
-                      onChange={(e) => setImageUrlInput(e.target.value)}
-                      placeholder="Or paste image URL (https://...)"
-                      className="min-h-[40px] flex-1 rounded-lg border border-slate-200 px-3 py-1.5 outline-none"
-                    />
-                    <button
-                      type="button"
-                      onClick={addImageUrl}
-                      className="min-h-[40px] rounded-lg border border-slate-200 px-3.5 py-1.5 font-medium text-slate-700 hover:bg-slate-50"
-                    >
-                      Add URL
-                    </button>
-                  </div>
-
-                  {form.images.length > 0 && (
-                    <div className="flex flex-wrap gap-2.5">
-                      {form.images.map((img, idx) => (
-                        <div
-                          key={idx}
-                          className={`group relative h-20 w-20 overflow-hidden rounded-xl border-2 ${
-                            img.isPrimary ? 'border-indigo-500' : 'border-slate-200'
-                          }`}
-                        >
-                          <img
-                            src={img.url}
-                            alt=""
-                            onClick={() => setPrimaryImage(idx)}
-                            className="h-full w-full cursor-pointer object-cover"
-                            title="Click to set as primary image"
-                          />
-                          {img.isPrimary && (
-                            <span className="absolute bottom-0.5 left-0.5 rounded bg-indigo-600 px-1 text-[9px] font-bold text-white">
-                              Main
-                            </span>
-                          )}
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setForm((prev) => ({
-                                ...prev,
-                                images: prev.images.filter((_, i) => i !== idx),
-                              }))
-                            }
-                            className="absolute right-0.5 top-0.5 rounded bg-slate-900/80 p-1 text-white"
-                          >
-                            <X className="h-3 w-3" />
-                          </button>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-
-                {/* Variants Builder */}
-                <div className="space-y-3 rounded-xl border border-slate-200 p-4">
-                  <div className="flex items-center justify-between">
-                    <span className="font-semibold text-slate-900">Variants (Size / Color)</span>
-                    <button
-                      type="button"
-                      onClick={addVariantRow}
-                      className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-slate-200 px-3 py-1 font-medium text-slate-700 hover:bg-slate-50"
-                    >
-                      <Plus className="h-3 w-3" /> Add Variant
-                    </button>
-                  </div>
-
-                  {form.variants.map((v, idx) => (
-                    <div
-                      key={idx}
-                      className="grid grid-cols-2 gap-2 rounded-xl bg-slate-50 p-2.5 sm:grid-cols-5"
-                    >
-                      <input
-                        placeholder="Color"
-                        value={v.color}
-                        onChange={(e) => updateVariant(idx, 'color', e.target.value)}
-                        className="min-h-[38px] rounded-lg border border-slate-200 bg-white px-2.5 py-1"
-                      />
-                      <input
-                        placeholder="Size"
-                        value={v.size}
-                        onChange={(e) => updateVariant(idx, 'size', e.target.value)}
-                        className="min-h-[38px] rounded-lg border border-slate-200 bg-white px-2.5 py-1"
-                      />
-                      <input
-                        placeholder="SKU"
-                        required
-                        value={v.sku}
-                        onChange={(e) => updateVariant(idx, 'sku', e.target.value)}
-                        className="min-h-[38px] rounded-lg border border-slate-200 bg-white px-2.5 py-1 font-mono"
-                      />
-                      <input
-                        type="number"
-                        placeholder="Stock"
-                        min="0"
-                        value={v.stock}
-                        onChange={(e) => updateVariant(idx, 'stock', e.target.value)}
-                        className="min-h-[38px] rounded-lg border border-slate-200 bg-white px-2.5 py-1"
-                      />
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setForm((prev) => ({
-                            ...prev,
-                            variants: prev.variants.filter((_, i) => i !== idx),
-                          }))
-                        }
-                        className="col-span-2 min-h-[38px] rounded-lg border border-slate-200 bg-white font-semibold text-rose-600 hover:bg-rose-50 sm:col-span-1"
-                      >
-                        Remove
-                      </button>
-                    </div>
-                  ))}
-                </div>
-
-                {/* Visibility Toggles */}
-                <div className="flex flex-wrap gap-6">
-                  <label className="flex min-h-[40px] cursor-pointer items-center gap-2 font-medium text-slate-700">
-                    <input
-                      type="checkbox"
-                      checked={form.isActive}
-                      onChange={(e) => setForm({ ...form, isActive: e.target.checked })}
-                      className="h-4 w-4 rounded border-slate-300 accent-indigo-600"
-                    />
-                    Active (Visible in store)
-                  </label>
-                  <label className="flex min-h-[40px] cursor-pointer items-center gap-2 font-medium text-slate-700">
-                    <input
-                      type="checkbox"
-                      checked={form.isFeatured}
-                      onChange={(e) => setForm({ ...form, isFeatured: e.target.checked })}
-                      className="h-4 w-4 rounded border-slate-300 accent-indigo-600"
-                    />
-                    Featured on Homepage
-                  </label>
-                </div>
-              </div>
-
-              <div className="flex justify-end gap-2.5 border-t border-slate-200 px-5 py-4 sm:px-6">
-                <button
-                  type="button"
-                  onClick={() => setDrawerOpen(false)}
-                  className="min-h-[42px] rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={saving}
-                  className="min-h-[42px] rounded-xl bg-slate-900 px-5 py-2 text-xs font-semibold text-white hover:bg-indigo-600 disabled:opacity-50"
-                >
-                  {saving ? 'Saving...' : editingId ? 'Save Changes' : 'Create Product'}
-                </button>
-              </div>
-            </form>
-          </aside>
-        </div>
-      )}
+      <ProductStudioDrawer
+        open={drawerOpen}
+        editingId={editingId}
+        form={form}
+        setForm={setForm}
+        categories={categories}
+        saving={saving}
+        onClose={() => setDrawerOpen(false)}
+        onSubmit={handleSubmit}
+      />
     </div>
   );
 }
