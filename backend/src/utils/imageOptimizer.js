@@ -1,6 +1,10 @@
 import fs from 'fs';
 import path from 'path';
 import sharp from 'sharp';
+import { Category } from '../models/category.model.js';
+import { Product } from '../models/product.model.js';
+import { StoreConfig } from '../models/storeConfig.model.js';
+import { User } from '../models/user.model.js';
 
 export const UPLOAD_DIR = path.resolve('uploads');
 if (!fs.existsSync(UPLOAD_DIR)) {
@@ -121,4 +125,55 @@ export function normalizeExternalImageUrl(rawUrl = '') {
     provider: 'external-cdn',
     fileId: null,
   };
+}
+
+/**
+ * Safely delete local /uploads/ files that are no longer referenced by any
+ * remaining Product, Category, User avatar, or StoreConfig (CMS pages/banners).
+ */
+export async function cleanupUnusedUploadedImages(candidateUrls = []) {
+  const localPaths = [
+    ...new Set(
+      (candidateUrls || [])
+        .map((u) => String(u || '').trim())
+        .filter((u) => u.startsWith('/uploads/'))
+    ),
+  ];
+
+  if (localPaths.length === 0) {
+    return { deletedFiles: 0, keptSharedFiles: 0 };
+  }
+
+  const storeConfig = await StoreConfig.findOne().lean();
+  const storeConfigBlob = storeConfig ? JSON.stringify(storeConfig) : '';
+
+  let deletedFiles = 0;
+  let keptSharedFiles = 0;
+
+  for (const url of localPaths) {
+    const filename = path.basename(url);
+    const [inProduct, inCategory, inUser] = await Promise.all([
+      Product.exists({ 'images.url': url }),
+      Category.exists({ image: url }),
+      User.exists({ avatar: url }),
+    ]);
+    const inStoreConfig = storeConfigBlob.includes(url) || storeConfigBlob.includes(filename);
+
+    if (inProduct || inCategory || inUser || inStoreConfig) {
+      keptSharedFiles += 1;
+      continue;
+    }
+
+    const filePath = path.join(UPLOAD_DIR, filename);
+    try {
+      if (fs.existsSync(filePath)) {
+        await fs.promises.unlink(filePath);
+        deletedFiles += 1;
+      }
+    } catch {
+      // Ignore filesystem race errors
+    }
+  }
+
+  return { deletedFiles, keptSharedFiles };
 }

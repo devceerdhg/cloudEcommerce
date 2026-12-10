@@ -2,6 +2,7 @@ import mongoose from 'mongoose';
 import slugify from 'slugify';
 import { Category } from '../models/category.model.js';
 import { Product } from '../models/product.model.js';
+import { cleanupUnusedUploadedImages } from '../utils/imageOptimizer.js';
 import { ApiError } from '../utils/ApiError.js';
 import { ApiResponse } from '../utils/ApiResponse.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
@@ -222,5 +223,9 @@ export const deleteProduct = asyncHandler(async (req, res) => {
   if (!deleted) {
     throw new ApiError(404, 'Product not found');
   }
-  return res.status(200).json(new ApiResponse(200, null, 'Product deleted'));
+
+  const imageUrls = (deleted.images || []).map((img) => img.url);
+  const cleanup = await cleanupUnusedUploadedImages(imageUrls);
+
+  return res.status(200).json(new ApiResponse(200, { cleanup }, 'Product deleted'));
 });

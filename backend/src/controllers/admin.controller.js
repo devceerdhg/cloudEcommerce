@@ -3,6 +3,7 @@ import { Product } from '../models/product.model.js';
 import { Category } from '../models/category.model.js';
 import { User } from '../models/user.model.js';
 import { Review } from '../models/review.model.js';
+import { cleanupUnusedUploadedImages } from '../utils/imageOptimizer.js';
 import { ApiError } from '../utils/ApiError.js';
 import { ApiResponse } from '../utils/ApiResponse.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
@@ -233,9 +234,13 @@ export const bulkUpdateProducts = asyncHandler(async (req, res) => {
       if (!categoryId) throw new ApiError(400, 'Target category is required');
       result = await Product.updateMany({ _id: { $in: ids } }, { $set: { category: categoryId } });
       break;
-    case 'delete':
+    case 'delete': {
+      const targetProducts = await Product.find({ _id: { $in: ids } }, 'images').lean();
+      const candidateUrls = targetProducts.flatMap((p) => (p.images || []).map((img) => img.url));
       result = await Product.deleteMany({ _id: { $in: ids } });
+      await cleanupUnusedUploadedImages(candidateUrls);
       break;
+    }
     default:
       throw new ApiError(400, 'Invalid bulk action');
   }
