@@ -44,6 +44,7 @@ export const useCartStore = create(
       discountAmount: 0,
       total: 0,
       appliedCoupon: null,
+      hasGuestItems: false,
       isDrawerOpen: false,
       isSyncing: false,
       flyingItems: [],
@@ -94,14 +95,16 @@ export const useCartStore = create(
           discountAmount: serverCart.discountAmount || 0,
           total: serverCart.total || 0,
           appliedCoupon: serverCart.appliedCoupon || null,
+          hasGuestItems: false,
         }),
 
       syncOnLogin: async () => {
         const guestItems = get().items;
+        const shouldMerge = get().hasGuestItems && guestItems.length > 0;
         set({ isSyncing: true });
         try {
           let data;
-          if (guestItems.length > 0) {
+          if (shouldMerge) {
             data = await cartApi.mergeCart(
               guestItems.map((i) => ({
                 productId: i.productId,
@@ -162,6 +165,7 @@ export const useCartStore = create(
 
         set({
           ...recalculateGuest(items, get().appliedCoupon),
+          hasGuestItems: true,
         });
       },
 
@@ -222,7 +226,7 @@ export const useCartStore = create(
         set(recalculateGuest(get().items, null));
       },
 
-      resetLocalCart: () => set(recalculateGuest([], null)),
+      resetLocalCart: () => set({ ...recalculateGuest([], null), hasGuestItems: false }),
     }),
     {
       name: 'maison-rose-cart',
@@ -233,6 +237,7 @@ export const useCartStore = create(
         discountAmount: state.discountAmount,
         total: state.total,
         appliedCoupon: state.appliedCoupon,
+        hasGuestItems: state.hasGuestItems,
       }),
     }
   )
