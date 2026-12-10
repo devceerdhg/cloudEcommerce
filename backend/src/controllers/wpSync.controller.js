@@ -14,31 +14,43 @@ function normalizeSiteUrl(rawUrl) {
   return cleaned;
 }
 
-function buildAuthHeader(credentials) {
+function buildAuthContext(credentials) {
   const { authType = 'wc_keys', consumerKey, consumerSecret, username, appPassword } = credentials;
   if (authType === 'wp_app_password') {
     if (!username || !appPassword) {
       throw new ApiError(400, 'WordPress Username and Application Password are required');
     }
     const token = Buffer.from(`${username.trim()}:${appPassword.trim()}`).toString('base64');
-    return `Basic ${token}`;
+    return { header: `Basic ${token}`, queryParams: null, authType };
   }
 
   if (!consumerKey || !consumerSecret) {
     throw new ApiError(400, 'WooCommerce Consumer Key and Consumer Secret are required');
   }
-  const token = Buffer.from(`${consumerKey.trim()}:${consumerSecret.trim()}`).toString('base64');
-  return `Basic ${token}`;
+  const key = consumerKey.trim();
+  const secret = consumerSecret.trim();
+  const token = Buffer.from(`${key}:${secret}`).toString('base64');
+  return {
+    header: `Basic ${token}`,
+    queryParams: { consumer_key: key, consumer_secret: secret },
+    authType,
+  };
 }
 
-async function wpFetch(siteUrl, endpoint, authHeader) {
+async function wpFetch(siteUrl, endpoint, authCtx) {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 20000);
   try {
-    const res = await fetch(`${siteUrl}${endpoint}`, {
+    const url = new URL(`${siteUrl}${endpoint}`);
+    if (authCtx.queryParams && url.protocol === 'https:') {
+      url.searchParams.set('consumer_key', authCtx.queryParams.consumer_key);
+      url.searchParams.set('consumer_secret', authCtx.queryParams.consumer_secret);
+    }
+
+    const res = await fetch(url.toString(), {
       signal: controller.signal,
       headers: {
-        Authorization: authHeader,
+        Authorization: authCtx.header,
         Accept: 'application/json',
         'User-Agent': 'ShopBD-WordPressSync/1.0',
       },
@@ -52,6 +64,9 @@ async function wpFetch(siteUrl, endpoint, authHeader) {
         if (parsed?.message) msg = parsed.message;
       } catch {
         // ignore JSON parse errors
+      }
+      if (/cannot list resources/i.test(msg)) {
+        msg = `${msg} — Tip: Use WooCommerce REST API Keys (Read/Write, belonging to an Admin/Shop Manager) over HTTPS, or ensure your host does not strip the Authorization header.`;
       }
       throw new ApiError(400, msg);
     }
@@ -96,7 +111,7 @@ export const previewWpSync = asyncHandler(async (req, res) => {
   } = req.body;
 
   const siteUrl = normalizeSiteUrl(rawUrl);
-  const authHeader = buildAuthHeader({
+  const authCtx = buildAuthContext({
     authType,
     consumerKey,
     consumerSecret,
@@ -112,8 +127,8 @@ export const previewWpSync = asyncHandler(async (req, res) => {
   if (categoryId) prodParams.set('category', String(categoryId));
 
   const [catRes, prodRes, existingCategories, existingProducts] = await Promise.all([
-    wpFetch(siteUrl, '/wp-json/wc/v3/products/categories?per_page=100', authHeader),
-    wpFetch(siteUrl, `/wp-json/wc/v3/products?${prodParams.toString()}`, authHeader),
+    wpFetch(siteUrl, '/wp-json/wc/v3/products/categories?per_page=100', authCtx),
+    wpFetch(siteUrl, `/wp-json/wc/v3/products?${prodParams.toString()}`, authCtx),
     Category.find({}, 'slug name').lean(),
     Product.find({}, 'slug sku').lean(),
   ]);
@@ -204,7 +219,7 @@ export const importWpSelected = asyncHandler(async (req, res) => {
   } = options;
 
   const siteUrl = normalizeSiteUrl(rawUrl);
-  const authHeader = buildAuthHeader({
+  const authCtx = buildAuthContext({
     authType,
     consumerKey,
     consumerSecret,
@@ -224,7 +239,7 @@ export const importWpSelected = asyncHandler(async (req, res) => {
   };
 
   // 1. Fetch all WP categories so we can resolve selected ones and product category refs
-  const wpCatRes = await wpFetch(siteUrl, '/wp-json/wc/v3/products/categories?per_page=100', authHeader);
+  const wpCatRes = await wpFetch(siteUrl, '/wp-json/wc/v3/products/categories?per_page=100', authCtx);
   const wpCatList = Array.isArray(wpCatRes.data) ? wpCatRes.data : [];
   const wpCatMap = new Map(wpCatList.map((c) => [c.id, c]));
 
@@ -308,7 +323,7 @@ export const importWpSelected = asyncHandler(async (req, res) => {
       const { data: wpProd } = await wpFetch(
         siteUrl,
         `/wp-json/wc/v3/products/${Number(wpProdId)}`,
-        authHeader
+        authCtx
       );
 
       const normSlug =
@@ -371,7 +386,7 @@ export const importWpSelected = asyncHandler(async (req, res) => {
           const { data: wpVars } = await wpFetch(
             siteUrl,
             `/wp-json/wc/v3/products/${wpProd.id}/variations?per_page=30`,
-            authHeader
+            authCtx
           );
           if (Array.isArray(wpVars)) {
             wpVars.forEach((v, idx) => {
