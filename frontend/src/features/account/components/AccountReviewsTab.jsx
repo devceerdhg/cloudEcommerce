@@ -60,7 +60,7 @@ export function AccountReviewsTab() {
               key={review._id}
               className="flex flex-col justify-between gap-4 rounded-2xl border border-line bg-canvas p-4 sm:flex-row sm:items-start sm:p-5"
             >
-              <div className="flex gap-3.5">
+              <div className="flex min-w-0 flex-1 gap-3.5">
                 {review.product && (
                   <Link
                     to={`/product/${review.product.slug}`}
@@ -74,7 +74,7 @@ export function AccountReviewsTab() {
                   </Link>
                 )}
 
-                <div className="space-y-1">
+                <div className="min-w-0 flex-1 space-y-1">
                   {review.product ? (
                     <Link
                       to={`/product/${review.product.slug}`}

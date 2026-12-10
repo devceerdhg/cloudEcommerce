@@ -79,11 +79,11 @@ export function AccountPage() {
   };
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6 pb-20 md:pb-8">
+    <div className="mx-auto min-w-0 max-w-6xl space-y-5 overflow-x-hidden pb-24 sm:space-y-6 md:pb-8">
       {/* Profile Hero Header */}
-      <div className="rounded-3xl border border-line bg-white p-5 sm:p-8">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-4">
+      <div className="min-w-0 rounded-2xl border border-line bg-white p-4 sm:rounded-3xl sm:p-8">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex min-w-0 items-center gap-3.5 sm:gap-4">
             <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full border border-line bg-rose-tint font-serif text-xl font-semibold text-rose-deep sm:h-20 sm:w-20 sm:text-2xl">
               {user?.avatar ? (
                 <img
@@ -153,11 +153,11 @@ export function AccountPage() {
               {activeOrdersCount}
             </p>
           </div>
-          <div className="rounded-2xl border border-line bg-canvas p-4">
+          <div className="rounded-2xl border border-line bg-canvas p-3.5 sm:p-4">
             <p className="text-[10px] font-bold uppercase tracking-wider text-ink-muted">
               Total Spent
             </p>
-            <p className="mt-1 font-serif text-2xl font-semibold text-ink">
+            <p className="mt-1 truncate font-serif text-xl font-semibold text-ink sm:text-2xl">
               {formatPrice(totalSpent)}
             </p>
           </div>
@@ -177,12 +177,12 @@ export function AccountPage() {
       </div>
 
       {/* Responsive Navigation + Content Layout */}
-      <div className="grid gap-6 lg:grid-cols-12">
+      <div className="grid min-w-0 gap-5 lg:grid-cols-12 lg:gap-6">
         {/* Sidebar (Desktop) / Horizontal Scroll Tabs (Mobile) */}
-        <aside className="lg:col-span-3">
+        <aside className="min-w-0 lg:col-span-3">
           <nav
             aria-label="Account sections"
-            className="flex gap-2 overflow-x-auto pb-1 lg:flex-col lg:rounded-3xl lg:border lg:border-line lg:bg-white lg:p-3"
+            className="no-scrollbar flex gap-2 overflow-x-auto pb-1 lg:flex-col lg:rounded-3xl lg:border lg:border-line lg:bg-white lg:p-3"
           >
             {TABS.map((tab) => {
               const Icon = tab.icon;

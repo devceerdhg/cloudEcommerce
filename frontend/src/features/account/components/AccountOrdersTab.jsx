@@ -38,7 +38,7 @@ export function AccountOrdersTab({ orders, pagination, page, onPageChange, isLoa
   });
 
   return (
-    <div className="rounded-2xl border border-line bg-white p-5 sm:rounded-3xl sm:p-7">
+    <div className="min-w-0 overflow-hidden rounded-2xl border border-line bg-white p-4 sm:rounded-3xl sm:p-7">
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-line pb-4">
         <div className="flex items-center gap-2.5">
           <Package className="h-5 w-5 text-rose-brand" />
@@ -154,31 +154,31 @@ export function AccountOrdersTab({ orders, pagination, page, onPageChange, isLoa
                     </span>
                   </p>
 
-                  <div className="flex flex-wrap items-center gap-2">
+                  <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
                     {canCancel && !isConfirming && (
                       <button
                         type="button"
                         onClick={() => setConfirmCancelId(order._id)}
-                        className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-line bg-white px-4 py-1.5 text-xs font-semibold text-rose-deep transition hover:border-rose-brand hover:bg-rose-tint"
+                        className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-full border border-line bg-white px-4 py-1.5 text-xs font-semibold text-rose-deep transition hover:border-rose-brand hover:bg-rose-tint sm:min-h-[40px] sm:flex-none"
                       >
                         <XCircle className="h-3.5 w-3.5" /> Cancel Order
                       </button>
                     )}
 
                     {canCancel && isConfirming && (
-                      <div className="flex items-center gap-2">
+                      <div className="flex w-full items-center gap-2 sm:w-auto">
                         <button
                           type="button"
                           disabled={cancelMutation.isPending}
                           onClick={() => cancelMutation.mutate(order._id)}
-                          className="inline-flex min-h-[40px] items-center rounded-full bg-rose-deep px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-rose-brand disabled:opacity-60"
+                          className="inline-flex min-h-[44px] flex-1 items-center justify-center rounded-full bg-rose-deep px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-rose-brand disabled:opacity-60 sm:min-h-[40px] sm:flex-none"
                         >
                           {cancelMutation.isPending ? 'Cancelling...' : 'Confirm Cancel'}
                         </button>
                         <button
                           type="button"
                           onClick={() => setConfirmCancelId(null)}
-                          className="inline-flex min-h-[40px] items-center rounded-full border border-line bg-white px-3.5 py-1.5 text-xs font-semibold text-ink-muted"
+                          className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-line bg-white px-3.5 py-1.5 text-xs font-semibold text-ink-muted sm:min-h-[40px]"
                         >
                           Keep
                         </button>
@@ -187,7 +187,7 @@ export function AccountOrdersTab({ orders, pagination, page, onPageChange, isLoa
 
                     <Link
                       to={`/orders/${order.orderNumber}`}
-                      className="inline-flex min-h-[40px] items-center gap-1 rounded-full bg-ink px-4 py-1.5 text-xs font-semibold text-canvas transition hover:bg-rose-brand"
+                      className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1 rounded-full bg-ink px-4 py-1.5 text-xs font-semibold text-canvas transition hover:bg-rose-brand sm:min-h-[40px] sm:flex-none"
                     >
                       Track & Details <ChevronRight className="h-3.5 w-3.5" />
                     </Link>
