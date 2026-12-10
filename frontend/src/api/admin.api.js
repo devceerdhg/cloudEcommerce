@@ -39,6 +39,14 @@ export const adminApi = {
     const { data } = await apiClient.delete(`/products/${id}`);
     return data;
   },
+  bulkProducts: async (payload) => {
+    const { data } = await apiClient.post('/admin/products/bulk', payload);
+    return data.data;
+  },
+  duplicateProduct: async (id) => {
+    const { data } = await apiClient.post(`/admin/products/${id}/duplicate`);
+    return data.data;
+  },
   uploadImages: async (files, options = {}) => {
     const formData = new FormData();
     files.forEach((file) => formData.append('images', file));

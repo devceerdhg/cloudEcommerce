@@ -1,5 +1,7 @@
 import { Router } from 'express';
 import {
+  bulkUpdateProducts,
+  duplicateProduct,
   getAdminAnalytics,
   getAdminCategories,
   getAdminProducts,
@@ -20,6 +22,8 @@ router.use(protect, authorize('ADMIN'));
 
 router.get('/analytics', getAdminAnalytics);
 router.get('/products', getAdminProducts);
+router.post('/products/bulk', bulkUpdateProducts);
+router.post('/products/:id/duplicate', duplicateProduct);
 router.get('/categories', getAdminCategories);
 router.get('/users', getAdminUsers);
 router.patch('/users/:id', updateAdminUser);
