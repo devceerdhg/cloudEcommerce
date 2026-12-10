@@ -3,6 +3,7 @@ import { Coupon } from '../models/coupon.model.js';
 import { Order } from '../models/order.model.js';
 import { Payment } from '../models/payment.model.js';
 import { Product } from '../models/product.model.js';
+import { StoreConfig } from '../models/storeConfig.model.js';
 import { evaluateCoupon } from '../services/coupon.service.js';
 import {
   computeShippingFee,
@@ -21,6 +22,8 @@ export const createOrder = asyncHandler(async (req, res) => {
     paymentMethod,
     notes = '',
     directItem = null,
+    guestItems = null,
+    couponCode: bodyCouponCode = null,
   } = req.body;
 
   let sourceItems = [];
@@ -38,12 +41,23 @@ export const createOrder = asyncHandler(async (req, res) => {
         quantity: directItem.quantity || 1,
       },
     ];
-  } else {
+  } else if (req.user) {
     cart = await Cart.findOne({ user: req.user._id }).populate('items.product');
     if (!cart || cart.items.length === 0) {
       throw new ApiError(400, 'Your shopping bag is empty');
     }
     sourceItems = cart.items;
+  } else if (Array.isArray(guestItems) && guestItems.length > 0) {
+    const prodIds = [...new Set(guestItems.map((g) => g.productId))];
+    const prods = await Product.find({ _id: { $in: prodIds }, isActive: true });
+    const prodMap = new Map(prods.map((p) => [String(p._id), p]));
+    sourceItems = guestItems.map((g) => ({
+      product: prodMap.get(String(g.productId)) || null,
+      variantId: g.variantId || null,
+      quantity: g.quantity || 1,
+    }));
+  } else {
+    throw new ApiError(400, 'Your shopping bag is empty');
   }
 
   const orderItems = [];
@@ -83,13 +97,20 @@ export const createOrder = asyncHandler(async (req, res) => {
 
   let discountAmount = 0;
   let couponCode = null;
-  if (!directItem && cart?.couponCode) {
-    const evaluated = await evaluateCoupon(cart.couponCode, subtotal);
+  const activeCoupon = cart?.couponCode || bodyCouponCode;
+  if (!directItem && activeCoupon) {
+    const evaluated = await evaluateCoupon(activeCoupon, subtotal);
     discountAmount = evaluated.discountAmount;
     couponCode = evaluated.code;
   }
 
-  const shippingFee = computeShippingFee(subtotal, shippingAddress.city, deliveryMethod);
+  const storeCfg = await StoreConfig.findOne({ key: 'default' }).lean();
+  const shippingFee = computeShippingFee(
+    subtotal,
+    shippingAddress.city,
+    deliveryMethod,
+    storeCfg?.deliveryMethods || null
+  );
   const totalAmount = Math.max(0, subtotal - discountAmount + shippingFee);
 
   // Atomically deduct stock (rolls back automatically if any item lacks stock)
@@ -99,7 +120,7 @@ export const createOrder = asyncHandler(async (req, res) => {
   try {
     order = await Order.create({
       orderNumber: generateOrderNumber(),
-      user: req.user._id,
+      user: req.user?._id || null,
       items: orderItems,
       shippingAddress,
       deliveryMethod,
@@ -130,7 +151,7 @@ export const createOrder = asyncHandler(async (req, res) => {
     if (paymentMethod === 'COD') {
       await Payment.create({
         order: order._id,
-        user: req.user._id,
+        user: req.user?._id || null,
         transactionId: `COD-${order.orderNumber}`,
         gateway: 'COD',
         amount: totalAmount,
@@ -188,8 +209,9 @@ export const getOrderByNumber = asyncHandler(async (req, res) => {
     throw new ApiError(404, 'Order not found');
   }
 
-  const isOwner = String(order.user) === String(req.user._id);
-  if (!isOwner && req.user.role !== 'ADMIN') {
+  const isGuestOrder = !order.user;
+  const isOwner = Boolean(req.user && order.user && String(order.user) === String(req.user._id));
+  if (!isGuestOrder && !isOwner && req.user?.role !== 'ADMIN') {
     throw new ApiError(403, 'You are not authorized to view this order');
   }
 

@@ -2,6 +2,7 @@ import { Link, Outlet, useLocation } from 'react-router-dom';
 import { Navbar } from './Navbar';
 import { Footer } from './Footer';
 import { MobileBottomNav } from './MobileBottomNav';
+import { FloatingSupportWidget } from './FloatingSupportWidget';
 import { CartDrawer } from '../shop/CartDrawer';
 import { FlyToCartOverlay } from '../shop/FlyToCartOverlay';
 import { useAdminMockStore } from '../../store/adminMockStore';
@@ -45,6 +46,7 @@ export function MainLayout() {
       </main>
       <Footer />
       <MobileBottomNav />
+      <FloatingSupportWidget />
       <CartDrawer />
       <FlyToCartOverlay />
     </div>

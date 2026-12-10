@@ -6,8 +6,9 @@ import { Toaster } from 'react-hot-toast';
 import { useAuthStore } from './store/authStore';
 import { useCartStore } from './store/cartStore';
 import { useWishlistStore } from './store/wishlistStore';
+import { useAdminMockStore } from './store/adminMockStore';
 import { MainLayout } from './components/layout/MainLayout';
-import { RouteProgressBar } from './components/common/PageLoader';
+import { RouteProgressBar, StorefrontBootstrapSkeleton } from './components/common/PageLoader';
 import { ProtectedRoute } from './routes/ProtectedRoute';
 import { HomePage } from './features/home/HomePage';
 import { ShopPage } from './features/shop/ShopPage';
@@ -100,13 +101,17 @@ function AdminFallback() {
 
 export default function App() {
   const fetchCurrentUser = useAuthStore((s) => s.fetchCurrentUser);
+  const isInitializing = useAuthStore((s) => s.isInitializing);
+  const hydrateFromServer = useAdminMockStore((s) => s.hydrateFromServer);
+  const hydrated = useAdminMockStore((s) => s.hydrated);
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const syncOnLogin = useCartStore((s) => s.syncOnLogin);
   const fetchWishlist = useWishlistStore((s) => s.fetchWishlist);
 
   useEffect(() => {
     fetchCurrentUser();
-  }, [fetchCurrentUser]);
+    hydrateFromServer();
+  }, [fetchCurrentUser, hydrateFromServer]);
 
   useEffect(() => {
     if (isAuthenticated) {
@@ -114,6 +119,10 @@ export default function App() {
       fetchWishlist();
     }
   }, [isAuthenticated, syncOnLogin, fetchWishlist]);
+
+  if (!hydrated || isInitializing) {
+    return <StorefrontBootstrapSkeleton />;
+  }
 
   return (
     <QueryClientProvider client={queryClient}>
@@ -132,11 +141,11 @@ export default function App() {
             <Route path="/register" element={<RegisterPage />} />
             <Route path="/payment/mock-gateway" element={<MockGatewayPage />} />
             <Route path="/payment/status" element={<PaymentStatusPage />} />
+            <Route path="/checkout" element={<CheckoutPage />} />
+            <Route path="/order-success/:orderNumber" element={<OrderSuccessPage />} />
 
             <Route element={<ProtectedRoute />}>
               <Route path="/account" element={<AccountPage />} />
-              <Route path="/checkout" element={<CheckoutPage />} />
-              <Route path="/order-success/:orderNumber" element={<OrderSuccessPage />} />
               <Route path="/orders/:orderNumber" element={<OrderDetailsPage />} />
             </Route>
           </Route>

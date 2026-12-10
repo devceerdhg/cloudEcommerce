@@ -18,6 +18,7 @@ import reviewRoutes from './routes/review.routes.js';
 import orderRoutes from './routes/order.routes.js';
 import paymentRoutes from './routes/payment.routes.js';
 import adminRoutes from './routes/admin.routes.js';
+import storeConfigRoutes from './routes/storeConfig.routes.js';
 import { errorHandler, notFoundHandler } from './middlewares/error.middleware.js';
 
 const app = express();
@@ -73,6 +74,7 @@ app.use('/api/v1/reviews', reviewRoutes);
 app.use('/api/v1/orders', orderRoutes);
 app.use('/api/v1/payments', paymentRoutes);
 app.use('/api/v1/admin', adminRoutes);
+app.use('/api/v1/store-config', storeConfigRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

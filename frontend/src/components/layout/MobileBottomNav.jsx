@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import { NavLink, useLocation } from 'react-router-dom';
 import { Home, LayoutGrid, ShoppingBag, Heart, User } from 'lucide-react';
 import { useAuthStore } from '../../store/authStore';
@@ -25,7 +26,7 @@ export function MobileBottomNav() {
           <Icon
             strokeWidth={1.45}
             className={`h-5 w-5 transition ${
-              isActive && !isDrawerOpen ? 'text-rose-brand' : 'text-ink-muted/60 hover:text-ink'
+              isActive && !isDrawerOpen ? 'text-rose-brand' : 'text-ink-muted hover:text-ink'
             }`}
           />
           <span
@@ -38,28 +39,38 @@ export function MobileBottomNav() {
     </NavLink>
   );
 
-  return (
+  if (typeof document === 'undefined') return null;
+
+  return createPortal(
     <div className="pointer-events-none fixed inset-x-0 bottom-4 z-40 px-4 md:hidden">
-      <nav className="pointer-events-auto relative mx-auto flex h-14 max-w-[380px] items-stretch drop-shadow-[0_12px_28px_rgba(31,23,26,0.14)]">
+      <nav className="pointer-events-auto relative mx-auto grid h-14 max-w-[380px] grid-cols-[1fr_112px_1fr] items-stretch drop-shadow-[0_10px_26px_rgba(194,89,114,0.22)]">
         {/* Left Wing */}
-        <div className="flex flex-1 items-center justify-around rounded-l-[24px] bg-white pl-2">
+        <div className="flex min-w-0 items-center justify-around rounded-l-[24px] border border-r-0 border-[#E5C7D0] bg-gradient-to-r from-[#F7DCE4] via-[#FBF1F4] to-[#FDF8FA] pl-2">
           {renderNavItem('/', Home, 'Home', true)}
           {renderNavItem('/shop', LayoutGrid, 'Shop')}
         </div>
 
         {/* Center Mathematically Tangent Circular Cradle (112x56, r=12 fillet into R=31 cutout) */}
-        <div className="relative -mx-px flex w-[112px] shrink-0 items-center justify-center">
+        <div className="relative flex w-[112px] items-center justify-center">
           <svg
-            width="112"
+            width="114"
             height="56"
             viewBox="0 0 112 56"
+            preserveAspectRatio="none"
             aria-hidden="true"
-            className="pointer-events-none block h-14 w-[112px]"
+            className="pointer-events-none -mx-px block h-14 w-[114px]"
           >
             <path
               d="M 0 0 L 13.95 0 A 12 12 0 0 1 25.68 9.49 A 31 31 0 0 0 86.32 9.49 A 12 12 0 0 1 98.05 0 L 112 0 L 112 56 L 0 56 Z"
-              fill="#FFFFFF"
+              fill="#FDF8FA"
             />
+            <path
+              d="M 0 0.5 L 13.95 0.5 A 12 12 0 0 1 25.68 9.99 A 31 31 0 0 0 86.32 9.99 A 12 12 0 0 1 98.05 0.5 L 112 0.5"
+              fill="none"
+              stroke="#E5C7D0"
+              strokeWidth="1"
+            />
+            <path d="M 0 55.5 L 112 55.5" fill="none" stroke="#E5C7D0" strokeWidth="1" />
           </svg>
 
           {/* Elevated Center Cart Button (48px circle at center (56, 3), exact 7px gap) */}
@@ -90,11 +101,12 @@ export function MobileBottomNav() {
         </div>
 
         {/* Right Wing */}
-        <div className="flex flex-1 items-center justify-around rounded-r-[24px] bg-white pr-2">
+        <div className="flex min-w-0 items-center justify-around rounded-r-[24px] border border-l-0 border-[#E5C7D0] bg-gradient-to-r from-[#FDF8FA] via-[#FBF1F4] to-[#F7DCE4] pr-2">
           {renderNavItem('/wishlist', Heart, 'Wishlist')}
           {renderNavItem(isAuthenticated ? '/account' : '/login', User, 'Account')}
         </div>
       </nav>
-    </div>
+    </div>,
+    document.body
   );
 }

@@ -1,18 +1,21 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useParams, useSearchParams } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { SlidersHorizontal, X, Search } from 'lucide-react';
 import { categoryApi } from '../../api/category.api';
 import { productApi } from '../../api/product.api';
 import { ProductCard } from '../../components/shop/ProductCard';
 import { ProductSkeleton } from '../../components/shop/ProductSkeleton';
 import { FilterSidebar } from '../../components/shop/FilterSidebar';
+import { CustomSelect } from '../../components/common/FormControls';
 import { SHOP_HEADER_IMAGE } from '../../utils/defaultImages';
 
 export function ShopPage() {
   const { slug: routeCategorySlug } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const loadMoreRef = useRef(null);
 
   const filters = {
     q: searchParams.get('q') || '',
@@ -22,7 +25,6 @@ export function ShopPage() {
     maxPrice: searchParams.get('maxPrice') || '',
     inStock: searchParams.get('inStock') || '',
     sort: searchParams.get('sort') || 'newest',
-    page: Number(searchParams.get('page')) || 1,
     limit: 12,
   };
 
@@ -30,9 +32,9 @@ export function ShopPage() {
     const next = { ...filters, ...patch };
     const params = new URLSearchParams();
     Object.entries(next).forEach(([k, v]) => {
-      if (k === 'limit') return;
+      if (k === 'limit' || k === 'page') return;
       if (k === 'category' && routeCategorySlug && v === routeCategorySlug) return;
-      if (v !== '' && v !== null && v !== undefined && !(k === 'page' && v === 1)) {
+      if (v !== '' && v !== null && v !== undefined) {
         params.set(k, String(v));
       }
     });
@@ -48,14 +50,59 @@ export function ShopPage() {
     queryFn: () => categoryApi.getCategories(),
   });
 
-  const { data, isLoading, isError } = useQuery({
-    queryKey: ['products', filters],
-    queryFn: () => productApi.getProducts(filters),
+  const {
+    data,
+    isLoading,
+    isError,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+  } = useInfiniteQuery({
+    queryKey: ['products', 'infinite', filters],
+    initialPageParam: 1,
+    queryFn: ({ pageParam }) => productApi.getProducts({ ...filters, page: pageParam }),
+    getNextPageParam: (lastPage) => {
+      const p = lastPage?.pagination;
+      return p && p.page < p.totalPages ? p.page + 1 : undefined;
+    },
   });
 
-  const products = data?.products || [];
-  const pagination = data?.pagination || { page: 1, totalPages: 1, total: 0 };
-  const brands = data?.filtersMeta?.brands || [];
+  useEffect(() => {
+    const el = loadMoreRef.current;
+    if (!el || !hasNextPage) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting && hasNextPage && !isFetchingNextPage) {
+          fetchNextPage();
+        }
+      },
+      { rootMargin: '250px' }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
+
+  useEffect(() => {
+    if (!mobileFiltersOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') setMobileFiltersOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [mobileFiltersOpen]);
+
+  const rawProducts = data?.pages.flatMap((page) => page?.products || []) || [];
+  const products = rawProducts.filter(
+    (item, idx, arr) => arr.findIndex((p) => p._id === item._id) === idx
+  );
+  const firstPage = data?.pages?.[0];
+  const pagination = firstPage?.pagination || { page: 1, totalPages: 1, total: products.length };
+  const brands = firstPage?.filtersMeta?.brands || [];
   const activeCategory = categories.find((c) => c.slug === filters.category);
 
   return (
@@ -92,22 +139,24 @@ export function ShopPage() {
             <SlidersHorizontal className="h-3.5 w-3.5 text-rose-brand" /> Filters
           </button>
 
-          <select
+          <CustomSelect
+            variant="pill"
             value={filters.sort}
-            onChange={(e) => updateFilters({ sort: e.target.value, page: 1 })}
-            className="h-10 flex-1 rounded-full border border-line bg-white px-4 text-xs font-semibold text-ink outline-none focus:border-rose-brand sm:flex-none"
-          >
-            <option value="newest">Newest Arrivals</option>
-            <option value="popular">Most Popular</option>
-            <option value="price_asc">Price: Low to High</option>
-            <option value="price_desc">Price: High to Low</option>
-            <option value="rating">Top Rated</option>
-          </select>
+            onChange={(sort) => updateFilters({ sort })}
+            className="flex-1 sm:w-52 sm:flex-none"
+            options={[
+              { value: 'newest', label: 'Newest Arrivals' },
+              { value: 'popular', label: 'Most Popular' },
+              { value: 'price_asc', label: 'Price: Low to High' },
+              { value: 'price_desc', label: 'Price: High to Low' },
+              { value: 'rating', label: 'Top Rated' },
+            ]}
+          />
         </div>
 
       {/* Layout */}
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-4">
-        <aside className="hidden lg:block">
+        <aside className="hidden lg:sticky lg:top-24 lg:block lg:max-h-[calc(100vh-7rem)] lg:self-start lg:overflow-y-auto lg:pr-1">
           <FilterSidebar
             categories={categories}
             brands={brands}
@@ -151,68 +200,75 @@ export function ShopPage() {
                 ))}
               </div>
 
-              {pagination.totalPages > 1 && (
-                <div className="mt-10 flex items-center justify-center gap-3">
-                  <button
-                    type="button"
-                    disabled={pagination.page <= 1}
-                    onClick={() => updateFilters({ page: pagination.page - 1 })}
-                    className="rounded-full border border-line bg-white px-5 py-2 text-xs font-semibold uppercase tracking-wider text-ink transition hover:border-ink disabled:opacity-40"
-                  >
-                    Prev
-                  </button>
-                  <span className="text-xs font-medium text-ink-muted">
-                    Page {pagination.page} of {pagination.totalPages}
-                  </span>
-                  <button
-                    type="button"
-                    disabled={pagination.page >= pagination.totalPages}
-                    onClick={() => updateFilters({ page: pagination.page + 1 })}
-                    className="rounded-full border border-line bg-white px-5 py-2 text-xs font-semibold uppercase tracking-wider text-ink transition hover:border-ink disabled:opacity-40"
-                  >
-                    Next
-                  </button>
+              {isFetchingNextPage && (
+                <div className="mt-6 grid grid-cols-2 gap-3.5 sm:gap-6 xl:grid-cols-3">
+                  {[...Array(3)].map((_, i) => (
+                    <ProductSkeleton key={`next-${i}`} />
+                  ))}
                 </div>
               )}
+
+              <div ref={loadMoreRef} className="mt-8 flex flex-col items-center justify-center gap-3">
+                {hasNextPage ? (
+                  <button
+                    type="button"
+                    disabled={isFetchingNextPage}
+                    onClick={() => fetchNextPage()}
+                    className="rounded-full border border-line bg-white px-6 py-2.5 text-xs font-semibold uppercase tracking-wider text-ink transition hover:border-rose-brand hover:text-rose-brand disabled:opacity-50"
+                  >
+                    {isFetchingNextPage ? 'Loading more...' : 'Load More Products'}
+                  </button>
+                ) : (
+                  <p className="text-xs font-medium text-ink-muted">
+                    Showing all {products.length} {products.length === 1 ? 'item' : 'items'}
+                  </p>
+                )}
+              </div>
             </>
           )}
         </div>
       </div>
 
-      {/* Mobile Filter Drawer */}
-      {mobileFiltersOpen && (
-        <div className="fixed inset-0 z-50 flex lg:hidden">
-          <div
-            className="animate-backdrop-in fixed inset-0 bg-ink/45 backdrop-blur-xs"
-            onClick={() => setMobileFiltersOpen(false)}
-          />
-          <div className="animate-drawer-right relative ml-auto h-full w-80 max-w-[85vw] overflow-y-auto bg-canvas p-4 shadow-2xl">
-            <div className="mb-4 flex items-center justify-between border-b border-line pb-3">
-              <span className="font-serif text-lg font-semibold text-ink">Filter Products</span>
-              <button
-                type="button"
-                onClick={() => setMobileFiltersOpen(false)}
-                className="flex h-9 w-9 items-center justify-center rounded-full text-ink hover:bg-rose-tint"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-            <FilterSidebar
-              categories={categories}
-              brands={brands}
-              filters={filters}
-              onChange={(patch) => {
-                updateFilters(patch);
-                setMobileFiltersOpen(false);
-              }}
-              onReset={() => {
-                resetFilters();
-                setMobileFiltersOpen(false);
-              }}
+      {/* Mobile Filter Drawer via Portal (full-height sticky side drawer above MobileBottomNav) */}
+      {mobileFiltersOpen &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div className="fixed inset-0 z-[9998] flex lg:hidden">
+            <div
+              className="animate-backdrop-in fixed inset-0 bg-ink/50 backdrop-blur-xs"
+              onClick={() => setMobileFiltersOpen(false)}
             />
-          </div>
-        </div>
-      )}
+            <aside className="animate-drawer-right relative ml-auto flex h-full w-80 max-w-[85vw] flex-col bg-canvas shadow-2xl">
+              <div className="sticky top-0 z-10 flex items-center justify-between border-b border-line bg-canvas/95 px-4 py-3.5 backdrop-blur-sm">
+                <span className="font-serif text-lg font-semibold text-ink">Filter Products</span>
+                <button
+                  type="button"
+                  onClick={() => setMobileFiltersOpen(false)}
+                  aria-label="Close filters"
+                  className="flex h-10 w-10 items-center justify-center rounded-full border border-line bg-white text-ink hover:border-rose-brand hover:text-rose-brand"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+              <div className="flex-1 overflow-y-auto p-4 pb-10">
+                <FilterSidebar
+                  categories={categories}
+                  brands={brands}
+                  filters={filters}
+                  onChange={(patch) => {
+                    updateFilters(patch);
+                    setMobileFiltersOpen(false);
+                  }}
+                  onReset={() => {
+                    resetFilters();
+                    setMobileFiltersOpen(false);
+                  }}
+                />
+              </div>
+            </aside>
+          </div>,
+          document.body
+        )}
     </div>
   );
 }

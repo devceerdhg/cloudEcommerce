@@ -5,3 +5,6 @@ uploads/
 logs/
 *.log
 .DS_Store
+
+# Local MongoDB data directory
+backend/.mongodb-data/

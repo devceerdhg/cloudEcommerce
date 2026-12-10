@@ -11,11 +11,14 @@ import {
   ExternalLink,
   Check,
   Grid,
+  PanelsTopLeft,
+  Images,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { adminApi } from '../../api/admin.api';
-import { useAdminMockStore } from '../../store/adminMockStore';
+import { DEFAULT_CUSTOMER_REVIEW_IMAGES, useAdminMockStore } from '../../store/adminMockStore';
 import { StatusBadge } from '../../components/admin/StatusBadge';
+import { CustomSelect } from '../../components/common/FormControls';
 
 const EMPTY_SLIDE = {
   imageUrl: '',
@@ -59,6 +62,92 @@ const CARD_DESIGNS = [
     desc: 'Rating stars, stock count, and side-by-side Bag & Buy Now pills.',
   },
 ];
+
+const PRODUCT_PAGE_DESIGNS = [
+  {
+    id: 'default',
+    name: 'Editorial Classic (Default)',
+    desc: 'Classic 2-column 4:5 gallery, price box, specifications card & full-width reviews.',
+  },
+  {
+    id: 'trust-showcase',
+    name: 'Trust & Showcase',
+    desc: 'Zoomable gallery, 6 service guarantees, customer review stories, tabbed specs & related sidebar.',
+  },
+  {
+    id: 'minimal-boutique',
+    name: 'Minimal Boutique Split',
+    desc: 'Sticky gallery with side thumbnails, accordion details (Specs & Delivery) & clean flow.',
+  },
+];
+
+function ProductPageDesignMiniPreview({ id }) {
+  return (
+    <div className="mx-auto w-full max-w-[196px] overflow-hidden rounded-xl border border-[#E6DCDF] bg-[#FAF7F5] p-2 text-left shadow-2xs">
+      <div className="grid grid-cols-12 gap-1.5">
+        {/* Left Gallery Mini */}
+        <div className="col-span-5 space-y-1">
+          <div className="relative aspect-[4/4.5] overflow-hidden rounded-lg border border-[#E6DCDF] bg-white">
+            <img
+              src="https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=200&q=70"
+              alt=""
+              className="h-full w-full object-cover"
+            />
+            {id === 'trust-showcase' && (
+              <span className="absolute right-1 top-1 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-white text-[7px] text-[#1F171A] shadow">
+                🔍
+              </span>
+            )}
+          </div>
+          <div className="flex gap-1">
+            <span className="h-2.5 w-2.5 rounded border border-[#C25972] bg-white" />
+            <span className="h-2.5 w-2.5 rounded border border-[#E6DCDF] bg-white" />
+          </div>
+        </div>
+
+        {/* Right Details Mini */}
+        <div className="col-span-7 space-y-1">
+          <div className="h-1.5 w-10 rounded bg-[#C25972]/40" />
+          <div className="h-2 w-full rounded bg-[#1F171A]" />
+          {id === 'trust-showcase' && (
+            <div className="grid grid-cols-2 gap-0.5 pt-0.5">
+              <div className="h-1.5 rounded bg-[#F9EEF1]" />
+              <div className="h-1.5 rounded bg-[#F9EEF1]" />
+              <div className="h-1.5 rounded bg-[#F9EEF1]" />
+              <div className="h-1.5 rounded bg-[#F9EEF1]" />
+            </div>
+          )}
+          <div className="h-2 w-12 rounded bg-[#C25972]" />
+          <div className="h-3.5 w-full rounded-full bg-[#1F171A]" />
+          {id === 'minimal-boutique' && (
+            <div className="space-y-0.5 pt-0.5">
+              <div className="h-1.5 w-full rounded border border-[#E6DCDF] bg-white" />
+              <div className="h-1.5 w-full rounded border border-[#E6DCDF] bg-white" />
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Bottom section preview */}
+      {id === 'trust-showcase' ? (
+        <div className="mt-1.5 space-y-1 border-t border-[#E6DCDF] pt-1.5">
+          <div className="grid grid-cols-4 gap-1">
+            <div className="h-3 rounded bg-[#F9EEF1]" />
+            <div className="h-3 rounded bg-[#F9EEF1]" />
+            <div className="h-3 rounded bg-[#F9EEF1]" />
+            <div className="h-3 rounded bg-[#F9EEF1]" />
+          </div>
+          <div className="grid grid-cols-12 gap-1">
+            <div className="col-span-7 h-4 rounded border border-[#E6DCDF] bg-white" />
+            <div className="col-span-5 h-4 rounded border border-[#E6DCDF] bg-white" />
+          </div>
+        </div>
+      ) : (
+        <div className="mt-1.5 h-3.5 rounded border border-[#E6DCDF] bg-white" />
+      )}
+    </div>
+  );
+}
 
 function CardDesignMiniPreview({ id }) {
   return (
@@ -162,6 +251,10 @@ export function AdminAppearancePage() {
     updateHeroSlide,
     deleteHeroSlide,
     resetDemoSlides,
+    addCustomerReviewImage,
+    updateCustomerReviewImage,
+    deleteCustomerReviewImage,
+    resetCustomerReviewImages,
     addCmsPage,
     toggleCmsPageStatus,
   } = useAdminMockStore();
@@ -171,9 +264,14 @@ export function AdminAppearancePage() {
   const [editingSlideId, setEditingSlideId] = useState(null);
   const [slideForm, setSlideForm] = useState(EMPTY_SLIDE);
   const [uploading, setUploading] = useState(false);
+  const [reviewForm, setReviewForm] = useState({ imageUrl: '', author: '', caption: '' });
+  const [editingReviewId, setEditingReviewId] = useState(null);
+  const [uploadingReview, setUploadingReview] = useState(false);
 
   const slides = storefrontCms.heroSlides || [];
+  const reviewImages = storefrontCms.customerReviewImages ?? DEFAULT_CUSTOMER_REVIEW_IMAGES;
   const activeCardStyle = storefrontCms.productCardStyle || 'default';
+  const activeProductPageStyle = storefrontCms.productPageStyle || 'default';
 
   const handleSaveAnnouncement = (e) => {
     e.preventDefault();
@@ -238,6 +336,59 @@ export function AdminAppearancePage() {
       toast.success('Hero slide added');
     }
     setModalOpen(false);
+  };
+
+  const handleReviewImageUpload = async (e) => {
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0) return;
+    setUploadingReview(true);
+    try {
+      const uploaded = await adminApi.uploadImages([files[0]]);
+      if (uploaded?.[0]?.url) {
+        setReviewForm((prev) => ({ ...prev, imageUrl: uploaded[0].url }));
+        toast.success('Review image uploaded');
+      }
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Image upload failed');
+    } finally {
+      setUploadingReview(false);
+    }
+  };
+
+  const handleAddReviewImage = (e) => {
+    e.preventDefault();
+    if (!reviewForm.imageUrl.trim()) {
+      toast.error('Please upload or paste a review image URL');
+      return;
+    }
+    const payload = {
+      imageUrl: reviewForm.imageUrl.trim(),
+      author: reviewForm.author.trim(),
+      caption: reviewForm.caption.trim(),
+    };
+    if (editingReviewId) {
+      updateCustomerReviewImage(editingReviewId, payload);
+      toast.success('Customer review image updated');
+      setEditingReviewId(null);
+    } else {
+      addCustomerReviewImage(payload);
+      toast.success('Customer review image added');
+    }
+    setReviewForm({ imageUrl: '', author: '', caption: '' });
+  };
+
+  const openEditReviewImage = (item) => {
+    setEditingReviewId(item.id);
+    setReviewForm({
+      imageUrl: item.imageUrl || '',
+      author: item.author || '',
+      caption: item.caption || '',
+    });
+  };
+
+  const cancelEditReviewImage = () => {
+    setEditingReviewId(null);
+    setReviewForm({ imageUrl: '', author: '', caption: '' });
   };
 
   const handleAddPage = () => {
@@ -421,6 +572,226 @@ export function AdminAppearancePage() {
         </div>
       </div>
 
+      {/* Single Product Page Layout Selector */}
+      <div className="rounded-2xl border border-slate-200 bg-white p-6">
+        <div className="flex items-center gap-2.5 border-b border-slate-100 pb-4">
+          <PanelsTopLeft className="h-5 w-5 text-indigo-600" />
+          <div>
+            <h2 className="text-sm font-bold text-slate-900">Single Product Page Layout</h2>
+            <p className="text-xs text-slate-500">
+              Choose the layout template for individual product detail pages (Editorial Classic is default)
+            </p>
+          </div>
+        </div>
+
+        <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {PRODUCT_PAGE_DESIGNS.map((design) => {
+            const isSelected = activeProductPageStyle === design.id;
+            return (
+              <button
+                key={design.id}
+                type="button"
+                onClick={() => {
+                  updateCms({ productPageStyle: design.id });
+                  toast.success(`Single product layout switched to "${design.name}"`);
+                }}
+                className={`flex flex-col rounded-2xl border p-4 text-left transition ${
+                  isSelected
+                    ? 'border-indigo-600 bg-indigo-50/50 ring-1 ring-indigo-600'
+                    : 'border-slate-200 bg-slate-50/60 hover:border-slate-300 hover:bg-white'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-bold text-slate-900">{design.name}</span>
+                  {isSelected && (
+                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-indigo-600 text-white">
+                      <Check className="h-3 w-3" />
+                    </span>
+                  )}
+                </div>
+                <p className="mt-1 text-[11px] leading-relaxed text-slate-500">{design.desc}</p>
+                <div className="mt-auto pt-3">
+                  <ProductPageDesignMiniPreview id={design.id} />
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Customer Review Showcase Carousel Manager */}
+      <div className="rounded-2xl border border-slate-200 bg-white p-6">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4">
+          <div className="flex items-center gap-2.5">
+            <Images className="h-5 w-5 text-indigo-600" />
+            <div>
+              <h2 className="text-sm font-bold text-slate-900">
+                Customer Review Showcase Carousel
+              </h2>
+              <p className="text-xs text-slate-500">
+                Manage review screenshots &amp; customer photos shown in the &ldquo;Trust &amp; Showcase&rdquo; product layout
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              resetCustomerReviewImages();
+              toast.success('Demo review images restored');
+            }}
+            className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+          >
+            Restore Demo
+          </button>
+        </div>
+
+        {/* Add New Review Image Form */}
+        <form
+          onSubmit={handleAddReviewImage}
+          className="mt-4 grid gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-4 sm:grid-cols-12"
+        >
+          <div className="sm:col-span-5">
+            <label className="mb-1 block text-[11px] font-semibold text-slate-700">
+              Review Image URL or Upload
+            </label>
+            <div className="flex gap-2">
+              <input
+                value={reviewForm.imageUrl}
+                onChange={(e) => setReviewForm((p) => ({ ...p, imageUrl: e.target.value }))}
+                placeholder="https://... or upload"
+                className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-xs outline-none focus:border-indigo-500"
+              />
+              <label className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-100">
+                <Upload className="h-3.5 w-3.5" />
+                {uploadingReview ? '...' : 'Upload'}
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={handleReviewImageUpload}
+                  className="hidden"
+                />
+              </label>
+            </div>
+          </div>
+
+          <div className="sm:col-span-3">
+            <label className="mb-1 block text-[11px] font-semibold text-slate-700">
+              Customer Name (Optional)
+            </label>
+            <input
+              value={reviewForm.author}
+              onChange={(e) => setReviewForm((p) => ({ ...p, author: e.target.value }))}
+              placeholder="e.g. Nusrat Jahan"
+              className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-xs outline-none focus:border-indigo-500"
+            />
+          </div>
+
+          <div className="sm:col-span-2">
+            <label className="mb-1 block text-[11px] font-semibold text-slate-700">
+              Caption (Optional)
+            </label>
+            <input
+              value={reviewForm.caption}
+              onChange={(e) => setReviewForm((p) => ({ ...p, caption: e.target.value }))}
+              placeholder="Short note"
+              className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-xs outline-none focus:border-indigo-500"
+            />
+          </div>
+
+          <div className="flex items-end gap-2 sm:col-span-2">
+            <button
+              type="submit"
+              className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-lg bg-slate-900 px-3 text-xs font-semibold text-white transition hover:bg-indigo-600"
+            >
+              {editingReviewId ? (
+                <>
+                  <Check className="h-3.5 w-3.5" /> Save
+                </>
+              ) : (
+                <>
+                  <Plus className="h-3.5 w-3.5" /> Add Image
+                </>
+              )}
+            </button>
+            {editingReviewId && (
+              <button
+                type="button"
+                onClick={cancelEditReviewImage}
+                title="Cancel edit"
+                className="inline-flex h-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-100"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </div>
+        </form>
+
+        {/* Review Images Grid */}
+        <div className="mt-4 grid gap-3 sm:grid-cols-2 md:grid-cols-4">
+          {reviewImages.map((item) => (
+            <div
+              key={item.id}
+              className={`flex flex-col overflow-hidden rounded-xl border bg-slate-50 ${
+                editingReviewId === item.id
+                  ? 'border-indigo-500 ring-1 ring-indigo-500'
+                  : 'border-slate-200'
+              }`}
+            >
+              <div className="aspect-[4/5] bg-slate-200">
+                <img
+                  src={item.imageUrl}
+                  alt={item.author || 'Customer review'}
+                  className="h-full w-full object-cover"
+                />
+              </div>
+              <div className="flex flex-1 flex-col justify-between gap-2 p-3 text-xs">
+                <div>
+                  {item.author ? (
+                    <p className="truncate font-semibold text-slate-900">{item.author}</p>
+                  ) : (
+                    <p className="truncate text-[11px] italic text-slate-400">No name</p>
+                  )}
+                  {item.caption && (
+                    <p className="mt-0.5 truncate text-[11px] text-slate-500">{item.caption}</p>
+                  )}
+                </div>
+                <div className="flex items-center justify-between gap-1 border-t border-slate-200 pt-2">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      updateCustomerReviewImage(item.id, { active: item.active === false })
+                    }
+                  >
+                    <StatusBadge status={item.active !== false ? 'ACTIVE' : 'INACTIVE'} />
+                  </button>
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => openEditReviewImage(item)}
+                      className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-200/70"
+                    >
+                      <Pencil className="h-3 w-3" /> Edit
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (editingReviewId === item.id) cancelEditReviewImage();
+                        deleteCustomerReviewImage(item.id);
+                        toast.success('Review image removed');
+                      }}
+                      className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold text-rose-600 hover:bg-rose-50"
+                    >
+                      <Trash2 className="h-3 w-3" /> Delete
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
       {/* Announcement Bar & Store Pages */}
       <div className="grid gap-6 lg:grid-cols-12">
         <form
@@ -593,17 +964,11 @@ export function AdminAppearancePage() {
                   <label className="mb-1 block font-semibold text-slate-700">
                     Slide Transition Animation
                   </label>
-                  <select
+                  <CustomSelect
                     value={slideForm.animation}
-                    onChange={(e) => setSlideForm({ ...slideForm, animation: e.target.value })}
-                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 outline-none focus:border-indigo-500"
-                  >
-                    {ANIMATION_OPTIONS.map((opt) => (
-                      <option key={opt.value} value={opt.value}>
-                        {opt.label}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={(animation) => setSlideForm({ ...slideForm, animation })}
+                    options={ANIMATION_OPTIONS}
+                  />
                 </div>
               </div>
 

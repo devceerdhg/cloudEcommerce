@@ -13,7 +13,8 @@ export const initSSLCommerzPayment = asyncHandler(async (req, res) => {
     throw new ApiError(400, 'Order number is required');
   }
 
-  const order = await Order.findOne({ orderNumber, user: req.user._id });
+  const query = req.user ? { orderNumber, user: req.user._id } : { orderNumber, user: null };
+  const order = await Order.findOne(query);
   if (!order) {
     throw new ApiError(404, 'Order not found');
   }
@@ -26,7 +27,7 @@ export const initSSLCommerzPayment = asyncHandler(async (req, res) => {
 
   await Payment.create({
     order: order._id,
-    user: req.user._id,
+    user: req.user?._id || null,
     transactionId: tranId,
     gateway: 'SSLCOMMERZ',
     amount: order.totalAmount,

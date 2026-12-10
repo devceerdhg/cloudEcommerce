@@ -131,7 +131,6 @@ export function FilterSidebar({
                   type="checkbox"
                   checked={selectedBrands.includes(brandName)}
                   onChange={() => toggleBrand(brandName)}
-                  className="h-4 w-4 rounded border-line accent-rose-brand"
                 />
                 <span>{brandName}</span>
               </label>
@@ -147,7 +146,6 @@ export function FilterSidebar({
             type="checkbox"
             checked={filters.inStock === 'true'}
             onChange={(e) => onChange({ inStock: e.target.checked ? 'true' : '', page: 1 })}
-            className="h-4 w-4 rounded border-line accent-rose-brand"
           />
           <span>In Stock Only</span>
         </label>

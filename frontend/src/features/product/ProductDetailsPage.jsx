@@ -7,10 +7,14 @@ import { productApi } from '../../api/product.api';
 import { useAuthStore } from '../../store/authStore';
 import { useCartStore } from '../../store/cartStore';
 import { useWishlistStore } from '../../store/wishlistStore';
+import { useAdminMockStore } from '../../store/adminMockStore';
 import { formatPrice, getDiscountPercent } from '../../utils/formatPrice';
 import { DEFAULT_PRODUCT_IMAGE } from '../../utils/defaultImages';
 import { ProductCard } from '../../components/shop/ProductCard';
 import { ProductReviews } from '../../components/shop/ProductReviews';
+import { StickyMobileAddBar } from './components/StickyMobileAddBar';
+import { TrustShowcaseLayout } from './layouts/TrustShowcaseLayout';
+import { MinimalBoutiqueLayout } from './layouts/MinimalBoutiqueLayout';
 
 export function ProductDetailsPage() {
   const { slug } = useParams();
@@ -24,6 +28,7 @@ export function ProductDetailsPage() {
   const triggerFly = useCartStore((s) => s.triggerFly);
   const isWishlisted = useWishlistStore((s) => s.isWishlisted);
   const toggleWishlist = useWishlistStore((s) => s.toggleItem);
+  const productPageStyle = useAdminMockStore((s) => s.storefrontCms?.productPageStyle || 'default');
 
   const { data, isLoading, isError } = useQuery({
     queryKey: ['product', slug],
@@ -46,12 +51,27 @@ export function ProductDetailsPage() {
 
   if (isLoading) {
     return (
-      <div className="grid gap-10 lg:grid-cols-2">
-        <div className="aspect-[4/5] animate-pulse rounded-3xl bg-line/60" />
-        <div className="space-y-4">
-          <div className="h-5 w-1/3 animate-pulse rounded bg-line/60" />
-          <div className="h-10 w-3/4 animate-pulse rounded bg-line/60" />
-          <div className="h-28 w-full animate-pulse rounded bg-line/60" />
+      <div className="space-y-10">
+        <div className="h-4 w-56 animate-pulse rounded bg-line/60" />
+        <div className="grid gap-8 lg:grid-cols-12 lg:gap-12">
+          <div className="space-y-3 lg:col-span-6">
+            <div className="aspect-[4/5] animate-pulse rounded-3xl border border-line bg-white" />
+            <div className="flex gap-3">
+              {[...Array(4)].map((_, i) => (
+                <div key={i} className="h-20 w-16 animate-pulse rounded-xl bg-line/50" />
+              ))}
+            </div>
+          </div>
+          <div className="space-y-5 rounded-3xl border border-line bg-white p-6 lg:col-span-6">
+            <div className="h-4 w-1/3 animate-pulse rounded bg-rose-tint" />
+            <div className="h-9 w-4/5 animate-pulse rounded-xl bg-line/60" />
+            <div className="h-16 w-full animate-pulse rounded-2xl bg-rose-tint/50" />
+            <div className="h-24 w-full animate-pulse rounded-xl bg-line/40" />
+            <div className="flex gap-3">
+              <div className="h-12 w-32 animate-pulse rounded-full bg-line/50" />
+              <div className="h-12 flex-1 animate-pulse rounded-full bg-ink/15" />
+            </div>
+          </div>
         </div>
       </div>
     );
@@ -106,6 +126,33 @@ export function ProductDetailsPage() {
       toast.error('Unable to update wishlist');
     }
   };
+
+  const layoutProps = {
+    product,
+    relatedProducts,
+    images,
+    selectedImageIdx,
+    setSelectedImageIdx,
+    selectedVariant,
+    setSelectedVariant,
+    quantity,
+    setQuantity,
+    currentStock,
+    displayPrice,
+    discountPct,
+    saved,
+    mainImageRef,
+    onAddToCart: handleAddToCart,
+    onToggleWishlist: handleWishlist,
+  };
+
+  if (productPageStyle === 'trust-showcase') {
+    return <TrustShowcaseLayout {...layoutProps} />;
+  }
+
+  if (productPageStyle === 'minimal-boutique') {
+    return <MinimalBoutiqueLayout {...layoutProps} />;
+  }
 
   return (
     <div className="space-y-14 pb-16 md:pb-0">
@@ -315,33 +362,14 @@ export function ProductDetailsPage() {
       />
 
       {/* Sticky Mobile Add to Bag Bar */}
-      <div className="fixed inset-x-0 bottom-20 z-30 mx-3 flex items-center gap-3 rounded-2xl border border-line bg-white/95 px-4 py-2.5 shadow-lg backdrop-blur-md sm:hidden">
-        <div className="flex flex-col">
-          <span className="text-[10px] font-semibold uppercase tracking-wider text-ink-muted">
-            Total
-          </span>
-          <span className="text-base font-bold text-ink">
-            {formatPrice(displayPrice * quantity)}
-          </span>
-        </div>
-        <button
-          type="button"
-          onClick={handleWishlist}
-          aria-label="Save to wishlist"
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-line bg-white text-ink"
-        >
-          <Heart className={`h-4 w-4 ${saved ? 'fill-rose-brand text-rose-brand' : ''}`} />
-        </button>
-        <button
-          type="button"
-          disabled={currentStock <= 0}
-          onClick={handleAddToCart}
-          className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-full bg-ink px-5 text-xs font-semibold uppercase tracking-wider text-canvas transition active:scale-[0.99] disabled:opacity-40"
-        >
-          <ShoppingBag className="h-4 w-4" />
-          {currentStock > 0 ? 'Add to Bag' : 'Sold Out'}
-        </button>
-      </div>
+      <StickyMobileAddBar
+        displayPrice={displayPrice}
+        quantity={quantity}
+        currentStock={currentStock}
+        saved={saved}
+        onToggleWishlist={handleWishlist}
+        onAddToCart={handleAddToCart}
+      />
 
       {/* Related Products */}
       {relatedProducts.length > 0 && (

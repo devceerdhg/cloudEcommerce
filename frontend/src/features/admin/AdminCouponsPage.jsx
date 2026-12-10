@@ -5,6 +5,7 @@ import toast from 'react-hot-toast';
 import { adminApi } from '../../api/admin.api';
 import { StatusBadge } from '../../components/admin/StatusBadge';
 import { formatPrice } from '../../utils/formatPrice';
+import { CustomDatePicker, CustomSelect } from '../../components/common/FormControls';
 
 const EMPTY_COUPON = {
   code: '',
@@ -30,6 +31,10 @@ export function AdminCouponsPage() {
 
   const handleCreate = async (e) => {
     e.preventDefault();
+    if (!form.expiresAt) {
+      toast.error('Please select an expiry date');
+      return;
+    }
     setSaving(true);
     try {
       await adminApi.createCoupon({
@@ -178,14 +183,14 @@ export function AdminCouponsPage() {
                 </div>
                 <div>
                   <label className="mb-1 block font-medium text-slate-700">Type</label>
-                  <select
+                  <CustomSelect
                     value={form.discountType}
-                    onChange={(e) => setForm({ ...form, discountType: e.target.value })}
-                    className="w-full rounded-lg border border-slate-200 px-3 py-2 outline-none"
-                  >
-                    <option value="PERCENTAGE">Percentage (%)</option>
-                    <option value="FIXED">Fixed Amount (৳)</option>
-                  </select>
+                    onChange={(discountType) => setForm({ ...form, discountType })}
+                    options={[
+                      { value: 'PERCENTAGE', label: 'Percentage (%)' },
+                      { value: 'FIXED', label: 'Fixed Amount (৳)' },
+                    ]}
+                  />
                 </div>
               </div>
 
@@ -227,12 +232,10 @@ export function AdminCouponsPage() {
                 </div>
                 <div>
                   <label className="mb-1 block font-medium text-slate-700">Expiry Date</label>
-                  <input
-                    required
-                    type="date"
+                  <CustomDatePicker
                     value={form.expiresAt}
-                    onChange={(e) => setForm({ ...form, expiresAt: e.target.value })}
-                    className="w-full rounded-lg border border-slate-200 px-3 py-2 outline-none"
+                    onChange={(expiresAt) => setForm({ ...form, expiresAt })}
+                    placeholder="Select expiry date"
                   />
                 </div>
               </div>

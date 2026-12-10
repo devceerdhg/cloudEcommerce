@@ -6,6 +6,7 @@ import { adminApi } from '../../api/admin.api';
 import { useAuthStore } from '../../store/authStore';
 import { StatusBadge } from '../../components/admin/StatusBadge';
 import { formatPrice } from '../../utils/formatPrice';
+import { CustomSelect } from '../../components/common/FormControls';
 
 export function AdminUsersPage() {
   const currentUser = useAuthStore((s) => s.user);
@@ -87,15 +88,16 @@ export function AdminUsersPage() {
                         <p className="text-[11px] text-slate-400">{u.email}</p>
                       </td>
                       <td className="px-5 py-3.5">
-                        <select
+                        <CustomSelect
                           disabled={isSelf}
                           value={u.role}
-                          onChange={(e) => handleRoleChange(u, e.target.value)}
-                          className="rounded border border-slate-200 bg-white px-2 py-1 text-[11px] font-medium text-slate-700 disabled:opacity-50"
-                        >
-                          <option value="CUSTOMER">CUSTOMER</option>
-                          <option value="ADMIN">ADMIN</option>
-                        </select>
+                          className="w-32"
+                          onChange={(role) => handleRoleChange(u, role)}
+                          options={[
+                            { value: 'CUSTOMER', label: 'CUSTOMER' },
+                            { value: 'ADMIN', label: 'ADMIN' },
+                          ]}
+                        />
                       </td>
                       <td className="px-5 py-3.5 font-medium text-slate-700 tabular-nums">
                         {u.orderCount}

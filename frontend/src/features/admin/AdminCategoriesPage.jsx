@@ -4,6 +4,7 @@ import { Plus, Pencil, Trash2, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { adminApi } from '../../api/admin.api';
 import { StatusBadge } from '../../components/admin/StatusBadge';
+import { CustomSelect } from '../../components/common/FormControls';
 import { HERO_BANNER_IMAGE } from '../../utils/defaultImages';
 
 const EMPTY_CAT = { name: '', description: '', image: '', parentId: '', isActive: true };
@@ -184,20 +185,16 @@ export function AdminCategoriesPage() {
 
               <div>
                 <label className="mb-1 block font-medium text-slate-700">Parent Category</label>
-                <select
+                <CustomSelect
                   value={form.parentId}
-                  onChange={(e) => setForm({ ...form, parentId: e.target.value })}
-                  className="w-full rounded-lg border border-slate-200 px-3 py-2 outline-none"
-                >
-                  <option value="">None (Root Category)</option>
-                  {categories
-                    .filter((c) => c._id !== editingId)
-                    .map((c) => (
-                      <option key={c._id} value={c._id}>
-                        {c.name}
-                      </option>
-                    ))}
-                </select>
+                  onChange={(parentId) => setForm({ ...form, parentId })}
+                  options={[
+                    { value: '', label: 'None (Root Category)' },
+                    ...categories
+                      .filter((c) => c._id !== editingId)
+                      .map((c) => ({ value: c._id, label: c.name })),
+                  ]}
+                />
               </div>
 
               <div>

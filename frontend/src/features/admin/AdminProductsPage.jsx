@@ -5,6 +5,7 @@ import toast from 'react-hot-toast';
 import { adminApi } from '../../api/admin.api';
 import { StatusBadge } from '../../components/admin/StatusBadge';
 import { formatPrice } from '../../utils/formatPrice';
+import { CustomSelect } from '../../components/common/FormControls';
 import { DEFAULT_PRODUCT_IMAGE } from '../../utils/defaultImages';
 
 const EMPTY_FORM = {
@@ -129,6 +130,10 @@ export function AdminProductsPage() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!form.category) {
+      toast.error('Please select a category');
+      return;
+    }
     setSaving(true);
     try {
       const payload = {
@@ -375,19 +380,15 @@ export function AdminProductsPage() {
 
                   <div>
                     <label className="mb-1 block font-medium text-slate-700">Category</label>
-                    <select
-                      required
+                    <CustomSelect
                       value={form.category}
-                      onChange={(e) => setForm({ ...form, category: e.target.value })}
-                      className="w-full rounded-lg border border-slate-200 px-3 py-2 outline-none focus:border-slate-500"
-                    >
-                      <option value="">Select category</option>
-                      {categories.map((c) => (
-                        <option key={c._id} value={c._id}>
-                          {c.name}
-                        </option>
-                      ))}
-                    </select>
+                      placeholder="Select category"
+                      onChange={(category) => setForm({ ...form, category })}
+                      options={[
+                        { value: '', label: 'Select category' },
+                        ...categories.map((c) => ({ value: c._id, label: c.name })),
+                      ]}
+                    />
                   </div>
 
                   <div>

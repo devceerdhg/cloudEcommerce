@@ -4,6 +4,7 @@ import { Search, Download, X, Printer } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { adminApi } from '../../api/admin.api';
 import { StatusBadge } from '../../components/admin/StatusBadge';
+import { CustomSelect } from '../../components/common/FormControls';
 import { formatPrice } from '../../utils/formatPrice';
 import { DEFAULT_PRODUCT_IMAGE } from '../../utils/defaultImages';
 
@@ -182,17 +183,12 @@ export function AdminOrdersPage() {
             {selectedIds.length} order(s) selected
           </span>
           <div className="flex items-center gap-2">
-            <select
+            <CustomSelect
               value={bulkStatus}
-              onChange={(e) => setBulkStatus(e.target.value)}
-              className="rounded-lg border border-indigo-200 bg-white px-2.5 py-1.5 font-medium text-slate-800 outline-none"
-            >
-              {ALLOWED_STATUSES.map((st) => (
-                <option key={st} value={st}>
-                  Mark {st}
-                </option>
-              ))}
-            </select>
+              onChange={(val) => setBulkStatus(val)}
+              className="w-40"
+              options={ALLOWED_STATUSES.map((st) => ({ value: st, label: `Mark ${st}` }))}
+            />
             <button
               type="button"
               disabled={bulkApplying}
@@ -354,18 +350,12 @@ export function AdminOrdersPage() {
                   <span className="font-semibold text-slate-900">Update Fulfillment Status</span>
                   <StatusBadge status={selectedOrder.orderStatus} />
                 </div>
-                <select
+                <CustomSelect
                   value={nextStatus}
                   disabled={selectedOrder.orderStatus === 'CANCELLED'}
-                  onChange={(e) => setNextStatus(e.target.value)}
-                  className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-900 outline-none"
-                >
-                  {ALLOWED_STATUSES.map((st) => (
-                    <option key={st} value={st}>
-                      {st}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(val) => setNextStatus(val)}
+                  options={ALLOWED_STATUSES.map((st) => ({ value: st, label: st }))}
+                />
                 <input
                   type="text"
                   value={statusNote}

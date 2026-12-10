@@ -1,12 +1,29 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Truck, CreditCard, Banknote, ShieldCheck, ArrowRight, ShoppingBag, Zap } from 'lucide-react';
+import {
+  Truck,
+  CreditCard,
+  Banknote,
+  ShieldCheck,
+  ArrowRight,
+  ShoppingBag,
+  Zap,
+  LogIn,
+  UserPlus,
+  Lock,
+  ChevronDown,
+} from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuthStore } from '../../store/authStore';
 import { useCartStore } from '../../store/cartStore';
+import {
+  DEFAULT_CHECKOUT_CONFIG,
+  DEFAULT_DELIVERY_METHODS,
+  useAdminMockStore,
+} from '../../store/adminMockStore';
 import { orderApi } from '../../api/order.api';
 import { paymentApi } from '../../api/payment.api';
 import { formatPrice } from '../../utils/formatPrice';
@@ -16,16 +33,22 @@ const checkoutSchema = z.object({
   fullName: z.string().min(2, 'Full name is required'),
   phone: z.string().min(6, 'Valid phone number is required'),
   street: z.string().min(4, 'Street address is required'),
-  city: z.string().min(2, 'City is required'),
+  city: z.string().optional(),
   postalCode: z.string().optional(),
   notes: z.string().max(500).optional(),
 });
+
+const GATEWAY_CODE_MAP = {
+  cod: 'COD',
+  sslcommerz: 'SSLCOMMERZ',
+};
 
 export function CheckoutPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams] = useSearchParams();
   const user = useAuthStore((s) => s.user);
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const {
     items: cartItems,
     subtotal: cartSubtotal,
@@ -33,6 +56,28 @@ export function CheckoutPage() {
     appliedCoupon,
     resetLocalCart,
   } = useCartStore();
+
+  const rawDeliveryMethods = useAdminMockStore((s) => s.deliveryMethods);
+  const allDeliveryMethods = rawDeliveryMethods ?? DEFAULT_DELIVERY_METHODS;
+  const deliveryMethods = allDeliveryMethods.filter((m) => m.enabled !== false);
+  const fallbackStandardRule =
+    allDeliveryMethods.find((m) => m.id === 'STANDARD') ||
+    allDeliveryMethods[0] ||
+    DEFAULT_DELIVERY_METHODS[0];
+
+  const paymentGateways = useAdminMockStore((s) => s.paymentGateways);
+  const enabledPayments = paymentGateways
+    .filter((gw) => gw.enabled && GATEWAY_CODE_MAP[gw.id])
+    .map((gw) => ({
+      ...gw,
+      code: GATEWAY_CODE_MAP[gw.id],
+    }));
+
+  const rawCheckoutConfig = useAdminMockStore((s) => s.checkoutConfig);
+  const checkoutConfig = rawCheckoutConfig ?? DEFAULT_CHECKOUT_CONFIG;
+  const shippingFields = checkoutConfig.shippingFields ?? DEFAULT_CHECKOUT_CONFIG.shippingFields;
+  const showDeliverySection =
+    checkoutConfig.showDeliveryMethodSelector !== false && deliveryMethods.length > 0;
 
   const isQuickMode = searchParams.get('mode') === 'quick';
   let storedQuickItem = null;
@@ -51,12 +96,30 @@ export function CheckoutPage() {
   const subtotal = quickOrderItem ? quickOrderItem.lineTotal : cartSubtotal;
   const discountAmount = quickOrderItem ? 0 : cartDiscount;
 
-  const [deliveryMethod, setDeliveryMethod] = useState('STANDARD');
-  const [paymentMethod, setPaymentMethod] = useState('COD');
+  const [deliveryMethod, setDeliveryMethod] = useState(
+    () => deliveryMethods[0]?.id || 'STANDARD'
+  );
+  const [paymentMethod, setPaymentMethod] = useState(
+    () => enabledPayments[0]?.code || 'COD'
+  );
+  const [mobileSummaryOpen, setMobileSummaryOpen] = useState(false);
+
+  useEffect(() => {
+    if (deliveryMethods.length > 0 && !deliveryMethods.some((m) => m.id === deliveryMethod)) {
+      setDeliveryMethod(deliveryMethods[0].id);
+    }
+  }, [deliveryMethods, deliveryMethod]);
+
+  useEffect(() => {
+    if (enabledPayments.length > 0 && !enabledPayments.some((p) => p.code === paymentMethod)) {
+      setPaymentMethod(enabledPayments[0].code);
+    }
+  }, [enabledPayments, paymentMethod]);
 
   const {
     register,
     watch,
+    setError,
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm({
@@ -71,15 +134,22 @@ export function CheckoutPage() {
     },
   });
 
-  const watchedCity = watch('city') || '';
+  const watchedCity = watch('city') || 'Dhaka';
+  const isCityEnabled = shippingFields.city?.enabled !== false;
+  const isPostalEnabled = shippingFields.postalCode?.enabled !== false;
+  const isNotesEnabled = shippingFields.notes?.enabled !== false;
 
-  const computeShipping = () => {
-    if (deliveryMethod === 'EXPRESS') return 150;
-    if (subtotal >= 2500) return 0;
-    return watchedCity.trim().toLowerCase() === 'dhaka' ? 70 : 120;
+  const computeMethodFee = (method) => {
+    if (!method) return 0;
+    if (method.freeAbove && subtotal >= method.freeAbove) return 0;
+    const cityNorm = (isCityEnabled ? watchedCity : 'Dhaka').trim().toLowerCase();
+    return cityNorm === 'dhaka' ? Number(method.feeDhaka ?? 70) : Number(method.feeOutside ?? 120);
   };
 
-  const shippingFee = computeShipping();
+  const activeDelivery = showDeliverySection
+    ? deliveryMethods.find((m) => m.id === deliveryMethod) || deliveryMethods[0]
+    : fallbackStandardRule;
+  const shippingFee = computeMethodFee(activeDelivery);
   const grandTotal = Math.max(0, subtotal - discountAmount + shippingFee);
 
   if (items.length === 0) {
@@ -100,20 +170,65 @@ export function CheckoutPage() {
     );
   }
 
+  if (checkoutConfig.requireLogin && !isAuthenticated) {
+    return (
+      <div className="mx-auto max-w-lg rounded-3xl border border-line bg-white p-10 text-center sm:p-12">
+        <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-rose-tint text-rose-brand">
+          <Lock className="h-7 w-7" />
+        </div>
+        <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-rose-brand">
+          Account Required
+        </p>
+        <h1 className="mt-1 font-serif text-3xl font-semibold text-ink">
+          Sign in to complete checkout
+        </h1>
+        <p className="mt-2 text-sm text-ink-muted">
+          Please sign in to your account or create a new one to place your order.
+        </p>
+        <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:justify-center">
+          <Link
+            to="/login"
+            state={{ from: '/checkout' }}
+            className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-ink px-7 text-xs font-semibold uppercase tracking-[0.14em] text-canvas transition hover:bg-rose-brand"
+          >
+            <LogIn className="h-4 w-4" /> Sign In
+          </Link>
+          <Link
+            to="/register"
+            state={{ from: '/checkout' }}
+            className="inline-flex h-11 items-center justify-center gap-2 rounded-full border border-line bg-canvas px-7 text-xs font-semibold uppercase tracking-[0.14em] text-ink transition hover:border-rose-brand hover:text-rose-brand"
+          >
+            <UserPlus className="h-4 w-4" /> Sign Up
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
   const onSubmit = async (values) => {
+    if (isCityEnabled && (!values.city || values.city.trim().length < 2)) {
+      setError('city', { type: 'manual', message: 'City is required' });
+      return;
+    }
+
+    if (enabledPayments.length === 0) {
+      toast.error('No payment method is currently available');
+      return;
+    }
+
     try {
       const { order, requiresPayment } = await orderApi.createOrder({
         shippingAddress: {
           fullName: values.fullName,
           phone: values.phone,
           street: values.street,
-          city: values.city,
-          postalCode: values.postalCode,
+          city: isCityEnabled ? values.city : 'Dhaka',
+          postalCode: isPostalEnabled ? values.postalCode : '',
           country: 'Bangladesh',
         },
-        deliveryMethod,
+        deliveryMethod: showDeliverySection ? activeDelivery?.id || 'STANDARD' : 'STANDARD',
         paymentMethod,
-        notes: values.notes,
+        notes: isNotesEnabled ? values.notes : '',
         ...(quickOrderItem
           ? {
               directItem: {
@@ -122,7 +237,16 @@ export function CheckoutPage() {
                 quantity: quickOrderItem.quantity || 1,
               },
             }
-          : {}),
+          : !isAuthenticated
+            ? {
+                guestItems: cartItems.map((item) => ({
+                  productId: item.productId,
+                  variantId: item.variantId || null,
+                  quantity: item.quantity,
+                })),
+                couponCode: appliedCoupon?.code || null,
+              }
+            : {}),
       });
 
       if (quickOrderItem) {
@@ -145,39 +269,126 @@ export function CheckoutPage() {
   };
 
   return (
-    <div className="space-y-8">
-      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-line pb-5">
+    <div className="min-w-0 space-y-5 pb-24 sm:space-y-8 md:pb-6">
+      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-line pb-4 sm:pb-5">
         <div>
           <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-rose-brand">
             Final Step
           </p>
-          <h1 className="mt-1 font-serif text-3xl font-semibold text-ink">
+          <h1 className="mt-1 font-serif text-2xl font-semibold text-ink sm:text-3xl">
             {quickOrderItem ? 'Quick Order Checkout' : 'Checkout'}
           </h1>
         </div>
         {quickOrderItem && (
           <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-tint px-3.5 py-1.5 text-xs font-semibold text-rose-deep">
-            <Zap className="h-3.5 w-3.5" /> Direct Single-Item Order (Your bag stays untouched)
+            <Zap className="h-3.5 w-3.5 shrink-0" /> Direct Single-Item Order
           </span>
         )}
       </div>
 
-      <form onSubmit={handleSubmit(onSubmit)} className="grid gap-8 lg:grid-cols-12">
-        {/* Left Form */}
-        <div className="space-y-6 lg:col-span-7">
-          {/* Shipping Address */}
-          <section className="rounded-3xl border border-line bg-white p-6 sm:p-8">
-            <h2 className="font-serif text-xl font-semibold text-ink">Shipping Details</h2>
+      {/* Mobile Collapsible Order Summary */}
+      <div className="overflow-hidden rounded-2xl border border-line bg-white lg:hidden">
+        <button
+          type="button"
+          onClick={() => setMobileSummaryOpen((o) => !o)}
+          className="flex min-h-[52px] w-full items-center justify-between gap-3 px-4 py-3 text-left"
+        >
+          <span className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-ink">
+            <ShoppingBag className="h-4 w-4 text-rose-brand" />
+            <span>
+              Order Summary ({items.reduce((sum, i) => sum + i.quantity, 0)})
+            </span>
+            <ChevronDown
+              className={`h-4 w-4 text-ink-muted transition-transform ${
+                mobileSummaryOpen ? 'rotate-180' : ''
+              }`}
+            />
+          </span>
+          <span className="text-base font-bold text-rose-brand">{formatPrice(grandTotal)}</span>
+        </button>
 
-            <div className="mt-5 grid gap-4 sm:grid-cols-2">
+        {mobileSummaryOpen && (
+          <div className="space-y-3 border-t border-line bg-canvas/50 px-4 py-3.5 text-xs">
+            {items.map((item) => (
+              <div key={item._id} className="flex items-center gap-3">
+                <img
+                  src={item.image || DEFAULT_PRODUCT_IMAGE}
+                  alt={item.title}
+                  className="h-12 w-10 shrink-0 rounded-lg object-cover"
+                />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-medium text-ink">{item.title}</p>
+                  <p className="text-[11px] text-ink-muted">Qty {item.quantity}</p>
+                </div>
+                <span className="font-semibold text-ink">{formatPrice(item.lineTotal)}</span>
+              </div>
+            ))}
+            <div className="space-y-1.5 border-t border-line pt-2.5">
+              <div className="flex justify-between text-ink-muted">
+                <span>Subtotal</span>
+                <span>{formatPrice(subtotal)}</span>
+              </div>
+              {discountAmount > 0 && (
+                <div className="flex justify-between text-rose-brand">
+                  <span>Coupon ({appliedCoupon?.code})</span>
+                  <span>-{formatPrice(discountAmount)}</span>
+                </div>
+              )}
+              <div className="flex justify-between text-ink-muted">
+                <span>Shipping</span>
+                <span>{shippingFee === 0 ? 'Free' : formatPrice(shippingFee)}</span>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Guest Auth Option Banner (Sign In / Sign Up links) */}
+      {!isAuthenticated && (
+        <div className="flex flex-col justify-between gap-3 rounded-2xl border border-line bg-rose-tint/50 p-4 text-xs sm:flex-row sm:items-center sm:px-5 sm:py-3.5">
+          <div>
+            <p className="font-semibold text-ink">Checking out as a Guest</p>
+            <p className="mt-0.5 text-ink-muted">
+              Order right away, or sign in / create an account to save order history.
+            </p>
+          </div>
+          <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:items-center">
+            <Link
+              to="/login"
+              state={{ from: '/checkout' }}
+              className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full border border-line bg-white px-4 font-semibold text-ink transition hover:border-rose-brand hover:text-rose-brand sm:min-h-[36px]"
+            >
+              <LogIn className="h-3.5 w-3.5" /> Sign In
+            </Link>
+            <Link
+              to="/register"
+              state={{ from: '/checkout' }}
+              className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full bg-ink px-4 font-semibold text-canvas transition hover:bg-rose-brand sm:min-h-[36px]"
+            >
+              <UserPlus className="h-3.5 w-3.5" /> Sign Up
+            </Link>
+          </div>
+        </div>
+      )}
+
+      <form onSubmit={handleSubmit(onSubmit)} className="grid gap-6 lg:grid-cols-12 lg:gap-8">
+        {/* Left Form */}
+        <div className="min-w-0 space-y-5 sm:space-y-6 lg:col-span-7">
+          {/* Shipping Address */}
+          <section className="rounded-2xl border border-line bg-white p-4 sm:rounded-3xl sm:p-8">
+            <h2 className="font-serif text-lg font-semibold text-ink sm:text-xl">
+              Shipping Details
+            </h2>
+
+            <div className="mt-4 grid gap-3.5 sm:mt-5 sm:grid-cols-2 sm:gap-4">
               <div>
                 <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-ink">
-                  Full Name
+                  {shippingFields.fullName?.label || 'Full Name'}
                 </label>
                 <input
                   type="text"
                   {...register('fullName')}
-                  className="w-full rounded-xl border border-line bg-canvas px-4 py-3 text-sm text-ink outline-none focus:border-rose-brand"
+                  className="min-h-[44px] w-full rounded-xl border border-line bg-canvas px-4 py-2.5 text-base text-ink outline-none focus:border-rose-brand sm:text-sm"
                 />
                 {errors.fullName && (
                   <p className="mt-1 text-xs text-rose-brand">{errors.fullName.message}</p>
@@ -186,13 +397,13 @@ export function CheckoutPage() {
 
               <div>
                 <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-ink">
-                  Phone Number
+                  {shippingFields.phone?.label || 'Phone Number'}
                 </label>
                 <input
                   type="tel"
                   {...register('phone')}
                   placeholder="017XXXXXXXX"
-                  className="w-full rounded-xl border border-line bg-canvas px-4 py-3 text-sm text-ink outline-none focus:border-rose-brand"
+                  className="min-h-[44px] w-full rounded-xl border border-line bg-canvas px-4 py-2.5 text-base text-ink outline-none focus:border-rose-brand sm:text-sm"
                 />
                 {errors.phone && (
                   <p className="mt-1 text-xs text-rose-brand">{errors.phone.message}</p>
@@ -201,153 +412,148 @@ export function CheckoutPage() {
 
               <div className="sm:col-span-2">
                 <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-ink">
-                  Street Address
+                  {shippingFields.street?.label || 'Street Address'}
                 </label>
                 <input
                   type="text"
                   {...register('street')}
                   placeholder="House, Road, Block / Area"
-                  className="w-full rounded-xl border border-line bg-canvas px-4 py-3 text-sm text-ink outline-none focus:border-rose-brand"
+                  className="min-h-[44px] w-full rounded-xl border border-line bg-canvas px-4 py-2.5 text-base text-ink outline-none focus:border-rose-brand sm:text-sm"
                 />
                 {errors.street && (
                   <p className="mt-1 text-xs text-rose-brand">{errors.street.message}</p>
                 )}
               </div>
 
-              <div>
-                <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-ink">
-                  City / District
-                </label>
-                <input
-                  type="text"
-                  {...register('city')}
-                  placeholder="Dhaka"
-                  className="w-full rounded-xl border border-line bg-canvas px-4 py-3 text-sm text-ink outline-none focus:border-rose-brand"
-                />
-                {errors.city && (
-                  <p className="mt-1 text-xs text-rose-brand">{errors.city.message}</p>
-                )}
-              </div>
+              {isCityEnabled && (
+                <div>
+                  <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-ink">
+                    {shippingFields.city?.label || 'City / District'}
+                  </label>
+                  <input
+                    type="text"
+                    {...register('city')}
+                    placeholder="Dhaka"
+                    className="min-h-[44px] w-full rounded-xl border border-line bg-canvas px-4 py-2.5 text-base text-ink outline-none focus:border-rose-brand sm:text-sm"
+                  />
+                  {errors.city && (
+                    <p className="mt-1 text-xs text-rose-brand">{errors.city.message}</p>
+                  )}
+                </div>
+              )}
 
-              <div>
-                <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-ink">
-                  Postal Code (Optional)
-                </label>
-                <input
-                  type="text"
-                  {...register('postalCode')}
-                  placeholder="1205"
-                  className="w-full rounded-xl border border-line bg-canvas px-4 py-3 text-sm text-ink outline-none focus:border-rose-brand"
-                />
-              </div>
+              {isPostalEnabled && (
+                <div>
+                  <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-ink">
+                    {shippingFields.postalCode?.label || 'Postal Code'} (Optional)
+                  </label>
+                  <input
+                    type="text"
+                    {...register('postalCode')}
+                    placeholder="1205"
+                    className="min-h-[44px] w-full rounded-xl border border-line bg-canvas px-4 py-2.5 text-base text-ink outline-none focus:border-rose-brand sm:text-sm"
+                  />
+                </div>
+              )}
 
-              <div className="sm:col-span-2">
-                <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-ink">
-                  Order Notes (Optional)
-                </label>
-                <textarea
-                  rows={2}
-                  {...register('notes')}
-                  placeholder="Any delivery instructions..."
-                  className="w-full rounded-xl border border-line bg-canvas px-4 py-2.5 text-sm text-ink outline-none focus:border-rose-brand"
-                />
-              </div>
+              {isNotesEnabled && (
+                <div className="sm:col-span-2">
+                  <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-ink">
+                    {shippingFields.notes?.label || 'Order Notes'} (Optional)
+                  </label>
+                  <textarea
+                    rows={2}
+                    {...register('notes')}
+                    placeholder="Any delivery instructions..."
+                    className="w-full rounded-xl border border-line bg-canvas px-4 py-2.5 text-base text-ink outline-none focus:border-rose-brand sm:text-sm"
+                  />
+                </div>
+              )}
             </div>
           </section>
 
-          {/* Delivery Method */}
-          <section className="rounded-3xl border border-line bg-white p-6 sm:p-8">
-            <h2 className="font-serif text-xl font-semibold text-ink">Delivery Method</h2>
-            <div className="mt-4 grid gap-3 sm:grid-cols-2">
-              <button
-                type="button"
-                onClick={() => setDeliveryMethod('STANDARD')}
-                className={`flex items-start gap-3 rounded-2xl border p-4 text-left transition ${
-                  deliveryMethod === 'STANDARD'
-                    ? 'border-rose-brand bg-rose-tint/50'
-                    : 'border-line bg-canvas hover:border-ink'
-                }`}
-              >
-                <Truck className="mt-0.5 h-5 w-5 text-rose-brand" />
-                <div className="flex-1">
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm font-semibold text-ink">Standard Delivery</span>
-                    <span className="text-xs font-bold text-ink">
-                      {subtotal >= 2500
-                        ? 'FREE'
-                        : formatPrice(watchedCity.trim().toLowerCase() === 'dhaka' ? 70 : 120)}
-                    </span>
-                  </div>
-                  <p className="mt-1 text-xs text-ink-muted">2–4 business days (Free over ৳2,500)</p>
-                </div>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setDeliveryMethod('EXPRESS')}
-                className={`flex items-start gap-3 rounded-2xl border p-4 text-left transition ${
-                  deliveryMethod === 'EXPRESS'
-                    ? 'border-rose-brand bg-rose-tint/50'
-                    : 'border-line bg-canvas hover:border-ink'
-                }`}
-              >
-                <Truck className="mt-0.5 h-5 w-5 text-rose-brand" />
-                <div className="flex-1">
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm font-semibold text-ink">Express Priority</span>
-                    <span className="text-xs font-bold text-ink">{formatPrice(150)}</span>
-                  </div>
-                  <p className="mt-1 text-xs text-ink-muted">Next-day priority dispatch</p>
-                </div>
-              </button>
-            </div>
-          </section>
+          {/* Delivery Method (Optional UI — Shipping Fee still applies when hidden) */}
+          {showDeliverySection && (
+            <section className="rounded-2xl border border-line bg-white p-4 sm:rounded-3xl sm:p-8">
+              <h2 className="font-serif text-lg font-semibold text-ink sm:text-xl">
+                Delivery Method
+              </h2>
+              <div className="mt-3.5 grid gap-3 sm:mt-4 sm:grid-cols-2">
+                {deliveryMethods.map((method) => {
+                  const fee = computeMethodFee(method);
+                  const isSelected = deliveryMethod === method.id;
+                  return (
+                    <button
+                      key={method.id}
+                      type="button"
+                      onClick={() => setDeliveryMethod(method.id)}
+                      className={`flex items-start gap-3 rounded-2xl border p-4 text-left transition ${
+                        isSelected
+                          ? 'border-rose-brand bg-rose-tint/50'
+                          : 'border-line bg-canvas hover:border-ink'
+                      }`}
+                    >
+                      <Truck className="mt-0.5 h-5 w-5 shrink-0 text-rose-brand" />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-sm font-semibold text-ink">{method.title}</span>
+                          <span className="text-xs font-bold text-ink">
+                            {fee === 0 ? 'FREE' : formatPrice(fee)}
+                          </span>
+                        </div>
+                        {method.subtitle && (
+                          <p className="mt-1 text-xs text-ink-muted">{method.subtitle}</p>
+                        )}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+          )}
 
           {/* Payment Method */}
-          <section className="rounded-3xl border border-line bg-white p-6 sm:p-8">
-            <h2 className="font-serif text-xl font-semibold text-ink">Payment Method</h2>
-            <div className="mt-4 grid gap-3 sm:grid-cols-2">
-              <button
-                type="button"
-                onClick={() => setPaymentMethod('COD')}
-                className={`flex items-start gap-3 rounded-2xl border p-4 text-left transition ${
-                  paymentMethod === 'COD'
-                    ? 'border-rose-brand bg-rose-tint/50'
-                    : 'border-line bg-canvas hover:border-ink'
-                }`}
-              >
-                <Banknote className="mt-0.5 h-5 w-5 text-rose-brand" />
-                <div>
-                  <span className="block text-sm font-semibold text-ink">Cash on Delivery</span>
-                  <p className="mt-1 text-xs text-ink-muted">Pay in cash when your parcel arrives</p>
-                </div>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setPaymentMethod('SSLCOMMERZ')}
-                className={`flex items-start gap-3 rounded-2xl border p-4 text-left transition ${
-                  paymentMethod === 'SSLCOMMERZ'
-                    ? 'border-rose-brand bg-rose-tint/50'
-                    : 'border-line bg-canvas hover:border-ink'
-                }`}
-              >
-                <CreditCard className="mt-0.5 h-5 w-5 text-rose-brand" />
-                <div>
-                  <span className="block text-sm font-semibold text-ink">
-                    SSLCommerz Online Pay
-                  </span>
-                  <p className="mt-1 text-xs text-ink-muted">bKash, Nagad, Rocket &amp; Cards</p>
-                </div>
-              </button>
-            </div>
+          <section className="rounded-2xl border border-line bg-white p-4 sm:rounded-3xl sm:p-8">
+            <h2 className="font-serif text-lg font-semibold text-ink sm:text-xl">Payment Method</h2>
+            {enabledPayments.length > 0 ? (
+              <div className="mt-3.5 grid gap-3 sm:mt-4 sm:grid-cols-2">
+                {enabledPayments.map((gw) => {
+                  const Icon = gw.code === 'COD' ? Banknote : CreditCard;
+                  const isSelected = paymentMethod === gw.code;
+                  return (
+                    <button
+                      key={gw.id}
+                      type="button"
+                      onClick={() => setPaymentMethod(gw.code)}
+                      className={`flex items-start gap-3 rounded-2xl border p-4 text-left transition ${
+                        isSelected
+                          ? 'border-rose-brand bg-rose-tint/50'
+                          : 'border-line bg-canvas hover:border-ink'
+                      }`}
+                    >
+                      <Icon className="mt-0.5 h-5 w-5 shrink-0 text-rose-brand" />
+                      <div className="min-w-0">
+                        <span className="block text-sm font-semibold text-ink">{gw.name}</span>
+                        {gw.description && (
+                          <p className="mt-1 text-xs text-ink-muted">{gw.description}</p>
+                        )}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              <p className="mt-3 rounded-xl border border-line bg-canvas p-4 text-xs text-ink-muted">
+                No payment method is currently active. Please contact support.
+              </p>
+            )}
           </section>
         </div>
 
         {/* Right Summary */}
-        <div className="lg:col-span-5">
-          <div className="sticky top-24 space-y-5 rounded-3xl border border-line bg-white p-6 sm:p-8">
-            <h2 className="font-serif text-xl font-semibold text-ink">Order Summary</h2>
+        <div className="min-w-0 lg:col-span-5">
+          <div className="space-y-5 rounded-2xl border border-line bg-white p-4 sm:rounded-3xl sm:p-8 lg:sticky lg:top-24">
+            <h2 className="font-serif text-lg font-semibold text-ink sm:text-xl">Order Summary</h2>
 
             <div className="max-h-64 space-y-3 overflow-y-auto pr-1">
               {items.map((item) => (
@@ -394,7 +600,7 @@ export function CheckoutPage() {
 
             <button
               type="submit"
-              disabled={isSubmitting}
+              disabled={isSubmitting || enabledPayments.length === 0}
               className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-ink text-xs font-semibold uppercase tracking-[0.14em] text-canvas transition hover:bg-rose-brand disabled:opacity-60"
             >
               {isSubmitting

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   LayoutDashboard,
   ShoppingCart,
@@ -26,8 +26,10 @@ import {
   Zap,
   Landmark,
   ShieldCheck,
+  RefreshCw,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { clearAppCache } from '../../utils/clearCache';
 import { useAuthStore } from '../../store/authStore';
 import { adminApi } from '../../api/admin.api';
 
@@ -77,10 +79,23 @@ const ALL_NAV_ITEMS = NAV_GROUPS.flatMap((g) => g.items);
 export function AdminLayout() {
   const { user, logout } = useAuthStore();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [commandOpen, setCommandOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [commandQuery, setCommandQuery] = useState('');
+  const [clearingCache, setClearingCache] = useState(false);
+
+  const handleClearCache = async () => {
+    setClearingCache(true);
+    try {
+      await clearAppCache(queryClient);
+      await useAdminMockStore.getState().hydrateFromServer();
+      toast.success('Cache cleared & data refreshed');
+    } finally {
+      setClearingCache(false);
+    }
+  };
 
   const { data: analytics } = useQuery({
     queryKey: ['admin', 'analytics', '7d'],
@@ -270,7 +285,19 @@ export function AdminLayout() {
             </button>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5 sm:gap-3">
+            {/* Quick Clear Cache */}
+            <button
+              type="button"
+              disabled={clearingCache}
+              onClick={handleClearCache}
+              title="Clear API & browser cache"
+              className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 transition hover:border-indigo-300 hover:bg-indigo-50/60 hover:text-indigo-700 disabled:opacity-50 sm:px-3"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${clearingCache ? 'animate-spin' : ''}`} />
+              <span className="hidden sm:inline">Clear Cache</span>
+            </button>
+
             {/* Notification Bell */}
             <div className="relative">
               <button

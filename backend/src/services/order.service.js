@@ -8,7 +8,25 @@ export const generateOrderNumber = () => {
   return `MR-${year}-${rand}`;
 };
 
-export const computeShippingFee = (subtotal, city = '', deliveryMethod = 'STANDARD') => {
+export const computeShippingFee = (
+  subtotal,
+  city = '',
+  deliveryMethod = 'STANDARD',
+  deliveryMethodsConfig = null
+) => {
+  if (Array.isArray(deliveryMethodsConfig) && deliveryMethodsConfig.length > 0) {
+    const method =
+      deliveryMethodsConfig.find((m) => m.id === deliveryMethod) ||
+      deliveryMethodsConfig.find((m) => m.id === 'STANDARD') ||
+      deliveryMethodsConfig[0];
+    if (method) {
+      if (method.freeAbove && subtotal >= Number(method.freeAbove)) return 0;
+      const normalizedCity = city.trim().toLowerCase();
+      return normalizedCity === 'dhaka'
+        ? Number(method.feeDhaka ?? 70)
+        : Number(method.feeOutside ?? 120);
+    }
+  }
   if (deliveryMethod === 'EXPRESS') return 150;
   if (subtotal >= 2500) return 0;
   const normalizedCity = city.trim().toLowerCase();

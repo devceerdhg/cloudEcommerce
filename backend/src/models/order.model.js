@@ -46,7 +46,7 @@ const orderSchema = new mongoose.Schema(
     user: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',
-      required: true,
+      default: null,
       index: true,
     },
     items: {
@@ -57,7 +57,7 @@ const orderSchema = new mongoose.Schema(
       fullName: { type: String, required: true, trim: true },
       phone: { type: String, required: true, trim: true },
       street: { type: String, required: true, trim: true },
-      city: { type: String, required: true, trim: true },
+      city: { type: String, trim: true, default: 'Dhaka' },
       postalCode: { type: String, trim: true, default: '' },
       country: { type: String, default: 'Bangladesh', trim: true },
     },

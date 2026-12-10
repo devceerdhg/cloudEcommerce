@@ -30,6 +30,28 @@ export const protect = asyncHandler(async (req, _res, next) => {
   next();
 });
 
+export const optionalProtect = asyncHandler(async (req, _res, next) => {
+  const authHeader = req.headers.authorization;
+  const token =
+    req.cookies?.accessToken ||
+    (authHeader?.startsWith('Bearer ') ? authHeader.split(' ')[1] : null);
+
+  if (!token) {
+    req.user = null;
+    return next();
+  }
+
+  try {
+    const decoded = jwt.verify(token, env.jwtAccessSecret);
+    const user = await User.findById(decoded.sub);
+    req.user = user && user.isActive ? user : null;
+  } catch {
+    req.user = null;
+  }
+
+  next();
+});
+
 export const authorize = (...roles) => {
   return (req, _res, next) => {
     if (!req.user || !roles.includes(req.user.role)) {
