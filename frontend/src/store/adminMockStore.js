@@ -158,11 +158,13 @@ export const DEFAULT_CHECKOUT_CONFIG = {
   shippingFields: {
     fullName: { label: 'Full Name', enabled: true, required: true, locked: true },
     phone: { label: 'Phone Number', enabled: true, required: true, locked: true },
+    email: { label: 'Email Address', enabled: true, required: false, locked: false },
     street: { label: 'Street Address', enabled: true, required: true, locked: true },
     city: { label: 'City / District', enabled: true, required: true, locked: false },
     postalCode: { label: 'Postal Code', enabled: true, required: false, locked: false },
     notes: { label: 'Order Notes', enabled: true, required: false, locked: false },
   },
+  customShippingFields: [],
 };
 
 const INITIAL_STATE = {
@@ -466,7 +468,10 @@ export const useAdminMockStore = create((set, get) => ({
   toggleShippingField: (fieldKey) =>
     updateAndSync(set, get, 'checkoutConfig', (s) => {
       const current = s.checkoutConfig ?? DEFAULT_CHECKOUT_CONFIG;
-      const fields = current.shippingFields ?? DEFAULT_CHECKOUT_CONFIG.shippingFields;
+      const fields = {
+        ...DEFAULT_CHECKOUT_CONFIG.shippingFields,
+        ...(current.shippingFields ?? {}),
+      };
       const target = fields[fieldKey];
       if (!target || target.locked) return current;
       return {
@@ -481,7 +486,10 @@ export const useAdminMockStore = create((set, get) => ({
   updateShippingField: (fieldKey, patch) =>
     updateAndSync(set, get, 'checkoutConfig', (s) => {
       const current = s.checkoutConfig ?? DEFAULT_CHECKOUT_CONFIG;
-      const fields = current.shippingFields ?? DEFAULT_CHECKOUT_CONFIG.shippingFields;
+      const fields = {
+        ...DEFAULT_CHECKOUT_CONFIG.shippingFields,
+        ...(current.shippingFields ?? {}),
+      };
       const target = fields[fieldKey];
       if (!target) return current;
       return {
@@ -494,6 +502,54 @@ export const useAdminMockStore = create((set, get) => ({
             enabled: target.locked ? true : (patch.enabled ?? target.enabled),
           },
         },
+      };
+    }),
+
+  addCustomShippingField: (field) =>
+    updateAndSync(set, get, 'checkoutConfig', (s) => {
+      const current = s.checkoutConfig ?? DEFAULT_CHECKOUT_CONFIG;
+      const existing = Array.isArray(current.customShippingFields)
+        ? current.customShippingFields
+        : [];
+      const id = `cf_${Date.now()}`;
+      return {
+        ...current,
+        customShippingFields: [
+          ...existing,
+          {
+            id,
+            key: field.key || id,
+            label: field.label,
+            type: field.type || 'text',
+            placeholder: field.placeholder || '',
+            required: Boolean(field.required),
+            enabled: true,
+          },
+        ],
+      };
+    }),
+
+  updateCustomShippingField: (id, patch) =>
+    updateAndSync(set, get, 'checkoutConfig', (s) => {
+      const current = s.checkoutConfig ?? DEFAULT_CHECKOUT_CONFIG;
+      const existing = Array.isArray(current.customShippingFields)
+        ? current.customShippingFields
+        : [];
+      return {
+        ...current,
+        customShippingFields: existing.map((f) => (f.id === id ? { ...f, ...patch } : f)),
+      };
+    }),
+
+  deleteCustomShippingField: (id) =>
+    updateAndSync(set, get, 'checkoutConfig', (s) => {
+      const current = s.checkoutConfig ?? DEFAULT_CHECKOUT_CONFIG;
+      const existing = Array.isArray(current.customShippingFields)
+        ? current.customShippingFields
+        : [];
+      return {
+        ...current,
+        customShippingFields: existing.filter((f) => f.id !== id),
       };
     }),
 

@@ -56,10 +56,12 @@ const orderSchema = new mongoose.Schema(
     shippingAddress: {
       fullName: { type: String, required: true, trim: true },
       phone: { type: String, required: true, trim: true },
+      email: { type: String, trim: true, default: '' },
       street: { type: String, required: true, trim: true },
       city: { type: String, trim: true, default: 'Dhaka' },
       postalCode: { type: String, trim: true, default: '' },
-      country: { type: String, default: 'Bangladesh', trim: true },
+      country: { type: String, trim: true, default: 'Bangladesh' },
+      customFields: { type: mongoose.Schema.Types.Mixed, default: {} },
     },
     deliveryMethod: {
       type: String,

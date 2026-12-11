@@ -38,6 +38,7 @@ const checkoutSchema = z.object({
     .refine((val) => isValidBdPhone(val), {
       message: 'Invalid phone number. Must be 11 digits starting with 012–019',
     }),
+  email: z.string().trim().email('Valid email is required').optional().or(z.literal('')),
   street: z.string().min(4, 'Street address is required'),
   city: z.string().optional(),
   postalCode: z.string().optional(),
@@ -81,7 +82,13 @@ export function CheckoutPage() {
 
   const rawCheckoutConfig = useAdminMockStore((s) => s.checkoutConfig);
   const checkoutConfig = rawCheckoutConfig ?? DEFAULT_CHECKOUT_CONFIG;
-  const shippingFields = checkoutConfig.shippingFields ?? DEFAULT_CHECKOUT_CONFIG.shippingFields;
+  const shippingFields = {
+    ...DEFAULT_CHECKOUT_CONFIG.shippingFields,
+    ...(checkoutConfig.shippingFields ?? {}),
+  };
+  const customShippingFields = Array.isArray(checkoutConfig.customShippingFields)
+    ? checkoutConfig.customShippingFields.filter((f) => f.enabled !== false)
+    : [];
   const showDeliverySection =
     checkoutConfig.showDeliveryMethodSelector !== false && deliveryMethods.length > 0;
 
@@ -109,6 +116,8 @@ export function CheckoutPage() {
     () => enabledPayments[0]?.code || 'COD'
   );
   const [mobileSummaryOpen, setMobileSummaryOpen] = useState(false);
+  const [customValues, setCustomValues] = useState({});
+  const [customErrors, setCustomErrors] = useState({});
 
   useEffect(() => {
     if (deliveryMethods.length > 0 && !deliveryMethods.some((m) => m.id === deliveryMethod)) {
@@ -137,6 +146,7 @@ export function CheckoutPage() {
     defaultValues: {
       fullName: defaultSavedAddress?.fullName || user?.name || '',
       phone: normalizeBdPhone(defaultSavedAddress?.phone || user?.phone || ''),
+      email: user?.email || '',
       street: defaultSavedAddress?.street || '',
       city: defaultSavedAddress?.city || 'Dhaka',
       postalCode: defaultSavedAddress?.postalCode || '',
@@ -156,7 +166,10 @@ export function CheckoutPage() {
   };
 
   const watchedCity = watch('city') || 'Dhaka';
+  const isEmailEnabled = shippingFields.email?.enabled !== false;
+  const isEmailRequired = Boolean(shippingFields.email?.required);
   const isCityEnabled = shippingFields.city?.enabled !== false;
+  const isCityRequired = shippingFields.city?.required !== false;
   const isPostalEnabled = shippingFields.postalCode?.enabled !== false;
   const isNotesEnabled = shippingFields.notes?.enabled !== false;
 
@@ -227,10 +240,31 @@ export function CheckoutPage() {
   }
 
   const onSubmit = async (values) => {
-    if (isCityEnabled && (!values.city || values.city.trim().length < 2)) {
+    if (isEmailEnabled && isEmailRequired && (!values.email || !values.email.trim())) {
+      setError('email', { type: 'manual', message: `${shippingFields.email?.label || 'Email'} is required` });
+      return;
+    }
+
+    if (isCityEnabled && isCityRequired && (!values.city || values.city.trim().length < 2)) {
       setError('city', { type: 'manual', message: 'City is required' });
       return;
     }
+
+    const nextCustomErrors = {};
+    const customPayload = {};
+    customShippingFields.forEach((cf) => {
+      const val = String(customValues[cf.key] || '').trim();
+      if (cf.required && !val) {
+        nextCustomErrors[cf.key] = `${cf.label} is required`;
+      } else if (val) {
+        customPayload[cf.label] = val;
+      }
+    });
+    if (Object.keys(nextCustomErrors).length > 0) {
+      setCustomErrors(nextCustomErrors);
+      return;
+    }
+    setCustomErrors({});
 
     if (enabledPayments.length === 0) {
       toast.error('No payment method is currently available');
@@ -242,10 +276,12 @@ export function CheckoutPage() {
         shippingAddress: {
           fullName: values.fullName,
           phone: values.phone,
+          email: isEmailEnabled ? values.email || '' : '',
           street: values.street,
           city: isCityEnabled ? values.city : 'Dhaka',
           postalCode: isPostalEnabled ? values.postalCode : '',
           country: 'Bangladesh',
+          customFields: customPayload,
         },
         deliveryMethod: showDeliverySection ? activeDelivery?.id || 'STANDARD' : 'STANDARD',
         paymentMethod,
@@ -493,6 +529,24 @@ export function CheckoutPage() {
                 })()}
               </div>
 
+              {isEmailEnabled && (
+                <div className="sm:col-span-2">
+                  <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-ink">
+                    {shippingFields.email?.label || 'Email Address'}{' '}
+                    {!isEmailRequired && '(Optional)'}
+                  </label>
+                  <input
+                    type="email"
+                    {...register('email')}
+                    placeholder="you@example.com"
+                    className="min-h-[44px] w-full rounded-xl border border-line bg-canvas px-4 py-2.5 text-base text-ink outline-none focus:border-rose-brand sm:text-sm"
+                  />
+                  {errors.email && (
+                    <p className="mt-1 text-xs text-rose-brand">{errors.email.message}</p>
+                  )}
+                </div>
+              )}
+
               <div className="sm:col-span-2">
                 <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-ink">
                   {shippingFields.street?.label || 'Street Address'}
@@ -538,6 +592,40 @@ export function CheckoutPage() {
                   />
                 </div>
               )}
+
+              {customShippingFields.map((cf) => (
+                <div key={cf.id} className={cf.type === 'textarea' ? 'sm:col-span-2' : ''}>
+                  <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-ink">
+                    {cf.label} {!cf.required && '(Optional)'}
+                  </label>
+                  {cf.type === 'textarea' ? (
+                    <textarea
+                      rows={2}
+                      value={customValues[cf.key] || ''}
+                      onChange={(e) => {
+                        setCustomValues((prev) => ({ ...prev, [cf.key]: e.target.value }));
+                        setCustomErrors((prev) => ({ ...prev, [cf.key]: '' }));
+                      }}
+                      placeholder={cf.placeholder || ''}
+                      className="w-full rounded-xl border border-line bg-canvas px-4 py-2.5 text-base text-ink outline-none focus:border-rose-brand sm:text-sm"
+                    />
+                  ) : (
+                    <input
+                      type={cf.type || 'text'}
+                      value={customValues[cf.key] || ''}
+                      onChange={(e) => {
+                        setCustomValues((prev) => ({ ...prev, [cf.key]: e.target.value }));
+                        setCustomErrors((prev) => ({ ...prev, [cf.key]: '' }));
+                      }}
+                      placeholder={cf.placeholder || ''}
+                      className="min-h-[44px] w-full rounded-xl border border-line bg-canvas px-4 py-2.5 text-base text-ink outline-none focus:border-rose-brand sm:text-sm"
+                    />
+                  )}
+                  {customErrors[cf.key] && (
+                    <p className="mt-1 text-xs text-rose-brand">{customErrors[cf.key]}</p>
+                  )}
+                </div>
+              ))}
 
               {isNotesEnabled && (
                 <div className="sm:col-span-2">

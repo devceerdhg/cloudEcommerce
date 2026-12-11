@@ -1,10 +1,19 @@
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Save, Lock, ShieldCheck, RefreshCw, Trash2 } from 'lucide-react';
+import { Save, Lock, ShieldCheck, RefreshCw, Trash2, Plus } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { DEFAULT_CHECKOUT_CONFIG, useAdminMockStore } from '../../store/adminMockStore';
 import { clearAppCache } from '../../utils/clearCache';
+import { CustomSelect } from '../../components/common/FormControls';
 import { useConfirm } from '../../components/common/ConfirmDialog';
+
+const CUSTOM_FIELD_TYPES = [
+  { value: 'text', label: 'Text' },
+  { value: 'email', label: 'Email' },
+  { value: 'tel', label: 'Phone' },
+  { value: 'number', label: 'Number' },
+  { value: 'textarea', label: 'Long Text (Textarea)' },
+];
 
 export function AdminSettingsPage() {
   const { confirm } = useConfirm();
@@ -15,10 +24,25 @@ export function AdminSettingsPage() {
     updateCheckoutConfig,
     toggleShippingField,
     updateShippingField,
+    addCustomShippingField,
+    updateCustomShippingField,
+    deleteCustomShippingField,
     resetStoreConfigOnServer,
   } = useAdminMockStore();
   const checkoutConfig = rawCheckoutConfig ?? DEFAULT_CHECKOUT_CONFIG;
-  const shippingFields = checkoutConfig.shippingFields ?? DEFAULT_CHECKOUT_CONFIG.shippingFields;
+  const shippingFields = {
+    ...DEFAULT_CHECKOUT_CONFIG.shippingFields,
+    ...(checkoutConfig.shippingFields ?? {}),
+  };
+  const customShippingFields = Array.isArray(checkoutConfig.customShippingFields)
+    ? checkoutConfig.customShippingFields
+    : [];
+  const [newField, setNewField] = useState({
+    label: '',
+    type: 'text',
+    placeholder: '',
+    required: false,
+  });
   const [form, setForm] = useState(generalSettings);
   const queryClient = useQueryClient();
   const [clearingCache, setClearingCache] = useState(false);
@@ -260,11 +284,11 @@ export function AdminSettingsPage() {
         </div>
 
         {/* Shipping Details Fields */}
-        <div className="space-y-3 border-t border-slate-100 pt-5">
+        <div className="space-y-4 border-t border-slate-100 pt-5">
           <div>
             <h3 className="font-bold text-slate-900">Shipping Details Fields</h3>
             <p className="text-[11px] text-slate-500">
-              Enable, disable, or rename fields. Full Name, Phone Number, and Street Address are locked as mandatory.
+              Enable, disable, mark required, or rename built-in fields (including Email). Full Name, Phone Number, and Street Address are always required.
             </p>
           </div>
 
@@ -287,22 +311,164 @@ export function AdminSettingsPage() {
                   )}
                 </div>
 
-                <label className="flex items-center gap-2 font-semibold text-slate-700">
-                  <input
-                    type="checkbox"
-                    disabled={field.locked}
-                    checked={field.locked ? true : field.enabled !== false}
-                    onChange={() => {
-                      toggleShippingField(key);
-                      toast.success(
-                        `${field.label} ${field.enabled ? 'disabled' : 'enabled'}`
-                      );
-                    }}
-                  />
-                  <span>{field.locked ? 'Locked On' : field.enabled ? 'Enabled' : 'Disabled'}</span>
-                </label>
+                <div className="flex flex-wrap items-center gap-4">
+                  {!field.locked && (
+                    <label className="flex items-center gap-1.5 font-medium text-slate-600">
+                      <input
+                        type="checkbox"
+                        checked={Boolean(field.required)}
+                        onChange={() =>
+                          updateShippingField(key, { required: !field.required })
+                        }
+                      />
+                      <span>Required</span>
+                    </label>
+                  )}
+
+                  <label className="flex items-center gap-2 font-semibold text-slate-700">
+                    <input
+                      type="checkbox"
+                      disabled={field.locked}
+                      checked={field.locked ? true : field.enabled !== false}
+                      onChange={() => {
+                        toggleShippingField(key);
+                        toast.success(
+                          `${field.label} ${field.enabled ? 'disabled' : 'enabled'}`
+                        );
+                      }}
+                    />
+                    <span>{field.locked ? 'Locked On' : field.enabled ? 'Enabled' : 'Disabled'}</span>
+                  </label>
+                </div>
               </div>
             ))}
+          </div>
+
+          {/* Custom Shipping Fields Builder */}
+          <div className="space-y-3 rounded-xl border border-indigo-200 bg-indigo-50/40 p-4">
+            <div>
+              <h4 className="font-bold text-indigo-950">Custom Checkout Fields</h4>
+              <p className="text-[11px] text-slate-600">
+                Add extra fields to Shipping Details (e.g. Alternative Phone, Preferred Delivery Time, Facebook Profile).
+              </p>
+            </div>
+
+            <div className="grid gap-2.5 sm:grid-cols-12">
+              <input
+                type="text"
+                value={newField.label}
+                onChange={(e) => setNewField({ ...newField, label: e.target.value })}
+                placeholder="Field Label (e.g. Alternative Phone)"
+                className="min-h-[40px] rounded-xl border border-slate-200 bg-white px-3 text-xs outline-none focus:border-indigo-500 sm:col-span-4"
+              />
+              <div className="sm:col-span-3">
+                <CustomSelect
+                  value={newField.type}
+                  onChange={(type) => setNewField({ ...newField, type })}
+                  options={CUSTOM_FIELD_TYPES}
+                />
+              </div>
+              <input
+                type="text"
+                value={newField.placeholder}
+                onChange={(e) => setNewField({ ...newField, placeholder: e.target.value })}
+                placeholder="Placeholder text..."
+                className="min-h-[40px] rounded-xl border border-slate-200 bg-white px-3 text-xs outline-none focus:border-indigo-500 sm:col-span-3"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  if (!newField.label.trim()) {
+                    toast.error('Enter a field label');
+                    return;
+                  }
+                  const slugKey = newField.label
+                    .trim()
+                    .toLowerCase()
+                    .replace(/[^a-z0-9]+/g, '_')
+                    .replace(/^_|_$/g, '');
+                  addCustomShippingField({
+                    ...newField,
+                    label: newField.label.trim(),
+                    key: slugKey || `field_${Date.now()}`,
+                  });
+                  toast.success(`Added "${newField.label.trim()}" field`);
+                  setNewField({ label: '', type: 'text', placeholder: '', required: false });
+                }}
+                className="inline-flex min-h-[40px] items-center justify-center gap-1 rounded-xl bg-slate-900 px-3 text-xs font-semibold text-white hover:bg-indigo-600 sm:col-span-2"
+              >
+                <Plus className="h-3.5 w-3.5" /> Add
+              </button>
+            </div>
+
+            <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-slate-700">
+              <input
+                type="checkbox"
+                checked={newField.required}
+                onChange={(e) => setNewField({ ...newField, required: e.target.checked })}
+              />
+              Make new field mandatory on checkout
+            </label>
+
+            {customShippingFields.length > 0 && (
+              <div className="divide-y divide-slate-200 rounded-xl border border-slate-200 bg-white">
+                {customShippingFields.map((cf) => (
+                  <div
+                    key={cf.id}
+                    className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5"
+                  >
+                    <div className="flex min-w-[180px] flex-1 items-center gap-2">
+                      <input
+                        value={cf.label}
+                        onChange={(e) =>
+                          updateCustomShippingField(cf.id, { label: e.target.value })
+                        }
+                        className="h-8 w-full max-w-[190px] rounded-lg border border-slate-200 px-2.5 text-xs font-semibold text-slate-900"
+                      />
+                      <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold uppercase text-slate-600">
+                        {cf.type}
+                      </span>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-3">
+                      <label className="flex items-center gap-1.5 text-xs font-medium text-slate-600">
+                        <input
+                          type="checkbox"
+                          checked={Boolean(cf.required)}
+                          onChange={() =>
+                            updateCustomShippingField(cf.id, { required: !cf.required })
+                          }
+                        />
+                        Required
+                      </label>
+                      <label className="flex items-center gap-1.5 text-xs font-medium text-slate-700">
+                        <input
+                          type="checkbox"
+                          checked={cf.enabled !== false}
+                          onChange={() =>
+                            updateCustomShippingField(cf.id, {
+                              enabled: cf.enabled === false,
+                            })
+                          }
+                        />
+                        Enabled
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          deleteCustomShippingField(cf.id);
+                          toast.success(`Removed "${cf.label}"`);
+                        }}
+                        className="rounded-lg p-1.5 text-rose-600 hover:bg-rose-50"
+                        title="Delete custom field"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       </div>

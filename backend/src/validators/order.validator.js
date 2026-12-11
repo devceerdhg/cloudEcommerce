@@ -17,10 +17,12 @@ export const createOrderSchema = z.object({
         .refine((val) => /^01[2-9]\d{8}$/.test(val), {
           message: 'Phone must be an 11-digit Bangladesh mobile number (012–019)',
         }),
+      email: z.string().trim().email('Valid email is required').optional().or(z.literal('')),
       street: z.string().trim().min(4, 'Street address is required'),
       city: z.string().trim().optional().default('Dhaka'),
       postalCode: z.string().trim().optional(),
       country: z.string().trim().optional(),
+      customFields: z.record(z.string(), z.any()).optional(),
     }),
     deliveryMethod: z.enum(['STANDARD', 'EXPRESS']).default('STANDARD'),
     paymentMethod: z.enum(['COD', 'SSLCOMMERZ']),
