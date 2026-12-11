@@ -10,6 +10,14 @@ const productImageSchema = new mongoose.Schema(
   { _id: false }
 );
 
+const variantAttributeSchema = new mongoose.Schema(
+  {
+    name: { type: String, required: true, trim: true },
+    value: { type: String, required: true, trim: true },
+  },
+  { _id: false }
+);
+
 const productVariantSchema = new mongoose.Schema(
   {
     size: { type: String, trim: true, default: '' },
@@ -17,6 +25,7 @@ const productVariantSchema = new mongoose.Schema(
     colorHex: { type: String, trim: true, default: '' },
     material: { type: String, trim: true, default: '' },
     imageUrl: { type: String, trim: true, default: '' },
+    attributes: [variantAttributeSchema],
     sku: { type: String, required: true, trim: true },
     priceOverride: { type: Number, min: 0, default: null },
     stock: { type: Number, required: true, min: 0, default: 0 },
@@ -154,6 +163,12 @@ const productSchema = new mongoose.Schema(
       metaKeywords: { type: String, trim: true, maxlength: 250, default: '' },
     },
     images: [productImageSchema],
+    variationAttributes: [
+      {
+        name: { type: String, trim: true, required: true },
+        values: [{ type: String, trim: true }],
+      },
+    ],
     variants: [productVariantSchema],
     specifications: [specificationSchema],
     ratingsAvg: {

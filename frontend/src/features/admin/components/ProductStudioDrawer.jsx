@@ -19,6 +19,7 @@ import toast from 'react-hot-toast';
 import { adminApi } from '../../../api/admin.api';
 import { CustomSelect } from '../../../components/common/FormControls';
 import { CategoryTreePicker } from '../../../components/common/CategoryTreePicker';
+import { ProductVariantsBuilder } from './ProductVariantsBuilder';
 import { formatPrice } from '../../../utils/formatPrice';
 
 const STUDIO_TABS = [
@@ -67,6 +68,7 @@ export const INITIAL_PRODUCT_FORM = {
   isFeatured: false,
   isActive: true,
   images: [],
+  variationAttributes: [],
   variants: [],
   specifications: [],
   shipping: {
@@ -116,12 +118,18 @@ export function mapProductToForm(product) {
     isFeatured: Boolean(product.isFeatured),
     isActive: product.isActive !== false,
     images: product.images || [],
+    variationAttributes: (product.variationAttributes || []).map((a) => ({
+      name: a.name || '',
+      values: a.values || [],
+      valuesText: (a.values || []).join(', '),
+    })),
     variants: (product.variants || []).map((v) => ({
       size: v.size || '',
       color: v.color || '',
       colorHex: v.colorHex || '#1F171A',
       material: v.material || '',
       imageUrl: v.imageUrl || '',
+      attributes: v.attributes || [],
       sku: v.sku || '',
       priceOverride: v.priceOverride ?? '',
       stock: v.stock ?? 0,
@@ -784,148 +792,9 @@ export function ProductStudioDrawer({
               </div>
             )}
 
-            {/* TAB 3: VARIANTS & MATRIX GENERATOR */}
+            {/* TAB 3: VARIANTS & ATTRIBUTES */}
             {studioTab === 'variants' && (
-              <div className="space-y-4">
-                {/* Matrix Generator */}
-                <div className="rounded-2xl border border-indigo-200 bg-indigo-50/50 p-4">
-                  <div className="flex items-center gap-2 font-bold text-indigo-950">
-                    <Wand2 className="h-4 w-4 text-indigo-600" />
-                    Auto-Generate Variant Matrix (Color × Size)
-                  </div>
-                  <div className="mt-3 grid gap-2.5 sm:grid-cols-4">
-                    <input
-                      type="text"
-                      value={matrixColors}
-                      onChange={(e) => setMatrixColors(e.target.value)}
-                      placeholder="Colors: Red, Black"
-                      className="min-h-[38px] rounded-xl border border-indigo-200 bg-white px-3 py-1.5 outline-none"
-                    />
-                    <input
-                      type="text"
-                      value={matrixSizes}
-                      onChange={(e) => setMatrixSizes(e.target.value)}
-                      placeholder="Sizes: S, M, L, XL"
-                      className="min-h-[38px] rounded-xl border border-indigo-200 bg-white px-3 py-1.5 outline-none"
-                    />
-                    <input
-                      type="number"
-                      min="0"
-                      value={matrixStock}
-                      onChange={(e) => setMatrixStock(e.target.value)}
-                      placeholder="Default Stock"
-                      className="min-h-[38px] rounded-xl border border-indigo-200 bg-white px-3 py-1.5 outline-none"
-                    />
-                    <input
-                      type="number"
-                      min="0"
-                      value={matrixPrice}
-                      onChange={(e) => setMatrixPrice(e.target.value)}
-                      placeholder="Price Override (৳)"
-                      className="min-h-[38px] rounded-xl border border-indigo-200 bg-white px-3 py-1.5 outline-none"
-                    />
-                  </div>
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    <button
-                      type="button"
-                      onClick={generateVariantMatrix}
-                      className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-1.5 font-semibold text-white hover:bg-indigo-700"
-                    >
-                      <Sparkles className="h-3.5 w-3.5" /> Generate Combinations
-                    </button>
-                    <button
-                      type="button"
-                      onClick={addVariantRow}
-                      className="inline-flex min-h-[38px] items-center gap-1 rounded-xl border border-slate-200 bg-white px-3.5 py-1.5 font-semibold text-slate-700 hover:bg-slate-50"
-                    >
-                      <Plus className="h-3.5 w-3.5" /> Add Single Row
-                    </button>
-                  </div>
-                </div>
-
-                {/* Variant Rows */}
-                {form.variants.length === 0 ? (
-                  <div className="rounded-2xl border border-dashed border-slate-300 p-8 text-center text-slate-500">
-                    No variants added yet. Use the matrix generator above or add a single variant row.
-                  </div>
-                ) : (
-                  <div className="space-y-3">
-                    {form.variants.map((v, idx) => (
-                      <div
-                        key={idx}
-                        className="rounded-2xl border border-slate-200 bg-slate-50 p-3"
-                      >
-                        <div className="grid grid-cols-2 gap-2 sm:grid-cols-6">
-                          <div className="flex items-center gap-1.5">
-                            <input
-                              type="color"
-                              value={v.colorHex || '#1F171A'}
-                              onChange={(e) => updateVariant(idx, 'colorHex', e.target.value)}
-                              className="h-9 w-9 shrink-0 cursor-pointer rounded border border-slate-200 bg-white p-0.5"
-                              title="Swatch color"
-                            />
-                            <input
-                              placeholder="Color"
-                              value={v.color}
-                              onChange={(e) => updateVariant(idx, 'color', e.target.value)}
-                              className="min-h-[38px] w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1"
-                            />
-                          </div>
-                          <input
-                            placeholder="Size"
-                            value={v.size}
-                            onChange={(e) => updateVariant(idx, 'size', e.target.value)}
-                            className="min-h-[38px] rounded-lg border border-slate-200 bg-white px-2.5 py-1"
-                          />
-                          <input
-                            placeholder="Material / Option"
-                            value={v.material || ''}
-                            onChange={(e) => updateVariant(idx, 'material', e.target.value)}
-                            className="min-h-[38px] rounded-lg border border-slate-200 bg-white px-2.5 py-1"
-                          />
-                          <input
-                            placeholder="SKU *"
-                            required
-                            value={v.sku}
-                            onChange={(e) => updateVariant(idx, 'sku', e.target.value)}
-                            className="min-h-[38px] rounded-lg border border-slate-200 bg-white px-2.5 py-1 font-mono"
-                          />
-                          <input
-                            type="number"
-                            placeholder="Price (৳)"
-                            min="0"
-                            value={v.priceOverride ?? ''}
-                            onChange={(e) => updateVariant(idx, 'priceOverride', e.target.value)}
-                            className="min-h-[38px] rounded-lg border border-slate-200 bg-white px-2.5 py-1"
-                          />
-                          <div className="flex items-center gap-1.5">
-                            <input
-                              type="number"
-                              placeholder="Stock"
-                              min="0"
-                              value={v.stock}
-                              onChange={(e) => updateVariant(idx, 'stock', e.target.value)}
-                              className="min-h-[38px] w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1"
-                            />
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setForm((prev) => ({
-                                  ...prev,
-                                  variants: prev.variants.filter((_, i) => i !== idx),
-                                }))
-                              }
-                              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-rose-200 bg-white text-rose-600 hover:bg-rose-50"
-                            >
-                              <X className="h-3.5 w-3.5" />
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
+              <ProductVariantsBuilder form={form} setForm={setForm} />
             )}
 
             {/* TAB 4: SPECIFICATIONS & SHIPPING */}

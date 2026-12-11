@@ -276,12 +276,25 @@ export function AdminProductsPage() {
         isFeatured: form.isFeatured,
         isActive: form.isActive,
         images: form.images,
+        variationAttributes: (form.variationAttributes || [])
+          .filter((a) => a.name?.trim() && (a.values?.length > 0 || a.valuesText?.trim()))
+          .map((a) => ({
+            name: a.name.trim(),
+            values:
+              Array.isArray(a.values) && a.values.length > 0
+                ? a.values
+                : String(a.valuesText || '')
+                    .split(',')
+                    .map((s) => s.trim())
+                    .filter(Boolean),
+          })),
         variants: form.variants.map((v) => ({
           size: v.size || '',
           color: v.color || '',
           colorHex: v.colorHex || '',
           material: v.material || '',
           imageUrl: v.imageUrl || '',
+          attributes: (v.attributes || []).filter((a) => a.name?.trim() && a.value?.trim()),
           sku: v.sku,
           priceOverride:
             v.priceOverride === '' || v.priceOverride === null

@@ -78,7 +78,15 @@ export const createOrder = asyncHandler(async (req, res) => {
 
     const unitPrice = variant?.priceOverride ?? product.discountPrice ?? product.basePrice;
     const primaryImage =
-      product.images?.find((img) => img.isPrimary)?.url || product.images?.[0]?.url || '';
+      variant?.imageUrl ||
+      product.images?.find((img) => img.isPrimary)?.url ||
+      product.images?.[0]?.url ||
+      '';
+
+    const attrLabel =
+      variant?.attributes?.length > 0
+        ? variant.attributes.map((a) => `${a.name}: ${a.value}`).join(' · ')
+        : [variant?.color, variant?.size, variant?.material].filter(Boolean).join(' · ');
 
     orderItems.push({
       product: product._id,
@@ -86,7 +94,7 @@ export const createOrder = asyncHandler(async (req, res) => {
       titleSnapshot: product.title,
       skuSnapshot: variant?.sku || product.sku,
       imageSnapshot: primaryImage,
-      variantLabel: variant ? [variant.color, variant.size].filter(Boolean).join(' · ') : '',
+      variantLabel: variant ? attrLabel : '',
       unitPrice,
       quantity: cartItem.quantity,
       lineTotal: unitPrice * cartItem.quantity,

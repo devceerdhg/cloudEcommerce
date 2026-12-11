@@ -402,7 +402,11 @@ export const importWpSelected = asyncHandler(async (req, res) => {
               const sizeAttr = attrs.find((a) => /size/i.test(a.name || ''));
               variants.push({
                 color: colorAttr?.option || '',
-                size: sizeAttr?.option || attrs[0]?.option || `Option ${idx + 1}`,
+                size: sizeAttr?.option || '',
+                imageUrl: v.image?.src || '',
+                attributes: attrs
+                  .filter((a) => a.name && a.option)
+                  .map((a) => ({ name: a.name, value: a.option })),
                 sku: (v.sku || `${sku}-V${idx + 1}`).trim(),
                 priceOverride: v.price ? Number(v.price) : null,
                 stock: v.stock_quantity ?? (v.stock_status === 'instock' ? 5 : 0),

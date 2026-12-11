@@ -6,12 +6,18 @@ const imageSchema = z.object({
   isPrimary: z.boolean().optional(),
 });
 
+const variantAttributeSchema = z.object({
+  name: z.string().trim().min(1),
+  value: z.string().trim().min(1),
+});
+
 const variantSchema = z.object({
   size: z.string().trim().optional(),
   color: z.string().trim().optional(),
   colorHex: z.string().trim().optional(),
   material: z.string().trim().optional(),
   imageUrl: z.string().trim().optional(),
+  attributes: z.array(variantAttributeSchema).optional(),
   sku: z.string().trim().min(1, 'Variant SKU is required'),
   priceOverride: z.number().min(0).nullable().optional(),
   stock: z.number().int().min(0),
@@ -45,6 +51,14 @@ export const createProductSchema = z.object({
     maxOrderQty: z.number().int().min(1).nullable().optional(),
     tags: z.array(z.string().trim()).optional(),
     images: z.array(imageSchema).optional(),
+    variationAttributes: z
+      .array(
+        z.object({
+          name: z.string().trim().min(1),
+          values: z.array(z.string().trim().min(1)),
+        })
+      )
+      .optional(),
     variants: z.array(variantSchema).optional(),
     specifications: z.array(specificationSchema).optional(),
     shipping: z

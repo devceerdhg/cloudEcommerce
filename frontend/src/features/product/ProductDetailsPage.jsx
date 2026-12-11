@@ -13,6 +13,7 @@ import { DEFAULT_PRODUCT_IMAGE } from '../../utils/defaultImages';
 import { ProductCard } from '../../components/shop/ProductCard';
 import { ProductReviews } from '../../components/shop/ProductReviews';
 import { StickyMobileAddBar } from './components/StickyMobileAddBar';
+import { VariantSelector } from './components/VariantSelector';
 import { TrustShowcaseLayout } from './layouts/TrustShowcaseLayout';
 import { MinimalBoutiqueLayout } from './layouts/MinimalBoutiqueLayout';
 
@@ -91,9 +92,27 @@ export function ProductDetailsPage() {
     );
   }
 
-  const images = product.images?.length
+  const baseImages = product.images?.length
     ? product.images
     : [{ url: DEFAULT_PRODUCT_IMAGE }];
+
+  const variantImages = (product.variants || [])
+    .map((v) => v.imageUrl)
+    .filter((url) => url && !baseImages.some((img) => img.url === url))
+    .map((url) => ({ url }));
+
+  const images = [...baseImages, ...variantImages];
+
+  const handleSelectVariant = (variant) => {
+    setSelectedVariant(variant);
+    setQuantity(1);
+    if (variant?.imageUrl) {
+      const idx = images.findIndex((img) => img.url === variant.imageUrl);
+      if (idx !== -1) {
+        setSelectedImageIdx(idx);
+      }
+    }
+  };
 
   const currentStock = selectedVariant ? selectedVariant.stock : product.totalStock;
   const displayPrice =
@@ -134,7 +153,7 @@ export function ProductDetailsPage() {
     selectedImageIdx,
     setSelectedImageIdx,
     selectedVariant,
-    setSelectedVariant,
+    setSelectedVariant: handleSelectVariant,
     quantity,
     setQuantity,
     currentStock,
@@ -252,43 +271,11 @@ export function ProductDetailsPage() {
           <p className="text-sm leading-relaxed text-ink-muted">{product.description}</p>
 
           {/* Variants */}
-          {product.variants?.length > 0 && (
-            <div className="space-y-2.5">
-              <h3 className="text-xs font-bold uppercase tracking-[0.14em] text-ink">
-                Select Option
-              </h3>
-              <div className="flex flex-wrap gap-2.5">
-                {product.variants.map((variant) => {
-                  const isSelected = selectedVariant?._id === variant._id;
-                  const label = [variant.color, variant.size].filter(Boolean).join(' · ');
-                  return (
-                    <button
-                      key={variant._id}
-                      type="button"
-                      onClick={() => {
-                        setSelectedVariant(variant);
-                        setQuantity(1);
-                      }}
-                      className={`inline-flex min-h-[44px] items-center gap-2 rounded-full border px-4 py-2 text-xs font-semibold transition ${
-                        isSelected
-                          ? 'border-rose-brand bg-rose-tint text-rose-deep'
-                          : 'border-line bg-white text-ink hover:border-ink'
-                      } ${variant.stock === 0 ? 'opacity-45' : ''}`}
-                    >
-                      {variant.colorHex && (
-                        <span
-                          className="h-3.5 w-3.5 rounded-full border border-line"
-                          style={{ backgroundColor: variant.colorHex }}
-                        />
-                      )}
-                      <span>{label}</span>
-                      {isSelected && <Check className="h-3.5 w-3.5 text-rose-brand" />}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
+          <VariantSelector
+            variants={product.variants}
+            selectedVariant={selectedVariant}
+            onSelectVariant={handleSelectVariant}
+          />
 
           {/* Desktop Quantity, Add to Bag & Wishlist */}
           <div className="hidden items-center gap-3 pt-2 sm:flex">

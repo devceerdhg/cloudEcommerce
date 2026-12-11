@@ -32,6 +32,7 @@ import {
 import { ProductCard } from '../../../components/shop/ProductCard';
 import { ProductReviews } from '../../../components/shop/ProductReviews';
 import { StickyMobileAddBar } from '../components/StickyMobileAddBar';
+import { VariantSelector } from '../components/VariantSelector';
 
 const TRUST_GUARANTEES = [
   { icon: ShieldCheck, label: '100% Authentic Products' },
@@ -279,43 +280,13 @@ export function TrustShowcaseLayout({
           </div>
 
           {/* Variants */}
-          {product.variants?.length > 0 && (
-            <div className="mt-5 space-y-2">
-              <h3 className="text-xs font-bold uppercase tracking-[0.14em] text-ink">
-                Select Option
-              </h3>
-              <div className="flex flex-wrap gap-2">
-                {product.variants.map((variant) => {
-                  const isSelected = selectedVariant?._id === variant._id;
-                  const label = [variant.color, variant.size].filter(Boolean).join(' · ');
-                  return (
-                    <button
-                      key={variant._id}
-                      type="button"
-                      onClick={() => {
-                        setSelectedVariant(variant);
-                        setQuantity(1);
-                      }}
-                      className={`inline-flex min-h-[44px] items-center gap-2 rounded-full border px-4 py-2 text-xs font-semibold transition ${
-                        isSelected
-                          ? 'border-rose-brand bg-rose-tint text-rose-deep'
-                          : 'border-line bg-white text-ink hover:border-ink'
-                      } ${variant.stock === 0 ? 'opacity-45' : ''}`}
-                    >
-                      {variant.colorHex && (
-                        <span
-                          className="h-3.5 w-3.5 rounded-full border border-line"
-                          style={{ backgroundColor: variant.colorHex }}
-                        />
-                      )}
-                      <span>{label}</span>
-                      {isSelected && <Check className="h-3.5 w-3.5 text-rose-brand" />}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
+          <div className="mt-5">
+            <VariantSelector
+              variants={product.variants}
+              selectedVariant={selectedVariant}
+              onSelectVariant={setSelectedVariant}
+            />
+          </div>
 
           {/* Quantity + Add to Cart + Wishlist */}
           <div className="mt-5 flex flex-wrap items-center gap-2.5 sm:mt-6 sm:gap-3">
