@@ -8,6 +8,7 @@ import {
   Phone,
   Truck,
   ShoppingBag,
+  Printer,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { adminApi } from '../../api/admin.api';
@@ -15,6 +16,7 @@ import { StatusBadge } from '../../components/admin/StatusBadge';
 import { CustomSelect } from '../../components/common/FormControls';
 import { OrderInspectorDrawer } from './components/OrderInspectorDrawer';
 import { formatPrice } from '../../utils/formatPrice';
+import { printOrderInvoices } from '../../utils/invoicePrinter';
 
 const STATUS_TABS = ['', 'PENDING', 'CONFIRMED', 'PROCESSING', 'SHIPPED', 'DELIVERED', 'CANCELLED'];
 const ALLOWED_STATUSES = ['PENDING', 'CONFIRMED', 'PROCESSING', 'SHIPPED', 'DELIVERED', 'CANCELLED'];
@@ -128,6 +130,12 @@ export function AdminOrdersPage() {
     } finally {
       setBulkApplying(false);
     }
+  };
+
+  const handleBulkPrintInvoices = () => {
+    const selectedOrders = orders.filter((o) => selectedIds.includes(o._id));
+    const ok = printOrderInvoices(selectedOrders);
+    if (!ok) toast.error('Please allow pop-ups to print invoices');
   };
 
   const handleExportCsv = () => {
@@ -406,6 +414,13 @@ export function AdminOrdersPage() {
               className="min-h-[38px] rounded-xl bg-indigo-600 px-4 py-1.5 font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
             >
               {bulkApplying ? 'Applying...' : 'Apply Bulk Status'}
+            </button>
+            <button
+              type="button"
+              onClick={handleBulkPrintInvoices}
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-1.5 font-semibold text-slate-800 hover:bg-slate-50"
+            >
+              <Printer className="h-3.5 w-3.5" /> Print Invoices ({selectedIds.length})
             </button>
           </div>
         </div>

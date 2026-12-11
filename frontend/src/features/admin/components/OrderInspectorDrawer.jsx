@@ -19,6 +19,7 @@ import { CustomSelect } from '../../../components/common/FormControls';
 import { useConfirm } from '../../../components/common/ConfirmDialog';
 import { formatPrice } from '../../../utils/formatPrice';
 import { DEFAULT_PRODUCT_IMAGE } from '../../../utils/defaultImages';
+import { printOrderInvoices } from '../../../utils/invoicePrinter';
 
 const ALLOWED_STATUSES = ['PENDING', 'CONFIRMED', 'PROCESSING', 'SHIPPED', 'DELIVERED', 'CANCELLED'];
 const PAYMENT_STATUSES = ['PENDING', 'PAID', 'FAILED', 'REFUNDED', 'CANCELLED'];
@@ -137,103 +138,8 @@ export function OrderInspectorDrawer({ order, onClose, onOrderUpdated, onOrderDe
   };
 
   const handlePrintInvoice = () => {
-    const win = window.open('', '_blank', 'width=820,height=900');
-    if (!win) {
-      toast.error('Please allow pop-ups to print invoice');
-      return;
-    }
-
-    const itemsRows = (order.items || [])
-      .map(
-        (item) => `
-        <tr>
-          <td style="padding:10px 8px;border-bottom:1px solid #e5e7eb;">
-            <strong>${item.titleSnapshot}</strong>
-            ${item.variantLabel ? `<div style="font-size:11px;color:#64748b;">${item.variantLabel}</div>` : ''}
-            <div style="font-size:11px;color:#94a3b8;">SKU: ${item.skuSnapshot || '-'}</div>
-          </td>
-          <td style="padding:10px 8px;border-bottom:1px solid #e5e7eb;text-align:center;">${item.quantity}</td>
-          <td style="padding:10px 8px;border-bottom:1px solid #e5e7eb;text-align:right;">৳${item.unitPrice}</td>
-          <td style="padding:10px 8px;border-bottom:1px solid #e5e7eb;text-align:right;font-weight:600;">৳${item.lineTotal}</td>
-        </tr>`
-      )
-      .join('');
-
-    win.document.write(`
-      <!doctype html>
-      <html>
-      <head>
-        <title>Invoice ${order.orderNumber}</title>
-        <style>
-          body { font-family: system-ui, -apple-system, sans-serif; color: #0f172a; padding: 32px; max-width: 760px; margin: 0 auto; }
-          .row { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; }
-          table { width: 100%; border-collapse: collapse; margin-top: 24px; font-size: 13px; }
-          th { text-align: left; padding: 10px 8px; background: #f8fafc; border-bottom: 2px solid #cbd5e1; font-size: 11px; text-transform: uppercase; }
-          @media print { .no-print { display: none; } body { padding: 12px; } }
-        </style>
-      </head>
-      <body>
-        <div class="row" style="border-bottom:2px solid #0f172a;padding-bottom:16px;">
-          <div>
-            <h1 style="margin:0;font-size:22px;">INVOICE</h1>
-            <p style="margin:4px 0 0;font-size:13px;color:#475569;">Order #: <strong>${order.orderNumber}</strong></p>
-            <p style="margin:2px 0 0;font-size:12px;color:#64748b;">Date: ${new Date(order.createdAt).toLocaleString()}</p>
-          </div>
-          <div style="text-align:right;">
-            <strong style="font-size:16px;">Maison Rose</strong>
-            <div style="font-size:12px;color:#475569;margin-top:4px;">Payment: ${order.paymentMethod} (${order.paymentStatus})</div>
-            <div style="font-size:12px;color:#475569;">Status: ${order.orderStatus}</div>
-          </div>
-        </div>
-
-        <div class="row" style="margin-top:20px;font-size:13px;">
-          <div>
-            <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:#64748b;">Bill &amp; Ship To</div>
-            <div style="margin-top:4px;font-weight:700;">${order.shippingAddress?.fullName || ''}</div>
-            <div>Phone: ${order.shippingAddress?.phone || ''}</div>
-            ${order.shippingAddress?.email ? `<div>Email: ${order.shippingAddress.email}</div>` : ''}
-            <div>${order.shippingAddress?.street || ''}</div>
-            <div>${order.shippingAddress?.city || ''}${order.shippingAddress?.postalCode ? ` - ${order.shippingAddress.postalCode}` : ''}</div>
-          </div>
-          ${
-            order.tracking?.courierName || order.tracking?.trackingNumber
-              ? `<div style="text-align:right;">
-                  <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:#64748b;">Courier Tracking</div>
-                  <div style="margin-top:4px;">${order.tracking.courierName || ''}</div>
-                  <div style="font-family:monospace;">${order.tracking.trackingNumber || ''}</div>
-                </div>`
-              : ''
-          }
-        </div>
-
-        <table>
-          <thead>
-            <tr>
-              <th>Item</th>
-              <th style="text-align:center;">Qty</th>
-              <th style="text-align:right;">Unit Price</th>
-              <th style="text-align:right;">Total</th>
-            </tr>
-          </thead>
-          <tbody>${itemsRows}</tbody>
-        </table>
-
-        <div style="margin-top:20px;margin-left:auto;max-width:260px;font-size:13px;">
-          <div class="row" style="padding:4px 0;"><span>Subtotal</span><span>৳${order.subtotal}</span></div>
-          <div class="row" style="padding:4px 0;"><span>Shipping Fee</span><span>৳${order.shippingFee}</span></div>
-          ${order.discountAmount > 0 ? `<div class="row" style="padding:4px 0;color:#be123c;"><span>Discount</span><span>-৳${order.discountAmount}</span></div>` : ''}
-          <div class="row" style="padding:8px 0;margin-top:6px;border-top:2px solid #0f172a;font-size:15px;font-weight:700;">
-            <span>Grand Total</span><span>৳${order.totalAmount}</span>
-          </div>
-        </div>
-
-        <div class="no-print" style="margin-top:28px;text-align:center;">
-          <button onclick="window.print()" style="padding:10px 22px;background:#0f172a;color:#fff;border:none;border-radius:8px;font-weight:600;cursor:pointer;">Print / Save PDF</button>
-        </div>
-      </body>
-      </html>
-    `);
-    win.document.close();
+    const ok = printOrderInvoices([order]);
+    if (!ok) toast.error('Please allow pop-ups to print invoice');
   };
 
   return (
