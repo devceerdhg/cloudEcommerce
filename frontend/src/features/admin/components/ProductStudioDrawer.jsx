@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   X,
@@ -19,6 +19,7 @@ import toast from 'react-hot-toast';
 import { adminApi } from '../../../api/admin.api';
 import { CustomSelect } from '../../../components/common/FormControls';
 import { CategoryTreePicker } from '../../../components/common/CategoryTreePicker';
+import { useConfirm } from '../../../components/common/ConfirmDialog';
 import { ProductVariantsBuilder } from './ProductVariantsBuilder';
 import { formatPrice } from '../../../utils/formatPrice';
 
@@ -161,17 +162,60 @@ export function ProductStudioDrawer({
   onSubmit,
 }) {
   const queryClient = useQueryClient();
+  const { confirm } = useConfirm();
   const [studioTab, setStudioTab] = useState('basic');
   const [imageUrlInput, setImageUrlInput] = useState('');
   const [uploadPreset, setUploadPreset] = useState('product');
   const [uploading, setUploading] = useState(false);
   const [showMediaPicker, setShowMediaPicker] = useState(false);
 
-  // Matrix Generator state
-  const [matrixColors, setMatrixColors] = useState('Rosewood, Ivory');
-  const [matrixSizes, setMatrixSizes] = useState('S, M, L');
-  const [matrixStock, setMatrixStock] = useState(10);
-  const [matrixPrice, setMatrixPrice] = useState('');
+  const initialFormSnapshotRef = useRef('');
+
+  useEffect(() => {
+    if (open) {
+      setStudioTab('basic');
+      initialFormSnapshotRef.current = JSON.stringify(form);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, editingId]);
+
+  useEffect(() => {
+    if (form.productType !== 'VARIABLE' && studioTab === 'variants') {
+      setStudioTab('basic');
+    }
+  }, [form.productType, studioTab]);
+
+  const isDirty = open && initialFormSnapshotRef.current !== JSON.stringify(form);
+
+  const requestClose = async () => {
+    if (!isDirty) {
+      onClose();
+      return;
+    }
+    const ok = await confirm({
+      title: 'Discard unsaved changes?',
+      message:
+        'You have entered or modified product details. Closing now will discard your unsaved changes.',
+      confirmText: 'Discard & Close',
+      cancelText: 'Keep Editing',
+      tone: 'danger',
+    });
+    if (ok) {
+      onClose();
+    }
+  };
+
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        requestClose();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, isDirty]);
 
   const { data: serverMedia = [] } = useQuery({
     queryKey: ['admin', 'media-files'],
@@ -180,6 +224,10 @@ export function ProductStudioDrawer({
   });
 
   if (!open) return null;
+
+  const visibleTabs = STUDIO_TABS.filter(
+    (tab) => tab.id !== 'variants' || form.productType === 'VARIABLE'
+  );
 
   const effectiveSellPrice = Number(form.discountPrice || form.basePrice || 0);
   const costVal = Number(form.costPrice || 0);
@@ -341,34 +389,46 @@ export function ProductStudioDrawer({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-6">
       <div
-        className="animate-backdrop-in fixed inset-0 bg-slate-900/45"
-        onClick={onClose}
+        className="animate-backdrop-in fixed inset-0 bg-slate-900/50 backdrop-blur-[2px]"
+        onClick={requestClose}
       />
-      <aside className="animate-drawer-right relative flex h-full w-full max-w-3xl flex-col bg-white shadow-2xl">
+      <div
+        role="dialog"
+        aria-modal="true"
+        className="animate-modal-in relative flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl sm:rounded-3xl"
+      >
         {/* Header */}
         <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3.5 sm:px-6">
           <div>
-            <h2 className="text-base font-bold text-slate-900">
-              {editingId ? 'Edit Product Studio' : 'New Product Studio'}
-            </h2>
+            <div className="flex items-center gap-2">
+              <h2 className="text-base font-bold text-slate-900">
+                {editingId ? 'Edit Product' : 'Add New Product'}
+              </h2>
+              {isDirty && (
+                <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800">
+                  Unsaved
+                </span>
+              )}
+            </div>
             <p className="text-[11px] text-slate-500">
-              Simple, variable, bundle &amp; pre-order product configurator
+              Clean step-by-step product configurator
             </p>
           </div>
           <button
             type="button"
-            onClick={onClose}
+            onClick={requestClose}
             className="flex h-10 w-10 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100"
+            aria-label="Close modal"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
         {/* Studio Section Tabs */}
-        <div className="flex gap-1.5 overflow-x-auto border-b border-slate-200 bg-slate-50 px-4 py-2.5 sm:px-6">
-          {STUDIO_TABS.map((tab) => {
+        <div className="flex gap-1.5 overflow-x-auto border-b border-slate-200 bg-slate-50/80 px-4 py-2.5 sm:px-6">
+          {visibleTabs.map((tab) => {
             const Icon = tab.icon;
             const active = studioTab === tab.id;
             return (
@@ -409,6 +469,18 @@ export function ProductStudioDrawer({
                       value={form.productType}
                       onChange={(productType) => setForm({ ...form, productType })}
                       options={PRODUCT_TYPES}
+                    />
+                  </div>
+
+                  <div>
+                    <label className="mb-1 block font-semibold text-slate-700">Master SKU *</label>
+                    <input
+                      type="text"
+                      required
+                      value={form.sku}
+                      onChange={(e) => setForm({ ...form, sku: e.target.value })}
+                      placeholder="SKU-1001"
+                      className="min-h-[42px] w-full rounded-xl border border-slate-200 px-3.5 py-2 font-mono outline-none focus:border-indigo-500"
                     />
                   </div>
 
@@ -484,19 +556,7 @@ export function ProductStudioDrawer({
                     />
                   </div>
 
-                  <div>
-                    <label className="mb-1 block font-semibold text-slate-700">Master SKU *</label>
-                    <input
-                      type="text"
-                      required
-                      value={form.sku}
-                      onChange={(e) => setForm({ ...form, sku: e.target.value })}
-                      placeholder="SKU-1001"
-                      className="min-h-[42px] w-full rounded-xl border border-slate-200 px-3.5 py-2 font-mono outline-none focus:border-indigo-500"
-                    />
-                  </div>
-
-                  <div>
+                  <div className="sm:col-span-2">
                     <label className="mb-1 block font-semibold text-slate-700">
                       Tags (Comma separated)
                     </label>
@@ -1113,7 +1173,7 @@ export function ProductStudioDrawer({
             <div className="flex gap-2">
               <button
                 type="button"
-                onClick={onClose}
+                onClick={requestClose}
                 className="min-h-[42px] rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700"
               >
                 Cancel
@@ -1128,7 +1188,7 @@ export function ProductStudioDrawer({
             </div>
           </div>
         </form>
-      </aside>
+      </div>
     </div>
   );
 }

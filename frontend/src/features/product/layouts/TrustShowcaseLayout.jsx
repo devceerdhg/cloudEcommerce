@@ -32,6 +32,7 @@ import {
 import { ProductCard } from '../../../components/shop/ProductCard';
 import { ProductReviews } from '../../../components/shop/ProductReviews';
 import { StickyMobileAddBar } from '../components/StickyMobileAddBar';
+import { SwipeableProductImage } from '../components/SwipeableProductImage';
 import { VariantSelector } from '../components/VariantSelector';
 
 const TRUST_GUARANTEES = [
@@ -154,21 +155,23 @@ export function TrustShowcaseLayout({
     <div className="min-w-0 space-y-8 pb-24 sm:space-y-12 md:pb-8">
       {/* Top 2-Column Showcase */}
       <div className="grid gap-5 lg:grid-cols-12 lg:gap-8">
-        {/* Left: Zoomable Image Gallery */}
+        {/* Left: Zoomable & Swipeable Image Gallery */}
         <div className="min-w-0 space-y-3 lg:col-span-5">
-          <div className="relative aspect-square overflow-hidden rounded-2xl border border-line bg-white sm:aspect-[4/5] sm:rounded-3xl">
-            <img
-              ref={mainImageRef}
-              src={images[selectedImageIdx]?.url}
-              alt={product.title}
-              onClick={() =>
-                openLightbox(
-                  images.map((img) => ({ imageUrl: img.url, author: product.title })),
-                  selectedImageIdx
-                )
-              }
-              className="h-full w-full cursor-zoom-in object-cover transition duration-500 hover:scale-[1.03]"
-            />
+          <SwipeableProductImage
+            images={images}
+            selectedIdx={selectedImageIdx}
+            onSelectIdx={setSelectedImageIdx}
+            alt={product.title}
+            mainImageRef={mainImageRef}
+            className="aspect-square rounded-2xl border border-line bg-white sm:aspect-[4/5] sm:rounded-3xl"
+            imgClassName="h-full w-full cursor-zoom-in object-cover transition duration-500 hover:scale-[1.03]"
+            onImageClick={() =>
+              openLightbox(
+                images.map((img) => ({ imageUrl: img.url, author: product.title })),
+                selectedImageIdx
+              )
+            }
+          >
             {discountPct > 0 && (
               <span className="absolute left-4 top-4 rounded-full bg-rose-brand px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-white">
                 -{discountPct}% Off
@@ -187,7 +190,7 @@ export function TrustShowcaseLayout({
             >
               <ZoomIn className="h-4 w-4" />
             </button>
-          </div>
+          </SwipeableProductImage>
 
           {images.length > 1 && (
             <div className="flex gap-2.5 overflow-x-auto pb-1">

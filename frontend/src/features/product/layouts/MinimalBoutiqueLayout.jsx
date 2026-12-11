@@ -16,6 +16,7 @@ import { formatPrice } from '../../../utils/formatPrice';
 import { ProductCard } from '../../../components/shop/ProductCard';
 import { ProductReviews } from '../../../components/shop/ProductReviews';
 import { StickyMobileAddBar } from '../components/StickyMobileAddBar';
+import { SwipeableProductImage } from '../components/SwipeableProductImage';
 import { VariantSelector } from '../components/VariantSelector';
 
 function AccordionSection({ title, defaultOpen = false, children }) {
@@ -104,14 +105,14 @@ export function MinimalBoutiqueLayout({
               </div>
             )}
 
-            <div className="aspect-[4/5] flex-1 overflow-hidden rounded-3xl border border-line bg-white">
-              <img
-                ref={mainImageRef}
-                src={images[selectedImageIdx]?.url}
-                alt={product.title}
-                className="h-full w-full object-cover"
-              />
-            </div>
+            <SwipeableProductImage
+              images={images}
+              selectedIdx={selectedImageIdx}
+              onSelectIdx={setSelectedImageIdx}
+              alt={product.title}
+              mainImageRef={mainImageRef}
+              className="aspect-[4/5] flex-1 rounded-3xl border border-line bg-white"
+            />
           </div>
         </div>
 

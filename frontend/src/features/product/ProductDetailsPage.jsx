@@ -13,6 +13,7 @@ import { DEFAULT_PRODUCT_IMAGE } from '../../utils/defaultImages';
 import { ProductCard } from '../../components/shop/ProductCard';
 import { ProductReviews } from '../../components/shop/ProductReviews';
 import { StickyMobileAddBar } from './components/StickyMobileAddBar';
+import { SwipeableProductImage } from './components/SwipeableProductImage';
 import { VariantSelector } from './components/VariantSelector';
 import { TrustShowcaseLayout } from './layouts/TrustShowcaseLayout';
 import { MinimalBoutiqueLayout } from './layouts/MinimalBoutiqueLayout';
@@ -40,13 +41,24 @@ export function ProductDetailsPage() {
   const relatedProducts = data?.relatedProducts || [];
 
   useEffect(() => {
-    setSelectedImageIdx(0);
     setQuantity(1);
     if (product?.variants?.length > 0) {
       const firstInStock = product.variants.find((v) => v.stock > 0) || product.variants[0];
       setSelectedVariant(firstInStock);
+      if (firstInStock?.imageUrl) {
+        const base = product.images?.length ? product.images : [];
+        const allUrls = [
+          ...base.map((i) => i.url),
+          ...product.variants.map((v) => v.imageUrl).filter((u) => u && !base.some((b) => b.url === u)),
+        ];
+        const idx = allUrls.indexOf(firstInStock.imageUrl);
+        setSelectedImageIdx(idx !== -1 ? idx : 0);
+      } else {
+        setSelectedImageIdx(0);
+      }
     } else {
       setSelectedVariant(null);
+      setSelectedImageIdx(0);
     }
   }, [product]);
 
@@ -196,14 +208,13 @@ export function ProductDetailsPage() {
       <div className="grid gap-8 lg:grid-cols-12 lg:gap-12">
         {/* Image Gallery */}
         <div className="space-y-3 lg:col-span-6">
-          <div className="aspect-[4/5] overflow-hidden rounded-3xl border border-line bg-white">
-            <img
-              ref={mainImageRef}
-              src={images[selectedImageIdx]?.url}
-              alt={product.title}
-              className="h-full w-full object-cover"
-            />
-          </div>
+          <SwipeableProductImage
+            images={images}
+            selectedIdx={selectedImageIdx}
+            onSelectIdx={setSelectedImageIdx}
+            alt={product.title}
+            mainImageRef={mainImageRef}
+          />
 
           {images.length > 1 && (
             <div className="flex gap-3 overflow-x-auto pb-1">
