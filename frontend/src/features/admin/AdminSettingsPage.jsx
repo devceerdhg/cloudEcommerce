@@ -4,8 +4,10 @@ import { Save, Lock, ShieldCheck, RefreshCw, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { DEFAULT_CHECKOUT_CONFIG, useAdminMockStore } from '../../store/adminMockStore';
 import { clearAppCache } from '../../utils/clearCache';
+import { useConfirm } from '../../components/common/ConfirmDialog';
 
 export function AdminSettingsPage() {
+  const { confirm } = useConfirm();
   const {
     generalSettings,
     updateGeneralSettings,
@@ -32,7 +34,14 @@ export function AdminSettingsPage() {
   };
 
   const handleResetLocalCache = async () => {
-    if (!window.confirm('Reset saved storefront appearance & checkout customizations in database to default?')) {
+    const ok = await confirm({
+      title: 'Reset Storefront Customizations?',
+      message:
+        'Reset saved storefront appearance & checkout customizations in database to default?',
+      confirmText: 'Reset to Default',
+      tone: 'danger',
+    });
+    if (!ok) {
       return;
     }
     try {

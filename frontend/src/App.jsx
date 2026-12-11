@@ -9,6 +9,7 @@ import { useWishlistStore } from './store/wishlistStore';
 import { useAdminMockStore } from './store/adminMockStore';
 import { MainLayout } from './components/layout/MainLayout';
 import { RouteProgressBar, StorefrontBootstrapSkeleton } from './components/common/PageLoader';
+import { ConfirmProvider } from './components/common/ConfirmDialog';
 import { ProtectedRoute } from './routes/ProtectedRoute';
 import { HomePage } from './features/home/HomePage';
 import { ShopPage } from './features/shop/ShopPage';
@@ -129,7 +130,8 @@ export default function App() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <BrowserRouter>
+      <ConfirmProvider>
+        <BrowserRouter>
         <RouteProgressBar />
         <Routes>
           {/* Storefront */}
@@ -189,6 +191,7 @@ export default function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </BrowserRouter>
+      </ConfirmProvider>
       <Toaster
         position="top-right"
         toastOptions={{

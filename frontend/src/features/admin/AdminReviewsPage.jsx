@@ -2,16 +2,24 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Star, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { adminApi } from '../../api/admin.api';
+import { useConfirm } from '../../components/common/ConfirmDialog';
 
 export function AdminReviewsPage() {
   const queryClient = useQueryClient();
+  const { confirm } = useConfirm();
   const { data: reviews = [], isLoading } = useQuery({
     queryKey: ['admin', 'reviews'],
     queryFn: () => adminApi.getReviews(),
   });
 
   const handleDelete = async (id) => {
-    if (!window.confirm('Delete this review?')) return;
+    const ok = await confirm({
+      title: 'Delete Review?',
+      message: 'Are you sure you want to permanently delete this customer review?',
+      confirmText: 'Delete',
+      tone: 'danger',
+    });
+    if (!ok) return;
     try {
       await adminApi.deleteReview(id);
       toast.success('Review removed');

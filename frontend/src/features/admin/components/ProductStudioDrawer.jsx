@@ -385,17 +385,11 @@ export function ProductStudioDrawer({
                     <label className="mb-1 block font-semibold text-slate-700">
                       Product Type
                     </label>
-                    <select
+                    <CustomSelect
                       value={form.productType}
-                      onChange={(e) => setForm({ ...form, productType: e.target.value })}
-                      className="min-h-[42px] w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 font-medium text-slate-800 outline-none focus:border-indigo-500 focus:bg-white"
-                    >
-                      {PRODUCT_TYPES.map((t) => (
-                        <option key={t.value} value={t.value}>
-                          {t.label}
-                        </option>
-                      ))}
-                    </select>
+                      onChange={(productType) => setForm({ ...form, productType })}
+                      options={PRODUCT_TYPES}
+                    />
                   </div>
 
                   <div>
@@ -610,15 +604,16 @@ export function ProductStudioDrawer({
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="font-bold text-slate-900">Upload &amp; Auto-WebP</span>
                     <div className="flex flex-wrap items-center gap-2">
-                      <select
+                      <CustomSelect
                         value={uploadPreset}
-                        onChange={(e) => setUploadPreset(e.target.value)}
-                        className="min-h-[38px] rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium"
-                      >
-                        <option value="product">Crop 4:5 (1000×1250)</option>
-                        <option value="square">Crop 1:1 (800×800)</option>
-                        <option value="original">Max 1600px (No Crop)</option>
-                      </select>
+                        onChange={setUploadPreset}
+                        className="min-w-[175px]"
+                        options={[
+                          { value: 'product', label: 'Crop 4:5 (1000×1250)' },
+                          { value: 'square', label: 'Crop 1:1 (800×800)' },
+                          { value: 'original', label: 'Max 1600px (No Crop)' },
+                        ]}
+                      />
                       <label className="inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-lg bg-slate-900 px-3.5 py-1.5 font-semibold text-white hover:bg-indigo-600">
                         <Upload className="h-3.5 w-3.5" />
                         {uploading ? 'Optimizing...' : 'Upload Files'}
@@ -1111,20 +1106,21 @@ export function ProductStudioDrawer({
                       <label className="mb-1 block font-medium text-slate-600">
                         Shipping Class
                       </label>
-                      <select
+                      <CustomSelect
                         value={form.shipping.shippingClass}
-                        onChange={(e) =>
+                        align="right"
+                        onChange={(shippingClass) =>
                           setForm({
                             ...form,
-                            shipping: { ...form.shipping, shippingClass: e.target.value },
+                            shipping: { ...form.shipping, shippingClass },
                           })
                         }
-                        className="min-h-[38px] w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5"
-                      >
-                        <option value="STANDARD">Standard</option>
-                        <option value="HEAVY">Heavy / Bulky</option>
-                        <option value="FREE_SHIPPING">Free Shipping</option>
-                      </select>
+                        options={[
+                          { value: 'STANDARD', label: 'Standard' },
+                          { value: 'HEAVY', label: 'Heavy / Bulky' },
+                          { value: 'FREE_SHIPPING', label: 'Free Shipping' },
+                        ]}
+                      />
                     </div>
                   </div>
                 </div>

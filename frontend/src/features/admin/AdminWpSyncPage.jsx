@@ -14,6 +14,7 @@ import {
 import toast from 'react-hot-toast';
 import { adminApi } from '../../api/admin.api';
 import { formatPrice } from '../../utils/formatPrice';
+import { CustomSelect } from '../../components/common/FormControls';
 
 export function AdminWpSyncPage() {
   const [siteUrl, setSiteUrl] = useState('');
@@ -265,14 +266,14 @@ export function AdminWpSyncPage() {
             <label className="mb-1 block text-xs font-semibold text-slate-600">
               Authentication Method
             </label>
-            <select
+            <CustomSelect
               value={authType}
-              onChange={(e) => setAuthType(e.target.value)}
-              className="min-h-[42px] w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-medium text-slate-900 outline-none focus:border-indigo-500 focus:bg-white"
-            >
-              <option value="wc_keys">WooCommerce REST API (Consumer Key & Secret)</option>
-              <option value="wp_app_password">WordPress Admin (Username & Application Password)</option>
-            </select>
+              onChange={setAuthType}
+              options={[
+                { value: 'wc_keys', label: 'WooCommerce REST API (Consumer Key & Secret)' },
+                { value: 'wp_app_password', label: 'WordPress Admin (Username & Application Password)' },
+              ]}
+            />
           </div>
 
           {authType === 'wc_keys' ? (
@@ -435,18 +436,15 @@ export function AdminWpSyncPage() {
                     className="rounded-xl border border-slate-200 bg-slate-50 py-1.5 pl-8 pr-3 text-xs outline-none focus:border-indigo-500"
                   />
                 </div>
-                <select
+                <CustomSelect
                   value={categoryFilter}
-                  onChange={(e) => setCategoryFilter(e.target.value)}
-                  className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs outline-none"
-                >
-                  <option value="">All WP Categories</option>
-                  {previewData.categories.map((c) => (
-                    <option key={c.wpId} value={c.wpId}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
+                  onChange={setCategoryFilter}
+                  className="min-w-[170px]"
+                  options={[
+                    { value: '', label: 'All WP Categories' },
+                    ...previewData.categories.map((c) => ({ value: String(c.wpId), label: c.name })),
+                  ]}
+                />
                 <button
                   type="button"
                   onClick={() => handleFetchPreview(1)}
@@ -612,16 +610,16 @@ export function AdminWpSyncPage() {
                 Overwrite Existing SKU/Slug
               </label>
 
-              <select
+              <CustomSelect
                 value={imagePreset}
                 disabled={!importImages || !optimizeImagesToWebp}
-                onChange={(e) => setImagePreset(e.target.value)}
-                className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-800 outline-none"
-              >
-                <option value="product">Crop 4:5 (1000×1250 WebP)</option>
-                <option value="square">Crop 1:1 (800×800 WebP)</option>
-                <option value="original">Max 1600px (No Crop WebP)</option>
-              </select>
+                onChange={setImagePreset}
+                options={[
+                  { value: 'product', label: 'Crop 4:5 (1000×1250 WebP)' },
+                  { value: 'square', label: 'Crop 1:1 (800×800 WebP)' },
+                  { value: 'original', label: 'Max 1600px (No Crop WebP)' },
+                ]}
+              />
             </div>
 
             <div className="mt-5 flex flex-wrap items-center gap-3">

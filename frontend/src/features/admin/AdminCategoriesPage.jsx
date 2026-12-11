@@ -5,12 +5,14 @@ import toast from 'react-hot-toast';
 import { adminApi } from '../../api/admin.api';
 import { StatusBadge } from '../../components/admin/StatusBadge';
 import { CustomSelect } from '../../components/common/FormControls';
+import { useConfirm } from '../../components/common/ConfirmDialog';
 import { HERO_BANNER_IMAGE } from '../../utils/defaultImages';
 
 const EMPTY_CAT = { name: '', description: '', image: '', parentId: '', isActive: true };
 
 export function AdminCategoriesPage() {
   const queryClient = useQueryClient();
+  const { confirm } = useConfirm();
   const [modalOpen, setModalOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [form, setForm] = useState(EMPTY_CAT);
@@ -67,7 +69,13 @@ export function AdminCategoriesPage() {
   };
 
   const handleDelete = async (cat) => {
-    if (!window.confirm(`Delete category "${cat.name}"?`)) return;
+    const ok = await confirm({
+      title: 'Delete Category?',
+      message: `Are you sure you want to delete category "${cat.name}"?`,
+      confirmText: 'Delete',
+      tone: 'danger',
+    });
+    if (!ok) return;
     try {
       await adminApi.deleteCategory(cat._id);
       toast.success('Category deleted');

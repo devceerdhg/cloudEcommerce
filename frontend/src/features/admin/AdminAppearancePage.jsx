@@ -19,6 +19,7 @@ import { adminApi } from '../../api/admin.api';
 import { DEFAULT_CUSTOMER_REVIEW_IMAGES, useAdminMockStore } from '../../store/adminMockStore';
 import { StatusBadge } from '../../components/admin/StatusBadge';
 import { CustomSelect } from '../../components/common/FormControls';
+import { useConfirm } from '../../components/common/ConfirmDialog';
 
 const EMPTY_SLIDE = {
   imageUrl: '',
@@ -244,6 +245,7 @@ function CardDesignMiniPreview({ id }) {
 }
 
 export function AdminAppearancePage() {
+  const { prompt } = useConfirm();
   const {
     storefrontCms,
     updateCms,
@@ -391,8 +393,14 @@ export function AdminAppearancePage() {
     setReviewForm({ imageUrl: '', author: '', caption: '' });
   };
 
-  const handleAddPage = () => {
-    const title = window.prompt('New Page Title (e.g. Size Guide):');
+  const handleAddPage = async () => {
+    const title = await prompt({
+      title: 'Create New CMS Page',
+      message: 'Enter the title for the new storefront page (it will be created as Draft).',
+      placeholder: 'e.g. Size Guide',
+      confirmText: 'Create Page',
+      tone: 'primary',
+    });
     if (!title || !title.trim()) return;
     const slug = `/${title.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
     addCmsPage({ title: title.trim(), slug, status: 'DRAFT' });

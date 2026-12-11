@@ -21,6 +21,8 @@ import toast from 'react-hot-toast';
 import { adminApi } from '../../api/admin.api';
 import { formatPrice } from '../../utils/formatPrice';
 import { DEFAULT_PRODUCT_IMAGE } from '../../utils/defaultImages';
+import { CustomSelect } from '../../components/common/FormControls';
+import { useConfirm } from '../../components/common/ConfirmDialog';
 import {
   INITIAL_PRODUCT_FORM,
   mapProductToForm,
@@ -48,6 +50,7 @@ const SORT_OPTIONS = [
 
 export function AdminProductsPage() {
   const queryClient = useQueryClient();
+  const { confirm } = useConfirm();
   const [search, setSearch] = useState('');
   const [stockFilter, setStockFilter] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('');
@@ -119,11 +122,14 @@ export function AdminProductsPage() {
 
   const handleBulkAction = async (action) => {
     if (selectedIds.length === 0) return;
-    if (
-      action === 'delete' &&
-      !window.confirm(`Delete ${selectedIds.length} selected product(s)? This cannot be undone.`)
-    ) {
-      return;
+    if (action === 'delete') {
+      const ok = await confirm({
+        title: `Delete ${selectedIds.length} selected product(s)?`,
+        message: 'This will remove the products and clean up any unreferenced local images.',
+        confirmText: 'Delete Selected',
+        tone: 'danger',
+      });
+      if (!ok) return;
     }
     if (action === 'set_category' && !bulkCategoryId) {
       toast.error('Choose a target category first');
@@ -316,7 +322,13 @@ export function AdminProductsPage() {
   };
 
   const handleDelete = async (product) => {
-    if (!window.confirm(`Delete "${product.title}"?`)) return;
+    const ok = await confirm({
+      title: 'Delete Product?',
+      message: `Are you sure you want to delete "${product.title}"?`,
+      confirmText: 'Delete',
+      tone: 'danger',
+    });
+    if (!ok) return;
     try {
       await adminApi.deleteProduct(product._id);
       toast.success('Product deleted');
@@ -334,23 +346,21 @@ export function AdminProductsPage() {
     return (
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-xs">
         <div className="flex flex-wrap items-center gap-2.5">
-          <label className="flex items-center gap-2 font-medium text-slate-600">
+          <div className="flex items-center gap-2 font-medium text-slate-600">
             <span>Per page:</span>
-            <select
+            <CustomSelect
               value={perPage}
-              onChange={(e) => {
-                setPerPage(Number(e.target.value));
+              onChange={(val) => {
+                setPerPage(Number(val));
                 setPage(1);
               }}
-              className="min-h-[36px] rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-800 outline-none focus:border-indigo-500"
-            >
-              {[15, 25, 50, 100, 200].map((count) => (
-                <option key={count} value={count}>
-                  {count}
-                </option>
-              ))}
-            </select>
-          </label>
+              className="w-20"
+              options={[15, 25, 50, 100, 200].map((count) => ({
+                value: count,
+                label: String(count),
+              }))}
+            />
+          </div>
           <span className="text-slate-500">
             Showing <strong className="text-slate-800">{startItem}–{endItem}</strong> of{' '}
             <strong className="text-slate-800">{pagination.total}</strong>
@@ -515,38 +525,29 @@ export function AdminProductsPage() {
           </div>
 
           <div className="sm:col-span-4">
-            <select
+            <CustomSelect
               value={categoryFilter}
-              onChange={(e) => {
-                setCategoryFilter(e.target.value);
+              onChange={(val) => {
+                setCategoryFilter(val);
                 setPage(1);
               }}
-              className="min-h-[40px] w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 outline-none focus:border-indigo-500 focus:bg-white"
-            >
-              <option value="">All Categories</option>
-              {categories.map((cat) => (
-                <option key={cat._id} value={cat._id}>
-                  {cat.name}
-                </option>
-              ))}
-            </select>
+              options={[
+                { value: '', label: 'All Categories' },
+                ...categories.map((cat) => ({ value: cat._id, label: cat.name })),
+              ]}
+            />
           </div>
 
           <div className="sm:col-span-3">
-            <select
+            <CustomSelect
               value={sortBy}
-              onChange={(e) => {
-                setSortBy(e.target.value);
+              align="right"
+              onChange={(val) => {
+                setSortBy(val);
                 setPage(1);
               }}
-              className="min-h-[40px] w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 outline-none focus:border-indigo-500 focus:bg-white"
-            >
-              {SORT_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
+              options={SORT_OPTIONS}
+            />
           </div>
         </div>
       </div>
@@ -591,18 +592,15 @@ export function AdminProductsPage() {
               Feature
             </button>
             <div className="flex items-center gap-1.5">
-              <select
+              <CustomSelect
                 value={bulkCategoryId}
-                onChange={(e) => setBulkCategoryId(e.target.value)}
-                className="min-h-[36px] rounded-lg border border-indigo-200 bg-white px-2.5 py-1 text-xs"
-              >
-                <option value="">Move category...</option>
-                {categories.map((c) => (
-                  <option key={c._id} value={c._id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
+                onChange={setBulkCategoryId}
+                className="min-w-[160px]"
+                options={[
+                  { value: '', label: 'Move category...' },
+                  ...categories.map((c) => ({ value: c._id, label: c.name })),
+                ]}
+              />
               <button
                 type="button"
                 disabled={bulkBusy || !bulkCategoryId}

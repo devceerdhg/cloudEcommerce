@@ -12,6 +12,7 @@ export function CustomSelect({
   className = '',
   triggerClassName = '',
   variant = 'field',
+  align = 'left',
   disabled = false,
 }) {
   const [open, setOpen] = useState(false);
@@ -67,7 +68,9 @@ export function CustomSelect({
       {open && (
         <div
           role="listbox"
-          className="animate-dropdown-down absolute left-0 right-0 z-50 mt-1.5 max-h-60 min-w-[170px] overflow-y-auto rounded-2xl border border-line bg-white p-1.5 shadow-[0_14px_34px_rgba(31,23,26,0.12)]"
+          className={`animate-dropdown-down absolute z-50 mt-1.5 max-h-60 min-w-[170px] overflow-y-auto rounded-2xl border border-line bg-white p-1.5 shadow-[0_14px_34px_rgba(31,23,26,0.12)] ${
+            align === 'right' ? 'right-0' : 'left-0 right-0'
+          }`}
         >
           {normalized.map((opt) => {
             const isSelected = String(opt.value) === String(value);

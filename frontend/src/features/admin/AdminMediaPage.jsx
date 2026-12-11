@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { adminApi } from '../../api/admin.api';
+import { CustomSelect } from '../../components/common/FormControls';
 
 const PRESET_OPTIONS = [
   { id: 'product', label: 'Product Card 4:5 (1000×1250)' },
@@ -199,31 +200,25 @@ export function AdminMediaPage() {
             <label className="mb-1 block text-[11px] font-semibold text-slate-600">
               Dimension Preset
             </label>
-            <select
+            <CustomSelect
               value={preset}
-              onChange={(e) => setPreset(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-800 outline-none focus:border-indigo-500"
-            >
-              {PRESET_OPTIONS.map((opt) => (
-                <option key={opt.id} value={opt.id}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
+              onChange={setPreset}
+              options={PRESET_OPTIONS.map((opt) => ({ value: opt.id, label: opt.label }))}
+            />
           </div>
 
           <div>
             <label className="mb-1 block text-[11px] font-semibold text-slate-600">
               Crop Mode
             </label>
-            <select
+            <CustomSelect
               value={fit}
-              onChange={(e) => setFit(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-800 outline-none focus:border-indigo-500"
-            >
-              <option value="cover">Auto Smart Crop (Fill Frame)</option>
-              <option value="inside">Fit Inside (Preserve Full Image)</option>
-            </select>
+              onChange={setFit}
+              options={[
+                { value: 'cover', label: 'Auto Smart Crop (Fill Frame)' },
+                { value: 'inside', label: 'Fit Inside (Preserve Full Image)' },
+              ]}
+            />
           </div>
 
           <div>

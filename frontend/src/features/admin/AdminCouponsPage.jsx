@@ -6,6 +6,7 @@ import { adminApi } from '../../api/admin.api';
 import { StatusBadge } from '../../components/admin/StatusBadge';
 import { formatPrice } from '../../utils/formatPrice';
 import { CustomDatePicker, CustomSelect } from '../../components/common/FormControls';
+import { useConfirm } from '../../components/common/ConfirmDialog';
 
 const EMPTY_COUPON = {
   code: '',
@@ -20,6 +21,7 @@ const EMPTY_COUPON = {
 
 export function AdminCouponsPage() {
   const queryClient = useQueryClient();
+  const { confirm } = useConfirm();
   const [modalOpen, setModalOpen] = useState(false);
   const [form, setForm] = useState(EMPTY_COUPON);
   const [saving, setSaving] = useState(false);
@@ -70,7 +72,13 @@ export function AdminCouponsPage() {
   };
 
   const handleDelete = async (coupon) => {
-    if (!window.confirm(`Delete coupon ${coupon.code}?`)) return;
+    const ok = await confirm({
+      title: 'Delete Coupon?',
+      message: `Are you sure you want to delete coupon ${coupon.code}?`,
+      confirmText: 'Delete',
+      tone: 'danger',
+    });
+    if (!ok) return;
     try {
       await adminApi.deleteCoupon(coupon._id);
       toast.success('Coupon deleted');
