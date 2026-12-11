@@ -28,6 +28,7 @@ const EMPTY_CAT = {
   description: '',
   image: '',
   coverImage: '',
+  coverPosition: '50% 50%',
   parentId: '',
   isActive: true,
 };
@@ -78,6 +79,7 @@ export function AdminCategoriesPage() {
       description: cat.description || '',
       image: cat.image || '',
       coverImage: cat.coverImage || '',
+      coverPosition: cat.coverPosition || '50% 50%',
       parentId: cat.parentId?._id || cat.parentId || '',
       isActive: cat.isActive !== false,
     });
@@ -115,6 +117,7 @@ export function AdminCategoriesPage() {
         description: form.description,
         image: form.image,
         coverImage: form.coverImage,
+        coverPosition: form.coverPosition || '50% 50%',
         parentId: form.parentId || null,
         isActive: form.isActive,
       };
@@ -532,12 +535,17 @@ export function AdminCategoriesPage() {
                   </div>
                 </div>
 
-                {/* Category Cover Photo */}
-                <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
+                {/* Category Cover Photo + Interactive Focal Point Picker */}
+                <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-semibold text-slate-800">
-                      Cover Banner Photo (1600×720)
-                    </span>
+                    <div>
+                      <span className="font-semibold text-slate-800">
+                        Cover Banner Photo (Desktop &amp; Mobile)
+                      </span>
+                      <p className="text-[10px] text-slate-500">
+                        Upload full image &amp; click anywhere on it to choose which area stays visible.
+                      </p>
+                    </div>
                     <div className="flex flex-wrap gap-1.5">
                       <label className="inline-flex min-h-[34px] cursor-pointer items-center gap-1 rounded-lg bg-slate-900 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-indigo-600">
                         <Upload className="h-3 w-3" />
@@ -545,7 +553,7 @@ export function AdminCategoriesPage() {
                         <input
                           type="file"
                           accept="image/*"
-                          onChange={(e) => handleImageUpload('coverImage', 'banner', e)}
+                          onChange={(e) => handleImageUpload('coverImage', 'original', e)}
                           className="hidden"
                         />
                       </label>
@@ -562,18 +570,110 @@ export function AdminCategoriesPage() {
                       </button>
                     </div>
                   </div>
-                  {form.coverImage && (
-                    <div className="relative h-24 w-full overflow-hidden rounded-xl border border-slate-200 bg-white">
-                      <img src={form.coverImage} alt="" className="h-full w-full object-cover" />
-                      <button
-                        type="button"
-                        onClick={() => setForm({ ...form, coverImage: '' })}
-                        className="absolute right-1.5 top-1.5 rounded-full bg-slate-900/75 p-1 text-white"
-                      >
-                        <X className="h-3 w-3" />
-                      </button>
-                    </div>
-                  )}
+
+                  {form.coverImage && (() => {
+                    const [fxRaw, fyRaw] = (form.coverPosition || '50% 50%').split(' ');
+                    const fx = parseFloat(fxRaw) || 50;
+                    const fy = parseFloat(fyRaw) || 50;
+
+                    const updateFocalFromEvent = (e) => {
+                      const rect = e.currentTarget.getBoundingClientRect();
+                      const x = Math.min(100, Math.max(0, Math.round(((e.clientX - rect.left) / rect.width) * 100)));
+                      const y = Math.min(100, Math.max(0, Math.round(((e.clientY - rect.top) / rect.height) * 100)));
+                      setForm((prev) => ({ ...prev, coverPosition: `${x}% ${y}%` }));
+                    };
+
+                    return (
+                      <div className="space-y-3">
+                        {/* Clickable Full Image Focal Picker */}
+                        <div className="space-y-1.5">
+                          <div className="flex items-center justify-between text-[10px] font-semibold text-slate-600">
+                            <span>Click on image to set focal point ({fx}%, {fy}%)</span>
+                            <div className="flex gap-1">
+                              {[
+                                { label: 'Top', val: '50% 15%' },
+                                { label: 'Center', val: '50% 50%' },
+                                { label: 'Bottom', val: '50% 85%' },
+                              ].map((p) => (
+                                <button
+                                  key={p.label}
+                                  type="button"
+                                  onClick={() => setForm((prev) => ({ ...prev, coverPosition: p.val }))}
+                                  className={`rounded px-2 py-0.5 text-[10px] font-semibold ${
+                                    form.coverPosition === p.val
+                                      ? 'bg-indigo-600 text-white'
+                                      : 'bg-white text-slate-600 border border-slate-200'
+                                  }`}
+                                >
+                                  {p.label}
+                                </button>
+                              ))}
+                              <button
+                                type="button"
+                                onClick={() => setForm({ ...form, coverImage: '' })}
+                                className="rounded bg-rose-50 px-2 py-0.5 text-[10px] font-semibold text-rose-600"
+                              >
+                                Remove
+                              </button>
+                            </div>
+                          </div>
+
+                          <div
+                            onClick={updateFocalFromEvent}
+                            className="relative max-h-48 w-full cursor-crosshair overflow-hidden rounded-xl border border-slate-300 bg-slate-900"
+                          >
+                            <img
+                              src={form.coverImage}
+                              alt="Set focal point"
+                              className="max-h-48 w-full object-contain opacity-90"
+                              draggable={false}
+                            />
+                            <div
+                              style={{ left: `${fx}%`, top: `${fy}%` }}
+                              className="pointer-events-none absolute h-5 w-5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-rose-500 shadow-[0_0_0_3px_rgba(0,0,0,0.45)]"
+                            />
+                          </div>
+                        </div>
+
+                        {/* Live Desktop & Mobile Crop Previews */}
+                        <div className="grid grid-cols-3 gap-2">
+                          <div className="col-span-2 space-y-1">
+                            <span className="text-[10px] font-semibold text-slate-500">
+                              Desktop Preview
+                            </span>
+                            <div className="relative h-16 w-full overflow-hidden rounded-lg border border-slate-200 bg-slate-900">
+                              <img
+                                src={form.coverImage}
+                                alt=""
+                                style={{ objectPosition: form.coverPosition || '50% 50%' }}
+                                className="h-full w-full object-cover opacity-70"
+                              />
+                              <span className="absolute left-2.5 top-1/2 -translate-y-1/2 font-serif text-xs font-semibold text-white">
+                                {form.name || 'Category'}
+                              </span>
+                            </div>
+                          </div>
+                          <div className="col-span-1 space-y-1">
+                            <span className="text-[10px] font-semibold text-slate-500">
+                              Mobile Preview
+                            </span>
+                            <div className="relative h-16 w-full overflow-hidden rounded-lg border border-slate-200 bg-slate-900">
+                              <img
+                                src={form.coverImage}
+                                alt=""
+                                style={{ objectPosition: form.coverPosition || '50% 50%' }}
+                                className="h-full w-full object-cover opacity-70"
+                              />
+                              <span className="absolute left-2 top-1/2 -translate-y-1/2 truncate font-serif text-[11px] font-semibold text-white">
+                                {form.name || 'Category'}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })()}
+
                   <input
                     value={form.coverImage}
                     onChange={(e) => setForm({ ...form, coverImage: e.target.value })}

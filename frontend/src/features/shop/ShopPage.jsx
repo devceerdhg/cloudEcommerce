@@ -112,7 +112,8 @@ export function ShopPage() {
         <img
           src={activeCategory?.coverImage || activeCategory?.image || SHOP_HEADER_IMAGE}
           alt={activeCategory?.name || 'All Products'}
-          className="h-36 w-full object-cover opacity-55 sm:h-48"
+          style={{ objectPosition: activeCategory?.coverPosition || '50% 50%' }}
+          className="h-44 w-full object-cover opacity-60 sm:h-56 lg:h-64"
         />
         <div className="absolute inset-0 bg-gradient-to-r from-ink/85 via-ink/50 to-transparent" />
         <div className="absolute inset-0 flex flex-col justify-center px-6 text-canvas sm:px-10">

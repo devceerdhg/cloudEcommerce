@@ -29,6 +29,11 @@ const categorySchema = new mongoose.Schema(
       type: String,
       default: '',
     },
+    coverPosition: {
+      type: String,
+      default: '50% 50%',
+      trim: true,
+    },
     parentId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Category',
