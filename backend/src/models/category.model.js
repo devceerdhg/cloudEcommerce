@@ -25,6 +25,10 @@ const categorySchema = new mongoose.Schema(
       type: String,
       default: '',
     },
+    coverImage: {
+      type: String,
+      default: '',
+    },
     parentId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Category',

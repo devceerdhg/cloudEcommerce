@@ -9,6 +9,8 @@ import {
   ChevronDown,
   Search,
   FolderTree,
+  Upload,
+  HardDrive,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { adminApi } from '../../api/admin.api';
@@ -21,7 +23,14 @@ import {
   getDescendantCategoryIds,
 } from '../../utils/categoryTree';
 
-const EMPTY_CAT = { name: '', description: '', image: '', parentId: '', isActive: true };
+const EMPTY_CAT = {
+  name: '',
+  description: '',
+  image: '',
+  coverImage: '',
+  parentId: '',
+  isActive: true,
+};
 
 export function AdminCategoriesPage() {
   const queryClient = useQueryClient();
@@ -30,6 +39,8 @@ export function AdminCategoriesPage() {
   const [editingId, setEditingId] = useState(null);
   const [form, setForm] = useState(EMPTY_CAT);
   const [saving, setSaving] = useState(false);
+  const [uploadingField, setUploadingField] = useState(null);
+  const [libraryPickerField, setLibraryPickerField] = useState(null);
 
   const [search, setSearch] = useState('');
   const [collapsedIds, setCollapsedIds] = useState(() => new Set());
@@ -37,6 +48,12 @@ export function AdminCategoriesPage() {
   const { data: categories = [], isLoading } = useQuery({
     queryKey: ['admin', 'categories'],
     queryFn: () => adminApi.getCategories(),
+  });
+
+  const { data: mediaFiles = [] } = useQuery({
+    queryKey: ['admin', 'media-files'],
+    queryFn: () => adminApi.getMediaFiles(),
+    enabled: modalOpen && Boolean(libraryPickerField),
   });
 
   const tree = useMemo(() => buildCategoryTree(categories), [categories]);
@@ -48,20 +65,45 @@ export function AdminCategoriesPage() {
 
   const openCreate = (presetParentId = '') => {
     setEditingId(null);
+    setLibraryPickerField(null);
     setForm({ ...EMPTY_CAT, parentId: presetParentId ? String(presetParentId) : '' });
     setModalOpen(true);
   };
 
   const openEdit = (cat) => {
     setEditingId(cat._id);
+    setLibraryPickerField(null);
     setForm({
       name: cat.name,
       description: cat.description || '',
       image: cat.image || '',
+      coverImage: cat.coverImage || '',
       parentId: cat.parentId?._id || cat.parentId || '',
       isActive: cat.isActive !== false,
     });
     setModalOpen(true);
+  };
+
+  const handleImageUpload = async (field, preset, e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingField(field);
+    try {
+      const uploaded = await adminApi.uploadImages([file], { preset, quality: 78 });
+      if (uploaded?.[0]?.url) {
+        setForm((prev) => ({ ...prev, [field]: uploaded[0].url }));
+        toast.success(
+          field === 'coverImage'
+            ? 'Cover photo optimized to WebP'
+            : 'Category image optimized to WebP'
+        );
+      }
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Image upload failed');
+    } finally {
+      setUploadingField(null);
+      e.target.value = '';
+    }
   };
 
   const handleSubmit = async (e) => {
@@ -72,6 +114,7 @@ export function AdminCategoriesPage() {
         name: form.name,
         description: form.description,
         image: form.image,
+        coverImage: form.coverImage,
         parentId: form.parentId || null,
         isActive: form.isActive,
       };
@@ -398,79 +441,206 @@ export function AdminCategoriesPage() {
 
       {/* Add / Edit Category Modal */}
       {modalOpen && (
-        <div className="animate-backdrop-in fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4">
-          <div className="animate-modal-pop w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div className="animate-backdrop-in fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 p-3 sm:p-5">
+          <div className="animate-modal-pop flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl">
+            <div className="flex shrink-0 items-center justify-between border-b border-slate-100 px-5 py-4">
               <h2 className="text-sm font-bold text-slate-900">
                 {editingId ? 'Edit Category' : 'New Category'}
               </h2>
               <button
                 type="button"
                 onClick={() => setModalOpen(false)}
-                className="text-slate-400 hover:text-slate-700"
+                className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            <form onSubmit={handleSubmit} className="mt-4 space-y-3.5 text-xs">
-              <div>
-                <label className="mb-1 block font-semibold text-slate-700">Name *</label>
-                <input
-                  required
-                  value={form.name}
-                  onChange={(e) => setForm({ ...form, name: e.target.value })}
-                  className="min-h-[40px] w-full rounded-xl border border-slate-200 px-3 py-2 outline-none focus:border-indigo-500"
-                />
-              </div>
+            <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col overflow-hidden text-xs">
+              <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-5">
+                <div>
+                  <label className="mb-1 block font-semibold text-slate-700">Name *</label>
+                  <input
+                    required
+                    value={form.name}
+                    onChange={(e) => setForm({ ...form, name: e.target.value })}
+                    className="min-h-[40px] w-full rounded-xl border border-slate-200 px-3 py-2 outline-none focus:border-indigo-500"
+                  />
+                </div>
 
-              <div>
-                <label className="mb-1 block font-semibold text-slate-700">
-                  Parent Category (Tree)
+                <div>
+                  <label className="mb-1 block font-semibold text-slate-700">
+                    Parent Category (Tree)
+                  </label>
+                  <CategoryTreePicker
+                    categories={categories}
+                    value={form.parentId}
+                    onChange={(parentId) => setForm({ ...form, parentId })}
+                    multiple={false}
+                    excludedIds={excludedParentIds}
+                    allowNoneOption
+                    noneLabel="None (Root Category)"
+                    placeholder="None (Root Category)"
+                  />
+                </div>
+
+                {/* Category Thumbnail Image */}
+                <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-semibold text-slate-800">Category Thumbnail</span>
+                    <div className="flex flex-wrap gap-1.5">
+                      <label className="inline-flex min-h-[34px] cursor-pointer items-center gap-1 rounded-lg bg-slate-900 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-indigo-600">
+                        <Upload className="h-3 w-3" />
+                        {uploadingField === 'image' ? 'Uploading...' : 'Upload'}
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={(e) => handleImageUpload('image', 'square', e)}
+                          className="hidden"
+                        />
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setLibraryPickerField(libraryPickerField === 'image' ? null : 'image')
+                        }
+                        className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-indigo-600 hover:bg-indigo-50"
+                      >
+                        <HardDrive className="h-3 w-3" /> Gallery
+                      </button>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2.5">
+                    {form.image && (
+                      <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-lg border border-slate-200 bg-white">
+                        <img src={form.image} alt="" className="h-full w-full object-cover" />
+                        <button
+                          type="button"
+                          onClick={() => setForm({ ...form, image: '' })}
+                          className="absolute right-0.5 top-0.5 rounded bg-slate-900/75 p-0.5 text-white"
+                        >
+                          <X className="h-2.5 w-2.5" />
+                        </button>
+                      </div>
+                    )}
+                    <input
+                      value={form.image}
+                      onChange={(e) => setForm({ ...form, image: e.target.value })}
+                      placeholder="Paste thumbnail URL or upload..."
+                      className="min-h-[38px] w-full rounded-xl border border-slate-200 bg-white px-3 py-1.5 outline-none focus:border-indigo-500"
+                    />
+                  </div>
+                </div>
+
+                {/* Category Cover Photo */}
+                <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-semibold text-slate-800">
+                      Cover Banner Photo (1600×720)
+                    </span>
+                    <div className="flex flex-wrap gap-1.5">
+                      <label className="inline-flex min-h-[34px] cursor-pointer items-center gap-1 rounded-lg bg-slate-900 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-indigo-600">
+                        <Upload className="h-3 w-3" />
+                        {uploadingField === 'coverImage' ? 'Uploading...' : 'Upload'}
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={(e) => handleImageUpload('coverImage', 'banner', e)}
+                          className="hidden"
+                        />
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setLibraryPickerField(
+                            libraryPickerField === 'coverImage' ? null : 'coverImage'
+                          )
+                        }
+                        className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-indigo-600 hover:bg-indigo-50"
+                      >
+                        <HardDrive className="h-3 w-3" /> Gallery
+                      </button>
+                    </div>
+                  </div>
+                  {form.coverImage && (
+                    <div className="relative h-24 w-full overflow-hidden rounded-xl border border-slate-200 bg-white">
+                      <img src={form.coverImage} alt="" className="h-full w-full object-cover" />
+                      <button
+                        type="button"
+                        onClick={() => setForm({ ...form, coverImage: '' })}
+                        className="absolute right-1.5 top-1.5 rounded-full bg-slate-900/75 p-1 text-white"
+                      >
+                        <X className="h-3 w-3" />
+                      </button>
+                    </div>
+                  )}
+                  <input
+                    value={form.coverImage}
+                    onChange={(e) => setForm({ ...form, coverImage: e.target.value })}
+                    placeholder="Paste cover banner URL or upload..."
+                    className="min-h-[38px] w-full rounded-xl border border-slate-200 bg-white px-3 py-1.5 outline-none focus:border-indigo-500"
+                  />
+                </div>
+
+                {/* Server Media Library Picker */}
+                {libraryPickerField && (
+                  <div className="rounded-xl border border-indigo-200 bg-indigo-50/50 p-3">
+                    <div className="mb-2 flex items-center justify-between">
+                      <span className="font-bold text-indigo-950">
+                        Select {libraryPickerField === 'coverImage' ? 'Cover Photo' : 'Thumbnail'} from Library
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setLibraryPickerField(null)}
+                        className="text-indigo-700 underline"
+                      >
+                        Close
+                      </button>
+                    </div>
+                    {mediaFiles.length === 0 ? (
+                      <p className="text-slate-500">No media files uploaded yet.</p>
+                    ) : (
+                      <div className="grid max-h-40 grid-cols-4 gap-2 overflow-y-auto">
+                        {mediaFiles.map((m) => (
+                          <button
+                            key={m.filename}
+                            type="button"
+                            onClick={() => {
+                              setForm((prev) => ({ ...prev, [libraryPickerField]: m.url }));
+                              setLibraryPickerField(null);
+                            }}
+                            className="aspect-square overflow-hidden rounded-lg border border-slate-200 bg-white hover:border-indigo-500"
+                          >
+                            <img src={m.url} alt="" className="h-full w-full object-cover" />
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                <div>
+                  <label className="mb-1 block font-semibold text-slate-700">Description</label>
+                  <textarea
+                    rows={2}
+                    value={form.description}
+                    onChange={(e) => setForm({ ...form, description: e.target.value })}
+                    className="w-full rounded-xl border border-slate-200 px-3 py-2 outline-none focus:border-indigo-500"
+                  />
+                </div>
+
+                <label className="flex min-h-[36px] cursor-pointer items-center gap-2 font-semibold text-slate-700">
+                  <input
+                    type="checkbox"
+                    checked={form.isActive}
+                    onChange={(e) => setForm({ ...form, isActive: e.target.checked })}
+                    className="h-4 w-4 accent-indigo-600"
+                  />
+                  Active
                 </label>
-                <CategoryTreePicker
-                  categories={categories}
-                  value={form.parentId}
-                  onChange={(parentId) => setForm({ ...form, parentId })}
-                  multiple={false}
-                  excludedIds={excludedParentIds}
-                  allowNoneOption
-                  noneLabel="None (Root Category)"
-                  placeholder="None (Root Category)"
-                />
               </div>
 
-              <div>
-                <label className="mb-1 block font-semibold text-slate-700">Image URL</label>
-                <input
-                  value={form.image}
-                  onChange={(e) => setForm({ ...form, image: e.target.value })}
-                  placeholder="https://..."
-                  className="min-h-[40px] w-full rounded-xl border border-slate-200 px-3 py-2 outline-none focus:border-indigo-500"
-                />
-              </div>
-
-              <div>
-                <label className="mb-1 block font-semibold text-slate-700">Description</label>
-                <textarea
-                  rows={2}
-                  value={form.description}
-                  onChange={(e) => setForm({ ...form, description: e.target.value })}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 outline-none focus:border-indigo-500"
-                />
-              </div>
-
-              <label className="flex min-h-[36px] cursor-pointer items-center gap-2 font-semibold text-slate-700">
-                <input
-                  type="checkbox"
-                  checked={form.isActive}
-                  onChange={(e) => setForm({ ...form, isActive: e.target.checked })}
-                  className="h-4 w-4 accent-indigo-600"
-                />
-                Active
-              </label>
-
-              <div className="flex justify-end gap-2 pt-2">
+              <div className="flex shrink-0 justify-end gap-2 border-t border-slate-100 px-5 py-3.5">
                 <button
                   type="button"
                   onClick={() => setModalOpen(false)}

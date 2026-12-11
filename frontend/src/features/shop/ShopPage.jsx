@@ -110,7 +110,7 @@ export function ShopPage() {
       {/* Visual Category / Catalog Banner */}
       <div className="relative overflow-hidden rounded-3xl border border-line bg-ink">
         <img
-          src={activeCategory?.image || SHOP_HEADER_IMAGE}
+          src={activeCategory?.coverImage || activeCategory?.image || SHOP_HEADER_IMAGE}
           alt={activeCategory?.name || 'All Products'}
           className="h-36 w-full object-cover opacity-55 sm:h-48"
         />
