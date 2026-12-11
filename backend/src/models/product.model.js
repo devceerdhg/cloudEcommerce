@@ -64,6 +64,13 @@ const productSchema = new mongoose.Schema(
       required: [true, 'Category is required'],
       index: true,
     },
+    categories: [
+      {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'Category',
+        index: true,
+      },
+    ],
     basePrice: {
       type: Number,
       required: [true, 'Base price is required'],
@@ -185,6 +192,14 @@ productSchema.index({ basePrice: 1, discountPrice: 1 });
 productSchema.pre('validate', function () {
   if (this.title && !this.slug) {
     this.slug = slugify(this.title, { lower: true, strict: true });
+  }
+  const catList = Array.isArray(this.categories)
+    ? this.categories.map((c) => String(c))
+    : [];
+  if (!this.category && catList.length > 0) {
+    this.category = this.categories[0];
+  } else if (this.category && !catList.includes(String(this.category))) {
+    this.categories = [this.category, ...(this.categories || [])];
   }
 });
 

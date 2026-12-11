@@ -57,7 +57,10 @@ export const getProducts = asyncHandler(async (req, res) => {
 
     if (targetCategory) {
       const categoryIds = await getDescendantCategoryIds(targetCategory._id);
-      filter.category = { $in: categoryIds };
+      filter.$or = [
+        { category: { $in: categoryIds } },
+        { categories: { $in: categoryIds } },
+      ];
     } else {
       return res.status(200).json(
         new ApiResponse(
@@ -122,6 +125,7 @@ export const getProducts = asyncHandler(async (req, res) => {
   const [products, total, brands] = await Promise.all([
     Product.find(filter)
       .populate('category', 'name slug')
+      .populate('categories', 'name slug')
       .sort(sortOption)
       .skip(skip)
       .limit(limitNum)
@@ -175,6 +179,19 @@ export const getProductBySlug = asyncHandler(async (req, res) => {
 
 export const createProduct = asyncHandler(async (req, res) => {
   const payload = { ...req.body };
+  const resolvedCategories = Array.isArray(payload.categories) && payload.categories.length > 0
+    ? [...new Set(payload.categories)]
+    : payload.category
+      ? [payload.category]
+      : [];
+
+  if (resolvedCategories.length === 0) {
+    throw new ApiError(400, 'At least one category is required');
+  }
+  payload.category = payload.category || resolvedCategories[0];
+  payload.categories = resolvedCategories.includes(payload.category)
+    ? resolvedCategories
+    : [payload.category, ...resolvedCategories];
 
   const categoryExists = await Category.findById(payload.category);
   if (!categoryExists) {

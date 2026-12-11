@@ -147,7 +147,9 @@ export const getAdminProducts = asyncHandler(async (req, res) => {
     const regex = new RegExp(q.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
     filter.$or = [{ title: regex }, { sku: regex }, { brand: regex }];
   }
-  if (category) filter.category = category;
+  if (category) {
+    filter.$or = [{ category }, { categories: category }];
+  }
   if (status === 'active') filter.isActive = true;
   if (status === 'inactive') filter.isActive = false;
   if (status === 'low_stock') filter.totalStock = { $gt: 0, $lte: 8 };
@@ -172,6 +174,7 @@ export const getAdminProducts = asyncHandler(async (req, res) => {
     await Promise.all([
       Product.find(filter)
         .populate('category', 'name slug')
+        .populate('categories', 'name slug')
         .sort(sortOrder)
         .skip((pageNum - 1) * limitNum)
         .limit(limitNum)
@@ -232,7 +235,10 @@ export const bulkUpdateProducts = asyncHandler(async (req, res) => {
       break;
     case 'set_category':
       if (!categoryId) throw new ApiError(400, 'Target category is required');
-      result = await Product.updateMany({ _id: { $in: ids } }, { $set: { category: categoryId } });
+      result = await Product.updateMany(
+        { _id: { $in: ids } },
+        { $set: { category: categoryId }, $addToSet: { categories: categoryId } }
+      );
       break;
     case 'delete': {
       const targetProducts = await Product.find({ _id: { $in: ids } }, 'images').lean();
@@ -282,7 +288,20 @@ export const duplicateProduct = asyncHandler(async (req, res) => {
 export const getAdminCategories = asyncHandler(async (_req, res) => {
   const [categories, counts] = await Promise.all([
     Category.find().populate('parentId', 'name').sort({ name: 1 }).lean(),
-    Product.aggregate([{ $group: { _id: '$category', count: { $sum: 1 } } }]),
+    Product.aggregate([
+      {
+        $project: {
+          allCats: {
+            $setUnion: [
+              { $cond: [{ $ifNull: ['$category', false] }, ['$category'], []] },
+              { $ifNull: ['$categories', []] },
+            ],
+          },
+        },
+      },
+      { $unwind: '$allCats' },
+      { $group: { _id: '$allCats', count: { $sum: 1 } } },
+    ]),
   ]);
 
   const countMap = new Map(counts.map((c) => [String(c._id), c.count]));

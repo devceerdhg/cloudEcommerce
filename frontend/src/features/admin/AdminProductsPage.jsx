@@ -22,6 +22,7 @@ import { adminApi } from '../../api/admin.api';
 import { formatPrice } from '../../utils/formatPrice';
 import { DEFAULT_PRODUCT_IMAGE } from '../../utils/defaultImages';
 import { CustomSelect } from '../../components/common/FormControls';
+import { CategoryTreePicker } from '../../components/common/CategoryTreePicker';
 import { useConfirm } from '../../components/common/ConfirmDialog';
 import {
   INITIAL_PRODUCT_FORM,
@@ -212,7 +213,12 @@ export function AdminProductsPage() {
 
   const openCreate = () => {
     setEditingId(null);
-    setForm({ ...INITIAL_PRODUCT_FORM, category: categories[0]?._id || '' });
+    const defaultCat = categories[0]?._id ? String(categories[0]._id) : '';
+    setForm({
+      ...INITIAL_PRODUCT_FORM,
+      category: defaultCat,
+      categories: defaultCat ? [defaultCat] : [],
+    });
     setDrawerOpen(true);
   };
 
@@ -224,8 +230,14 @@ export function AdminProductsPage() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!form.category) {
-      toast.error('Please select a category');
+    const chosenCategories =
+      Array.isArray(form.categories) && form.categories.length > 0
+        ? form.categories
+        : form.category
+          ? [form.category]
+          : [];
+    if (chosenCategories.length === 0) {
+      toast.error('Please select at least one category');
       return;
     }
     setSaving(true);
@@ -240,7 +252,8 @@ export function AdminProductsPage() {
         ...(form.slug?.trim() ? { slug: form.slug.trim() } : {}),
         shortDescription: form.shortDescription || '',
         brand: form.brand || 'Generic',
-        category: form.category,
+        category: chosenCategories[0],
+        categories: chosenCategories,
         productType: form.productType || 'SIMPLE',
         sku: form.sku,
         basePrice: Number(form.basePrice),
@@ -525,16 +538,17 @@ export function AdminProductsPage() {
           </div>
 
           <div className="sm:col-span-4">
-            <CustomSelect
+            <CategoryTreePicker
+              categories={categories}
               value={categoryFilter}
+              multiple={false}
+              allowNoneOption
+              noneLabel="All Categories"
+              placeholder="All Categories"
               onChange={(val) => {
                 setCategoryFilter(val);
                 setPage(1);
               }}
-              options={[
-                { value: '', label: 'All Categories' },
-                ...categories.map((cat) => ({ value: cat._id, label: cat.name })),
-              ]}
             />
           </div>
 
@@ -592,14 +606,15 @@ export function AdminProductsPage() {
               Feature
             </button>
             <div className="flex items-center gap-1.5">
-              <CustomSelect
+              <CategoryTreePicker
+                categories={categories}
                 value={bulkCategoryId}
                 onChange={setBulkCategoryId}
-                className="min-w-[160px]"
-                options={[
-                  { value: '', label: 'Move category...' },
-                  ...categories.map((c) => ({ value: c._id, label: c.name })),
-                ]}
+                multiple={false}
+                allowNoneOption
+                noneLabel="Move category..."
+                placeholder="Move category..."
+                className="min-w-[180px]"
               />
               <button
                 type="button"
@@ -863,7 +878,11 @@ export function AdminProductsPage() {
                           </div>
                         </div>
                       </td>
-                      <td className="px-4 py-3 text-slate-600">{prod.category?.name || '—'}</td>
+                      <td className="px-4 py-3 text-slate-600">
+                        {prod.categories?.length > 0
+                          ? prod.categories.map((c) => c.name).join(', ')
+                          : prod.category?.name || '—'}
+                      </td>
                       <td className="px-4 py-3 tabular-nums">
                         <span className="font-semibold text-slate-900">
                           {formatPrice(prod.discountPrice ?? prod.basePrice)}

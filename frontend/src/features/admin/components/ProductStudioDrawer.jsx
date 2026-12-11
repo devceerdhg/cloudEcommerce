@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   X,
   Plus,
@@ -18,6 +18,7 @@ import {
 import toast from 'react-hot-toast';
 import { adminApi } from '../../../api/admin.api';
 import { CustomSelect } from '../../../components/common/FormControls';
+import { CategoryTreePicker } from '../../../components/common/CategoryTreePicker';
 import { formatPrice } from '../../../utils/formatPrice';
 
 const STUDIO_TABS = [
@@ -47,6 +48,7 @@ export const INITIAL_PRODUCT_FORM = {
   slug: '',
   brand: '',
   category: '',
+  categories: [],
   productType: 'SIMPLE',
   sku: '',
   basePrice: '',
@@ -82,11 +84,20 @@ export const INITIAL_PRODUCT_FORM = {
 };
 
 export function mapProductToForm(product) {
+  const primaryCat = product.category?._id || product.category || '';
+  const multiCats = Array.isArray(product.categories) && product.categories.length > 0
+    ? product.categories.map((c) => c?._id || c).filter(Boolean)
+    : primaryCat
+      ? [primaryCat]
+      : [];
+  const dedupedCats = [...new Set(multiCats.map(String))];
+
   return {
     title: product.title || '',
     slug: product.slug || '',
     brand: product.brand || '',
-    category: product.category?._id || product.category || '',
+    category: primaryCat ? String(primaryCat) : dedupedCats[0] || '',
+    categories: dedupedCats,
     productType: product.productType || (product.variants?.length > 0 ? 'VARIABLE' : 'SIMPLE'),
     sku: product.sku || '',
     basePrice: product.basePrice ?? '',
@@ -141,6 +152,7 @@ export function ProductStudioDrawer({
   onClose,
   onSubmit,
 }) {
+  const queryClient = useQueryClient();
   const [studioTab, setStudioTab] = useState('basic');
   const [imageUrlInput, setImageUrlInput] = useState('');
   const [uploadPreset, setUploadPreset] = useState('product');
@@ -392,16 +404,37 @@ export function ProductStudioDrawer({
                     />
                   </div>
 
-                  <div>
-                    <label className="mb-1 block font-semibold text-slate-700">Category *</label>
-                    <CustomSelect
-                      value={form.category}
-                      placeholder="Select category"
-                      onChange={(category) => setForm({ ...form, category })}
-                      options={[
-                        { value: '', label: 'Select category' },
-                        ...categories.map((c) => ({ value: c._id, label: c.name })),
-                      ]}
+                  <div className="sm:col-span-2">
+                    <label className="mb-1 block font-semibold text-slate-700">
+                      Categories * (Tree · Select Multiple — first is Primary)
+                    </label>
+                    <CategoryTreePicker
+                      categories={categories}
+                      value={form.categories}
+                      multiple
+                      placeholder="Select one or more categories from tree..."
+                      onChange={(nextIds) =>
+                        setForm({
+                          ...form,
+                          categories: nextIds,
+                          category: nextIds[0] || '',
+                        })
+                      }
+                      onQuickCreate={async ({ name, parentId }) => {
+                        try {
+                          const res = await adminApi.createCategory({
+                            name,
+                            parentId,
+                            isActive: true,
+                          });
+                          await queryClient.invalidateQueries({ queryKey: ['admin', 'categories'] });
+                          toast.success(`Category "${name}" created`);
+                          return res.category;
+                        } catch (err) {
+                          toast.error(err.response?.data?.message || 'Unable to create category');
+                          return null;
+                        }
+                      }}
                     />
                   </div>
 

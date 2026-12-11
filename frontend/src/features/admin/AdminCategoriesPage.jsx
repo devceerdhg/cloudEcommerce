@@ -1,12 +1,25 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Plus, Pencil, Trash2, X } from 'lucide-react';
+import {
+  Plus,
+  Pencil,
+  Trash2,
+  X,
+  ChevronRight,
+  ChevronDown,
+  Search,
+  FolderTree,
+} from 'lucide-react';
 import toast from 'react-hot-toast';
 import { adminApi } from '../../api/admin.api';
 import { StatusBadge } from '../../components/admin/StatusBadge';
-import { CustomSelect } from '../../components/common/FormControls';
+import { CategoryTreePicker } from '../../components/common/CategoryTreePicker';
 import { useConfirm } from '../../components/common/ConfirmDialog';
 import { HERO_BANNER_IMAGE } from '../../utils/defaultImages';
+import {
+  buildCategoryTree,
+  getDescendantCategoryIds,
+} from '../../utils/categoryTree';
 
 const EMPTY_CAT = { name: '', description: '', image: '', parentId: '', isActive: true };
 
@@ -18,14 +31,24 @@ export function AdminCategoriesPage() {
   const [form, setForm] = useState(EMPTY_CAT);
   const [saving, setSaving] = useState(false);
 
+  const [search, setSearch] = useState('');
+  const [collapsedIds, setCollapsedIds] = useState(() => new Set());
+
   const { data: categories = [], isLoading } = useQuery({
     queryKey: ['admin', 'categories'],
     queryFn: () => adminApi.getCategories(),
   });
 
-  const openCreate = () => {
+  const tree = useMemo(() => buildCategoryTree(categories), [categories]);
+
+  const excludedParentIds = useMemo(
+    () => (editingId ? getDescendantCategoryIds(categories, editingId) : new Set()),
+    [categories, editingId]
+  );
+
+  const openCreate = (presetParentId = '') => {
     setEditingId(null);
-    setForm(EMPTY_CAT);
+    setForm({ ...EMPTY_CAT, parentId: presetParentId ? String(presetParentId) : '' });
     setModalOpen(true);
   };
 
@@ -85,29 +108,183 @@ export function AdminCategoriesPage() {
     }
   };
 
+  const toggleCollapse = (id) => {
+    setCollapsedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const expandAll = () => setCollapsedIds(new Set());
+  const collapseAll = () =>
+    setCollapsedIds(
+      new Set(categories.filter((c) => categories.some((x) => String(x.parentId?._id || x.parentId) === String(c._id))).map((c) => String(c._id)))
+    );
+
+  const normalizedQuery = search.trim().toLowerCase();
+
+  const visibleRows = useMemo(() => {
+    const rows = [];
+    const matchesBranch = (node) => {
+      if (!normalizedQuery) return true;
+      if ((node.name || '').toLowerCase().includes(normalizedQuery)) return true;
+      return (node.children || []).some(matchesBranch);
+    };
+
+    const walk = (nodes, depth = 0) => {
+      nodes.forEach((node) => {
+        if (!matchesBranch(node)) return;
+        const hasChildren = (node.children || []).length > 0;
+        const isCollapsed = !normalizedQuery && collapsedIds.has(String(node._id));
+        rows.push({ ...node, depth, hasChildren, isCollapsed });
+        if (hasChildren && !isCollapsed) {
+          walk(node.children, depth + 1);
+        }
+      });
+    };
+    walk(tree, 0);
+    return rows;
+  }, [tree, normalizedQuery, collapsedIds]);
+
   return (
-    <div className="space-y-5">
-      <div className="flex items-center justify-between">
+    <div className="min-w-0 space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight text-slate-900">Categories</h1>
-          <p className="text-xs text-slate-500">Organize catalog taxonomy and parent-child hierarchies</p>
+          <h1 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
+            Categories Tree
+          </h1>
+          <p className="text-xs text-slate-500">
+            WordPress-style hierarchical taxonomy · {categories.length} total categories
+          </p>
         </div>
 
         <button
           type="button"
-          onClick={openCreate}
-          className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-xs font-medium text-white hover:bg-slate-800"
+          onClick={() => openCreate('')}
+          className="inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white transition hover:bg-indigo-600"
         >
-          <Plus className="h-3.5 w-3.5" /> Add Category
+          <Plus className="h-3.5 w-3.5" /> Add Root Category
         </button>
       </div>
 
-      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+      {/* Toolbar */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-3.5">
+        <div className="relative w-full sm:w-72">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+          <input
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search category tree..."
+            className="min-h-[40px] w-full rounded-xl border border-slate-200 bg-slate-50 py-1.5 pl-8 pr-3 text-xs outline-none focus:border-indigo-500 focus:bg-white"
+          />
+        </div>
+
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={expandAll}
+            className="min-h-[36px] rounded-lg border border-slate-200 px-3 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+          >
+            Expand All
+          </button>
+          <button
+            type="button"
+            onClick={collapseAll}
+            className="min-h-[36px] rounded-lg border border-slate-200 px-3 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+          >
+            Collapse All
+          </button>
+        </div>
+      </div>
+
+      {/* Mobile Tree Cards (md:hidden) */}
+      <div className="space-y-2.5 md:hidden">
+        {isLoading ? (
+          <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-xs text-slate-400">
+            Loading category tree...
+          </div>
+        ) : visibleRows.length === 0 ? (
+          <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-xs text-slate-400">
+            No categories found.
+          </div>
+        ) : (
+          visibleRows.map((cat) => (
+            <div
+              key={cat._id}
+              style={{ marginLeft: `${Math.min(cat.depth, 3) * 14}px` }}
+              className="rounded-2xl border border-slate-200 bg-white p-3.5"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex min-w-0 items-center gap-2.5">
+                  {cat.hasChildren && (
+                    <button
+                      type="button"
+                      onClick={() => toggleCollapse(String(cat._id))}
+                      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-600"
+                    >
+                      {cat.isCollapsed ? (
+                        <ChevronRight className="h-4 w-4" />
+                      ) : (
+                        <ChevronDown className="h-4 w-4" />
+                      )}
+                    </button>
+                  )}
+                  <img
+                    src={cat.image || HERO_BANNER_IMAGE}
+                    alt=""
+                    className="h-10 w-10 shrink-0 rounded-lg border border-slate-200 object-cover"
+                  />
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-slate-900">
+                      {cat.depth > 0 ? '└ ' : ''}
+                      {cat.name}
+                    </p>
+                    <p className="font-mono text-[11px] text-slate-400">
+                      /{cat.slug} · {cat.productCount} products
+                    </p>
+                  </div>
+                </div>
+                <StatusBadge status={cat.isActive ? 'ACTIVE' : 'INACTIVE'} />
+              </div>
+
+              <div className="mt-3 flex flex-wrap items-center justify-end gap-1.5 border-t border-slate-100 pt-2.5">
+                <button
+                  type="button"
+                  onClick={() => openCreate(cat._id)}
+                  className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-[11px] font-semibold text-indigo-600"
+                >
+                  <Plus className="h-3 w-3" /> Subcategory
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openEdit(cat)}
+                  className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-[11px] font-semibold text-slate-700"
+                >
+                  <Pencil className="h-3 w-3" /> Edit
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleDelete(cat)}
+                  className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-rose-200 px-2.5 py-1 text-[11px] font-semibold text-rose-600"
+                >
+                  <Trash2 className="h-3 w-3" /> Delete
+                </button>
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+
+      {/* Desktop Tree Table (hidden md:block) */}
+      <div className="hidden overflow-hidden rounded-2xl border border-slate-200 bg-white md:block">
         <table className="w-full text-left text-xs">
           <thead className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
             <tr>
-              <th className="px-5 py-3">Category</th>
-              <th className="px-5 py-3">Parent</th>
+              <th className="px-5 py-3">Category Hierarchy</th>
+              <th className="px-5 py-3">Slug</th>
               <th className="px-5 py-3">Products</th>
               <th className="px-5 py-3">Status</th>
               <th className="px-5 py-3 text-right">Actions</th>
@@ -117,38 +294,88 @@ export function AdminCategoriesPage() {
             {isLoading ? (
               <tr>
                 <td colSpan={5} className="px-5 py-10 text-center text-slate-400">
-                  Loading categories...
+                  Loading category tree...
+                </td>
+              </tr>
+            ) : visibleRows.length === 0 ? (
+              <tr>
+                <td colSpan={5} className="px-5 py-10 text-center text-slate-400">
+                  No categories found.
                 </td>
               </tr>
             ) : (
-              categories.map((cat) => (
+              visibleRows.map((cat) => (
                 <tr key={cat._id} className="hover:bg-slate-50/70">
                   <td className="px-5 py-3">
-                    <div className="flex items-center gap-3">
+                    <div
+                      style={{ paddingLeft: `${cat.depth * 24}px` }}
+                      className="flex items-center gap-2.5"
+                    >
+                      {cat.hasChildren ? (
+                        <button
+                          type="button"
+                          onClick={() => toggleCollapse(String(cat._id))}
+                          className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-600 hover:bg-slate-100"
+                          title={cat.isCollapsed ? 'Expand' : 'Collapse'}
+                        >
+                          {cat.isCollapsed ? (
+                            <ChevronRight className="h-3.5 w-3.5" />
+                          ) : (
+                            <ChevronDown className="h-3.5 w-3.5" />
+                          )}
+                        </button>
+                      ) : (
+                        <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center text-slate-300">
+                          {cat.depth > 0 ? '└' : <FolderTree className="h-3.5 w-3.5" />}
+                        </span>
+                      )}
+
                       <img
                         src={cat.image || HERO_BANNER_IMAGE}
                         alt=""
-                        className="h-9 w-9 rounded-md border border-slate-200 object-cover"
+                        className="h-9 w-9 shrink-0 rounded-lg border border-slate-200 object-cover"
                       />
                       <div>
-                        <p className="font-medium text-slate-900">{cat.name}</p>
-                        <p className="font-mono text-[11px] text-slate-400">/{cat.slug}</p>
+                        <p className="font-semibold text-slate-900">
+                          {cat.depth > 0 && (
+                            <span className="mr-1 font-normal text-slate-400">
+                              {'— '.repeat(cat.depth)}
+                            </span>
+                          )}
+                          {cat.name}
+                        </p>
+                        {cat.parentId?.name && (
+                          <p className="text-[11px] text-slate-400">
+                            Parent: {cat.parentId.name}
+                          </p>
+                        )}
                       </div>
                     </div>
                   </td>
-                  <td className="px-5 py-3 text-slate-600">{cat.parentId?.name || 'Root'}</td>
-                  <td className="px-5 py-3 font-medium text-slate-700 tabular-nums">
+                  <td className="px-5 py-3 font-mono text-[11px] text-slate-500">
+                    /{cat.slug}
+                  </td>
+                  <td className="px-5 py-3 font-semibold text-slate-700 tabular-nums">
                     {cat.productCount}
                   </td>
                   <td className="px-5 py-3">
                     <StatusBadge status={cat.isActive ? 'ACTIVE' : 'INACTIVE'} />
                   </td>
                   <td className="px-5 py-3 text-right">
-                    <div className="inline-flex gap-1">
+                    <div className="inline-flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => openCreate(cat._id)}
+                        className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold text-indigo-600 hover:bg-indigo-50"
+                        title="Add Subcategory"
+                      >
+                        <Plus className="h-3 w-3" /> Sub
+                      </button>
                       <button
                         type="button"
                         onClick={() => openEdit(cat)}
                         className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+                        title="Edit Category"
                       >
                         <Pencil className="h-3.5 w-3.5" />
                       </button>
@@ -156,6 +383,7 @@ export function AdminCategoriesPage() {
                         type="button"
                         onClick={() => handleDelete(cat)}
                         className="rounded-md p-1.5 text-slate-500 hover:bg-rose-50 hover:text-rose-600"
+                        title="Delete Category"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -168,68 +396,76 @@ export function AdminCategoriesPage() {
         </table>
       </div>
 
+      {/* Add / Edit Category Modal */}
       {modalOpen && (
         <div className="animate-backdrop-in fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4">
-          <div className="animate-modal-pop w-full max-w-md rounded-xl border border-slate-200 bg-white p-6 shadow-xl">
+          <div className="animate-modal-pop w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h2 className="text-sm font-semibold text-slate-900">
+              <h2 className="text-sm font-bold text-slate-900">
                 {editingId ? 'Edit Category' : 'New Category'}
               </h2>
-              <button type="button" onClick={() => setModalOpen(false)} className="text-slate-400 hover:text-slate-700">
+              <button
+                type="button"
+                onClick={() => setModalOpen(false)}
+                className="text-slate-400 hover:text-slate-700"
+              >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            <form onSubmit={handleSubmit} className="mt-4 space-y-3 text-xs">
+            <form onSubmit={handleSubmit} className="mt-4 space-y-3.5 text-xs">
               <div>
-                <label className="mb-1 block font-medium text-slate-700">Name</label>
+                <label className="mb-1 block font-semibold text-slate-700">Name *</label>
                 <input
                   required
                   value={form.name}
                   onChange={(e) => setForm({ ...form, name: e.target.value })}
-                  className="w-full rounded-lg border border-slate-200 px-3 py-2 outline-none focus:border-slate-500"
+                  className="min-h-[40px] w-full rounded-xl border border-slate-200 px-3 py-2 outline-none focus:border-indigo-500"
                 />
               </div>
 
               <div>
-                <label className="mb-1 block font-medium text-slate-700">Parent Category</label>
-                <CustomSelect
+                <label className="mb-1 block font-semibold text-slate-700">
+                  Parent Category (Tree)
+                </label>
+                <CategoryTreePicker
+                  categories={categories}
                   value={form.parentId}
                   onChange={(parentId) => setForm({ ...form, parentId })}
-                  options={[
-                    { value: '', label: 'None (Root Category)' },
-                    ...categories
-                      .filter((c) => c._id !== editingId)
-                      .map((c) => ({ value: c._id, label: c.name })),
-                  ]}
+                  multiple={false}
+                  excludedIds={excludedParentIds}
+                  allowNoneOption
+                  noneLabel="None (Root Category)"
+                  placeholder="None (Root Category)"
                 />
               </div>
 
               <div>
-                <label className="mb-1 block font-medium text-slate-700">Image URL</label>
+                <label className="mb-1 block font-semibold text-slate-700">Image URL</label>
                 <input
                   value={form.image}
                   onChange={(e) => setForm({ ...form, image: e.target.value })}
                   placeholder="https://..."
-                  className="w-full rounded-lg border border-slate-200 px-3 py-2 outline-none"
+                  className="min-h-[40px] w-full rounded-xl border border-slate-200 px-3 py-2 outline-none focus:border-indigo-500"
                 />
               </div>
 
               <div>
-                <label className="mb-1 block font-medium text-slate-700">Description</label>
+                <label className="mb-1 block font-semibold text-slate-700">Description</label>
                 <textarea
                   rows={2}
                   value={form.description}
                   onChange={(e) => setForm({ ...form, description: e.target.value })}
-                  className="w-full rounded-lg border border-slate-200 px-3 py-2 outline-none"
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 outline-none focus:border-indigo-500"
                 />
               </div>
 
-              <label className="flex items-center gap-2 font-medium text-slate-700">
+              <label className="flex min-h-[36px] cursor-pointer items-center gap-2 font-semibold text-slate-700">
                 <input
                   type="checkbox"
                   checked={form.isActive}
                   onChange={(e) => setForm({ ...form, isActive: e.target.checked })}
+                  className="h-4 w-4 accent-indigo-600"
                 />
                 Active
               </label>
@@ -238,14 +474,14 @@ export function AdminCategoriesPage() {
                 <button
                   type="button"
                   onClick={() => setModalOpen(false)}
-                  className="rounded-lg border border-slate-200 px-4 py-2 font-medium text-slate-600"
+                  className="min-h-[40px] rounded-xl border border-slate-200 px-4 py-2 font-semibold text-slate-600"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="rounded-lg bg-slate-900 px-4 py-2 font-medium text-white hover:bg-slate-800"
+                  className="min-h-[40px] rounded-xl bg-slate-900 px-4 py-2 font-semibold text-white hover:bg-indigo-600 disabled:opacity-50"
                 >
                   {saving ? 'Saving...' : 'Save'}
                 </button>

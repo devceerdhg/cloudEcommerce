@@ -336,16 +336,23 @@ export const importWpSelected = asyncHandler(async (req, res) => {
         continue;
       }
 
-      // Resolve primary category
-      let targetCategory = null;
+      // Resolve all WordPress categories for multi-category assignment
+      const resolvedCategories = [];
       if (Array.isArray(wpProd.categories) && wpProd.categories.length > 0) {
-        const firstWpCat = wpCatMap.get(wpProd.categories[0].id) || wpProd.categories[0];
-        const catSlug =
-          firstWpCat.slug || slugify(firstWpCat.name || 'category', { lower: true, strict: true });
-        targetCategory = localCatBySlug.get(catSlug) || (await ensureCategory(firstWpCat));
-      } else {
-        targetCategory = await getFallbackCategory();
+        for (const wpCatRef of wpProd.categories) {
+          const fullWpCat = wpCatMap.get(wpCatRef.id) || wpCatRef;
+          const catSlug =
+            fullWpCat.slug || slugify(fullWpCat.name || 'category', { lower: true, strict: true });
+          const resolved = localCatBySlug.get(catSlug) || (await ensureCategory(fullWpCat));
+          if (resolved && !resolvedCategories.some((c) => String(c._id) === String(resolved._id))) {
+            resolvedCategories.push(resolved);
+          }
+        }
       }
+      if (resolvedCategories.length === 0) {
+        resolvedCategories.push(await getFallbackCategory());
+      }
+      const targetCategory = resolvedCategories[0];
 
       // Process images
       const processedImages = [];
@@ -426,6 +433,7 @@ export const importWpSelected = asyncHandler(async (req, res) => {
         slug: normSlug,
         description,
         category: targetCategory._id,
+        categories: resolvedCategories.map((c) => c._id),
         basePrice: regularPrice,
         discountPrice,
         sku,
