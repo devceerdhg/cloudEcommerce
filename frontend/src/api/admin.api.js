@@ -18,6 +18,14 @@ export const adminApi = {
     const { data } = await apiClient.patch(`/orders/${orderId}/status`, payload);
     return data.data;
   },
+  updateOrderDetails: async (orderId, payload) => {
+    const { data } = await apiClient.patch(`/orders/${orderId}/details`, payload);
+    return data.data;
+  },
+  deleteOrder: async (orderId) => {
+    const { data } = await apiClient.delete(`/orders/${orderId}`);
+    return data;
+  },
 
   // Products
   getProducts: async (params = {}) => {

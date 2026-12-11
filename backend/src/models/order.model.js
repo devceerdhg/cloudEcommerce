@@ -91,6 +91,12 @@ const orderSchema = new mongoose.Schema(
     },
     statusHistory: [statusHistorySchema],
     notes: { type: String, trim: true, maxlength: 500, default: '' },
+    adminNotes: { type: String, trim: true, maxlength: 1000, default: '' },
+    tracking: {
+      courierName: { type: String, trim: true, default: '' },
+      trackingNumber: { type: String, trim: true, default: '' },
+      trackingUrl: { type: String, trim: true, default: '' },
+    },
   },
   { timestamps: true }
 );

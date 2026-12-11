@@ -254,24 +254,65 @@ export const cancelMyOrder = asyncHandler(async (req, res) => {
 });
 
 export const getAllOrders = asyncHandler(async (req, res) => {
-  const { status, q, page = 1, limit = 15 } = req.query;
+  const {
+    status,
+    paymentStatus,
+    paymentMethod,
+    sort = 'newest',
+    q,
+    page = 1,
+    limit = 15,
+  } = req.query;
   const filter = {};
   if (status) filter.orderStatus = status;
+  if (paymentStatus) filter.paymentStatus = paymentStatus;
+  if (paymentMethod) filter.paymentMethod = paymentMethod;
   if (q && q.trim()) {
-    filter.orderNumber = new RegExp(q.trim(), 'i');
+    const safeRegex = new RegExp(q.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+    filter.$or = [
+      { orderNumber: safeRegex },
+      { 'shippingAddress.fullName': safeRegex },
+      { 'shippingAddress.phone': safeRegex },
+      { 'shippingAddress.email': safeRegex },
+      { 'shippingAddress.city': safeRegex },
+    ];
   }
 
-  const pageNum = Math.max(1, Number(page) || 1);
-  const limitNum = Math.min(50, Math.max(1, Number(limit) || 15));
+  const SORT_MAP = {
+    newest: { createdAt: -1 },
+    oldest: { createdAt: 1 },
+    amount_desc: { totalAmount: -1 },
+    amount_asc: { totalAmount: 1 },
+  };
+  const sortOrder = SORT_MAP[sort] || SORT_MAP.newest;
 
-  const [orders, total] = await Promise.all([
+  const pageNum = Math.max(1, Number(page) || 1);
+  const limitNum = Math.min(200, Math.max(1, Number(limit) || 15));
+
+  const [
+    orders,
+    total,
+    totalCount,
+    pendingCount,
+    inTransitCount,
+    deliveredAgg,
+    cancelledCount,
+  ] = await Promise.all([
     Order.find(filter)
       .populate('user', 'name email phone')
-      .sort({ createdAt: -1 })
+      .sort(sortOrder)
       .skip((pageNum - 1) * limitNum)
       .limit(limitNum)
       .lean(),
     Order.countDocuments(filter),
+    Order.countDocuments(),
+    Order.countDocuments({ orderStatus: 'PENDING' }),
+    Order.countDocuments({ orderStatus: { $in: ['CONFIRMED', 'PROCESSING', 'SHIPPED'] } }),
+    Order.aggregate([
+      { $match: { orderStatus: 'DELIVERED' } },
+      { $group: { _id: null, count: { $sum: 1 }, revenue: { $sum: '$totalAmount' } } },
+    ]),
+    Order.countDocuments({ orderStatus: 'CANCELLED' }),
   ]);
 
   return res.status(200).json(
@@ -279,6 +320,14 @@ export const getAllOrders = asyncHandler(async (req, res) => {
       200,
       {
         orders,
+        stats: {
+          totalCount,
+          pendingCount,
+          inTransitCount,
+          deliveredCount: deliveredAgg[0]?.count || 0,
+          deliveredRevenue: deliveredAgg[0]?.revenue || 0,
+          cancelledCount,
+        },
         pagination: { page: pageNum, limit: limitNum, total, totalPages: Math.ceil(total / limitNum) },
       },
       'All orders fetched'
@@ -313,4 +362,51 @@ export const updateOrderStatus = asyncHandler(async (req, res) => {
 
   await order.save();
   return res.status(200).json(new ApiResponse(200, { order }, 'Order status updated'));
+});
+
+export const updateOrderDetails = asyncHandler(async (req, res) => {
+  const { paymentStatus, adminNotes, tracking, shippingAddress } = req.body;
+  const order = await Order.findById(req.params.id);
+  if (!order) {
+    throw new ApiError(404, 'Order not found');
+  }
+
+  if (paymentStatus !== undefined) {
+    order.paymentStatus = paymentStatus;
+  }
+  if (adminNotes !== undefined) {
+    order.adminNotes = adminNotes;
+  }
+  if (tracking) {
+    order.tracking = {
+      courierName: tracking.courierName ?? order.tracking?.courierName ?? '',
+      trackingNumber: tracking.trackingNumber ?? order.tracking?.trackingNumber ?? '',
+      trackingUrl: tracking.trackingUrl ?? order.tracking?.trackingUrl ?? '',
+    };
+  }
+  if (shippingAddress) {
+    order.shippingAddress = {
+      ...order.shippingAddress?.toObject?.(),
+      ...order.shippingAddress,
+      ...shippingAddress,
+    };
+  }
+
+  await order.save();
+  return res.status(200).json(new ApiResponse(200, { order }, 'Order details updated'));
+});
+
+export const deleteOrder = asyncHandler(async (req, res) => {
+  const order = await Order.findById(req.params.id);
+  if (!order) {
+    throw new ApiError(404, 'Order not found');
+  }
+  if (!['CANCELLED', 'PENDING'].includes(order.orderStatus)) {
+    throw new ApiError(400, 'Only PENDING or CANCELLED orders can be deleted');
+  }
+  if (order.orderStatus === 'PENDING') {
+    await restoreStock(order.items);
+  }
+  await order.deleteOne();
+  return res.status(200).json(new ApiResponse(200, null, 'Order deleted'));
 });

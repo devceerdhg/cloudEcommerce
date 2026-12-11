@@ -60,3 +60,27 @@ export const updateOrderStatusSchema = z.object({
     note: z.string().trim().max(300).optional(),
   }),
 });
+
+export const updateOrderDetailsSchema = z.object({
+  body: z.object({
+    paymentStatus: z.enum(['PENDING', 'PAID', 'FAILED', 'CANCELLED', 'REFUNDED']).optional(),
+    adminNotes: z.string().trim().max(1000).optional(),
+    tracking: z
+      .object({
+        courierName: z.string().trim().max(80).optional(),
+        trackingNumber: z.string().trim().max(120).optional(),
+        trackingUrl: z.string().trim().max(300).optional(),
+      })
+      .optional(),
+    shippingAddress: z
+      .object({
+        fullName: z.string().trim().min(2).optional(),
+        phone: z.string().trim().min(6).optional(),
+        email: z.string().trim().optional(),
+        street: z.string().trim().min(4).optional(),
+        city: z.string().trim().optional(),
+        postalCode: z.string().trim().optional(),
+      })
+      .optional(),
+  }),
+});
