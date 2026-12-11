@@ -4,7 +4,19 @@ export const createOrderSchema = z.object({
   body: z.object({
     shippingAddress: z.object({
       fullName: z.string().trim().min(2, 'Full name is required'),
-      phone: z.string().trim().min(6, 'Valid phone number is required'),
+      phone: z
+        .string()
+        .trim()
+        .transform((val) => {
+          let digits = val.replace(/\D/g, '');
+          if (digits.startsWith('8801')) digits = digits.slice(2);
+          else if (digits.startsWith('881') && digits.length >= 11) digits = `0${digits.slice(2)}`;
+          if (digits.startsWith('1')) digits = `0${digits}`;
+          return digits.slice(0, 11);
+        })
+        .refine((val) => /^01[2-9]\d{8}$/.test(val), {
+          message: 'Phone must be an 11-digit Bangladesh mobile number (012–019)',
+        }),
       street: z.string().trim().min(4, 'Street address is required'),
       city: z.string().trim().optional().default('Dhaka'),
       postalCode: z.string().trim().optional(),

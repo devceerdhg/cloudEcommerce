@@ -28,10 +28,16 @@ import { orderApi } from '../../api/order.api';
 import { paymentApi } from '../../api/payment.api';
 import { formatPrice } from '../../utils/formatPrice';
 import { DEFAULT_PRODUCT_IMAGE } from '../../utils/defaultImages';
+import { getBdPhoneError, isValidBdPhone, normalizeBdPhone } from '../../utils/bdPhone';
 
 const checkoutSchema = z.object({
   fullName: z.string().min(2, 'Full name is required'),
-  phone: z.string().min(6, 'Valid phone number is required'),
+  phone: z
+    .string()
+    .transform((val) => normalizeBdPhone(val))
+    .refine((val) => isValidBdPhone(val), {
+      message: 'Invalid phone number. Must be 11 digits starting with 012–019',
+    }),
   street: z.string().min(4, 'Street address is required'),
   city: z.string().optional(),
   postalCode: z.string().optional(),
@@ -130,7 +136,7 @@ export function CheckoutPage() {
     resolver: zodResolver(checkoutSchema),
     defaultValues: {
       fullName: defaultSavedAddress?.fullName || user?.name || '',
-      phone: defaultSavedAddress?.phone || user?.phone || '',
+      phone: normalizeBdPhone(defaultSavedAddress?.phone || user?.phone || ''),
       street: defaultSavedAddress?.street || '',
       city: defaultSavedAddress?.city || 'Dhaka',
       postalCode: defaultSavedAddress?.postalCode || '',
@@ -140,7 +146,9 @@ export function CheckoutPage() {
 
   const applySavedAddress = (addr) => {
     setValue('fullName', addr.fullName || user?.name || '', { shouldValidate: true });
-    setValue('phone', addr.phone || user?.phone || '', { shouldValidate: true });
+    setValue('phone', normalizeBdPhone(addr.phone || user?.phone || ''), {
+      shouldValidate: true,
+    });
     setValue('street', addr.street || '', { shouldValidate: true });
     setValue('city', addr.city || 'Dhaka', { shouldValidate: true });
     setValue('postalCode', addr.postalCode || '', { shouldValidate: true });
@@ -443,15 +451,46 @@ export function CheckoutPage() {
                 <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-ink">
                   {shippingFields.phone?.label || 'Phone Number'}
                 </label>
-                <input
-                  type="tel"
-                  {...register('phone')}
-                  placeholder="017XXXXXXXX"
-                  className="min-h-[44px] w-full rounded-xl border border-line bg-canvas px-4 py-2.5 text-base text-ink outline-none focus:border-rose-brand sm:text-sm"
-                />
-                {errors.phone && (
-                  <p className="mt-1 text-xs text-rose-brand">{errors.phone.message}</p>
-                )}
+                {(() => {
+                  const phoneVal = watch('phone') || '';
+                  const liveErr = phoneVal ? getBdPhoneError(phoneVal) : '';
+                  const isPhoneValid = isValidBdPhone(phoneVal);
+
+                  return (
+                    <>
+                      <div className="flex min-h-[44px] w-full overflow-hidden rounded-xl border border-line bg-canvas focus-within:border-rose-brand">
+                        <span className="flex shrink-0 items-center border-r border-line bg-white px-3 text-sm font-semibold text-ink">
+                          +88
+                        </span>
+                        <input
+                          type="tel"
+                          inputMode="numeric"
+                          maxLength={18}
+                          value={phoneVal}
+                          onChange={(e) => {
+                            const formatted = normalizeBdPhone(e.target.value);
+                            setValue('phone', formatted, { shouldValidate: true, shouldDirty: true });
+                          }}
+                          placeholder="017XXXXXXXX"
+                          className="w-full bg-transparent px-3.5 py-2.5 text-base text-ink outline-none sm:text-sm"
+                        />
+                      </div>
+                      {errors.phone ? (
+                        <p className="mt-1 text-xs text-rose-brand">{errors.phone.message}</p>
+                      ) : liveErr ? (
+                        <p className="mt-1 text-[11px] font-medium text-amber-700">{liveErr}</p>
+                      ) : isPhoneValid ? (
+                        <p className="mt-1 text-[11px] font-medium text-emerald-700">
+                          Valid number (+88{phoneVal})
+                        </p>
+                      ) : (
+                        <p className="mt-1 text-[11px] text-ink-muted">
+                          11 digits starting with 012–019
+                        </p>
+                      )}
+                    </>
+                  );
+                })()}
               </div>
 
               <div className="sm:col-span-2">
