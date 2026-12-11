@@ -400,7 +400,7 @@ export function ProductStudioDrawer({
         className="animate-modal-in relative flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl sm:rounded-3xl"
       >
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3.5 sm:px-6">
+        <div className="flex shrink-0 items-center justify-between border-b border-slate-200 px-4 py-3.5 sm:px-6">
           <div>
             <div className="flex items-center gap-2">
               <h2 className="text-base font-bold text-slate-900">
@@ -427,7 +427,7 @@ export function ProductStudioDrawer({
         </div>
 
         {/* Studio Section Tabs */}
-        <div className="flex gap-1.5 overflow-x-auto border-b border-slate-200 bg-slate-50/80 px-4 py-2.5 sm:px-6">
+        <div className="no-scrollbar flex shrink-0 gap-1.5 overflow-x-auto overflow-y-hidden border-b border-slate-200 bg-slate-50/80 px-4 py-2.5 sm:px-6">
           {visibleTabs.map((tab) => {
             const Icon = tab.icon;
             const active = studioTab === tab.id;
@@ -455,8 +455,8 @@ export function ProductStudioDrawer({
         </div>
 
         {/* Form Body */}
-        <form onSubmit={onSubmit} className="flex flex-1 flex-col overflow-hidden">
-          <div className="flex-1 space-y-5 overflow-y-auto p-4 text-xs sm:p-6">
+        <form onSubmit={onSubmit} className="flex min-h-0 flex-1 flex-col overflow-hidden">
+          <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-4 text-xs sm:p-6">
             {/* TAB 1: BASIC & PRICING */}
             {studioTab === 'basic' && (
               <div className="space-y-5">
@@ -1161,7 +1161,7 @@ export function ProductStudioDrawer({
           </div>
 
           {/* Footer */}
-          <div className="flex items-center justify-between gap-2.5 border-t border-slate-200 px-4 py-3.5 sm:px-6">
+          <div className="flex shrink-0 items-center justify-between gap-2.5 border-t border-slate-200 bg-white px-4 py-3.5 sm:px-6">
             <span className="text-[11px] text-slate-500">
               {form.variants.length > 0
                 ? `${form.variants.length} variant(s) · Total stock ${form.variants.reduce(
