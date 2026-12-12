@@ -28,6 +28,7 @@ export const createOrderSchema = z.object({
     paymentMethod: z.enum(['COD', 'SSLCOMMERZ']),
     notes: z.string().trim().max(500).optional(),
     couponCode: z.string().trim().nullable().optional(),
+    campaignSlug: z.string().trim().nullable().optional(),
     guestItems: z
       .array(
         z.object({

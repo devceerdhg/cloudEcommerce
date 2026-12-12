@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useDebouncedValue } from '../../hooks/useDebouncedValue';
 import {
   Plus,
   Search,
@@ -53,6 +54,7 @@ export function AdminProductsPage() {
   const queryClient = useQueryClient();
   const { confirm } = useConfirm();
   const [search, setSearch] = useState('');
+  const debouncedSearch = useDebouncedValue(search, 300);
   const [stockFilter, setStockFilter] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('');
   const [sortBy, setSortBy] = useState('newest');
@@ -69,16 +71,17 @@ export function AdminProductsPage() {
   const [saving, setSaving] = useState(false);
 
   const { data: prodData, isLoading } = useQuery({
-    queryKey: ['admin', 'products', search, stockFilter, categoryFilter, sortBy, page, perPage],
+    queryKey: ['admin', 'products', debouncedSearch, stockFilter, categoryFilter, sortBy, page, perPage],
     queryFn: () =>
       adminApi.getProducts({
-        q: search,
+        q: debouncedSearch,
         status: stockFilter,
         category: categoryFilter,
         sort: sortBy,
         page,
         limit: perPage,
       }),
+    placeholderData: keepPreviousData,
   });
 
   const { data: categories = [] } = useQuery({
@@ -705,7 +708,7 @@ export function AdminProductsPage() {
                     )}
                   </button>
 
-                  <img
+                  <img loading="lazy" decoding="async"
                     src={prod.images?.[0]?.url || DEFAULT_PRODUCT_IMAGE}
                     alt=""
                     className="h-16 w-16 shrink-0 rounded-xl border border-slate-200 object-cover"
@@ -876,7 +879,7 @@ export function AdminProductsPage() {
                       </td>
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-3">
-                          <img
+                          <img loading="lazy" decoding="async"
                             src={prod.images?.[0]?.url || DEFAULT_PRODUCT_IMAGE}
                             alt=""
                             className="h-10 w-10 shrink-0 rounded-lg border border-slate-200 object-cover"

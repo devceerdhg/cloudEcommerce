@@ -86,7 +86,7 @@ export function AccountPage() {
           <div className="flex min-w-0 items-center gap-3.5 sm:gap-4">
             <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full border border-line bg-rose-tint font-serif text-xl font-semibold text-rose-deep sm:h-20 sm:w-20 sm:text-2xl">
               {user?.avatar ? (
-                <img
+                <img loading="lazy" decoding="async"
                   src={user.avatar}
                   alt={user.name}
                   className="h-full w-full object-cover"

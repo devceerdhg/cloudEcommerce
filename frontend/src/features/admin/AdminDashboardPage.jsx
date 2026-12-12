@@ -230,7 +230,7 @@ export function AdminDashboardPage() {
                 const max = Math.max(...topProducts.map((p) => p.revenue), 1);
                 return (
                   <div key={item.productId || i} className="flex items-center gap-3.5">
-                    <img
+                    <img loading="lazy" decoding="async"
                       src={item.image || DEFAULT_PRODUCT_IMAGE}
                       alt=""
                       className="h-11 w-11 shrink-0 rounded-xl border border-slate-200 object-cover"
@@ -295,7 +295,7 @@ export function AdminDashboardPage() {
               {lowStockProducts.map((item) => (
                 <div key={item._id} className="flex items-center justify-between gap-3 py-3">
                   <div className="flex min-w-0 items-center gap-3">
-                    <img
+                    <img loading="lazy" decoding="async"
                       src={item.images?.[0]?.url || DEFAULT_PRODUCT_IMAGE}
                       alt=""
                       className="h-9 w-9 shrink-0 rounded-lg border border-slate-200 object-cover"

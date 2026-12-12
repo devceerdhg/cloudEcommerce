@@ -4,9 +4,11 @@ import cors from 'cors';
 import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
 import morgan from 'morgan';
+import compression from 'compression';
 import rateLimit from 'express-rate-limit';
 
 import { env } from './config/env.js';
+import { createRateLimitStore } from './config/redis.js';
 import authRoutes from './routes/auth.routes.js';
 import userRoutes from './routes/user.routes.js';
 import categoryRoutes from './routes/category.routes.js';
@@ -20,12 +22,31 @@ import orderRoutes from './routes/order.routes.js';
 import paymentRoutes from './routes/payment.routes.js';
 import adminRoutes from './routes/admin.routes.js';
 import storeConfigRoutes from './routes/storeConfig.routes.js';
+import campaignRoutes from './routes/campaign.routes.js';
 import { errorHandler, notFoundHandler } from './middlewares/error.middleware.js';
 
 const app = express();
 
 app.set('trust proxy', 1);
 
+app.use(compression());
+
+// Lightweight response-time header + slow-endpoint warning (>500ms)
+app.use((req, res, next) => {
+  const start = process.hrtime.bigint();
+  const origWriteHead = res.writeHead;
+  res.writeHead = function (...args) {
+    const ms = Number(process.hrtime.bigint() - start) / 1e6;
+    if (!res.headersSent) {
+      res.setHeader('X-Response-Time', `${ms.toFixed(1)}ms`);
+    }
+    if (ms > 500 && env.nodeEnv !== 'test') {
+      console.warn(`[SLOW API] ${req.method} ${req.originalUrl} -> ${res.statusCode} (${ms.toFixed(0)}ms)`);
+    }
+    return origWriteHead.apply(this, args);
+  };
+  next();
+});
 app.use(
   helmet({
     crossOriginResourcePolicy: { policy: 'cross-origin' },
@@ -40,9 +61,10 @@ app.use(
 
 const apiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 300,
+  max: 400,
   standardHeaders: true,
   legacyHeaders: false,
+  store: createRateLimitStore('rl:api:'),
 });
 app.use('/api', apiLimiter);
 
@@ -54,7 +76,14 @@ if (env.nodeEnv === 'development') {
   app.use(morgan('dev'));
 }
 
-app.use('/uploads', express.static(path.resolve('uploads')));
+app.use(
+  '/uploads',
+  express.static(path.resolve('uploads'), {
+    maxAge: '365d',
+    immutable: true,
+    etag: true,
+  })
+);
 
 app.get('/api/v1/health', (_req, res) => {
   res.status(200).json({
@@ -77,6 +106,7 @@ app.use('/api/v1/orders', orderRoutes);
 app.use('/api/v1/payments', paymentRoutes);
 app.use('/api/v1/admin', adminRoutes);
 app.use('/api/v1/store-config', storeConfigRoutes);
+app.use('/api/v1/campaigns', campaignRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

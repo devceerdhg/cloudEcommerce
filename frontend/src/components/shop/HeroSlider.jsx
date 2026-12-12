@@ -96,6 +96,8 @@ export function HeroSlider({ slides = [] }) {
           <picture className="block h-full w-full">
             <source media="(max-width: 639px)" srcSet={mobileSrc} />
             <img
+              fetchPriority="high"
+              decoding="async"
               src={desktopSrc}
               alt={slide.title || 'Featured Banner'}
               className="h-full w-full object-cover object-center"

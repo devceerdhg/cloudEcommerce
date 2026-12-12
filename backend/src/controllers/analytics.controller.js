@@ -4,6 +4,7 @@ import { User } from '../models/user.model.js';
 import { Cart } from '../models/cart.model.js';
 import { ApiResponse } from '../utils/ApiResponse.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
+import { cached } from '../utils/memoryCache.js';
 
 const RANGE_DAYS = { '7d': 7, '30d': 30, '90d': 90, '365d': 365 };
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -49,6 +50,7 @@ async function periodSummary(from, to) {
 
 export const getAdminAnalytics = asyncHandler(async (req, res) => {
   const rangeKey = RANGE_DAYS[req.query.range] ? req.query.range : '7d';
+  const payload = await cached(`analytics:${rangeKey}`, 30 * 1000, async () => {
   const days = RANGE_DAYS[rangeKey];
 
   const now = new Date();
@@ -420,10 +422,7 @@ export const getAdminAnalytics = asyncHandler(async (req, res) => {
 
   const abandoned = abandonedRaw[0] || { carts: 0, value: 0, within24h: 0 };
 
-  return res.status(200).json(
-    new ApiResponse(
-      200,
-      {
+  return {
         range: rangeKey,
         kpis: {
           totalRevenue: Math.round(summary.totalRevenue),
@@ -510,8 +509,8 @@ export const getAdminAnalytics = asyncHandler(async (req, res) => {
         lowStockProducts,
         topSellingProducts,
         recentOrders,
-      },
-      'Analytics fetched'
-    )
-  );
+      };
+  });
+
+  return res.status(200).json(new ApiResponse(200, payload, 'Analytics fetched'));
 });

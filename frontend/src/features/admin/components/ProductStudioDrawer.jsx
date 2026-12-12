@@ -783,7 +783,7 @@ export function ProductStudioDrawer({
                             }
                             className="aspect-square overflow-hidden rounded-lg border border-slate-200 bg-white transition hover:border-indigo-500"
                           >
-                            <img src={m.url} alt="" className="h-full w-full object-cover" />
+                            <img loading="lazy" decoding="async" src={m.url} alt="" className="h-full w-full object-cover" />
                           </button>
                         ))}
                       </div>
@@ -801,7 +801,7 @@ export function ProductStudioDrawer({
                         }`}
                       >
                         <div className="relative aspect-square bg-slate-100">
-                          <img src={img.url} alt="" className="h-full w-full object-cover" />
+                          <img loading="lazy" decoding="async" src={img.url} alt="" className="h-full w-full object-cover" />
                           {img.isPrimary && (
                             <span className="absolute left-1.5 top-1.5 rounded bg-indigo-600 px-1.5 py-0.5 text-[10px] font-bold text-white">
                               Main

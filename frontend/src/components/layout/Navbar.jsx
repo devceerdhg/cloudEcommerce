@@ -8,7 +8,9 @@ import { useWishlistStore } from '../../store/wishlistStore';
 import { useAdminMockStore } from '../../store/adminMockStore';
 
 export function Navbar({ onOpenSearch }) {
-  const { user, isAuthenticated, logout } = useAuthStore();
+  const user = useAuthStore((s) => s.user);
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const logout = useAuthStore((s) => s.logout);
   const itemCount = useCartStore((s) => s.itemCount);
   const cartBumpKey = useCartStore((s) => s.cartBumpKey);
   const openDrawer = useCartStore((s) => s.openDrawer);
@@ -89,6 +91,9 @@ export function Navbar({ onOpenSearch }) {
             </NavLink>
             <NavLink to="/category/accessories" className={navLinkClass}>
               Accessories
+            </NavLink>
+            <NavLink to="/campaigns" className={navLinkClass}>
+              Campaigns
             </NavLink>
           </nav>
 
@@ -240,6 +245,7 @@ export function Navbar({ onOpenSearch }) {
                 { to: '/category/fashion', label: 'Fashion' },
                 { to: '/category/accessories', label: 'Accessories' },
                 { to: '/category/home-living', label: 'Home & Living' },
+                { to: '/campaigns', label: 'Campaigns & Offers' },
               ].map((item) => (
                 <Link
                   key={item.to}

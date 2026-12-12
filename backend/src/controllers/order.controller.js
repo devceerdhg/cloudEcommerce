@@ -1,9 +1,11 @@
 import { Cart } from '../models/cart.model.js';
+import { Campaign } from '../models/campaign.model.js';
 import { Coupon } from '../models/coupon.model.js';
 import { Order } from '../models/order.model.js';
 import { Payment } from '../models/payment.model.js';
 import { Product } from '../models/product.model.js';
 import { StoreConfig } from '../models/storeConfig.model.js';
+import { evaluateCartAgainstCampaigns } from '../services/campaign.service.js';
 import { evaluateCoupon } from '../services/coupon.service.js';
 import {
   computeShippingFee,
@@ -24,6 +26,7 @@ export const createOrder = asyncHandler(async (req, res) => {
     directItem = null,
     guestItems = null,
     couponCode: bodyCouponCode = null,
+    campaignSlug = null,
   } = req.body;
 
   let sourceItems = [];
@@ -103,22 +106,54 @@ export const createOrder = asyncHandler(async (req, res) => {
 
   const subtotal = orderItems.reduce((sum, item) => sum + item.lineTotal, 0);
 
-  let discountAmount = 0;
+  const evalItems = sourceItems.map((src, idx) => ({
+    product: src.product,
+    variantId: orderItems[idx].variantId,
+    quantity: orderItems[idx].quantity,
+    unitPrice: orderItems[idx].unitPrice,
+  }));
+
+  const campaignEval = await evaluateCartAgainstCampaigns(evalItems, {
+    user: req.user || null,
+    paymentMethod,
+    campaignSlug,
+    checkFirstOrder: Boolean(req.user),
+  });
+
+  if (campaignEval.checkoutBlockers.length > 0) {
+    throw new ApiError(
+      400,
+      campaignEval.checkoutBlockers[0].message,
+      campaignEval.checkoutBlockers
+    );
+  }
+
+  let couponDiscountAmount = 0;
   let couponCode = null;
   const activeCoupon = cart?.couponCode || bodyCouponCode;
   if (!directItem && activeCoupon) {
+    if (campaignEval.campaignDiscountAmount > 0 && campaignEval.allowCouponStacking === false) {
+      throw new ApiError(
+        400,
+        'Coupon codes cannot be combined with the active campaign discount'
+      );
+    }
     const evaluated = await evaluateCoupon(activeCoupon, subtotal);
-    discountAmount = evaluated.discountAmount;
+    couponDiscountAmount = evaluated.discountAmount;
     couponCode = evaluated.code;
   }
 
+  const campaignDiscountAmount = campaignEval.campaignDiscountAmount || 0;
+  const discountAmount = Math.min(subtotal, couponDiscountAmount + campaignDiscountAmount);
+
   const storeCfg = await StoreConfig.findOne({ key: 'default' }).lean();
-  const shippingFee = computeShippingFee(
+  const baseShippingFee = computeShippingFee(
     subtotal,
     shippingAddress.city,
     deliveryMethod,
     storeCfg?.deliveryMethods || null
   );
+  const shippingFee = campaignEval.freeShippingUnlocked ? 0 : baseShippingFee;
   const totalAmount = Math.max(0, subtotal - discountAmount + shippingFee);
 
   // Atomically deduct stock (rolls back automatically if any item lacks stock)
@@ -135,6 +170,13 @@ export const createOrder = asyncHandler(async (req, res) => {
       subtotal,
       shippingFee,
       discountAmount,
+      campaignDiscountAmount,
+      appliedCampaigns: campaignEval.appliedCampaigns.map((c) => ({
+        campaignId: c.campaignId,
+        title: c.title,
+        campaignType: c.campaignType,
+        discountAmount: c.discountAmount,
+      })),
       totalAmount,
       couponCode,
       paymentMethod,
@@ -154,6 +196,23 @@ export const createOrder = asyncHandler(async (req, res) => {
 
     if (couponCode) {
       await Coupon.updateOne({ code: couponCode }, { $inc: { usedCount: 1 } });
+    }
+
+    if (campaignEval.appliedCampaigns.length > 0) {
+      await Promise.all(
+        campaignEval.appliedCampaigns.map((c) =>
+          Campaign.updateOne(
+            { _id: c.campaignId },
+            {
+              $inc: {
+                'rules.usedCount': 1,
+                'analytics.ordersCount': 1,
+                'analytics.revenueGenerated': totalAmount,
+              },
+            }
+          )
+        )
+      );
     }
 
     if (paymentMethod === 'COD') {

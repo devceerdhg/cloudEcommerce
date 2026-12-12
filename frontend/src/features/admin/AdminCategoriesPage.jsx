@@ -278,7 +278,7 @@ export function AdminCategoriesPage() {
                       )}
                     </button>
                   )}
-                  <img
+                  <img loading="lazy" decoding="async"
                     src={cat.image || HERO_BANNER_IMAGE}
                     alt=""
                     className="h-10 w-10 shrink-0 rounded-lg border border-slate-200 object-cover"
@@ -376,7 +376,7 @@ export function AdminCategoriesPage() {
                         </span>
                       )}
 
-                      <img
+                      <img loading="lazy" decoding="async"
                         src={cat.image || HERO_BANNER_IMAGE}
                         alt=""
                         className="h-9 w-9 shrink-0 rounded-lg border border-slate-200 object-cover"
@@ -516,7 +516,7 @@ export function AdminCategoriesPage() {
                   <div className="flex items-center gap-2.5">
                     {form.image && (
                       <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-lg border border-slate-200 bg-white">
-                        <img src={form.image} alt="" className="h-full w-full object-cover" />
+                        <img loading="lazy" decoding="async" src={form.image} alt="" className="h-full w-full object-cover" />
                         <button
                           type="button"
                           onClick={() => setForm({ ...form, image: '' })}
@@ -622,7 +622,7 @@ export function AdminCategoriesPage() {
                             onClick={updateFocalFromEvent}
                             className="relative max-h-48 w-full cursor-crosshair overflow-hidden rounded-xl border border-slate-300 bg-slate-900"
                           >
-                            <img
+                            <img loading="lazy" decoding="async"
                               src={form.coverImage}
                               alt="Set focal point"
                               className="max-h-48 w-full object-contain opacity-90"
@@ -642,7 +642,7 @@ export function AdminCategoriesPage() {
                               Desktop Preview
                             </span>
                             <div className="relative h-16 w-full overflow-hidden rounded-lg border border-slate-200 bg-slate-900">
-                              <img
+                              <img loading="lazy" decoding="async"
                                 src={form.coverImage}
                                 alt=""
                                 style={{ objectPosition: form.coverPosition || '50% 50%' }}
@@ -658,7 +658,7 @@ export function AdminCategoriesPage() {
                               Mobile Preview
                             </span>
                             <div className="relative h-16 w-full overflow-hidden rounded-lg border border-slate-200 bg-slate-900">
-                              <img
+                              <img loading="lazy" decoding="async"
                                 src={form.coverImage}
                                 alt=""
                                 style={{ objectPosition: form.coverPosition || '50% 50%' }}
@@ -711,7 +711,7 @@ export function AdminCategoriesPage() {
                             }}
                             className="aspect-square overflow-hidden rounded-lg border border-slate-200 bg-white hover:border-indigo-500"
                           >
-                            <img src={m.url} alt="" className="h-full w-full object-cover" />
+                            <img loading="lazy" decoding="async" src={m.url} alt="" className="h-full w-full object-cover" />
                           </button>
                         ))}
                       </div>

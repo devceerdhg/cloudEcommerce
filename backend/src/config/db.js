@@ -7,6 +7,10 @@ export const connectDB = async () => {
   try {
     const conn = await mongoose.connect(env.mongoUri, {
       serverSelectionTimeoutMS: 3000,
+      maxPoolSize: Number(process.env.MONGO_MAX_POOL_SIZE) || 20,
+      minPoolSize: 2,
+      // Build indexes automatically only in development; in production create them via a migration.
+      autoIndex: env.nodeEnv !== 'production',
     });
     console.log(`MongoDB Connected: ${conn.connection.host}`);
     return { inMemory: false };

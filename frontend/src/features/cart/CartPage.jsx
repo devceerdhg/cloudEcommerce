@@ -1,20 +1,29 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import { Minus, Plus, Trash2, Tag, ShoppingBag, ArrowRight } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useCartStore } from '../../store/cartStore';
 import { useAuthStore } from '../../store/authStore';
 import { formatPrice } from '../../utils/formatPrice';
 import { DEFAULT_PRODUCT_IMAGE } from '../../utils/defaultImages';
+import { useCartCampaignEvaluation } from '../../hooks/useCartCampaignEvaluation';
+import {
+  AppliedCampaignsSummaryRows,
+  CheckoutBlockersBanner,
+  OrderBumpsSection,
+} from '../../components/campaign/CartCampaignWidgets';
 
 export function CartPage() {
+  const queryClient = useQueryClient();
   const {
     items,
     itemCount,
     subtotal,
     discountAmount,
-    total,
+    couponDiscountAmount,
     appliedCoupon,
+    addItem,
     updateQuantity,
     removeItem,
     clearCart,
@@ -25,6 +34,40 @@ export function CartPage() {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const [couponCode, setCouponCode] = useState('');
   const [applying, setApplying] = useState(false);
+  const [addingBumpId, setAddingBumpId] = useState(null);
+
+  const { data: campaignEval } = useCartCampaignEvaluation(items, {
+    enabled: items.length > 0,
+  });
+
+  const effectiveCampaignDiscount = campaignEval?.campaignDiscountAmount ?? 0;
+  const effectiveCouponDiscount = isAuthenticated ? (couponDiscountAmount ?? 0) : discountAmount;
+  const effectiveTotal = Math.max(
+    0,
+    subtotal - Math.min(subtotal, effectiveCouponDiscount + effectiveCampaignDiscount)
+  );
+  const hasBlockers = (campaignEval?.checkoutBlockers?.length || 0) > 0;
+
+  const handleAddSpecialProduct = async (prod) => {
+    if (!prod) return;
+    setAddingBumpId(prod._id);
+    try {
+      const normalized = {
+        ...prod,
+        images: prod.image ? [{ url: prod.image, isPrimary: true }] : prod.images || [],
+      };
+      await addItem(
+        { product: normalized, variant: normalized.variants?.[0] || null, quantity: 1 },
+        isAuthenticated
+      );
+      queryClient.invalidateQueries({ queryKey: ['campaigns', 'evaluate'] });
+      toast.success(`${prod.title} added to bag`);
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Unable to add item');
+    } finally {
+      setAddingBumpId(null);
+    }
+  };
 
   const handleQty = async (itemId, nextQty) => {
     try {
@@ -101,7 +144,7 @@ export function CartPage() {
                 to={`/product/${item.slug}`}
                 className="h-28 w-24 shrink-0 overflow-hidden rounded-xl bg-rose-tint/40"
               >
-                <img
+                <img loading="lazy" decoding="async"
                   src={item.image || DEFAULT_PRODUCT_IMAGE}
                   alt={item.title}
                   className="h-full w-full object-cover"
@@ -164,6 +207,16 @@ export function CartPage() {
               </div>
             </div>
           ))}
+
+          <OrderBumpsSection
+            orderBumps={campaignEval?.orderBumps}
+            nominalUnlocks={campaignEval?.nominalUnlocks}
+            bogoNotices={campaignEval?.bogoNotices}
+            progressNotices={campaignEval?.progressNotices}
+            context="cart"
+            onAddProduct={handleAddSpecialProduct}
+            addingId={addingBumpId}
+          />
         </div>
 
         {/* Summary */}
@@ -171,11 +224,13 @@ export function CartPage() {
           <div className="sticky top-24 space-y-5 rounded-3xl border border-line bg-white p-6">
             <h2 className="font-serif text-xl font-semibold text-ink">Order Summary</h2>
 
+            <CheckoutBlockersBanner blockers={campaignEval?.checkoutBlockers} />
+
             {appliedCoupon ? (
               <div className="flex items-center justify-between rounded-xl border border-rose-brand/30 bg-rose-tint px-3.5 py-2.5 text-xs">
                 <span className="flex items-center gap-1.5 font-semibold text-rose-deep">
                   <Tag className="h-3.5 w-3.5" />
-                  {appliedCoupon.code} (-{formatPrice(discountAmount)})
+                  {appliedCoupon.code} (-{formatPrice(effectiveCouponDiscount)})
                 </span>
                 <button
                   type="button"
@@ -209,28 +264,46 @@ export function CartPage() {
                 <span>Subtotal</span>
                 <span>{formatPrice(subtotal)}</span>
               </div>
-              {discountAmount > 0 && (
+              {effectiveCouponDiscount > 0 && (
                 <div className="flex justify-between text-rose-brand">
                   <span>Promo Discount</span>
-                  <span>-{formatPrice(discountAmount)}</span>
+                  <span>-{formatPrice(effectiveCouponDiscount)}</span>
                 </div>
               )}
+              <AppliedCampaignsSummaryRows
+                appliedCampaigns={campaignEval?.appliedCampaigns}
+                freeShippingUnlocked={campaignEval?.freeShippingUnlocked}
+              />
               <div className="flex justify-between text-ink-muted">
                 <span>Estimated Delivery</span>
-                <span>{subtotal >= 2500 ? 'Free' : 'Calculated at checkout'}</span>
+                <span>
+                  {campaignEval?.freeShippingUnlocked || subtotal >= 2500
+                    ? 'Free'
+                    : 'Calculated at checkout'}
+                </span>
               </div>
               <div className="flex justify-between border-t border-line pt-3 text-lg font-bold text-ink">
                 <span>Total</span>
-                <span>{formatPrice(total)}</span>
+                <span>{formatPrice(effectiveTotal)}</span>
               </div>
             </div>
 
-            <Link
-              to="/checkout"
-              className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-ink text-xs font-semibold uppercase tracking-[0.14em] text-canvas transition hover:bg-rose-brand"
-            >
-              Proceed to Checkout <ArrowRight className="h-4 w-4" />
-            </Link>
+            {hasBlockers ? (
+              <button
+                type="button"
+                onClick={() => toast.error(campaignEval.checkoutBlockers[0].message)}
+                className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-ink/40 text-xs font-semibold uppercase tracking-[0.14em] text-white cursor-not-allowed"
+              >
+                Checkout Locked by Rule
+              </button>
+            ) : (
+              <Link
+                to="/checkout"
+                className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-ink text-xs font-semibold uppercase tracking-[0.14em] text-canvas transition hover:bg-rose-brand"
+              >
+                Proceed to Checkout <ArrowRight className="h-4 w-4" />
+              </Link>
+            )}
           </div>
         </div>
       </div>

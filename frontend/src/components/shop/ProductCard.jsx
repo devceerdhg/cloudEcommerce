@@ -1,5 +1,7 @@
-import { useRef, useState } from 'react';
+import { memo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
+import { productApi } from '../../api/product.api';
 import { Heart, Eye, ShoppingCart, Zap, Star } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuthStore } from '../../store/authStore';
@@ -9,7 +11,15 @@ import { useAdminMockStore } from '../../store/adminMockStore';
 import { formatPrice, getDiscountPercent } from '../../utils/formatPrice';
 import { DEFAULT_PRODUCT_IMAGE } from '../../utils/defaultImages';
 
-export function ProductCard({ product }) {
+export const ProductCard = memo(function ProductCard({ product }) {
+  const queryClient = useQueryClient();
+  const prefetchProduct = () => {
+    queryClient.prefetchQuery({
+      queryKey: ['product', product.slug],
+      queryFn: () => productApi.getProductBySlug(product.slug),
+      staleTime: 60 * 1000,
+    });
+  };
   const navigate = useNavigate();
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const addItem = useCartStore((s) => s.addItem);
@@ -131,6 +141,7 @@ export function ProductCard({ product }) {
             src={img.url || DEFAULT_PRODUCT_IMAGE}
             alt={product.title}
             loading="lazy"
+            decoding="async"
             className="h-full w-full shrink-0 object-cover"
           />
         ))}
@@ -214,6 +225,8 @@ export function ProductCard({ product }) {
     return (
       <Link
         to={`/product/${product.slug}`}
+        onMouseEnter={prefetchProduct}
+        onFocus={prefetchProduct}
         className="group flex flex-col overflow-hidden rounded-2xl border border-line bg-white p-3 transition duration-300 hover:border-rose-brand/45 hover:shadow-[0_12px_30px_-12px_rgba(31,23,26,0.12)] sm:p-3.5"
       >
         {renderMediaBox('aspect-square', 'rounded-xl')}
@@ -256,6 +269,8 @@ export function ProductCard({ product }) {
     return (
       <Link
         to={`/product/${product.slug}`}
+        onMouseEnter={prefetchProduct}
+        onFocus={prefetchProduct}
         className="group flex flex-col overflow-hidden rounded-2xl border border-line bg-white transition duration-300 hover:border-rose-brand/50 hover:shadow-[0_14px_32px_-12px_rgba(31,23,26,0.14)]"
       >
         {renderMediaBox(
@@ -292,6 +307,8 @@ export function ProductCard({ product }) {
     return (
       <Link
         to={`/product/${product.slug}`}
+        onMouseEnter={prefetchProduct}
+        onFocus={prefetchProduct}
         className="group flex flex-col overflow-hidden rounded-2xl border border-line bg-white p-3 transition duration-300 hover:border-rose-brand/45 hover:shadow-md sm:p-3.5"
       >
         {renderMediaBox('aspect-[5/4]', 'rounded-xl')}
@@ -343,6 +360,8 @@ export function ProductCard({ product }) {
   return (
     <Link
       to={`/product/${product.slug}`}
+        onMouseEnter={prefetchProduct}
+        onFocus={prefetchProduct}
       className="group flex flex-col overflow-hidden rounded-2xl border border-line bg-white p-3 transition duration-300 hover:border-rose-brand/45 hover:shadow-[0_12px_30px_-12px_rgba(31,23,26,0.12)] sm:p-3.5"
     >
       {renderMediaBox('aspect-square', 'rounded-xl')}
@@ -370,4 +389,4 @@ export function ProductCard({ product }) {
       </div>
     </Link>
   );
-}
+});

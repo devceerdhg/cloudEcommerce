@@ -2,7 +2,9 @@ import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuthStore } from '../store/authStore';
 
 export function ProtectedRoute({ allowedRoles }) {
-  const { isAuthenticated, isInitializing, user } = useAuthStore();
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const isInitializing = useAuthStore((s) => s.isInitializing);
+  const user = useAuthStore((s) => s.user);
   const location = useLocation();
 
   if (isInitializing) {

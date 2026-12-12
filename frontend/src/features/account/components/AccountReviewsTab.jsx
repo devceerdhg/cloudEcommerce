@@ -66,7 +66,7 @@ export function AccountReviewsTab() {
                     to={`/product/${review.product.slug}`}
                     className="h-16 w-16 shrink-0 overflow-hidden rounded-xl border border-line bg-white"
                   >
-                    <img
+                    <img loading="lazy" decoding="async"
                       src={review.product.images?.[0]?.url || DEFAULT_PRODUCT_IMAGE}
                       alt={review.product.title}
                       className="h-full w-full object-cover"

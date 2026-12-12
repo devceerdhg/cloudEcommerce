@@ -42,6 +42,8 @@ export const useCartStore = create(
       itemCount: 0,
       subtotal: 0,
       discountAmount: 0,
+      couponDiscountAmount: 0,
+      campaignDiscountAmount: 0,
       total: 0,
       appliedCoupon: null,
       hasGuestItems: false,
@@ -93,6 +95,9 @@ export const useCartStore = create(
           itemCount: serverCart.itemCount || 0,
           subtotal: serverCart.subtotal || 0,
           discountAmount: serverCart.discountAmount || 0,
+          couponDiscountAmount:
+            serverCart.couponDiscountAmount ?? serverCart.appliedCoupon?.discountAmount ?? 0,
+          campaignDiscountAmount: serverCart.campaignDiscountAmount ?? 0,
           total: serverCart.total || 0,
           appliedCoupon: serverCart.appliedCoupon || null,
           hasGuestItems: false,
@@ -122,15 +127,15 @@ export const useCartStore = create(
       },
 
       addItem: async ({ product, variant, quantity = 1 }, isAuthenticated) => {
-        if (isAuthenticated) {
-          const data = await cartApi.addItem({
-            productId: product._id,
-            variantId: variant?._id || null,
-            quantity,
-          });
-          get().applyServerCart(data);
-          return;
-        }
+        const snapshot = {
+          items: get().items,
+          itemCount: get().itemCount,
+          subtotal: get().subtotal,
+          discountAmount: get().discountAmount,
+          total: get().total,
+          appliedCoupon: get().appliedCoupon,
+          hasGuestItems: get().hasGuestItems,
+        };
 
         const variantId = variant?._id || null;
         const unitPrice = variant?.priceOverride ?? product.discountPrice ?? product.basePrice;
@@ -165,16 +170,33 @@ export const useCartStore = create(
 
         set({
           ...recalculateGuest(items, get().appliedCoupon),
-          hasGuestItems: true,
+          hasGuestItems: !isAuthenticated,
         });
+
+        if (isAuthenticated) {
+          try {
+            const data = await cartApi.addItem({
+              productId: product._id,
+              variantId: variant?._id || null,
+              quantity,
+            });
+            get().applyServerCart(data);
+          } catch (err) {
+            set(snapshot);
+            throw err;
+          }
+        }
       },
 
       updateQuantity: async (itemId, quantity, isAuthenticated) => {
-        if (isAuthenticated) {
-          const data = await cartApi.updateItem(itemId, quantity);
-          get().applyServerCart(data);
-          return;
-        }
+        const snapshot = {
+          items: get().items,
+          itemCount: get().itemCount,
+          subtotal: get().subtotal,
+          discountAmount: get().discountAmount,
+          total: get().total,
+          appliedCoupon: get().appliedCoupon,
+        };
 
         const nextItems =
           quantity <= 0
@@ -183,17 +205,40 @@ export const useCartStore = create(
                 i._id === itemId ? { ...i, quantity: Math.min(i.stock, quantity) } : i
               );
         set(recalculateGuest(nextItems, get().appliedCoupon));
+
+        if (isAuthenticated) {
+          try {
+            const data = await cartApi.updateItem(itemId, quantity);
+            get().applyServerCart(data);
+          } catch (err) {
+            set(snapshot);
+            throw err;
+          }
+        }
       },
 
       removeItem: async (itemId, isAuthenticated) => {
-        if (isAuthenticated) {
-          const data = await cartApi.removeItem(itemId);
-          get().applyServerCart(data);
-          return;
-        }
+        const snapshot = {
+          items: get().items,
+          itemCount: get().itemCount,
+          subtotal: get().subtotal,
+          discountAmount: get().discountAmount,
+          total: get().total,
+          appliedCoupon: get().appliedCoupon,
+        };
 
         const nextItems = get().items.filter((i) => i._id !== itemId);
         set(recalculateGuest(nextItems, get().appliedCoupon));
+
+        if (isAuthenticated) {
+          try {
+            const data = await cartApi.removeItem(itemId);
+            get().applyServerCart(data);
+          } catch (err) {
+            set(snapshot);
+            throw err;
+          }
+        }
       },
 
       clearCart: async (isAuthenticated) => {

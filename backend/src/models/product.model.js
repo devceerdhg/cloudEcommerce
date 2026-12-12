@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import slugify from 'slugify';
+import { invalidate } from '../utils/memoryCache.js';
 
 const productImageSchema = new mongoose.Schema(
   {
@@ -203,6 +204,14 @@ const productSchema = new mongoose.Schema(
 
 productSchema.index({ title: 'text', description: 'text', brand: 'text' });
 productSchema.index({ basePrice: 1, discountPrice: 1 });
+// Compound indexes matching the storefront list queries (filter + sort)
+productSchema.index({ isActive: 1, createdAt: -1 });
+productSchema.index({ isActive: 1, category: 1, createdAt: -1 });
+productSchema.index({ isActive: 1, categories: 1, createdAt: -1 });
+productSchema.index({ isActive: 1, soldCount: -1, createdAt: -1 });
+productSchema.index({ isActive: 1, ratingsAvg: -1, ratingsCount: -1 });
+productSchema.index({ isActive: 1, isFeatured: 1, createdAt: -1 });
+productSchema.index({ isActive: 1, brand: 1 });
 
 productSchema.pre('validate', function () {
   if (this.title && !this.slug) {
@@ -222,6 +231,25 @@ productSchema.pre('save', function () {
   if (this.variants && this.variants.length > 0) {
     this.totalStock = this.variants.reduce((sum, variant) => sum + (variant.stock || 0), 0);
   }
+});
+
+const CACHE_INVALIDATING_OPS = [
+  'save',
+  'insertMany',
+  'updateOne',
+  'updateMany',
+  'deleteOne',
+  'deleteMany',
+  'findOneAndUpdate',
+  'findOneAndDelete',
+  'findOneAndReplace',
+];
+CACHE_INVALIDATING_OPS.forEach((op) => {
+  productSchema.post(op, async () => {
+    await invalidate('products:');
+    await invalidate('analytics:');
+    await invalidate('campaigns:');
+  });
 });
 
 export const Product = mongoose.model('Product', productSchema);

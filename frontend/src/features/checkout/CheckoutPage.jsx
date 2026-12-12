@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -29,6 +30,12 @@ import { paymentApi } from '../../api/payment.api';
 import { formatPrice } from '../../utils/formatPrice';
 import { DEFAULT_PRODUCT_IMAGE } from '../../utils/defaultImages';
 import { getBdPhoneError, isValidBdPhone, normalizeBdPhone } from '../../utils/bdPhone';
+import { useCartCampaignEvaluation } from '../../hooks/useCartCampaignEvaluation';
+import {
+  AppliedCampaignsSummaryRows,
+  CheckoutBlockersBanner,
+  OrderBumpsSection,
+} from '../../components/campaign/CartCampaignWidgets';
 
 const checkoutSchema = z.object({
   fullName: z.string().min(2, 'Full name is required'),
@@ -54,13 +61,16 @@ export function CheckoutPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams] = useSearchParams();
+  const queryClient = useQueryClient();
   const user = useAuthStore((s) => s.user);
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const {
     items: cartItems,
     subtotal: cartSubtotal,
     discountAmount: cartDiscount,
+    couponDiscountAmount,
     appliedCoupon,
+    addItem,
     resetLocalCart,
   } = useCartStore();
 
@@ -107,7 +117,11 @@ export function CheckoutPage() {
   const quickOrderItem = isQuickMode ? storedQuickItem : null;
   const items = quickOrderItem ? [quickOrderItem] : cartItems;
   const subtotal = quickOrderItem ? quickOrderItem.lineTotal : cartSubtotal;
-  const discountAmount = quickOrderItem ? 0 : cartDiscount;
+  const couponDisc = quickOrderItem
+    ? 0
+    : isAuthenticated
+      ? (couponDiscountAmount ?? 0)
+      : cartDiscount;
 
   const [deliveryMethod, setDeliveryMethod] = useState(
     () => deliveryMethods[0]?.id || 'STANDARD'
@@ -118,6 +132,37 @@ export function CheckoutPage() {
   const [mobileSummaryOpen, setMobileSummaryOpen] = useState(false);
   const [customValues, setCustomValues] = useState({});
   const [customErrors, setCustomErrors] = useState({});
+  const [addingBumpId, setAddingBumpId] = useState(null);
+
+  const { data: campaignEval } = useCartCampaignEvaluation(items, {
+    paymentMethod,
+    enabled: items.length > 0,
+  });
+
+  const campaignDisc = campaignEval?.campaignDiscountAmount ?? 0;
+  const discountAmount = Math.min(subtotal, couponDisc + campaignDisc);
+  const hasCampaignBlockers = (campaignEval?.checkoutBlockers?.length || 0) > 0;
+
+  const handleAddBumpInCheckout = async (prod) => {
+    if (!prod || quickOrderItem) return;
+    setAddingBumpId(prod._id);
+    try {
+      const normalized = {
+        ...prod,
+        images: prod.image ? [{ url: prod.image, isPrimary: true }] : prod.images || [],
+      };
+      await addItem(
+        { product: normalized, variant: normalized.variants?.[0] || null, quantity: 1 },
+        isAuthenticated
+      );
+      queryClient.invalidateQueries({ queryKey: ['campaigns', 'evaluate'] });
+      toast.success(`${prod.title} added to order`);
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Unable to add item');
+    } finally {
+      setAddingBumpId(null);
+    }
+  };
 
   useEffect(() => {
     if (deliveryMethods.length > 0 && !deliveryMethods.some((m) => m.id === deliveryMethod)) {
@@ -183,7 +228,7 @@ export function CheckoutPage() {
   const activeDelivery = showDeliverySection
     ? deliveryMethods.find((m) => m.id === deliveryMethod) || deliveryMethods[0]
     : fallbackStandardRule;
-  const shippingFee = computeMethodFee(activeDelivery);
+  const shippingFee = campaignEval?.freeShippingUnlocked ? 0 : computeMethodFee(activeDelivery);
   const grandTotal = Math.max(0, subtotal - discountAmount + shippingFee);
 
   if (items.length === 0) {
@@ -265,6 +310,11 @@ export function CheckoutPage() {
       return;
     }
     setCustomErrors({});
+
+    if (hasCampaignBlockers) {
+      toast.error(campaignEval.checkoutBlockers[0].message);
+      return;
+    }
 
     if (enabledPayments.length === 0) {
       toast.error('No payment method is currently available');
@@ -368,7 +418,7 @@ export function CheckoutPage() {
           <div className="space-y-3 border-t border-line bg-canvas/50 px-4 py-3.5 text-xs">
             {items.map((item) => (
               <div key={item._id} className="flex items-center gap-3">
-                <img
+                <img loading="lazy" decoding="async"
                   src={item.image || DEFAULT_PRODUCT_IMAGE}
                   alt={item.title}
                   className="h-12 w-10 shrink-0 rounded-lg object-cover"
@@ -726,10 +776,24 @@ export function CheckoutPage() {
           <div className="space-y-5 rounded-2xl border border-line bg-white p-4 sm:rounded-3xl sm:p-8 lg:sticky lg:top-24">
             <h2 className="font-serif text-lg font-semibold text-ink sm:text-xl">Order Summary</h2>
 
+            <CheckoutBlockersBanner blockers={campaignEval?.checkoutBlockers} />
+
+            {!quickOrderItem && (
+              <OrderBumpsSection
+                orderBumps={campaignEval?.orderBumps}
+                nominalUnlocks={campaignEval?.nominalUnlocks}
+                bogoNotices={campaignEval?.bogoNotices}
+                progressNotices={campaignEval?.progressNotices}
+                context="checkout"
+                onAddProduct={handleAddBumpInCheckout}
+                addingId={addingBumpId}
+              />
+            )}
+
             <div className="max-h-64 space-y-3 overflow-y-auto pr-1">
               {items.map((item) => (
                 <div key={item._id} className="flex items-center gap-3">
-                  <img
+                  <img loading="lazy" decoding="async"
                     src={item.image || DEFAULT_PRODUCT_IMAGE}
                     alt={item.title}
                     className="h-14 w-12 shrink-0 rounded-lg object-cover"
@@ -753,12 +817,16 @@ export function CheckoutPage() {
                 <span>Subtotal</span>
                 <span>{formatPrice(subtotal)}</span>
               </div>
-              {discountAmount > 0 && (
+              {couponDisc > 0 && (
                 <div className="flex justify-between text-rose-brand">
                   <span>Coupon ({appliedCoupon?.code})</span>
-                  <span>-{formatPrice(discountAmount)}</span>
+                  <span>-{formatPrice(couponDisc)}</span>
                 </div>
               )}
+              <AppliedCampaignsSummaryRows
+                appliedCampaigns={campaignEval?.appliedCampaigns}
+                freeShippingUnlocked={campaignEval?.freeShippingUnlocked}
+              />
               <div className="flex justify-between text-ink-muted">
                 <span>Shipping</span>
                 <span>{shippingFee === 0 ? 'Free' : formatPrice(shippingFee)}</span>
@@ -771,7 +839,7 @@ export function CheckoutPage() {
 
             <button
               type="submit"
-              disabled={isSubmitting || enabledPayments.length === 0}
+              disabled={isSubmitting || enabledPayments.length === 0 || hasCampaignBlockers}
               className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-ink text-xs font-semibold uppercase tracking-[0.14em] text-canvas transition hover:bg-rose-brand disabled:opacity-60"
             >
               {isSubmitting

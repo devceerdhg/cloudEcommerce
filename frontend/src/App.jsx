@@ -14,16 +14,57 @@ import { ProtectedRoute } from './routes/ProtectedRoute';
 import { HomePage } from './features/home/HomePage';
 import { ShopPage } from './features/shop/ShopPage';
 import { ProductDetailsPage } from './features/product/ProductDetailsPage';
-import { CartPage } from './features/cart/CartPage';
-import { WishlistPage } from './features/wishlist/WishlistPage';
-import { CheckoutPage } from './features/checkout/CheckoutPage';
-import { OrderSuccessPage } from './features/orders/OrderSuccessPage';
-import { OrderDetailsPage } from './features/orders/OrderDetailsPage';
-import { MockGatewayPage } from './features/payment/MockGatewayPage';
-import { PaymentStatusPage } from './features/payment/PaymentStatusPage';
-import { LoginPage } from './features/auth/LoginPage';
-import { RegisterPage } from './features/auth/RegisterPage';
-import { AccountPage } from './features/account/AccountPage';
+
+const AccountPage = lazy(() =>
+  import('./features/account/AccountPage').then((m) => ({ default: m.AccountPage }))
+);
+const RegisterPage = lazy(() =>
+  import('./features/auth/RegisterPage').then((m) => ({ default: m.RegisterPage }))
+);
+const LoginPage = lazy(() =>
+  import('./features/auth/LoginPage').then((m) => ({ default: m.LoginPage }))
+);
+const WishlistPage = lazy(() =>
+  import('./features/wishlist/WishlistPage').then((m) => ({ default: m.WishlistPage }))
+);
+const MockGatewayPage = lazy(() =>
+  import('./features/payment/MockGatewayPage').then((m) => ({ default: m.MockGatewayPage }))
+);
+const CheckoutPage = lazy(() =>
+  import('./features/checkout/CheckoutPage').then((m) => ({ default: m.CheckoutPage }))
+);
+const OrderDetailsPage = lazy(() =>
+  import('./features/orders/OrderDetailsPage').then((m) => ({ default: m.OrderDetailsPage }))
+);
+const CartPage = lazy(() =>
+  import('./features/cart/CartPage').then((m) => ({ default: m.CartPage }))
+);
+const OrderSuccessPage = lazy(() =>
+  import('./features/orders/OrderSuccessPage').then((m) => ({ default: m.OrderSuccessPage }))
+);
+const PaymentStatusPage = lazy(() =>
+  import('./features/payment/PaymentStatusPage').then((m) => ({ default: m.PaymentStatusPage }))
+);
+const CampaignsListPage = lazy(() =>
+  import('./features/campaign/CampaignsListPage').then((m) => ({ default: m.CampaignsListPage }))
+);
+const CampaignPage = lazy(() =>
+  import('./features/campaign/CampaignPage').then((m) => ({ default: m.CampaignPage }))
+);
+
+function PageSuspense({ children }) {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex min-h-[40vh] items-center justify-center">
+          <div className="h-7 w-7 animate-spin rounded-full border-2 border-current border-t-transparent opacity-60" />
+        </div>
+      }
+    >
+      {children}
+    </Suspense>
+  );
+}
 
 const AdminLayout = lazy(() =>
   import('./components/admin/AdminLayout').then((m) => ({ default: m.AdminLayout }))
@@ -79,6 +120,11 @@ const AdminReturnsPage = lazy(() =>
 const AdminMarketingPage = lazy(() =>
   import('./features/admin/AdminMarketingPage').then((m) => ({ default: m.AdminMarketingPage }))
 );
+const AdminCampaignBuilderPage = lazy(() =>
+  import('./features/admin/AdminCampaignBuilderPage').then((m) => ({
+    default: m.AdminCampaignBuilderPage,
+  }))
+);
 const AdminFinancePage = lazy(() =>
   import('./features/admin/AdminFinancePage').then((m) => ({ default: m.AdminFinancePage }))
 );
@@ -91,6 +137,8 @@ const queryClient = new QueryClient({
     queries: {
       retry: 1,
       refetchOnWindowFocus: false,
+      staleTime: 60 * 1000,
+      gcTime: 10 * 60 * 1000,
     },
   },
 });
@@ -105,7 +153,6 @@ function AdminFallback() {
 
 export default function App() {
   const fetchCurrentUser = useAuthStore((s) => s.fetchCurrentUser);
-  const isInitializing = useAuthStore((s) => s.isInitializing);
   const hydrateFromServer = useAdminMockStore((s) => s.hydrateFromServer);
   const hydrated = useAdminMockStore((s) => s.hydrated);
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
@@ -124,7 +171,7 @@ export default function App() {
     }
   }, [isAuthenticated, syncOnLogin, fetchWishlist]);
 
-  if (!hydrated || isInitializing) {
+  if (!hydrated) {
     return <StorefrontBootstrapSkeleton />;
   }
 
@@ -140,18 +187,20 @@ export default function App() {
             <Route path="/shop" element={<ShopPage />} />
             <Route path="/category/:slug" element={<ShopPage />} />
             <Route path="/product/:slug" element={<ProductDetailsPage />} />
-            <Route path="/cart" element={<CartPage />} />
-            <Route path="/wishlist" element={<WishlistPage />} />
-            <Route path="/login" element={<LoginPage />} />
-            <Route path="/register" element={<RegisterPage />} />
-            <Route path="/payment/mock-gateway" element={<MockGatewayPage />} />
-            <Route path="/payment/status" element={<PaymentStatusPage />} />
-            <Route path="/checkout" element={<CheckoutPage />} />
-            <Route path="/order-success/:orderNumber" element={<OrderSuccessPage />} />
+            <Route path="/campaigns" element={<PageSuspense><CampaignsListPage /></PageSuspense>} />
+            <Route path="/campaign/:slug" element={<PageSuspense><CampaignPage /></PageSuspense>} />
+            <Route path="/cart" element={<PageSuspense><CartPage /></PageSuspense>} />
+            <Route path="/wishlist" element={<PageSuspense><WishlistPage /></PageSuspense>} />
+            <Route path="/login" element={<PageSuspense><LoginPage /></PageSuspense>} />
+            <Route path="/register" element={<PageSuspense><RegisterPage /></PageSuspense>} />
+            <Route path="/payment/mock-gateway" element={<PageSuspense><MockGatewayPage /></PageSuspense>} />
+            <Route path="/payment/status" element={<PageSuspense><PaymentStatusPage /></PageSuspense>} />
+            <Route path="/checkout" element={<PageSuspense><CheckoutPage /></PageSuspense>} />
+            <Route path="/order-success/:orderNumber" element={<PageSuspense><OrderSuccessPage /></PageSuspense>} />
 
             <Route element={<ProtectedRoute />}>
-              <Route path="/account" element={<AccountPage />} />
-              <Route path="/orders/:orderNumber" element={<OrderDetailsPage />} />
+              <Route path="/account" element={<PageSuspense><AccountPage /></PageSuspense>} />
+              <Route path="/orders/:orderNumber" element={<PageSuspense><OrderDetailsPage /></PageSuspense>} />
             </Route>
           </Route>
 
@@ -181,6 +230,7 @@ export default function App() {
               <Route path="appearance" element={<AdminAppearancePage />} />
               <Route path="warehouses" element={<AdminWarehousesPage />} />
               <Route path="returns" element={<AdminReturnsPage />} />
+              <Route path="campaigns" element={<AdminCampaignBuilderPage />} />
               <Route path="marketing" element={<AdminMarketingPage />} />
               <Route path="finance" element={<AdminFinancePage />} />
               <Route path="security" element={<AdminSecurityPage />} />

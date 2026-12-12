@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useDebouncedValue } from '../../hooks/useDebouncedValue';
 import {
   Search,
   Download,
@@ -49,6 +50,7 @@ export function AdminOrdersPage() {
   const [paymentMethodFilter, setPaymentMethodFilter] = useState('');
   const [sortBy, setSortBy] = useState('newest');
   const [search, setSearch] = useState('');
+  const debouncedSearch = useDebouncedValue(search, 300);
   const [page, setPage] = useState(1);
   const [perPage, setPerPage] = useState(15);
 
@@ -65,7 +67,7 @@ export function AdminOrdersPage() {
       paymentStatusFilter,
       paymentMethodFilter,
       sortBy,
-      search,
+      debouncedSearch,
       page,
       perPage,
     ],
@@ -75,10 +77,11 @@ export function AdminOrdersPage() {
         paymentStatus: paymentStatusFilter,
         paymentMethod: paymentMethodFilter,
         sort: sortBy,
-        q: search,
+        q: debouncedSearch,
         page,
         limit: perPage,
       }),
+    placeholderData: keepPreviousData,
   });
 
   const orders = data?.orders || [];

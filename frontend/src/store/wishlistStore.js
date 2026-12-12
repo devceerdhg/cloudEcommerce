@@ -19,18 +19,25 @@ export const useWishlistStore = create(
       isWishlisted: (productId) => get().items.some((p) => p._id === productId),
 
       toggleItem: async (product, isAuthenticated) => {
-        if (isAuthenticated) {
+        const snapshot = get().items;
+        const exists = snapshot.some((p) => p._id === product._id);
+        const optimistic = exists
+          ? snapshot.filter((p) => p._id !== product._id)
+          : [product, ...snapshot];
+        set({ items: optimistic });
+
+        if (!isAuthenticated) {
+          return !exists;
+        }
+
+        try {
           const data = await wishlistApi.toggleWishlist(product._id);
           set({ items: data.products || [] });
           return data.inWishlist;
+        } catch (err) {
+          set({ items: snapshot });
+          throw err;
         }
-
-        const exists = get().items.some((p) => p._id === product._id);
-        const next = exists
-          ? get().items.filter((p) => p._id !== product._id)
-          : [product, ...get().items];
-        set({ items: next });
-        return !exists;
       },
 
       clearWishlist: () => set({ items: [] }),

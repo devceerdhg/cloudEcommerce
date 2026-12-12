@@ -510,7 +510,7 @@ export function AdminWpSyncPage() {
                         <Square className="h-4 w-4 shrink-0 text-slate-400" />
                       )}
                       {prod.thumbnail ? (
-                        <img
+                        <img loading="lazy" decoding="async"
                           src={prod.thumbnail}
                           alt={prod.title}
                           className="h-11 w-11 shrink-0 rounded-lg border border-slate-200 object-cover"

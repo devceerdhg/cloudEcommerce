@@ -298,7 +298,7 @@ export function OrderInspectorDrawer({ order, onClose, onOrderUpdated, onOrderDe
                 <div className="divide-y divide-slate-100 rounded-2xl border border-slate-200 bg-white">
                   {(order.items || []).map((item, idx) => (
                     <div key={idx} className="flex items-center gap-3 p-3.5">
-                      <img
+                      <img loading="lazy" decoding="async"
                         src={item.imageSnapshot || DEFAULT_PRODUCT_IMAGE}
                         alt=""
                         className="h-12 w-12 shrink-0 rounded-xl border border-slate-200 object-cover"

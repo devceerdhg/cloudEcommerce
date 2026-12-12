@@ -1,17 +1,19 @@
 import { Cart } from '../models/cart.model.js';
 import { Product } from '../models/product.model.js';
+import { evaluateCartAgainstCampaigns } from '../services/campaign.service.js';
 import { evaluateCoupon } from '../services/coupon.service.js';
 import { ApiError } from '../utils/ApiError.js';
 import { ApiResponse } from '../utils/ApiResponse.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 
-const formatCartResponse = async (cartDoc) => {
+const formatCartResponse = async (cartDoc, user = null) => {
   await cartDoc.populate({
     path: 'items.product',
-    select: 'title slug brand basePrice discountPrice totalStock images variants isActive',
+    select: 'title slug brand basePrice discountPrice totalStock images variants category categories isActive',
   });
 
   const validItems = [];
+  const evalInputItems = [];
   let dirty = false;
 
   for (const item of cartDoc.items) {
@@ -32,6 +34,7 @@ const formatCartResponse = async (cartDoc) => {
 
     const stock = variant ? variant.stock : product.totalStock;
     const unitPrice = variant?.priceOverride ?? product.discountPrice ?? product.basePrice;
+    const clampedQty = Math.min(item.quantity, Math.max(1, stock));
     const primaryImage =
       product.images?.find((img) => img.isPrimary)?.url || product.images?.[0]?.url || '';
 
@@ -46,8 +49,15 @@ const formatCartResponse = async (cartDoc) => {
       variantLabel: variant ? [variant.color, variant.size].filter(Boolean).join(' · ') : '',
       unitPrice,
       stock,
-      quantity: Math.min(item.quantity, Math.max(1, stock)),
-      lineTotal: unitPrice * Math.min(item.quantity, Math.max(1, stock)),
+      quantity: clampedQty,
+      lineTotal: unitPrice * clampedQty,
+    });
+
+    evalInputItems.push({
+      product,
+      variantId: variant?._id || null,
+      quantity: clampedQty,
+      unitPrice,
     });
   }
 
@@ -61,8 +71,13 @@ const formatCartResponse = async (cartDoc) => {
   const subtotal = validItems.reduce((sum, item) => sum + item.lineTotal, 0);
   const itemCount = validItems.reduce((sum, item) => sum + item.quantity, 0);
 
+  const campaignEval = await evaluateCartAgainstCampaigns(evalInputItems, {
+    user,
+    checkFirstOrder: Boolean(user),
+  });
+
   let appliedCoupon = null;
-  let discountAmount = 0;
+  let couponDiscountAmount = 0;
 
   if (cartDoc.couponCode && subtotal > 0) {
     try {
@@ -73,19 +88,32 @@ const formatCartResponse = async (cartDoc) => {
         discountValue: evaluated.discountValue,
         discountAmount: evaluated.discountAmount,
       };
-      discountAmount = evaluated.discountAmount;
+      couponDiscountAmount = evaluated.discountAmount;
     } catch {
       cartDoc.couponCode = null;
       await cartDoc.save();
     }
   }
 
+  const campaignDiscountAmount = campaignEval.campaignDiscountAmount || 0;
+  const totalDiscount = Math.min(subtotal, couponDiscountAmount + campaignDiscountAmount);
+
   return {
     items: validItems,
     itemCount,
     subtotal,
-    discountAmount,
-    total: Math.max(0, subtotal - discountAmount),
+    discountAmount: totalDiscount,
+    couponDiscountAmount,
+    campaignDiscountAmount,
+    appliedCampaigns: campaignEval.appliedCampaigns,
+    orderBumps: campaignEval.orderBumps,
+    nominalUnlocks: campaignEval.nominalUnlocks,
+    bogoNotices: campaignEval.bogoNotices,
+    progressNotices: campaignEval.progressNotices,
+    checkoutBlockers: campaignEval.checkoutBlockers,
+    freeShippingUnlocked: campaignEval.freeShippingUnlocked,
+    itemCampaignDiscounts: campaignEval.itemCampaignDiscounts,
+    total: Math.max(0, subtotal - totalDiscount),
     appliedCoupon,
   };
 };
@@ -118,7 +146,7 @@ const resolveProductStock = async (productId, variantId) => {
 
 export const getCart = asyncHandler(async (req, res) => {
   const cart = await getOrCreateCart(req.user._id);
-  const formatted = await formatCartResponse(cart);
+  const formatted = await formatCartResponse(cart, req.user);
   return res.status(200).json(new ApiResponse(200, formatted, 'Cart fetched'));
 });
 
@@ -151,7 +179,7 @@ export const addCartItem = asyncHandler(async (req, res) => {
   }
 
   await cart.save();
-  const formatted = await formatCartResponse(cart);
+  const formatted = await formatCartResponse(cart, req.user);
   return res.status(200).json(new ApiResponse(200, formatted, 'Item added to bag'));
 });
 
@@ -176,7 +204,7 @@ export const updateCartItem = asyncHandler(async (req, res) => {
   }
 
   await cart.save();
-  const formatted = await formatCartResponse(cart);
+  const formatted = await formatCartResponse(cart, req.user);
   return res.status(200).json(new ApiResponse(200, formatted, 'Bag updated'));
 });
 
@@ -189,7 +217,7 @@ export const removeCartItem = asyncHandler(async (req, res) => {
 
   item.deleteOne();
   await cart.save();
-  const formatted = await formatCartResponse(cart);
+  const formatted = await formatCartResponse(cart, req.user);
   return res.status(200).json(new ApiResponse(200, formatted, 'Item removed from bag'));
 });
 
@@ -198,7 +226,7 @@ export const clearCart = asyncHandler(async (req, res) => {
   cart.items = [];
   cart.couponCode = null;
   await cart.save();
-  const formatted = await formatCartResponse(cart);
+  const formatted = await formatCartResponse(cart, req.user);
   return res.status(200).json(new ApiResponse(200, formatted, 'Bag cleared'));
 });
 
@@ -235,7 +263,7 @@ export const mergeGuestCart = asyncHandler(async (req, res) => {
   }
 
   await cart.save();
-  const formatted = await formatCartResponse(cart);
+  const formatted = await formatCartResponse(cart, req.user);
   return res.status(200).json(new ApiResponse(200, formatted, 'Bag merged'));
 });
 
@@ -246,7 +274,7 @@ export const applyCouponToCart = asyncHandler(async (req, res) => {
   }
 
   const cart = await getOrCreateCart(req.user._id);
-  const current = await formatCartResponse(cart);
+  const current = await formatCartResponse(cart, req.user);
   if (current.subtotal <= 0) {
     throw new ApiError(400, 'Add items to your bag before applying a coupon');
   }
@@ -255,7 +283,7 @@ export const applyCouponToCart = asyncHandler(async (req, res) => {
   cart.couponCode = code.trim().toUpperCase();
   await cart.save();
 
-  const updated = await formatCartResponse(cart);
+  const updated = await formatCartResponse(cart, req.user);
   return res.status(200).json(new ApiResponse(200, updated, 'Coupon applied'));
 });
 
@@ -263,6 +291,6 @@ export const removeCouponFromCart = asyncHandler(async (req, res) => {
   const cart = await getOrCreateCart(req.user._id);
   cart.couponCode = null;
   await cart.save();
-  const updated = await formatCartResponse(cart);
+  const updated = await formatCartResponse(cart, req.user);
   return res.status(200).json(new ApiResponse(200, updated, 'Coupon removed'));
 });

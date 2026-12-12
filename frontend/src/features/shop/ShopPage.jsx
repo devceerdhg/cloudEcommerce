@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useParams, useSearchParams } from 'react-router-dom';
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { SlidersHorizontal, X, Search } from 'lucide-react';
 import { categoryApi } from '../../api/category.api';
 import { productApi } from '../../api/product.api';
@@ -60,6 +60,7 @@ export function ShopPage() {
   } = useInfiniteQuery({
     queryKey: ['products', 'infinite', filters],
     initialPageParam: 1,
+    placeholderData: keepPreviousData,
     queryFn: ({ pageParam }) => productApi.getProducts({ ...filters, page: pageParam }),
     getNextPageParam: (lastPage) => {
       const p = lastPage?.pagination;
@@ -109,7 +110,7 @@ export function ShopPage() {
     <div className="space-y-6">
       {/* Visual Category / Catalog Banner */}
       <div className="relative overflow-hidden rounded-3xl border border-line bg-ink">
-        <img
+        <img loading="lazy" decoding="async"
           src={activeCategory?.coverImage || activeCategory?.image || SHOP_HEADER_IMAGE}
           alt={activeCategory?.name || 'All Products'}
           style={{ objectPosition: activeCategory?.coverPosition || '50% 50%' }}

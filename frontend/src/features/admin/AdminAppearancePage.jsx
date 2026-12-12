@@ -89,7 +89,7 @@ function ProductPageDesignMiniPreview({ id }) {
         {/* Left Gallery Mini */}
         <div className="col-span-5 space-y-1">
           <div className="relative aspect-[4/4.5] overflow-hidden rounded-lg border border-[#E6DCDF] bg-white">
-            <img
+            <img loading="lazy" decoding="async"
               src="https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=200&q=70"
               alt=""
               className="h-full w-full object-cover"
@@ -159,7 +159,7 @@ function CardDesignMiniPreview({ id }) {
           id === 'editorial-overlay' ? 'aspect-[4/4.3]' : 'aspect-[4/3]'
         }`}
       >
-        <img
+        <img loading="lazy" decoding="async"
           src="https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=300&q=70"
           alt=""
           className="h-full w-full object-cover"
@@ -471,7 +471,7 @@ export function AdminAppearancePage() {
               className="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-slate-50"
             >
               <div className="relative h-36 bg-slate-900">
-                <img
+                <img loading="lazy" decoding="async"
                   src={slide.imageUrl}
                   alt={slide.title || `Slide ${idx + 1}`}
                   className="h-full w-full object-cover"
@@ -747,7 +747,7 @@ export function AdminAppearancePage() {
               }`}
             >
               <div className="aspect-[4/5] bg-slate-200">
-                <img
+                <img loading="lazy" decoding="async"
                   src={item.imageUrl}
                   alt={item.author || 'Customer review'}
                   className="h-full w-full object-cover"
@@ -913,7 +913,7 @@ export function AdminAppearancePage() {
 
                 {slideForm.imageUrl && (
                   <div className="relative h-28 overflow-hidden rounded-xl border border-slate-200 bg-slate-900">
-                    <img
+                    <img loading="lazy" decoding="async"
                       src={slideForm.imageUrl}
                       alt="Desktop preview"
                       className="h-full w-full object-cover"

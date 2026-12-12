@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { invalidate } from '../utils/memoryCache.js';
 
 const orderItemSchema = new mongoose.Schema(
   {
@@ -71,6 +72,15 @@ const orderSchema = new mongoose.Schema(
     subtotal: { type: Number, required: true, min: 0 },
     shippingFee: { type: Number, required: true, min: 0 },
     discountAmount: { type: Number, default: 0, min: 0 },
+    campaignDiscountAmount: { type: Number, default: 0, min: 0 },
+    appliedCampaigns: [
+      {
+        campaignId: { type: mongoose.Schema.Types.ObjectId, ref: 'Campaign' },
+        title: { type: String, default: '' },
+        campaignType: { type: String, default: '' },
+        discountAmount: { type: Number, default: 0 },
+      },
+    ],
     totalAmount: { type: Number, required: true, min: 0 },
     couponCode: { type: String, default: null },
     paymentMethod: {
@@ -100,5 +110,24 @@ const orderSchema = new mongoose.Schema(
   },
   { timestamps: true }
 );
+
+orderSchema.index({ createdAt: -1, orderStatus: 1 });
+orderSchema.index({ user: 1, createdAt: -1 });
+orderSchema.index({ paymentStatus: 1, createdAt: -1 });
+
+[
+  'save',
+  'insertMany',
+  'updateOne',
+  'updateMany',
+  'deleteOne',
+  'deleteMany',
+  'findOneAndUpdate',
+  'findOneAndDelete',
+].forEach((op) => {
+  orderSchema.post(op, async () => {
+    await invalidate('analytics:');
+  });
+});
 
 export const Order = mongoose.model('Order', orderSchema);

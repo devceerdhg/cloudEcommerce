@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { invalidate } from '../utils/memoryCache.js';
 import slugify from 'slugify';
 
 const categorySchema = new mongoose.Schema(
@@ -52,6 +53,24 @@ categorySchema.pre('validate', function () {
   if (this.name && !this.slug) {
     this.slug = slugify(this.name, { lower: true, strict: true });
   }
+});
+
+const CACHE_INVALIDATING_OPS = [
+  'save',
+  'insertMany',
+  'updateOne',
+  'updateMany',
+  'deleteOne',
+  'deleteMany',
+  'findOneAndUpdate',
+  'findOneAndDelete',
+  'findOneAndReplace',
+];
+CACHE_INVALIDATING_OPS.forEach((op) => {
+  categorySchema.post(op, async () => {
+    await invalidate('cat:');
+    await invalidate('products:');
+  });
 });
 
 export const Category = mongoose.model('Category', categorySchema);

@@ -6,9 +6,16 @@ import { cleanupUnusedUploadedImages } from '../utils/imageOptimizer.js';
 import { ApiError } from '../utils/ApiError.js';
 import { ApiResponse } from '../utils/ApiResponse.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
+import { cached, invalidate } from '../utils/memoryCache.js';
+
+const CATEGORY_TREE_TTL = 60 * 1000;
+const BRANDS_TTL = 60 * 1000;
+const LIST_PROJECTION = '-description -specifications -seo';
 
 const getDescendantCategoryIds = async (rootCategoryId) => {
-  const allCategories = await Category.find({ isActive: true }).select('_id parentId').lean();
+  const allCategories = await cached('cat:descendants-source', CATEGORY_TREE_TTL, () =>
+    Category.find({ isActive: true }).select('_id parentId').lean()
+  );
   const ids = [String(rootCategoryId)];
   let added = true;
 
@@ -42,10 +49,7 @@ export const getProducts = asyncHandler(async (req, res) => {
 
   const filter = { isActive: true };
 
-  if (q && q.trim()) {
-    const regex = new RegExp(q.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
-    filter.$or = [{ title: regex }, { description: regex }, { brand: regex }];
-  }
+  const searchTerm = typeof q === 'string' ? q.trim().slice(0, 100) : '';
 
   if (category) {
     let targetCategory = null;
@@ -57,9 +61,13 @@ export const getProducts = asyncHandler(async (req, res) => {
 
     if (targetCategory) {
       const categoryIds = await getDescendantCategoryIds(targetCategory._id);
-      filter.$or = [
-        { category: { $in: categoryIds } },
-        { categories: { $in: categoryIds } },
+      filter.$and = [
+        {
+          $or: [
+            { category: { $in: categoryIds } },
+            { categories: { $in: categoryIds } },
+          ],
+        },
       ];
     } else {
       return res.status(200).json(
@@ -122,59 +130,97 @@ export const getProducts = asyncHandler(async (req, res) => {
   const limitNum = Math.min(48, Math.max(1, Number(limit) || 12));
   const skip = (pageNum - 1) * limitNum;
 
-  const [products, total, brands] = await Promise.all([
-    Product.find(filter)
-      .populate('category', 'name slug')
-      .populate('categories', 'name slug')
-      .sort(sortOption)
-      .skip(skip)
-      .limit(limitNum)
-      .lean(),
-    Product.countDocuments(filter),
-    Product.distinct('brand', { isActive: true }),
-  ]);
+  if (searchTerm) {
+    // Prefer the indexed $text search; fall back to a (slower) partial regex match
+    // so that prefix/substring queries such as "shir" still work.
+    const textFilter = { ...filter, $text: { $search: searchTerm } };
+    if (await Product.exists(textFilter)) {
+      Object.assign(filter, { $text: { $search: searchTerm } });
+    } else {
+      const escaped = searchTerm.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const regex = new RegExp(escaped, 'i');
+      filter.$and = [
+        ...(filter.$and || []),
+        { $or: [{ title: regex }, { brand: regex }, { description: regex }] },
+      ];
+    }
+  }
 
-  return res.status(200).json(
-    new ApiResponse(
-      200,
-      {
-        products,
-        pagination: {
-          page: pageNum,
-          limit: limitNum,
-          total,
-          totalPages: Math.ceil(total / limitNum),
-        },
-        filtersMeta: {
-          brands: brands.filter(Boolean).sort(),
-        },
+  const cacheKey = `products:list:${JSON.stringify({
+    q: searchTerm,
+    category: category || '',
+    brand: brand || '',
+    minPrice: minPrice ?? '',
+    maxPrice: maxPrice ?? '',
+    rating: rating || '',
+    inStock: inStock || '',
+    featured: featured || '',
+    sort,
+    page: pageNum,
+    limit: limitNum,
+  })}`;
+
+  const payloadData = await cached(cacheKey, 30 * 1000, async () => {
+    const [products, total, brands] = await Promise.all([
+      Product.find(filter)
+        .select(LIST_PROJECTION)
+        .populate('category', 'name slug')
+        .populate('categories', 'name slug')
+        .sort(sortOption)
+        .skip(skip)
+        .limit(limitNum)
+        .lean(),
+      Product.countDocuments(filter),
+      cached('products:brands', BRANDS_TTL, () => Product.distinct('brand', { isActive: true })),
+    ]);
+
+    return {
+      products,
+      pagination: {
+        page: pageNum,
+        limit: limitNum,
+        total,
+        totalPages: Math.ceil(total / limitNum),
       },
-      'Products fetched'
-    )
-  );
+      filtersMeta: {
+        brands: brands.filter(Boolean).sort(),
+      },
+    };
+  });
+
+  return res.status(200).json(new ApiResponse(200, payloadData, 'Products fetched'));
 });
 
 export const getProductBySlug = asyncHandler(async (req, res) => {
-  const product = await Product.findOne({ slug: req.params.slug, isActive: true })
-    .populate('category', 'name slug')
-    .lean();
+  const data = await cached(`products:slug:${req.params.slug}`, 30 * 1000, async () => {
+    const product = await Product.findOne({ slug: req.params.slug, isActive: true })
+      .populate('category', 'name slug')
+      .lean();
 
-  if (!product) {
+    if (!product) {
+      return null;
+    }
+
+    const relatedProducts = await Product.find({
+      category: product.category?._id,
+      _id: { $ne: product._id },
+      isActive: true,
+    })
+      .select(LIST_PROJECTION)
+      .populate('category', 'name slug')
+      .limit(4)
+      .lean();
+
+    return { product, relatedProducts };
+  });
+
+  if (!data) {
     throw new ApiError(404, 'Product not found');
   }
 
-  const relatedProducts = await Product.find({
-    category: product.category?._id,
-    _id: { $ne: product._id },
-    isActive: true,
-  })
-    .populate('category', 'name slug')
-    .limit(4)
-    .lean();
-
   return res
     .status(200)
-    .json(new ApiResponse(200, { product, relatedProducts }, 'Product fetched'));
+    .json(new ApiResponse(200, data, 'Product fetched'));
 });
 
 export const createProduct = asyncHandler(async (req, res) => {
@@ -208,6 +254,7 @@ export const createProduct = asyncHandler(async (req, res) => {
   }
 
   const product = await Product.create(payload);
+  invalidate('products:');
   return res.status(201).json(new ApiResponse(201, { product }, 'Product created'));
 });
 
@@ -232,6 +279,7 @@ export const updateProduct = asyncHandler(async (req, res) => {
   }
 
   await product.save();
+  invalidate('products:');
   return res.status(200).json(new ApiResponse(200, { product }, 'Product updated'));
 });
 
@@ -242,6 +290,7 @@ export const deleteProduct = asyncHandler(async (req, res) => {
   }
 
   const imageUrls = (deleted.images || []).map((img) => img.url);
+  invalidate('products:');
   const cleanup = await cleanupUnusedUploadedImages(imageUrls);
 
   return res.status(200).json(new ApiResponse(200, { cleanup }, 'Product deleted'));

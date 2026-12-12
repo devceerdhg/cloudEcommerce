@@ -4,6 +4,7 @@ import { Product } from '../models/product.model.js';
 import { ApiError } from '../utils/ApiError.js';
 import { ApiResponse } from '../utils/ApiResponse.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
+import { cached } from '../utils/memoryCache.js';
 
 const buildCategoryTree = (categories, parentId = null) => {
   return categories
@@ -18,9 +19,15 @@ export const getCategories = asyncHandler(async (req, res) => {
   const { tree, includeInactive } = req.query;
   const filter = includeInactive === 'true' ? {} : { isActive: true };
 
-  const categories = await Category.find(filter).sort({ name: 1 }).lean();
-
-  const data = tree === 'true' ? buildCategoryTree(categories) : categories;
+  const loadCategories = async () => {
+    const categories = await Category.find(filter).sort({ name: 1 }).lean();
+    return tree === 'true' ? buildCategoryTree(categories) : categories;
+  };
+  // Public lists are cached (invalidated by Category model hooks); admin view stays live.
+  const data =
+    includeInactive === 'true'
+      ? await loadCategories()
+      : await cached(`cat:list:${tree === 'true'}`, 60 * 1000, loadCategories);
   return res.status(200).json(new ApiResponse(200, { categories: data }, 'Categories fetched'));
 });
 

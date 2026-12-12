@@ -58,7 +58,7 @@ export function AccountOverviewTab({ user, orders, wishlistItems, onSelectTab })
                 <div className="flex items-center gap-3">
                   <div className="flex -space-x-2">
                     {order.items.slice(0, 2).map((item, idx) => (
-                      <img
+                      <img loading="lazy" decoding="async"
                         key={idx}
                         src={item.imageSnapshot || DEFAULT_PRODUCT_IMAGE}
                         alt={item.titleSnapshot}
@@ -207,7 +207,7 @@ export function AccountOverviewTab({ user, orders, wishlistItems, onSelectTab })
                 className="group overflow-hidden rounded-2xl border border-line bg-canvas transition hover:border-rose-brand"
               >
                 <div className="aspect-[4/5] overflow-hidden bg-white">
-                  <img
+                  <img loading="lazy" decoding="async"
                     src={product.images?.[0]?.url || DEFAULT_PRODUCT_IMAGE}
                     alt={product.title}
                     className="h-full w-full object-cover transition duration-300 group-hover:scale-105"

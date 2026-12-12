@@ -356,9 +356,87 @@ function updateAndSync(set, get, key, updater) {
   syncKeyToDb(key, get()[key]);
 }
 
+const CONFIG_CACHE_KEY = 'maison-rose-store-config-v1';
+
+function mergeRemoteConfig(base, remote) {
+  if (!remote || typeof remote !== 'object') return {};
+  return {
+    ...(remote.shippingZones ? { shippingZones: remote.shippingZones } : {}),
+    ...(remote.paymentGateways ? { paymentGateways: remote.paymentGateways } : {}),
+    ...(remote.deliveryMethods ? { deliveryMethods: remote.deliveryMethods } : {}),
+    ...(remote.checkoutConfig
+      ? {
+          checkoutConfig: {
+            ...base.checkoutConfig,
+            ...remote.checkoutConfig,
+            shippingFields: {
+              ...base.checkoutConfig.shippingFields,
+              ...(remote.checkoutConfig.shippingFields || {}),
+            },
+          },
+        }
+      : {}),
+    ...(remote.storefrontCms
+      ? {
+          storefrontCms: {
+            ...base.storefrontCms,
+            ...remote.storefrontCms,
+          },
+        }
+      : {}),
+    ...(remote.generalSettings
+      ? {
+          generalSettings: {
+            ...base.generalSettings,
+            ...remote.generalSettings,
+          },
+        }
+      : {}),
+    ...(remote.warehouses ? { warehouses: remote.warehouses } : {}),
+    ...(remote.rmaRequests ? { rmaRequests: remote.rmaRequests } : {}),
+    ...(remote.fraudAlerts ? { fraudAlerts: remote.fraudAlerts } : {}),
+    ...(remote.flashSales ? { flashSales: remote.flashSales } : {}),
+    ...(remote.automationRules ? { automationRules: remote.automationRules } : {}),
+    ...(remote.auditLogs ? { auditLogs: remote.auditLogs } : {}),
+  };
+}
+
+function readCachedConfig() {
+  try {
+    const raw = localStorage.getItem(CONFIG_CACHE_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeCachedConfig(remote) {
+  try {
+    const { shippingZones, paymentGateways, deliveryMethods, checkoutConfig, storefrontCms, generalSettings, flashSales } =
+      remote || {};
+    localStorage.setItem(
+      CONFIG_CACHE_KEY,
+      JSON.stringify({
+        shippingZones,
+        paymentGateways,
+        deliveryMethods,
+        checkoutConfig,
+        storefrontCms,
+        generalSettings,
+        flashSales,
+      })
+    );
+  } catch {
+    // ignore quota errors
+  }
+}
+
+const CACHED_BOOT_CONFIG = readCachedConfig();
+
 export const useAdminMockStore = create((set, get) => ({
   ...INITIAL_STATE,
-  hydrated: false,
+  ...(CACHED_BOOT_CONFIG ? mergeRemoteConfig(INITIAL_STATE, CACHED_BOOT_CONFIG) : {}),
+  hydrated: Boolean(CACHED_BOOT_CONFIG),
 
   hydrateFromServer: async () => {
     try {
@@ -368,45 +446,10 @@ export const useAdminMockStore = create((set, get) => ({
         return;
       }
 
+      writeCachedConfig(remote);
       set((s) => ({
         ...s,
-        ...(remote.shippingZones ? { shippingZones: remote.shippingZones } : {}),
-        ...(remote.paymentGateways ? { paymentGateways: remote.paymentGateways } : {}),
-        ...(remote.deliveryMethods ? { deliveryMethods: remote.deliveryMethods } : {}),
-        ...(remote.checkoutConfig
-          ? {
-              checkoutConfig: {
-                ...INITIAL_STATE.checkoutConfig,
-                ...remote.checkoutConfig,
-                shippingFields: {
-                  ...INITIAL_STATE.checkoutConfig.shippingFields,
-                  ...(remote.checkoutConfig.shippingFields || {}),
-                },
-              },
-            }
-          : {}),
-        ...(remote.storefrontCms
-          ? {
-              storefrontCms: {
-                ...INITIAL_STATE.storefrontCms,
-                ...remote.storefrontCms,
-              },
-            }
-          : {}),
-        ...(remote.generalSettings
-          ? {
-              generalSettings: {
-                ...INITIAL_STATE.generalSettings,
-                ...remote.generalSettings,
-              },
-            }
-          : {}),
-        ...(remote.warehouses ? { warehouses: remote.warehouses } : {}),
-        ...(remote.rmaRequests ? { rmaRequests: remote.rmaRequests } : {}),
-        ...(remote.fraudAlerts ? { fraudAlerts: remote.fraudAlerts } : {}),
-        ...(remote.flashSales ? { flashSales: remote.flashSales } : {}),
-        ...(remote.automationRules ? { automationRules: remote.automationRules } : {}),
-        ...(remote.auditLogs ? { auditLogs: remote.auditLogs } : {}),
+        ...mergeRemoteConfig(INITIAL_STATE, remote),
         hydrated: true,
       }));
     } catch {
@@ -416,6 +459,11 @@ export const useAdminMockStore = create((set, get) => ({
 
   resetStoreConfigOnServer: async () => {
     await storeConfigApi.resetConfig();
+    try {
+      localStorage.removeItem(CONFIG_CACHE_KEY);
+    } catch {
+      // ignore
+    }
     set({ ...INITIAL_STATE, hydrated: true });
   },
 

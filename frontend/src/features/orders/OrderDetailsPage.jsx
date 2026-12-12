@@ -153,7 +153,7 @@ export function OrderDetailsPage() {
             <div className="divide-y divide-line">
               {order.items.map((item, idx) => (
                 <div key={idx} className="flex items-center gap-4 py-3.5">
-                  <img
+                  <img loading="lazy" decoding="async"
                     src={item.imageSnapshot || DEFAULT_PRODUCT_IMAGE}
                     alt={item.titleSnapshot}
                     className="h-16 w-14 shrink-0 rounded-xl object-cover"

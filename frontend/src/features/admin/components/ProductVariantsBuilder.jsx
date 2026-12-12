@@ -323,7 +323,7 @@ export function ProductVariantsBuilder({ form, setForm }) {
                   <div className="flex items-center gap-3">
                     <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl border border-slate-200 bg-white">
                       {v.imageUrl ? (
-                        <img
+                        <img loading="lazy" decoding="async"
                           src={v.imageUrl}
                           alt=""
                           className="h-full w-full object-cover"
@@ -399,7 +399,7 @@ export function ProductVariantsBuilder({ form, setForm }) {
                           v.imageUrl === img.url ? 'border-indigo-600' : 'border-slate-200'
                         }`}
                       >
-                        <img src={img.url} alt="" className="h-full w-full object-cover" />
+                        <img loading="lazy" decoding="async" src={img.url} alt="" className="h-full w-full object-cover" />
                       </button>
                     ))}
                   </div>

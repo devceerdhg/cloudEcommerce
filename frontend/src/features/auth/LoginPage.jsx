@@ -40,7 +40,7 @@ export function LoginPage() {
   return (
     <div className="mx-auto grid max-w-4xl overflow-hidden rounded-3xl border border-line bg-white md:grid-cols-12">
       <div className="relative hidden md:col-span-5 md:block">
-        <img
+        <img loading="lazy" decoding="async"
           src={AUTH_LOGIN_IMAGE}
           alt="Maison Rose Lifestyle"
           className="h-full w-full object-cover"

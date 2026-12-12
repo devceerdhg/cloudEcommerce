@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 import app from './app.js';
 import { connectDB } from './config/db.js';
+import { disconnectRedis } from './config/redis.js';
 import { env } from './config/env.js';
 import { seedDatabase } from './utils/seed.js';
 
@@ -18,7 +19,7 @@ const startServer = async () => {
   const shutdown = async (signal) => {
     console.log(`\n${signal} received. Shutting down gracefully...`);
     server.close(async () => {
-      await mongoose.disconnect();
+      await Promise.all([mongoose.disconnect(), disconnectRedis()]);
       process.exit(0);
     });
   };

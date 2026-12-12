@@ -119,7 +119,7 @@ export function AccountOrdersTab({ orders, pagination, page, onPageChange, isLoa
                   <div className="flex items-center gap-3">
                     <div className="flex -space-x-2">
                       {order.items.slice(0, 3).map((item, idx) => (
-                        <img
+                        <img loading="lazy" decoding="async"
                           key={idx}
                           src={item.imageSnapshot || DEFAULT_PRODUCT_IMAGE}
                           alt={item.titleSnapshot}

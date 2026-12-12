@@ -1,22 +1,31 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import { X, ShoppingBag, Minus, Plus, Trash2, Tag } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useCartStore } from '../../store/cartStore';
 import { useAuthStore } from '../../store/authStore';
 import { formatPrice } from '../../utils/formatPrice';
 import { DEFAULT_PRODUCT_IMAGE } from '../../utils/defaultImages';
+import { useCartCampaignEvaluation } from '../../hooks/useCartCampaignEvaluation';
+import {
+  AppliedCampaignsSummaryRows,
+  CheckoutBlockersBanner,
+  OrderBumpsSection,
+} from '../campaign/CartCampaignWidgets';
 
 export function CartDrawer() {
+  const queryClient = useQueryClient();
   const {
     items,
     itemCount,
     subtotal,
     discountAmount,
-    total,
+    couponDiscountAmount,
     appliedCoupon,
     isDrawerOpen,
     closeDrawer,
+    addItem,
     updateQuantity,
     removeItem,
     applyCoupon,
@@ -26,8 +35,41 @@ export function CartDrawer() {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const [couponInput, setCouponInput] = useState('');
   const [applyingCoupon, setApplyingCoupon] = useState(false);
+  const [addingBumpId, setAddingBumpId] = useState(null);
+
+  const { data: campaignEval } = useCartCampaignEvaluation(items, {
+    enabled: isDrawerOpen && items.length > 0,
+  });
 
   if (!isDrawerOpen) return null;
+
+  const effectiveCampaignDiscount = campaignEval?.campaignDiscountAmount ?? 0;
+  const effectiveCouponDiscount = isAuthenticated ? (couponDiscountAmount ?? 0) : discountAmount;
+  const effectiveTotal = Math.max(
+    0,
+    subtotal - Math.min(subtotal, effectiveCouponDiscount + effectiveCampaignDiscount)
+  );
+
+  const handleAddSpecialProduct = async (prod) => {
+    if (!prod) return;
+    setAddingBumpId(prod._id);
+    try {
+      const normalized = {
+        ...prod,
+        images: prod.image ? [{ url: prod.image, isPrimary: true }] : prod.images || [],
+      };
+      await addItem(
+        { product: normalized, variant: normalized.variants?.[0] || null, quantity: 1 },
+        isAuthenticated
+      );
+      queryClient.invalidateQueries({ queryKey: ['campaigns', 'evaluate'] });
+      toast.success(`${prod.title} added to bag`);
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Unable to add item');
+    } finally {
+      setAddingBumpId(null);
+    }
+  };
 
   const handleQtyChange = async (itemId, nextQty) => {
     try {
@@ -115,7 +157,7 @@ export function CartDrawer() {
                     onClick={closeDrawer}
                     className="h-24 w-20 shrink-0 overflow-hidden rounded-xl bg-rose-tint/40"
                   >
-                    <img
+                    <img loading="lazy" decoding="async"
                       src={item.image || DEFAULT_PRODUCT_IMAGE}
                       alt={item.title}
                       className="h-full w-full object-cover"
@@ -173,6 +215,18 @@ export function CartDrawer() {
                   </div>
                 </div>
               ))}
+
+              <OrderBumpsSection
+                orderBumps={campaignEval?.orderBumps}
+                nominalUnlocks={campaignEval?.nominalUnlocks}
+                bogoNotices={campaignEval?.bogoNotices}
+                progressNotices={campaignEval?.progressNotices}
+                context="cart"
+                onAddProduct={handleAddSpecialProduct}
+                addingId={addingBumpId}
+              />
+
+              <CheckoutBlockersBanner blockers={campaignEval?.checkoutBlockers} />
             </div>
 
             {/* Footer / Summary */}
@@ -183,7 +237,7 @@ export function CartDrawer() {
                   <span className="flex items-center gap-1.5 font-semibold text-rose-deep">
                     <Tag className="h-3.5 w-3.5" />
                     Code <span className="uppercase">{appliedCoupon.code}</span> applied (-
-                    {formatPrice(discountAmount)})
+                    {formatPrice(effectiveCouponDiscount)})
                   </span>
                   <button
                     type="button"
@@ -217,15 +271,19 @@ export function CartDrawer() {
                   <span>Subtotal</span>
                   <span>{formatPrice(subtotal)}</span>
                 </div>
-                {discountAmount > 0 && (
+                {effectiveCouponDiscount > 0 && (
                   <div className="flex justify-between text-rose-brand">
-                    <span>Discount</span>
-                    <span>-{formatPrice(discountAmount)}</span>
+                    <span>Coupon Discount</span>
+                    <span>-{formatPrice(effectiveCouponDiscount)}</span>
                   </div>
                 )}
+                <AppliedCampaignsSummaryRows
+                  appliedCampaigns={campaignEval?.appliedCampaigns}
+                  freeShippingUnlocked={campaignEval?.freeShippingUnlocked}
+                />
                 <div className="flex justify-between border-t border-line pt-2 text-base font-bold text-ink">
                   <span>Total</span>
-                  <span>{formatPrice(total)}</span>
+                  <span>{formatPrice(effectiveTotal)}</span>
                 </div>
               </div>
 

@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useDebouncedValue } from '../../hooks/useDebouncedValue';
 import { Search } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { adminApi } from '../../api/admin.api';
@@ -12,10 +13,12 @@ export function AdminUsersPage() {
   const currentUser = useAuthStore((s) => s.user);
   const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
+  const debouncedSearch = useDebouncedValue(search, 300);
 
   const { data: users = [], isLoading } = useQuery({
-    queryKey: ['admin', 'users', search],
-    queryFn: () => adminApi.getUsers({ q: search }),
+    queryKey: ['admin', 'users', debouncedSearch],
+    queryFn: () => adminApi.getUsers({ q: debouncedSearch }),
+    placeholderData: keepPreviousData,
   });
 
   const handleToggleActive = async (target) => {
