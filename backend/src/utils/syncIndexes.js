@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import { env } from '../config/env.js';
+import { disconnectRedis } from '../config/redis.js';
 import { Product } from '../models/product.model.js';
 import { Category } from '../models/category.model.js';
 import { Order } from '../models/order.model.js';
@@ -12,4 +13,5 @@ for (const model of [Product, Category, Order, Review, Campaign]) {
   await model.syncIndexes();
   console.log(`Indexes synced: ${model.modelName}`);
 }
-await mongoose.disconnect();
+await Promise.all([mongoose.disconnect(), disconnectRedis()]);
+process.exit(0);
