@@ -63,7 +63,7 @@ export function SwipeableProductImage({
       onTouchEnd={handleTouchEnd}
       className={`group relative overflow-hidden select-none ${className}`}
     >
-      <img
+      <img fetchPriority="high" decoding="async"
         ref={mainImageRef}
         src={images[safeIdx]?.url}
         alt={alt}

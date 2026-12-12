@@ -4,7 +4,6 @@ import { Link } from 'react-router-dom';
 import {
   Award,
   Banknote,
-  Check,
   ChevronLeft,
   ChevronRight,
   Copy,
@@ -21,6 +20,7 @@ import {
   Star,
   Truck,
   X,
+  Zap,
   ZoomIn,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -34,6 +34,12 @@ import { ProductReviews } from '../../../components/shop/ProductReviews';
 import { StickyMobileAddBar } from '../components/StickyMobileAddBar';
 import { SwipeableProductImage } from '../components/SwipeableProductImage';
 import { VariantSelector } from '../components/VariantSelector';
+import {
+  DeliveryPaymentSummary,
+  ProductDescription,
+  RecentlyViewedSection,
+  StockBadge,
+} from '../components/ProductSharedBlocks';
 
 const TRUST_GUARANTEES = [
   { icon: ShieldCheck, label: '100% Authentic Products' },
@@ -55,11 +61,14 @@ export function TrustShowcaseLayout({
   quantity,
   setQuantity,
   currentStock,
+  lowStockThreshold,
   displayPrice,
+  compareAtPrice,
   discountPct,
   saved,
   mainImageRef,
   onAddToCart,
+  onQuickOrder,
   onToggleWishlist,
 }) {
   const [lightbox, setLightbox] = useState({ items: [], index: 0 });
@@ -205,7 +214,7 @@ export function TrustShowcaseLayout({
                       : 'border-line opacity-70 hover:opacity-100'
                   }`}
                 >
-                  <img src={img.url} alt="" className="h-full w-full object-cover" />
+                  <img loading="lazy" decoding="async" src={img.url} alt="" className="h-full w-full object-cover" />
                 </button>
               ))}
             </div>
@@ -247,9 +256,7 @@ export function TrustShowcaseLayout({
               <span className="text-ink-muted">({product.ratingsCount || 0} reviews)</span>
             </div>
             <span className="text-line">•</span>
-            <span className={`font-semibold ${currentStock > 0 ? 'text-ink' : 'text-rose-brand'}`}>
-              {currentStock > 0 ? `In Stock (${currentStock} available)` : 'Out of Stock'}
-            </span>
+            <StockBadge stock={currentStock} threshold={lowStockThreshold} />
           </div>
 
           {/* 6 Trust & Service Guarantees */}
@@ -269,9 +276,9 @@ export function TrustShowcaseLayout({
 
           {/* Price */}
           <div className="mt-5 flex flex-wrap items-baseline gap-3">
-            {discountPct > 0 && (
+            {discountPct > 0 && compareAtPrice && (
               <span className="text-lg text-ink-muted line-through">
-                {formatPrice(product.basePrice)}
+                {formatPrice(compareAtPrice)}
               </span>
             )}
             <span className="text-3xl font-bold text-ink">{formatPrice(displayPrice)}</span>
@@ -319,10 +326,20 @@ export function TrustShowcaseLayout({
               type="button"
               disabled={currentStock <= 0}
               onClick={onAddToCart}
-              className="inline-flex h-11 min-w-[140px] flex-1 items-center justify-center gap-2 rounded-full bg-ink px-5 text-xs font-semibold uppercase tracking-[0.14em] text-canvas transition hover:bg-rose-brand disabled:cursor-not-allowed disabled:opacity-40 sm:h-12 sm:px-7"
+              className="inline-flex h-11 min-w-[130px] flex-1 items-center justify-center gap-2 rounded-full bg-ink px-4 text-xs font-semibold uppercase tracking-[0.12em] text-canvas transition hover:bg-rose-brand disabled:cursor-not-allowed disabled:opacity-40 sm:h-12 sm:px-5"
             >
               <ShoppingBag className="h-4 w-4" />
               {currentStock > 0 ? 'Add to Cart' : 'Out of Stock'}
+            </button>
+
+            <button
+              type="button"
+              disabled={currentStock <= 0}
+              onClick={onQuickOrder}
+              className="inline-flex h-11 min-w-[120px] flex-1 items-center justify-center gap-1.5 rounded-full bg-rose-brand px-4 text-xs font-semibold uppercase tracking-[0.12em] text-white transition hover:bg-rose-deep disabled:cursor-not-allowed disabled:opacity-40 sm:h-12 sm:px-5"
+            >
+              <Zap className="h-4 w-4" />
+              Buy Now
             </button>
 
             <button
@@ -333,6 +350,10 @@ export function TrustShowcaseLayout({
             >
               <Heart className={`h-5 w-5 ${saved ? 'fill-rose-brand text-rose-brand' : ''}`} />
             </button>
+          </div>
+
+          <div className="mt-5">
+            <DeliveryPaymentSummary />
           </div>
 
           {/* Product Meta: SKU, Category, Tags, Share */}
@@ -501,7 +522,7 @@ export function TrustShowcaseLayout({
                       hasText ? 'aspect-[4/5] shrink-0' : 'flex-1 min-h-[260px]'
                     }`}
                   >
-                    <img
+                    <img loading="lazy" decoding="async"
                       src={item.imageUrl}
                       alt={item.author || 'Customer review'}
                       className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
@@ -559,7 +580,7 @@ export function TrustShowcaseLayout({
                 <h3 className="text-xs font-bold uppercase tracking-[0.14em] text-rose-brand">
                   Product Overview
                 </h3>
-                <p className="mt-2 text-sm leading-relaxed text-ink-muted">{product.description}</p>
+                <ProductDescription description={product.description} className="mt-2" />
               </div>
 
               <div>
@@ -619,14 +640,15 @@ export function TrustShowcaseLayout({
         </div>
       </div>
 
+      <RecentlyViewedSection currentProductId={product._id} />
+
       {/* Sticky Mobile Add to Bag Bar */}
       <StickyMobileAddBar
         displayPrice={displayPrice}
         quantity={quantity}
         currentStock={currentStock}
-        saved={saved}
-        onToggleWishlist={onToggleWishlist}
         onAddToCart={onAddToCart}
+        onQuickOrder={onQuickOrder}
       />
 
       {/* Full-Display Lightbox Modal via Portal */}
@@ -673,7 +695,7 @@ export function TrustShowcaseLayout({
                       </button>
                     )}
 
-                    <img
+                    <img loading="lazy" decoding="async"
                       src={currentItem?.imageUrl}
                       alt={currentItem?.author || product.title}
                       className="max-h-[68vh] w-auto max-w-full rounded-xl object-contain sm:max-h-[72vh] sm:rounded-2xl"

@@ -1,5 +1,5 @@
 import { createPortal } from 'react-dom';
-import { ShoppingBag } from 'lucide-react';
+import { ShoppingBag, Zap } from 'lucide-react';
 import { formatPrice } from '../../../utils/formatPrice';
 
 export function StickyMobileAddBar({
@@ -7,6 +7,7 @@ export function StickyMobileAddBar({
   quantity,
   currentStock,
   onAddToCart,
+  onQuickOrder,
 }) {
   if (typeof document === 'undefined') return null;
 
@@ -49,17 +50,38 @@ export function StickyMobileAddBar({
           </svg>
         </div>
 
-        {/* Right Wing: Add to Bag */}
-        <div className="flex min-w-0 items-center justify-center rounded-r-[24px] border border-l-0 border-[#E5C7D0] bg-gradient-to-r from-[#FDF8FA] via-[#FBF1F4] to-[#F7DCE4] pl-1 pr-2.5">
+        {/* Right Wing: Add to Bag + Quick Order */}
+        <div className="flex min-w-0 items-center justify-center gap-1 rounded-r-[24px] border border-l-0 border-[#E5C7D0] bg-gradient-to-r from-[#FDF8FA] via-[#FBF1F4] to-[#F7DCE4] pl-1 pr-2">
           <button
             type="button"
             disabled={currentStock <= 0}
             onClick={onAddToCart}
-            className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-full bg-ink px-3 text-[11px] font-semibold uppercase tracking-wider text-canvas transition hover:bg-rose-brand active:scale-[0.98] disabled:opacity-40"
+            aria-label={currentStock > 0 ? 'Add to bag' : 'Sold out'}
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-ink/15 bg-white text-ink transition hover:border-rose-brand hover:text-rose-brand active:scale-[0.96] disabled:opacity-40"
           >
-            <ShoppingBag className="h-3.5 w-3.5 shrink-0" />
-            <span className="truncate">{currentStock > 0 ? 'Add' : 'Sold Out'}</span>
+            <ShoppingBag className="h-4 w-4" />
           </button>
+
+          {onQuickOrder ? (
+            <button
+              type="button"
+              disabled={currentStock <= 0}
+              onClick={onQuickOrder}
+              className="inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-1 rounded-full bg-ink px-2 text-[10px] font-semibold uppercase tracking-wider text-canvas transition hover:bg-rose-brand active:scale-[0.98] disabled:opacity-40"
+            >
+              <Zap className="h-3 w-3 shrink-0" />
+              <span className="truncate">{currentStock > 0 ? 'Buy' : 'Sold Out'}</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              disabled={currentStock <= 0}
+              onClick={onAddToCart}
+              className="inline-flex h-10 flex-1 items-center justify-center gap-1 rounded-full bg-ink px-3 text-[11px] font-semibold uppercase tracking-wider text-canvas transition hover:bg-rose-brand active:scale-[0.98] disabled:opacity-40"
+            >
+              <span className="truncate">{currentStock > 0 ? 'Add' : 'Sold Out'}</span>
+            </button>
+          )}
         </div>
       </div>
     </div>,

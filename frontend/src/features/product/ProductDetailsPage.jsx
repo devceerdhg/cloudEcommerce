@@ -1,25 +1,26 @@
-import { useEffect, useRef, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Star, ShoppingBag, Heart, Check, Minus, Plus, ChevronRight, ShieldCheck } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { productApi } from '../../api/product.api';
 import { useAuthStore } from '../../store/authStore';
 import { useCartStore } from '../../store/cartStore';
 import { useWishlistStore } from '../../store/wishlistStore';
 import { useAdminMockStore } from '../../store/adminMockStore';
-import { formatPrice, getDiscountPercent } from '../../utils/formatPrice';
+import { getDiscountPercent } from '../../utils/formatPrice';
 import { DEFAULT_PRODUCT_IMAGE } from '../../utils/defaultImages';
-import { ProductCard } from '../../components/shop/ProductCard';
-import { ProductReviews } from '../../components/shop/ProductReviews';
-import { StickyMobileAddBar } from './components/StickyMobileAddBar';
-import { SwipeableProductImage } from './components/SwipeableProductImage';
-import { VariantSelector } from './components/VariantSelector';
+import { ProductSeo } from './components/ProductSeo';
+import { getVariantLabel, recordRecentlyViewed } from '../../utils/productHelpers';
+import { DefaultProductLayout } from './layouts/DefaultProductLayout';
 import { TrustShowcaseLayout } from './layouts/TrustShowcaseLayout';
 import { MinimalBoutiqueLayout } from './layouts/MinimalBoutiqueLayout';
 
 export function ProductDetailsPage() {
   const { slug } = useParams();
+  const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+
   const [selectedImageIdx, setSelectedImageIdx] = useState(0);
   const [selectedVariant, setSelectedVariant] = useState(null);
   const [quantity, setQuantity] = useState(1);
@@ -31,8 +32,9 @@ export function ProductDetailsPage() {
   const isWishlisted = useWishlistStore((s) => s.isWishlisted);
   const toggleWishlist = useWishlistStore((s) => s.toggleItem);
   const productPageStyle = useAdminMockStore((s) => s.storefrontCms?.productPageStyle || 'default');
+  const lowStockThreshold = useAdminMockStore((s) => s.generalSettings?.lowStockThreshold ?? 8);
 
-  const { data, isLoading, isError } = useQuery({
+  const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['product', slug],
     queryFn: () => productApi.getProductBySlug(slug),
   });
@@ -40,18 +42,38 @@ export function ProductDetailsPage() {
   const product = data?.product;
   const relatedProducts = data?.relatedProducts || [];
 
+  const images = useMemo(() => {
+    if (!product) return [{ url: DEFAULT_PRODUCT_IMAGE }];
+    const baseImages = product.images?.length
+      ? product.images
+      : [{ url: DEFAULT_PRODUCT_IMAGE }];
+    const variantImages = (product.variants || [])
+      .map((v) => v.imageUrl)
+      .filter((url) => url && !baseImages.some((img) => img.url === url))
+      .map((url) => ({ url }));
+    return [...baseImages, ...variantImages];
+  }, [product]);
+
+  // Initialize variant from URL ?variant= or first in-stock variant & record recently viewed
   useEffect(() => {
     setQuantity(1);
-    if (product?.variants?.length > 0) {
-      const firstInStock = product.variants.find((v) => v.stock > 0) || product.variants[0];
-      setSelectedVariant(firstInStock);
-      if (firstInStock?.imageUrl) {
-        const base = product.images?.length ? product.images : [];
-        const allUrls = [
-          ...base.map((i) => i.url),
-          ...product.variants.map((v) => v.imageUrl).filter((u) => u && !base.some((b) => b.url === u)),
-        ];
-        const idx = allUrls.indexOf(firstInStock.imageUrl);
+    if (!product) return;
+
+    recordRecentlyViewed(product);
+
+    if (product.variants?.length > 0) {
+      const requestedParam = searchParams.get('variant');
+      const fromUrl = requestedParam
+        ? product.variants.find(
+            (v) => String(v._id) === requestedParam || v.sku === requestedParam
+          )
+        : null;
+      const initial =
+        fromUrl || product.variants.find((v) => v.stock > 0) || product.variants[0];
+
+      setSelectedVariant(initial);
+      if (initial?.imageUrl) {
+        const idx = images.findIndex((img) => img.url === initial.imageUrl);
         setSelectedImageIdx(idx !== -1 ? idx : 0);
       } else {
         setSelectedImageIdx(0);
@@ -60,6 +82,7 @@ export function ProductDetailsPage() {
       setSelectedVariant(null);
       setSelectedImageIdx(0);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [product]);
 
   if (isLoading) {
@@ -90,34 +113,49 @@ export function ProductDetailsPage() {
     );
   }
 
+  const isNotFound = error?.response?.status === 404 || (!isError && !product);
+
   if (isError || !product) {
     return (
       <div className="rounded-3xl border border-line bg-white p-12 text-center">
-        <h2 className="font-serif text-2xl font-semibold text-ink">Product not found</h2>
-        <Link
-          to="/shop"
-          className="mt-4 inline-block rounded-full bg-ink px-6 py-2.5 text-xs font-semibold uppercase tracking-wider text-canvas"
-        >
-          Back to Shop
-        </Link>
+        <h2 className="font-serif text-2xl font-semibold text-ink">
+          {isNotFound ? 'Product not found' : 'Unable to load product'}
+        </h2>
+        <p className="mt-2 text-xs text-ink-muted">
+          {isNotFound
+            ? 'This item may have been removed or the link is incorrect.'
+            : error?.response?.data?.message || 'Please check your connection and try again.'}
+        </p>
+        <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+          {!isNotFound && (
+            <button
+              type="button"
+              onClick={() => refetch()}
+              className="inline-flex items-center gap-2 rounded-full border border-line bg-canvas px-5 py-2.5 text-xs font-semibold uppercase tracking-wider text-ink transition hover:border-rose-brand"
+            >
+              <RefreshCw className="h-3.5 w-3.5" />
+              Try Again
+            </button>
+          )}
+          <Link
+            to="/shop"
+            className="inline-block rounded-full bg-ink px-6 py-2.5 text-xs font-semibold uppercase tracking-wider text-canvas transition hover:bg-rose-brand"
+          >
+            Back to Shop
+          </Link>
+        </div>
       </div>
     );
   }
 
-  const baseImages = product.images?.length
-    ? product.images
-    : [{ url: DEFAULT_PRODUCT_IMAGE }];
-
-  const variantImages = (product.variants || [])
-    .map((v) => v.imageUrl)
-    .filter((url) => url && !baseImages.some((img) => img.url === url))
-    .map((url) => ({ url }));
-
-  const images = [...baseImages, ...variantImages];
-
   const handleSelectVariant = (variant) => {
     setSelectedVariant(variant);
     setQuantity(1);
+    if (variant?._id) {
+      const next = new URLSearchParams(searchParams);
+      next.set('variant', String(variant._id));
+      setSearchParams(next, { replace: true });
+    }
     if (variant?.imageUrl) {
       const idx = images.findIndex((img) => img.url === variant.imageUrl);
       if (idx !== -1) {
@@ -127,12 +165,18 @@ export function ProductDetailsPage() {
   };
 
   const currentStock = selectedVariant ? selectedVariant.stock : product.totalStock;
-  const displayPrice =
-    selectedVariant?.priceOverride ?? product.discountPrice ?? product.basePrice;
-  const discountPct =
-    selectedVariant?.priceOverride
-      ? 0
-      : getDiscountPercent(product.basePrice, product.discountPrice);
+  const hasVariantOverride =
+    selectedVariant?.priceOverride !== null && selectedVariant?.priceOverride !== undefined;
+
+  const displayPrice = hasVariantOverride
+    ? selectedVariant.priceOverride
+    : (product.discountPrice ?? product.basePrice);
+
+  const compareAtPrice = hasVariantOverride
+    ? (product.basePrice > displayPrice ? product.basePrice : null)
+    : (getDiscountPercent(product.basePrice, product.discountPrice) > 0 ? product.basePrice : null);
+
+  const discountPct = compareAtPrice ? getDiscountPercent(compareAtPrice, displayPrice) : 0;
 
   const saved = isWishlisted(product._id);
 
@@ -147,6 +191,26 @@ export function ProductDetailsPage() {
     } catch (err) {
       toast.error(err.response?.data?.message || 'Unable to add item');
     }
+  };
+
+  const handleQuickOrder = () => {
+    if (currentStock <= 0) return;
+    const safeQty = Math.min(Math.max(1, quantity), currentStock);
+    const quickOrderItem = {
+      productId: product._id,
+      slug: product.slug,
+      title: product.title,
+      brand: product.brand,
+      image: images[selectedImageIdx]?.url || images[0]?.url || DEFAULT_PRODUCT_IMAGE,
+      variantId: selectedVariant?._id || null,
+      variantLabel: getVariantLabel(selectedVariant),
+      unitPrice: displayPrice,
+      stock: currentStock,
+      quantity: safeQty,
+      lineTotal: displayPrice * safeQty,
+    };
+    sessionStorage.setItem('maison-rose-quick-order', JSON.stringify(quickOrderItem));
+    navigate('/checkout?mode=quick', { state: { quickOrderItem } });
   };
 
   const handleWishlist = async () => {
@@ -169,217 +233,34 @@ export function ProductDetailsPage() {
     quantity,
     setQuantity,
     currentStock,
+    lowStockThreshold,
     displayPrice,
+    compareAtPrice,
     discountPct,
     saved,
     mainImageRef,
     onAddToCart: handleAddToCart,
+    onQuickOrder: handleQuickOrder,
     onToggleWishlist: handleWishlist,
   };
 
-  if (productPageStyle === 'trust-showcase') {
-    return <TrustShowcaseLayout {...layoutProps} />;
-  }
-
-  if (productPageStyle === 'minimal-boutique') {
-    return <MinimalBoutiqueLayout {...layoutProps} />;
-  }
+  const LayoutComponent =
+    productPageStyle === 'trust-showcase'
+      ? TrustShowcaseLayout
+      : productPageStyle === 'minimal-boutique'
+        ? MinimalBoutiqueLayout
+        : DefaultProductLayout;
 
   return (
-    <div className="space-y-14 pb-16 md:pb-0">
-      {/* Breadcrumb */}
-      <nav className="flex items-center gap-1.5 overflow-x-auto text-xs font-medium text-ink-muted whitespace-nowrap">
-        <Link to="/" className="hover:text-rose-brand">Home</Link>
-        <ChevronRight className="h-3.5 w-3.5 shrink-0" />
-        <Link to="/shop" className="hover:text-rose-brand">Shop</Link>
-        {product.category && (
-          <>
-            <ChevronRight className="h-3.5 w-3.5 shrink-0" />
-            <Link to={`/category/${product.category.slug}`} className="hover:text-rose-brand">
-              {product.category.name}
-            </Link>
-          </>
-        )}
-        <ChevronRight className="h-3.5 w-3.5 shrink-0" />
-        <span className="truncate text-ink">{product.title}</span>
-      </nav>
-
-      {/* Product Main */}
-      <div className="grid gap-8 lg:grid-cols-12 lg:gap-12">
-        {/* Image Gallery */}
-        <div className="space-y-3 lg:col-span-6">
-          <SwipeableProductImage
-            images={images}
-            selectedIdx={selectedImageIdx}
-            onSelectIdx={setSelectedImageIdx}
-            alt={product.title}
-            mainImageRef={mainImageRef}
-          />
-
-          {images.length > 1 && (
-            <div className="flex gap-3 overflow-x-auto pb-1">
-              {images.map((img, idx) => (
-                <button
-                  key={idx}
-                  type="button"
-                  onClick={() => setSelectedImageIdx(idx)}
-                  className={`h-20 w-16 shrink-0 overflow-hidden rounded-xl border-2 transition ${
-                    selectedImageIdx === idx
-                      ? 'border-rose-brand'
-                      : 'border-line opacity-70 hover:opacity-100'
-                  }`}
-                >
-                  <img src={img.url} alt="" className="h-full w-full object-cover" />
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {/* Details */}
-        <div className="space-y-6 lg:col-span-6">
-          <div>
-            <div className="flex items-center gap-3 text-[11px] font-bold uppercase tracking-[0.16em] text-rose-brand">
-              <span>{product.brand}</span>
-              <span className="text-line">|</span>
-              <span className="text-ink-muted">SKU: {selectedVariant?.sku || product.sku}</span>
-            </div>
-
-            <h1 className="mt-2 font-serif text-2xl font-semibold leading-tight text-ink sm:text-4xl">
-              {product.title}
-            </h1>
-
-            <div className="mt-3 flex flex-wrap items-center gap-3 text-xs">
-              <div className="flex items-center gap-1 font-semibold text-ink">
-                <Star className="h-3.5 w-3.5 fill-rose-brand text-rose-brand" />
-                <span>{product.ratingsAvg?.toFixed(1) || '0.0'}</span>
-                <span className="text-ink-muted">({product.ratingsCount || 0} reviews)</span>
-              </div>
-              <span className="text-line">•</span>
-              <span className={`font-semibold ${currentStock > 0 ? 'text-ink' : 'text-rose-brand'}`}>
-                {currentStock > 0 ? `In Stock (${currentStock} left)` : 'Out of Stock'}
-              </span>
-            </div>
-          </div>
-
-          {/* Price Box */}
-          <div className="flex items-baseline gap-3 rounded-2xl border border-line bg-rose-tint/45 px-5 py-4">
-            <span className="text-2xl font-bold text-ink sm:text-3xl">
-              {formatPrice(displayPrice)}
-            </span>
-            {discountPct > 0 && (
-              <>
-                <span className="text-base text-ink-muted line-through">
-                  {formatPrice(product.basePrice)}
-                </span>
-                <span className="rounded-full bg-rose-brand px-2.5 py-0.5 text-[11px] font-semibold text-white">
-                  Save {discountPct}%
-                </span>
-              </>
-            )}
-          </div>
-
-          <p className="text-sm leading-relaxed text-ink-muted">{product.description}</p>
-
-          {/* Variants */}
-          <VariantSelector
-            variants={product.variants}
-            selectedVariant={selectedVariant}
-            onSelectVariant={handleSelectVariant}
-          />
-
-          {/* Desktop Quantity, Add to Bag & Wishlist */}
-          <div className="hidden items-center gap-3 pt-2 sm:flex">
-            <div className="inline-flex h-12 items-center rounded-full border border-line bg-white px-2">
-              <button
-                type="button"
-                onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                className="flex h-9 w-9 items-center justify-center rounded-full text-ink hover:bg-rose-tint"
-              >
-                <Minus className="h-4 w-4" />
-              </button>
-              <span className="w-10 text-center text-sm font-semibold text-ink">{quantity}</span>
-              <button
-                type="button"
-                onClick={() => setQuantity((q) => Math.min(Math.max(1, currentStock), q + 1))}
-                className="flex h-9 w-9 items-center justify-center rounded-full text-ink hover:bg-rose-tint"
-              >
-                <Plus className="h-4 w-4" />
-              </button>
-            </div>
-
-            <button
-              type="button"
-              disabled={currentStock <= 0}
-              onClick={handleAddToCart}
-              className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-ink px-8 text-xs font-semibold uppercase tracking-[0.14em] text-canvas transition hover:bg-rose-brand disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              <ShoppingBag className="h-4 w-4" />
-              {currentStock > 0 ? 'Add to Bag' : 'Out of Stock'}
-            </button>
-
-            <button
-              type="button"
-              onClick={handleWishlist}
-              aria-label="Save to wishlist"
-              className="flex h-12 w-12 items-center justify-center rounded-full border border-line bg-white text-ink transition hover:border-rose-brand"
-            >
-              <Heart className={`h-5 w-5 ${saved ? 'fill-rose-brand text-rose-brand' : ''}`} />
-            </button>
-          </div>
-
-          <div className="flex items-center gap-2 text-xs text-ink-muted">
-            <ShieldCheck className="h-4 w-4 text-rose-brand" />
-            <span>Cash on Delivery &amp; SSLCommerz online payment available.</span>
-          </div>
-
-          {/* Specifications */}
-          {product.specifications?.length > 0 && (
-            <div className="rounded-2xl border border-line bg-white p-5">
-              <h3 className="mb-3 text-xs font-bold uppercase tracking-[0.14em] text-ink">
-                Specifications
-              </h3>
-              <dl className="divide-y divide-line text-sm">
-                {product.specifications.map((spec, idx) => (
-                  <div key={idx} className="grid grid-cols-3 gap-4 py-2.5">
-                    <dt className="text-ink-muted">{spec.key}</dt>
-                    <dd className="col-span-2 font-medium text-ink">{spec.value}</dd>
-                  </div>
-                ))}
-              </dl>
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* Reviews */}
-      <ProductReviews
-        productId={product._id}
-        ratingsAvg={product.ratingsAvg || 0}
-        ratingsCount={product.ratingsCount || 0}
-      />
-
-      {/* Sticky Mobile Add to Bag Bar */}
-      <StickyMobileAddBar
+    <>
+      <ProductSeo
+        product={product}
         displayPrice={displayPrice}
-        quantity={quantity}
         currentStock={currentStock}
-        saved={saved}
-        onToggleWishlist={handleWishlist}
-        onAddToCart={handleAddToCart}
+        selectedVariant={selectedVariant}
+        primaryImage={images[selectedImageIdx]?.url || images[0]?.url}
       />
-
-      {/* Related Products */}
-      {relatedProducts.length > 0 && (
-        <section className="space-y-6 border-t border-line pt-10">
-          <h2 className="font-serif text-2xl font-semibold text-ink">You May Also Like</h2>
-          <div className="grid grid-cols-2 gap-3.5 sm:gap-6 lg:grid-cols-4">
-            {relatedProducts.map((item) => (
-              <ProductCard key={item._id} product={item} />
-            ))}
-          </div>
-        </section>
-      )}
-    </div>
+      <LayoutComponent {...layoutProps} />
+    </>
   );
 }
