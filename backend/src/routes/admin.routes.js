@@ -1,8 +1,7 @@
-import { Router } from 'express';
+﻿import { Router } from 'express';
 import {
   bulkUpdateProducts,
   duplicateProduct,
-  getAdminAnalytics,
   getAdminCategories,
   getAdminProducts,
   getAdminReviews,
@@ -14,6 +13,7 @@ import {
   importWpSelected,
   previewWpSync,
 } from '../controllers/wpSync.controller.js';
+import { getAdminAnalytics } from '../controllers/analytics.controller.js';
 import { authorize, protect } from '../middlewares/auth.middleware.js';
 
 const router = Router();
@@ -33,3 +33,4 @@ router.post('/wp-sync/all-product-ids', getAllWpProductIds);
 router.post('/wp-sync/import', importWpSelected);
 
 export default router;
+
