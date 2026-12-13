@@ -3,6 +3,7 @@ import { env } from '../config/env.js';
 import { Order } from '../models/order.model.js';
 import { Payment } from '../models/payment.model.js';
 import { restoreStock } from '../services/order.service.js';
+import { dispatchOrderPurchaseTracking } from '../services/tracking.service.js';
 import { ApiError } from '../utils/ApiError.js';
 import { ApiResponse } from '../utils/ApiResponse.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
@@ -143,6 +144,7 @@ export const sslcommerzSuccess = asyncHandler(async (req, res) => {
       note: `Payment verified via SSLCommerz (${card_type})`,
     });
     await order.save();
+    dispatchOrderPurchaseTracking(order, { baseClientUrl: env.clientUrl }).catch(() => {});
   }
 
   return res.redirect(`${env.clientUrl}/order-success/${order.orderNumber}?payment=paid`);
@@ -213,10 +215,17 @@ export const sslcommerzIpn = asyncHandler(async (req, res) => {
       payment.rawResponse = req.body;
       await payment.save();
 
-      await Order.findByIdAndUpdate(payment.order, {
-        paymentStatus: 'PAID',
-        orderStatus: 'CONFIRMED',
-      });
+      const updatedOrder = await Order.findByIdAndUpdate(
+        payment.order,
+        {
+          paymentStatus: 'PAID',
+          orderStatus: 'CONFIRMED',
+        },
+        { returnDocument: 'after' }
+      );
+      if (updatedOrder) {
+        dispatchOrderPurchaseTracking(updatedOrder, { baseClientUrl: env.clientUrl }).catch(() => {});
+      }
     }
   }
   return res.status(200).json({ received: true });

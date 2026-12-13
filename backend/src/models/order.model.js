@@ -107,6 +107,27 @@ const orderSchema = new mongoose.Schema(
       trackingNumber: { type: String, trim: true, default: '' },
       trackingUrl: { type: String, trim: true, default: '' },
     },
+    attribution: {
+      utmSource: { type: String, trim: true, default: '' },
+      utmMedium: { type: String, trim: true, default: '' },
+      utmCampaign: { type: String, trim: true, default: '' },
+      utmContent: { type: String, trim: true, default: '' },
+      utmTerm: { type: String, trim: true, default: '' },
+      fbclid: { type: String, trim: true, default: '' },
+      fbc: { type: String, trim: true, default: '' },
+      fbp: { type: String, trim: true, default: '' },
+      gclid: { type: String, trim: true, default: '' },
+      ttclid: { type: String, trim: true, default: '' },
+      ttp: { type: String, trim: true, default: '' },
+      gaClientId: { type: String, trim: true, default: '' },
+      landingPage: { type: String, trim: true, default: '' },
+      referrer: { type: String, trim: true, default: '' },
+      checkoutUrl: { type: String, trim: true, default: '' },
+      clientIp: { type: String, trim: true, default: '' },
+      userAgent: { type: String, trim: true, default: '' },
+      purchaseEventId: { type: String, trim: true, default: '' },
+      capiPurchaseSentAt: { type: Date, default: null },
+    },
   },
   { timestamps: true }
 );
@@ -114,6 +135,7 @@ const orderSchema = new mongoose.Schema(
 orderSchema.index({ createdAt: -1, orderStatus: 1 });
 orderSchema.index({ user: 1, createdAt: -1 });
 orderSchema.index({ paymentStatus: 1, createdAt: -1 });
+orderSchema.index({ 'attribution.utmSource': 1, createdAt: -1 });
 
 [
   'save',

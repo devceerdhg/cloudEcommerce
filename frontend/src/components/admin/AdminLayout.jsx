@@ -29,6 +29,7 @@ import {
   RefreshCw,
   CloudDownload,
   Sparkles,
+  Radio,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { clearAppCache } from '../../utils/clearCache';
@@ -59,6 +60,7 @@ const NAV_GROUPS = [
     group: 'Growth & CRM',
     items: [
       { to: '/admin/campaigns', label: 'Campaign Builder', icon: Sparkles },
+      { to: '/admin/tracking', label: 'Pixels & Tracking', icon: Radio },
       { to: '/admin/coupons', label: 'Coupons', icon: Ticket },
       { to: '/admin/marketing', label: 'Flash Sales & Loyalty', icon: Zap },
       { to: '/admin/users', label: 'Customers', icon: Users },

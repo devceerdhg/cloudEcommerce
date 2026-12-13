@@ -1,3 +1,4 @@
+import { env } from '../config/env.js';
 import { Cart } from '../models/cart.model.js';
 import { Campaign } from '../models/campaign.model.js';
 import { Coupon } from '../models/coupon.model.js';
@@ -6,6 +7,7 @@ import { Payment } from '../models/payment.model.js';
 import { Product } from '../models/product.model.js';
 import { StoreConfig } from '../models/storeConfig.model.js';
 import { evaluateCartAgainstCampaigns } from '../services/campaign.service.js';
+import { dispatchOrderPurchaseTracking } from '../services/tracking.service.js';
 import { evaluateCoupon } from '../services/coupon.service.js';
 import {
   computeShippingFee,
@@ -27,6 +29,7 @@ export const createOrder = asyncHandler(async (req, res) => {
     guestItems = null,
     couponCode: bodyCouponCode = null,
     campaignSlug = null,
+    attribution: bodyAttribution = null,
   } = req.body;
 
   let sourceItems = [];
@@ -160,9 +163,18 @@ export const createOrder = asyncHandler(async (req, res) => {
   await deductStockAtomically(orderItems);
 
   let order;
+  const orderNumber = generateOrderNumber();
+  const forwardedIp = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
+  const clientIp = forwardedIp || req.ip || '';
+  const userAgent = String(req.headers['user-agent'] || '').slice(0, 400);
+  const fbpCookie = req.cookies?._fbp || '';
+  const fbcCookie = req.cookies?._fbc || '';
+  const ttpCookie = req.cookies?._ttp || '';
+  const rawAttribution = bodyAttribution && typeof bodyAttribution === 'object' ? bodyAttribution : {};
+
   try {
     order = await Order.create({
-      orderNumber: generateOrderNumber(),
+      orderNumber,
       user: req.user?._id || null,
       items: orderItems,
       shippingAddress,
@@ -192,6 +204,26 @@ export const createOrder = asyncHandler(async (req, res) => {
         },
       ],
       notes,
+      attribution: {
+        utmSource: rawAttribution.utmSource || '',
+        utmMedium: rawAttribution.utmMedium || '',
+        utmCampaign: rawAttribution.utmCampaign || campaignSlug || '',
+        utmContent: rawAttribution.utmContent || '',
+        utmTerm: rawAttribution.utmTerm || '',
+        fbclid: rawAttribution.fbclid || '',
+        fbc: rawAttribution.fbc || fbcCookie || '',
+        fbp: rawAttribution.fbp || fbpCookie || '',
+        gclid: rawAttribution.gclid || '',
+        ttclid: rawAttribution.ttclid || '',
+        ttp: rawAttribution.ttp || ttpCookie || '',
+        gaClientId: rawAttribution.gaClientId || '',
+        landingPage: rawAttribution.landingPage || '',
+        referrer: rawAttribution.referrer || '',
+        checkoutUrl: rawAttribution.checkoutUrl || '',
+        clientIp,
+        userAgent,
+        purchaseEventId: rawAttribution.purchaseEventId || `purchase_${orderNumber}`,
+      },
     });
 
     if (couponCode) {
@@ -231,6 +263,9 @@ export const createOrder = asyncHandler(async (req, res) => {
       cart.couponCode = null;
       await cart.save();
     }
+
+    // Non-blocking Server-Side CAPI / GA4 MP / TikTok Events API Purchase dispatch
+    dispatchOrderPurchaseTracking(order, { baseClientUrl: env.clientUrl }).catch(() => {});
   } catch (err) {
     await restoreStock(orderItems);
     throw err;

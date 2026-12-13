@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
@@ -8,6 +9,7 @@ import { useAuthStore } from '../../store/authStore';
 import { useCartCampaignEvaluation } from '../../hooks/useCartCampaignEvaluation';
 import { CampaignLandingView } from '../../components/campaign/CampaignLandingView';
 import { CheckoutBlockersBanner } from '../../components/campaign/CartCampaignWidgets';
+import { captureAttributionFromUrl, trackEvent } from '../../utils/tracker';
 
 export function CampaignPage() {
   const { slug } = useParams();
@@ -29,6 +31,24 @@ export function CampaignPage() {
   const campaign = data?.campaign;
   const products = data?.products || [];
   const isCurrentlyActive = data?.isCurrentlyActive;
+
+  useEffect(() => {
+    if (!campaign?._id) return;
+    captureAttributionFromUrl(campaign.slug);
+    trackEvent('ViewCampaign', {
+      campaignSlug: campaign.slug,
+      campaignTitle: campaign.title,
+      items: products.slice(0, 10).map((p) => ({
+        id: p._id,
+        sku: p.sku || p._id,
+        name: p.title,
+        brand: p.brand || '',
+        price: p.discountPrice ?? p.basePrice ?? 0,
+        quantity: 1,
+      })),
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [campaign?._id]);
 
   const normalizeProductForCart = (prod) => ({
     ...prod,

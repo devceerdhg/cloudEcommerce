@@ -274,6 +274,57 @@ export function OrderInspectorDrawer({ order, onClose, onOrderUpdated, onOrderDe
                 </div>
               </div>
 
+              {(order.attribution?.utmSource ||
+                order.attribution?.utmCampaign ||
+                order.attribution?.fbclid ||
+                order.attribution?.gclid ||
+                order.attribution?.ttclid) && (
+                <div className="rounded-2xl border border-slate-200 bg-white p-4 text-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                      Ad Attribution &amp; Conversion Source
+                    </p>
+                    {order.attribution?.capiPurchaseSentAt && (
+                      <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
+                        Server CAPI Sent
+                      </span>
+                    )}
+                  </div>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {order.attribution.utmSource && (
+                      <span className="rounded-lg bg-slate-100 px-2.5 py-1 font-semibold text-slate-800">
+                        Source: {order.attribution.utmSource}
+                      </span>
+                    )}
+                    {order.attribution.utmMedium && (
+                      <span className="rounded-lg bg-slate-100 px-2.5 py-1 text-slate-600">
+                        Medium: {order.attribution.utmMedium}
+                      </span>
+                    )}
+                    {order.attribution.utmCampaign && (
+                      <span className="rounded-lg bg-rose-50 px-2.5 py-1 font-semibold text-rose-700">
+                        Campaign: {order.attribution.utmCampaign}
+                      </span>
+                    )}
+                    {order.attribution.fbclid && (
+                      <span className="rounded-lg bg-blue-50 px-2.5 py-1 font-medium text-blue-700">
+                        Meta fbclid
+                      </span>
+                    )}
+                    {order.attribution.gclid && (
+                      <span className="rounded-lg bg-amber-50 px-2.5 py-1 font-medium text-amber-800">
+                        Google gclid
+                      </span>
+                    )}
+                    {order.attribution.ttclid && (
+                      <span className="rounded-lg bg-slate-900 px-2.5 py-1 font-medium text-white">
+                        TikTok ttclid
+                      </span>
+                    )}
+                  </div>
+                </div>
+              )}
+
               {customFieldEntries.length > 0 && (
                 <div className="rounded-2xl border border-slate-200 bg-white p-4">
                   <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">

@@ -5,6 +5,7 @@ import { CheckCircle2, Package, ArrowRight } from 'lucide-react';
 import { orderApi } from '../../api/order.api';
 import { useCartStore } from '../../store/cartStore';
 import { formatPrice } from '../../utils/formatPrice';
+import { trackEvent } from '../../utils/tracker';
 
 export function OrderSuccessPage() {
   const { orderNumber } = useParams();
@@ -20,6 +21,35 @@ export function OrderSuccessPage() {
   });
 
   const order = data?.order;
+
+  useEffect(() => {
+    if (!order?.orderNumber) return;
+    const guardKey = `maison_tracked_purchase_${order.orderNumber}`;
+    try {
+      if (sessionStorage.getItem(guardKey) === '1') return;
+      sessionStorage.setItem(guardKey, '1');
+    } catch {
+      // ignore sessionStorage errors
+    }
+
+    const eventId = order.attribution?.purchaseEventId || `purchase_${order.orderNumber}`;
+    trackEvent('Purchase', {
+      eventId,
+      orderNumber: order.orderNumber,
+      value: order.totalAmount,
+      shipping: order.shippingFee || 0,
+      coupon: order.couponCode || '',
+      paymentMethod: order.paymentMethod || '',
+      items: (order.items || []).map((item) => ({
+        id: String(item.product || item.skuSnapshot || ''),
+        sku: item.skuSnapshot || '',
+        name: item.titleSnapshot || 'Product',
+        variant: item.variantLabel || '',
+        price: item.unitPrice,
+        quantity: item.quantity,
+      })),
+    });
+  }, [order]);
 
   if (isLoading) {
     return <div className="mx-auto h-64 max-w-2xl animate-pulse rounded-3xl bg-line/60" />;

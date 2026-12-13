@@ -12,6 +12,7 @@ import { getDiscountPercent } from '../../utils/formatPrice';
 import { DEFAULT_PRODUCT_IMAGE } from '../../utils/defaultImages';
 import { ProductSeo } from './components/ProductSeo';
 import { getVariantLabel, recordRecentlyViewed } from '../../utils/productHelpers';
+import { trackEvent } from '../../utils/tracker';
 import { DefaultProductLayout } from './layouts/DefaultProductLayout';
 import { TrustShowcaseLayout } from './layouts/TrustShowcaseLayout';
 import { MinimalBoutiqueLayout } from './layouts/MinimalBoutiqueLayout';
@@ -60,6 +61,21 @@ export function ProductDetailsPage() {
     if (!product) return;
 
     recordRecentlyViewed(product);
+    const viewPrice = product.discountPrice ?? product.basePrice ?? 0;
+    trackEvent('ViewContent', {
+      value: viewPrice,
+      items: [
+        {
+          id: product._id,
+          sku: product.sku || product._id,
+          name: product.title,
+          brand: product.brand || '',
+          category: product.category?.name || '',
+          price: viewPrice,
+          quantity: 1,
+        },
+      ],
+    });
 
     if (product.variants?.length > 0) {
       const requestedParam = searchParams.get('variant');

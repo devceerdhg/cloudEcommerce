@@ -45,6 +45,26 @@ export const createOrderSchema = z.object({
         quantity: z.number().int().min(1).max(99).default(1),
       })
       .optional(),
+    attribution: z
+      .object({
+        utmSource: z.string().trim().max(120).optional(),
+        utmMedium: z.string().trim().max(120).optional(),
+        utmCampaign: z.string().trim().max(160).optional(),
+        utmContent: z.string().trim().max(160).optional(),
+        utmTerm: z.string().trim().max(160).optional(),
+        fbclid: z.string().trim().max(300).optional(),
+        fbc: z.string().trim().max(350).optional(),
+        fbp: z.string().trim().max(200).optional(),
+        gclid: z.string().trim().max(300).optional(),
+        ttclid: z.string().trim().max(300).optional(),
+        ttp: z.string().trim().max(200).optional(),
+        gaClientId: z.string().trim().max(120).optional(),
+        landingPage: z.string().trim().max(500).optional(),
+        referrer: z.string().trim().max(500).optional(),
+        checkoutUrl: z.string().trim().max(500).optional(),
+        purchaseEventId: z.string().trim().max(120).optional(),
+      })
+      .optional(),
   }),
 });
 

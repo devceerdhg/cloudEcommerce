@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { cartApi } from '../api/cart.api';
 import { couponApi } from '../api/coupon.api';
+import { trackEvent } from '../utils/tracker';
 
 const recalculateGuest = (items, appliedCoupon = null) => {
   const normalized = items.map((item) => ({
@@ -171,6 +172,22 @@ export const useCartStore = create(
         set({
           ...recalculateGuest(items, get().appliedCoupon),
           hasGuestItems: !isAuthenticated,
+        });
+
+        trackEvent('AddToCart', {
+          value: unitPrice * quantity,
+          items: [
+            {
+              id: product._id,
+              sku: variant?.sku || product.sku || product._id,
+              name: product.title,
+              brand: product.brand || '',
+              category: product.category?.name || '',
+              variant: variantLabel,
+              price: unitPrice,
+              quantity,
+            },
+          ],
         });
 
         if (isAuthenticated) {

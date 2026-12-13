@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
@@ -36,6 +36,7 @@ import {
   CheckoutBlockersBanner,
   OrderBumpsSection,
 } from '../../components/campaign/CartCampaignWidgets';
+import { getAttributionSnapshot, trackEvent } from '../../utils/tracker';
 
 const checkoutSchema = z.object({
   fullName: z.string().min(2, 'Full name is required'),
@@ -142,6 +143,24 @@ export function CheckoutPage() {
   const campaignDisc = campaignEval?.campaignDiscountAmount ?? 0;
   const discountAmount = Math.min(subtotal, couponDisc + campaignDisc);
   const hasCampaignBlockers = (campaignEval?.checkoutBlockers?.length || 0) > 0;
+  const trackedCheckoutRef = useRef(false);
+
+  useEffect(() => {
+    if (trackedCheckoutRef.current || items.length === 0) return;
+    trackedCheckoutRef.current = true;
+    trackEvent('InitiateCheckout', {
+      value: Math.max(0, subtotal - discountAmount),
+      coupon: appliedCoupon?.code || '',
+      items: items.map((i) => ({
+        id: i.productId || i._id,
+        name: i.title,
+        brand: i.brand || '',
+        variant: i.variantLabel || '',
+        price: i.unitPrice,
+        quantity: i.quantity,
+      })),
+    });
+  }, [items, subtotal, discountAmount, appliedCoupon?.code]);
 
   const handleAddBumpInCheckout = async (prod) => {
     if (!prod || quickOrderItem) return;
@@ -322,7 +341,30 @@ export function CheckoutPage() {
     }
 
     try {
+      const attribution = getAttributionSnapshot({ checkoutUrl: window.location.href });
+      trackEvent('AddPaymentInfo', {
+        value: Math.max(0, subtotal - discountAmount),
+        paymentMethod,
+        coupon: appliedCoupon?.code || '',
+        userHint: {
+          fullName: values.fullName,
+          phone: values.phone,
+          email: isEmailEnabled ? values.email || '' : '',
+          city: isCityEnabled ? values.city : 'Dhaka',
+        },
+        items: items.map((i) => ({
+          id: i.productId || i._id,
+          name: i.title,
+          brand: i.brand || '',
+          variant: i.variantLabel || '',
+          price: i.unitPrice,
+          quantity: i.quantity,
+        })),
+      });
+
       const { order, requiresPayment } = await orderApi.createOrder({
+        attribution,
+        ...(attribution.utmCampaign ? { campaignSlug: attribution.utmCampaign } : {}),
         shippingAddress: {
           fullName: values.fullName,
           phone: values.phone,

@@ -10,6 +10,7 @@ import { ProductSkeleton } from '../../components/shop/ProductSkeleton';
 import { FilterSidebar } from '../../components/shop/FilterSidebar';
 import { CustomSelect } from '../../components/common/FormControls';
 import { SHOP_HEADER_IMAGE } from '../../utils/defaultImages';
+import { trackEvent } from '../../utils/tracker';
 import { useAdminMockStore } from '../../store/adminMockStore';
 import { DEFAULT_MARKETPLACE_CONFIG } from '../../utils/siteThemeDefaults';
 
@@ -73,6 +74,12 @@ export function ShopPage() {
       return p && p.page < p.totalPages ? p.page + 1 : undefined;
     },
   });
+
+  useEffect(() => {
+    const qTrim = filters.q.trim();
+    if (!qTrim) return;
+    trackEvent('Search', { searchString: qTrim });
+  }, [filters.q]);
 
   useEffect(() => {
     const el = loadMoreRef.current;

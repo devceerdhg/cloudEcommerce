@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { wishlistApi } from '../api/wishlist.api';
+import { trackEvent } from '../utils/tracker';
 
 export const useWishlistStore = create(
   persist(
@@ -25,6 +26,23 @@ export const useWishlistStore = create(
           ? snapshot.filter((p) => p._id !== product._id)
           : [product, ...snapshot];
         set({ items: optimistic });
+
+        if (!exists && product) {
+          const price = product.discountPrice ?? product.basePrice ?? 0;
+          trackEvent('AddToWishlist', {
+            value: price,
+            items: [
+              {
+                id: product._id,
+                sku: product.sku || product._id,
+                name: product.title,
+                brand: product.brand || '',
+                price,
+                quantity: 1,
+              },
+            ],
+          });
+        }
 
         if (!isAuthenticated) {
           return !exists;

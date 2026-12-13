@@ -9,6 +9,7 @@ import { useWishlistStore } from './store/wishlistStore';
 import { useAdminMockStore } from './store/adminMockStore';
 import { MainLayout } from './components/layout/MainLayout';
 import { RouteProgressBar, StorefrontBootstrapSkeleton } from './components/common/PageLoader';
+import { TrackingManager } from './components/common/TrackingManager';
 import { ConfirmProvider } from './components/common/ConfirmDialog';
 import { ProtectedRoute } from './routes/ProtectedRoute';
 import { HomePage } from './features/home/HomePage';
@@ -125,6 +126,9 @@ const AdminCampaignBuilderPage = lazy(() =>
     default: m.AdminCampaignBuilderPage,
   }))
 );
+const AdminTrackingPage = lazy(() =>
+  import('./features/admin/AdminTrackingPage').then((m) => ({ default: m.AdminTrackingPage }))
+);
 const AdminFinancePage = lazy(() =>
   import('./features/admin/AdminFinancePage').then((m) => ({ default: m.AdminFinancePage }))
 );
@@ -179,6 +183,7 @@ export default function App() {
     <QueryClientProvider client={queryClient}>
       <ConfirmProvider>
         <BrowserRouter>
+        <TrackingManager />
         <RouteProgressBar />
         <Routes>
           {/* Storefront */}
@@ -231,6 +236,7 @@ export default function App() {
               <Route path="warehouses" element={<AdminWarehousesPage />} />
               <Route path="returns" element={<AdminReturnsPage />} />
               <Route path="campaigns" element={<AdminCampaignBuilderPage />} />
+              <Route path="tracking" element={<AdminTrackingPage />} />
               <Route path="marketing" element={<AdminMarketingPage />} />
               <Route path="finance" element={<AdminFinancePage />} />
               <Route path="security" element={<AdminSecurityPage />} />

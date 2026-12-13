@@ -22,6 +22,7 @@ import orderRoutes from './routes/order.routes.js';
 import paymentRoutes from './routes/payment.routes.js';
 import adminRoutes from './routes/admin.routes.js';
 import storeConfigRoutes from './routes/storeConfig.routes.js';
+import trackingRoutes from './routes/tracking.routes.js';
 import campaignRoutes from './routes/campaign.routes.js';
 import { errorHandler, notFoundHandler } from './middlewares/error.middleware.js';
 
@@ -106,6 +107,7 @@ app.use('/api/v1/orders', orderRoutes);
 app.use('/api/v1/payments', paymentRoutes);
 app.use('/api/v1/admin', adminRoutes);
 app.use('/api/v1/store-config', storeConfigRoutes);
+app.use('/api/v1/tracking', trackingRoutes);
 app.use('/api/v1/campaigns', campaignRoutes);
 
 app.use(notFoundHandler);
