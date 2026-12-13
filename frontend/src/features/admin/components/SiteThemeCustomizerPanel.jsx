@@ -3,7 +3,6 @@ import {
   Check,
   Palette,
   Store,
-  Sparkles,
   Sliders,
   LayoutGrid,
   Image as ImageIcon,
@@ -133,7 +132,7 @@ export function SiteThemeCustomizerPanel() {
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <span className="inline-flex items-center gap-1 rounded-full bg-[#F9EEF1] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#A44259]">
-                    <Sparkles className="h-3 w-3" /> Default Theme
+                    <Palette className="h-3 w-3" /> Default Theme
                   </span>
                   <h3 className="mt-1.5 text-base font-bold text-slate-900">
                     Rose Editorial Boutique (Current Default)

@@ -25,7 +25,7 @@ export function AdminWarehousesPage() {
       <div>
         <h1 className="text-2xl font-bold tracking-tight text-slate-900">Warehouses &amp; Restock</h1>
         <p className="text-xs text-slate-500">
-          Multi-warehouse stock sync and automated reorder recommendations based on sales velocity
+          Multi-warehouse stock sync and reorder suggestions based on recent sales pace
         </p>
       </div>
 

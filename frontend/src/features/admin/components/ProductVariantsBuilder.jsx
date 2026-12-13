@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Plus, Sparkles, Upload, Wand2, X, Image as ImageIcon } from 'lucide-react';
+import { Plus, Layers, Upload, X, Image as ImageIcon } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { adminApi } from '../../../api/admin.api';
 
@@ -199,7 +199,7 @@ export function ProductVariantsBuilder({ form, setForm }) {
       <div className="rounded-2xl border border-indigo-200 bg-indigo-50/50 p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 font-bold text-indigo-950">
-            <Wand2 className="h-4 w-4 text-indigo-600" />
+            <Layers className="h-4 w-4 text-indigo-600" />
             Custom Variation Attributes (RAM, ROM, Color, Size, etc.)
           </div>
           <button
@@ -282,7 +282,7 @@ export function ProductVariantsBuilder({ form, setForm }) {
             onClick={generateFromAttributes}
             className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-1.5 font-semibold text-white hover:bg-indigo-700"
           >
-            <Sparkles className="h-3.5 w-3.5" /> Generate Variations
+            <Layers className="h-3.5 w-3.5" /> Generate Variations
           </button>
           <button
             type="button"

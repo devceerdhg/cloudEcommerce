@@ -7,7 +7,7 @@ import {
   Search,
   Image as ImageIcon,
   Trash2,
-  Sparkles,
+  CheckCircle2,
   Link2,
   HardDrive,
   Sliders,
@@ -239,7 +239,7 @@ export function AdminMediaPage() {
 
         {lastSavings && (
           <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl bg-emerald-50 px-3.5 py-2 text-xs text-emerald-800">
-            <Sparkles className="h-4 w-4 text-emerald-600" />
+            <CheckCircle2 className="h-4 w-4 text-emerald-600" />
             <span>
               Last batch ({lastSavings.count} file{lastSavings.count > 1 ? 's' : ''}):{' '}
               <strong>{formatBytes(lastSavings.original)}</strong> &rarr;{' '}

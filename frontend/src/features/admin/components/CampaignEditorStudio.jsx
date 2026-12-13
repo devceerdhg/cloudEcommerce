@@ -11,7 +11,7 @@ import {
   Trash2,
   Search,
   Check,
-  Sparkles,
+  Tag,
   ShieldCheck,
   Palette,
   Layers,
@@ -33,7 +33,7 @@ import { CampaignLandingView } from '../../../components/campaign/CampaignLandin
 
 const TABS = [
   { id: 'basics', label: 'Basics & Type', icon: Layers },
-  { id: 'offer', label: 'Offer & Products', icon: Sparkles },
+  { id: 'offer', label: 'Offer & Products', icon: Tag },
   { id: 'rules', label: 'Logic & Rules', icon: ShieldCheck },
   { id: 'banner', label: 'Banner & Countdown', icon: Clock },
   { id: 'themes', label: 'Ready-Made Themes', icon: Palette },
@@ -1624,7 +1624,7 @@ export function CampaignEditorStudio({
             <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
               <div>
                 <h3 className="text-sm font-bold text-slate-900">
-                  Ready-Made Campaign Page Themes ({CAMPAIGN_THEMES.length} Curated Styles)
+                  Ready-Made Campaign Page Themes ({CAMPAIGN_THEMES.length} Styles)
                 </h3>
                 <p className="text-xs text-slate-500">
                   Pick a theme tailored for Discount, BOGO, Order Bump, Flash Sale, Festive, or Luxury drops.

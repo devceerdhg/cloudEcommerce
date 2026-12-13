@@ -9,7 +9,7 @@ import {
   RotateCcw,
   CreditCard,
   LayoutGrid,
-  Sparkles,
+  Tag,
   TrendingUp,
   ArrowRight,
 } from 'lucide-react';
@@ -270,7 +270,7 @@ export function MarketplaceHomePage() {
           {activeCampaigns.length > 0 && (
             <div className="flex flex-wrap items-center gap-2 border-b border-line bg-canvas/60 px-4 py-2.5 sm:px-6">
               <span className="inline-flex items-center gap-1 text-[11px] font-bold text-ink-muted">
-                <Sparkles className="h-3.5 w-3.5 text-rose-brand" /> Live Campaigns:
+                <Tag className="h-3.5 w-3.5 text-rose-brand" /> Live Campaigns:
               </span>
               {activeCampaigns.slice(0, 4).map((c) => (
                 <Link

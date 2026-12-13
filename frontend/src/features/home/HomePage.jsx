@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ChevronLeft, ChevronRight, Sparkles, ArrowRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Tag, ArrowRight } from 'lucide-react';
 import { categoryApi } from '../../api/category.api';
 import { productApi } from '../../api/product.api';
 import { campaignApi } from '../../api/campaign.api';
@@ -56,7 +56,7 @@ function DefaultBoutiqueHomePage() {
         <section className="space-y-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Sparkles className="h-5 w-5 text-rose-brand" />
+              <Tag className="h-5 w-5 text-rose-brand" />
               <h2 className="font-serif text-2xl font-semibold text-ink sm:text-3xl">
                 Live Campaigns
               </h2>

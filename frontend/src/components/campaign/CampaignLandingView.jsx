@@ -1,7 +1,6 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  Sparkles,
   ShieldCheck,
   Lock,
   Unlock,
@@ -225,7 +224,7 @@ export function CampaignLandingView({
               <div className="flex flex-wrap items-center gap-2">
                 {design.badgeText && (
                   <span className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-[11px] font-bold uppercase tracking-[0.16em] ${t.badge}`}>
-                    <Sparkles className="h-3.5 w-3.5" />
+                    <Tag className="h-3.5 w-3.5" />
                     {design.badgeText}
                   </span>
                 )}

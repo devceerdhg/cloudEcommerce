@@ -5,7 +5,6 @@ import {
   CheckSquare,
   Square,
   Search,
-  Sparkles,
   CheckCircle2,
   AlertCircle,
   ArrowRight,
@@ -698,7 +697,7 @@ export function AdminWpSyncPage() {
                     <strong>{importSummary.productsSkipped}</strong> skipped
                   </div>
                   <div className="flex items-center gap-1">
-                    <Sparkles className="h-3.5 w-3.5 text-emerald-700" />
+                    <CheckCircle2 className="h-3.5 w-3.5 text-emerald-700" />
                     WebP Optimized: <strong>{importSummary.imagesOptimized}</strong> image(s)
                   </div>
                 </div>

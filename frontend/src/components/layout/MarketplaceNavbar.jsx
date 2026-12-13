@@ -13,7 +13,7 @@ import {
   LayoutGrid,
   ChevronDown,
   ChevronRight,
-  Sparkles,
+  Tag,
   Flame,
   PackageCheck,
   Store,
@@ -436,7 +436,7 @@ export function MarketplaceNavbar() {
                     }`
                   }
                 >
-                  <Sparkles className="h-3.5 w-3.5 text-rose-brand" />
+                  <Tag className="h-3.5 w-3.5 text-rose-brand" />
                   <span>Campaigns &amp; Deals</span>
                 </NavLink>
                 {catList.slice(0, 4).map((cat) => (

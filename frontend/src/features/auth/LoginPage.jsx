@@ -51,7 +51,7 @@ export function LoginPage() {
             Maison Rose
           </p>
           <p className="mt-1 font-serif text-xl font-medium">
-            Curated pieces, effortless checkout.
+            Quality essentials, fast checkout across Bangladesh.
           </p>
         </div>
       </div>

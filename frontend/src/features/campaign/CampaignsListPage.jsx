@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowRight, Sparkles, ShieldCheck } from 'lucide-react';
+import { ArrowRight, Tag, ShieldCheck } from 'lucide-react';
 import { campaignApi } from '../../api/campaign.api';
 import { getCampaignTheme, summarizeCampaignRules } from '../../utils/campaignThemes';
 import { CampaignCountdown } from '../../components/campaign/CampaignCountdown';
@@ -21,7 +21,7 @@ export function CampaignsListPage() {
           Active Campaigns &amp; Deals
         </h1>
         <p className="mt-1.5 text-sm text-ink-muted">
-          Limited-time discounts, BOGO offers, curated bundles, and conditional unlock specials.
+          Limited-time discounts, BOGO offers, combo bundles, and special deals.
         </p>
       </div>
 
@@ -33,12 +33,12 @@ export function CampaignsListPage() {
         </div>
       ) : campaigns.length === 0 ? (
         <div className="rounded-3xl border border-line bg-white p-12 text-center">
-          <Sparkles className="mx-auto h-10 w-10 text-rose-brand" />
+          <Tag className="mx-auto h-10 w-10 text-rose-brand" />
           <h2 className="mt-3 font-serif text-2xl font-semibold text-ink">
             No Active Campaigns Right Now
           </h2>
           <p className="mt-1.5 text-sm text-ink-muted">
-            Explore our full catalog for everyday curated essentials.
+            Explore our full catalog for everyday essentials.
           </p>
           <Link
             to="/shop"

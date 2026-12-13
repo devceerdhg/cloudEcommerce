@@ -31,7 +31,7 @@ export const CAMPAIGN_TYPES = [
   },
   {
     id: 'BUNDLE',
-    label: 'Curated Combo Bundle',
+    label: 'Combo Bundle',
     bnLabel: 'বান্ডেল কম্বো',
     desc: 'Combine multiple products into a single special combo price.',
   },
@@ -298,7 +298,7 @@ export const CAMPAIGN_THEMES = [
     categoryTag: 'Nominal & Bump Funnel',
     recommendedFor: ['NOMINAL_UNLOCK', 'ORDER_BUMP'],
     layoutVariant: 'stacked-funnel',
-    description: 'Step-by-step progress funnel designed for conditional nominal deals & order bumps.',
+    description: 'Progress-based offer layout for tiered deals and cart add-ons.',
     swatches: ['#FAF7F5', '#FFFFFF', '#B45309', '#1F171A'],
     defaultBanner:
       'https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?auto=format&fit=crop&w=1440&q=80',
@@ -380,7 +380,7 @@ export const CAMPAIGN_RECIPES = [
         themeId: 'rose-editorial',
         badgeText: '10% OFF · MIN ORDER ৳1,000',
         headline: 'Unlock 10% Savings on Orders Over ৳1,000',
-        subheadline: 'Build your curated bag of ৳1,000 or more to proceed to checkout and save instantly.',
+        subheadline: 'Add ৳1,000 or more to your bag to proceed to checkout and save instantly.',
         ctaText: 'Build Your Bag',
         showCountdown: true,
         countdownLabel: 'Campaign Ends In',

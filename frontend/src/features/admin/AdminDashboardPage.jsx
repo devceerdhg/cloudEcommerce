@@ -115,7 +115,7 @@ export function AdminDashboardPage() {
       {/* Header */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold text-indigo-600">{greeting()} 👋</p>
+          <p className="text-xs font-semibold text-indigo-600">{greeting()}</p>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900">Dashboard Overview</h1>
           <p className="mt-0.5 text-xs text-slate-500">
             Performance for the {rangeText}, compared with the previous period.
@@ -192,7 +192,7 @@ export function AdminDashboardPage() {
 
       {/* Charts */}
       <div className="grid gap-6 lg:grid-cols-12">
-        <Card title="Revenue & Order Velocity" subtitle={`Daily trend · ${rangeText}`} className="lg:col-span-8">
+        <Card title="Revenue & Orders" subtitle={`Daily trend · ${rangeText}`} className="lg:col-span-8">
           <RevenueChart data={revenueSeries} />
         </Card>
 

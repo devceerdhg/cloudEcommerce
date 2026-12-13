@@ -12,7 +12,6 @@ import {
   RefreshCw,
   Save,
   ShieldCheck,
-  Sparkles,
   Trash2,
   TrendingUp,
   XCircle,
@@ -1031,7 +1030,7 @@ export function AdminTrackingPage() {
 
             <div className="rounded-2xl border border-slate-200 bg-white p-5">
               <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
-                <Sparkles className="h-4 w-4 text-rose-600" />
+                <TrendingUp className="h-4 w-4 text-rose-600" />
                 <h3 className="text-sm font-bold text-slate-900">Top Converting Ad Campaigns (utm_campaign)</h3>
               </div>
               <div className="mt-3 divide-y divide-slate-100 text-xs">

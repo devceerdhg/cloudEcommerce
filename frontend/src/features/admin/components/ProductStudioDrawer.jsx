@@ -4,7 +4,6 @@ import {
   X,
   Plus,
   Upload,
-  Sparkles,
   Image as ImageIcon,
   Layers,
   Sliders,
@@ -13,7 +12,6 @@ import {
   ArrowLeft,
   ArrowRight,
   HardDrive,
-  Wand2,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { adminApi } from '../../../api/admin.api';
@@ -413,7 +411,7 @@ export function ProductStudioDrawer({
               )}
             </div>
             <p className="text-[11px] text-slate-500">
-              Clean step-by-step product configurator
+              Manage product details, media, pricing, and variants
             </p>
           </div>
           <button

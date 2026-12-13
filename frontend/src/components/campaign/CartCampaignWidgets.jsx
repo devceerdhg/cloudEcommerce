@@ -4,7 +4,7 @@ import {
   Gift,
   Lock,
   Plus,
-  Sparkles,
+  Tag,
   Truck,
   Unlock,
 } from 'lucide-react';
@@ -75,7 +75,7 @@ export function OrderBumpsSection({
         >
           <div className="flex items-center justify-between gap-2 font-semibold text-ink">
             <span className="flex items-center gap-1.5">
-              <Sparkles className="h-3.5 w-3.5 text-rose-brand shrink-0" />
+              <Tag className="h-3.5 w-3.5 text-rose-brand shrink-0" />
               {notice.message}
             </span>
             <Link
@@ -184,7 +184,7 @@ export function OrderBumpsSection({
         >
           <div className="flex items-center justify-between gap-2 pb-2">
             <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-rose-deep">
-              <Sparkles className="h-3.5 w-3.5" /> Special Order Bump
+              <Tag className="h-3.5 w-3.5" /> Recommended Add-On
             </span>
             {bump.savingsPercent > 0 && (
               <span className="rounded-full bg-ink px-2 py-0.5 text-[10px] font-bold text-canvas">
@@ -249,7 +249,7 @@ export function AppliedCampaignsSummaryRows({
       {appliedCampaigns.map((c) => (
         <div key={c.campaignId} className="flex justify-between text-xs font-medium text-rose-brand">
           <span className="flex items-center gap-1.5 truncate">
-            <Sparkles className="h-3 w-3 shrink-0" />
+            <Tag className="h-3 w-3 shrink-0" />
             <span className="truncate">{c.title}</span>
           </span>
           <span className="shrink-0 font-semibold">-{formatPrice(c.discountAmount)}</span>

@@ -477,7 +477,7 @@ export function TrustShowcaseLayout({
             <div className="min-w-0">
               <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.18em] text-rose-brand">
                 <Share2 className="h-3.5 w-3.5 shrink-0" />
-                Verified Community Love
+                Verified Customer Photos
               </span>
               <h2 className="mt-1 font-serif text-xl font-semibold text-ink sm:text-3xl">
                 Great Reviews From Our Customers

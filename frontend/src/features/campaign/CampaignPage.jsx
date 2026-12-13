@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
-import { ArrowLeft, Sparkles } from 'lucide-react';
+import { ArrowLeft, Tag } from 'lucide-react';
 import { campaignApi } from '../../api/campaign.api';
 import { useCartStore } from '../../store/cartStore';
 import { useAuthStore } from '../../store/authStore';
@@ -104,10 +104,10 @@ export function CampaignPage() {
   if (isError || !campaign) {
     return (
       <div className="mx-auto max-w-lg rounded-3xl border border-line bg-white p-12 text-center">
-        <Sparkles className="mx-auto h-10 w-10 text-rose-brand" />
+        <Tag className="mx-auto h-10 w-10 text-rose-brand" />
         <h1 className="mt-3 font-serif text-3xl font-semibold text-ink">Campaign Not Found</h1>
         <p className="mt-2 text-sm text-ink-muted">
-          This campaign may have ended or been moved. Explore our other curated deals!
+          This campaign may have ended or been moved. Explore our other active offers!
         </p>
         <div className="mt-6 flex justify-center gap-3">
           <Link

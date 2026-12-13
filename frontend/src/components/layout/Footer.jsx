@@ -10,7 +10,7 @@ export function Footer() {
               Maison <span className="italic text-rose-brand">Rose</span>
             </Link>
             <p className="text-xs leading-relaxed text-canvas/70">
-              Curated everyday essentials, refined tech, and modern wardrobe pieces delivered across Bangladesh.
+              Everyday essentials, reliable tech, and wardrobe staples delivered across Bangladesh.
             </p>
           </div>
 

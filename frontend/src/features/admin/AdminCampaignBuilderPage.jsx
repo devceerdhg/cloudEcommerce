@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Plus,
-  Sparkles,
+  Tag,
   Copy,
   ExternalLink,
   Pencil,
@@ -190,7 +190,7 @@ export function AdminCampaignBuilderPage() {
           {
             label: 'Live Active',
             val: stats.active,
-            icon: Sparkles,
+            icon: Tag,
             tint: 'bg-emerald-50 text-emerald-600',
           },
           {
@@ -298,7 +298,7 @@ export function AdminCampaignBuilderPage() {
           <div className="py-12 text-center text-xs text-slate-400">Loading campaigns...</div>
         ) : filteredCampaigns.length === 0 ? (
           <div className="rounded-xl border border-dashed border-slate-200 py-12 text-center">
-            <Sparkles className="mx-auto h-8 w-8 text-slate-300" />
+            <Tag className="mx-auto h-8 w-8 text-slate-300" />
             <p className="mt-2 text-sm font-semibold text-slate-700">No campaigns found</p>
             <p className="mt-1 text-xs text-slate-500">
               Create your first campaign or pick a 1-click recipe above.

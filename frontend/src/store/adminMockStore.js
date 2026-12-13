@@ -29,7 +29,7 @@ export const DEFAULT_HERO_SLIDES = [
       'https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=1440&q=80',
     mobileImageUrl:
       'https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=800&h=600&q=80',
-    eyebrow: 'Curated Wardrobe',
+    eyebrow: 'Seasonal Wardrobe',
     title: 'MINIMALIST FASHION EDIT',
     subtitle: 'Heavyweight organic cotton & everyday footwear.',
     ctaText: 'Explore Fashion',
@@ -242,9 +242,9 @@ const INITIAL_STATE = {
   storefrontCms: {
     announcementText: 'COMPLIMENTARY DELIVERY OVER ৳2,500 · CASH ON DELIVERY & SSLCOMMERZ',
     heroEyebrow: 'Season Edit · 2026',
-    heroTitle: 'Refined essentials for modern everyday living.',
+    heroTitle: 'Everyday essentials for modern living.',
     heroSubtitle:
-      'Thoughtfully curated electronics, elevated wardrobe staples, and timeless accessories—delivered across Bangladesh.',
+      'Quality electronics, wardrobe staples, and timeless accessories—delivered across Bangladesh.',
     productCardStyle: 'default',
     productPageStyle: 'default',
     heroSlides: DEFAULT_HERO_SLIDES,
@@ -259,7 +259,7 @@ const INITIAL_STATE = {
 
   generalSettings: {
     storeName: 'Maison Rose',
-    tagline: 'Curated Essentials & Modern Living',
+    tagline: 'Everyday Essentials & Modern Living',
     supportEmail: 'support@maisonrose.bd',
     supportPhone: '+880 1700-000000',
     currency: 'BDT (৳)',
@@ -267,7 +267,7 @@ const INITIAL_STATE = {
     lowStockThreshold: 8,
     orderPrefix: 'MR-2026-',
     maintenanceMode: false,
-    seoTitle: 'MAISON ROSE — Curated Essentials & Modern Living',
+    seoTitle: 'MAISON ROSE — Everyday Essentials & Modern Living',
     seoDescription: 'Shop electronics, fashion, and accessories with Cash on Delivery & SSLCommerz.',
   },
 
