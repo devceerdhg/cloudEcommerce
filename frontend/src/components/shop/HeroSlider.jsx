@@ -29,7 +29,8 @@ function SlideLinkWrapper({ linkUrl, children, className }) {
   );
 }
 
-export function HeroSlider({ slides = [] }) {
+export function HeroSlider({ slides = [], variant = 'default' }) {
+  const isMarketplace = variant === 'marketplace';
   const activeSlides = slides.filter((s) => s.active !== false);
   const [currentIdx, setCurrentIdx] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -86,11 +87,17 @@ export function HeroSlider({ slides = [] }) {
       onMouseLeave={() => setPaused(false)}
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
-      className="group relative overflow-hidden rounded-2xl border border-line bg-ink sm:rounded-3xl"
+      className={`group relative overflow-hidden rounded-2xl border border-line bg-ink sm:rounded-3xl ${
+        isMarketplace ? 'lg:h-full' : ''
+      }`}
     >
       <SlideLinkWrapper
         linkUrl={slide.linkUrl}
-        className="relative block aspect-[4/3] w-full sm:aspect-[16/7] lg:aspect-[16/5.5]"
+        className={
+          isMarketplace
+            ? 'relative block aspect-[4/3] w-full sm:aspect-[16/8] lg:aspect-auto lg:h-full lg:min-h-[370px]'
+            : 'relative block aspect-[4/3] w-full sm:aspect-[16/7] lg:aspect-[16/5.5]'
+        }
       >
         <div key={slide.id} className={`h-full w-full ${animClass}`}>
           <picture className="block h-full w-full">
@@ -107,8 +114,12 @@ export function HeroSlider({ slides = [] }) {
           {slide.showTextOverlay && (
             <>
               <div className="absolute inset-0 bg-gradient-to-r from-ink/85 via-ink/45 to-rose-deep/20" />
-              <div className="absolute inset-0 flex flex-col justify-center px-5 pb-9 sm:px-14 sm:pb-0 lg:px-16">
-                <div className="max-w-md space-y-2 sm:max-w-lg sm:space-y-3.5">
+              <div
+                className={`absolute inset-0 flex flex-col justify-center pb-9 sm:pb-0 ${
+                  isMarketplace ? 'px-5 sm:px-9 lg:px-10' : 'px-5 sm:px-14 lg:px-16'
+                }`}
+              >
+                <div className="max-w-md space-y-2 sm:max-w-lg sm:space-y-3">
                   {slide.eyebrow && (
                     <p className="inline-flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-rose-tint sm:text-xs">
                       <span className="h-px w-4 bg-rose-brand sm:w-5" />
@@ -117,7 +128,13 @@ export function HeroSlider({ slides = [] }) {
                   )}
 
                   {slide.title && (
-                    <h1 className="font-serif text-xl font-bold leading-tight tracking-tight text-white sm:text-4xl lg:text-5xl">
+                    <h1
+                      className={`font-serif font-bold leading-tight tracking-tight text-white ${
+                        isMarketplace
+                          ? 'text-xl sm:text-3xl lg:text-[2rem] lg:leading-[1.15]'
+                          : 'text-xl sm:text-4xl lg:text-5xl'
+                      }`}
+                    >
                       {slide.title}
                     </h1>
                   )}

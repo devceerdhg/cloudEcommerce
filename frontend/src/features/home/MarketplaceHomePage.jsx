@@ -101,7 +101,7 @@ export function MarketplaceHomePage() {
   return (
     <div className="space-y-6 sm:space-y-8">
       {/* 1. Marketplace 3-Column Hero Matrix */}
-      <section className="grid gap-4 lg:grid-cols-12">
+      <section className="grid gap-4 lg:grid-cols-12 lg:items-stretch">
         {/* Left Department Sidebar */}
         {showLeftCats && (
           <aside className="hidden flex-col justify-between overflow-hidden rounded-2xl border border-line bg-white p-3 shadow-2xs lg:col-span-3 lg:flex">
@@ -144,8 +144,9 @@ export function MarketplaceHomePage() {
         )}
 
         {/* Center Main Hero Slider */}
-        <div className={`min-w-0 ${heroCenterColClass}`}>
+        <div className={`min-w-0 lg:h-full ${heroCenterColClass}`}>
           <HeroSlider
+            variant={heroCenterColClass === 'lg:col-span-12' ? 'default' : 'marketplace'}
             slides={
               storefrontCms.heroSlides?.length ? storefrontCms.heroSlides : DEFAULT_HERO_SLIDES
             }
@@ -154,7 +155,7 @@ export function MarketplaceHomePage() {
 
         {/* Right Stacked Side Promo Banners */}
         {showRightPromos && (
-          <div className="grid grid-cols-2 gap-3 lg:col-span-3 lg:grid-cols-1">
+          <div className="grid grid-cols-2 gap-3 lg:col-span-3 lg:h-full lg:grid-cols-1 lg:grid-rows-2">
             {(mp.sidePromos || []).slice(0, 2).map((promo) => (
               <Link
                 key={promo.id}
