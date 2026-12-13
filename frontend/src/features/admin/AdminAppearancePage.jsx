@@ -20,6 +20,7 @@ import { DEFAULT_CUSTOMER_REVIEW_IMAGES, useAdminMockStore } from '../../store/a
 import { StatusBadge } from '../../components/admin/StatusBadge';
 import { CustomSelect } from '../../components/common/FormControls';
 import { useConfirm } from '../../components/common/ConfirmDialog';
+import { SiteThemeCustomizerPanel } from './components/SiteThemeCustomizerPanel';
 
 const EMPTY_SLIDE = {
   imageUrl: '',
@@ -269,6 +270,7 @@ export function AdminAppearancePage() {
   const [reviewForm, setReviewForm] = useState({ imageUrl: '', author: '', caption: '' });
   const [editingReviewId, setEditingReviewId] = useState(null);
   const [uploadingReview, setUploadingReview] = useState(false);
+  const [appearanceTab, setAppearanceTab] = useState('themes');
 
   const slides = storefrontCms.heroSlides || [];
   const reviewImages = storefrontCms.customerReviewImages ?? DEFAULT_CUSTOMER_REVIEW_IMAGES;
@@ -411,13 +413,43 @@ export function AdminAppearancePage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-          Appearance &amp; Hero Slider
+          Appearance, Website Themes &amp; CMS
         </h1>
         <p className="text-xs text-slate-500">
-          Customize homepage hero slider banners, announcement strip, and storefront pages
+          Switch between Default Boutique &amp; Marketplace Pro themes, customize colors, headers, banners, hero sliders, and CMS pages
         </p>
       </div>
 
+      {/* Top Tab Switcher */}
+      <div className="flex flex-wrap gap-2 rounded-2xl border border-slate-200 bg-white p-1.5">
+        <button
+          type="button"
+          onClick={() => setAppearanceTab('themes')}
+          className={`flex-1 rounded-xl px-4 py-2.5 text-xs font-bold transition sm:flex-none ${
+            appearanceTab === 'themes'
+              ? 'bg-slate-900 text-white shadow-2xs'
+              : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+          }`}
+        >
+          Website Themes &amp; Marketplace Customizer
+        </button>
+        <button
+          type="button"
+          onClick={() => setAppearanceTab('cms')}
+          className={`flex-1 rounded-xl px-4 py-2.5 text-xs font-bold transition sm:flex-none ${
+            appearanceTab === 'cms'
+              ? 'bg-slate-900 text-white shadow-2xs'
+              : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+          }`}
+        >
+          Hero Slider, Product Layouts &amp; CMS Pages
+        </button>
+      </div>
+
+      {appearanceTab === 'themes' && <SiteThemeCustomizerPanel />}
+
+      {appearanceTab === 'cms' && (
+        <div className="space-y-6">
       {/* Hero Slider Manager */}
       <div className="rounded-2xl border border-slate-200 bg-white p-6">
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4">
@@ -861,6 +893,9 @@ export function AdminAppearancePage() {
           </div>
         </div>
       </div>
+
+        </div>
+      )}
 
       {/* Add / Edit Slide Modal */}
       {modalOpen && (

@@ -10,12 +10,18 @@ import { ProductSkeleton } from '../../components/shop/ProductSkeleton';
 import { FilterSidebar } from '../../components/shop/FilterSidebar';
 import { CustomSelect } from '../../components/common/FormControls';
 import { SHOP_HEADER_IMAGE } from '../../utils/defaultImages';
+import { useAdminMockStore } from '../../store/adminMockStore';
+import { DEFAULT_MARKETPLACE_CONFIG } from '../../utils/siteThemeDefaults';
 
 export function ShopPage() {
   const { slug: routeCategorySlug } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const loadMoreRef = useRef(null);
+
+  const activeSiteTheme = useAdminMockStore((s) => s.siteThemeConfig?.activeTheme || 'default');
+  const mp = useAdminMockStore((s) => s.siteThemeConfig?.marketplace) || DEFAULT_MARKETPLACE_CONFIG;
+  const isMarketplace = activeSiteTheme === 'marketplace';
 
   const filters = {
     q: searchParams.get('q') || '',
@@ -106,55 +112,103 @@ export function ShopPage() {
   const brands = firstPage?.filtersMeta?.brands || [];
   const activeCategory = categories.find((c) => c.slug === filters.category);
 
+  const shopGridClass = isMarketplace
+    ? mp.desktopColumns >= 6
+      ? 'grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5'
+      : 'grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4'
+    : 'grid grid-cols-2 gap-3.5 sm:gap-6 xl:grid-cols-3';
+
   return (
     <div className="space-y-6">
       {/* Visual Category / Catalog Banner */}
-      <div className="relative overflow-hidden rounded-3xl border border-line bg-ink">
-        <img loading="lazy" decoding="async"
-          src={activeCategory?.coverImage || activeCategory?.image || SHOP_HEADER_IMAGE}
-          alt={activeCategory?.name || 'All Products'}
-          style={{ objectPosition: activeCategory?.coverPosition || '50% 50%' }}
-          className="h-44 w-full object-cover opacity-60 sm:h-56 lg:h-64"
-        />
-        <div className="absolute inset-0 bg-gradient-to-r from-ink/85 via-ink/50 to-transparent" />
-        <div className="absolute inset-0 flex flex-col justify-center px-6 text-canvas sm:px-10">
-          <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-rose-tint">
-            Maison Rose Catalog
-          </p>
-          <h1 className="mt-1 font-serif text-3xl font-semibold sm:text-4xl">
-            {activeCategory?.name || 'All Products'}
-          </h1>
-          <p className="mt-1 text-xs text-canvas/80">
-            {pagination.total} {pagination.total === 1 ? 'item' : 'items'}
-            {filters.q ? ` matching "${filters.q}"` : ''}
-          </p>
+      {isMarketplace ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-white px-5 py-4 shadow-2xs">
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-wider text-rose-brand">
+              Marketplace Catalog
+            </p>
+            <h1 className="text-xl font-extrabold text-ink sm:text-2xl">
+              {activeCategory?.name || 'All Products'}
+            </h1>
+            <p className="text-xs text-ink-muted">
+              Showing {pagination.total} {pagination.total === 1 ? 'product' : 'products'}
+              {filters.q ? ` for "${filters.q}"` : ''}
+            </p>
+          </div>
+          <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => setMobileFiltersOpen(true)}
+              className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-line bg-canvas px-4 text-xs font-bold text-ink lg:hidden"
+            >
+              <SlidersHorizontal className="h-3.5 w-3.5 text-rose-brand" /> Filters
+            </button>
+            <CustomSelect
+              variant="pill"
+              value={filters.sort}
+              onChange={(sort) => updateFilters({ sort })}
+              className="w-48"
+              options={[
+                { value: 'newest', label: 'Newest Arrivals' },
+                { value: 'popular', label: 'Most Popular' },
+                { value: 'price_asc', label: 'Price: Low to High' },
+                { value: 'price_desc', label: 'Price: High to Low' },
+                { value: 'rating', label: 'Top Rated' },
+              ]}
+            />
+          </div>
         </div>
-      </div>
+      ) : (
+        <>
+          <div className="relative overflow-hidden rounded-3xl border border-line bg-ink">
+            <img
+              loading="lazy"
+              decoding="async"
+              src={activeCategory?.coverImage || activeCategory?.image || SHOP_HEADER_IMAGE}
+              alt={activeCategory?.name || 'All Products'}
+              style={{ objectPosition: activeCategory?.coverPosition || '50% 50%' }}
+              className="h-44 w-full object-cover opacity-60 sm:h-56 lg:h-64"
+            />
+            <div className="absolute inset-0 bg-gradient-to-r from-ink/85 via-ink/50 to-transparent" />
+            <div className="absolute inset-0 flex flex-col justify-center px-6 text-canvas sm:px-10">
+              <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-rose-tint">
+                Maison Rose Catalog
+              </p>
+              <h1 className="mt-1 font-serif text-3xl font-semibold sm:text-4xl">
+                {activeCategory?.name || 'All Products'}
+              </h1>
+              <p className="mt-1 text-xs text-canvas/80">
+                {pagination.total} {pagination.total === 1 ? 'item' : 'items'}
+                {filters.q ? ` matching "${filters.q}"` : ''}
+              </p>
+            </div>
+          </div>
 
-      {/* Controls Bar */}
-      <div className="flex items-center justify-end gap-2.5 border-b border-line pb-4">
-          <button
-            type="button"
-            onClick={() => setMobileFiltersOpen(true)}
-            className="inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-full border border-line bg-white px-4 text-xs font-semibold uppercase tracking-wider text-ink sm:flex-none lg:hidden"
-          >
-            <SlidersHorizontal className="h-3.5 w-3.5 text-rose-brand" /> Filters
-          </button>
+          <div className="flex items-center justify-end gap-2.5 border-b border-line pb-4">
+            <button
+              type="button"
+              onClick={() => setMobileFiltersOpen(true)}
+              className="inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-full border border-line bg-white px-4 text-xs font-semibold uppercase tracking-wider text-ink sm:flex-none lg:hidden"
+            >
+              <SlidersHorizontal className="h-3.5 w-3.5 text-rose-brand" /> Filters
+            </button>
 
-          <CustomSelect
-            variant="pill"
-            value={filters.sort}
-            onChange={(sort) => updateFilters({ sort })}
-            className="flex-1 sm:w-52 sm:flex-none"
-            options={[
-              { value: 'newest', label: 'Newest Arrivals' },
-              { value: 'popular', label: 'Most Popular' },
-              { value: 'price_asc', label: 'Price: Low to High' },
-              { value: 'price_desc', label: 'Price: High to Low' },
-              { value: 'rating', label: 'Top Rated' },
-            ]}
-          />
-        </div>
+            <CustomSelect
+              variant="pill"
+              value={filters.sort}
+              onChange={(sort) => updateFilters({ sort })}
+              className="flex-1 sm:w-52 sm:flex-none"
+              options={[
+                { value: 'newest', label: 'Newest Arrivals' },
+                { value: 'popular', label: 'Most Popular' },
+                { value: 'price_asc', label: 'Price: Low to High' },
+                { value: 'price_desc', label: 'Price: High to Low' },
+                { value: 'rating', label: 'Top Rated' },
+              ]}
+            />
+          </div>
+        </>
+      )}
 
       {/* Layout */}
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-4">
@@ -170,7 +224,7 @@ export function ShopPage() {
 
         <div className="lg:col-span-3">
           {isLoading ? (
-            <div className="grid grid-cols-2 gap-3.5 sm:gap-6 xl:grid-cols-3">
+            <div className={shopGridClass}>
               {[...Array(6)].map((_, i) => (
                 <ProductSkeleton key={i} />
               ))}
@@ -196,14 +250,14 @@ export function ShopPage() {
             </div>
           ) : (
             <>
-              <div className="grid grid-cols-2 gap-3.5 sm:gap-6 xl:grid-cols-3">
+              <div className={shopGridClass}>
                 {products.map((product) => (
                   <ProductCard key={product._id} product={product} />
                 ))}
               </div>
 
               {isFetchingNextPage && (
-                <div className="mt-6 grid grid-cols-2 gap-3.5 sm:gap-6 xl:grid-cols-3">
+                <div className={`mt-6 ${shopGridClass}`}>
                   {[...Array(3)].map((_, i) => (
                     <ProductSkeleton key={`next-${i}`} />
                   ))}
@@ -231,7 +285,7 @@ export function ShopPage() {
         </div>
       </div>
 
-      {/* Mobile Filter Drawer via Portal (full-height sticky side drawer above MobileBottomNav) */}
+      {/* Mobile Filter Drawer via Portal */}
       {mobileFiltersOpen &&
         typeof document !== 'undefined' &&
         createPortal(

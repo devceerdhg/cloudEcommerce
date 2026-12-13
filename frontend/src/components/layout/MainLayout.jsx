@@ -1,18 +1,75 @@
+import { useEffect } from 'react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
 import { Navbar } from './Navbar';
 import { Footer } from './Footer';
+import { MarketplaceNavbar } from './MarketplaceNavbar';
+import { MarketplaceFooter } from './MarketplaceFooter';
 import { MobileBottomNav } from './MobileBottomNav';
 import { FloatingSupportWidget } from './FloatingSupportWidget';
 import { CartDrawer } from '../shop/CartDrawer';
 import { FlyToCartOverlay } from '../shop/FlyToCartOverlay';
 import { useAdminMockStore } from '../../store/adminMockStore';
 import { useAuthStore } from '../../store/authStore';
+import { DEFAULT_MARKETPLACE_CONFIG } from '../../utils/siteThemeDefaults';
+
+const THEME_CSS_VARS = [
+  '--color-canvas',
+  '--color-ink',
+  '--color-ink-muted',
+  '--color-line',
+  '--color-rose-brand',
+  '--color-rose-deep',
+  '--color-rose-tint',
+  '--font-serif',
+];
 
 export function MainLayout() {
   const maintenanceMode = useAdminMockStore((s) => s.generalSettings.maintenanceMode);
   const storeName = useAdminMockStore((s) => s.generalSettings.storeName);
+  const activeTheme = useAdminMockStore((s) => s.siteThemeConfig?.activeTheme || 'default');
+  const mp = useAdminMockStore((s) => s.siteThemeConfig?.marketplace) || DEFAULT_MARKETPLACE_CONFIG;
   const user = useAuthStore((s) => s.user);
   const location = useLocation();
+
+  const isMarketplace = activeTheme === 'marketplace';
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (!isMarketplace) {
+      THEME_CSS_VARS.forEach((v) => root.style.removeProperty(v));
+      return undefined;
+    }
+
+    root.style.setProperty('--color-canvas', mp.canvasColor || '#F3F4F6');
+    root.style.setProperty('--color-ink', mp.inkColor || '#0F172A');
+    root.style.setProperty('--color-ink-muted', mp.mutedColor || '#64748B');
+    root.style.setProperty('--color-line', mp.lineColor || '#E2E8F0');
+    root.style.setProperty('--color-rose-brand', mp.primaryColor || '#EA580C');
+    root.style.setProperty('--color-rose-deep', mp.primaryDarkColor || '#C2410C');
+    root.style.setProperty('--color-rose-tint', mp.tintColor || '#FFF7ED');
+    if (mp.headingFont === 'sans') {
+      root.style.setProperty(
+        '--font-serif',
+        '"Plus Jakarta Sans", system-ui, -apple-system, sans-serif'
+      );
+    } else {
+      root.style.removeProperty('--font-serif');
+    }
+
+    return () => {
+      THEME_CSS_VARS.forEach((v) => root.style.removeProperty(v));
+    };
+  }, [
+    isMarketplace,
+    mp.canvasColor,
+    mp.inkColor,
+    mp.mutedColor,
+    mp.lineColor,
+    mp.primaryColor,
+    mp.primaryDarkColor,
+    mp.tintColor,
+    mp.headingFont,
+  ]);
 
   if (maintenanceMode && user?.role !== 'ADMIN') {
     return (
@@ -36,15 +93,22 @@ export function MainLayout() {
     );
   }
 
+  const containerClass =
+    isMarketplace && mp.containerWidth === 'wide' ? 'max-w-[1400px]' : 'max-w-7xl';
+
   return (
-    <div className="flex min-h-screen flex-col">
-      <Navbar />
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 sm:py-10 lg:px-8">
+    <div className="flex min-h-screen flex-col bg-canvas text-ink">
+      {isMarketplace ? <MarketplaceNavbar /> : <Navbar />}
+      <main
+        className={`mx-auto w-full ${containerClass} flex-1 px-4 ${
+          isMarketplace ? 'py-4 sm:py-6' : 'py-6 sm:py-10'
+        } sm:px-6 lg:px-8`}
+      >
         <div key={location.pathname} className="animate-page-enter">
           <Outlet />
         </div>
       </main>
-      <Footer />
+      {isMarketplace ? <MarketplaceFooter /> : <Footer />}
       <MobileBottomNav />
       <FloatingSupportWidget />
       <CartDrawer />

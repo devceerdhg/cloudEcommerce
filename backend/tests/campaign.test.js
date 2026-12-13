@@ -319,4 +319,33 @@ describe('Campaign Builder & Logic Engine Suite', () => {
 
     await Campaign.findByIdAndDelete(camp._id);
   });
+
+  it('Persists and serves siteThemeConfig (Default vs Marketplace theme customization)', async () => {
+    const saveRes = await fetch(`${baseUrl}/store-config`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${adminToken}`,
+      },
+      body: JSON.stringify({
+        siteThemeConfig: {
+          activeTheme: 'marketplace',
+          marketplace: {
+            presetId: 'tech-blue',
+            primaryColor: '#2563EB',
+            desktopColumns: 5,
+            headerStyle: 'brand',
+          },
+        },
+      }),
+    });
+    assert.equal(saveRes.status, 200);
+
+    const getRes = await fetch(`${baseUrl}/store-config`);
+    assert.equal(getRes.status, 200);
+    const body = await getRes.json();
+    assert.equal(body.data.config.siteThemeConfig.activeTheme, 'marketplace');
+    assert.equal(body.data.config.siteThemeConfig.marketplace.primaryColor, '#2563EB');
+    assert.equal(body.data.config.siteThemeConfig.marketplace.desktopColumns, 5);
+  });
 });

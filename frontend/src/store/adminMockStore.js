@@ -1,5 +1,11 @@
 import { create } from 'zustand';
 import { storeConfigApi } from '../api/storeConfig.api';
+import {
+  DEFAULT_MARKETPLACE_CONFIG,
+  DEFAULT_SITE_THEME_CONFIG,
+  MARKETPLACE_COLOR_PRESETS,
+  mergeSiteThemeConfig,
+} from '../utils/siteThemeDefaults';
 
 export const DEFAULT_HERO_SLIDES = [
   {
@@ -231,6 +237,7 @@ const INITIAL_STATE = {
 
   deliveryMethods: DEFAULT_DELIVERY_METHODS,
   checkoutConfig: DEFAULT_CHECKOUT_CONFIG,
+  siteThemeConfig: DEFAULT_SITE_THEME_CONFIG,
 
   storefrontCms: {
     announcementText: 'COMPLIMENTARY DELIVERY OVER ৳2,500 · CASH ON DELIVERY & SSLCOMMERZ',
@@ -353,7 +360,9 @@ function syncKeyToDb(key, value) {
 
 function updateAndSync(set, get, key, updater) {
   set((s) => ({ [key]: updater(s) }));
-  syncKeyToDb(key, get()[key]);
+  const state = get();
+  writeCachedConfig(state);
+  syncKeyToDb(key, state[key]);
 }
 
 const CONFIG_CACHE_KEY = 'maison-rose-store-config-v1';
@@ -392,6 +401,11 @@ function mergeRemoteConfig(base, remote) {
           },
         }
       : {}),
+    ...(remote.siteThemeConfig
+      ? {
+          siteThemeConfig: mergeSiteThemeConfig(remote.siteThemeConfig),
+        }
+      : {}),
     ...(remote.warehouses ? { warehouses: remote.warehouses } : {}),
     ...(remote.rmaRequests ? { rmaRequests: remote.rmaRequests } : {}),
     ...(remote.fraudAlerts ? { fraudAlerts: remote.fraudAlerts } : {}),
@@ -412,8 +426,16 @@ function readCachedConfig() {
 
 function writeCachedConfig(remote) {
   try {
-    const { shippingZones, paymentGateways, deliveryMethods, checkoutConfig, storefrontCms, generalSettings, flashSales } =
-      remote || {};
+    const {
+      shippingZones,
+      paymentGateways,
+      deliveryMethods,
+      checkoutConfig,
+      storefrontCms,
+      siteThemeConfig,
+      generalSettings,
+      flashSales,
+    } = remote || {};
     localStorage.setItem(
       CONFIG_CACHE_KEY,
       JSON.stringify({
@@ -422,6 +444,7 @@ function writeCachedConfig(remote) {
         deliveryMethods,
         checkoutConfig,
         storefrontCms,
+        siteThemeConfig,
         generalSettings,
         flashSales,
       })
@@ -716,4 +739,79 @@ export const useAdminMockStore = create((set, get) => ({
     updateAndSync(set, get, 'automationRules', (s) =>
       s.automationRules.map((r) => (r.id === id ? { ...r, enabled: !r.enabled } : r))
     ),
+
+  setActiveSiteTheme: (themeId) =>
+    updateAndSync(set, get, 'siteThemeConfig', (s) => ({
+      ...(s.siteThemeConfig ?? DEFAULT_SITE_THEME_CONFIG),
+      activeTheme: themeId === 'marketplace' ? 'marketplace' : 'default',
+    })),
+
+  updateMarketplaceConfig: (patch) =>
+    updateAndSync(set, get, 'siteThemeConfig', (s) => {
+      const current = s.siteThemeConfig ?? DEFAULT_SITE_THEME_CONFIG;
+      return {
+        ...current,
+        marketplace: {
+          ...(current.marketplace ?? DEFAULT_MARKETPLACE_CONFIG),
+          ...patch,
+        },
+      };
+    }),
+
+  applyMarketplaceColorPreset: (presetId) =>
+    updateAndSync(set, get, 'siteThemeConfig', (s) => {
+      const preset =
+        MARKETPLACE_COLOR_PRESETS.find((p) => p.id === presetId) || MARKETPLACE_COLOR_PRESETS[0];
+      const current = s.siteThemeConfig ?? DEFAULT_SITE_THEME_CONFIG;
+      return {
+        ...current,
+        marketplace: {
+          ...(current.marketplace ?? DEFAULT_MARKETPLACE_CONFIG),
+          presetId: preset.id,
+          primaryColor: preset.primaryColor,
+          primaryDarkColor: preset.primaryDarkColor,
+          tintColor: preset.tintColor,
+          canvasColor: preset.canvasColor,
+          inkColor: preset.inkColor,
+          mutedColor: preset.mutedColor,
+          lineColor: preset.lineColor,
+        },
+      };
+    }),
+
+  updateMarketplaceSidePromo: (index, patch) =>
+    updateAndSync(set, get, 'siteThemeConfig', (s) => {
+      const current = s.siteThemeConfig ?? DEFAULT_SITE_THEME_CONFIG;
+      const mp = current.marketplace ?? DEFAULT_MARKETPLACE_CONFIG;
+      const sidePromos = (mp.sidePromos || DEFAULT_MARKETPLACE_CONFIG.sidePromos).map((item, idx) =>
+        idx === index ? { ...item, ...patch } : item
+      );
+      return { ...current, marketplace: { ...mp, sidePromos } };
+    }),
+
+  updateMarketplaceMidBanner: (index, patch) =>
+    updateAndSync(set, get, 'siteThemeConfig', (s) => {
+      const current = s.siteThemeConfig ?? DEFAULT_SITE_THEME_CONFIG;
+      const mp = current.marketplace ?? DEFAULT_MARKETPLACE_CONFIG;
+      const midBanners = (mp.midBanners || DEFAULT_MARKETPLACE_CONFIG.midBanners).map((item, idx) =>
+        idx === index ? { ...item, ...patch } : item
+      );
+      return { ...current, marketplace: { ...mp, midBanners } };
+    }),
+
+  updateMarketplaceTrustBadge: (index, patch) =>
+    updateAndSync(set, get, 'siteThemeConfig', (s) => {
+      const current = s.siteThemeConfig ?? DEFAULT_SITE_THEME_CONFIG;
+      const mp = current.marketplace ?? DEFAULT_MARKETPLACE_CONFIG;
+      const trustBadges = (mp.trustBadges || DEFAULT_MARKETPLACE_CONFIG.trustBadges).map(
+        (item, idx) => (idx === index ? { ...item, ...patch } : item)
+      );
+      return { ...current, marketplace: { ...mp, trustBadges } };
+    }),
+
+  resetMarketplaceConfig: () =>
+    updateAndSync(set, get, 'siteThemeConfig', (s) => ({
+      ...(s.siteThemeConfig ?? DEFAULT_SITE_THEME_CONFIG),
+      marketplace: DEFAULT_MARKETPLACE_CONFIG,
+    })),
 }));

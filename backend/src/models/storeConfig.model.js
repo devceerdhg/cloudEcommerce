@@ -12,6 +12,7 @@ const storeConfigSchema = new mongoose.Schema(
     deliveryMethods: { type: [mongoose.Schema.Types.Mixed], default: undefined },
     checkoutConfig: { type: mongoose.Schema.Types.Mixed, default: undefined },
     storefrontCms: { type: mongoose.Schema.Types.Mixed, default: undefined },
+    siteThemeConfig: { type: mongoose.Schema.Types.Mixed, default: undefined },
     generalSettings: { type: mongoose.Schema.Types.Mixed, default: undefined },
     warehouses: { type: [mongoose.Schema.Types.Mixed], default: undefined },
     rmaRequests: { type: [mongoose.Schema.Types.Mixed], default: undefined },

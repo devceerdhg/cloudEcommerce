@@ -71,7 +71,7 @@ const NAV_GROUPS = [
       { to: '/admin/finance', label: 'Finance & Payouts', icon: Landmark },
       { to: '/admin/shipping', label: 'Shipping Zones', icon: Truck },
       { to: '/admin/payments', label: 'Payment Gateways', icon: CreditCard },
-      { to: '/admin/appearance', label: 'Appearance & CMS', icon: Palette },
+      { to: '/admin/appearance', label: 'Themes & Appearance', icon: Palette },
       { to: '/admin/security', label: 'Security & Automation', icon: ShieldCheck },
       { to: '/admin/settings', label: 'Settings', icon: Settings },
     ],

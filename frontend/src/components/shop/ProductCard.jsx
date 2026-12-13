@@ -8,6 +8,7 @@ import { useAuthStore } from '../../store/authStore';
 import { useCartStore } from '../../store/cartStore';
 import { useWishlistStore } from '../../store/wishlistStore';
 import { useAdminMockStore } from '../../store/adminMockStore';
+import { DEFAULT_MARKETPLACE_CONFIG } from '../../utils/siteThemeDefaults';
 import { formatPrice, getDiscountPercent } from '../../utils/formatPrice';
 import { DEFAULT_PRODUCT_IMAGE } from '../../utils/defaultImages';
 
@@ -27,6 +28,8 @@ export const ProductCard = memo(function ProductCard({ product }) {
   const isWishlisted = useWishlistStore((s) => s.isWishlisted(product._id));
   const toggleWishlist = useWishlistStore((s) => s.toggleItem);
   const cardStyle = useAdminMockStore((s) => s.storefrontCms.productCardStyle || 'default');
+  const activeSiteTheme = useAdminMockStore((s) => s.siteThemeConfig?.activeTheme || 'default');
+  const mp = useAdminMockStore((s) => s.siteThemeConfig?.marketplace) || DEFAULT_MARKETPLACE_CONFIG;
 
   const images = product.images?.length
     ? product.images
@@ -219,6 +222,168 @@ export const ProductCard = memo(function ProductCard({ product }) {
       </span>
     </div>
   );
+
+  // Marketplace Pro Theme Card
+  if (activeSiteTheme === 'marketplace') {
+    const radiusClass =
+      mp.cardRadius === 'compact'
+        ? 'rounded-lg'
+        : mp.cardRadius === 'soft'
+          ? 'rounded-2xl'
+          : 'rounded-xl';
+
+    return (
+      <Link
+        to={`/product/${product.slug}`}
+        onMouseEnter={prefetchProduct}
+        onFocus={prefetchProduct}
+        className={`group flex flex-col overflow-hidden ${radiusClass} border border-line bg-white transition duration-200 hover:-translate-y-0.5 hover:border-rose-brand hover:shadow-md`}
+      >
+        <div
+          onMouseEnter={() => {
+            if (images.length > 1) setActiveImgIdx(1);
+          }}
+          onMouseLeave={() => {
+            if (images.length > 1) setActiveImgIdx(0);
+          }}
+          onTouchStart={handleImageTouchStart}
+          onTouchEnd={handleImageTouchEnd}
+          className="relative aspect-square overflow-hidden bg-slate-100"
+        >
+          <div
+            style={{ transform: `translateX(-${safeImgIdx * 100}%)` }}
+            className="flex h-full w-full transition-transform duration-500 ease-out"
+          >
+            {images.map((img, idx) => (
+              <img
+                key={idx}
+                src={img.url || DEFAULT_PRODUCT_IMAGE}
+                alt={product.title}
+                loading="lazy"
+                decoding="async"
+                className="h-full w-full shrink-0 object-cover"
+              />
+            ))}
+          </div>
+
+          {mp.showDiscountBadge !== false && discountPct > 0 && (
+            <span
+              style={{ backgroundColor: mp.primaryColor }}
+              className="absolute left-2 top-2 rounded-md px-1.5 py-0.5 text-[10px] font-extrabold text-white shadow-2xs"
+            >
+              -{discountPct}%
+            </span>
+          )}
+
+          <button
+            type="button"
+            onClick={handleWishlist}
+            aria-label="Toggle wishlist"
+            className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full bg-white/90 text-slate-700 shadow-2xs transition hover:text-rose-brand"
+          >
+            <Heart
+              className={`h-3.5 w-3.5 ${
+                isWishlisted ? 'fill-rose-brand text-rose-brand' : ''
+              }`}
+            />
+          </button>
+
+          {!inStock && (
+            <div className="absolute inset-x-0 bottom-0 bg-slate-900/85 py-1 text-center text-[10px] font-bold uppercase tracking-wider text-white">
+              Out of Stock
+            </div>
+          )}
+        </div>
+
+        <div className="flex flex-1 flex-col p-2.5 sm:p-3">
+          <p className="truncate text-[10px] font-semibold uppercase tracking-wider text-ink-muted">
+            {categoryLabel}
+          </p>
+          <h3 className="mt-0.5 line-clamp-2 min-h-[2.1rem] text-xs font-semibold leading-snug text-ink transition group-hover:text-rose-brand sm:min-h-[2.4rem] sm:text-[13px]">
+            {product.title}
+          </h3>
+
+          <div className="mt-1.5 flex flex-wrap items-baseline gap-1.5">
+            <span className="text-sm font-extrabold text-rose-brand sm:text-base">
+              {formatPrice(effectivePrice)}
+            </span>
+            {discountPct > 0 && (
+              <span className="text-[11px] text-ink-muted line-through">
+                {formatPrice(product.basePrice)}
+              </span>
+            )}
+          </div>
+
+          {(mp.showRatingStars !== false || mp.showSoldCount !== false) && (
+            <div className="mt-1.5 flex items-center justify-between gap-1 text-[10px] text-ink-muted">
+              {mp.showRatingStars !== false ? (
+                <span className="inline-flex items-center gap-0.5 font-semibold text-amber-600">
+                  <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
+                  <span>{(product.ratingsAvg || 4.6).toFixed(1)}</span>
+                </span>
+              ) : (
+                <span />
+              )}
+              {mp.showSoldCount !== false && (
+                <span>{product.soldCount || 0} sold</span>
+              )}
+            </div>
+          )}
+
+          <div className="mt-auto pt-2.5">
+            {mp.cardActionStyle === 'add-only' ? (
+              <button
+                type="button"
+                disabled={!inStock}
+                onClick={handleAddToCart}
+                style={inStock ? { backgroundColor: mp.primaryColor } : undefined}
+                className="flex h-8 w-full items-center justify-center gap-1.5 rounded-lg text-[11px] font-bold text-white transition hover:opacity-90 disabled:bg-slate-200 disabled:text-slate-400"
+              >
+                <ShoppingCart className="h-3.5 w-3.5" />
+                <span>{inStock ? 'Add to Cart' : 'Sold Out'}</span>
+              </button>
+            ) : mp.cardActionStyle === 'icon' ? (
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] font-semibold text-emerald-700">
+                  {inStock ? 'In Stock' : 'Out of Stock'}
+                </span>
+                <button
+                  type="button"
+                  disabled={!inStock}
+                  onClick={handleAddToCart}
+                  style={inStock ? { backgroundColor: mp.primaryColor } : undefined}
+                  aria-label="Add to cart"
+                  className="flex h-8 w-8 items-center justify-center rounded-lg text-white transition hover:opacity-90 disabled:bg-slate-200"
+                >
+                  <ShoppingCart className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 gap-1.5">
+                <button
+                  type="button"
+                  disabled={!inStock}
+                  onClick={handleAddToCart}
+                  className="flex h-8 items-center justify-center gap-1 rounded-lg bg-rose-tint text-[11px] font-bold text-rose-brand transition hover:bg-rose-brand hover:text-white disabled:opacity-40"
+                >
+                  <ShoppingCart className="h-3 w-3" /> Cart
+                </button>
+                <button
+                  type="button"
+                  disabled={!inStock}
+                  onClick={handleQuickOrder}
+                  style={inStock ? { backgroundColor: mp.primaryColor } : undefined}
+                  className="flex h-8 items-center justify-center gap-1 rounded-lg text-[11px] font-bold text-white transition hover:opacity-90 disabled:bg-slate-300"
+                >
+                  Buy Now
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      </Link>
+    );
+  }
 
   // Design 2: Add to Cart + Quick Order Stacked Buttons
   if (cardStyle === 'action-buttons') {

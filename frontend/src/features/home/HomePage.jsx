@@ -12,8 +12,9 @@ import { useAdminMockStore, DEFAULT_HERO_SLIDES } from '../../store/adminMockSto
 import { FALLBACK_CATEGORIES, HERO_BANNER_IMAGE } from '../../utils/defaultImages';
 import { getCampaignTheme, summarizeCampaignRules } from '../../utils/campaignThemes';
 import { CampaignCountdown } from '../../components/campaign/CampaignCountdown';
+import { MarketplaceHomePage } from './MarketplaceHomePage';
 
-export function HomePage() {
+function DefaultBoutiqueHomePage() {
   const storefrontCms = useAdminMockStore((s) => s.storefrontCms);
   const categoryScrollRef = useRef(null);
 
@@ -204,4 +205,12 @@ export function HomePage() {
       </section>
     </div>
   );
+}
+
+export function HomePage() {
+  const activeTheme = useAdminMockStore((s) => s.siteThemeConfig?.activeTheme || 'default');
+  if (activeTheme === 'marketplace') {
+    return <MarketplaceHomePage />;
+  }
+  return <DefaultBoutiqueHomePage />;
 }

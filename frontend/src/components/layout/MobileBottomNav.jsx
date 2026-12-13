@@ -1,8 +1,10 @@
 import { createPortal } from 'react-dom';
 import { NavLink, useLocation } from 'react-router-dom';
-import { Home, LayoutGrid, ShoppingBag, Heart, User } from 'lucide-react';
+import { Home, LayoutGrid, ShoppingBag, Heart, User, Flame, ShoppingCart } from 'lucide-react';
 import { useAuthStore } from '../../store/authStore';
 import { useCartStore } from '../../store/cartStore';
+import { useAdminMockStore } from '../../store/adminMockStore';
+import { DEFAULT_MARKETPLACE_CONFIG } from '../../utils/siteThemeDefaults';
 
 export function MobileBottomNav() {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
@@ -11,8 +13,82 @@ export function MobileBottomNav() {
   const isDrawerOpen = useCartStore((s) => s.isDrawerOpen);
   const openDrawer = useCartStore((s) => s.openDrawer);
   const location = useLocation();
+  const activeTheme = useAdminMockStore((s) => s.siteThemeConfig?.activeTheme || 'default');
+  const mp = useAdminMockStore((s) => s.siteThemeConfig?.marketplace) || DEFAULT_MARKETPLACE_CONFIG;
 
   const isCartActive = isDrawerOpen || location.pathname === '/cart';
+
+  if (typeof document === 'undefined') return null;
+
+  if (activeTheme === 'marketplace') {
+    const mpNavItem = (to, Icon, label, end = false) => (
+      <NavLink
+        to={to}
+        end={end}
+        className="flex flex-1 flex-col items-center justify-center gap-0.5 py-1.5"
+      >
+        {({ isActive }) => (
+          <>
+            <Icon
+              strokeWidth={1.75}
+              style={isActive && !isDrawerOpen ? { color: mp.primaryColor } : undefined}
+              className={`h-5 w-5 ${isActive && !isDrawerOpen ? '' : 'text-slate-500'}`}
+            />
+            <span
+              style={isActive && !isDrawerOpen ? { color: mp.primaryColor } : undefined}
+              className={`text-[10px] font-bold ${isActive && !isDrawerOpen ? '' : 'text-slate-500'}`}
+            >
+              {label}
+            </span>
+          </>
+        )}
+      </NavLink>
+    );
+
+    return createPortal(
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 backdrop-blur-md md:hidden">
+        <nav className="mx-auto flex h-15 max-w-md items-center justify-around px-2">
+          {mpNavItem('/', Home, 'Home', true)}
+          {mpNavItem('/shop', LayoutGrid, 'Shop')}
+          {mpNavItem('/campaigns', Flame, 'Deals')}
+          <button
+            key={`mp-mob-cart-${cartBumpKey}`}
+            type="button"
+            data-cart-target="true"
+            onClick={openDrawer}
+            aria-label="Open shopping cart"
+            className={`relative flex flex-1 flex-col items-center justify-center gap-0.5 py-1.5 ${
+              cartBumpKey > 0 ? 'animate-cart-bump' : ''
+            }`}
+          >
+            <div className="relative">
+              <ShoppingCart
+                strokeWidth={1.75}
+                style={isCartActive ? { color: mp.primaryColor } : undefined}
+                className={`h-5 w-5 ${isCartActive ? '' : 'text-slate-500'}`}
+              />
+              {itemCount > 0 && (
+                <span
+                  style={{ backgroundColor: mp.primaryColor }}
+                  className="absolute -right-2.5 -top-1.5 flex h-4 min-w-[16px] items-center justify-center rounded-full px-1 text-[9px] font-extrabold text-white"
+                >
+                  {itemCount}
+                </span>
+              )}
+            </div>
+            <span
+              style={isCartActive ? { color: mp.primaryColor } : undefined}
+              className={`text-[10px] font-bold ${isCartActive ? '' : 'text-slate-500'}`}
+            >
+              Cart
+            </span>
+          </button>
+          {mpNavItem(isAuthenticated ? '/account' : '/login', User, 'Account')}
+        </nav>
+      </div>,
+      document.body
+    );
+  }
 
   const renderNavItem = (to, Icon, label, end = false) => (
     <NavLink
@@ -38,8 +114,6 @@ export function MobileBottomNav() {
       )}
     </NavLink>
   );
-
-  if (typeof document === 'undefined') return null;
 
   return createPortal(
     <div className="pointer-events-none fixed inset-x-0 bottom-4 z-40 px-4 md:hidden">
