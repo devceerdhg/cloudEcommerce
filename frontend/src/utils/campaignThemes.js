@@ -2,43 +2,43 @@ export const CAMPAIGN_TYPES = [
   {
     id: 'DISCOUNT',
     label: 'Discount Sale',
-    bnLabel: 'ডিসকাউন্ট সেল',
+    bnLabel: 'Discount Sale',
     desc: 'Flat % or fixed ৳ off across products, categories, or tiered spend levels.',
   },
   {
     id: 'BOGO',
     label: 'BOGO Sale (Buy X Get Y)',
-    bnLabel: 'বোগো সেল',
+    bnLabel: 'BOGO',
     desc: 'Buy X items & get Y free or discounted—same pool or specific gift product.',
   },
   {
     id: 'ORDER_BUMP',
     label: 'Order Bump Upsell',
-    bnLabel: 'অর্ডার বাম্প',
+    bnLabel: 'Order Bump',
     desc: '1-click special add-on card inside Cart & Checkout at a sharp offer price.',
   },
   {
     id: 'NOMINAL_UNLOCK',
     label: 'Nominal Price Unlock',
-    bnLabel: 'নামমাত্র মূল্যে শর্তসাপেক্ষ অফার',
+    bnLabel: 'Nominal Offer',
     desc: 'Offer a hero item at ৳1/৳19 only if customer orders/pays a minimum amount.',
   },
   {
     id: 'FLASH_SALE',
     label: 'Urgency Flash Drop',
-    bnLabel: 'ফ্ল্যাশ সেল',
+    bnLabel: 'Flash Sale',
     desc: 'Time-boxed flash drop with countdown timer & max-qty per order limits.',
   },
   {
     id: 'BUNDLE',
     label: 'Combo Bundle',
-    bnLabel: 'বান্ডেল কম্বো',
+    bnLabel: 'Combo Bundle',
     desc: 'Combine multiple products into a single special combo price.',
   },
   {
     id: 'FREE_SHIPPING',
     label: 'Free Shipping / Min Cart Rule',
-    bnLabel: 'ফ্রি শিপিং / চেকআউট রুল',
+    bnLabel: 'Shipping / Rule',
     desc: 'Unlock free delivery or enforce minimum checkout spend rules.',
   },
 ];
@@ -364,7 +364,7 @@ export const CAMPAIGN_RECIPES = [
   {
     id: 'min-checkout-guard',
     name: 'Minimum Order Checkout Lock',
-    bnHint: 'কমপক্ষে ৳১,০০০ টাকার অর্ডার না করলে চেকআউট হবে না',
+    bnHint: 'Require a minimum ৳1,000 order before checkout is allowed',
     campaignType: 'DISCOUNT',
     preset: {
       title: 'Minimum ৳1,000 Value Event + 10% Off',
@@ -392,7 +392,7 @@ export const CAMPAIGN_RECIPES = [
   {
     id: 'nominal-unlock-19',
     name: '৳19 Nominal Price Unlock',
-    bnHint: 'নির্দিষ্ট প্রডাক্ট মাত্র ৳১৯ — শর্ত কমপক্ষে ৳১,৫০০ অর্ডার',
+    bnHint: 'Offer a featured product for ৳19 when spending ৳1,500+',
     campaignType: 'NOMINAL_UNLOCK',
     preset: {
       title: 'Grab Hero Item at ৳19 (Spend ৳1,500+)',
@@ -428,7 +428,7 @@ export const CAMPAIGN_RECIPES = [
   {
     id: 'bogo-1-plus-1',
     name: 'Buy 1 Get 1 Free (BOGO)',
-    bnHint: 'একটি কিনলে একটি ফ্রি (বোগো সেল)',
+    bnHint: 'Buy 1 get 1 free on selected products',
     campaignType: 'BOGO',
     preset: {
       title: 'Buy 1 Get 1 Free Carnival',
@@ -457,7 +457,7 @@ export const CAMPAIGN_RECIPES = [
   {
     id: 'checkout-order-bump',
     name: 'Cart & Checkout Order Bump',
-    bnHint: 'কার্ট ও চেকআউটে স্পেশাল এড-অন বাম্প অফার',
+    bnHint: 'Special checkout add-on unlocked at ৳800+',
     campaignType: 'ORDER_BUMP',
     preset: {
       title: 'One-Click Checkout Bump Deal',
@@ -491,7 +491,7 @@ export const CAMPAIGN_RECIPES = [
   {
     id: 'tiered-spend-save',
     name: 'Tiered Spend & Save',
-    bnHint: 'যত বেশি অর্ডার তত বেশি ডিসকাউন্ট (টিয়ার্ড রুল)',
+    bnHint: 'Higher cart spend unlocks bigger tiered discounts',
     campaignType: 'DISCOUNT',
     preset: {
       title: 'Tiered Mega Savings Event',
