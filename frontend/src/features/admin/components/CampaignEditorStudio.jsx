@@ -30,6 +30,7 @@ import {
 import { formatPrice } from '../../../utils/formatPrice';
 import { DEFAULT_PRODUCT_IMAGE } from '../../../utils/defaultImages';
 import { CampaignLandingView } from '../../../components/campaign/CampaignLandingView';
+import { CustomDateTimePicker, CustomSelect } from '../../../components/common/FormControls';
 
 const TABS = [
   { id: 'basics', label: 'Basics & Type', icon: Layers },
@@ -352,16 +353,17 @@ export function CampaignEditorStudio({
             <span className="hidden sm:inline">{showPreview ? 'Hide Preview' : 'Show Preview'}</span>
           </button>
 
-          <select
+          <CustomSelect
             value={form.status}
-            onChange={(e) => updateField('status', e.target.value)}
-            className="h-9 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-800 outline-none"
-          >
-            <option value="ACTIVE">Status: ACTIVE</option>
-            <option value="DRAFT">Status: DRAFT</option>
-            <option value="PAUSED">Status: PAUSED</option>
-            <option value="ENDED">Status: ENDED</option>
-          </select>
+            onChange={(val) => updateField('status', val)}
+            className="w-36"
+            options={[
+              { value: 'ACTIVE', label: 'Status: ACTIVE' },
+              { value: 'DRAFT', label: 'Status: DRAFT' },
+              { value: 'PAUSED', label: 'Status: PAUSED' },
+              { value: 'ENDED', label: 'Status: ENDED' },
+            ]}
+          />
 
           <button
             type="submit"
@@ -464,7 +466,7 @@ export function CampaignEditorStudio({
 
                 <div className="sm:col-span-2">
                   <label className="mb-1 block text-xs font-bold text-slate-700">
-                    Campaign Type (ক্যাম্পেইনের ধরন)
+                    Campaign Type
                   </label>
                   <div className="grid gap-2.5 sm:grid-cols-2">
                     {CAMPAIGN_TYPES.map((ct) => {
@@ -497,11 +499,10 @@ export function CampaignEditorStudio({
                   <label className="mb-1 block text-xs font-bold text-slate-700">
                     Starts At (Optional)
                   </label>
-                  <input
-                    type="datetime-local"
+                  <CustomDateTimePicker
                     value={form.startsAt}
-                    onChange={(e) => updateField('startsAt', e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs outline-none"
+                    onChange={(val) => updateField('startsAt', val)}
+                    placeholder="Start date"
                   />
                 </div>
 
@@ -509,11 +510,10 @@ export function CampaignEditorStudio({
                   <label className="mb-1 block text-xs font-bold text-slate-700">
                     Ends At (For Countdown)
                   </label>
-                  <input
-                    type="datetime-local"
+                  <CustomDateTimePicker
                     value={form.endsAt}
-                    onChange={(e) => updateField('endsAt', e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs outline-none"
+                    onChange={(val) => updateField('endsAt', val)}
+                    placeholder="End date"
                   />
                   <div className="mt-1.5 flex gap-1.5">
                     {[
@@ -587,15 +587,15 @@ export function CampaignEditorStudio({
                       <label className="mb-1 block text-xs font-semibold text-slate-600">
                         Discount Type
                       </label>
-                      <select
+                      <CustomSelect
                         value={form.offer.discountType}
-                        onChange={(e) => updateOffer({ discountType: e.target.value })}
-                        className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs outline-none"
-                      >
-                        <option value="PERCENTAGE">Percentage (%)</option>
-                        <option value="FIXED">Fixed Amount (৳)</option>
-                        <option value="NONE">None (Rule / Tier only)</option>
-                      </select>
+                        onChange={(val) => updateOffer({ discountType: val })}
+                        options={[
+                          { value: 'PERCENTAGE', label: 'Percentage (%)' },
+                          { value: 'FIXED', label: 'Fixed Amount (৳)' },
+                          { value: 'NONE', label: 'None (Rule / Tier only)' },
+                        ]}
+                      />
                     </div>
                     <div>
                       <label className="mb-1 block text-xs font-semibold text-slate-600">
@@ -657,18 +657,19 @@ export function CampaignEditorStudio({
                           placeholder="Min ৳"
                           className="col-span-3 rounded-lg border border-slate-200 px-2 py-1.5 text-xs"
                         />
-                        <select
+                        <CustomSelect
                           value={tier.discountType}
-                          onChange={(e) => {
+                          onChange={(val) => {
                             const next = [...form.offer.tiers];
-                            next[idx] = { ...tier, discountType: e.target.value };
+                            next[idx] = { ...tier, discountType: val };
                             updateOffer({ tiers: next });
                           }}
-                          className="col-span-3 rounded-lg border border-slate-200 px-2 py-1.5 text-xs"
-                        >
-                          <option value="PERCENTAGE">%</option>
-                          <option value="FIXED">৳</option>
-                        </select>
+                          className="col-span-3"
+                          options={[
+                            { value: 'PERCENTAGE', label: '%' },
+                            { value: 'FIXED', label: '৳' },
+                          ]}
+                        />
                         <input
                           type="number"
                           value={tier.discountValue}
@@ -755,18 +756,17 @@ export function CampaignEditorStudio({
                     <label className="mb-1 block text-xs font-semibold text-slate-600">
                       Specific Gift / Reward Product (Optional — leave blank for cheapest item in qualifying pool)
                     </label>
-                    <select
+                    <CustomSelect
                       value={form.offer.rewardProductId}
-                      onChange={(e) => updateOffer({ rewardProductId: e.target.value })}
-                      className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs outline-none"
-                    >
-                      <option value="">Same Qualifying Pool (Cheapest item free/discounted)</option>
-                      {products.map((p) => (
-                        <option key={p._id} value={p._id}>
-                          {p.title} ({formatPrice(p.discountPrice ?? p.basePrice)})
-                        </option>
-                      ))}
-                    </select>
+                      onChange={(val) => updateOffer({ rewardProductId: val })}
+                      options={[
+                        { value: '', label: 'Same Qualifying Pool (Cheapest item free/discounted)' },
+                        ...products.map((p) => ({
+                          value: p._id,
+                          label: `${p.title} (${formatPrice(p.discountPrice ?? p.basePrice)})`,
+                        })),
+                      ]}
+                    />
                   </div>
                 </div>
               )}
@@ -776,7 +776,7 @@ export function CampaignEditorStudio({
                 <div className="space-y-4 border-b border-slate-100 pb-5">
                   <h3 className="text-sm font-bold text-slate-900">
                     {form.campaignType === 'NOMINAL_UNLOCK'
-                      ? 'Nominal Price Product (নাম মাত্র মূল্যের প্রডাক্ট)'
+                      ? 'Nominal Price Product'
                       : 'Order Bump Add-on Offer'}
                   </h3>
 
@@ -1052,10 +1052,10 @@ export function CampaignEditorStudio({
                 <div className="flex items-center justify-between">
                   <div>
                     <p className="text-xs font-bold text-slate-900">
-                      1. Minimum Order Amount to Checkout (ন্যূনতম অর্ডার শর্ত)
+                      1. Minimum Order Amount to Checkout
                     </p>
                     <p className="text-[11px] text-slate-500">
-                      কমপক্ষে এত টাকার প্রডাক্ট অর্ডার করতে হবে নয়তো চেক আউট হবে না
+                      Customers must reach this subtotal before checkout is allowed.
                     </p>
                   </div>
                 </div>
@@ -1092,10 +1092,10 @@ export function CampaignEditorStudio({
               <div className="rounded-xl border border-amber-200 bg-amber-50/50 p-4 space-y-3">
                 <div>
                   <p className="text-xs font-bold text-slate-900">
-                    2. Nominal / Bump Conditional Spend Gate (নামমাত্র মূল্যে প্রডাক্টের শর্ত)
+                    2. Nominal / Bump Conditional Spend Gate
                   </p>
                   <p className="text-[11px] text-slate-600">
-                    নির্দিষ্ট একটি প্রডাক্ট নাম মাত্র মূল্যে থাকবে কিন্তু শর্ত হচ্ছে কমপক্ষে নির্দিষ্ট এমাউন্ট এর অর্ডার/পে করতে হবে
+                    Offer a special nominal-priced item only when the customer spends at least the minimum amount.
                   </p>
                 </div>
                 <div className="grid gap-3 sm:grid-cols-2">
@@ -1116,16 +1116,14 @@ export function CampaignEditorStudio({
                     <label className="mb-1 block text-[11px] font-semibold text-slate-600">
                       Condition Calculation Mode
                     </label>
-                    <select
+                    <CustomSelect
                       value={form.rules.nominalConditionMode}
-                      onChange={(e) => updateRules({ nominalConditionMode: e.target.value })}
-                      className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs outline-none"
-                    >
-                      <option value="OTHER_ITEMS_SUBTOTAL">
-                        Other Products Subtotal ≥ Minimum (Recommended)
-                      </option>
-                      <option value="PAYABLE_TOTAL">Total Order Payable ≥ Minimum</option>
-                    </select>
+                      onChange={(val) => updateRules({ nominalConditionMode: val })}
+                      options={[
+                        { value: 'OTHER_ITEMS_SUBTOTAL', label: 'Other Products Subtotal ≥ Minimum (Recommended)' },
+                        { value: 'PAYABLE_TOTAL', label: 'Total Order Payable ≥ Minimum' },
+                      ]}
+                    />
                   </div>
                 </div>
                 <label className="flex items-center gap-2 text-xs font-semibold text-slate-700">
@@ -1179,15 +1177,15 @@ export function CampaignEditorStudio({
                       <label className="mb-1 block text-[11px] text-slate-600">
                         Payment Restriction
                       </label>
-                      <select
+                      <CustomSelect
                         value={form.rules.requiredPaymentMethod}
-                        onChange={(e) => updateRules({ requiredPaymentMethod: e.target.value })}
-                        className="w-full rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs"
-                      >
-                        <option value="ANY">Any (COD / Online)</option>
-                        <option value="SSLCOMMERZ">Prepaid Online Only</option>
-                        <option value="COD">COD Only</option>
-                      </select>
+                        onChange={(val) => updateRules({ requiredPaymentMethod: val })}
+                        options={[
+                          { value: 'ANY', label: 'Any (COD / Online)' },
+                          { value: 'SSLCOMMERZ', label: 'Prepaid Online Only' },
+                          { value: 'COD', label: 'COD Only' },
+                        ]}
+                      />
                     </div>
                     <div>
                       <label className="mb-1 block text-[11px] text-slate-600">
@@ -1390,15 +1388,15 @@ export function CampaignEditorStudio({
                     <label className="mb-1 block text-xs font-bold text-slate-700">
                       Banner Height
                     </label>
-                    <select
+                    <CustomSelect
                       value={form.design.bannerHeight}
-                      onChange={(e) => updateDesign({ bannerHeight: e.target.value })}
-                      className="w-full rounded-xl border border-slate-200 px-2.5 py-2 text-xs"
-                    >
-                      <option value="COMPACT">Compact</option>
-                      <option value="STANDARD">Standard</option>
-                      <option value="TALL">Tall Hero</option>
-                    </select>
+                      onChange={(val) => updateDesign({ bannerHeight: val })}
+                      options={[
+                        { value: 'COMPACT', label: 'Compact' },
+                        { value: 'STANDARD', label: 'Standard' },
+                        { value: 'TALL', label: 'Tall Hero' },
+                      ]}
+                    />
                   </div>
                   <div>
                     <label className="mb-1 block text-xs font-bold text-slate-700">
@@ -1513,29 +1511,29 @@ export function CampaignEditorStudio({
                         <label className="mb-1 block text-[11px] font-semibold text-slate-600">
                           Timer Style
                         </label>
-                        <select
+                        <CustomSelect
                           value={form.design.countdownStyle}
-                          onChange={(e) => updateDesign({ countdownStyle: e.target.value })}
-                          className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs"
-                        >
-                          <option value="CARDS">Flip Boxes (Cards)</option>
-                          <option value="PILL">Compact Pill</option>
-                          <option value="URGENT">Urgent Colon Strip</option>
-                          <option value="MINIMAL">Minimal Inline</option>
-                        </select>
+                          onChange={(val) => updateDesign({ countdownStyle: val })}
+                          options={[
+                            { value: 'CARDS', label: 'Flip Boxes (Cards)' },
+                            { value: 'PILL', label: 'Compact Pill' },
+                            { value: 'URGENT', label: 'Urgent Colon Strip' },
+                            { value: 'MINIMAL', label: 'Minimal Inline' },
+                          ]}
+                        />
                       </div>
                       <div>
                         <label className="mb-1 block text-[11px] font-semibold text-slate-600">
                           When Expired
                         </label>
-                        <select
+                        <CustomSelect
                           value={form.design.expiredAction}
-                          onChange={(e) => updateDesign({ expiredAction: e.target.value })}
-                          className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs"
-                        >
-                          <option value="SHOW_ENDED">Show Ended Badge</option>
-                          <option value="HIDE_OFFER">Hide Offer</option>
-                        </select>
+                          onChange={(val) => updateDesign({ expiredAction: val })}
+                          options={[
+                            { value: 'SHOW_ENDED', label: 'Show Ended Badge' },
+                            { value: 'HIDE_OFFER', label: 'Hide Offer' },
+                          ]}
+                        />
                       </div>
                     </div>
                   )}

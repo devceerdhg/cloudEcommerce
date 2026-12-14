@@ -23,6 +23,7 @@ import { categoryApi } from '../../api/category.api';
 import { useAuthStore } from '../../store/authStore';
 import { useCartStore } from '../../store/cartStore';
 import { useWishlistStore } from '../../store/wishlistStore';
+import { CustomSelect } from '../common/FormControls';
 import { useAdminMockStore } from '../../store/adminMockStore';
 import { DEFAULT_MARKETPLACE_CONFIG } from '../../utils/siteThemeDefaults';
 import { formatPrice } from '../../utils/formatPrice';
@@ -184,25 +185,22 @@ export function MarketplaceNavbar() {
             <div className="hidden flex-1 max-w-2xl md:block">
               <form
                 onSubmit={handleSearch}
-                className="flex h-11 w-full overflow-hidden rounded-xl border-2 bg-white text-slate-900 shadow-2xs focus-within:ring-2"
+                className="flex h-11 w-full rounded-xl border-2 bg-white text-slate-900 shadow-2xs focus-within:ring-2"
                 style={{
                   borderColor: isBrandHeader ? '#FFFFFF' : mp.primaryColor,
                 }}
               >
                 {mp.showSearchCategorySelect !== false && (
-                  <select
+                  <CustomSelect
                     value={selectedCat}
-                    onChange={(e) => setSelectedCat(e.target.value)}
-                    aria-label="Filter by category"
-                    className="hidden border-r border-slate-200 bg-slate-50 pl-3 pr-7 text-xs font-semibold text-slate-700 outline-none lg:block"
-                  >
-                    <option value="">All Categories</option>
-                    {catList.map((cat) => (
-                      <option key={cat._id || cat.slug} value={cat.slug}>
-                        {cat.name}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={(val) => setSelectedCat(val)}
+                    className="hidden w-44 shrink-0 border-r border-slate-200 lg:block"
+                    triggerClassName="h-full rounded-none rounded-l-[10px] border-0 bg-slate-50 px-3 text-xs font-semibold text-slate-700 focus:ring-0"
+                    options={[
+                      { value: '', label: 'All Categories' },
+                      ...catList.map((cat) => ({ value: cat.slug, label: cat.name })),
+                    ]}
+                  />
                 )}
 
                 <input

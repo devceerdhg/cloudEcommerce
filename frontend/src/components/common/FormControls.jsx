@@ -332,3 +332,78 @@ export function CustomDatePicker({
     </div>
   );
 }
+
+const HOUR_OPTIONS = Array.from({ length: 24 }, (_, h) => {
+  const val = String(h).padStart(2, '0');
+  const h12 = h % 12 === 0 ? 12 : h % 12;
+  const ampm = h < 12 ? 'AM' : 'PM';
+  return { value: val, label: `${String(h12).padStart(2, '0')} ${ampm}` };
+});
+
+const MINUTE_OPTIONS = ['00', '15', '30', '45'].map((m) => ({ value: m, label: `:${m}` }));
+
+/**
+ * Custom Date + Time Picker (value format: "YYYY-MM-DDTHH:mm")
+ */
+export function CustomDateTimePicker({
+  value = '',
+  onChange,
+  placeholder = 'Select date & time',
+  className = '',
+  clearable = true,
+}) {
+  const [datePart, timePart] = String(value || '').split('T');
+  const [hh = '00', mm = '00'] = (timePart || '').split(':');
+
+  const minuteOpts = MINUTE_OPTIONS.some((o) => o.value === mm)
+    ? MINUTE_OPTIONS
+    : [{ value: mm, label: `:${mm}` }, ...MINUTE_OPTIONS];
+
+  const handleDateChange = (nextDate) => {
+    if (!nextDate) {
+      onChange?.('');
+      return;
+    }
+    onChange?.(`${nextDate}T${hh || '00'}:${mm || '00'}`);
+  };
+
+  const handleHourChange = (nextH) => {
+    const baseDate = datePart || new Date().toISOString().slice(0, 10);
+    onChange?.(`${baseDate}T${nextH}:${mm || '00'}`);
+  };
+
+  const handleMinChange = (nextM) => {
+    const baseDate = datePart || new Date().toISOString().slice(0, 10);
+    onChange?.(`${baseDate}T${hh || '00'}:${nextM}`);
+  };
+
+  return (
+    <div className={`flex flex-wrap items-center gap-1.5 ${className}`}>
+      <div className="min-w-[140px] flex-1">
+        <CustomDatePicker
+          value={datePart || ''}
+          onChange={handleDateChange}
+          placeholder={placeholder}
+          clearable={clearable}
+        />
+      </div>
+      <div className="w-[88px] shrink-0">
+        <CustomSelect
+          value={hh || '00'}
+          onChange={handleHourChange}
+          options={HOUR_OPTIONS}
+          disabled={!datePart}
+        />
+      </div>
+      <div className="w-[70px] shrink-0">
+        <CustomSelect
+          value={mm || '00'}
+          onChange={handleMinChange}
+          options={minuteOpts}
+          disabled={!datePart}
+          align="right"
+        />
+      </div>
+    </div>
+  );
+}

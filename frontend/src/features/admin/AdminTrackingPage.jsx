@@ -19,6 +19,7 @@ import {
 import toast from 'react-hot-toast';
 import { trackingApi } from '../../api/tracking.api';
 import { campaignApi } from '../../api/campaign.api';
+import { CustomSelect } from '../../components/common/FormControls';
 import { applyTrackingConfig } from '../../utils/tracker';
 import { formatPrice } from '../../utils/formatPrice';
 
@@ -772,14 +773,14 @@ export function AdminTrackingPage() {
             <div className="grid gap-3 sm:grid-cols-3">
               <div className="sm:col-span-2">
                 <label className="mb-1 block text-xs font-semibold text-slate-700">Purchase Conversion Trigger</label>
-                <select
+                <CustomSelect
                   value={form.purchaseTriggerMode}
-                  onChange={(e) => setForm((p) => ({ ...p, purchaseTriggerMode: e.target.value }))}
-                  className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs outline-none"
-                >
-                  <option value="SMART">Smart ROAS Guard (COD on Order, Online on Paid)</option>
-                  <option value="ON_ORDER_CREATE">Fire immediately on all order creations</option>
-                </select>
+                  onChange={(val) => setForm((p) => ({ ...p, purchaseTriggerMode: val }))}
+                  options={[
+                    { value: 'SMART', label: 'Smart ROAS Guard (COD on Order, Online on Paid)' },
+                    { value: 'ON_ORDER_CREATE', label: 'Fire immediately on all order creations' },
+                  ]}
+                />
               </div>
               <div>
                 <label className="mb-1 block text-xs font-semibold text-slate-700">Currency</label>
@@ -849,26 +850,25 @@ export function AdminTrackingPage() {
                   2. Landing Destination (Campaign or Storefront Path)
                 </label>
                 <div className="flex gap-2">
-                  <select
+                  <CustomSelect
                     value={utmTarget}
-                    onChange={(e) => {
-                      const val = e.target.value;
+                    onChange={(val) => {
                       setUtmTarget(val);
                       if (val.startsWith('/campaign/')) {
                         setUtmCampaign(val.replace('/campaign/', ''));
                       }
                     }}
-                    className="w-1/2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs outline-none"
-                  >
-                    <option value="/">Home Page (/)</option>
-                    <option value="/shop">All Products (/shop)</option>
-                    <option value="/campaigns">All Campaigns (/campaigns)</option>
-                    {adminCampaigns.map((c) => (
-                      <option key={c._id} value={`/campaign/${c.slug}`}>
-                        Campaign: {c.title} (/campaign/{c.slug})
-                      </option>
-                    ))}
-                  </select>
+                    className="w-1/2"
+                    options={[
+                      { value: '/', label: 'Home Page (/)' },
+                      { value: '/shop', label: 'All Products (/shop)' },
+                      { value: '/campaigns', label: 'All Campaigns (/campaigns)' },
+                      ...adminCampaigns.map((c) => ({
+                        value: `/campaign/${c.slug}`,
+                        label: `Campaign: ${c.title} (/campaign/${c.slug})`,
+                      })),
+                    ]}
+                  />
                   <input
                     type="text"
                     value={utmTarget}

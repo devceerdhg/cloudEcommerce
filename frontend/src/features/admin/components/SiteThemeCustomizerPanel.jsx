@@ -12,6 +12,7 @@ import {
   Search,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { CustomDateTimePicker, CustomSelect } from '../../../components/common/FormControls';
 import { adminApi } from '../../../api/admin.api';
 import { useAdminMockStore } from '../../../store/adminMockStore';
 import {
@@ -444,58 +445,58 @@ export function SiteThemeCustomizerPanel() {
                 <label className="mb-1.5 block text-xs font-bold text-slate-700">
                   Header Color Style
                 </label>
-                <select
+                <CustomSelect
                   value={mp.headerStyle}
-                  onChange={(e) => updateMarketplaceConfig({ headerStyle: e.target.value })}
-                  className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800 outline-none"
-                >
-                  <option value="white">Clean White Header</option>
-                  <option value="brand">Full Brand Accent Header</option>
-                  <option value="dark">Sleek Dark Navy Header</option>
-                </select>
+                  onChange={(val) => updateMarketplaceConfig({ headerStyle: val })}
+                  options={[
+                    { value: 'white', label: 'Clean White Header' },
+                    { value: 'brand', label: 'Full Brand Accent Header' },
+                    { value: 'dark', label: 'Sleek Dark Navy Header' },
+                  ]}
+                />
               </div>
 
               <div>
                 <label className="mb-1.5 block text-xs font-bold text-slate-700">
                   Heading Font Style
                 </label>
-                <select
+                <CustomSelect
                   value={mp.headingFont}
-                  onChange={(e) => updateMarketplaceConfig({ headingFont: e.target.value })}
-                  className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800 outline-none"
-                >
-                  <option value="sans">Modern Sans-Serif (Plus Jakarta)</option>
-                  <option value="serif">Editorial Serif (Playfair)</option>
-                </select>
+                  onChange={(val) => updateMarketplaceConfig({ headingFont: val })}
+                  options={[
+                    { value: 'sans', label: 'Modern Sans-Serif (Plus Jakarta)' },
+                    { value: 'serif', label: 'Editorial Serif (Playfair)' },
+                  ]}
+                />
               </div>
 
               <div>
                 <label className="mb-1.5 block text-xs font-bold text-slate-700">
                   Page Container Width
                 </label>
-                <select
+                <CustomSelect
                   value={mp.containerWidth}
-                  onChange={(e) => updateMarketplaceConfig({ containerWidth: e.target.value })}
-                  className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800 outline-none"
-                >
-                  <option value="wide">Wide Marketplace (1400px)</option>
-                  <option value="standard">Standard (1280px)</option>
-                </select>
+                  onChange={(val) => updateMarketplaceConfig({ containerWidth: val })}
+                  options={[
+                    { value: 'wide', label: 'Wide Marketplace (1400px)' },
+                    { value: 'standard', label: 'Standard (1280px)' },
+                  ]}
+                />
               </div>
 
               <div>
                 <label className="mb-1.5 block text-xs font-bold text-slate-700">
                   Product Card Corners
                 </label>
-                <select
+                <CustomSelect
                   value={mp.cardRadius}
-                  onChange={(e) => updateMarketplaceConfig({ cardRadius: e.target.value })}
-                  className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800 outline-none"
-                >
-                  <option value="compact">Compact (8px)</option>
-                  <option value="modern">Modern (12px)</option>
-                  <option value="soft">Soft Rounded (16px)</option>
-                </select>
+                  onChange={(val) => updateMarketplaceConfig({ cardRadius: val })}
+                  options={[
+                    { value: 'compact', label: 'Compact (8px)' },
+                    { value: 'modern', label: 'Modern (12px)' },
+                    { value: 'soft', label: 'Soft Rounded (16px)' },
+                  ]}
+                />
               </div>
             </div>
           </div>
@@ -645,32 +646,30 @@ export function SiteThemeCustomizerPanel() {
                 <label className="mb-1 block text-xs font-bold text-slate-700">
                   Desktop Product Columns
                 </label>
-                <select
+                <CustomSelect
                   value={mp.desktopColumns || 5}
-                  onChange={(e) =>
-                    updateMarketplaceConfig({ desktopColumns: Number(e.target.value) })
-                  }
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold outline-none"
-                >
-                  <option value={4}>4 Columns per Row</option>
-                  <option value={5}>5 Columns per Row (Recommended)</option>
-                  <option value={6}>6 Columns Ultra-Dense</option>
-                </select>
+                  onChange={(val) => updateMarketplaceConfig({ desktopColumns: Number(val) })}
+                  options={[
+                    { value: 4, label: '4 Columns per Row' },
+                    { value: 5, label: '5 Columns per Row (Recommended)' },
+                    { value: 6, label: '6 Columns Ultra-Dense' },
+                  ]}
+                />
               </div>
 
               <div>
                 <label className="mb-1 block text-xs font-bold text-slate-700">
                   Card Action Buttons
                 </label>
-                <select
+                <CustomSelect
                   value={mp.cardActionStyle || 'dual'}
-                  onChange={(e) => updateMarketplaceConfig({ cardActionStyle: e.target.value })}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold outline-none"
-                >
-                  <option value="dual">Dual: Cart + Buy Now</option>
-                  <option value="add-only">Full-Width Add to Cart</option>
-                  <option value="icon">Compact Stock + Cart Icon</option>
-                </select>
+                  onChange={(val) => updateMarketplaceConfig({ cardActionStyle: val })}
+                  options={[
+                    { value: 'dual', label: 'Dual: Cart + Buy Now' },
+                    { value: 'add-only', label: 'Full-Width Add to Cart' },
+                    { value: 'icon', label: 'Compact Stock + Cart Icon' },
+                  ]}
+                />
               </div>
 
               <div className="flex flex-col justify-center gap-2 sm:col-span-2">
@@ -740,11 +739,9 @@ export function SiteThemeCustomizerPanel() {
                 <label className="mb-1 block text-xs font-bold text-slate-700">
                   Fallback Flash Countdown End
                 </label>
-                <input
-                  type="datetime-local"
+                <CustomDateTimePicker
                   value={mp.flashDealsEndsAt || ''}
-                  onChange={(e) => updateMarketplaceConfig({ flashDealsEndsAt: e.target.value })}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs outline-none"
+                  onChange={(val) => updateMarketplaceConfig({ flashDealsEndsAt: val })}
                 />
               </div>
             </div>
