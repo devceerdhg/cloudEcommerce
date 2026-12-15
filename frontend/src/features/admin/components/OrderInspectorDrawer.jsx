@@ -252,6 +252,13 @@ export function OrderInspectorDrawer({ order, onClose, onOrderUpdated, onOrderDe
             <p className="mt-0.5 text-[11px] text-slate-500">
               Placed on {new Date(order.createdAt).toLocaleString()} · {order.paymentMethod}
             </p>
+            {order.funnel?.slug && (
+              <p className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-rose-50 px-2.5 py-0.5 text-[11px] font-semibold text-rose-700">
+                Funnel: {order.funnel.title || order.funnel.slug}
+                {order.funnel.packageName ? ` · ${order.funnel.packageName}` : ''}
+                {order.funnel.bumpCount > 0 ? ` (+${order.funnel.bumpCount} Bump)` : ''}
+              </p>
+            )}
           </div>
 
           <div className="flex items-center gap-2">

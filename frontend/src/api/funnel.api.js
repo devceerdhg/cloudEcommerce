@@ -1,0 +1,48 @@
+import { apiClient } from './axios';
+
+export const funnelApi = {
+  getFunnelBySlug: async (slug, params = {}) => {
+    const { data } = await apiClient.get(`/funnels/slug/${slug}`, { params });
+    return data.data;
+  },
+
+  placeFunnelOrder: async (slug, payload) => {
+    const { data } = await apiClient.post(`/funnels/slug/${slug}/order`, payload);
+    return data.data;
+  },
+
+  getAdminFunnels: async (params = {}) => {
+    const { data } = await apiClient.get('/funnels/admin', { params });
+    return data.data;
+  },
+
+  getAdminFunnelById: async (id) => {
+    const { data } = await apiClient.get(`/funnels/admin/${id}`);
+    return data.data;
+  },
+
+  createFunnel: async (payload) => {
+    const { data } = await apiClient.post('/funnels/admin', payload);
+    return data.data;
+  },
+
+  updateFunnel: async (id, payload) => {
+    const { data } = await apiClient.patch(`/funnels/admin/${id}`, payload);
+    return data.data;
+  },
+
+  updateFunnelStatus: async (id, status) => {
+    const { data } = await apiClient.patch(`/funnels/admin/${id}/status`, { status });
+    return data.data;
+  },
+
+  duplicateFunnel: async (id) => {
+    const { data } = await apiClient.post(`/funnels/admin/${id}/duplicate`);
+    return data.data;
+  },
+
+  deleteFunnel: async (id) => {
+    const { data } = await apiClient.delete(`/funnels/admin/${id}`);
+    return data.data;
+  },
+};

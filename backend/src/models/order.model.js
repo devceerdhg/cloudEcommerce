@@ -143,6 +143,13 @@ const orderSchema = new mongoose.Schema(
       purchaseEventId: { type: String, trim: true, default: '' },
       capiPurchaseSentAt: { type: Date, default: null },
     },
+    funnel: {
+      funnelId: { type: mongoose.Schema.Types.ObjectId, ref: 'Funnel', default: null },
+      slug: { type: String, trim: true, default: '' },
+      title: { type: String, trim: true, default: '' },
+      packageName: { type: String, trim: true, default: '' },
+      bumpCount: { type: Number, default: 0 },
+    },
   },
   { timestamps: true }
 );

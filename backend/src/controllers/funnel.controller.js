@@ -1,0 +1,518 @@
+import slugify from 'slugify';
+import { env } from '../config/env.js';
+import { Coupon } from '../models/coupon.model.js';
+import { Funnel } from '../models/funnel.model.js';
+import { Order } from '../models/order.model.js';
+import { Payment } from '../models/payment.model.js';
+import { Product } from '../models/product.model.js';
+import { evaluateCoupon } from '../services/coupon.service.js';
+import {
+  deductStockAtomically,
+  generateOrderNumber,
+  restoreStock,
+} from '../services/order.service.js';
+import { dispatchOrderPurchaseTracking } from '../services/tracking.service.js';
+import { ApiError } from '../utils/ApiError.js';
+import { ApiResponse } from '../utils/ApiResponse.js';
+import { asyncHandler } from '../utils/asyncHandler.js';
+
+const PRODUCT_POPULATE_FIELDS =
+  'title slug sku basePrice discountPrice totalStock images variants isActive brand';
+
+const populateFunnelQuery = (query) =>
+  query
+    .populate({ path: 'packages.items.productId', select: PRODUCT_POPULATE_FIELDS })
+    .populate({ path: 'orderBumps.productId', select: PRODUCT_POPULATE_FIELDS });
+
+const buildUniqueSlug = async (rawTitleOrSlug, excludeId = null) => {
+  const base =
+    slugify(rawTitleOrSlug || '', { lower: true, strict: true }) ||
+    `funnel-${Date.now().toString(36).slice(-5)}`;
+  let candidate = base;
+  let suffix = 2;
+
+  while (true) {
+    const query = excludeId ? { slug: candidate, _id: { $ne: excludeId } } : { slug: candidate };
+    const existing = await Funnel.exists(query);
+    if (!existing) return candidate;
+    candidate = `${base}-${suffix}`;
+    suffix += 1;
+  }
+};
+
+const getVariantLabel = (variant) => {
+  if (!variant) return '';
+  if (variant.attributes?.length > 0) {
+    return variant.attributes.map((a) => `${a.name}: ${a.value}`).join(' · ');
+  }
+  return [variant.color, variant.size, variant.material].filter(Boolean).join(' · ');
+};
+
+const getPrimaryImage = (product, variant = null, overrideUrl = '') =>
+  overrideUrl ||
+  variant?.imageUrl ||
+  product.images?.find((img) => img.isPrimary)?.url ||
+  product.images?.[0]?.url ||
+  '';
+
+/* ─────────────────────────── PUBLIC ENDPOINTS ─────────────────────────── */
+
+export const getFunnelBySlug = asyncHandler(async (req, res) => {
+  const rawSlug = String(req.params.slug || '')
+    .trim()
+    .toLowerCase();
+  if (!rawSlug) {
+    throw new ApiError(400, 'Funnel slug is required');
+  }
+
+  const isPreview = req.query.preview === '1' && req.user?.role === 'ADMIN';
+  const filter = isPreview ? { slug: rawSlug } : { slug: rawSlug, status: 'ACTIVE' };
+
+  const funnel = await populateFunnelQuery(Funnel.findOne(filter)).lean();
+  if (!funnel) {
+    throw new ApiError(404, 'Landing page not found or not active');
+  }
+
+  if (!isPreview) {
+    Funnel.updateOne({ _id: funnel._id }, { $inc: { 'analytics.views': 1 } }).catch(() => {});
+  }
+
+  return res.status(200).json(new ApiResponse(200, { funnel }, 'Funnel loaded'));
+});
+
+export const placeFunnelOrder = asyncHandler(async (req, res) => {
+  const rawSlug = String(req.params.slug || '')
+    .trim()
+    .toLowerCase();
+  const {
+    packageId,
+    packageQuantity = 1,
+    bumpIds = [],
+    shippingAddress,
+    shippingZone = 'DHAKA',
+    paymentMethod = 'COD',
+    notes = '',
+    couponCode: bodyCouponCode = null,
+    attribution: bodyAttribution = null,
+  } = req.body;
+
+  const funnel = await Funnel.findOne({ slug: rawSlug, status: 'ACTIVE' }).lean();
+  if (!funnel) {
+    throw new ApiError(404, 'This offer page is no longer active');
+  }
+
+  const selectedPackage = (funnel.packages || []).find((p) => p.id === packageId);
+  if (!selectedPackage || !Array.isArray(selectedPackage.items) || selectedPackage.items.length === 0) {
+    throw new ApiError(400, 'Selected package is invalid or has no products configured');
+  }
+
+  if (paymentMethod === 'COD' && funnel.checkout?.allowCod === false) {
+    throw new ApiError(400, 'Cash on Delivery is disabled for this offer');
+  }
+  if (paymentMethod === 'SSLCOMMERZ' && funnel.checkout?.allowSslcommerz === false) {
+    throw new ApiError(400, 'Online payment is disabled for this offer');
+  }
+
+  const uniqueBumpIds = [...new Set(Array.isArray(bumpIds) ? bumpIds : [])];
+  const selectedBumps = (funnel.orderBumps || []).filter(
+    (b) => b.enabled !== false && uniqueBumpIds.includes(b.id)
+  );
+
+  // Fetch all referenced products from database authoritatively
+  const productIdsNeeded = [
+    ...selectedPackage.items.map((it) => String(it.productId)),
+    ...selectedBumps.map((b) => String(b.productId)),
+  ];
+  const dbProducts = await Product.find({
+    _id: { $in: [...new Set(productIdsNeeded)] },
+    isActive: true,
+  });
+  const productMap = new Map(dbProducts.map((p) => [String(p._id), p]));
+
+  // Resolve package items & their catalog regular value
+  const resolvedPkgEntries = [];
+  let catalogPkgTotal = 0;
+
+  for (const pkgItem of selectedPackage.items) {
+    const product = productMap.get(String(pkgItem.productId));
+    if (!product) {
+      throw new ApiError(400, 'One or more products in this package are no longer available');
+    }
+    const variant = pkgItem.variantId
+      ? product.variants?.find((v) => String(v._id) === String(pkgItem.variantId))
+      : null;
+    if (pkgItem.variantId && !variant) {
+      throw new ApiError(400, `Selected variant for "${product.title}" is unavailable`);
+    }
+
+    const catalogUnitPrice = Math.max(
+      1,
+      Number(variant?.priceOverride ?? product.discountPrice ?? product.basePrice ?? 1)
+    );
+    const totalQty = Number(pkgItem.quantity || 1) * Number(packageQuantity || 1);
+    const catalogLine = catalogUnitPrice * totalQty;
+    catalogPkgTotal += catalogLine;
+
+    resolvedPkgEntries.push({
+      product,
+      variant,
+      quantity: totalQty,
+      catalogUnitPrice,
+      catalogLine,
+    });
+  }
+
+  // Authoritative package price per pack * packageQuantity
+  const singlePackOffer =
+    Number(selectedPackage.offerPrice) > 0
+      ? Number(selectedPackage.offerPrice)
+      : catalogPkgTotal / Math.max(1, Number(packageQuantity || 1));
+  const targetPackageTotal = Math.round(singlePackOffer * Number(packageQuantity || 1));
+
+  // Distribute targetPackageTotal proportionally across package items so sum(lineTotal) === targetPackageTotal
+  const orderItems = [];
+  let allocatedPkgTotal = 0;
+
+  resolvedPkgEntries.forEach((entry, idx) => {
+    const isLast = idx === resolvedPkgEntries.length - 1;
+    let lineTotal;
+    if (isLast) {
+      lineTotal = Math.max(0, targetPackageTotal - allocatedPkgTotal);
+    } else {
+      const ratio = catalogPkgTotal > 0 ? entry.catalogLine / catalogPkgTotal : 1 / resolvedPkgEntries.length;
+      lineTotal = Math.round(targetPackageTotal * ratio);
+      allocatedPkgTotal += lineTotal;
+    }
+
+    const effectiveUnitPrice = Math.round(lineTotal / Math.max(1, entry.quantity));
+    const attrLabel = getVariantLabel(entry.variant);
+    const packTag =
+      resolvedPkgEntries.length > 1 || Number(packageQuantity) > 1
+        ? [attrLabel, selectedPackage.name].filter(Boolean).join(' · ')
+        : attrLabel;
+
+    orderItems.push({
+      product: entry.product._id,
+      variantId: entry.variant?._id || null,
+      titleSnapshot: entry.product.title,
+      skuSnapshot: entry.variant?.sku || entry.product.sku,
+      imageSnapshot: getPrimaryImage(entry.product, entry.variant, selectedPackage.imageUrl),
+      variantLabel: packTag,
+      unitPrice: effectiveUnitPrice,
+      quantity: entry.quantity,
+      lineTotal,
+    });
+  });
+
+  // Resolve selected Order Bumps
+  for (const bump of selectedBumps) {
+    const product = productMap.get(String(bump.productId));
+    if (!product) {
+      throw new ApiError(400, 'An add-on item is no longer available');
+    }
+    const variant = bump.variantId
+      ? product.variants?.find((v) => String(v._id) === String(bump.variantId))
+      : null;
+    if (bump.variantId && !variant) {
+      throw new ApiError(400, `Selected variant for add-on "${product.title}" is unavailable`);
+    }
+
+    const bumpQty = Math.max(1, Number(bump.quantity || 1));
+    const fallbackPrice = Number(variant?.priceOverride ?? product.discountPrice ?? product.basePrice ?? 0);
+    const bumpTotal =
+      Number(bump.offerPrice) >= 0 && bump.offerPrice !== undefined && bump.offerPrice !== null
+        ? Number(bump.offerPrice)
+        : fallbackPrice * bumpQty;
+    const unitPrice = Math.round(bumpTotal / bumpQty);
+    const attrLabel = getVariantLabel(variant);
+
+    orderItems.push({
+      product: product._id,
+      variantId: variant?._id || null,
+      titleSnapshot: product.title,
+      skuSnapshot: variant?.sku || product.sku,
+      imageSnapshot: getPrimaryImage(product, variant, bump.imageUrl),
+      variantLabel: [attrLabel, 'Add-On Offer'].filter(Boolean).join(' · '),
+      unitPrice,
+      quantity: bumpQty,
+      lineTotal: bumpTotal,
+    });
+  }
+
+  const subtotal = orderItems.reduce((sum, item) => sum + item.lineTotal, 0);
+
+  // Coupon evaluation
+  let couponDiscountAmount = 0;
+  let couponCode = null;
+  if (bodyCouponCode && funnel.checkout?.allowCoupon !== false) {
+    const evaluated = await evaluateCoupon(bodyCouponCode, subtotal);
+    couponDiscountAmount = evaluated.discountAmount;
+    couponCode = evaluated.code;
+  }
+
+  const discountAmount = Math.min(subtotal, couponDiscountAmount);
+
+  // Funnel shipping calculation
+  const freeAbove = Number(funnel.checkout?.freeShippingAbove || 0);
+  const qualifiesFree =
+    Boolean(selectedPackage.freeShipping) || (freeAbove > 0 && subtotal >= freeAbove);
+  const isDhaka =
+    shippingZone === 'DHAKA' || String(shippingAddress.city || '').trim().toLowerCase() === 'dhaka';
+  const shippingFee = qualifiesFree
+    ? 0
+    : isDhaka
+      ? Number(funnel.checkout?.dhakaShippingFee ?? 70)
+      : Number(funnel.checkout?.outsideDhakaShippingFee ?? 120);
+
+  const totalAmount = Math.max(0, subtotal - discountAmount + shippingFee);
+
+  // Atomic stock deduction across package products + bump products
+  await deductStockAtomically(orderItems);
+
+  let order;
+  const orderNumber = generateOrderNumber();
+  const forwardedIp = String(req.headers['x-forwarded-for'] || '')
+    .split(',')[0]
+    .trim();
+  const clientIp = forwardedIp || req.ip || '';
+  const userAgent = String(req.headers['user-agent'] || '').slice(0, 400);
+  const fbpCookie = req.cookies?._fbp || '';
+  const fbcCookie = req.cookies?._fbc || '';
+  const ttpCookie = req.cookies?._ttp || '';
+  const rawAttribution =
+    bodyAttribution && typeof bodyAttribution === 'object' ? bodyAttribution : {};
+
+  try {
+    order = await Order.create({
+      orderNumber,
+      user: req.user?._id || null,
+      items: orderItems,
+      shippingAddress: {
+        ...shippingAddress,
+        city: shippingZone === 'DHAKA' ? shippingAddress.city || 'Dhaka' : shippingAddress.city || 'Outside Dhaka',
+      },
+      deliveryMethod: 'STANDARD',
+      subtotal,
+      shippingFee,
+      discountAmount,
+      campaignDiscountAmount: 0,
+      appliedCampaigns: [],
+      totalAmount,
+      couponCode,
+      paymentMethod,
+      paymentStatus: 'PENDING',
+      orderStatus: paymentMethod === 'COD' ? 'CONFIRMED' : 'PENDING',
+      statusHistory: [
+        {
+          status: paymentMethod === 'COD' ? 'CONFIRMED' : 'PENDING',
+          note:
+            paymentMethod === 'COD'
+              ? `Funnel order (${funnel.slug}) placed with Cash on Delivery`
+              : `Funnel order (${funnel.slug}) created, awaiting SSLCommerz payment`,
+        },
+      ],
+      notes,
+      funnel: {
+        funnelId: funnel._id,
+        slug: funnel.slug,
+        title: funnel.title,
+        packageName: selectedPackage.name,
+        bumpCount: selectedBumps.length,
+      },
+      attribution: {
+        utmSource: rawAttribution.utmSource || '',
+        utmMedium: rawAttribution.utmMedium || '',
+        utmCampaign: rawAttribution.utmCampaign || funnel.slug,
+        utmContent: rawAttribution.utmContent || '',
+        utmTerm: rawAttribution.utmTerm || '',
+        fbclid: rawAttribution.fbclid || '',
+        fbc: rawAttribution.fbc || fbcCookie || '',
+        fbp: rawAttribution.fbp || fbpCookie || '',
+        gclid: rawAttribution.gclid || '',
+        ttclid: rawAttribution.ttclid || '',
+        ttp: rawAttribution.ttp || ttpCookie || '',
+        gaClientId: rawAttribution.gaClientId || '',
+        landingPage: rawAttribution.landingPage || `/lp/${funnel.slug}`,
+        referrer: rawAttribution.referrer || '',
+        checkoutUrl: rawAttribution.checkoutUrl || '',
+        clientIp,
+        userAgent,
+        purchaseEventId: rawAttribution.purchaseEventId || `purchase_${orderNumber}`,
+      },
+    });
+
+    if (couponCode) {
+      await Coupon.updateOne({ code: couponCode }, { $inc: { usedCount: 1 } });
+    }
+
+    if (paymentMethod === 'COD') {
+      await Payment.create({
+        order: order._id,
+        user: req.user?._id || null,
+        transactionId: `COD-${order.orderNumber}`,
+        gateway: 'COD',
+        amount: totalAmount,
+        status: 'INITIATED',
+      });
+    }
+
+    await Funnel.updateOne(
+      { _id: funnel._id },
+      {
+        $inc: {
+          'analytics.ordersCount': 1,
+          'analytics.revenueGenerated': totalAmount,
+          'analytics.bumpAcceptedCount': selectedBumps.length,
+        },
+      }
+    );
+
+    // Non-blocking Server-Side CAPI / GA4 MP / TikTok Purchase dispatch
+    dispatchOrderPurchaseTracking(order, { baseClientUrl: env.clientUrl }).catch(() => {});
+  } catch (err) {
+    await restoreStock(orderItems);
+    throw err;
+  }
+
+  return res.status(201).json(
+    new ApiResponse(
+      201,
+      {
+        order,
+        requiresPayment: paymentMethod === 'SSLCOMMERZ',
+      },
+      'Order placed successfully'
+    )
+  );
+});
+
+/* ─────────────────────────── ADMIN ENDPOINTS ─────────────────────────── */
+
+export const getAdminFunnels = asyncHandler(async (req, res) => {
+  const { search = '', status = '', niche = '' } = req.query;
+  const query = {};
+  if (status) query.status = status;
+  if (niche) query.niche = niche;
+  if (search) {
+    const rx = new RegExp(String(search).trim(), 'i');
+    query.$or = [{ title: rx }, { slug: rx }, { templateId: rx }];
+  }
+
+  const funnels = await populateFunnelQuery(Funnel.find(query).sort({ updatedAt: -1 })).lean();
+
+  const summary = funnels.reduce(
+    (acc, f) => {
+      acc.total += 1;
+      if (f.status === 'ACTIVE') acc.active += 1;
+      else if (f.status === 'DRAFT') acc.draft += 1;
+      else if (f.status === 'PAUSED') acc.paused += 1;
+      acc.totalViews += Number(f.analytics?.views || 0);
+      acc.totalOrders += Number(f.analytics?.ordersCount || 0);
+      acc.totalRevenue += Number(f.analytics?.revenueGenerated || 0);
+      return acc;
+    },
+    {
+      total: 0,
+      active: 0,
+      draft: 0,
+      paused: 0,
+      totalViews: 0,
+      totalOrders: 0,
+      totalRevenue: 0,
+      conversionRate: 0,
+    }
+  );
+  summary.conversionRate =
+    summary.totalViews > 0 ? Number(((summary.totalOrders / summary.totalViews) * 100).toFixed(2)) : 0;
+
+  return res.status(200).json(new ApiResponse(200, { funnels, summary }, 'Funnels fetched'));
+});
+
+export const getAdminFunnelById = asyncHandler(async (req, res) => {
+  const funnel = await populateFunnelQuery(Funnel.findById(req.params.id)).lean();
+  if (!funnel) {
+    throw new ApiError(404, 'Funnel not found');
+  }
+  return res.status(200).json(new ApiResponse(200, { funnel }, 'Funnel fetched'));
+});
+
+export const createFunnel = asyncHandler(async (req, res) => {
+  const body = { ...req.body };
+  body.slug = await buildUniqueSlug(body.slug || body.title);
+  body.createdBy = req.user?._id || null;
+
+  const created = await Funnel.create(body);
+  const funnel = await populateFunnelQuery(Funnel.findById(created._id)).lean();
+
+  return res.status(201).json(new ApiResponse(201, { funnel }, 'Funnel created successfully'));
+});
+
+export const updateFunnel = asyncHandler(async (req, res) => {
+  const existing = await Funnel.findById(req.params.id);
+  if (!existing) {
+    throw new ApiError(404, 'Funnel not found');
+  }
+
+  const updates = { ...req.body };
+  if (updates.slug !== undefined) {
+    updates.slug = await buildUniqueSlug(updates.slug || existing.title, existing._id);
+  }
+
+  const updated = await populateFunnelQuery(
+    Funnel.findByIdAndUpdate(
+      existing._id,
+      { $set: updates },
+      { returnDocument: 'after', runValidators: true }
+    )
+  ).lean();
+
+  return res.status(200).json(new ApiResponse(200, { funnel: updated }, 'Funnel updated'));
+});
+
+export const updateFunnelStatus = asyncHandler(async (req, res) => {
+  const { status } = req.body;
+  const updated = await populateFunnelQuery(
+    Funnel.findByIdAndUpdate(
+      req.params.id,
+      { $set: { status } },
+      { returnDocument: 'after', runValidators: true }
+    )
+  ).lean();
+
+  if (!updated) {
+    throw new ApiError(404, 'Funnel not found');
+  }
+
+  return res.status(200).json(new ApiResponse(200, { funnel: updated }, 'Funnel status updated'));
+});
+
+export const duplicateFunnel = asyncHandler(async (req, res) => {
+  const source = await Funnel.findById(req.params.id).lean();
+  if (!source) {
+    throw new ApiError(404, 'Funnel not found');
+  }
+
+  const cloneTitle = `${source.title} (Copy)`.slice(0, 160);
+  const cloneSlug = await buildUniqueSlug(`${source.slug}-copy`);
+
+  const { _id, createdAt, updatedAt, __v, analytics, ...rest } = source;
+  const created = await Funnel.create({
+    ...rest,
+    title: cloneTitle,
+    slug: cloneSlug,
+    status: 'DRAFT',
+    analytics: { views: 0, ordersCount: 0, revenueGenerated: 0, bumpAcceptedCount: 0 },
+    createdBy: req.user?._id || null,
+  });
+
+  const funnel = await populateFunnelQuery(Funnel.findById(created._id)).lean();
+  return res.status(201).json(new ApiResponse(201, { funnel }, 'Funnel duplicated'));
+});
+
+export const deleteFunnel = asyncHandler(async (req, res) => {
+  const deleted = await Funnel.findByIdAndDelete(req.params.id);
+  if (!deleted) {
+    throw new ApiError(404, 'Funnel not found');
+  }
+  return res.status(200).json(new ApiResponse(200, { id: req.params.id }, 'Funnel deleted'));
+});

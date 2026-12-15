@@ -31,6 +31,7 @@ import {
   Tag,
   Radio,
   Printer,
+  LayoutTemplate,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { clearAppCache } from '../../utils/clearCache';
@@ -62,6 +63,7 @@ const NAV_GROUPS = [
   {
     group: 'Growth & CRM',
     items: [
+      { to: '/admin/funnels', label: 'Landing & Funnels', icon: LayoutTemplate },
       { to: '/admin/campaigns', label: 'Campaign Builder', icon: Tag },
       { to: '/admin/tracking', label: 'Pixels & Tracking', icon: Radio },
       { to: '/admin/coupons', label: 'Coupons', icon: Ticket },

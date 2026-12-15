@@ -53,6 +53,8 @@ const CampaignsListPage = lazyWithRetry(() =>
 const CampaignPage = lazyWithRetry(() =>
   import('./features/campaign/CampaignPage').then((m) => ({ default: m.CampaignPage }))
 );
+const FunnelLandingPage = lazyWithRetry(() => import('./features/funnel/FunnelLandingPage').then((m) => ({ default: m.FunnelLandingPage })));
+const AdminFunnelsPage = lazyWithRetry(() => import('./features/admin/AdminFunnelsPage').then((m) => ({ default: m.AdminFunnelsPage })));
 
 function PageSuspense({ children }) {
   return (
@@ -197,6 +199,7 @@ export default function App() {
         <TrackingManager />
         <RouteProgressBar />
         <Routes>
+          <Route path="/lp/:slug" element={<PageSuspense><FunnelLandingPage /></PageSuspense>} />
           {/* Storefront */}
           <Route element={<MainLayout />}>
             <Route path="/" element={<HomePage />} />
@@ -248,6 +251,7 @@ export default function App() {
               <Route path="appearance" element={<AdminAppearancePage />} />
               <Route path="warehouses" element={<AdminWarehousesPage />} />
               <Route path="returns" element={<AdminReturnsPage />} />
+              <Route path="funnels" element={<AdminFunnelsPage />} />
               <Route path="campaigns" element={<AdminCampaignBuilderPage />} />
               <Route path="tracking" element={<AdminTrackingPage />} />
               <Route path="marketing" element={<AdminMarketingPage />} />
