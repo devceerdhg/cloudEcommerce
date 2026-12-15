@@ -57,6 +57,7 @@ const orderSchema = new mongoose.Schema(
     shippingAddress: {
       fullName: { type: String, required: true, trim: true },
       phone: { type: String, required: true, trim: true },
+      additionalPhone: { type: String, trim: true, default: '' },
       email: { type: String, trim: true, default: '' },
       street: { type: String, required: true, trim: true },
       city: { type: String, trim: true, default: 'Dhaka' },

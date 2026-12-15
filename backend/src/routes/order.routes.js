@@ -3,6 +3,7 @@ import {
   cancelMyOrder,
   createOrder,
   deleteOrder,
+  editOrder,
   getAllOrders,
   getMyOrders,
   getOrderByNumber,
@@ -13,6 +14,7 @@ import { authorize, optionalProtect, protect } from '../middlewares/auth.middlew
 import { validate } from '../middlewares/validate.middleware.js';
 import {
   createOrderSchema,
+  editOrderSchema,
   updateOrderDetailsSchema,
   updateOrderStatusSchema,
 } from '../validators/order.validator.js';
@@ -26,6 +28,7 @@ router.get('/:orderNumber', optionalProtect, getOrderByNumber);
 router.patch('/:id/cancel', protect, cancelMyOrder);
 router.patch('/:id/status', protect, authorize('ADMIN'), validate(updateOrderStatusSchema), updateOrderStatus);
 router.patch('/:id/details', protect, authorize('ADMIN'), validate(updateOrderDetailsSchema), updateOrderDetails);
+router.patch('/:id/edit', protect, authorize('ADMIN'), validate(editOrderSchema), editOrder);
 router.delete('/:id', protect, authorize('ADMIN'), deleteOrder);
 
 export default router;

@@ -122,3 +122,66 @@ export const restoreStock = async (orderItems) => {
     }
   }
 };
+
+/**
+ * Computes net per-(product, variant) stock deltas when editing an existing order.
+ * Returns { toDeduct, toRestore } arrays compatible with deductStockAtomically / restoreStock.
+ */
+export const computeOrderStockDiff = (oldItems = [], newItems = []) => {
+  const buildKey = (item) =>
+    `${String(item.product?._id || item.product)}::${item.variantId ? String(item.variantId) : 'SIMPLE'}`;
+
+  const oldMap = new Map();
+  for (const item of oldItems) {
+    const key = buildKey(item);
+    const prev = oldMap.get(key);
+    const qty = Number(item.quantity || 0);
+    oldMap.set(key, {
+      product: item.product?._id || item.product,
+      variantId: item.variantId || null,
+      titleSnapshot: item.titleSnapshot || prev?.titleSnapshot || 'Product',
+      quantity: (prev?.quantity || 0) + qty,
+    });
+  }
+
+  const newMap = new Map();
+  for (const item of newItems) {
+    const key = buildKey(item);
+    const prev = newMap.get(key);
+    const qty = Number(item.quantity || 0);
+    newMap.set(key, {
+      product: item.product?._id || item.product,
+      variantId: item.variantId || null,
+      titleSnapshot: item.titleSnapshot || prev?.titleSnapshot || 'Product',
+      quantity: (prev?.quantity || 0) + qty,
+    });
+  }
+
+  const allKeys = new Set([...oldMap.keys(), ...newMap.keys()]);
+  const toDeduct = [];
+  const toRestore = [];
+
+  for (const key of allKeys) {
+    const oldEntry = oldMap.get(key);
+    const newEntry = newMap.get(key);
+    const delta = (newEntry?.quantity || 0) - (oldEntry?.quantity || 0);
+    const meta = newEntry || oldEntry;
+    if (delta > 0) {
+      toDeduct.push({
+        product: meta.product,
+        variantId: meta.variantId,
+        quantity: delta,
+        titleSnapshot: meta.titleSnapshot,
+      });
+    } else if (delta < 0) {
+      toRestore.push({
+        product: meta.product,
+        variantId: meta.variantId,
+        quantity: Math.abs(delta),
+        titleSnapshot: meta.titleSnapshot,
+      });
+    }
+  }
+
+  return { toDeduct, toRestore };
+};

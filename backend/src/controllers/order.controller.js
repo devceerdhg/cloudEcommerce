@@ -10,6 +10,7 @@ import { evaluateCartAgainstCampaigns } from '../services/campaign.service.js';
 import { dispatchOrderPurchaseTracking } from '../services/tracking.service.js';
 import { evaluateCoupon } from '../services/coupon.service.js';
 import {
+  computeOrderStockDiff,
   computeShippingFee,
   deductStockAtomically,
   generateOrderNumber,
@@ -369,8 +370,11 @@ export const getAllOrders = asyncHandler(async (req, res) => {
       { orderNumber: safeRegex },
       { 'shippingAddress.fullName': safeRegex },
       { 'shippingAddress.phone': safeRegex },
+      { 'shippingAddress.additionalPhone': safeRegex },
       { 'shippingAddress.email': safeRegex },
       { 'shippingAddress.city': safeRegex },
+      { notes: safeRegex },
+      { adminNotes: safeRegex },
     ];
   }
 
@@ -480,7 +484,7 @@ export const updateOrderStatus = asyncHandler(async (req, res) => {
 });
 
 export const updateOrderDetails = asyncHandler(async (req, res) => {
-  const { paymentStatus, adminNotes, tracking, shippingAddress } = req.body;
+  const { paymentStatus, notes, adminNotes, tracking, shippingAddress } = req.body;
   const order = await Order.findById(req.params.id);
   if (!order) {
     throw new ApiError(404, 'Order not found');
@@ -488,6 +492,9 @@ export const updateOrderDetails = asyncHandler(async (req, res) => {
 
   if (paymentStatus !== undefined) {
     order.paymentStatus = paymentStatus;
+  }
+  if (notes !== undefined) {
+    order.notes = notes;
   }
   if (adminNotes !== undefined) {
     order.adminNotes = adminNotes;
@@ -502,15 +509,217 @@ export const updateOrderDetails = asyncHandler(async (req, res) => {
     };
   }
   if (shippingAddress) {
+    const existingAddr = order.shippingAddress?.toObject?.() || order.shippingAddress || {};
     order.shippingAddress = {
-      ...order.shippingAddress?.toObject?.(),
-      ...order.shippingAddress,
+      ...existingAddr,
       ...shippingAddress,
     };
   }
 
   await order.save();
   return res.status(200).json(new ApiResponse(200, { order }, 'Order details updated'));
+});
+
+const EDITABLE_ORDER_STATUSES = ['PENDING', 'CONFIRMED', 'PROCESSING'];
+
+export const editOrder = asyncHandler(async (req, res) => {
+  const {
+    items,
+    shippingAddress,
+    deliveryMethod,
+    paymentMethod,
+    paymentStatus,
+    shippingFee,
+    discountAmount,
+    notes,
+    adminNotes,
+    editReason,
+  } = req.body;
+
+  const order = await Order.findById(req.params.id);
+  if (!order) {
+    throw new ApiError(404, 'Order not found');
+  }
+
+  const editingStructure =
+    items !== undefined ||
+    shippingFee !== undefined ||
+    discountAmount !== undefined ||
+    deliveryMethod !== undefined ||
+    paymentMethod !== undefined;
+
+  if (editingStructure && !EDITABLE_ORDER_STATUSES.includes(order.orderStatus)) {
+    throw new ApiError(
+      400,
+      'Order items and pricing can only be edited while order is PENDING, CONFIRMED, or PROCESSING'
+    );
+  }
+
+  const oldItems = (order.items || []).map((i) => (i.toObject ? i.toObject() : { ...i }));
+  let nextItems = oldItems;
+
+  if (items !== undefined) {
+    const mergedEntries = new Map();
+    for (const rawItem of items) {
+      const normalizedVariantId = rawItem.variantId ? String(rawItem.variantId) : null;
+      const key = `${String(rawItem.productId)}::${normalizedVariantId || 'SIMPLE'}`;
+      const existingMerged = mergedEntries.get(key);
+      if (existingMerged) {
+        existingMerged.quantity += Number(rawItem.quantity || 1);
+        if (rawItem.unitPrice !== undefined) {
+          existingMerged.unitPrice = Number(rawItem.unitPrice);
+        }
+      } else {
+        mergedEntries.set(key, {
+          productId: String(rawItem.productId),
+          variantId: normalizedVariantId,
+          quantity: Number(rawItem.quantity || 1),
+          unitPrice: rawItem.unitPrice !== undefined ? Number(rawItem.unitPrice) : undefined,
+        });
+      }
+    }
+
+    const existingByKey = new Map(
+      oldItems.map((i) => [
+        `${String(i.product)}::${i.variantId ? String(i.variantId) : 'SIMPLE'}`,
+        i,
+      ])
+    );
+
+    const uniqueProductIds = [...new Set([...mergedEntries.values()].map((e) => e.productId))];
+    const products = await Product.find({ _id: { $in: uniqueProductIds } }).lean();
+    const prodMap = new Map(products.map((p) => [String(p._id), p]));
+
+    nextItems = [];
+    for (const [key, entry] of mergedEntries.entries()) {
+      const existing = existingByKey.get(key);
+      const product = prodMap.get(entry.productId);
+
+      if (existing) {
+        const unitPrice = Math.max(
+          0,
+          entry.unitPrice !== undefined ? entry.unitPrice : Number(existing.unitPrice || 0)
+        );
+        const qty = Math.max(1, Number(entry.quantity || 1));
+        nextItems.push({
+          product: existing.product,
+          variantId: existing.variantId || null,
+          titleSnapshot: product?.title || existing.titleSnapshot,
+          skuSnapshot: existing.skuSnapshot || product?.sku || '',
+          imageSnapshot: existing.imageSnapshot || '',
+          variantLabel: existing.variantLabel || '',
+          unitPrice,
+          quantity: qty,
+          lineTotal: unitPrice * qty,
+        });
+      } else {
+        if (!product) {
+          throw new ApiError(400, 'Selected product was not found');
+        }
+        const variant = entry.variantId
+          ? product.variants?.find((v) => String(v._id) === String(entry.variantId))
+          : null;
+        if (entry.variantId && !variant) {
+          throw new ApiError(400, `Selected option for "${product.title}" is unavailable`);
+        }
+
+        const defaultPrice = variant?.priceOverride ?? product.discountPrice ?? product.basePrice;
+        const unitPrice = Math.max(
+          0,
+          entry.unitPrice !== undefined ? entry.unitPrice : Number(defaultPrice || 0)
+        );
+        const qty = Math.max(1, Number(entry.quantity || 1));
+        const primaryImage =
+          variant?.imageUrl ||
+          product.images?.find((img) => img.isPrimary)?.url ||
+          product.images?.[0]?.url ||
+          '';
+        const attrLabel =
+          variant?.attributes?.length > 0
+            ? variant.attributes.map((a) => `${a.name}: ${a.value}`).join(' · ')
+            : [variant?.color, variant?.size, variant?.material].filter(Boolean).join(' · ');
+
+        nextItems.push({
+          product: product._id,
+          variantId: variant?._id || null,
+          titleSnapshot: product.title,
+          skuSnapshot: variant?.sku || product.sku || '',
+          imageSnapshot: primaryImage,
+          variantLabel: variant ? attrLabel : '',
+          unitPrice,
+          quantity: qty,
+          lineTotal: unitPrice * qty,
+        });
+      }
+    }
+  }
+
+  const { toDeduct, toRestore } =
+    items !== undefined ? computeOrderStockDiff(oldItems, nextItems) : { toDeduct: [], toRestore: [] };
+
+  if (toDeduct.length > 0) {
+    await deductStockAtomically(toDeduct);
+  }
+
+  try {
+    if (items !== undefined) {
+      order.items = nextItems;
+    }
+    if (deliveryMethod !== undefined) order.deliveryMethod = deliveryMethod;
+    if (paymentMethod !== undefined) order.paymentMethod = paymentMethod;
+    if (paymentStatus !== undefined) order.paymentStatus = paymentStatus;
+    if (notes !== undefined) order.notes = notes;
+    if (adminNotes !== undefined) order.adminNotes = adminNotes;
+
+    if (shippingAddress) {
+      const existingAddr = order.shippingAddress?.toObject?.() || order.shippingAddress || {};
+      order.shippingAddress = {
+        ...existingAddr,
+        ...shippingAddress,
+      };
+    }
+
+    const subtotal = order.items.reduce((sum, item) => sum + Number(item.lineTotal || 0), 0);
+    const nextShippingFee =
+      shippingFee !== undefined ? Math.max(0, Number(shippingFee)) : Number(order.shippingFee || 0);
+    const rawDiscount =
+      discountAmount !== undefined
+        ? Math.max(0, Number(discountAmount))
+        : Number(order.discountAmount || 0);
+    const nextDiscount = Math.min(subtotal, rawDiscount);
+    const totalAmount = Math.max(0, subtotal - nextDiscount + nextShippingFee);
+
+    order.subtotal = subtotal;
+    order.shippingFee = nextShippingFee;
+    order.discountAmount = nextDiscount;
+    order.totalAmount = totalAmount;
+
+    order.statusHistory.push({
+      status: order.orderStatus,
+      note: editReason?.trim() || 'Order edited by admin',
+    });
+
+    await order.save();
+
+    await Payment.updateOne(
+      { order: order._id, gateway: 'COD', status: 'INITIATED' },
+      { $set: { amount: order.totalAmount } }
+    );
+  } catch (err) {
+    if (toDeduct.length > 0) {
+      await restoreStock(toDeduct);
+    }
+    throw err;
+  }
+
+  if (toRestore.length > 0) {
+    await restoreStock(toRestore);
+  }
+
+  const populatedOrder = await Order.findById(order._id).populate('user', 'name email phone').lean();
+  return res
+    .status(200)
+    .json(new ApiResponse(200, { order: populatedOrder || order }, 'Order updated successfully'));
 });
 
 export const deleteOrder = asyncHandler(async (req, res) => {

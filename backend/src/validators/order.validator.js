@@ -85,6 +85,7 @@ export const updateOrderStatusSchema = z.object({
 export const updateOrderDetailsSchema = z.object({
   body: z.object({
     paymentStatus: z.enum(['PENDING', 'PAID', 'FAILED', 'CANCELLED', 'REFUNDED']).optional(),
+    notes: z.string().trim().max(500).optional(),
     adminNotes: z.string().trim().max(1000).optional(),
     tracking: z
       .object({
@@ -97,11 +98,51 @@ export const updateOrderDetailsSchema = z.object({
       .object({
         fullName: z.string().trim().min(2).optional(),
         phone: z.string().trim().min(6).optional(),
+        additionalPhone: z.string().trim().max(40).optional(),
         email: z.string().trim().optional(),
         street: z.string().trim().min(4).optional(),
         city: z.string().trim().optional(),
         postalCode: z.string().trim().optional(),
+        country: z.string().trim().max(80).optional(),
+        customFields: z.record(z.string(), z.any()).optional(),
       })
       .optional(),
+  }),
+});
+
+export const editOrderSchema = z.object({
+  body: z.object({
+    items: z
+      .array(
+        z.object({
+          productId: z.string().min(1),
+          variantId: z.string().nullable().optional(),
+          quantity: z.coerce.number().int().min(1).max(999),
+          unitPrice: z.coerce.number().min(0).optional(),
+        })
+      )
+      .min(1, 'Order must contain at least one item')
+      .optional(),
+    shippingAddress: z
+      .object({
+        fullName: z.string().trim().min(2).optional(),
+        phone: z.string().trim().min(6).optional(),
+        additionalPhone: z.string().trim().max(40).optional(),
+        email: z.string().trim().max(120).optional(),
+        street: z.string().trim().min(2).optional(),
+        city: z.string().trim().max(80).optional(),
+        postalCode: z.string().trim().max(30).optional(),
+        country: z.string().trim().max(80).optional(),
+        customFields: z.record(z.string(), z.any()).optional(),
+      })
+      .optional(),
+    deliveryMethod: z.enum(['STANDARD', 'EXPRESS']).optional(),
+    paymentMethod: z.enum(['COD', 'SSLCOMMERZ']).optional(),
+    paymentStatus: z.enum(['PENDING', 'PAID', 'FAILED', 'CANCELLED', 'REFUNDED']).optional(),
+    shippingFee: z.coerce.number().min(0).optional(),
+    discountAmount: z.coerce.number().min(0).optional(),
+    notes: z.string().trim().max(500).optional(),
+    adminNotes: z.string().trim().max(1000).optional(),
+    editReason: z.string().trim().max(300).optional(),
   }),
 });
