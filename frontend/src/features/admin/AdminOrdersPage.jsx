@@ -14,6 +14,10 @@ import {
   ClipboardCheck,
   PackageCheck,
   SlidersHorizontal,
+  ArrowDown,
+  ArrowUp,
+  ArrowUpDown,
+  Columns3,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { adminApi } from '../../api/admin.api';
@@ -21,6 +25,12 @@ import { StatusBadge } from '../../components/admin/StatusBadge';
 import { CustomSelect } from '../../components/common/FormControls';
 import { OrderInspectorDrawer } from './components/OrderInspectorDrawer';
 import { CourierDispatchModal } from './components/CourierDispatchModal';
+import {
+  DEFAULT_ORDER_COLUMNS,
+  OrdersColumnsModal,
+  loadSavedOrderColumns,
+  saveOrderColumns,
+} from './components/OrdersColumnsModal';
 import { formatPrice } from '../../utils/formatPrice';
 import {
   printCourierPackingSlips,
@@ -57,17 +67,35 @@ export function AdminOrdersPage() {
   const [statusFilter, setStatusFilter] = useState('');
   const [paymentStatusFilter, setPaymentStatusFilter] = useState('');
   const [paymentMethodFilter, setPaymentMethodFilter] = useState('');
-  const [sortBy, setSortBy] = useState('newest');
+  const [sortField, setSortField] = useState('createdAt');
+  const [sortDir, setSortDir] = useState('desc');
   const [search, setSearch] = useState('');
   const debouncedSearch = useDebouncedValue(search, 300);
   const [page, setPage] = useState(1);
   const [perPage, setPerPage] = useState(15);
+
+  const [columns, setColumns] = useState(() => loadSavedOrderColumns());
+  const [columnsModalOpen, setColumnsModalOpen] = useState(false);
+  const [draggedColId, setDraggedColId] = useState(null);
 
   const [selectedOrder, setSelectedOrder] = useState(null);
   const [selectedIds, setSelectedIds] = useState([]);
   const [bulkStatus, setBulkStatus] = useState('PROCESSING');
   const [bulkApplying, setBulkApplying] = useState(false);
   const [dispatchOrders, setDispatchOrders] = useState([]);
+
+  const visibleColumns = columns.filter((c) => c.visible);
+
+  const activePresetSort =
+    sortField === 'createdAt' && sortDir === 'desc'
+      ? 'newest'
+      : sortField === 'createdAt' && sortDir === 'asc'
+        ? 'oldest'
+        : sortField === 'totalAmount' && sortDir === 'desc'
+          ? 'amount_desc'
+          : sortField === 'totalAmount' && sortDir === 'asc'
+            ? 'amount_asc'
+            : 'custom';
 
   const { data, isLoading } = useQuery({
     queryKey: [
@@ -76,7 +104,8 @@ export function AdminOrdersPage() {
       statusFilter,
       paymentStatusFilter,
       paymentMethodFilter,
-      sortBy,
+      sortField,
+      sortDir,
       debouncedSearch,
       page,
       perPage,
@@ -86,13 +115,59 @@ export function AdminOrdersPage() {
         status: statusFilter,
         paymentStatus: paymentStatusFilter,
         paymentMethod: paymentMethodFilter,
-        sort: sortBy,
+        sortBy: sortField,
+        sortDir,
         q: debouncedSearch,
         page,
         limit: perPage,
       }),
     placeholderData: keepPreviousData,
   });
+
+  const updateColumns = (nextCols) => {
+    setColumns(nextCols);
+    saveOrderColumns(nextCols);
+  };
+
+  const handleColumnSort = (sortKey) => {
+    if (!sortKey) return;
+    if (sortField !== sortKey) {
+      setSortField(sortKey);
+      setSortDir('asc');
+    } else {
+      setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
+    }
+    setPage(1);
+  };
+
+  const handlePresetSortChange = (preset) => {
+    if (preset === 'newest') {
+      setSortField('createdAt');
+      setSortDir('desc');
+    } else if (preset === 'oldest') {
+      setSortField('createdAt');
+      setSortDir('asc');
+    } else if (preset === 'amount_desc') {
+      setSortField('totalAmount');
+      setSortDir('desc');
+    } else if (preset === 'amount_asc') {
+      setSortField('totalAmount');
+      setSortDir('asc');
+    }
+    setPage(1);
+  };
+
+  const handleHeaderDrop = (targetColId) => {
+    if (!draggedColId || draggedColId === targetColId) return;
+    const fromIdx = columns.findIndex((c) => c.id === draggedColId);
+    const toIdx = columns.findIndex((c) => c.id === targetColId);
+    setDraggedColId(null);
+    if (fromIdx === -1 || toIdx === -1) return;
+    const next = [...columns];
+    const [moved] = next.splice(fromIdx, 1);
+    next.splice(toIdx, 0, moved);
+    updateColumns(next);
+  };
 
   const orders = data?.orders || [];
   const stats = data?.stats || {
@@ -270,6 +345,14 @@ export function AdminOrdersPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setColumnsModalOpen(true)}
+            className="inline-flex min-h-[40px] items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+          >
+            <Columns3 className="h-3.5 w-3.5 text-indigo-600" />
+            Columns ({visibleColumns.length}/{columns.length})
+          </button>
           <Link
             to="/admin/couriers"
             className="inline-flex min-h-[40px] items-center gap-2 rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white transition hover:bg-indigo-600"
@@ -412,13 +495,15 @@ export function AdminOrdersPage() {
 
           <div className="sm:col-span-2">
             <CustomSelect
-              value={sortBy}
+              value={activePresetSort}
               align="right"
-              onChange={(val) => {
-                setSortBy(val);
-                setPage(1);
-              }}
-              options={SORT_OPTIONS}
+              onChange={handlePresetSortChange}
+              options={[
+                ...SORT_OPTIONS,
+                ...(activePresetSort === 'custom'
+                  ? [{ value: 'custom', label: `Sorted: ${sortField} (${sortDir.toUpperCase()})` }]
+                  : []),
+              ]}
             />
           </div>
         </div>
@@ -603,25 +688,63 @@ export function AdminOrdersPage() {
                     onChange={toggleSelectAll}
                   />
                 </th>
-                <th className="px-4 py-3">Order</th>
-                <th className="px-4 py-3">Date</th>
-                <th className="px-4 py-3">Customer</th>
-                <th className="px-4 py-3">Courier</th>
-                <th className="px-4 py-3">Payment</th>
-                <th className="px-4 py-3">Fulfillment</th>
-                <th className="px-4 py-3 text-right">Total</th>
+                {visibleColumns.map((col) => {
+                  const isSorted = col.sortKey && sortField === col.sortKey;
+                  return (
+                    <th
+                      key={col.id}
+                      draggable
+                      onDragStart={() => setDraggedColId(col.id)}
+                      onDragOver={(e) => e.preventDefault()}
+                      onDrop={() => handleHeaderDrop(col.id)}
+                      title="Drag to reorder column"
+                      className={`px-4 py-3 select-none ${
+                        col.align === 'right' ? 'text-right' : 'text-left'
+                      }`}
+                    >
+                      {col.sortKey ? (
+                        <button
+                          type="button"
+                          onClick={() => handleColumnSort(col.sortKey)}
+                          className={`inline-flex items-center gap-1 uppercase tracking-wider transition hover:text-indigo-600 ${
+                            isSorted ? 'font-bold text-indigo-600' : ''
+                          } ${col.align === 'right' ? 'justify-end' : ''}`}
+                        >
+                          <span>{col.label}</span>
+                          {isSorted ? (
+                            sortDir === 'asc' ? (
+                              <ArrowUp className="h-3 w-3" />
+                            ) : (
+                              <ArrowDown className="h-3 w-3" />
+                            )
+                          ) : (
+                            <ArrowUpDown className="h-3 w-3 opacity-40" />
+                          )}
+                        </button>
+                      ) : (
+                        <span>{col.label}</span>
+                      )}
+                    </th>
+                  );
+                })}
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {isLoading ? (
                 <tr>
-                  <td colSpan={8} className="px-5 py-10 text-center text-slate-400">
+                  <td
+                    colSpan={visibleColumns.length + 1}
+                    className="px-5 py-10 text-center text-slate-400"
+                  >
                     Loading orders...
                   </td>
                 </tr>
               ) : orders.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="px-5 py-10 text-center text-slate-400">
+                  <td
+                    colSpan={visibleColumns.length + 1}
+                    className="px-5 py-10 text-center text-slate-400"
+                  >
                     No matching orders found.
                   </td>
                 </tr>
@@ -632,83 +755,170 @@ export function AdminOrdersPage() {
                     onClick={() => setSelectedOrder(order)}
                     className="cursor-pointer transition hover:bg-slate-50"
                   >
-                    <td
-                      className="px-4 py-3.5"
-                      onClick={(e) => e.stopPropagation()}
-                    >
+                    <td className="px-4 py-3.5" onClick={(e) => e.stopPropagation()}>
                       <input
                         type="checkbox"
                         checked={selectedIds.includes(order._id)}
                         onChange={() => toggleSelectOrder(order._id)}
                       />
                     </td>
-                    <td className="px-4 py-3.5">
-                      <p className="font-mono font-bold text-slate-900">{order.orderNumber}</p>
-                      <p className="text-[11px] text-slate-400">{order.items?.length || 0} item(s)</p>
-                    </td>
-                    <td className="px-4 py-3.5 text-slate-500">
-                      {new Date(order.createdAt).toLocaleDateString()}
-                    </td>
-                    <td className="px-4 py-3.5">
-                      <p className="font-semibold text-slate-900">
-                        {order.shippingAddress?.fullName}
-                      </p>
-                      <p className="text-[11px] text-slate-400">
-                        {order.shippingAddress?.phone} · {order.shippingAddress?.city}
-                      </p>
-                    </td>
-                    <td
-                      className="px-4 py-3.5 text-slate-600"
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      {order.tracking?.trackingNumber ? (
-                        <div className="flex items-start justify-between gap-1.5">
-                          <div>
-                            <div className="flex items-center gap-1.5">
-                              <p className="font-semibold text-slate-800">
-                                {order.tracking.courierName || 'Courier'}
-                              </p>
-                              {order.tracking.settlementStatus === 'SETTLED' && (
-                                <span className="rounded bg-emerald-50 px-1 py-0.5 text-[9px] font-bold text-emerald-700">
-                                  SETTLED
-                                </span>
-                              )}
-                            </div>
-                            <p className="font-mono text-[10px] text-slate-400">
-                              {order.tracking.trackingNumber}
+                    {visibleColumns.map((col) => {
+                      if (col.id === 'orderNumber') {
+                        return (
+                          <td key={col.id} className="px-4 py-3.5">
+                            <p className="font-mono font-bold text-slate-900">{order.orderNumber}</p>
+                            <p className="text-[11px] text-slate-400">
+                              {order.items?.length || 0} item(s)
                             </p>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => setDispatchOrders([order])}
-                            title="Re-book or change courier"
-                            className="rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-indigo-600"
+                          </td>
+                        );
+                      }
+                      if (col.id === 'createdAt') {
+                        return (
+                          <td key={col.id} className="px-4 py-3.5 text-slate-500">
+                            {new Date(order.createdAt).toLocaleDateString()}
+                          </td>
+                        );
+                      }
+                      if (col.id === 'customer') {
+                        return (
+                          <td key={col.id} className="px-4 py-3.5">
+                            <p className="font-semibold text-slate-900">
+                              {order.shippingAddress?.fullName}
+                            </p>
+                            <p className="text-[11px] text-slate-400">
+                              {order.shippingAddress?.phone} · {order.shippingAddress?.city}
+                            </p>
+                          </td>
+                        );
+                      }
+                      if (col.id === 'phone') {
+                        return (
+                          <td key={col.id} className="px-4 py-3.5 font-mono text-slate-700">
+                            {order.shippingAddress?.phone || '—'}
+                          </td>
+                        );
+                      }
+                      if (col.id === 'city') {
+                        return (
+                          <td key={col.id} className="px-4 py-3.5 text-slate-700">
+                            {order.shippingAddress?.city || '—'}
+                          </td>
+                        );
+                      }
+                      if (col.id === 'items') {
+                        const qtyTotal = (order.items || []).reduce(
+                          (s, i) => s + Number(i.quantity || 0),
+                          0
+                        );
+                        return (
+                          <td key={col.id} className="px-4 py-3.5 text-slate-700">
+                            {qtyTotal} pcs ({order.items?.length || 0} SKU)
+                          </td>
+                        );
+                      }
+                      if (col.id === 'courier') {
+                        return (
+                          <td
+                            key={col.id}
+                            className="px-4 py-3.5 text-slate-600"
+                            onClick={(e) => e.stopPropagation()}
                           >
-                            <Truck className="h-3 w-3" />
-                          </button>
-                        </div>
-                      ) : !['CANCELLED', 'DELIVERED'].includes(order.orderStatus) ? (
-                        <button
-                          type="button"
-                          onClick={() => setDispatchOrders([order])}
-                          className="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-[11px] font-semibold text-indigo-700 hover:bg-indigo-100"
-                        >
-                          <Truck className="h-3 w-3" /> Book
-                        </button>
-                      ) : (
-                        <span className="text-slate-400">—</span>
-                      )}
-                    </td>
-                    <td className="px-4 py-3.5">
-                      <span className="mr-1.5 text-slate-600">{order.paymentMethod}</span>
-                      <StatusBadge status={order.paymentStatus} />
-                    </td>
-                    <td className="px-4 py-3.5">
-                      <StatusBadge status={order.orderStatus} />
-                    </td>
-                    <td className="px-4 py-3.5 text-right font-bold text-slate-900 tabular-nums">
-                      {formatPrice(order.totalAmount)}
-                    </td>
+                            {order.tracking?.trackingNumber ? (
+                              <div className="flex items-start justify-between gap-1.5">
+                                <div>
+                                  <div className="flex items-center gap-1.5">
+                                    <p className="font-semibold text-slate-800">
+                                      {order.tracking.courierName || 'Courier'}
+                                    </p>
+                                    {order.tracking.settlementStatus === 'SETTLED' && (
+                                      <span className="rounded bg-emerald-50 px-1 py-0.5 text-[9px] font-bold text-emerald-700">
+                                        SETTLED
+                                      </span>
+                                    )}
+                                  </div>
+                                  <p className="font-mono text-[10px] text-slate-400">
+                                    {order.tracking.trackingNumber}
+                                  </p>
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={() => setDispatchOrders([order])}
+                                  title="Re-book or change courier"
+                                  className="rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-indigo-600"
+                                >
+                                  <Truck className="h-3 w-3" />
+                                </button>
+                              </div>
+                            ) : !['CANCELLED', 'DELIVERED'].includes(order.orderStatus) ? (
+                              <button
+                                type="button"
+                                onClick={() => setDispatchOrders([order])}
+                                className="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-[11px] font-semibold text-indigo-700 hover:bg-indigo-100"
+                              >
+                                <Truck className="h-3 w-3" /> Book
+                              </button>
+                            ) : (
+                              <span className="text-slate-400">—</span>
+                            )}
+                          </td>
+                        );
+                      }
+                      if (col.id === 'payment') {
+                        return (
+                          <td key={col.id} className="px-4 py-3.5">
+                            <span className="mr-1.5 text-slate-600">{order.paymentMethod}</span>
+                            <StatusBadge status={order.paymentStatus} />
+                          </td>
+                        );
+                      }
+                      if (col.id === 'orderStatus') {
+                        return (
+                          <td key={col.id} className="px-4 py-3.5">
+                            <StatusBadge status={order.orderStatus} />
+                          </td>
+                        );
+                      }
+                      if (col.id === 'settlement') {
+                        const st = order.tracking?.settlementStatus || 'NA';
+                        return (
+                          <td key={col.id} className="px-4 py-3.5">
+                            <span
+                              className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                                st === 'SETTLED'
+                                  ? 'bg-emerald-50 text-emerald-700'
+                                  : st === 'PENDING'
+                                    ? 'bg-amber-50 text-amber-700'
+                                    : 'bg-slate-100 text-slate-500'
+                              }`}
+                            >
+                              {st}
+                            </span>
+                          </td>
+                        );
+                      }
+                      if (col.id === 'notes') {
+                        return (
+                          <td
+                            key={col.id}
+                            className="max-w-[180px] truncate px-4 py-3.5 text-slate-500"
+                          >
+                            {order.notes || order.adminNotes || '—'}
+                          </td>
+                        );
+                      }
+                      if (col.id === 'totalAmount') {
+                        return (
+                          <td
+                            key={col.id}
+                            className="px-4 py-3.5 text-right font-bold text-slate-900 tabular-nums"
+                          >
+                            {formatPrice(order.totalAmount)}
+                          </td>
+                        );
+                      }
+                      return <td key={col.id} className="px-4 py-3.5">—</td>;
+                    })}
                   </tr>
                 ))
               )}
@@ -741,6 +951,14 @@ export function AdminOrdersPage() {
           setSelectedIds([]);
           invalidateOrders();
         }}
+      />
+
+      <OrdersColumnsModal
+        open={columnsModalOpen}
+        columns={columns}
+        onChange={updateColumns}
+        onReset={() => updateColumns(DEFAULT_ORDER_COLUMNS)}
+        onClose={() => setColumnsModalOpen(false)}
       />
     </div>
   );

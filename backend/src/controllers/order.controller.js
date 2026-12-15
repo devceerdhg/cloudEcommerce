@@ -353,6 +353,8 @@ export const getAllOrders = asyncHandler(async (req, res) => {
     paymentStatus,
     paymentMethod,
     sort = 'newest',
+    sortBy,
+    sortDir,
     q,
     page = 1,
     limit = 15,
@@ -372,13 +374,32 @@ export const getAllOrders = asyncHandler(async (req, res) => {
     ];
   }
 
+  const SORT_FIELD_MAP = {
+    orderNumber: 'orderNumber',
+    createdAt: 'createdAt',
+    customer: 'shippingAddress.fullName',
+    phone: 'shippingAddress.phone',
+    city: 'shippingAddress.city',
+    subtotal: 'subtotal',
+    courier: 'tracking.courierName',
+    settlement: 'tracking.settlementStatus',
+    paymentMethod: 'paymentMethod',
+    paymentStatus: 'paymentStatus',
+    orderStatus: 'orderStatus',
+    totalAmount: 'totalAmount',
+  };
+
   const SORT_MAP = {
     newest: { createdAt: -1 },
     oldest: { createdAt: 1 },
     amount_desc: { totalAmount: -1 },
     amount_asc: { totalAmount: 1 },
   };
-  const sortOrder = SORT_MAP[sort] || SORT_MAP.newest;
+
+  const sortOrder =
+    sortBy && SORT_FIELD_MAP[sortBy]
+      ? { [SORT_FIELD_MAP[sortBy]]: sortDir === 'asc' ? 1 : -1, _id: -1 }
+      : SORT_MAP[sort] || SORT_MAP.newest;
 
   const pageNum = Math.max(1, Number(page) || 1);
   const limitNum = Math.min(200, Math.max(1, Number(limit) || 15));
