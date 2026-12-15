@@ -6,6 +6,11 @@ import {
   MARKETPLACE_COLOR_PRESETS,
   mergeSiteThemeConfig,
 } from '../utils/siteThemeDefaults';
+import {
+  DEFAULT_INVOICE_CONFIG,
+  INVOICE_TEMPLATES,
+  mergeInvoiceConfig,
+} from '../utils/invoiceDefaults';
 
 export const DEFAULT_HERO_SLIDES = [
   {
@@ -238,6 +243,7 @@ const INITIAL_STATE = {
   deliveryMethods: DEFAULT_DELIVERY_METHODS,
   checkoutConfig: DEFAULT_CHECKOUT_CONFIG,
   siteThemeConfig: DEFAULT_SITE_THEME_CONFIG,
+  invoiceConfig: DEFAULT_INVOICE_CONFIG,
 
   storefrontCms: {
     announcementText: 'COMPLIMENTARY DELIVERY OVER ৳2,500 · CASH ON DELIVERY & SSLCOMMERZ',
@@ -406,6 +412,11 @@ function mergeRemoteConfig(base, remote) {
           siteThemeConfig: mergeSiteThemeConfig(remote.siteThemeConfig),
         }
       : {}),
+    ...(remote.invoiceConfig
+      ? {
+          invoiceConfig: mergeInvoiceConfig(remote.invoiceConfig),
+        }
+      : {}),
     ...(remote.warehouses ? { warehouses: remote.warehouses } : {}),
     ...(remote.rmaRequests ? { rmaRequests: remote.rmaRequests } : {}),
     ...(remote.fraudAlerts ? { fraudAlerts: remote.fraudAlerts } : {}),
@@ -433,6 +444,7 @@ function writeCachedConfig(remote) {
       checkoutConfig,
       storefrontCms,
       siteThemeConfig,
+      invoiceConfig,
       generalSettings,
       flashSales,
     } = remote || {};
@@ -445,6 +457,7 @@ function writeCachedConfig(remote) {
         checkoutConfig,
         storefrontCms,
         siteThemeConfig,
+        invoiceConfig,
         generalSettings,
         flashSales,
       })
@@ -814,4 +827,73 @@ export const useAdminMockStore = create((set, get) => ({
       ...(s.siteThemeConfig ?? DEFAULT_SITE_THEME_CONFIG),
       marketplace: DEFAULT_MARKETPLACE_CONFIG,
     })),
+
+  updateInvoiceConfig: (patch) =>
+    updateAndSync(set, get, 'invoiceConfig', (s) => ({
+      ...mergeInvoiceConfig(s.invoiceConfig),
+      ...patch,
+    })),
+
+  updateInvoiceContent: (patch) =>
+    updateAndSync(set, get, 'invoiceConfig', (s) => {
+      const current = mergeInvoiceConfig(s.invoiceConfig);
+      return {
+        ...current,
+        content: {
+          ...current.content,
+          ...patch,
+        },
+      };
+    }),
+
+  updateInvoiceVisibility: (patch) =>
+    updateAndSync(set, get, 'invoiceConfig', (s) => {
+      const current = mergeInvoiceConfig(s.invoiceConfig);
+      return {
+        ...current,
+        visibility: {
+          ...current.visibility,
+          ...patch,
+        },
+      };
+    }),
+
+  updatePicklistConfig: (patch) =>
+    updateAndSync(set, get, 'invoiceConfig', (s) => {
+      const current = mergeInvoiceConfig(s.invoiceConfig);
+      return {
+        ...current,
+        picklist: {
+          ...current.picklist,
+          ...patch,
+        },
+      };
+    }),
+
+  updateCourierSlipConfig: (patch) =>
+    updateAndSync(set, get, 'invoiceConfig', (s) => {
+      const current = mergeInvoiceConfig(s.invoiceConfig);
+      return {
+        ...current,
+        courierSlip: {
+          ...current.courierSlip,
+          ...patch,
+        },
+      };
+    }),
+
+  applyInvoiceTemplate: (templateId) =>
+    updateAndSync(set, get, 'invoiceConfig', (s) => {
+      const current = mergeInvoiceConfig(s.invoiceConfig);
+      const tpl = INVOICE_TEMPLATES.find((t) => t.id === templateId);
+      if (!tpl) return current;
+      return {
+        ...current,
+        templateId: tpl.id,
+        ...tpl.defaults,
+      };
+    }),
+
+  resetInvoiceConfig: () =>
+    updateAndSync(set, get, 'invoiceConfig', () => DEFAULT_INVOICE_CONFIG),
 }));

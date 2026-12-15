@@ -30,6 +30,7 @@ import {
   CloudDownload,
   Tag,
   Radio,
+  Printer,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { clearAppCache } from '../../utils/clearCache';
@@ -48,6 +49,7 @@ const NAV_GROUPS = [
     group: 'Commerce & Fulfillment',
     items: [
       { to: '/admin/orders', label: 'Orders', icon: ShoppingCart, badgeKey: 'pendingOrders' },
+      { to: '/admin/print-templates', label: 'Invoices & Print', icon: Printer },
       { to: '/admin/returns', label: 'Returns & Fraud', icon: RotateCcw },
       { to: '/admin/products', label: 'Products', icon: Package },
       { to: '/admin/warehouses', label: 'Warehouses', icon: Warehouse },

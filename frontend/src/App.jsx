@@ -129,6 +129,11 @@ const AdminCampaignBuilderPage = lazy(() =>
 const AdminTrackingPage = lazy(() =>
   import('./features/admin/AdminTrackingPage').then((m) => ({ default: m.AdminTrackingPage }))
 );
+const AdminPrintStudioPage = lazy(() =>
+  import('./features/admin/AdminPrintStudioPage').then((m) => ({
+    default: m.AdminPrintStudioPage,
+  }))
+);
 const AdminFinancePage = lazy(() =>
   import('./features/admin/AdminFinancePage').then((m) => ({ default: m.AdminFinancePage }))
 );
@@ -223,6 +228,7 @@ export default function App() {
               <Route path="dashboard" element={<AdminDashboardPage />} />
               <Route path="analytics" element={<AdminAnalyticsPage />} />
               <Route path="orders" element={<AdminOrdersPage />} />
+              <Route path="print-templates" element={<AdminPrintStudioPage />} />
               <Route path="products" element={<AdminProductsPage />} />
               <Route path="categories" element={<AdminCategoriesPage />} />
               <Route path="coupons" element={<AdminCouponsPage />} />

@@ -1,7 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   X,
   Printer,
+  ChevronDown,
+  ClipboardCheck,
+  PackageCheck,
+  SlidersHorizontal,
   Phone,
   Mail,
   MapPin,
@@ -19,7 +24,11 @@ import { CustomSelect } from '../../../components/common/FormControls';
 import { useConfirm } from '../../../components/common/ConfirmDialog';
 import { formatPrice } from '../../../utils/formatPrice';
 import { DEFAULT_PRODUCT_IMAGE } from '../../../utils/defaultImages';
-import { printOrderInvoices } from '../../../utils/invoicePrinter';
+import {
+  printCourierPackingSlips,
+  printOrderInvoices,
+  printOrderPicklist,
+} from '../../../utils/invoicePrinter';
 
 const ALLOWED_STATUSES = ['PENDING', 'CONFIRMED', 'PROCESSING', 'SHIPPED', 'DELIVERED', 'CANCELLED'];
 const PAYMENT_STATUSES = ['PENDING', 'PAID', 'FAILED', 'REFUNDED', 'CANCELLED'];
@@ -31,6 +40,19 @@ export function OrderInspectorDrawer({ order, onClose, onOrderUpdated, onOrderDe
   const [nextStatus, setNextStatus] = useState('PENDING');
   const [statusNote, setStatusNote] = useState('');
   const [updatingStatus, setUpdatingStatus] = useState(false);
+  const [printMenuOpen, setPrintMenuOpen] = useState(false);
+  const printMenuRef = useRef(null);
+
+  useEffect(() => {
+    if (!printMenuOpen) return undefined;
+    const onOutside = (e) => {
+      if (printMenuRef.current && !printMenuRef.current.contains(e.target)) {
+        setPrintMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onOutside);
+    return () => document.removeEventListener('mousedown', onOutside);
+  }, [printMenuOpen]);
 
   const [detailsForm, setDetailsForm] = useState({
     paymentStatus: 'PENDING',
@@ -138,8 +160,21 @@ export function OrderInspectorDrawer({ order, onClose, onOrderUpdated, onOrderDe
   };
 
   const handlePrintInvoice = () => {
+    setPrintMenuOpen(false);
     const ok = printOrderInvoices([order]);
     if (!ok) toast.error('Please allow pop-ups to print invoice');
+  };
+
+  const handlePrintSlip = () => {
+    setPrintMenuOpen(false);
+    const ok = printCourierPackingSlips([order]);
+    if (!ok) toast.error('Please allow pop-ups to print courier slip');
+  };
+
+  const handlePrintPicklist = () => {
+    setPrintMenuOpen(false);
+    const ok = printOrderPicklist([order]);
+    if (!ok) toast.error('Please allow pop-ups to print picklist');
   };
 
   return (
@@ -169,13 +204,53 @@ export function OrderInspectorDrawer({ order, onClose, onOrderUpdated, onOrderDe
           </div>
 
           <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={handlePrintInvoice}
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-            >
-              <Printer className="h-3.5 w-3.5" /> Invoice
-            </button>
+            <div ref={printMenuRef} className="relative">
+              <button
+                type="button"
+                onClick={() => setPrintMenuOpen((o) => !o)}
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+              >
+                <Printer className="h-3.5 w-3.5" />
+                <span>Print</span>
+                <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
+              </button>
+              {printMenuOpen && (
+                <div className="absolute right-0 z-30 mt-1.5 w-52 rounded-2xl border border-slate-200 bg-white p-1.5 text-xs shadow-xl">
+                  <button
+                    type="button"
+                    onClick={handlePrintInvoice}
+                    className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left font-semibold text-slate-700 hover:bg-slate-50"
+                  >
+                    <Printer className="h-3.5 w-3.5 text-indigo-600" /> Print Invoice
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handlePrintSlip}
+                    className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left font-semibold text-slate-700 hover:bg-slate-50"
+                  >
+                    <PackageCheck className="h-3.5 w-3.5 text-emerald-600" /> Courier Packing Slip
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handlePrintPicklist}
+                    className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left font-semibold text-slate-700 hover:bg-slate-50"
+                  >
+                    <ClipboardCheck className="h-3.5 w-3.5 text-amber-600" /> Order Picklist
+                  </button>
+                  <div className="my-1 border-t border-slate-100" />
+                  <Link
+                    to="/admin/print-templates"
+                    onClick={() => {
+                      setPrintMenuOpen(false);
+                      onClose();
+                    }}
+                    className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left font-semibold text-slate-500 hover:bg-slate-50 hover:text-slate-900"
+                  >
+                    <SlidersHorizontal className="h-3.5 w-3.5" /> Customize Templates
+                  </Link>
+                </div>
+              )}
+            </div>
             {['PENDING', 'CANCELLED'].includes(order.orderStatus) && (
               <button
                 type="button"

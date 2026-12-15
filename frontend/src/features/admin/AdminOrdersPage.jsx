@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useDebouncedValue } from '../../hooks/useDebouncedValue';
 import {
@@ -10,6 +11,9 @@ import {
   Truck,
   ShoppingBag,
   Printer,
+  ClipboardCheck,
+  PackageCheck,
+  SlidersHorizontal,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { adminApi } from '../../api/admin.api';
@@ -17,7 +21,11 @@ import { StatusBadge } from '../../components/admin/StatusBadge';
 import { CustomSelect } from '../../components/common/FormControls';
 import { OrderInspectorDrawer } from './components/OrderInspectorDrawer';
 import { formatPrice } from '../../utils/formatPrice';
-import { printOrderInvoices } from '../../utils/invoicePrinter';
+import {
+  printCourierPackingSlips,
+  printOrderInvoices,
+  printOrderPicklist,
+} from '../../utils/invoicePrinter';
 
 const STATUS_TABS = ['', 'PENDING', 'CONFIRMED', 'PROCESSING', 'SHIPPED', 'DELIVERED', 'CANCELLED'];
 const ALLOWED_STATUSES = ['PENDING', 'CONFIRMED', 'PROCESSING', 'SHIPPED', 'DELIVERED', 'CANCELLED'];
@@ -141,6 +149,18 @@ export function AdminOrdersPage() {
     if (!ok) toast.error('Please allow pop-ups to print invoices');
   };
 
+  const handleBulkPrintPicklist = () => {
+    const selectedOrders = orders.filter((o) => selectedIds.includes(o._id));
+    const ok = printOrderPicklist(selectedOrders);
+    if (!ok) toast.error('Please allow pop-ups to print picklist');
+  };
+
+  const handleBulkPrintSlips = () => {
+    const selectedOrders = orders.filter((o) => selectedIds.includes(o._id));
+    const ok = printCourierPackingSlips(selectedOrders);
+    if (!ok) toast.error('Please allow pop-ups to print courier slips');
+  };
+
   const handleExportCsv = () => {
     if (orders.length === 0) return;
     const headers = [
@@ -247,14 +267,22 @@ export function AdminOrdersPage() {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={handleExportCsv}
-          disabled={orders.length === 0}
-          className="inline-flex min-h-[40px] items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-40"
-        >
-          <Download className="h-3.5 w-3.5" /> Export CSV
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            to="/admin/print-templates"
+            className="inline-flex min-h-[40px] items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+          >
+            <SlidersHorizontal className="h-3.5 w-3.5" /> Print Templates
+          </Link>
+          <button
+            type="button"
+            onClick={handleExportCsv}
+            disabled={orders.length === 0}
+            className="inline-flex min-h-[40px] items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-40"
+          >
+            <Download className="h-3.5 w-3.5" /> Export CSV
+          </button>
+        </div>
       </div>
 
       {/* KPI Strip */}
@@ -421,9 +449,23 @@ export function AdminOrdersPage() {
             <button
               type="button"
               onClick={handleBulkPrintInvoices}
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-1.5 font-semibold text-slate-800 hover:bg-slate-50"
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-1.5 font-semibold text-slate-800 hover:bg-slate-50"
             >
-              <Printer className="h-3.5 w-3.5" /> Print Invoices ({selectedIds.length})
+              <Printer className="h-3.5 w-3.5" /> Invoices ({selectedIds.length})
+            </button>
+            <button
+              type="button"
+              onClick={handleBulkPrintSlips}
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-1.5 font-semibold text-slate-800 hover:bg-slate-50"
+            >
+              <PackageCheck className="h-3.5 w-3.5" /> Courier Slips ({selectedIds.length})
+            </button>
+            <button
+              type="button"
+              onClick={handleBulkPrintPicklist}
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-1.5 font-semibold text-slate-800 hover:bg-slate-50"
+            >
+              <ClipboardCheck className="h-3.5 w-3.5" /> Picklist ({selectedIds.length})
             </button>
           </div>
         </div>
