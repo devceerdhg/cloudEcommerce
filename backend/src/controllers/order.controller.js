@@ -473,6 +473,8 @@ export const updateOrderDetails = asyncHandler(async (req, res) => {
   }
   if (tracking) {
     order.tracking = {
+      ...(order.tracking?.toObject?.() || order.tracking || {}),
+      ...tracking,
       courierName: tracking.courierName ?? order.tracking?.courierName ?? '',
       trackingNumber: tracking.trackingNumber ?? order.tracking?.trackingNumber ?? '',
       trackingUrl: tracking.trackingUrl ?? order.tracking?.trackingUrl ?? '',

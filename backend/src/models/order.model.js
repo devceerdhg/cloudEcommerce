@@ -103,9 +103,24 @@ const orderSchema = new mongoose.Schema(
     notes: { type: String, trim: true, maxlength: 500, default: '' },
     adminNotes: { type: String, trim: true, maxlength: 1000, default: '' },
     tracking: {
+      courierId: { type: String, trim: true, default: '' },
       courierName: { type: String, trim: true, default: '' },
       trackingNumber: { type: String, trim: true, default: '' },
       trackingUrl: { type: String, trim: true, default: '' },
+      consignmentId: { type: String, trim: true, default: '' },
+      courierStatus: { type: String, trim: true, default: '' },
+      bookingMode: { type: String, enum: ['', 'API', 'MANUAL'], default: '' },
+      codAmount: { type: Number, default: 0, min: 0 },
+      deliveryCharge: { type: Number, default: 0, min: 0 },
+      codFee: { type: Number, default: 0, min: 0 },
+      netPayable: { type: Number, default: 0 },
+      weightKg: { type: Number, default: 0.5, min: 0 },
+      bookedAt: { type: Date, default: null },
+      lastSyncedAt: { type: Date, default: null },
+      settlementStatus: { type: String, enum: ['NA', 'PENDING', 'SETTLED'], default: 'NA' },
+      settledAmount: { type: Number, default: 0, min: 0 },
+      settledAt: { type: Date, default: null },
+      settlementRef: { type: String, trim: true, default: '' },
     },
     attribution: {
       utmSource: { type: String, trim: true, default: '' },
@@ -136,6 +151,7 @@ orderSchema.index({ createdAt: -1, orderStatus: 1 });
 orderSchema.index({ user: 1, createdAt: -1 });
 orderSchema.index({ paymentStatus: 1, createdAt: -1 });
 orderSchema.index({ 'attribution.utmSource': 1, createdAt: -1 });
+orderSchema.index({ 'tracking.courierId': 1, 'tracking.settlementStatus': 1 });
 
 [
   'save',

@@ -49,6 +49,7 @@ const NAV_GROUPS = [
     group: 'Commerce & Fulfillment',
     items: [
       { to: '/admin/orders', label: 'Orders', icon: ShoppingCart, badgeKey: 'pendingOrders' },
+      { to: '/admin/couriers', label: 'Couriers & COD', icon: Truck },
       { to: '/admin/print-templates', label: 'Invoices & Print', icon: Printer },
       { to: '/admin/returns', label: 'Returns & Fraud', icon: RotateCcw },
       { to: '/admin/products', label: 'Products', icon: Package },

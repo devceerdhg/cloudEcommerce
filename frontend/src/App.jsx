@@ -135,6 +135,11 @@ const AdminPrintStudioPage = lazyWithRetry(() =>
     default: m.AdminPrintStudioPage,
   }))
 );
+const AdminCouriersPage = lazyWithRetry(() =>
+  import('./features/admin/AdminCouriersPage').then((m) => ({
+    default: m.AdminCouriersPage,
+  }))
+);
 const AdminFinancePage = lazyWithRetry(() =>
   import('./features/admin/AdminFinancePage').then((m) => ({ default: m.AdminFinancePage }))
 );
@@ -229,6 +234,7 @@ export default function App() {
               <Route path="dashboard" element={<AdminDashboardPage />} />
               <Route path="analytics" element={<AdminAnalyticsPage />} />
               <Route path="orders" element={<AdminOrdersPage />} />
+              <Route path="couriers" element={<AdminCouriersPage />} />
               <Route path="print-templates" element={<AdminPrintStudioPage />} />
               <Route path="products" element={<AdminProductsPage />} />
               <Route path="categories" element={<AdminCategoriesPage />} />

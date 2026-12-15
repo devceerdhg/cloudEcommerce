@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import {
   X,
   Printer,
@@ -7,6 +8,8 @@ import {
   ClipboardCheck,
   PackageCheck,
   SlidersHorizontal,
+  RefreshCw,
+  CheckCircle2,
   Phone,
   Mail,
   MapPin,
@@ -19,9 +22,11 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { adminApi } from '../../../api/admin.api';
+import { courierApi } from '../../../api/courier.api';
 import { StatusBadge } from '../../../components/admin/StatusBadge';
 import { CustomSelect } from '../../../components/common/FormControls';
 import { useConfirm } from '../../../components/common/ConfirmDialog';
+import { CourierDispatchModal } from './CourierDispatchModal';
 import { formatPrice } from '../../../utils/formatPrice';
 import { DEFAULT_PRODUCT_IMAGE } from '../../../utils/defaultImages';
 import {
@@ -41,7 +46,21 @@ export function OrderInspectorDrawer({ order, onClose, onOrderUpdated, onOrderDe
   const [statusNote, setStatusNote] = useState('');
   const [updatingStatus, setUpdatingStatus] = useState(false);
   const [printMenuOpen, setPrintMenuOpen] = useState(false);
+  const [dispatchOpen, setDispatchOpen] = useState(false);
+  const [syncingCourier, setSyncingCourier] = useState(false);
+  const [settlingCourier, setSettlingCourier] = useState(false);
   const printMenuRef = useRef(null);
+
+  const { data: configuredCouriers = [] } = useQuery({
+    queryKey: ['admin', 'couriers'],
+    queryFn: courierApi.getCouriers,
+    enabled: Boolean(order),
+  });
+
+  const courierNames =
+    configuredCouriers.length > 0
+      ? configuredCouriers.filter((c) => c.enabled !== false).map((c) => c.name)
+      : COURIER_PRESETS;
 
   useEffect(() => {
     if (!printMenuOpen) return undefined;
@@ -175,6 +194,38 @@ export function OrderInspectorDrawer({ order, onClose, onOrderUpdated, onOrderDe
     setPrintMenuOpen(false);
     const ok = printOrderPicklist([order]);
     if (!ok) toast.error('Please allow pop-ups to print picklist');
+  };
+
+  const handleSyncCourierStatus = async () => {
+    setSyncingCourier(true);
+    try {
+      const res = await courierApi.syncStatus([order._id]);
+      if (res.updated > 0) {
+        toast.success('Courier status synced');
+        const refreshed = await adminApi.getOrders({ q: order.orderNumber, limit: 1 });
+        if (refreshed?.orders?.[0]) onOrderUpdated?.(refreshed.orders[0]);
+      } else {
+        toast(res.failed?.[0]?.reason || 'No live status change');
+      }
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Status sync failed');
+    } finally {
+      setSyncingCourier(false);
+    }
+  };
+
+  const handleMarkCourierSettled = async () => {
+    setSettlingCourier(true);
+    try {
+      await courierApi.markSettlements({ orderIds: [order._id], settlementStatus: 'SETTLED' });
+      toast.success('Courier COD marked as settled');
+      const refreshed = await adminApi.getOrders({ q: order.orderNumber, limit: 1 });
+      if (refreshed?.orders?.[0]) onOrderUpdated?.(refreshed.orders[0]);
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Settlement failed');
+    } finally {
+      setSettlingCourier(false);
+    }
   };
 
   return (
@@ -509,19 +560,91 @@ export function OrderInspectorDrawer({ order, onClose, onOrderUpdated, onOrderDe
               <div className="space-y-3 rounded-2xl border border-slate-200 p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-bold text-slate-900">Courier &amp; Shipment Tracking</span>
-                  <div className="flex flex-wrap gap-1">
-                    {COURIER_PRESETS.map((c) => (
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setDispatchOpen(true)}
+                      className="inline-flex items-center gap-1 rounded-lg bg-indigo-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-indigo-700"
+                    >
+                      <Truck className="h-3 w-3" /> Book Courier
+                    </button>
+                    {order.tracking?.trackingNumber && (
                       <button
-                        key={c}
                         type="button"
-                        onClick={() => setDetailsForm((p) => ({ ...p, courierName: c }))}
-                        className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[10px] font-semibold text-slate-600 hover:bg-indigo-50 hover:text-indigo-700"
+                        disabled={syncingCourier}
+                        onClick={handleSyncCourierStatus}
+                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
                       >
-                        {c}
+                        <RefreshCw className={`h-3 w-3 ${syncingCourier ? 'animate-spin' : ''}`} />
+                        Sync
                       </button>
-                    ))}
+                    )}
                   </div>
                 </div>
+
+                <div className="flex flex-wrap gap-1">
+                  {courierNames.map((c) => (
+                    <button
+                      key={c}
+                      type="button"
+                      onClick={() => setDetailsForm((p) => ({ ...p, courierName: c }))}
+                      className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[10px] font-semibold text-slate-600 hover:bg-indigo-50 hover:text-indigo-700"
+                    >
+                      {c}
+                    </button>
+                  ))}
+                </div>
+
+                {(order.tracking?.bookedAt || order.tracking?.codAmount > 0) && (
+                  <div className="grid grid-cols-2 gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3 sm:grid-cols-5">
+                    <div>
+                      <p className="text-[10px] text-slate-400">COD</p>
+                      <p className="font-bold text-slate-900">
+                        {formatPrice(order.tracking?.codAmount || 0)}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-[10px] text-slate-400">Courier Fee</p>
+                      <p className="font-semibold text-rose-600">
+                        -{formatPrice(
+                          Number(order.tracking?.deliveryCharge || 0) +
+                            Number(order.tracking?.codFee || 0)
+                        )}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-[10px] text-slate-400">Net Payable</p>
+                      <p className="font-bold text-slate-900">
+                        {formatPrice(order.tracking?.netPayable || 0)}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-[10px] text-slate-400">Courier Status</p>
+                      <p className="font-semibold text-indigo-700">
+                        {order.tracking?.courierStatus || 'BOOKED'}
+                      </p>
+                    </div>
+                    <div className="flex items-center justify-between gap-1">
+                      <div>
+                        <p className="text-[10px] text-slate-400">Settlement</p>
+                        <p className="font-bold text-slate-900">
+                          {order.tracking?.settlementStatus || 'NA'}
+                        </p>
+                      </div>
+                      {order.tracking?.settlementStatus === 'PENDING' && (
+                        <button
+                          type="button"
+                          disabled={settlingCourier}
+                          onClick={handleMarkCourierSettled}
+                          title="Mark Settled"
+                          className="rounded-lg bg-emerald-600 p-1.5 text-white hover:bg-emerald-700 disabled:opacity-50"
+                        >
+                          <CheckCircle2 className="h-3.5 w-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )}
 
                 <div className="grid gap-3 sm:grid-cols-3">
                   <div>
@@ -682,6 +805,17 @@ export function OrderInspectorDrawer({ order, onClose, onOrderUpdated, onOrderDe
           )}
         </div>
       </div>
+
+      <CourierDispatchModal
+        open={dispatchOpen}
+        orders={order ? [order] : []}
+        onClose={() => setDispatchOpen(false)}
+        onDispatched={(res) => {
+          if (res?.succeeded?.[0]) {
+            onOrderUpdated?.(res.succeeded[0]);
+          }
+        }}
+      />
     </div>
   );
 }
