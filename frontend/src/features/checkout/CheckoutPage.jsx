@@ -413,7 +413,11 @@ export function CheckoutPage() {
       toast.success('Order placed successfully!');
       navigate(`/order-success/${order.orderNumber}`, { replace: true });
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Unable to place order');
+      const msg =
+        err.code === 'ECONNABORTED'
+          ? 'Order request timed out. Please try again.'
+          : err.response?.data?.message || err.message || 'Unable to place order';
+      toast.error(msg);
     }
   };
 
