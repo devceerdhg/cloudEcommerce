@@ -47,7 +47,8 @@ export const CAMPAIGN_THEMES = [
   {
     id: 'rose-editorial',
     name: 'Rose Editorial Boutique',
-    categoryTag: 'Signature Brand',
+    categoryTag: 'Split Editorial',
+    layoutLabel: '7/5 Split Hero + Portrait Cards',
     recommendedFor: ['DISCOUNT', 'BUNDLE', 'FREE_SHIPPING'],
     layoutVariant: 'editorial-split',
     description: 'Warm ivory canvas, espresso charcoal anchors, and dusty rosewood highlights.',
@@ -78,9 +79,10 @@ export const CAMPAIGN_THEMES = [
   {
     id: 'midnight-luxe',
     name: 'Midnight Luxe Drop',
-    categoryTag: 'Luxury Dark',
+    categoryTag: 'Centered VIP Spotlight',
+    layoutLabel: 'Centered Hero + Floating Timer + 3-Col Gallery',
     recommendedFor: ['FLASH_SALE', 'NOMINAL_UNLOCK', 'DISCOUNT'],
-    layoutVariant: 'full-bleed-hero',
+    layoutVariant: 'spotlight-center',
     description: 'Deep obsidian surface with champagne gold typography for VIP & midnight drops.',
     swatches: ['#0B0B10', '#161620', '#D4AF37', '#F8FAFC'],
     defaultBanner:
@@ -109,9 +111,10 @@ export const CAMPAIGN_THEMES = [
   {
     id: 'flash-crimson',
     name: 'Urgent Flash Crimson',
-    categoryTag: 'High Urgency',
+    categoryTag: 'Sticky Sidebar Funnel',
+    layoutLabel: 'Sticky Timer/Rules Sidebar + Stock Meter Grid',
     recommendedFor: ['FLASH_SALE', 'NOMINAL_UNLOCK'],
-    layoutVariant: 'urgency-grid',
+    layoutVariant: 'urgency-sidebar',
     description: 'High-contrast crimson & charcoal layout built for rapid conversion & countdown urgency.',
     swatches: ['#FFF5F5', '#FFFFFF', '#DC2626', '#18181B'],
     defaultBanner:
@@ -139,10 +142,11 @@ export const CAMPAIGN_THEMES = [
   },
   {
     id: 'bogo-carnival',
-    name: 'BOGO Pop Carnival',
-    categoryTag: 'BOGO & Multi-Buy',
+    name: 'BOGO Pop Bento',
+    categoryTag: 'Bento 8/4 Funnel',
+    layoutLabel: 'Bento Hero + Side Unlock Card + Horizontal Cards',
     recommendedFor: ['BOGO', 'BUNDLE'],
-    layoutVariant: 'stacked-funnel',
+    layoutVariant: 'bento-funnel',
     description: 'Vibrant rose-coral & berry contrast designed to spotlight 1+1 and Buy X Get Y offers.',
     swatches: ['#FFF1F5', '#FFFFFF', '#E11D48', '#27131C'],
     defaultBanner:
@@ -171,7 +175,8 @@ export const CAMPAIGN_THEMES = [
   {
     id: 'eid-festive-gold',
     name: 'Festive Heritage Gold',
-    categoryTag: 'Festive & Seasonal',
+    categoryTag: 'Split Editorial',
+    layoutLabel: '7/5 Split Hero + Festive Cards',
     recommendedFor: ['DISCOUNT', 'BOGO', 'BUNDLE', 'FREE_SHIPPING'],
     layoutVariant: 'editorial-split',
     description: 'Deep emerald & warm festive gold on soft cream—crafted for Eid & grand seasonal sales.',
@@ -201,10 +206,11 @@ export const CAMPAIGN_THEMES = [
   },
   {
     id: 'minimal-monochrome',
-    name: 'Minimalist Gallery',
-    categoryTag: 'Clean Editorial',
+    name: 'Minimalist Magazine',
+    categoryTag: 'Editorial Masthead',
+    layoutLabel: 'Architectural Masthead + Numbered 3-Col Lookbook',
     recommendedFor: ['DISCOUNT', 'BUNDLE'],
-    layoutVariant: 'minimal-showcase',
+    layoutVariant: 'magazine-minimal',
     description: 'Pure architectural white & obsidian black with hairline borders and studio focus.',
     swatches: ['#FFFFFF', '#F8FAFC', '#111111', '#52525B'],
     defaultBanner:
@@ -233,9 +239,10 @@ export const CAMPAIGN_THEMES = [
   {
     id: 'cyber-neon',
     name: 'Cyber Tech Surge',
-    categoryTag: 'Tech & Gadgets',
+    categoryTag: 'Sticky Sidebar Funnel',
+    layoutLabel: 'Sticky Tech HUD Sidebar + Spec Cards',
     recommendedFor: ['FLASH_SALE', 'DISCOUNT', 'ORDER_BUMP'],
-    layoutVariant: 'full-bleed-hero',
+    layoutVariant: 'urgency-sidebar',
     description: 'Deep slate tech backdrop with electric cyan & violet accents for electronics drops.',
     swatches: ['#090D16', '#111827', '#06B6D4', '#E2E8F0'],
     defaultBanner:
@@ -263,10 +270,11 @@ export const CAMPAIGN_THEMES = [
   },
   {
     id: 'botanical-sage',
-    name: 'Organic Sage & Linen',
-    categoryTag: 'Lifestyle & Home',
+    name: 'Organic Sage Lookbook',
+    categoryTag: 'Editorial Masthead',
+    layoutLabel: 'Clean Masthead + Wide Banner + Numbered Grid',
     recommendedFor: ['BUNDLE', 'FREE_SHIPPING', 'DISCOUNT'],
-    layoutVariant: 'editorial-split',
+    layoutVariant: 'magazine-minimal',
     description: 'Calming natural linen, forest sage green, and warm terracotta touches.',
     swatches: ['#F6F7F2', '#FFFFFF', '#2D5A47', '#1E2D26'],
     defaultBanner:
@@ -294,10 +302,11 @@ export const CAMPAIGN_THEMES = [
   },
   {
     id: 'order-bump-studio',
-    name: 'Conversion Unlock Studio',
-    categoryTag: 'Nominal & Bump Funnel',
+    name: 'Conversion Unlock Bento',
+    categoryTag: 'Bento 8/4 Funnel',
+    layoutLabel: 'Bento Hero + Live Step Funnel + Split Cards',
     recommendedFor: ['NOMINAL_UNLOCK', 'ORDER_BUMP'],
-    layoutVariant: 'stacked-funnel',
+    layoutVariant: 'bento-funnel',
     description: 'Progress-based offer layout for tiered deals and cart add-ons.',
     swatches: ['#FAF7F5', '#FFFFFF', '#B45309', '#1F171A'],
     defaultBanner:
@@ -325,10 +334,11 @@ export const CAMPAIGN_THEMES = [
   },
   {
     id: 'royal-velvet',
-    name: 'Royal Plum Velvet',
-    categoryTag: 'VIP & Gift Sets',
+    name: 'Royal Plum Spotlight',
+    categoryTag: 'Centered VIP Spotlight',
+    layoutLabel: 'Centered VIP Hero + Floating Countdown + 3-Col Gallery',
     recommendedFor: ['BUNDLE', 'NOMINAL_UNLOCK', 'BOGO'],
-    layoutVariant: 'full-bleed-hero',
+    layoutVariant: 'spotlight-center',
     description: 'Deep royal plum paired with soft blush ivory and antique gold accents.',
     swatches: ['#2E1065', '#FAF5FF', '#C026D3', '#F5D0FE'],
     defaultBanner:

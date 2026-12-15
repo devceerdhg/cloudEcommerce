@@ -1658,6 +1658,104 @@ export function CampaignEditorStudio({
                           ) : null}
                         </div>
                         <p className="mt-1 text-[11px] text-slate-500">{theme.description}</p>
+                        {theme.layoutLabel && (
+                          <p className="mt-1.5 text-[10px] font-semibold text-indigo-600">
+                            Layout: {theme.layoutLabel}
+                          </p>
+                        )}
+
+                        {/* Structural Wireframe Preview */}
+                        <div
+                          className="mt-2.5 overflow-hidden rounded-xl border border-slate-200/80 p-2"
+                          style={{ backgroundColor: theme.swatches[0] }}
+                        >
+                          {theme.layoutVariant === 'editorial-split' && (
+                            <div className="space-y-1.5">
+                              <div className="grid grid-cols-12 gap-1">
+                                <div className="col-span-7 rounded p-1.5" style={{ backgroundColor: theme.swatches[3] }}>
+                                  <div className="h-1 w-6 rounded" style={{ backgroundColor: theme.swatches[2] }} />
+                                  <div className="mt-1 h-2 w-14 rounded bg-white/90" />
+                                </div>
+                                <div className="col-span-5 rounded bg-slate-400/40" />
+                              </div>
+                              <div className="grid grid-cols-4 gap-1">
+                                {[0, 1, 2, 3].map((n) => (
+                                  <div key={n} className="h-5 rounded border border-black/10" style={{ backgroundColor: theme.swatches[1] }} />
+                                ))}
+                              </div>
+                            </div>
+                          )}
+
+                          {theme.layoutVariant === 'spotlight-center' && (
+                            <div className="space-y-1.5">
+                              <div className="flex flex-col items-center rounded p-2" style={{ backgroundColor: theme.swatches[1] }}>
+                                <div className="h-1 w-8 rounded" style={{ backgroundColor: theme.swatches[2] }} />
+                                <div className="mt-1 h-2 w-16 rounded bg-white/85" />
+                                <div className="mt-1.5 h-2.5 w-14 rounded-full border border-white/20" style={{ backgroundColor: theme.swatches[2] }} />
+                              </div>
+                              <div className="grid grid-cols-3 gap-1">
+                                {[0, 1, 2].map((n) => (
+                                  <div key={n} className="h-5 rounded border border-white/10" style={{ backgroundColor: theme.swatches[1] }} />
+                                ))}
+                              </div>
+                            </div>
+                          )}
+
+                          {theme.layoutVariant === 'bento-funnel' && (
+                            <div className="space-y-1.5">
+                              <div className="grid grid-cols-12 gap-1">
+                                <div className="col-span-8 h-9 rounded p-1.5" style={{ backgroundColor: theme.swatches[3] }}>
+                                  <div className="h-1.5 w-12 rounded bg-white/85" />
+                                </div>
+                                <div className="col-span-4 h-9 rounded border border-black/10 p-1" style={{ backgroundColor: theme.swatches[1] }}>
+                                  <div className="h-1 w-full rounded" style={{ backgroundColor: theme.swatches[2] }} />
+                                  <div className="mt-1 h-1 w-3/4 rounded bg-slate-300" />
+                                </div>
+                              </div>
+                              <div className="grid grid-cols-2 gap-1">
+                                {[0, 1].map((n) => (
+                                  <div key={n} className="flex h-4 items-center gap-1 rounded border border-black/10 px-1" style={{ backgroundColor: theme.swatches[1] }}>
+                                    <div className="h-2.5 w-2.5 rounded-xs bg-slate-300" />
+                                    <div className="h-1 flex-1 rounded" style={{ backgroundColor: theme.swatches[2] }} />
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+
+                          {theme.layoutVariant === 'urgency-sidebar' && (
+                            <div className="space-y-1.5">
+                              <div className="h-5 rounded p-1" style={{ backgroundColor: theme.swatches[3] }}>
+                                <div className="h-1.5 w-16 rounded" style={{ backgroundColor: theme.swatches[2] }} />
+                              </div>
+                              <div className="grid grid-cols-12 gap-1">
+                                <div className="col-span-8 grid grid-cols-3 gap-1">
+                                  {[0, 1, 2].map((n) => (
+                                    <div key={n} className="h-6 rounded border border-black/10" style={{ backgroundColor: theme.swatches[1] }} />
+                                  ))}
+                                </div>
+                                <div className="col-span-4 h-6 rounded border border-black/10 p-1" style={{ backgroundColor: theme.swatches[1] }}>
+                                  <div className="h-1 w-full rounded" style={{ backgroundColor: theme.swatches[2] }} />
+                                </div>
+                              </div>
+                            </div>
+                          )}
+
+                          {theme.layoutVariant === 'magazine-minimal' && (
+                            <div className="space-y-1.5">
+                              <div className="flex items-center justify-between border-b border-black/15 pb-1">
+                                <div className="h-2 w-16 rounded" style={{ backgroundColor: theme.swatches[2] }} />
+                                <div className="h-1.5 w-8 rounded bg-slate-400/60" />
+                              </div>
+                              <div className="h-4 rounded bg-slate-400/40" />
+                              <div className="grid grid-cols-3 gap-1">
+                                {[0, 1, 2].map((n) => (
+                                  <div key={n} className="h-5 rounded border border-black/15" style={{ backgroundColor: theme.swatches[1] }} />
+                                ))}
+                              </div>
+                            </div>
+                          )}
+                        </div>
                       </div>
 
                       <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-2.5">
