@@ -61,7 +61,7 @@ const formatPreviewProduct = (product) => {
 };
 
 export const getActiveCampaignsList = async (now = new Date()) => {
-  const docs = await cached('campaigns:active', 30 * 1000, () =>
+  const docs = await cached('campaigns:active:docs', 30 * 1000, () =>
     Campaign.find({ status: 'ACTIVE' })
       .sort({ priority: -1, createdAt: -1 })
       .populate('offer.specialProductId', PRODUCT_PREVIEW_SELECT)

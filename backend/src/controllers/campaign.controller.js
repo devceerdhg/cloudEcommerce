@@ -9,7 +9,6 @@ import {
 import { ApiError } from '../utils/ApiError.js';
 import { ApiResponse } from '../utils/ApiResponse.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
-import { cached } from '../utils/memoryCache.js';
 
 const sanitizeCampaignPayload = (body) => {
   const payload = { ...body };
@@ -24,9 +23,7 @@ const sanitizeCampaignPayload = (body) => {
 };
 
 export const getPublicActiveCampaigns = asyncHandler(async (_req, res) => {
-  const campaigns = await cached('campaigns:active', 20 * 1000, async () => {
-    return getActiveCampaignsList(new Date());
-  });
+  const campaigns = await getActiveCampaignsList(new Date());
   return res.status(200).json(new ApiResponse(200, { campaigns }, 'Active campaigns fetched'));
 });
 
