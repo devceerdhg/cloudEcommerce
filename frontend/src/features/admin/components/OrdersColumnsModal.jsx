@@ -11,12 +11,12 @@ export const DEFAULT_ORDER_COLUMNS = [
   { id: 'customer', label: 'Customer', sortKey: 'customer', visible: true, align: 'left' },
   { id: 'courier', label: 'Courier', sortKey: 'courier', visible: true, align: 'left' },
   { id: 'payment', label: 'Payment', sortKey: 'paymentStatus', visible: true, align: 'left' },
-  { id: 'orderStatus', label: 'Fulfillment', sortKey: 'orderStatus', visible: true, align: 'left' },
+  { id: 'orderStatus', label: 'Status', sortKey: 'orderStatus', visible: true, align: 'left' },
   { id: 'totalAmount', label: 'Total', sortKey: 'totalAmount', visible: true, align: 'right' },
   { id: 'phone', label: 'Phone', sortKey: 'phone', visible: false, align: 'left' },
   { id: 'city', label: 'City', sortKey: 'city', visible: false, align: 'left' },
   { id: 'items', label: 'Items', sortKey: 'subtotal', visible: false, align: 'left' },
-  { id: 'settlement', label: 'Status', sortKey: 'settlement', visible: false, align: 'left' },
+  { id: 'settlement', label: 'Settlement', sortKey: 'settlement', visible: false, align: 'left' },
   { id: 'notes', label: 'Notes', sortKey: null, visible: false, align: 'left' },
 ];
 
