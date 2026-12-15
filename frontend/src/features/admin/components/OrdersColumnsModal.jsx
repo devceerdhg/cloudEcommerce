@@ -16,7 +16,7 @@ export const DEFAULT_ORDER_COLUMNS = [
   { id: 'phone', label: 'Phone', sortKey: 'phone', visible: false, align: 'left' },
   { id: 'city', label: 'City', sortKey: 'city', visible: false, align: 'left' },
   { id: 'items', label: 'Items', sortKey: 'subtotal', visible: false, align: 'left' },
-  { id: 'settlement', label: 'Settlement', sortKey: 'settlement', visible: false, align: 'left' },
+  { id: 'settlement', label: 'Status', sortKey: 'settlement', visible: false, align: 'left' },
   { id: 'notes', label: 'Notes', sortKey: null, visible: false, align: 'left' },
 ];
 
