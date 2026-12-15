@@ -32,6 +32,7 @@ import {
   FUNNEL_TEMPLATES,
   LAYOUT_ENGINES,
   SECTION_LABELS,
+  buildSectionsForTemplate,
   createStarterFunnelDraft,
   getFunnelTemplate,
 } from '../../../utils/funnelTemplates';
@@ -121,69 +122,154 @@ const normalizeFunnelForEdit = (initialFunnel) => {
   };
 };
 
-/* Mini structural wireframe for each of the 8 layout engines */
+/* Mini structural wireframe for each of the 10 full-page architectures */
 function TemplateWireframe({ engine, swatches = ['#8E4C52', '#FDFBF7', '#261D1E'] }) {
   const [primary, bg, text] = swatches;
-  const isDark = engine === 'dark-tech-showcase';
+  const isDark = engine === 'obsidian-cyber-tech';
+  const mutedLine = isDark ? 'rgba(255,255,255,0.22)' : 'rgba(0,0,0,0.12)';
+
   return (
     <div
-      className="relative h-24 w-full overflow-hidden rounded-xl border border-slate-200 p-2"
+      className="relative h-28 w-full overflow-hidden rounded-xl border border-slate-200 p-2"
       style={{ backgroundColor: bg }}
     >
-      <div className="h-2 w-full rounded-sm opacity-90" style={{ backgroundColor: primary }} />
-      {engine === 'direct-response-vsl' && (
+      {/* Top Bar */}
+      <div
+        className={`h-1.5 w-full ${engine === 'bento-modern-saas' ? 'rounded-full' : 'rounded-xs'}`}
+        style={{ backgroundColor: primary }}
+      />
+
+      {engine === 'cartflows-vsl-longform' && (
         <div className="mt-1.5 flex flex-col items-center gap-1">
           <div className="h-1.5 w-3/4 rounded-full" style={{ backgroundColor: text }} />
-          <div className="h-9 w-4/5 rounded-md border border-black/15" style={{ backgroundColor: primary, opacity: 0.25 }} />
-          <div className="h-2.5 w-2/5 rounded-full" style={{ backgroundColor: primary }} />
+          <div className="h-8 w-4/5 rounded-md border" style={{ backgroundColor: primary, opacity: 0.25, borderColor: primary }} />
+          <div className="h-2 w-2/5 rounded-full" style={{ backgroundColor: primary }} />
+          <div className="mt-0.5 h-5 w-3/5 rounded border border-dashed" style={{ borderColor: primary }} />
         </div>
       )}
-      {engine === 'orchard-fresh-story' && (
+
+      {engine === 'orchard-harvest-poster' && (
         <div className="mt-1.5 space-y-1">
-          <div className="h-10 w-full rounded-md" style={{ backgroundColor: primary, opacity: 0.35 }} />
+          <div className="relative h-9 w-full rounded-md" style={{ backgroundColor: primary, opacity: 0.35 }} />
+          <div className="-mt-2 grid grid-cols-3 gap-1 px-1">
+            <div className="h-2.5 rounded bg-white/90 shadow-xs" />
+            <div className="h-2.5 rounded bg-white/90 shadow-xs" />
+            <div className="h-2.5 rounded bg-white/90 shadow-xs" />
+          </div>
+          <div className="grid grid-cols-2 gap-1 pt-0.5">
+            <div className="h-5 rounded bg-stone-900/80" />
+            <div className="h-5 rounded" style={{ backgroundColor: primary, opacity: 0.7 }} />
+          </div>
+        </div>
+      )}
+
+      {engine === 'organic-apothecary' && (
+        <div className="mt-1.5 space-y-1.5">
+          <div className="grid grid-cols-12 items-center gap-1.5">
+            <div className="col-span-6 space-y-1">
+              <div className="h-2 w-full rounded" style={{ backgroundColor: text }} />
+              <div className="h-2 w-2/3 rounded-full" style={{ backgroundColor: primary }} />
+            </div>
+            <div className="col-span-6 h-11 rounded-t-full rounded-b-md" style={{ backgroundColor: primary, opacity: 0.3 }} />
+          </div>
+          <div className="h-5 rounded border border-dashed" style={{ borderColor: primary, backgroundColor: mutedLine }} />
+        </div>
+      )}
+
+      {engine === 'bento-modern-saas' && (
+        <div className="mt-1.5 space-y-1">
+          <div className="grid grid-cols-12 gap-1">
+            <div className="col-span-7 h-10 rounded-md border border-black/10 p-1" style={{ backgroundColor: mutedLine }}>
+              <div className="h-1.5 w-4/5 rounded" style={{ backgroundColor: text }} />
+              <div className="mt-1.5 h-2 w-1/2 rounded" style={{ backgroundColor: primary }} />
+            </div>
+            <div className="col-span-5 h-10 rounded-md" style={{ backgroundColor: primary, opacity: 0.3 }} />
+          </div>
           <div className="grid grid-cols-3 gap-1">
-            <div className="h-4 rounded bg-black/10" />
-            <div className="h-4 rounded bg-black/10" />
-            <div className="h-4 rounded bg-black/10" />
+            <div className="h-6 rounded-md" style={{ backgroundColor: primary, opacity: 0.85 }} />
+            <div className="col-span-2 h-6 rounded-md" style={{ backgroundColor: mutedLine }} />
           </div>
         </div>
       )}
-      {engine === 'bento-spec-grid' && (
-        <div className="mt-1.5 grid grid-cols-12 gap-1.5">
-          <div className="col-span-7 h-14 rounded-md border border-black/10 bg-black/5 p-1">
-            <div className="h-2 w-4/5 rounded" style={{ backgroundColor: text }} />
-            <div className="mt-2 h-2 w-1/2 rounded" style={{ backgroundColor: primary }} />
+
+      {engine === 'royal-heritage-crest' && (
+        <div className="mt-1.5 space-y-1">
+          <div className="rounded-lg border-2 p-1" style={{ borderColor: primary }}>
+            <div className="grid grid-cols-2 gap-1">
+              <div className="space-y-1">
+                <div className="h-1.5 w-4/5 rounded" style={{ backgroundColor: text }} />
+                <div className="h-2 w-1/2 rounded" style={{ backgroundColor: primary }} />
+              </div>
+              <div className="h-7 rounded" style={{ backgroundColor: primary, opacity: 0.28 }} />
+            </div>
           </div>
-          <div className="col-span-5 space-y-1">
-            <div className="h-9 rounded-md" style={{ backgroundColor: primary, opacity: 0.3 }} />
-            <div className="h-4 rounded bg-black/10" />
-          </div>
+          <div className="mx-auto h-5 w-4/5 rounded border" style={{ borderColor: primary, opacity: 0.6 }} />
         </div>
       )}
-      {engine === 'heritage-luxury-framed' && (
-        <div className="mt-1.5 rounded-lg border-2 p-1.5" style={{ borderColor: primary }}>
+
+      {engine === 'clinical-derma-lab' && (
+        <div className="mt-1.5 space-y-1.5">
           <div className="grid grid-cols-2 gap-1.5">
             <div className="space-y-1">
-              <div className="h-2 w-4/5 rounded" style={{ backgroundColor: text }} />
+              <div className="h-2 w-full rounded" style={{ backgroundColor: text }} />
               <div className="h-2 w-1/2 rounded" style={{ backgroundColor: primary }} />
             </div>
-            <div className="h-10 rounded" style={{ backgroundColor: primary, opacity: 0.28 }} />
+            <div className="h-8 rounded-md" style={{ backgroundColor: primary, opacity: 0.25 }} />
+          </div>
+          <div className="space-y-1 border-l-2 pl-1.5" style={{ borderColor: primary }}>
+            <div className="h-2 w-3/4 rounded" style={{ backgroundColor: mutedLine }} />
+            <div className="h-2 w-5/6 rounded" style={{ backgroundColor: mutedLine }} />
           </div>
         </div>
       )}
-      {!['direct-response-vsl', 'orchard-fresh-story', 'bento-spec-grid', 'heritage-luxury-framed'].includes(
-        engine
-      ) && (
-        <div className="mt-1.5 grid grid-cols-12 items-center gap-1.5">
-          <div className={`col-span-6 space-y-1 ${engine === 'editorial-lookbook' ? 'order-2' : ''}`}>
-            <div className="h-2 w-full rounded" style={{ backgroundColor: isDark ? '#fff' : text }} />
-            <div className="h-1.5 w-3/4 rounded opacity-40" style={{ backgroundColor: isDark ? '#fff' : text }} />
-            <div className="mt-1 h-2.5 w-3/5 rounded-full" style={{ backgroundColor: primary }} />
+
+      {engine === 'gourmet-kitchen-zine' && (
+        <div className="mt-1.5 space-y-1.5">
+          <div className="grid grid-cols-2 overflow-hidden rounded-md border" style={{ borderColor: mutedLine }}>
+            <div className="p-1 space-y-1">
+              <div className="h-1.5 w-4/5 rounded" style={{ backgroundColor: text }} />
+              <div className="h-2 w-3/5 rounded" style={{ backgroundColor: primary }} />
+            </div>
+            <div className="h-9" style={{ backgroundColor: primary, opacity: 0.4 }} />
           </div>
-          <div
-            className={`col-span-6 h-13 rounded-md ${engine === 'editorial-lookbook' ? 'order-1' : ''}`}
-            style={{ backgroundColor: primary, opacity: 0.3 }}
-          />
+          <div className="h-6 rounded-md bg-stone-900" />
+        </div>
+      )}
+
+      {engine === 'editorial-book-academy' && (
+        <div className="mt-1.5 space-y-1.5">
+          <div className="grid grid-cols-12 items-center gap-1.5">
+            <div className="col-span-4 h-10 rounded shadow" style={{ backgroundColor: primary, opacity: 0.35 }} />
+            <div className="col-span-8 space-y-1 border-l-2 pl-1.5" style={{ borderColor: primary }}>
+              <div className="h-1.5 w-4/5 rounded" style={{ backgroundColor: text }} />
+              <div className="h-1.5 w-3/5 rounded" style={{ backgroundColor: mutedLine }} />
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-1">
+            <div className="h-4 rounded" style={{ backgroundColor: mutedLine }} />
+            <div className="h-4 rounded" style={{ backgroundColor: mutedLine }} />
+          </div>
+        </div>
+      )}
+
+      {(engine === 'obsidian-cyber-tech' || engine === 'maison-editorial-magazine') && (
+        <div className="mt-1.5 space-y-1.5">
+          <div className="grid grid-cols-12 items-center gap-1.5">
+            <div className={`col-span-6 space-y-1 ${engine === 'maison-editorial-magazine' ? 'order-2' : ''}`}>
+              <div className="h-2 w-full rounded" style={{ backgroundColor: isDark ? '#fff' : text }} />
+              <div className="h-1.5 w-3/4 rounded" style={{ backgroundColor: mutedLine }} />
+              <div className="h-2 w-3/5 rounded" style={{ backgroundColor: primary }} />
+            </div>
+            <div
+              className={`col-span-6 h-10 rounded-md ${engine === 'maison-editorial-magazine' ? 'order-1' : ''}`}
+              style={{ backgroundColor: primary, opacity: 0.32 }}
+            />
+          </div>
+          <div className="grid grid-cols-3 gap-1">
+            <div className="h-5 rounded" style={{ backgroundColor: mutedLine }} />
+            <div className="h-5 rounded" style={{ backgroundColor: mutedLine }} />
+            <div className="h-5 rounded" style={{ backgroundColor: mutedLine }} />
+          </div>
         </div>
       )}
     </div>
@@ -269,6 +355,7 @@ export function FunnelEditorStudio({ initialFunnel = null, onBack, onSaved }) {
       templateId: tpl.id,
       niche: tpl.niche,
       style: { ...tpl.defaultStyle },
+      sections: buildSectionsForTemplate(tpl, prev.sections),
       ...(includeStarterContent
         ? {
             title: prev._id ? prev.title : tpl.name,

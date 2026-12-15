@@ -19,6 +19,8 @@ import {
   Trash2,
   Save,
   ExternalLink,
+  Pencil,
+  StickyNote,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { adminApi } from '../../../api/admin.api';
@@ -39,7 +41,13 @@ const ALLOWED_STATUSES = ['PENDING', 'CONFIRMED', 'PROCESSING', 'SHIPPED', 'DELI
 const PAYMENT_STATUSES = ['PENDING', 'PAID', 'FAILED', 'REFUNDED', 'CANCELLED'];
 const COURIER_PRESETS = ['Steadfast', 'Pathao', 'RedX', 'Sundarban', 'SA Paribahan', 'eCourier'];
 
-export function OrderInspectorDrawer({ order, onClose, onOrderUpdated, onOrderDeleted }) {
+export function OrderInspectorDrawer({
+  order,
+  onClose,
+  onOrderUpdated,
+  onOrderDeleted,
+  onEditOrder,
+}) {
   const { confirm } = useConfirm();
   const [tab, setTab] = useState('fulfillment');
   const [nextStatus, setNextStatus] = useState('PENDING');
@@ -75,12 +83,14 @@ export function OrderInspectorDrawer({ order, onClose, onOrderUpdated, onOrderDe
 
   const [detailsForm, setDetailsForm] = useState({
     paymentStatus: 'PENDING',
+    notes: '',
     adminNotes: '',
     courierName: '',
     trackingNumber: '',
     trackingUrl: '',
     fullName: '',
     phone: '',
+    additionalPhone: '',
     email: '',
     street: '',
     city: '',
@@ -95,12 +105,14 @@ export function OrderInspectorDrawer({ order, onClose, onOrderUpdated, onOrderDe
     setStatusNote('');
     setDetailsForm({
       paymentStatus: order.paymentStatus || 'PENDING',
+      notes: order.notes || '',
       adminNotes: order.adminNotes || '',
       courierName: order.tracking?.courierName || '',
       trackingNumber: order.tracking?.trackingNumber || '',
       trackingUrl: order.tracking?.trackingUrl || '',
       fullName: order.shippingAddress?.fullName || '',
       phone: order.shippingAddress?.phone || '',
+      additionalPhone: order.shippingAddress?.additionalPhone || '',
       email: order.shippingAddress?.email || '',
       street: order.shippingAddress?.street || '',
       city: order.shippingAddress?.city || '',
@@ -110,6 +122,7 @@ export function OrderInspectorDrawer({ order, onClose, onOrderUpdated, onOrderDe
 
   if (!order) return null;
 
+  const canEditOrder = ['PENDING', 'CONFIRMED', 'PROCESSING'].includes(order.orderStatus);
   const customFieldEntries = Object.entries(order.shippingAddress?.customFields || {});
 
   const handleStatusUpdate = async (e) => {
@@ -136,6 +149,7 @@ export function OrderInspectorDrawer({ order, onClose, onOrderUpdated, onOrderDe
     try {
       const res = await adminApi.updateOrderDetails(order._id, {
         paymentStatus: detailsForm.paymentStatus,
+        notes: detailsForm.notes,
         adminNotes: detailsForm.adminNotes,
         tracking: {
           courierName: detailsForm.courierName,
@@ -145,6 +159,7 @@ export function OrderInspectorDrawer({ order, onClose, onOrderUpdated, onOrderDe
         shippingAddress: {
           fullName: detailsForm.fullName,
           phone: detailsForm.phone,
+          additionalPhone: detailsForm.additionalPhone,
           email: detailsForm.email,
           street: detailsForm.street,
           city: detailsForm.city,
@@ -262,6 +277,16 @@ export function OrderInspectorDrawer({ order, onClose, onOrderUpdated, onOrderDe
           </div>
 
           <div className="flex items-center gap-2">
+            {canEditOrder && onEditOrder && (
+              <button
+                type="button"
+                onClick={() => onEditOrder(order)}
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-indigo-600"
+              >
+                <Pencil className="h-3.5 w-3.5" />
+                <span>Edit Order</span>
+              </button>
+            )}
             <div ref={printMenuRef} className="relative">
               <button
                 type="button"
@@ -375,6 +400,14 @@ export function OrderInspectorDrawer({ order, onClose, onOrderUpdated, onOrderDe
                     >
                       <Phone className="h-3 w-3" /> {order.shippingAddress?.phone}
                     </a>
+                    {order.shippingAddress?.additionalPhone && (
+                      <a
+                        href={`tel:${order.shippingAddress.additionalPhone}`}
+                        className="inline-flex items-center gap-1 rounded-md bg-indigo-50 px-2 py-0.5 text-[11px] font-semibold text-indigo-700 hover:underline"
+                      >
+                        <Phone className="h-3 w-3" /> Alt: {order.shippingAddress.additionalPhone}
+                      </a>
+                    )}
                     {order.shippingAddress?.email && (
                       <a
                         href={`mailto:${order.shippingAddress.email}`}
@@ -402,6 +435,12 @@ export function OrderInspectorDrawer({ order, onClose, onOrderUpdated, onOrderDe
                   {order.notes && (
                     <p className="rounded-lg bg-amber-50 px-2.5 py-1 text-[11px] text-amber-900">
                       Customer Note: {order.notes}
+                    </p>
+                  )}
+                  {order.adminNotes && (
+                    <p className="inline-flex w-full items-start gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-[11px] font-medium text-indigo-900">
+                      <StickyNote className="mt-0.5 h-3 w-3 shrink-0 text-indigo-600" />
+                      <span>Admin Note: {order.adminNotes}</span>
                     </p>
                   )}
                 </div>
@@ -476,9 +515,20 @@ export function OrderInspectorDrawer({ order, onClose, onOrderUpdated, onOrderDe
 
               {/* Items List */}
               <div className="space-y-2.5">
-                <p className="font-bold text-slate-800">
-                  Ordered Items ({order.items?.length || 0})
-                </p>
+                <div className="flex items-center justify-between gap-2">
+                  <p className="font-bold text-slate-800">
+                    Ordered Items ({order.items?.length || 0})
+                  </p>
+                  {canEditOrder && onEditOrder && (
+                    <button
+                      type="button"
+                      onClick={() => onEditOrder(order)}
+                      className="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-[11px] font-semibold text-indigo-700 hover:bg-indigo-100"
+                    >
+                      <Pencil className="h-3 w-3" /> Edit Items &amp; Data
+                    </button>
+                  )}
+                </div>
                 <div className="divide-y divide-slate-100 rounded-2xl border border-slate-200 bg-white">
                   {(order.items || []).map((item, idx) => (
                     <div key={idx} className="flex items-center gap-3 p-3.5">
@@ -703,9 +753,9 @@ export function OrderInspectorDrawer({ order, onClose, onOrderUpdated, onOrderDe
                 </div>
               </div>
 
-              {/* Payment Status & Admin Notes */}
-              <div className="grid gap-4 rounded-2xl border border-slate-200 p-4 sm:grid-cols-2">
-                <div>
+              {/* Payment Status & Notes */}
+              <div className="space-y-3 rounded-2xl border border-slate-200 p-4">
+                <div className="sm:w-1/2">
                   <label className="mb-1 block font-bold text-slate-800">Payment Status</label>
                   <CustomSelect
                     value={detailsForm.paymentStatus}
@@ -715,16 +765,31 @@ export function OrderInspectorDrawer({ order, onClose, onOrderUpdated, onOrderDe
                     options={PAYMENT_STATUSES.map((s) => ({ value: s, label: s }))}
                   />
                 </div>
-                <div>
-                  <label className="mb-1 block font-bold text-slate-800">
-                    Internal Admin Notes
-                  </label>
-                  <input
-                    value={detailsForm.adminNotes}
-                    onChange={(e) => setDetailsForm((p) => ({ ...p, adminNotes: e.target.value }))}
-                    placeholder="Private staff notes..."
-                    className="min-h-[40px] w-full rounded-xl border border-slate-200 px-3 py-2"
-                  />
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-1 block font-bold text-slate-800">
+                      Customer / Delivery Note
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={detailsForm.notes}
+                      onChange={(e) => setDetailsForm((p) => ({ ...p, notes: e.target.value }))}
+                      placeholder="Customer note (shown on invoice)..."
+                      className="w-full rounded-xl border border-slate-200 px-3 py-2"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block font-bold text-indigo-800">
+                      Internal Admin Notes
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={detailsForm.adminNotes}
+                      onChange={(e) => setDetailsForm((p) => ({ ...p, adminNotes: e.target.value }))}
+                      placeholder="Private staff notes (extra requests, verification)..."
+                      className="w-full rounded-xl border border-indigo-200 bg-indigo-50/20 px-3 py-2"
+                    />
+                  </div>
                 </div>
               </div>
 
@@ -741,11 +806,24 @@ export function OrderInspectorDrawer({ order, onClose, onOrderUpdated, onOrderDe
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block font-medium text-slate-600">Phone</label>
+                    <label className="mb-1 block font-medium text-slate-600">Primary Phone</label>
                     <input
                       value={detailsForm.phone}
                       onChange={(e) => setDetailsForm((p) => ({ ...p, phone: e.target.value }))}
-                      className="min-h-[38px] w-full rounded-xl border border-slate-200 px-3 py-1.5"
+                      className="min-h-[38px] w-full rounded-xl border border-slate-200 px-3 py-1.5 font-mono"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block font-medium text-indigo-700">
+                      Additional / Backup Phone
+                    </label>
+                    <input
+                      value={detailsForm.additionalPhone}
+                      onChange={(e) =>
+                        setDetailsForm((p) => ({ ...p, additionalPhone: e.target.value }))
+                      }
+                      placeholder="Optional extra number..."
+                      className="min-h-[38px] w-full rounded-xl border border-indigo-200 bg-indigo-50/20 px-3 py-1.5 font-mono"
                     />
                   </div>
                   <div>
@@ -762,6 +840,14 @@ export function OrderInspectorDrawer({ order, onClose, onOrderUpdated, onOrderDe
                     <input
                       value={detailsForm.city}
                       onChange={(e) => setDetailsForm((p) => ({ ...p, city: e.target.value }))}
+                      className="min-h-[38px] w-full rounded-xl border border-slate-200 px-3 py-1.5"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block font-medium text-slate-600">Postal Code</label>
+                    <input
+                      value={detailsForm.postalCode}
+                      onChange={(e) => setDetailsForm((p) => ({ ...p, postalCode: e.target.value }))}
                       className="min-h-[38px] w-full rounded-xl border border-slate-200 px-3 py-1.5"
                     />
                   </div>

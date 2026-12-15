@@ -324,6 +324,7 @@ function renderSingleInvoiceHtml(order, cfg) {
           <div style="font-size:10px;font-weight:700;text-transform:uppercase;color:${accentColor};letter-spacing:0.06em;">${escapeHtml(c.billToLabel)}</div>
           <div style="margin-top:3px;font-weight:700;font-size:1.05em;">${escapeHtml(order.shippingAddress?.fullName || '')}</div>
           <div>Phone: <strong>${escapeHtml(order.shippingAddress?.phone || '')}</strong></div>
+          ${order.shippingAddress?.additionalPhone ? `<div>Alt Phone: <strong>${escapeHtml(order.shippingAddress.additionalPhone)}</strong></div>` : ''}
           ${order.shippingAddress?.email ? `<div>Email: ${escapeHtml(order.shippingAddress.email)}</div>` : ''}
           <div>${escapeHtml(order.shippingAddress?.street || '')}</div>
           <div>${escapeHtml(order.shippingAddress?.city || '')}${
@@ -620,6 +621,7 @@ export function buildCourierSlipsDocumentHtml(orders = [], configOverride, { pre
           <div style="font-size:9.5px;font-weight:700;text-transform:uppercase;color:${accentColor};letter-spacing:0.06em;">${escapeHtml(cs.recipientHeading)}</div>
           <div style="font-size:15px;font-weight:700;margin-top:2px;">${escapeHtml(order.shippingAddress?.fullName || '')}</div>
           <div style="font-size:15px;font-weight:700;color:${accentColor};margin:2px 0;">Tel: ${escapeHtml(order.shippingAddress?.phone || '')}</div>
+          ${order.shippingAddress?.additionalPhone ? `<div style="font-size:12px;font-weight:700;color:#334155;">Alt Tel: ${escapeHtml(order.shippingAddress.additionalPhone)}</div>` : ''}
           <div style="font-size:12px;">${escapeHtml(order.shippingAddress?.street || '')}</div>
           <div style="font-size:12px;font-weight:600;">${escapeHtml(order.shippingAddress?.city || '')}${order.shippingAddress?.postalCode ? ` - ${escapeHtml(order.shippingAddress.postalCode)}` : ''}</div>
           ${

@@ -13,45 +13,65 @@ export const FUNNEL_NICHES = [
 ];
 
 export const LAYOUT_ENGINES = {
-  'hero-split-trust': {
-    id: 'hero-split-trust',
-    label: 'Trust-First Split',
-    description: '2-column purity seal hero, Problem vs Solution contrast cards, and sticky summary checkout.',
+  'organic-apothecary': {
+    id: 'organic-apothecary',
+    label: 'Organic Apothecary Craft',
+    description: 'Arch-framed hero + stamp seal, hairline benefit ledger, asymmetric gallery, protruding comparison ledger, sticky FAQ & receipt checkout.',
+    defaultSectionOrder: ['announcement', 'hero', 'benefits', 'gallery', 'problemSolution', 'comparison', 'timeline', 'reviews', 'faq', 'checkout'],
   },
-  'orchard-fresh-story': {
-    id: 'orchard-fresh-story',
-    label: 'Orchard Harvest Story',
-    description: 'Full-bleed harvest banner, farm-to-door timeline ribbon, and orchard proof gallery.',
+  'orchard-harvest-poster': {
+    id: 'orchard-harvest-poster',
+    label: 'Orchard Harvest Poster',
+    description: 'Full-bleed orchard banner, overlapping harvest stats, zig-zag farm timeline, tilted Polaroid filmstrip, VS showdown cards & open Q&A.',
+    defaultSectionOrder: ['announcement', 'hero', 'timeline', 'problemSolution', 'gallery', 'benefits', 'comparison', 'reviews', 'faq', 'checkout'],
   },
-  'dark-tech-showcase': {
-    id: 'dark-tech-showcase',
-    label: 'Obsidian Tech Spotlight',
-    description: 'Dark-mode studio glow hero, Bento spec cards, comparison matrix, and high-contrast checkout.',
+  'obsidian-cyber-tech': {
+    id: 'obsidian-cyber-tech',
+    label: 'Obsidian Cyber Tech',
+    description: 'Dark studio radial glow hero, asymmetric Bento specs, interactive thumbnail gallery switcher, neon comparison matrix & vault checkout.',
+    defaultSectionOrder: ['announcement', 'hero', 'benefits', 'gallery', 'comparison', 'problemSolution', 'timeline', 'reviews', 'checkout', 'faq'],
   },
-  'direct-response-vsl': {
-    id: 'direct-response-vsl',
-    label: 'CartFlows VSL Funnel',
-    description: 'Centered bold headline, video/product stage, urgency strips, and dashed-bump checkout.',
+  'cartflows-vsl-longform': {
+    id: 'cartflows-vsl-longform',
+    label: 'CartFlows Pro VSL Funnel',
+    description: 'High-urgency clock bar, centered VSL video/sales letter, stacked red/green contrast boxes & narrow single-column CartFlows order bump checkout.',
+    defaultSectionOrder: ['announcement', 'hero', 'reviews', 'problemSolution', 'benefits', 'comparison', 'gallery', 'timeline', 'checkout', 'faq'],
   },
-  'editorial-lookbook': {
-    id: 'editorial-lookbook',
-    label: 'Editorial Lookbook',
-    description: 'Asymmetric magazine hero, serif editorial typography, mosaic gallery, and boutique checkout.',
+  'maison-editorial-magazine': {
+    id: 'maison-editorial-magazine',
+    label: 'Maison Editorial Magazine',
+    description: '60/40 tall portrait magazine spread, staggered lookbook mosaic, Roman-numeral pillars, minimalist hairline spec sheet & serif pull-quotes.',
+    defaultSectionOrder: ['announcement', 'hero', 'gallery', 'benefits', 'timeline', 'problemSolution', 'reviews', 'comparison', 'faq', 'checkout'],
   },
-  'clinical-results-timeline': {
-    id: 'clinical-results-timeline',
-    label: 'Clinical Results Flow',
-    description: 'Ingredient-first clean hero, numbered Week-by-Week results timeline, and verified wall.',
+  'clinical-derma-lab': {
+    id: 'clinical-derma-lab',
+    label: 'Clinical Lab Results',
+    description: 'Blueprint grid hero, vertical spine Results Timeline with progress bars, Symptom vs Action cards & star-distribution rating wall.',
+    defaultSectionOrder: ['announcement', 'hero', 'timeline', 'problemSolution', 'benefits', 'comparison', 'gallery', 'reviews', 'faq', 'checkout'],
   },
-  'bento-spec-grid': {
-    id: 'bento-spec-grid',
-    label: 'Modern Bento Grid',
-    description: 'Asymmetric Bento showcase with mini proof tiles, scannable spec blocks, and crisp FAQ.',
+  'bento-modern-saas': {
+    id: 'bento-modern-saas',
+    label: 'Modular Bento Grid',
+    description: 'Floating pill bar, 12-col modular Bento hero, dark featured Bento mosaic, wide+square gallery tiles & detached modular Bento checkout.',
+    defaultSectionOrder: ['announcement', 'hero', 'benefits', 'problemSolution', 'gallery', 'comparison', 'timeline', 'reviews', 'checkout', 'faq'],
   },
-  'heritage-luxury-framed': {
-    id: 'heritage-luxury-framed',
-    label: 'Heritage Luxury Frame',
-    description: 'Double-framed crest hero, notes/craftsmanship timeline, and gold/espresso concierge box.',
+  'royal-heritage-crest': {
+    id: 'royal-heritage-crest',
+    label: 'Royal Heritage Crest',
+    description: 'Double-bordered crest hero, vertical stacked Notes/Craftsmanship Pyramid, circular medallions, gold-framed gallery & concierge checkout.',
+    defaultSectionOrder: ['announcement', 'hero', 'timeline', 'gallery', 'benefits', 'comparison', 'reviews', 'problemSolution', 'faq', 'checkout'],
+  },
+  'gourmet-kitchen-zine': {
+    id: 'gourmet-kitchen-zine',
+    label: 'Gourmet Kitchen Zine',
+    description: '50% color-blocked split hero with circular price sticker seal, dashed recipe cards, overlapping collage, chalkboard menu & ticket checkout.',
+    defaultSectionOrder: ['announcement', 'hero', 'gallery', 'problemSolution', 'timeline', 'benefits', 'comparison', 'reviews', 'faq', 'checkout'],
+  },
+  'editorial-book-academy': {
+    id: 'editorial-book-academy',
+    label: 'Publisher & Authority Desk',
+    description: '3D book/kit showcase + inside preview, vertical-bookmark callouts, chapter syllabus cards, wide spread gallery & authority checkout.',
+    defaultSectionOrder: ['announcement', 'hero', 'problemSolution', 'benefits', 'timeline', 'gallery', 'comparison', 'reviews', 'faq', 'checkout'],
   },
 };
 
@@ -173,8 +193,8 @@ export const FUNNEL_TEMPLATES = [
     id: 'organic-honey-pure',
     name: 'Sundarban Raw Honey & Ghee',
     niche: 'ORGANIC',
-    layoutEngine: 'hero-split-trust',
-    layoutLabel: 'Trust-First Split',
+    layoutEngine: 'organic-apothecary',
+    layoutLabel: 'Organic Apothecary Craft',
     description: 'Warm botanical gold layout built for raw honey, pure desi ghee, and organic pantry staples.',
     swatches: ['#9A5B13', '#FBF7F0', '#231A10'],
     defaultStyle: {
@@ -249,8 +269,8 @@ export const FUNNEL_TEMPLATES = [
     id: 'organic-mustard-oil',
     name: 'Kachi Ghani Mustard Oil',
     niche: 'ORGANIC',
-    layoutEngine: 'orchard-fresh-story',
-    layoutLabel: 'Orchard Harvest Story',
+    layoutEngine: 'orchard-harvest-poster',
+    layoutLabel: 'Orchard Harvest Poster',
     description: 'Earthy olive & harvest terracotta storytelling layout ideal for wood-pressed mustard oil and pantry grains.',
     swatches: ['#4D5E23', '#FAF8F2', '#C26A1B'],
     defaultStyle: {
@@ -324,8 +344,8 @@ export const FUNNEL_TEMPLATES = [
     id: 'organic-herbal-wellness',
     name: 'Herbal Vitality & Superfood',
     niche: 'ORGANIC',
-    layoutEngine: 'clinical-results-timeline',
-    layoutLabel: 'Clinical Results Flow',
+    layoutEngine: 'clinical-derma-lab',
+    layoutLabel: 'Clinical Lab Results',
     description: 'Clean botanical clinical layout designed for Chia seeds, Black Seed oil, Ashwagandha, or Moringa.',
     swatches: ['#0F766E', '#F0FDFA', '#134E4A'],
     defaultStyle: {
@@ -397,8 +417,8 @@ export const FUNNEL_TEMPLATES = [
     id: 'seasonal-mango-orchard',
     name: 'Rajshahi Orchard Fresh Mango',
     niche: 'SEASONAL_FRUITS',
-    layoutEngine: 'orchard-fresh-story',
-    layoutLabel: 'Orchard Harvest Story',
+    layoutEngine: 'orchard-harvest-poster',
+    layoutLabel: 'Orchard Harvest Poster',
     description: 'Vibrant mango amber & orchard leaf funnel with tree-to-door timeline for Himsagar, Amropali & Haribhanga.',
     swatches: ['#D97706', '#FFFBEB', '#15803D'],
     defaultStyle: {
@@ -470,8 +490,8 @@ export const FUNNEL_TEMPLATES = [
     id: 'seasonal-litchi-harvest',
     name: 'Dinajpur Bedana Litchi Express',
     niche: 'SEASONAL_FRUITS',
-    layoutEngine: 'bento-spec-grid',
-    layoutLabel: 'Modern Bento Grid',
+    layoutEngine: 'bento-modern-saas',
+    layoutLabel: 'Modular Bento Grid',
     description: 'Fresh crimson berry Bento layout designed for Dinajpur Litchi, Honeydew, and high-turnover seasonal fruit drops.',
     swatches: ['#BE123C', '#FFF5F6', '#166534'],
     defaultStyle: {
@@ -543,8 +563,8 @@ export const FUNNEL_TEMPLATES = [
     id: 'seasonal-dates-ramadan',
     name: 'Madina Ajwa & Medjool Gift Box',
     niche: 'SEASONAL_FRUITS',
-    layoutEngine: 'heritage-luxury-framed',
-    layoutLabel: 'Heritage Luxury Frame',
+    layoutEngine: 'royal-heritage-crest',
+    layoutLabel: 'Royal Heritage Crest',
     description: 'Royal emerald & gold framed luxury presentation for imported Ajwa, Medjool, Mariam dates, and Ramadan hampers.',
     swatches: ['#14532D', '#C59B27', '#FAF6EE'],
     defaultStyle: {
@@ -616,8 +636,8 @@ export const FUNNEL_TEMPLATES = [
     id: 'food-gourmet-pickle',
     name: 'Homemade Achar & Spice Jars',
     niche: 'FOOD',
-    layoutEngine: 'hero-split-trust',
-    layoutLabel: 'Trust-First Split',
+    layoutEngine: 'gourmet-kitchen-zine',
+    layoutLabel: 'Gourmet Kitchen Zine',
     description: 'Appetizing deep chilli-red & warm cream split funnel built for homemade Achar, Naga pickle, Shutki, and spices.',
     swatches: ['#991B1B', '#FFF9F2', '#D97706'],
     defaultStyle: {
@@ -689,8 +709,8 @@ export const FUNNEL_TEMPLATES = [
     id: 'food-artisanal-sweets',
     name: 'Artisanal Sweets & Mithai Box',
     niche: 'FOOD',
-    layoutEngine: 'heritage-luxury-framed',
-    layoutLabel: 'Heritage Luxury Frame',
+    layoutEngine: 'royal-heritage-crest',
+    layoutLabel: 'Royal Heritage Crest',
     description: 'Royal saffron & maroon festive frame tailored for artisanal ghee sweets, laddu, and bakery gift hampers.',
     swatches: ['#881337', '#D97706', '#FFFBF2'],
     defaultStyle: {
@@ -762,8 +782,8 @@ export const FUNNEL_TEMPLATES = [
     id: 'food-coffee-tea',
     name: 'Sylhet Estate Tea & Craft Coffee',
     niche: 'FOOD',
-    layoutEngine: 'editorial-lookbook',
-    layoutLabel: 'Editorial Lookbook',
+    layoutEngine: 'gourmet-kitchen-zine',
+    layoutLabel: 'Gourmet Kitchen Zine',
     description: 'Warm espresso & sage editorial layout for single-estate Sylhet tea, matcha, and small-batch roasted coffee.',
     swatches: ['#4A2C2A', '#F7F3EE', '#6B8E23'],
     defaultStyle: {
@@ -835,8 +855,8 @@ export const FUNNEL_TEMPLATES = [
     id: 'electronics-flagship-audio',
     name: 'ANC Wireless Earbuds & Audio',
     niche: 'ELECTRONICS',
-    layoutEngine: 'dark-tech-showcase',
-    layoutLabel: 'Obsidian Tech Spotlight',
+    layoutEngine: 'obsidian-cyber-tech',
+    layoutLabel: 'Obsidian Cyber Tech',
     description: 'High-tech obsidian dark mode with electric cyan glow, tech spec cards, and sleek conversion checkout.',
     swatches: ['#090D16', '#38BDF8', '#1E293B'],
     defaultStyle: {
@@ -909,8 +929,8 @@ export const FUNNEL_TEMPLATES = [
     id: 'electronics-smartwatch-pro',
     name: 'AMOLED Smartwatch & Wearable',
     niche: 'ELECTRONICS',
-    layoutEngine: 'bento-spec-grid',
-    layoutLabel: 'Modern Bento Grid',
+    layoutEngine: 'bento-modern-saas',
+    layoutLabel: 'Modular Bento Grid',
     description: 'Clean graphite & cobalt Bento spec grid showcasing AMOLED displays, battery stats, and strap bundles.',
     swatches: ['#1E3A8A', '#F1F5F9', '#0F172A'],
     defaultStyle: {
@@ -982,8 +1002,8 @@ export const FUNNEL_TEMPLATES = [
     id: 'electronics-home-gadget',
     name: 'Viral Smart Home & Kitchen Gadget',
     niche: 'ELECTRONICS',
-    layoutEngine: 'direct-response-vsl',
-    layoutLabel: 'CartFlows VSL Funnel',
+    layoutEngine: 'cartflows-vsl-longform',
+    layoutLabel: 'CartFlows Pro VSL Funnel',
     description: 'High-urgency orange & slate direct-response VSL layout tailored for viral kitchen appliances, trimmers, and problem-solver gadgets.',
     swatches: ['#EA580C', '#FFF7ED', '#1C1917'],
     defaultStyle: {
@@ -1055,8 +1075,8 @@ export const FUNNEL_TEMPLATES = [
     id: 'fashion-panjabi-festive',
     name: 'Festive Panjabi & Ethnic Lookbook',
     niche: 'FASHION',
-    layoutEngine: 'editorial-lookbook',
-    layoutLabel: 'Editorial Lookbook',
+    layoutEngine: 'maison-editorial-magazine',
+    layoutLabel: 'Maison Editorial Magazine',
     description: 'High-fashion dusty rose & espresso editorial lookbook with portrait gallery for Panjabi, Sharee, and Salwar sets.',
     swatches: ['#8E4C52', '#FDFBF7', '#261D1E'],
     defaultStyle: {
@@ -1128,8 +1148,8 @@ export const FUNNEL_TEMPLATES = [
     id: 'fashion-streetwear-drop',
     name: 'Limited Streetwear & Sneakers Drop',
     niche: 'FASHION',
-    layoutEngine: 'dark-tech-showcase',
-    layoutLabel: 'Obsidian Tech Spotlight',
+    layoutEngine: 'obsidian-cyber-tech',
+    layoutLabel: 'Obsidian Cyber Tech',
     description: 'Bold monochrome & neon lime drop-culture showcase built for heavy GSM hoodies, tees, sneakers, and caps.',
     swatches: ['#111111', '#A3E635', '#27272A'],
     defaultStyle: {
@@ -1201,8 +1221,8 @@ export const FUNNEL_TEMPLATES = [
     id: 'beauty-skincare-serum',
     name: 'Dermatologist Skincare & Glow Serum',
     niche: 'BEAUTY',
-    layoutEngine: 'clinical-results-timeline',
-    layoutLabel: 'Clinical Results Flow',
+    layoutEngine: 'clinical-derma-lab',
+    layoutLabel: 'Clinical Lab Results',
     description: 'Clean clinical glass-skin rose & ivory results flow designed for Vitamin C, Niacinamide, hair oils, and sunscreens.',
     swatches: ['#BE185D', '#FFF5F8', '#3F1D2B'],
     defaultStyle: {
@@ -1274,8 +1294,8 @@ export const FUNNEL_TEMPLATES = [
     id: 'perfume-attar-luxe',
     name: 'Signature Perfume & Royal Oud Attar',
     niche: 'BEAUTY',
-    layoutEngine: 'heritage-luxury-framed',
-    layoutLabel: 'Heritage Luxury Frame',
+    layoutEngine: 'royal-heritage-crest',
+    layoutLabel: 'Royal Heritage Crest',
     description: 'Opulent midnight plum & antique gold framed scent-notes journey built for EDP fragrances, attar, and oud discovery sets.',
     swatches: ['#3B0764', '#D4AF37', '#FDFBF7'],
     defaultStyle: {
@@ -1347,8 +1367,8 @@ export const FUNNEL_TEMPLATES = [
     id: 'home-decor-bedding',
     name: 'Luxury Bedding & Home Decor',
     niche: 'HOME',
-    layoutEngine: 'editorial-lookbook',
-    layoutLabel: 'Editorial Lookbook',
+    layoutEngine: 'maison-editorial-magazine',
+    layoutLabel: 'Maison Editorial Magazine',
     description: 'Serene warm linen & terracotta interior editorial flow for 400TC bedsheets, curtains, prayer mats, and lamps.',
     swatches: ['#7C5841', '#FAF6F1', '#2B211A'],
     defaultStyle: {
@@ -1420,8 +1440,8 @@ export const FUNNEL_TEMPLATES = [
     id: 'books-course-digital',
     name: 'Book Bundle & Study Kit',
     niche: 'BOOKS',
-    layoutEngine: 'direct-response-vsl',
-    layoutLabel: 'CartFlows VSL Funnel',
+    layoutEngine: 'editorial-book-academy',
+    layoutLabel: 'Publisher & Authority Desk',
     description: 'Sharp academic navy & amber direct-response funnel made for multi-book bundles, planners, and student combo kits.',
     swatches: ['#1E3A8A', '#FFFDF7', '#D97706'],
     defaultStyle: {
@@ -1493,8 +1513,8 @@ export const FUNNEL_TEMPLATES = [
     id: 'kids-baby-essentials',
     name: 'Safe Baby Care & Learning Box',
     niche: 'KIDS',
-    layoutEngine: 'hero-split-trust',
-    layoutLabel: 'Trust-First Split',
+    layoutEngine: 'organic-apothecary',
+    layoutLabel: 'Organic Apothecary Craft',
     description: 'Gentle sky & buttercream trust-first parent layout designed for baby gear, wooden educational toys, and organic baby care.',
     swatches: ['#0369A1', '#F0F9FF', '#F59E0B'],
     defaultStyle: {
@@ -1566,8 +1586,8 @@ export const FUNNEL_TEMPLATES = [
     id: 'mega-combo-flash',
     name: 'Viral COD Mega Combo Flash',
     niche: 'COMBO',
-    layoutEngine: 'direct-response-vsl',
-    layoutLabel: 'CartFlows VSL Funnel',
+    layoutEngine: 'cartflows-vsl-longform',
+    layoutLabel: 'CartFlows Pro VSL Funnel',
     description: 'Ultra-high-converting crimson & gold CartFlows-style mega combo layout built for Buy-1-Get-More and multi-product COD packs.',
     swatches: ['#B91C1C', '#FEF2F2', '#F59E0B'],
     defaultStyle: {
@@ -1638,6 +1658,27 @@ export const FUNNEL_TEMPLATES = [
 export const getFunnelTemplate = (templateId) =>
   FUNNEL_TEMPLATES.find((t) => t.id === templateId) || FUNNEL_TEMPLATES[0];
 
+export const buildSectionsForTemplate = (templateOrId, existingSections = null) => {
+  const tpl =
+    typeof templateOrId === 'string'
+      ? getFunnelTemplate(templateOrId)
+      : templateOrId || FUNNEL_TEMPLATES[0];
+  const engine = LAYOUT_ENGINES[tpl.layoutEngine];
+  const order = engine?.defaultSectionOrder || DEFAULT_SECTIONS.map((s) => s.type);
+  const enabledMap = new Map(
+    (Array.isArray(existingSections) ? existingSections : []).map((s) => [s.type, s.enabled !== false])
+  );
+
+  return order.map((type) => {
+    const def = DEFAULT_SECTIONS.find((s) => s.type === type);
+    return {
+      id: def?.id || `sec-${type}`,
+      type,
+      enabled: enabledMap.has(type) ? enabledMap.get(type) : true,
+    };
+  });
+};
+
 export const createStarterFunnelDraft = (templateId = 'organic-honey-pure') => {
   const tpl = getFunnelTemplate(templateId);
   return {
@@ -1673,7 +1714,7 @@ export const createStarterFunnelDraft = (templateId = 'organic-honey-pure') => {
       thankYouHeadline: 'Thank You! Your Order Is Confirmed',
       thankYouMessage: 'Our team will verify and dispatch your parcel shortly.',
     },
-    sections: DEFAULT_SECTIONS.map(({ id, type, enabled }) => ({ id, type, enabled })),
+    sections: buildSectionsForTemplate(tpl),
     content: structuredClone(tpl.starterContent),
     style: { ...tpl.defaultStyle },
   };

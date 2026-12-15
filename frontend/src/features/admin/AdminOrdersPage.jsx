@@ -22,12 +22,15 @@ import {
   Clock,
   XCircle,
   RotateCcw,
+  Pencil,
+  StickyNote,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { adminApi } from '../../api/admin.api';
 import { StatusBadge } from '../../components/admin/StatusBadge';
 import { CustomSelect } from '../../components/common/FormControls';
 import { OrderInspectorDrawer } from './components/OrderInspectorDrawer';
+import { EditOrderModal } from './components/EditOrderModal';
 import { CourierDispatchModal } from './components/CourierDispatchModal';
 import {
   DEFAULT_ORDER_COLUMNS,
@@ -129,10 +132,13 @@ export function AdminOrdersPage() {
   const [draggedColId, setDraggedColId] = useState(null);
 
   const [selectedOrder, setSelectedOrder] = useState(null);
+  const [editingOrder, setEditingOrder] = useState(null);
   const [selectedIds, setSelectedIds] = useState([]);
   const [bulkStatus, setBulkStatus] = useState('PROCESSING');
   const [bulkApplying, setBulkApplying] = useState(false);
   const [dispatchOrders, setDispatchOrders] = useState([]);
+
+  const isOrderEditable = (o) => ['PENDING', 'CONFIRMED', 'PROCESSING'].includes(o?.orderStatus);
 
   const visibleColumns = columns.filter((c) => c.visible);
 
@@ -688,13 +694,30 @@ export function AdminOrdersPage() {
                 <p className="font-semibold text-slate-900">
                   {order.shippingAddress?.fullName} · {order.shippingAddress?.city}
                 </p>
-                <a
-                  href={`tel:${order.shippingAddress?.phone}`}
-                  onClick={(e) => e.stopPropagation()}
-                  className="inline-flex items-center gap-1 font-medium text-indigo-600"
-                >
-                  <Phone className="h-3 w-3" /> {order.shippingAddress?.phone}
-                </a>
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <a
+                    href={`tel:${order.shippingAddress?.phone}`}
+                    onClick={(e) => e.stopPropagation()}
+                    className="inline-flex items-center gap-1 font-medium text-indigo-600"
+                  >
+                    <Phone className="h-3 w-3" /> {order.shippingAddress?.phone}
+                  </a>
+                  {order.shippingAddress?.additionalPhone && (
+                    <a
+                      href={`tel:${order.shippingAddress.additionalPhone}`}
+                      onClick={(e) => e.stopPropagation()}
+                      className="inline-flex items-center gap-1 rounded bg-indigo-50 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-700"
+                    >
+                      Alt: {order.shippingAddress.additionalPhone}
+                    </a>
+                  )}
+                </div>
+                {(order.adminNotes || order.notes) && (
+                  <p className="line-clamp-1 inline-flex items-center gap-1 rounded bg-amber-50/80 px-2 py-0.5 text-[10px] text-amber-900">
+                    <StickyNote className="h-2.5 w-2.5 shrink-0 text-amber-600" />
+                    {order.adminNotes || order.notes}
+                  </p>
+                )}
                 {order.tracking?.trackingNumber ? (
                   <p className="inline-flex items-center gap-1 text-[11px] text-slate-500">
                     <Truck className="h-3 w-3" /> {order.tracking.courierName}:{' '}
@@ -724,7 +747,21 @@ export function AdminOrdersPage() {
                     {order.paymentMethod}
                   </span>
                 </div>
-                <span className="text-xs font-semibold text-indigo-600">Inspect &rarr;</span>
+                <div className="flex items-center gap-2">
+                  {isOrderEditable(order) && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setEditingOrder(order);
+                      }}
+                      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50"
+                    >
+                      <Pencil className="h-3 w-3" /> Edit
+                    </button>
+                  )}
+                  <span className="text-xs font-semibold text-indigo-600">Inspect &rarr;</span>
+                </div>
               </div>
             </div>
             );
@@ -829,10 +866,32 @@ export function AdminOrdersPage() {
                       if (col.id === 'orderNumber') {
                         return (
                           <td key={col.id} className="px-4 py-3.5">
-                            <p className="font-mono font-bold text-slate-900">{order.orderNumber}</p>
-                            <p className="text-[11px] text-slate-400">
-                              {order.items?.length || 0} item(s)
-                            </p>
+                            <div className="flex items-center gap-1.5">
+                              <p className="font-mono font-bold text-slate-900">{order.orderNumber}</p>
+                              {(order.adminNotes || order.notes) && (
+                                <span
+                                  title={order.adminNotes || order.notes}
+                                  className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-amber-100 text-amber-700"
+                                >
+                                  <StickyNote className="h-2.5 w-2.5" />
+                                </span>
+                              )}
+                            </div>
+                            <div className="mt-0.5 flex items-center gap-2 text-[11px] text-slate-400">
+                              <span>{order.items?.length || 0} item(s)</span>
+                              {isOrderEditable(order) && (
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setEditingOrder(order);
+                                  }}
+                                  className="inline-flex items-center gap-0.5 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-700 transition hover:bg-indigo-100 hover:text-indigo-700"
+                                >
+                                  <Pencil className="h-2.5 w-2.5" /> Edit
+                                </button>
+                              )}
+                            </div>
                           </td>
                         );
                       }
@@ -850,7 +909,11 @@ export function AdminOrdersPage() {
                               {order.shippingAddress?.fullName}
                             </p>
                             <p className="text-[11px] text-slate-400">
-                              {order.shippingAddress?.phone} · {order.shippingAddress?.city}
+                              {order.shippingAddress?.phone}
+                              {order.shippingAddress?.additionalPhone
+                                ? ` · Alt: ${order.shippingAddress.additionalPhone}`
+                                : ''}{' '}
+                              · {order.shippingAddress?.city}
                             </p>
                           </td>
                         );
@@ -858,7 +921,12 @@ export function AdminOrdersPage() {
                       if (col.id === 'phone') {
                         return (
                           <td key={col.id} className="px-4 py-3.5 font-mono text-slate-700">
-                            {order.shippingAddress?.phone || '—'}
+                            <p>{order.shippingAddress?.phone || '—'}</p>
+                            {order.shippingAddress?.additionalPhone && (
+                              <p className="text-[10px] text-indigo-600">
+                                Alt: {order.shippingAddress.additionalPhone}
+                              </p>
+                            )}
                           </td>
                         );
                       }
@@ -965,12 +1033,31 @@ export function AdminOrdersPage() {
                         );
                       }
                       if (col.id === 'notes') {
+                        const hasAdmin = Boolean(order.adminNotes);
+                        const hasCust = Boolean(order.notes);
                         return (
                           <td
                             key={col.id}
-                            className="max-w-[180px] truncate px-4 py-3.5 text-slate-500"
+                            title={[
+                              hasAdmin ? `Admin: ${order.adminNotes}` : '',
+                              hasCust ? `Customer: ${order.notes}` : '',
+                            ]
+                              .filter(Boolean)
+                              .join('\n')}
+                            className="max-w-[200px] px-4 py-3.5 text-slate-500"
                           >
-                            {order.notes || order.adminNotes || '—'}
+                            {!hasAdmin && !hasCust ? (
+                              '—'
+                            ) : (
+                              <div className="space-y-0.5">
+                                {hasAdmin && (
+                                  <p className="truncate font-medium text-indigo-700">
+                                    Admin: {order.adminNotes}
+                                  </p>
+                                )}
+                                {hasCust && <p className="truncate text-slate-500">{order.notes}</p>}
+                              </div>
+                            )}
                           </td>
                         );
                       }
@@ -1002,11 +1089,24 @@ export function AdminOrdersPage() {
       <OrderInspectorDrawer
         order={selectedOrder}
         onClose={() => setSelectedOrder(null)}
+        onEditOrder={(o) => setEditingOrder(o)}
         onOrderUpdated={(updated) => {
           setSelectedOrder(updated);
           invalidateOrders();
         }}
         onOrderDeleted={() => {
+          invalidateOrders();
+        }}
+      />
+
+      <EditOrderModal
+        order={editingOrder}
+        onClose={() => setEditingOrder(null)}
+        onSaved={(updated) => {
+          setEditingOrder(null);
+          if (selectedOrder?._id === updated?._id) {
+            setSelectedOrder(updated);
+          }
           invalidateOrders();
         }}
       />
