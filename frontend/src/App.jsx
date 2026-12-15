@@ -1,4 +1,5 @@
-import { lazy, Suspense, useEffect } from 'react';
+﻿import { Suspense, useEffect } from 'react';
+import { lazyWithRetry } from './utils/lazyWithRetry';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Toaster } from 'react-hot-toast';
@@ -16,40 +17,40 @@ import { HomePage } from './features/home/HomePage';
 import { ShopPage } from './features/shop/ShopPage';
 import { ProductDetailsPage } from './features/product/ProductDetailsPage';
 
-const AccountPage = lazy(() =>
+const AccountPage = lazyWithRetry(() =>
   import('./features/account/AccountPage').then((m) => ({ default: m.AccountPage }))
 );
-const RegisterPage = lazy(() =>
+const RegisterPage = lazyWithRetry(() =>
   import('./features/auth/RegisterPage').then((m) => ({ default: m.RegisterPage }))
 );
-const LoginPage = lazy(() =>
+const LoginPage = lazyWithRetry(() =>
   import('./features/auth/LoginPage').then((m) => ({ default: m.LoginPage }))
 );
-const WishlistPage = lazy(() =>
+const WishlistPage = lazyWithRetry(() =>
   import('./features/wishlist/WishlistPage').then((m) => ({ default: m.WishlistPage }))
 );
-const MockGatewayPage = lazy(() =>
+const MockGatewayPage = lazyWithRetry(() =>
   import('./features/payment/MockGatewayPage').then((m) => ({ default: m.MockGatewayPage }))
 );
-const CheckoutPage = lazy(() =>
+const CheckoutPage = lazyWithRetry(() =>
   import('./features/checkout/CheckoutPage').then((m) => ({ default: m.CheckoutPage }))
 );
-const OrderDetailsPage = lazy(() =>
+const OrderDetailsPage = lazyWithRetry(() =>
   import('./features/orders/OrderDetailsPage').then((m) => ({ default: m.OrderDetailsPage }))
 );
-const CartPage = lazy(() =>
+const CartPage = lazyWithRetry(() =>
   import('./features/cart/CartPage').then((m) => ({ default: m.CartPage }))
 );
-const OrderSuccessPage = lazy(() =>
+const OrderSuccessPage = lazyWithRetry(() =>
   import('./features/orders/OrderSuccessPage').then((m) => ({ default: m.OrderSuccessPage }))
 );
-const PaymentStatusPage = lazy(() =>
+const PaymentStatusPage = lazyWithRetry(() =>
   import('./features/payment/PaymentStatusPage').then((m) => ({ default: m.PaymentStatusPage }))
 );
-const CampaignsListPage = lazy(() =>
+const CampaignsListPage = lazyWithRetry(() =>
   import('./features/campaign/CampaignsListPage').then((m) => ({ default: m.CampaignsListPage }))
 );
-const CampaignPage = lazy(() =>
+const CampaignPage = lazyWithRetry(() =>
   import('./features/campaign/CampaignPage').then((m) => ({ default: m.CampaignPage }))
 );
 
@@ -67,77 +68,77 @@ function PageSuspense({ children }) {
   );
 }
 
-const AdminLayout = lazy(() =>
+const AdminLayout = lazyWithRetry(() =>
   import('./components/admin/AdminLayout').then((m) => ({ default: m.AdminLayout }))
 );
-const AdminDashboardPage = lazy(() =>
+const AdminDashboardPage = lazyWithRetry(() =>
   import('./features/admin/AdminDashboardPage').then((m) => ({ default: m.AdminDashboardPage }))
 );
-const AdminOrdersPage = lazy(() =>
+const AdminOrdersPage = lazyWithRetry(() =>
   import('./features/admin/AdminOrdersPage').then((m) => ({ default: m.AdminOrdersPage }))
 );
-const AdminProductsPage = lazy(() =>
+const AdminProductsPage = lazyWithRetry(() =>
   import('./features/admin/AdminProductsPage').then((m) => ({ default: m.AdminProductsPage }))
 );
-const AdminCategoriesPage = lazy(() =>
+const AdminCategoriesPage = lazyWithRetry(() =>
   import('./features/admin/AdminCategoriesPage').then((m) => ({ default: m.AdminCategoriesPage }))
 );
-const AdminCouponsPage = lazy(() =>
+const AdminCouponsPage = lazyWithRetry(() =>
   import('./features/admin/AdminCouponsPage').then((m) => ({ default: m.AdminCouponsPage }))
 );
-const AdminUsersPage = lazy(() =>
+const AdminUsersPage = lazyWithRetry(() =>
   import('./features/admin/AdminUsersPage').then((m) => ({ default: m.AdminUsersPage }))
 );
-const AdminReviewsPage = lazy(() =>
+const AdminReviewsPage = lazyWithRetry(() =>
   import('./features/admin/AdminReviewsPage').then((m) => ({ default: m.AdminReviewsPage }))
 );
-const AdminAnalyticsPage = lazy(() =>
+const AdminAnalyticsPage = lazyWithRetry(() =>
   import('./features/admin/AdminAnalyticsPage').then((m) => ({ default: m.AdminAnalyticsPage }))
 );
-const AdminMediaPage = lazy(() =>
+const AdminMediaPage = lazyWithRetry(() =>
   import('./features/admin/AdminMediaPage').then((m) => ({ default: m.AdminMediaPage }))
 );
-const AdminWpSyncPage = lazy(() =>
+const AdminWpSyncPage = lazyWithRetry(() =>
   import('./features/admin/AdminWpSyncPage').then((m) => ({ default: m.AdminWpSyncPage }))
 );
-const AdminShippingPage = lazy(() =>
+const AdminShippingPage = lazyWithRetry(() =>
   import('./features/admin/AdminShippingPage').then((m) => ({ default: m.AdminShippingPage }))
 );
-const AdminPaymentsPage = lazy(() =>
+const AdminPaymentsPage = lazyWithRetry(() =>
   import('./features/admin/AdminPaymentsPage').then((m) => ({ default: m.AdminPaymentsPage }))
 );
-const AdminAppearancePage = lazy(() =>
+const AdminAppearancePage = lazyWithRetry(() =>
   import('./features/admin/AdminAppearancePage').then((m) => ({ default: m.AdminAppearancePage }))
 );
-const AdminSettingsPage = lazy(() =>
+const AdminSettingsPage = lazyWithRetry(() =>
   import('./features/admin/AdminSettingsPage').then((m) => ({ default: m.AdminSettingsPage }))
 );
-const AdminWarehousesPage = lazy(() =>
+const AdminWarehousesPage = lazyWithRetry(() =>
   import('./features/admin/AdminWarehousesPage').then((m) => ({ default: m.AdminWarehousesPage }))
 );
-const AdminReturnsPage = lazy(() =>
+const AdminReturnsPage = lazyWithRetry(() =>
   import('./features/admin/AdminReturnsPage').then((m) => ({ default: m.AdminReturnsPage }))
 );
-const AdminMarketingPage = lazy(() =>
+const AdminMarketingPage = lazyWithRetry(() =>
   import('./features/admin/AdminMarketingPage').then((m) => ({ default: m.AdminMarketingPage }))
 );
-const AdminCampaignBuilderPage = lazy(() =>
+const AdminCampaignBuilderPage = lazyWithRetry(() =>
   import('./features/admin/AdminCampaignBuilderPage').then((m) => ({
     default: m.AdminCampaignBuilderPage,
   }))
 );
-const AdminTrackingPage = lazy(() =>
+const AdminTrackingPage = lazyWithRetry(() =>
   import('./features/admin/AdminTrackingPage').then((m) => ({ default: m.AdminTrackingPage }))
 );
-const AdminPrintStudioPage = lazy(() =>
+const AdminPrintStudioPage = lazyWithRetry(() =>
   import('./features/admin/AdminPrintStudioPage').then((m) => ({
     default: m.AdminPrintStudioPage,
   }))
 );
-const AdminFinancePage = lazy(() =>
+const AdminFinancePage = lazyWithRetry(() =>
   import('./features/admin/AdminFinancePage').then((m) => ({ default: m.AdminFinancePage }))
 );
-const AdminSecurityPage = lazy(() =>
+const AdminSecurityPage = lazyWithRetry(() =>
   import('./features/admin/AdminSecurityPage').then((m) => ({ default: m.AdminSecurityPage }))
 );
 
