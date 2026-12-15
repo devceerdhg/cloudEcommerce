@@ -599,12 +599,18 @@ export function AdminOrdersPage() {
             <p className="text-xs text-slate-500">No matching orders found.</p>
           </div>
         ) : (
-          orders.map((order) => (
-            <div
-              key={order._id}
-              onClick={() => setSelectedOrder(order)}
-              className="rounded-2xl border border-slate-200 bg-white p-4 transition active:bg-slate-50"
-            >
+          orders.map((order) => {
+            const isSelected = selectedIds.includes(order._id);
+            return (
+              <div
+                key={order._id}
+                onClick={() => setSelectedOrder(order)}
+                className={`rounded-2xl border p-4 transition active:scale-[0.995] ${
+                  isSelected
+                    ? 'border-indigo-300 bg-indigo-50/70'
+                    : 'border-slate-200 odd:bg-white even:bg-slate-50/95'
+                }`}
+              >
               <div className="flex items-start justify-between gap-2">
                 <div className="flex items-start gap-2.5">
                   <div onClick={(e) => e.stopPropagation()} className="pt-0.5">
@@ -671,7 +677,8 @@ export function AdminOrdersPage() {
                 <span className="text-xs font-semibold text-indigo-600">Inspect &rarr;</span>
               </div>
             </div>
-          ))
+            );
+          })
         )}
       </div>
 
@@ -729,7 +736,7 @@ export function AdminOrdersPage() {
                 })}
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-slate-200/90">
               {isLoading ? (
                 <tr>
                   <td
@@ -749,11 +756,17 @@ export function AdminOrdersPage() {
                   </td>
                 </tr>
               ) : (
-                orders.map((order) => (
+                orders.map((order) => {
+                  const isSelected = selectedIds.includes(order._id);
+                  return (
                   <tr
                     key={order._id}
                     onClick={() => setSelectedOrder(order)}
-                    className="cursor-pointer transition hover:bg-slate-50"
+                    className={`cursor-pointer transition ${
+                      isSelected
+                        ? 'bg-indigo-50/85 hover:bg-indigo-100/60'
+                        : 'odd:bg-white even:bg-slate-100/65 hover:bg-indigo-50/40'
+                    }`}
                   >
                     <td className="px-4 py-3.5" onClick={(e) => e.stopPropagation()}>
                       <input
@@ -920,7 +933,8 @@ export function AdminOrdersPage() {
                       return <td key={col.id} className="px-4 py-3.5">—</td>;
                     })}
                   </tr>
-                ))
+                  );
+                })
               )}
             </tbody>
           </table>
