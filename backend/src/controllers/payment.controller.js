@@ -137,9 +137,6 @@ export const sslcommerzSuccess = asyncHandler(async (req, res) => {
 
   if (order.paymentStatus !== 'PAID') {
     order.paymentStatus = 'PAID';
-    if (order.orderStatus === 'PENDING') {
-      order.orderStatus = 'CONFIRMED';
-    }
     order.statusHistory.push({
       status: order.orderStatus,
       note: `Payment verified via SSLCommerz (${card_type})`,
@@ -250,7 +247,6 @@ export const sslcommerzIpn = asyncHandler(async (req, res) => {
         payment.order,
         {
           paymentStatus: 'PAID',
-          orderStatus: 'CONFIRMED',
         },
         { returnDocument: 'after' }
       );

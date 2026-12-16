@@ -242,7 +242,7 @@ describe('Landing Page & Sales Funnel Builder Suite', () => {
     assert.equal(order.funnel.slug, 'mango-orchard-test');
     assert.equal(order.funnel.packageName, '10kg Rajshahi Himsagar Crate');
     assert.equal(order.funnel.bumpCount, 1);
-    assert.equal(order.orderStatus, 'CONFIRMED');
+    assert.equal(order.orderStatus, 'PENDING');
 
     const [updatedMain, updatedBump, updatedFunnel] = await Promise.all([
       Product.findById(mainProd._id).lean(),

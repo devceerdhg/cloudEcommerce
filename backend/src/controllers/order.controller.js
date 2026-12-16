@@ -202,10 +202,10 @@ export const createOrder = asyncHandler(async (req, res) => {
       couponCode,
       paymentMethod,
       paymentStatus: 'PENDING',
-      orderStatus: paymentMethod === 'COD' ? 'CONFIRMED' : 'PENDING',
+      orderStatus: 'PENDING',
       statusHistory: [
         {
-          status: paymentMethod === 'COD' ? 'CONFIRMED' : 'PENDING',
+          status: 'PENDING',
           note:
             paymentMethod === 'COD'
               ? 'Order placed with Cash on Delivery'
