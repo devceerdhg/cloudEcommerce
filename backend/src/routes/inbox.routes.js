@@ -7,6 +7,8 @@ import {
   replyToConversation,
   simulateInbound,
   streamInbox,
+  testSmsGateway,
+  testSmtpEmail,
   updateConversation,
   updateInboxSettings,
   verifyMetaWebhook,
@@ -29,5 +31,7 @@ router.patch('/conversations/:id', requirePermission('customers.manage'), update
 router.post('/simulate-inbound', requirePermission('customers.manage'), simulateInbound);
 router.get('/settings', requirePermission('settings.manage'), getInboxSettings);
 router.patch('/settings', requirePermission('settings.manage'), updateInboxSettings);
+router.post('/settings/test-sms', requirePermission('settings.manage'), testSmsGateway);
+router.post('/settings/test-email', requirePermission('settings.manage'), testSmtpEmail);
 
 export default router;

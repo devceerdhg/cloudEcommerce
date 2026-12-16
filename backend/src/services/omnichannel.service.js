@@ -1,4 +1,5 @@
 import crypto from 'crypto';
+import nodemailer from 'nodemailer';
 import { CrmConversation } from '../models/crmConversation.model.js';
 import { CrmMessage } from '../models/crmMessage.model.js';
 import { CustomerProfile } from '../models/customerProfile.model.js';
@@ -33,6 +34,9 @@ const DEFAULT_AUTOMATED_TEMPLATES = {
     metaTemplateName: '',
     metaLanguage: 'en',
     body: 'Assalamu Alaikum {{customerName}}! Thank you for ordering from {{storeName}}.\n\nOrder #: {{orderNumber}}\nItems: {{itemsSummary}}\nTotal Payable: ৳{{totalAmount}} ({{paymentMethod}})\n\nPlease reply YES to confirm your order.',
+    smsBody: '{{storeName}}: Order {{orderNumber}} received! Total Tk {{totalAmount}} ({{paymentMethod}}). We will confirm shortly.',
+    emailSubject: 'Order Received: {{orderNumber}} - {{storeName}}',
+    emailBody: 'Assalamu Alaikum {{customerName}},\n\nThank you for ordering from {{storeName}}!\n\nOrder Number: {{orderNumber}}\nItems: {{itemsSummary}}\nTotal Payable: ৳{{totalAmount}} ({{paymentMethod}})\nDelivery City: {{city}}\n\nOur team will confirm your order shortly.',
   },
   ORDER_CONFIRMED: {
     enabled: true,
@@ -40,6 +44,9 @@ const DEFAULT_AUTOMATED_TEMPLATES = {
     metaTemplateName: '',
     metaLanguage: 'en',
     body: 'Hello {{customerName}}, your order {{orderNumber}} (৳{{totalAmount}}) is confirmed! We are packing your parcel.',
+    smsBody: '{{storeName}}: Your order {{orderNumber}} (Tk {{totalAmount}}) is CONFIRMED and being packed.',
+    emailSubject: 'Order Confirmed: {{orderNumber}} - {{storeName}}',
+    emailBody: 'Hello {{customerName}},\n\nGreat news! Your order {{orderNumber}} (৳{{totalAmount}}) has been confirmed and is now being packed for dispatch.',
   },
   ORDER_SHIPPED: {
     enabled: true,
@@ -47,6 +54,9 @@ const DEFAULT_AUTOMATED_TEMPLATES = {
     metaTemplateName: '',
     metaLanguage: 'en',
     body: 'Good news {{customerName}}! Your order {{orderNumber}} has been handed over to {{courierName}}.\nTracking: {{trackingNumber}}\n{{trackingUrl}}',
+    smsBody: '{{storeName}}: Order {{orderNumber}} shipped via {{courierName}}. Tracking: {{trackingNumber}} {{trackingUrl}}',
+    emailSubject: 'Order Shipped: {{orderNumber}} - {{storeName}}',
+    emailBody: 'Hello {{customerName}},\n\nYour order {{orderNumber}} has been handed over to {{courierName}}.\nTracking Number: {{trackingNumber}}\nTrack here: {{trackingUrl}}',
   },
   ORDER_DELIVERED: {
     enabled: true,
@@ -54,6 +64,9 @@ const DEFAULT_AUTOMATED_TEMPLATES = {
     metaTemplateName: '',
     metaLanguage: 'en',
     body: 'Thank you {{customerName}}! Your order {{orderNumber}} has been delivered. Hope you love shopping with {{storeName}}!',
+    smsBody: '{{storeName}}: Order {{orderNumber}} delivered! Thank you for shopping with us.',
+    emailSubject: 'Order Delivered: {{orderNumber}} - {{storeName}}',
+    emailBody: 'Hello {{customerName}},\n\nYour order {{orderNumber}} has been delivered. Thank you for shopping with {{storeName}}!',
   },
 };
 
@@ -70,6 +83,26 @@ const DEFAULT_OMNICHANNEL_CONFIG = {
   messengerAccessToken: '',
   autoOrderConfirmation: true,
   autoStatusUpdates: false,
+  smsEnabled: false,
+  smsProvider: 'bulksmsbd',
+  smsApiKey: '',
+  smsApiSecret: '',
+  smsSenderId: '',
+  smsCustomUrl: '',
+  smsCustomMethod: 'POST',
+  smsAutoOrderConfirmation: true,
+  smsAutoStatusUpdates: false,
+  emailEnabled: false,
+  smtpHost: '',
+  smtpPort: 587,
+  smtpSecure: false,
+  smtpUser: '',
+  smtpPass: '',
+  smtpFromName: '',
+  smtpFromEmail: '',
+  smtpReplyTo: '',
+  emailAutoOrderConfirmation: true,
+  emailAutoStatusUpdates: false,
   automatedTemplates: DEFAULT_AUTOMATED_TEMPLATES,
   quickReplies: DEFAULT_QUICK_REPLIES,
 };
@@ -110,8 +143,14 @@ export async function getOmnichannelConfig({ includeSecrets = false } = {}) {
     ...merged,
     whatsappHasToken: Boolean(merged.whatsappAccessToken),
     messengerHasToken: Boolean(merged.messengerAccessToken),
+    smsHasApiKey: Boolean(merged.smsApiKey),
+    smsHasApiSecret: Boolean(merged.smsApiSecret),
+    smtpHasPass: Boolean(merged.smtpPass),
     whatsappAccessToken: maskSecret(merged.whatsappAccessToken),
     messengerAccessToken: maskSecret(merged.messengerAccessToken),
+    smsApiKey: maskSecret(merged.smsApiKey),
+    smsApiSecret: maskSecret(merged.smsApiSecret),
+    smtpPass: maskSecret(merged.smtpPass),
   };
 }
 
@@ -130,6 +169,23 @@ export async function saveOmnichannelConfig(patch = {}) {
     'messengerPageName',
     'autoOrderConfirmation',
     'autoStatusUpdates',
+    'smsEnabled',
+    'smsProvider',
+    'smsSenderId',
+    'smsCustomUrl',
+    'smsCustomMethod',
+    'smsAutoOrderConfirmation',
+    'smsAutoStatusUpdates',
+    'emailEnabled',
+    'smtpHost',
+    'smtpPort',
+    'smtpSecure',
+    'smtpUser',
+    'smtpFromName',
+    'smtpFromEmail',
+    'smtpReplyTo',
+    'emailAutoOrderConfirmation',
+    'emailAutoStatusUpdates',
     'quickReplies',
   ];
   directFields.forEach((f) => {
@@ -155,6 +211,15 @@ export async function saveOmnichannelConfig(patch = {}) {
   }
   if (patch.messengerAccessToken && !String(patch.messengerAccessToken).includes('••••')) {
     next.messengerAccessToken = String(patch.messengerAccessToken).trim();
+  }
+  if (patch.smsApiKey && !String(patch.smsApiKey).includes('••••')) {
+    next.smsApiKey = String(patch.smsApiKey).trim();
+  }
+  if (patch.smsApiSecret && !String(patch.smsApiSecret).includes('••••')) {
+    next.smsApiSecret = String(patch.smsApiSecret).trim();
+  }
+  if (patch.smtpPass && !String(patch.smtpPass).includes('••••')) {
+    next.smtpPass = String(patch.smtpPass).trim();
   }
 
   await StoreConfig.findOneAndUpdate(
@@ -344,6 +409,24 @@ export async function sendOutboundMessage({ conversationId, text, mediaUrl = '',
       deliveryStatus = 'FAILED';
       errorMessage = err.message || 'Network error calling Messenger API';
     }
+  } else if (conv.channel === 'SMS' && cfg.smsEnabled) {
+    const resSms = await sendSmsViaGateway(cfg, {
+      to: conv.contactPhone || conv.externalId,
+      message: cleanText,
+    });
+    deliveryStatus = resSms.status;
+    externalMessageId = resSms.externalMessageId || externalMessageId;
+    errorMessage = resSms.errorMessage || '';
+  } else if (conv.channel === 'EMAIL' && cfg.emailEnabled) {
+    const resMail = await sendEmailViaSmtp(cfg, {
+      to: conv.contactEmail || conv.externalId,
+      subject: `Message from ${cfg.smtpFromName || 'Store'}`,
+      text: cleanText,
+      storeName: cfg.smtpFromName || 'Maison Rose',
+    });
+    deliveryStatus = resMail.status;
+    externalMessageId = resMail.externalMessageId || externalMessageId;
+    errorMessage = resMail.errorMessage || '';
   }
 
   const now = new Date();
@@ -588,4 +671,416 @@ export async function dispatchAutomatedOrderWhatsApp(order, eventKey = 'ORDER_PL
   } catch {
     return { skipped: true, reason: 'unexpected_error' };
   }
+}
+
+function formatBdPhoneForSms(rawPhone = '') {
+  const digits = normalizePhoneDigits(rawPhone);
+  if (!digits) return '';
+  if (digits.startsWith('8801')) return digits;
+  if (digits.startsWith('01')) return `88${digits}`;
+  return digits;
+}
+
+export async function sendSmsViaGateway(cfg, { to, message }) {
+  const formattedTo = formatBdPhoneForSms(to);
+  if (!formattedTo) {
+    return { status: 'FAILED', errorMessage: 'Invalid recipient phone number', externalMessageId: '' };
+  }
+
+  const provider = String(cfg.smsProvider || 'bulksmsbd').toLowerCase();
+  const apiKey = String(cfg.smsApiKey || '').trim();
+  const apiSecret = String(cfg.smsApiSecret || '').trim();
+  const senderId = String(cfg.smsSenderId || '').trim();
+  const text = String(message || '').trim();
+
+  if (!apiKey && provider !== 'custom') {
+    return { status: 'FAILED', errorMessage: 'SMS API key / token is missing', externalMessageId: '' };
+  }
+
+  try {
+    if (provider === 'bulksmsbd') {
+      const resp = await fetch('https://bulksmsbd.net/api/smsapi', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          api_key: apiKey,
+          senderid: senderId,
+          number: formattedTo,
+          message: text,
+        }),
+      });
+      const data = await resp.json().catch(() => ({}));
+      if (resp.ok && (data?.response_code === 202 || String(data?.response_code) === '202' || data?.success_message)) {
+        return { status: 'SENT', errorMessage: '', externalMessageId: `bulksms_${Date.now()}` };
+      }
+      return {
+        status: 'FAILED',
+        errorMessage: data?.error_message || data?.message || `BulkSMSBD error (${resp.status})`,
+        externalMessageId: '',
+      };
+    }
+
+    if (provider === 'sslwireless') {
+      const csmsId = `mr_${Date.now()}`;
+      const resp = await fetch('https://smsplus.sslwireless.com/api/v3/send-sms', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          api_token: apiKey,
+          sid: senderId,
+          msisdn: formattedTo,
+          sms: text,
+          csms_id: csmsId,
+        }),
+      });
+      const data = await resp.json().catch(() => ({}));
+      if (resp.ok && (data?.status === 'SUCCESS' || data?.status_code === 200)) {
+        return {
+          status: 'SENT',
+          errorMessage: '',
+          externalMessageId: data?.smsinfo?.[0]?.reference_id || csmsId,
+        };
+      }
+      return {
+        status: 'FAILED',
+        errorMessage: data?.error_message || data?.status_message || `SSL Wireless error (${resp.status})`,
+        externalMessageId: '',
+      };
+    }
+
+    if (provider === 'greenweb') {
+      const params = new URLSearchParams({ token: apiKey, to: formattedTo, message: text });
+      const resp = await fetch('https://api.bdbulksms.net/api.php?json', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: params.toString(),
+      });
+      const data = await resp.json().catch(() => []);
+      const first = Array.isArray(data) ? data[0] : data;
+      if (resp.ok && (first?.status === 'SENT' || String(first?.status || '').toUpperCase() === 'OK')) {
+        return { status: 'SENT', errorMessage: '', externalMessageId: `greenweb_${Date.now()}` };
+      }
+      return {
+        status: 'FAILED',
+        errorMessage: first?.statusmsg || `GreenWeb error (${resp.status})`,
+        externalMessageId: '',
+      };
+    }
+
+    if (provider === 'twilio') {
+      const twilioTo = formattedTo.startsWith('+') ? formattedTo : `+${formattedTo}`;
+      const auth = Buffer.from(`${apiKey}:${apiSecret}`).toString('base64');
+      const params = new URLSearchParams({ From: senderId, To: twilioTo, Body: text });
+      const resp = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${encodeURIComponent(apiKey)}/Messages.json`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Basic ${auth}`,
+          'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        body: params.toString(),
+      });
+      const data = await resp.json().catch(() => ({}));
+      if (resp.ok && data?.sid) {
+        return { status: 'SENT', errorMessage: '', externalMessageId: data.sid };
+      }
+      return {
+        status: 'FAILED',
+        errorMessage: data?.message || `Twilio error (${resp.status})`,
+        externalMessageId: '',
+      };
+    }
+
+    if (provider === 'custom') {
+      const rawUrl = String(cfg.smsCustomUrl || '').trim();
+      if (!rawUrl) {
+        return { status: 'FAILED', errorMessage: 'Custom SMS Gateway URL is required', externalMessageId: '' };
+      }
+      const method = String(cfg.smsCustomMethod || 'POST').toUpperCase();
+      if (method === 'GET') {
+        const url = rawUrl
+          .replace(/\{\{to\}\}/g, encodeURIComponent(formattedTo))
+          .replace(/\{\{message\}\}/g, encodeURIComponent(text))
+          .replace(/\{\{senderId\}\}/g, encodeURIComponent(senderId))
+          .replace(/\{\{apiKey\}\}/g, encodeURIComponent(apiKey))
+          .replace(/\{\{apiSecret\}\}/g, encodeURIComponent(apiSecret));
+        const resp = await fetch(url);
+        if (resp.ok) {
+          return { status: 'SENT', errorMessage: '', externalMessageId: `custom_${Date.now()}` };
+        }
+        return { status: 'FAILED', errorMessage: `Custom SMS GET failed (${resp.status})`, externalMessageId: '' };
+      }
+
+      const headers = { 'Content-Type': 'application/json' };
+      if (apiKey) headers.Authorization = `Bearer ${apiKey}`;
+      const resp = await fetch(rawUrl, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ to: formattedTo, message: text, senderId, apiKey, apiSecret }),
+      });
+      if (resp.ok) {
+        return { status: 'SENT', errorMessage: '', externalMessageId: `custom_${Date.now()}` };
+      }
+      return { status: 'FAILED', errorMessage: `Custom SMS POST failed (${resp.status})`, externalMessageId: '' };
+    }
+
+    return { status: 'FAILED', errorMessage: `Unsupported SMS provider: ${provider}`, externalMessageId: '' };
+  } catch (err) {
+    return { status: 'FAILED', errorMessage: err.message || 'SMS gateway network error', externalMessageId: '' };
+  }
+}
+
+function wrapEmailHtml(subject, text, storeName) {
+  const escaped = String(text || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/\n/g, '<br />');
+  return `
+    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background:#f8f5f4; padding:24px;">
+      <div style="max-width:560px; margin:0 auto; background:#ffffff; border-radius:16px; border:1px solid #eadfe0; overflow:hidden;">
+        <div style="background:#2b1e21; color:#ffffff; padding:18px 24px;">
+          <div style="font-size:12px; letter-spacing:0.12em; text-transform:uppercase; color:#e6b8be;">${storeName}</div>
+          <div style="font-size:16px; font-weight:700; margin-top:4px;">${subject}</div>
+        </div>
+        <div style="padding:24px; color:#2b1e21; font-size:14px; line-height:1.65;">${escaped}</div>
+        <div style="padding:14px 24px; background:#faf6f6; border-top:1px solid #f0e6e7; font-size:11px; color:#8a7276;">
+          Sent automatically by ${storeName}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+export async function sendEmailViaSmtp(cfg, { to, subject, text, storeName = 'Maison Rose' }) {
+  const cleanTo = String(to || '').trim();
+  if (!cleanTo || !cleanTo.includes('@')) {
+    return { status: 'FAILED', errorMessage: 'Invalid recipient email address', externalMessageId: '' };
+  }
+  if (!cfg.smtpHost) {
+    return { status: 'FAILED', errorMessage: 'SMTP host is not configured', externalMessageId: '' };
+  }
+
+  try {
+    const transporter = nodemailer.createTransport({
+      host: String(cfg.smtpHost).trim(),
+      port: Number(cfg.smtpPort || 587),
+      secure: Boolean(cfg.smtpSecure),
+      auth: cfg.smtpUser ? { user: String(cfg.smtpUser).trim(), pass: String(cfg.smtpPass || '') } : undefined,
+      connectionTimeout: 12000,
+      greetingTimeout: 10000,
+    });
+
+    const fromEmail = String(cfg.smtpFromEmail || cfg.smtpUser || '').trim();
+    const fromName = String(cfg.smtpFromName || storeName).trim();
+    const info = await transporter.sendMail({
+      from: fromName ? `"${fromName}" <${fromEmail}>` : fromEmail,
+      to: cleanTo,
+      replyTo: cfg.smtpReplyTo ? String(cfg.smtpReplyTo).trim() : undefined,
+      subject: String(subject || `Update from ${storeName}`).trim(),
+      text: String(text || '').trim(),
+      html: wrapEmailHtml(subject || storeName, text, fromName || storeName),
+    });
+
+    return {
+      status: 'SENT',
+      errorMessage: '',
+      externalMessageId: info?.messageId || `mail_${Date.now()}`,
+    };
+  } catch (err) {
+    return {
+      status: 'FAILED',
+      errorMessage: err.message || 'SMTP delivery failed',
+      externalMessageId: '',
+    };
+  }
+}
+
+async function recordAutomatedChannelLog({
+  channel,
+  externalId,
+  customerKey,
+  contactName,
+  contactPhone = '',
+  contactEmail = '',
+  text,
+  subject = '',
+  deliveryStatus,
+  externalMessageId,
+  errorMessage = '',
+  senderName,
+}) {
+  const now = new Date();
+  let conv = await CrmConversation.findOne({ channel, externalId });
+  if (conv) {
+    conv.lastMessageText = text.slice(0, 200);
+    conv.lastMessageAt = now;
+    if (!conv.customerKey && customerKey) conv.customerKey = customerKey;
+    if (!conv.contactPhone && contactPhone) conv.contactPhone = contactPhone;
+    if (!conv.contactEmail && contactEmail) conv.contactEmail = contactEmail;
+    await conv.save();
+  } else {
+    conv = await CrmConversation.create({
+      channel,
+      externalId,
+      customerKey,
+      contactName,
+      contactPhone,
+      contactEmail,
+      lastMessageText: text.slice(0, 200),
+      lastMessageAt: now,
+      unreadCount: 0,
+      status: 'OPEN',
+    });
+  }
+
+  const message = (
+    await CrmMessage.create({
+      conversationId: conv._id,
+      channel,
+      direction: 'OUTBOUND',
+      messageType: 'TEMPLATE',
+      text,
+      subject,
+      externalMessageId,
+      status: deliveryStatus,
+      errorMessage,
+      senderName,
+    })
+  ).toObject();
+
+  const conversation = conv.toObject();
+  publishInboxEvent({ type: 'message:new', conversation, message });
+  return { conversation, message, status: deliveryStatus };
+}
+
+export async function dispatchAutomatedOrderSms(order, eventKey = 'ORDER_PLACED') {
+  try {
+    if (!order?._id) return { skipped: true, reason: 'no_order' };
+    const cfg = await getOmnichannelConfig({ includeSecrets: true });
+    if (!cfg.smsEnabled) return { skipped: true, reason: 'sms_disabled' };
+
+    const triggerEnabled =
+      eventKey === 'ORDER_PLACED' ? cfg.smsAutoOrderConfirmation : cfg.smsAutoStatusUpdates;
+    if (!triggerEnabled) return { skipped: true, reason: 'trigger_disabled' };
+
+    const tpl = cfg.automatedTemplates?.[eventKey];
+    if (!tpl || !tpl.enabled || !String(tpl.smsBody || '').trim()) {
+      return { skipped: true, reason: 'template_disabled' };
+    }
+
+    const normPhone = normalizePhoneDigits(order.shippingAddress?.phone || '');
+    if (!normPhone) return { skipped: true, reason: 'no_phone' };
+
+    const storeDoc = await StoreConfig.findOne({ key: 'default' })
+      .select('generalSettings.storeName')
+      .lean();
+    const storeName = storeDoc?.generalSettings?.storeName || 'Maison Rose';
+    const renderedText = renderOrderTemplate(tpl.smsBody, order, storeName).trim();
+
+    const resSms = await sendSmsViaGateway(cfg, { to: normPhone, message: renderedText });
+    return recordAutomatedChannelLog({
+      channel: 'SMS',
+      externalId: normPhone,
+      customerKey: `phone:${normPhone}`,
+      contactName: order.shippingAddress?.fullName || normPhone,
+      contactPhone: normPhone,
+      text: renderedText,
+      deliveryStatus: resSms.status,
+      externalMessageId: resSms.externalMessageId || `sms_${Date.now()}`,
+      errorMessage: resSms.errorMessage || '',
+      senderName: 'Auto SMS Gateway',
+    });
+  } catch {
+    return { skipped: true, reason: 'unexpected_error' };
+  }
+}
+
+export async function dispatchAutomatedOrderEmail(order, eventKey = 'ORDER_PLACED') {
+  try {
+    if (!order?._id) return { skipped: true, reason: 'no_order' };
+    const cfg = await getOmnichannelConfig({ includeSecrets: true });
+    if (!cfg.emailEnabled) return { skipped: true, reason: 'email_disabled' };
+
+    const triggerEnabled =
+      eventKey === 'ORDER_PLACED' ? cfg.emailAutoOrderConfirmation : cfg.emailAutoStatusUpdates;
+    if (!triggerEnabled) return { skipped: true, reason: 'trigger_disabled' };
+
+    const tpl = cfg.automatedTemplates?.[eventKey];
+    if (!tpl || !tpl.enabled || !String(tpl.emailBody || '').trim()) {
+      return { skipped: true, reason: 'template_disabled' };
+    }
+
+    const recipientEmail = String(order.shippingAddress?.email || order.user?.email || '').trim().toLowerCase();
+    if (!recipientEmail || !recipientEmail.includes('@')) {
+      return { skipped: true, reason: 'no_email' };
+    }
+
+    const storeDoc = await StoreConfig.findOne({ key: 'default' })
+      .select('generalSettings.storeName')
+      .lean();
+    const storeName = storeDoc?.generalSettings?.storeName || 'Maison Rose';
+    const renderedSubject = renderOrderTemplate(
+      tpl.emailSubject || `Order ${order.orderNumber} - ${storeName}`,
+      order,
+      storeName
+    ).trim();
+    const renderedBody = renderOrderTemplate(tpl.emailBody, order, storeName).trim();
+
+    const normPhone = normalizePhoneDigits(order.shippingAddress?.phone || '');
+    const customerKey = normPhone ? `phone:${normPhone}` : `email:${recipientEmail}`;
+
+    const resMail = await sendEmailViaSmtp(cfg, {
+      to: recipientEmail,
+      subject: renderedSubject,
+      text: renderedBody,
+      storeName,
+    });
+
+    return recordAutomatedChannelLog({
+      channel: 'EMAIL',
+      externalId: recipientEmail,
+      customerKey,
+      contactName: order.shippingAddress?.fullName || recipientEmail,
+      contactPhone: normPhone,
+      contactEmail: recipientEmail,
+      subject: renderedSubject,
+      text: renderedBody,
+      deliveryStatus: resMail.status,
+      externalMessageId: resMail.externalMessageId || `mail_${Date.now()}`,
+      errorMessage: resMail.errorMessage || '',
+      senderName: 'Auto Mail Server',
+    });
+  } catch {
+    return { skipped: true, reason: 'unexpected_error' };
+  }
+}
+
+export async function sendTestSms({ to, message }) {
+  const cfg = await getOmnichannelConfig({ includeSecrets: true });
+  return sendSmsViaGateway(cfg, {
+    to,
+    message: message || 'Test SMS from Maison Rose Admin Settings.',
+  });
+}
+
+export async function sendTestEmail({ to, subject, text }) {
+  const cfg = await getOmnichannelConfig({ includeSecrets: true });
+  const storeDoc = await StoreConfig.findOne({ key: 'default' })
+    .select('generalSettings.storeName')
+    .lean();
+  const storeName = storeDoc?.generalSettings?.storeName || 'Maison Rose';
+  return sendEmailViaSmtp(cfg, {
+    to,
+    subject: subject || `SMTP Test Email - ${storeName}`,
+    text: text || `Hello! This is a test email from ${storeName} Mail Server configuration.`,
+    storeName,
+  });
+}
+
+export async function dispatchAutomatedOrderNotifications(order, eventKey = 'ORDER_PLACED') {
+  return Promise.allSettled([
+    dispatchAutomatedOrderWhatsApp(order, eventKey),
+    dispatchAutomatedOrderSms(order, eventKey),
+    dispatchAutomatedOrderEmail(order, eventKey),
+  ]);
 }

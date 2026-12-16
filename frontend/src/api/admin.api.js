@@ -225,6 +225,14 @@ export const adminApi = {
     const { data } = await apiClient.patch('/inbox/settings', payload);
     return data.data.config;
   },
+  testInboxSms: async (payload) => {
+    const { data } = await apiClient.post('/inbox/settings/test-sms', payload);
+    return data.data;
+  },
+  testInboxEmail: async (payload) => {
+    const { data } = await apiClient.post('/inbox/settings/test-email', payload);
+    return data.data;
+  },
   getReviews: async () => {
     const { data } = await apiClient.get('/admin/reviews');
     return data.data.reviews;

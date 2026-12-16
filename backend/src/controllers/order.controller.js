@@ -19,7 +19,7 @@ import {
   restoreStock,
 } from '../services/order.service.js';
 import { publishOrderCreated, subscribeToOrderEvents } from '../services/orderEvents.service.js';
-import { dispatchAutomatedOrderWhatsApp } from '../services/omnichannel.service.js';
+import { dispatchAutomatedOrderNotifications } from '../services/omnichannel.service.js';
 import { ApiError } from '../utils/ApiError.js';
 import { ApiResponse } from '../utils/ApiResponse.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
@@ -291,7 +291,7 @@ export const createOrder = asyncHandler(async (req, res) => {
     // Non-blocking Server-Side CAPI / GA4 MP / TikTok Events API Purchase dispatch
     dispatchOrderPurchaseTracking(order, { baseClientUrl: env.clientUrl }).catch(() => {});
     publishOrderCreated(order);
-    dispatchAutomatedOrderWhatsApp(order, 'ORDER_PLACED').catch(() => {});
+    dispatchAutomatedOrderNotifications(order, 'ORDER_PLACED').catch(() => {});
 
     logActivity(req, {
       action: 'order.created',
@@ -386,7 +386,7 @@ export const cancelMyOrder = asyncHandler(async (req, res) => {
   await order.save();
 
   if (orderStatus !== prevStatus && ['CONFIRMED', 'SHIPPED', 'DELIVERED'].includes(orderStatus)) {
-    dispatchAutomatedOrderWhatsApp(order, `ORDER_${orderStatus}`).catch(() => {});
+    dispatchAutomatedOrderNotifications(order, `ORDER_${orderStatus}`).catch(() => {});
   }
   await restoreStock(order.items);
 
@@ -541,7 +541,7 @@ export const updateOrderStatus = asyncHandler(async (req, res) => {
   await order.save();
 
   if (orderStatus !== prevStatus && ['CONFIRMED', 'SHIPPED', 'DELIVERED'].includes(orderStatus)) {
-    dispatchAutomatedOrderWhatsApp(order, `ORDER_${orderStatus}`).catch(() => {});
+    dispatchAutomatedOrderNotifications(order, `ORDER_${orderStatus}`).catch(() => {});
   }
 
   const changes = diffFields(
@@ -605,7 +605,7 @@ export const updateOrderDetails = asyncHandler(async (req, res) => {
   await order.save();
 
   if (orderStatus !== prevStatus && ['CONFIRMED', 'SHIPPED', 'DELIVERED'].includes(orderStatus)) {
-    dispatchAutomatedOrderWhatsApp(order, `ORDER_${orderStatus}`).catch(() => {});
+    dispatchAutomatedOrderNotifications(order, `ORDER_${orderStatus}`).catch(() => {});
   }
 
   const changes = diffFields(before, order.toObject(), [
@@ -823,7 +823,7 @@ export const editOrder = asyncHandler(async (req, res) => {
     await order.save();
 
   if (orderStatus !== prevStatus && ['CONFIRMED', 'SHIPPED', 'DELIVERED'].includes(orderStatus)) {
-    dispatchAutomatedOrderWhatsApp(order, `ORDER_${orderStatus}`).catch(() => {});
+    dispatchAutomatedOrderNotifications(order, `ORDER_${orderStatus}`).catch(() => {});
   }
 
     await Payment.updateOne(

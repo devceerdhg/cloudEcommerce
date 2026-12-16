@@ -8,6 +8,8 @@ import {
   linkConversationToCustomer,
   saveOmnichannelConfig,
   sendOutboundMessage,
+  sendTestEmail,
+  sendTestSms,
 } from '../services/omnichannel.service.js';
 import { ApiError } from '../utils/ApiError.js';
 import { ApiResponse } from '../utils/ApiResponse.js';
@@ -109,15 +111,15 @@ export const streamInbox = (req, res) => {
 export const listConversations = asyncHandler(async (req, res) => {
   const { channel, status, unreadOnly, q } = req.query;
   const filter = {};
-  if (channel && ['WHATSAPP', 'MESSENGER'].includes(channel)) filter.channel = channel;
+  if (channel && ['WHATSAPP', 'MESSENGER', 'SMS', 'EMAIL'].includes(channel)) filter.channel = channel;
   if (status && ['OPEN', 'RESOLVED'].includes(status)) filter.status = status;
   if (unreadOnly === 'true') filter.unreadCount = { $gt: 0 };
   if (q && q.trim()) {
     const rx = new RegExp(q.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
-    filter.$or = [{ contactName: rx }, { contactPhone: rx }, { lastMessageText: rx }];
+    filter.$or = [{ contactName: rx }, { contactPhone: rx }, { contactEmail: rx }, { lastMessageText: rx }];
   }
 
-  const [conversations, totalUnreadAgg, waCount, fbCount] = await Promise.all([
+  const [conversations, totalUnreadAgg, waCount, fbCount, smsCount, emailCount] = await Promise.all([
     CrmConversation.find(filter).sort({ lastMessageAt: -1 }).limit(80).lean(),
     CrmConversation.aggregate([
       { $match: { unreadCount: { $gt: 0 } } },
@@ -125,6 +127,8 @@ export const listConversations = asyncHandler(async (req, res) => {
     ]),
     CrmConversation.countDocuments({ channel: 'WHATSAPP', status: 'OPEN' }),
     CrmConversation.countDocuments({ channel: 'MESSENGER', status: 'OPEN' }),
+    CrmConversation.countDocuments({ channel: 'SMS', status: 'OPEN' }),
+    CrmConversation.countDocuments({ channel: 'EMAIL', status: 'OPEN' }),
   ]);
 
   return res.status(200).json(
@@ -136,6 +140,8 @@ export const listConversations = asyncHandler(async (req, res) => {
           unreadTotal: totalUnreadAgg[0]?.total || 0,
           whatsappOpen: waCount,
           messengerOpen: fbCount,
+          smsOpen: smsCount,
+          emailOpen: emailCount,
         },
       },
       'Conversations fetched'
@@ -223,4 +229,28 @@ export const getInboxSettings = asyncHandler(async (_req, res) => {
 export const updateInboxSettings = asyncHandler(async (req, res) => {
   const config = await saveOmnichannelConfig(req.body);
   return res.status(200).json(new ApiResponse(200, { config }, 'Inbox settings saved'));
+});
+
+export const testSmsGateway = asyncHandler(async (req, res) => {
+  const { to, message } = req.body || {};
+  if (!to) {
+    throw new ApiError(400, 'Recipient phone number is required');
+  }
+  const result = await sendTestSms({ to, message });
+  if (result.status !== 'SENT') {
+    throw new ApiError(502, result.errorMessage || 'SMS test delivery failed');
+  }
+  return res.status(200).json(new ApiResponse(200, result, 'Test SMS sent successfully'));
+});
+
+export const testSmtpEmail = asyncHandler(async (req, res) => {
+  const { to, subject, text } = req.body || {};
+  if (!to) {
+    throw new ApiError(400, 'Recipient email address is required');
+  }
+  const result = await sendTestEmail({ to, subject, text });
+  if (result.status !== 'SENT') {
+    throw new ApiError(502, result.errorMessage || 'SMTP test delivery failed');
+  }
+  return res.status(200).json(new ApiResponse(200, result, 'Test email sent successfully'));
 });

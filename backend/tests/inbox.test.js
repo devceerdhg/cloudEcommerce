@@ -250,5 +250,69 @@ describe('Omnichannel WhatsApp & Messenger Inbox', () => {
     const msgsAfterStatus = (await threadAfterStatus.json()).data.messages;
     assert.equal(msgsAfterStatus.length, 2);
     assert.ok(msgsAfterStatus[1].text.includes(`Confirmed Notice: ${createdOrder.orderNumber}`));
+
+    // 9. SMS Gateway & SMTP Mail Server configuration + secret masking + template persistence
+    const saveSmsMailRes = await fetch(`${baseUrl}/inbox/settings`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${adminToken}`,
+      },
+      body: JSON.stringify({
+        smsEnabled: true,
+        smsProvider: 'bulksmsbd',
+        smsApiKey: 'super_secret_sms_api_key_1234',
+        smsSenderId: 'MAISONROSE',
+        smsAutoOrderConfirmation: true,
+        emailEnabled: true,
+        smtpHost: 'smtp.example.com',
+        smtpPort: 587,
+        smtpSecure: false,
+        smtpUser: 'orders@example.com',
+        smtpPass: 'super_secret_smtp_pass_5678',
+        smtpFromName: 'Maison Rose',
+        smtpFromEmail: 'orders@example.com',
+        emailAutoOrderConfirmation: true,
+        automatedTemplates: {
+          ORDER_PLACED: {
+            smsBody: 'SMS Confirm {{orderNumber}} Tk {{totalAmount}}',
+            emailSubject: 'Mail Confirm {{orderNumber}}',
+            emailBody: 'Hello {{customerName}}, order {{orderNumber}} received.',
+          },
+        },
+      }),
+    });
+    assert.equal(saveSmsMailRes.status, 200);
+    const savedCfg = (await saveSmsMailRes.json()).data.config;
+    assert.equal(savedCfg.smsEnabled, true);
+    assert.equal(savedCfg.smsProvider, 'bulksmsbd');
+    assert.equal(savedCfg.smsHasApiKey, true);
+    assert.ok(savedCfg.smsApiKey.includes('••••'));
+    assert.equal(savedCfg.emailEnabled, true);
+    assert.equal(savedCfg.smtpHost, 'smtp.example.com');
+    assert.equal(savedCfg.smtpHasPass, true);
+    assert.ok(savedCfg.smtpPass.includes('••••'));
+    assert.equal(savedCfg.automatedTemplates.ORDER_PLACED.smsBody, 'SMS Confirm {{orderNumber}} Tk {{totalAmount}}');
+    assert.equal(savedCfg.automatedTemplates.ORDER_PLACED.emailSubject, 'Mail Confirm {{orderNumber}}');
+
+    const badTestSms = await fetch(`${baseUrl}/inbox/settings/test-sms`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${adminToken}`,
+      },
+      body: JSON.stringify({}),
+    });
+    assert.equal(badTestSms.status, 400);
+
+    const badTestMail = await fetch(`${baseUrl}/inbox/settings/test-email`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${adminToken}`,
+      },
+      body: JSON.stringify({}),
+    });
+    assert.equal(badTestMail.status, 400);
   });
 });

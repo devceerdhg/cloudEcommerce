@@ -4,7 +4,7 @@ const crmConversationSchema = new mongoose.Schema(
   {
     channel: {
       type: String,
-      enum: ['WHATSAPP', 'MESSENGER'],
+      enum: ['WHATSAPP', 'MESSENGER', 'SMS', 'EMAIL'],
       required: true,
       index: true,
     },
@@ -26,6 +26,11 @@ const crmConversationSchema = new mongoose.Schema(
       default: 'Customer',
     },
     contactPhone: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    contactEmail: {
       type: String,
       trim: true,
       default: '',

@@ -3,11 +3,15 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Bot,
   Copy,
+  Mail,
   MessageCircle,
   MessageSquare,
   Plus,
   RotateCcw,
   Save,
+  Send,
+  Server,
+  Smartphone,
   Sparkles,
   Trash2,
   Webhook,
@@ -15,6 +19,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { adminApi } from '../../../api/admin.api';
+import { CustomSelect } from '../../../components/common/FormControls';
 
 const TEMPLATE_VARIABLES = [
   '{{customerName}}',
@@ -76,6 +81,11 @@ function renderPreview(body = '') {
 function InboxSettingsForm({ initialConfig, onClose, onSaved }) {
   const [tab, setTab] = useState('channels');
   const [selectedTplKey, setSelectedTplKey] = useState('ORDER_PLACED');
+  const [tplChannel, setTplChannel] = useState('whatsapp');
+  const [testSmsPhone, setTestSmsPhone] = useState('');
+  const [testingSms, setTestingSms] = useState(false);
+  const [testEmailAddr, setTestEmailAddr] = useState('');
+  const [testingEmail, setTestingEmail] = useState(false);
   const [form, setForm] = useState(() => ({
     webhookVerifyToken: initialConfig?.webhookVerifyToken || '',
     whatsappEnabled: Boolean(initialConfig?.whatsappEnabled),
@@ -89,6 +99,26 @@ function InboxSettingsForm({ initialConfig, onClose, onSaved }) {
     messengerAccessToken: initialConfig?.messengerAccessToken || '',
     autoOrderConfirmation: initialConfig?.autoOrderConfirmation !== false,
     autoStatusUpdates: Boolean(initialConfig?.autoStatusUpdates),
+    smsEnabled: Boolean(initialConfig?.smsEnabled),
+    smsProvider: initialConfig?.smsProvider || 'bulksmsbd',
+    smsApiKey: initialConfig?.smsApiKey || '',
+    smsApiSecret: initialConfig?.smsApiSecret || '',
+    smsSenderId: initialConfig?.smsSenderId || '',
+    smsCustomUrl: initialConfig?.smsCustomUrl || '',
+    smsCustomMethod: initialConfig?.smsCustomMethod || 'POST',
+    smsAutoOrderConfirmation: initialConfig?.smsAutoOrderConfirmation !== false,
+    smsAutoStatusUpdates: Boolean(initialConfig?.smsAutoStatusUpdates),
+    emailEnabled: Boolean(initialConfig?.emailEnabled),
+    smtpHost: initialConfig?.smtpHost || '',
+    smtpPort: initialConfig?.smtpPort ?? 587,
+    smtpSecure: Boolean(initialConfig?.smtpSecure),
+    smtpUser: initialConfig?.smtpUser || '',
+    smtpPass: initialConfig?.smtpPass || '',
+    smtpFromName: initialConfig?.smtpFromName || '',
+    smtpFromEmail: initialConfig?.smtpFromEmail || '',
+    smtpReplyTo: initialConfig?.smtpReplyTo || '',
+    emailAutoOrderConfirmation: initialConfig?.emailAutoOrderConfirmation !== false,
+    emailAutoStatusUpdates: Boolean(initialConfig?.emailAutoStatusUpdates),
     automatedTemplates: initialConfig?.automatedTemplates || {},
     quickReplies: Array.isArray(initialConfig?.quickReplies) ? initialConfig.quickReplies : [],
   }));
@@ -126,11 +156,46 @@ function InboxSettingsForm({ initialConfig, onClose, onSaved }) {
   };
 
   const insertVariable = (variable) => {
-    updateTemplateField(
-      selectedTplKey,
-      'body',
-      `${activeTemplate.body || ''}${activeTemplate.body ? ' ' : ''}${variable}`
-    );
+    const field =
+      tplChannel === 'sms' ? 'smsBody' : tplChannel === 'email' ? 'emailBody' : 'body';
+    const current = activeTemplate[field] || '';
+    updateTemplateField(selectedTplKey, field, `${current}${current ? ' ' : ''}${variable}`);
+  };
+
+  const handleTestSms = async () => {
+    if (!testSmsPhone.trim()) {
+      toast.error('Enter a phone number to send test SMS');
+      return;
+    }
+    setTestingSms(true);
+    try {
+      await adminApi.updateInboxSettings(form);
+      await adminApi.testInboxSms({ to: testSmsPhone.trim() });
+      toast.success('Test SMS sent successfully!');
+      onSaved?.();
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to send test SMS');
+    } finally {
+      setTestingSms(false);
+    }
+  };
+
+  const handleTestEmail = async () => {
+    if (!testEmailAddr.trim()) {
+      toast.error('Enter an email address to send test email');
+      return;
+    }
+    setTestingEmail(true);
+    try {
+      await adminApi.updateInboxSettings(form);
+      await adminApi.testInboxEmail({ to: testEmailAddr.trim() });
+      toast.success('Test email sent successfully!');
+      onSaved?.();
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to send test email');
+    } finally {
+      setTestingEmail(false);
+    }
   };
 
   const addQuickReply = () => {
@@ -180,7 +245,9 @@ function InboxSettingsForm({ initialConfig, onClose, onSaved }) {
       <div className="no-scrollbar flex shrink-0 gap-1.5 overflow-x-auto border-b border-slate-200 bg-slate-50 px-4 py-2.5 sm:px-6">
         {[
           { id: 'channels', label: 'Channels & Webhook', icon: Webhook },
-          { id: 'templates', label: 'Auto WhatsApp Templates', icon: Bot },
+          { id: 'sms', label: 'SMS Gateway', icon: Smartphone },
+          { id: 'email', label: 'Mail Server (SMTP)', icon: Mail },
+          { id: 'templates', label: 'Auto Templates', icon: Bot },
           { id: 'quick', label: `Quick Replies (${form.quickReplies.length})`, icon: Sparkles },
         ].map((item) => {
           const Icon = item.icon;
@@ -373,6 +440,325 @@ function InboxSettingsForm({ initialConfig, onClose, onSaved }) {
           </>
         )}
 
+        {tab === 'sms' && (
+          <div className="space-y-4">
+            <div className="space-y-4 rounded-2xl border border-slate-200 p-4">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2 font-bold text-slate-900">
+                  <Smartphone className="h-4 w-4 text-sky-600" />
+                  SMS Gateway Configuration
+                </div>
+                <label className="flex cursor-pointer items-center gap-2 font-semibold text-slate-700">
+                  <input
+                    type="checkbox"
+                    checked={form.smsEnabled}
+                    onChange={(e) => setForm((p) => ({ ...p, smsEnabled: e.target.checked }))}
+                  />
+                  Enable SMS
+                </label>
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1 block font-medium text-slate-600">SMS Provider</label>
+                  <CustomSelect
+                    value={form.smsProvider}
+                    onChange={(val) => setForm((p) => ({ ...p, smsProvider: val }))}
+                    options={[
+                      { value: 'bulksmsbd', label: 'BulkSMSBD (Bangladesh)' },
+                      { value: 'sslwireless', label: 'SSL Wireless (Bangladesh)' },
+                      { value: 'greenweb', label: 'GreenWeb / BDBulkSMS' },
+                      { value: 'twilio', label: 'Twilio (International)' },
+                      { value: 'custom', label: 'Custom HTTP / JSON API' },
+                    ]}
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block font-medium text-slate-600">
+                    Sender ID / Masking Name
+                  </label>
+                  <input
+                    value={form.smsSenderId}
+                    onChange={(e) => setForm((p) => ({ ...p, smsSenderId: e.target.value }))}
+                    placeholder="e.g. 8809617612345 or MAISONROSE"
+                    className="min-h-[38px] w-full rounded-xl border border-slate-200 px-3 font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block font-medium text-slate-600">
+                    {form.smsProvider === 'twilio' ? 'Account SID' : 'API Key / Token'}
+                  </label>
+                  <input
+                    type="password"
+                    value={form.smsApiKey}
+                    onChange={(e) => setForm((p) => ({ ...p, smsApiKey: e.target.value }))}
+                    placeholder="Enter API Key or Token"
+                    className="min-h-[38px] w-full rounded-xl border border-slate-200 px-3 font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block font-medium text-slate-600">
+                    {form.smsProvider === 'twilio' ? 'Auth Token' : 'API Secret (Optional)'}
+                  </label>
+                  <input
+                    type="password"
+                    value={form.smsApiSecret}
+                    onChange={(e) => setForm((p) => ({ ...p, smsApiSecret: e.target.value }))}
+                    placeholder="Optional for BD providers"
+                    className="min-h-[38px] w-full rounded-xl border border-slate-200 px-3 font-mono"
+                  />
+                </div>
+              </div>
+
+              {form.smsProvider === 'custom' && (
+                <div className="grid gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3 sm:grid-cols-3">
+                  <div className="sm:col-span-2">
+                    <label className="mb-1 block font-medium text-slate-600">
+                      Custom Endpoint URL
+                    </label>
+                    <input
+                      value={form.smsCustomUrl}
+                      onChange={(e) => setForm((p) => ({ ...p, smsCustomUrl: e.target.value }))}
+                      placeholder="https://sms.example.com/api?to={{to}}&message={{message}}"
+                      className="min-h-[38px] w-full rounded-xl border border-slate-200 bg-white px-3 font-mono text-[11px]"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block font-medium text-slate-600">HTTP Method</label>
+                    <CustomSelect
+                      value={form.smsCustomMethod}
+                      onChange={(val) => setForm((p) => ({ ...p, smsCustomMethod: val }))}
+                      options={[
+                        { value: 'POST', label: 'POST (JSON)' },
+                        { value: 'GET', label: 'GET (Query)' },
+                      ]}
+                    />
+                  </div>
+                </div>
+              )}
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-sky-200 bg-sky-50/50 p-3">
+                  <input
+                    type="checkbox"
+                    checked={form.smsAutoOrderConfirmation}
+                    onChange={(e) =>
+                      setForm((p) => ({ ...p, smsAutoOrderConfirmation: e.target.checked }))
+                    }
+                  />
+                  <span>
+                    <span className="block font-bold text-slate-900">Auto SMS on New Order</span>
+                    <span className="text-[10px] text-slate-600">
+                      Sends SMS confirmation when a customer places an order
+                    </span>
+                  </span>
+                </label>
+                <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50 p-3">
+                  <input
+                    type="checkbox"
+                    checked={form.smsAutoStatusUpdates}
+                    onChange={(e) =>
+                      setForm((p) => ({ ...p, smsAutoStatusUpdates: e.target.checked }))
+                    }
+                  />
+                  <span>
+                    <span className="block font-bold text-slate-900">Auto SMS Status Updates</span>
+                    <span className="text-[10px] text-slate-600">
+                      Confirmed, Shipped &amp; Delivered updates via SMS
+                    </span>
+                  </span>
+                </label>
+              </div>
+            </div>
+
+            {/* Test SMS */}
+            <div className="rounded-2xl border border-sky-200 bg-sky-50/40 p-4">
+              <p className="mb-2 font-bold text-slate-900">Test SMS Gateway</p>
+              <div className="flex flex-wrap gap-2">
+                <input
+                  value={testSmsPhone}
+                  onChange={(e) => setTestSmsPhone(e.target.value)}
+                  placeholder="017XXXXXXXX"
+                  className="min-h-[38px] flex-1 rounded-xl border border-slate-200 bg-white px-3 font-mono"
+                />
+                <button
+                  type="button"
+                  onClick={handleTestSms}
+                  disabled={testingSms}
+                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-sky-600 px-4 font-semibold text-white hover:bg-sky-700 disabled:opacity-50"
+                >
+                  <Send className="h-3.5 w-3.5" />
+                  {testingSms ? 'Sending...' : 'Save & Send Test SMS'}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {tab === 'email' && (
+          <div className="space-y-4">
+            <div className="space-y-4 rounded-2xl border border-slate-200 p-4">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2 font-bold text-slate-900">
+                  <Server className="h-4 w-4 text-rose-600" />
+                  Mail Server (SMTP) Configuration
+                </div>
+                <label className="flex cursor-pointer items-center gap-2 font-semibold text-slate-700">
+                  <input
+                    type="checkbox"
+                    checked={form.emailEnabled}
+                    onChange={(e) => setForm((p) => ({ ...p, emailEnabled: e.target.checked }))}
+                  />
+                  Enable Email
+                </label>
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-3">
+                <div className="sm:col-span-2">
+                  <label className="mb-1 block font-medium text-slate-600">SMTP Host</label>
+                  <input
+                    value={form.smtpHost}
+                    onChange={(e) => setForm((p) => ({ ...p, smtpHost: e.target.value }))}
+                    placeholder="smtp.gmail.com / mail.yourdomain.com"
+                    className="min-h-[38px] w-full rounded-xl border border-slate-200 px-3 font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block font-medium text-slate-600">SMTP Port</label>
+                  <input
+                    type="number"
+                    value={form.smtpPort}
+                    onChange={(e) => setForm((p) => ({ ...p, smtpPort: Number(e.target.value || 587) }))}
+                    placeholder="587"
+                    className="min-h-[38px] w-full rounded-xl border border-slate-200 px-3 font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block font-medium text-slate-600">Encryption</label>
+                  <CustomSelect
+                    value={form.smtpSecure ? 'ssl' : 'starttls'}
+                    onChange={(val) =>
+                      setForm((p) => ({
+                        ...p,
+                        smtpSecure: val === 'ssl',
+                        smtpPort: val === 'ssl' && p.smtpPort === 587 ? 465 : val === 'starttls' && p.smtpPort === 465 ? 587 : p.smtpPort,
+                      }))
+                    }
+                    options={[
+                      { value: 'starttls', label: 'STARTTLS (Port 587)' },
+                      { value: 'ssl', label: 'SSL / TLS (Port 465)' },
+                    ]}
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block font-medium text-slate-600">SMTP Username</label>
+                  <input
+                    value={form.smtpUser}
+                    onChange={(e) => setForm((p) => ({ ...p, smtpUser: e.target.value }))}
+                    placeholder="orders@yourdomain.com"
+                    className="min-h-[38px] w-full rounded-xl border border-slate-200 px-3 font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block font-medium text-slate-600">SMTP Password / App Pass</label>
+                  <input
+                    type="password"
+                    value={form.smtpPass}
+                    onChange={(e) => setForm((p) => ({ ...p, smtpPass: e.target.value }))}
+                    placeholder="••••••••••••"
+                    className="min-h-[38px] w-full rounded-xl border border-slate-200 px-3 font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block font-medium text-slate-600">From Name</label>
+                  <input
+                    value={form.smtpFromName}
+                    onChange={(e) => setForm((p) => ({ ...p, smtpFromName: e.target.value }))}
+                    placeholder="Maison Rose"
+                    className="min-h-[38px] w-full rounded-xl border border-slate-200 px-3"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block font-medium text-slate-600">From Email</label>
+                  <input
+                    type="email"
+                    value={form.smtpFromEmail}
+                    onChange={(e) => setForm((p) => ({ ...p, smtpFromEmail: e.target.value }))}
+                    placeholder="no-reply@yourdomain.com"
+                    className="min-h-[38px] w-full rounded-xl border border-slate-200 px-3 font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block font-medium text-slate-600">Reply-To (Optional)</label>
+                  <input
+                    type="email"
+                    value={form.smtpReplyTo}
+                    onChange={(e) => setForm((p) => ({ ...p, smtpReplyTo: e.target.value }))}
+                    placeholder="support@yourdomain.com"
+                    className="min-h-[38px] w-full rounded-xl border border-slate-200 px-3 font-mono"
+                  />
+                </div>
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-rose-200 bg-rose-50/50 p-3">
+                  <input
+                    type="checkbox"
+                    checked={form.emailAutoOrderConfirmation}
+                    onChange={(e) =>
+                      setForm((p) => ({ ...p, emailAutoOrderConfirmation: e.target.checked }))
+                    }
+                  />
+                  <span>
+                    <span className="block font-bold text-slate-900">Auto Email on New Order</span>
+                    <span className="text-[10px] text-slate-600">
+                      Sends order summary email when customer provides an email
+                    </span>
+                  </span>
+                </label>
+                <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50 p-3">
+                  <input
+                    type="checkbox"
+                    checked={form.emailAutoStatusUpdates}
+                    onChange={(e) =>
+                      setForm((p) => ({ ...p, emailAutoStatusUpdates: e.target.checked }))
+                    }
+                  />
+                  <span>
+                    <span className="block font-bold text-slate-900">Auto Email Status Updates</span>
+                    <span className="text-[10px] text-slate-600">
+                      Confirmed, Shipped &amp; Delivered updates via Email
+                    </span>
+                  </span>
+                </label>
+              </div>
+            </div>
+
+            {/* Test Email */}
+            <div className="rounded-2xl border border-rose-200 bg-rose-50/40 p-4">
+              <p className="mb-2 font-bold text-slate-900">Test Mail Server (SMTP)</p>
+              <div className="flex flex-wrap gap-2">
+                <input
+                  type="email"
+                  value={testEmailAddr}
+                  onChange={(e) => setTestEmailAddr(e.target.value)}
+                  placeholder="your-email@example.com"
+                  className="min-h-[38px] flex-1 rounded-xl border border-slate-200 bg-white px-3 font-mono"
+                />
+                <button
+                  type="button"
+                  onClick={handleTestEmail}
+                  disabled={testingEmail}
+                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-rose-600 px-4 font-semibold text-white hover:bg-rose-700 disabled:opacity-50"
+                >
+                  <Send className="h-3.5 w-3.5" />
+                  {testingEmail ? 'Sending...' : 'Save & Send Test Email'}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
         {tab === 'templates' && (
           <div className="space-y-4">
             {/* Master Automation Switches */}
@@ -462,80 +848,189 @@ function InboxSettingsForm({ initialConfig, onClose, onSaved }) {
                 </label>
               </div>
 
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div>
-                  <label className="mb-1 block font-medium text-slate-600">
-                    Meta Approved Template Name (Optional for Live API)
-                  </label>
-                  <input
-                    value={activeTemplate.metaTemplateName || ''}
-                    onChange={(e) =>
-                      updateTemplateField(selectedTplKey, 'metaTemplateName', e.target.value)
-                    }
-                    placeholder="e.g. order_confirmation_bn"
-                    className="min-h-[36px] w-full rounded-xl border border-slate-200 px-3 font-mono"
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block font-medium text-slate-600">
-                    Meta Template Language
-                  </label>
-                  <input
-                    value={activeTemplate.metaLanguage || 'en'}
-                    onChange={(e) =>
-                      updateTemplateField(selectedTplKey, 'metaLanguage', e.target.value)
-                    }
-                    placeholder="en / en_US / bn"
-                    className="min-h-[36px] w-full rounded-xl border border-slate-200 px-3 font-mono"
-                  />
-                </div>
+              {/* Channel Sub-Tabs for Active Event */}
+              <div className="flex flex-wrap gap-1.5 border-b border-slate-100 pb-3">
+                {[
+                  { id: 'whatsapp', label: 'WhatsApp' },
+                  { id: 'sms', label: 'SMS' },
+                  { id: 'email', label: 'Email' },
+                ].map((ch) => (
+                  <button
+                    key={ch.id}
+                    type="button"
+                    onClick={() => setTplChannel(ch.id)}
+                    className={`rounded-lg px-3 py-1.5 text-[11px] font-bold transition ${
+                      tplChannel === ch.id
+                        ? 'bg-slate-900 text-white'
+                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                    }`}
+                  >
+                    {ch.label}
+                  </button>
+                ))}
               </div>
 
-              <div>
-                <div className="mb-1.5 flex items-center justify-between">
-                  <label className="font-semibold text-slate-700">
-                    Message Body (Variables supported)
-                  </label>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      updateTemplateField(
-                        selectedTplKey,
-                        'body',
-                        initialConfig?.automatedTemplates?.[selectedTplKey]?.body || ''
-                      )
-                    }
-                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 hover:text-indigo-600"
-                  >
-                    <RotateCcw className="h-3 w-3" /> Revert
-                  </button>
-                </div>
-                <textarea
-                  rows={5}
-                  value={activeTemplate.body || ''}
-                  onChange={(e) => updateTemplateField(selectedTplKey, 'body', e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 p-3 font-sans outline-none focus:border-indigo-500"
-                />
-                <div className="mt-2 flex flex-wrap gap-1.5">
-                  {TEMPLATE_VARIABLES.map((v) => (
+              {tplChannel === 'whatsapp' && (
+                <>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <div>
+                      <label className="mb-1 block font-medium text-slate-600">
+                        Meta Approved Template Name (Optional for Live API)
+                      </label>
+                      <input
+                        value={activeTemplate.metaTemplateName || ''}
+                        onChange={(e) =>
+                          updateTemplateField(selectedTplKey, 'metaTemplateName', e.target.value)
+                        }
+                        placeholder="e.g. order_confirmation_bn"
+                        className="min-h-[36px] w-full rounded-xl border border-slate-200 px-3 font-mono"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block font-medium text-slate-600">
+                        Meta Template Language
+                      </label>
+                      <input
+                        value={activeTemplate.metaLanguage || 'en'}
+                        onChange={(e) =>
+                          updateTemplateField(selectedTplKey, 'metaLanguage', e.target.value)
+                        }
+                        placeholder="en / en_US / bn"
+                        className="min-h-[36px] w-full rounded-xl border border-slate-200 px-3 font-mono"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <div className="mb-1.5 flex items-center justify-between">
+                      <label className="font-semibold text-slate-700">
+                        WhatsApp Message Body (Variables supported)
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          updateTemplateField(
+                            selectedTplKey,
+                            'body',
+                            initialConfig?.automatedTemplates?.[selectedTplKey]?.body || ''
+                          )
+                        }
+                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 hover:text-indigo-600"
+                      >
+                        <RotateCcw className="h-3 w-3" /> Revert
+                      </button>
+                    </div>
+                    <textarea
+                      rows={5}
+                      value={activeTemplate.body || ''}
+                      onChange={(e) => updateTemplateField(selectedTplKey, 'body', e.target.value)}
+                      className="w-full rounded-xl border border-slate-200 p-3 font-sans outline-none focus:border-indigo-500"
+                    />
+                  </div>
+                </>
+              )}
+
+              {tplChannel === 'sms' && (
+                <div>
+                  <div className="mb-1.5 flex items-center justify-between">
+                    <label className="font-semibold text-slate-700">
+                      SMS Message Body ({(activeTemplate.smsBody || '').length} chars)
+                    </label>
                     <button
-                      key={v}
                       type="button"
-                      onClick={() => insertVariable(v)}
-                      className="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 font-mono text-[10px] font-semibold text-slate-700 hover:bg-indigo-50 hover:text-indigo-700"
+                      onClick={() =>
+                        updateTemplateField(
+                          selectedTplKey,
+                          'smsBody',
+                          initialConfig?.automatedTemplates?.[selectedTplKey]?.smsBody || ''
+                        )
+                      }
+                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 hover:text-indigo-600"
                     >
-                      + {v}
+                      <RotateCcw className="h-3 w-3" /> Revert
                     </button>
-                  ))}
+                  </div>
+                  <textarea
+                    rows={4}
+                    value={activeTemplate.smsBody || ''}
+                    onChange={(e) => updateTemplateField(selectedTplKey, 'smsBody', e.target.value)}
+                    className="w-full rounded-xl border border-slate-200 p-3 font-sans outline-none focus:border-sky-500"
+                  />
                 </div>
+              )}
+
+              {tplChannel === 'email' && (
+                <div className="space-y-3">
+                  <div>
+                    <label className="mb-1 block font-semibold text-slate-700">Email Subject</label>
+                    <input
+                      value={activeTemplate.emailSubject || ''}
+                      onChange={(e) =>
+                        updateTemplateField(selectedTplKey, 'emailSubject', e.target.value)
+                      }
+                      placeholder="Order Received: {{orderNumber}} - {{storeName}}"
+                      className="min-h-[38px] w-full rounded-xl border border-slate-200 px-3"
+                    />
+                  </div>
+                  <div>
+                    <div className="mb-1.5 flex items-center justify-between">
+                      <label className="font-semibold text-slate-700">Email Body</label>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          updateTemplateField(
+                            selectedTplKey,
+                            'emailBody',
+                            initialConfig?.automatedTemplates?.[selectedTplKey]?.emailBody || ''
+                          )
+                        }
+                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 hover:text-indigo-600"
+                      >
+                        <RotateCcw className="h-3 w-3" /> Revert
+                      </button>
+                    </div>
+                    <textarea
+                      rows={5}
+                      value={activeTemplate.emailBody || ''}
+                      onChange={(e) =>
+                        updateTemplateField(selectedTplKey, 'emailBody', e.target.value)
+                      }
+                      className="w-full rounded-xl border border-slate-200 p-3 font-sans outline-none focus:border-rose-500"
+                    />
+                  </div>
+                </div>
+              )}
+
+              <div className="flex flex-wrap gap-1.5">
+                {TEMPLATE_VARIABLES.map((v) => (
+                  <button
+                    key={v}
+                    type="button"
+                    onClick={() => insertVariable(v)}
+                    className="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 font-mono text-[10px] font-semibold text-slate-700 hover:bg-indigo-50 hover:text-indigo-700"
+                  >
+                    + {v}
+                  </button>
+                ))}
               </div>
 
               <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-3">
                 <p className="mb-1 text-[10px] font-bold uppercase tracking-wider text-emerald-700">
-                  Live WhatsApp Preview
+                  Live {tplChannel === 'sms' ? 'SMS' : tplChannel === 'email' ? 'Email' : 'WhatsApp'} Preview
                 </p>
+                {tplChannel === 'email' && activeTemplate.emailSubject && (
+                  <p className="mb-1 text-[11px] font-bold text-slate-900">
+                    Subject: {renderPreview(activeTemplate.emailSubject)}
+                  </p>
+                )}
                 <p className="whitespace-pre-wrap text-[11px] text-slate-800">
-                  {renderPreview(activeTemplate.body)}
+                  {renderPreview(
+                    tplChannel === 'sms'
+                      ? activeTemplate.smsBody
+                      : tplChannel === 'email'
+                        ? activeTemplate.emailBody
+                        : activeTemplate.body
+                  )}
                 </p>
               </div>
             </div>

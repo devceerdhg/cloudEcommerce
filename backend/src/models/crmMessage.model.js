@@ -10,7 +10,7 @@ const crmMessageSchema = new mongoose.Schema(
     },
     channel: {
       type: String,
-      enum: ['WHATSAPP', 'MESSENGER'],
+      enum: ['WHATSAPP', 'MESSENGER', 'SMS', 'EMAIL'],
       required: true,
     },
     direction: {
@@ -24,6 +24,11 @@ const crmMessageSchema = new mongoose.Schema(
       default: 'TEXT',
     },
     text: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    subject: {
       type: String,
       trim: true,
       default: '',

@@ -5,12 +5,14 @@ import {
   CheckCircle2,
   FlaskConical,
   Link2,
+  Mail,
   MessageCircle,
   MessageSquare,
   Phone,
   Search,
   Send,
   Settings,
+  Smartphone,
   User,
   X,
 } from 'lucide-react';
@@ -32,7 +34,22 @@ const CHANNEL_TABS = [
   { id: '', label: 'All' },
   { id: 'WHATSAPP', label: 'WhatsApp' },
   { id: 'MESSENGER', label: 'Messenger' },
+  { id: 'SMS', label: 'SMS' },
+  { id: 'EMAIL', label: 'Email' },
 ];
+
+function getChannelMeta(channel) {
+  if (channel === 'WHATSAPP') {
+    return { label: 'WhatsApp', bg: 'bg-emerald-100 text-emerald-700', pill: 'bg-emerald-50 text-emerald-700', Icon: MessageCircle };
+  }
+  if (channel === 'SMS') {
+    return { label: 'SMS', bg: 'bg-sky-100 text-sky-700', pill: 'bg-sky-50 text-sky-700', Icon: Smartphone };
+  }
+  if (channel === 'EMAIL') {
+    return { label: 'Email', bg: 'bg-rose-100 text-rose-700', pill: 'bg-rose-50 text-rose-700', Icon: Mail };
+  }
+  return { label: 'Messenger', bg: 'bg-blue-100 text-blue-700', pill: 'bg-blue-50 text-blue-700', Icon: MessageSquare };
+}
 
 export function AdminInboxPage() {
   const currentUser = useAuthStore((s) => s.user);
@@ -322,7 +339,8 @@ export function AdminInboxPage() {
             ) : (
               conversations.map((conv) => {
                 const isActive = conv._id === activeConvId;
-                const isWa = conv.channel === 'WHATSAPP';
+                const chMeta = getChannelMeta(conv.channel);
+                const ChIcon = chMeta.Icon;
                 return (
                   <button
                     key={conv._id}
@@ -333,15 +351,9 @@ export function AdminInboxPage() {
                     }`}
                   >
                     <span
-                      className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${
-                        isWa ? 'bg-emerald-100 text-emerald-700' : 'bg-blue-100 text-blue-700'
-                      }`}
+                      className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${chMeta.bg}`}
                     >
-                      {isWa ? (
-                        <MessageCircle className="h-4 w-4" />
-                      ) : (
-                        <MessageSquare className="h-4 w-4" />
-                      )}
+                      <ChIcon className="h-4 w-4" />
                     </span>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center justify-between gap-1">
@@ -388,11 +400,7 @@ export function AdminInboxPage() {
                   <div className="flex items-center gap-2">
                     <p className="text-sm font-bold text-slate-900">{activeConv.contactName}</p>
                     <span
-                      className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                        activeConv.channel === 'WHATSAPP'
-                          ? 'bg-emerald-50 text-emerald-700'
-                          : 'bg-blue-50 text-blue-700'
-                      }`}
+                      className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${getChannelMeta(activeConv.channel).pill}`}
                     >
                       {activeConv.channel}
                     </span>
@@ -487,7 +495,7 @@ export function AdminInboxPage() {
                     <input
                       value={replyText}
                       onChange={(e) => setReplyText(e.target.value)}
-                      placeholder={`Reply via ${activeConv.channel === 'WHATSAPP' ? 'WhatsApp' : 'Messenger'}...`}
+                      placeholder={`Reply via ${getChannelMeta(activeConv.channel).label}...`}
                       className="min-h-[40px] flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-xs outline-none focus:border-indigo-500 focus:bg-white"
                     />
                     <button
