@@ -492,7 +492,7 @@ export function AdminLayout() {
                             </p>
                             <p className="truncate text-[11px] text-slate-600">
                               {ord.shippingAddress?.fullName || 'Customer'} ·{' '}
-                              {ord.items?.length || 1} item(s)
+                              {ord.itemsCount ?? ord.items?.length ?? 1} item(s)
                             </p>
                           </div>
                           <div className="shrink-0 text-right">

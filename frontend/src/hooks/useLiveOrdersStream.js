@@ -3,7 +3,10 @@ import { useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { adminApi } from '../api/admin.api';
 import { apiClient } from '../api/axios';
-import { useLiveOrdersStore } from '../store/liveOrdersStore';
+import {
+  LIVE_ORDERS_STORAGE_KEY,
+  useLiveOrdersStore,
+} from '../store/liveOrdersStore';
 import { formatPrice } from '../utils/formatPrice';
 import { initOrderSoundUnlock, playNewOrderSound } from '../utils/orderSound';
 
@@ -32,8 +35,6 @@ function matchesOrderQueryKey(queryKey, order) {
 
 export function useLiveOrdersStream(enabled = false) {
   const queryClient = useQueryClient();
-  const sessionStartRef = useRef(0);
-  const baselineIdsRef = useRef(null);
   const lastRefreshTryRef = useRef(0);
 
   useEffect(() => {
@@ -42,7 +43,6 @@ export function useLiveOrdersStream(enabled = false) {
       return undefined;
     }
 
-    sessionStartRef.current = Date.now();
     initOrderSoundUnlock();
     let disposed = false;
     let eventSource = null;
@@ -106,6 +106,38 @@ export function useLiveOrdersStream(enabled = false) {
       );
     };
 
+    const syncMissedOrders = async () => {
+      try {
+        const res = await adminApi.getOrders({
+          page: 1,
+          limit: 10,
+          sortBy: 'createdAt',
+          sortDir: 'desc',
+        });
+        if (disposed) return;
+        const latest = res?.orders || [];
+        const { lastWatermarkMs, seenIds, setLastWatermark } = useLiveOrdersStore.getState();
+
+        // Process chronologically (oldest first) so newest order lands at index 0
+        const missed = [...latest]
+          .reverse()
+          .filter(
+            (ord) =>
+              ord?._id &&
+              !seenIds[ord._id] &&
+              new Date(ord.createdAt).getTime() > Number(lastWatermarkMs || 0)
+          );
+
+        missed.forEach((ord) => handleIncomingOrder(ord));
+
+        if (latest[0]?.createdAt) {
+          setLastWatermark(new Date(latest[0].createdAt).getTime());
+        }
+      } catch {
+        // ignore transient sync failure
+      }
+    };
+
     const connectSse = () => {
       if (disposed) return;
       try {
@@ -156,42 +188,29 @@ export function useLiveOrdersStream(enabled = false) {
       };
     };
 
+    // Sync cross-tab highlight/read changes from other open admin tabs
+    const onStorageSync = (e) => {
+      if (e.key === LIVE_ORDERS_STORAGE_KEY) {
+        useLiveOrdersStore.getState().syncFromStorage();
+      }
+    };
+    window.addEventListener('storage', onStorageSync);
+
     connectSse();
+    // Catch up on any orders placed while reloading/offline
+    syncMissedOrders();
 
     // Safety fallback poll when SSE is disconnected and tab is visible
-    const fallbackInterval = setInterval(async () => {
+    const fallbackInterval = setInterval(() => {
       if (disposed || document.visibilityState !== 'visible') return;
-      if (useLiveOrdersStore.getState().connected && baselineIdsRef.current !== null) return;
-
-      try {
-        const res = await adminApi.getOrders({
-          page: 1,
-          limit: 5,
-          sortBy: 'createdAt',
-          sortDir: 'desc',
-        });
-        const latest = res?.orders || [];
-        if (baselineIdsRef.current === null) {
-          baselineIdsRef.current = new Set(latest.map((o) => o._id));
-          return;
-        }
-        latest.forEach((ord) => {
-          if (
-            !baselineIdsRef.current.has(ord._id) &&
-            new Date(ord.createdAt).getTime() >= sessionStartRef.current - 5000
-          ) {
-            baselineIdsRef.current.add(ord._id);
-            handleIncomingOrder(ord);
-          }
-        });
-      } catch {
-        // ignore transient polling failure
-      }
+      if (useLiveOrdersStore.getState().connected) return;
+      syncMissedOrders();
     }, 15000);
 
     return () => {
       disposed = true;
       useLiveOrdersStore.getState().setConnected(false);
+      window.removeEventListener('storage', onStorageSync);
       if (reconnectTimer) clearTimeout(reconnectTimer);
       clearInterval(fallbackInterval);
       if (eventSource) {

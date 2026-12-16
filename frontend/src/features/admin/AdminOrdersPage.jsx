@@ -1188,7 +1188,11 @@ export function AdminOrdersPage() {
           setSelectedOrder(updated);
           invalidateOrders();
         }}
-        onOrderDeleted={() => {
+        onOrderDeleted={(deletedId) => {
+          if (deletedId) {
+            clearHighlight(deletedId);
+            markOrderRead(deletedId);
+          }
           invalidateOrders();
         }}
       />

@@ -5,13 +5,98 @@ import {
   setOrderSoundEnabled,
 } from '../utils/orderSound';
 
+export const LIVE_ORDERS_STORAGE_KEY = 'admin-live-orders-v1';
+
+function toCompactUnreadOrder(order) {
+  return {
+    _id: order._id,
+    orderNumber: order.orderNumber,
+    totalAmount: Number(order.totalAmount || 0),
+    orderStatus: order.orderStatus || 'PENDING',
+    paymentStatus: order.paymentStatus || 'PENDING',
+    paymentMethod: order.paymentMethod || 'COD',
+    createdAt: order.createdAt || new Date().toISOString(),
+    itemsCount: Number(order.itemsCount ?? order.items?.length ?? 1),
+    shippingAddress: {
+      fullName: order.shippingAddress?.fullName || '',
+      city: order.shippingAddress?.city || '',
+      phone: order.shippingAddress?.phone || '',
+    },
+  };
+}
+
+function capObjectKeys(obj, maxKeys) {
+  if (!obj || typeof obj !== 'object') return {};
+  const keys = Object.keys(obj);
+  if (keys.length <= maxKeys) return obj;
+  const trimmed = {};
+  keys.slice(keys.length - maxKeys).forEach((k) => {
+    trimmed[k] = obj[k];
+  });
+  return trimmed;
+}
+
+function loadPersistedState() {
+  const now = Date.now();
+  const fallback = {
+    unreadOrders: [],
+    highlightedIds: {},
+    seenIds: {},
+    lastAlertAt: 0,
+    lastWatermarkMs: now,
+  };
+  if (typeof window === 'undefined') return fallback;
+
+  try {
+    const raw = localStorage.getItem(LIVE_ORDERS_STORAGE_KEY);
+    if (!raw) {
+      localStorage.setItem(LIVE_ORDERS_STORAGE_KEY, JSON.stringify(fallback));
+      return fallback;
+    }
+    const parsed = JSON.parse(raw);
+    return {
+      unreadOrders: Array.isArray(parsed.unreadOrders) ? parsed.unreadOrders.slice(0, 30) : [],
+      highlightedIds:
+        parsed.highlightedIds && typeof parsed.highlightedIds === 'object'
+          ? parsed.highlightedIds
+          : {},
+      seenIds: parsed.seenIds && typeof parsed.seenIds === 'object' ? parsed.seenIds : {},
+      lastAlertAt: Number(parsed.lastAlertAt || 0),
+      lastWatermarkMs: Number(parsed.lastWatermarkMs || now),
+    };
+  } catch {
+    return fallback;
+  }
+}
+
+function persistState(state) {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.setItem(
+      LIVE_ORDERS_STORAGE_KEY,
+      JSON.stringify({
+        unreadOrders: (state.unreadOrders || []).slice(0, 30),
+        highlightedIds: capObjectKeys(state.highlightedIds, 60),
+        seenIds: capObjectKeys(state.seenIds, 200),
+        lastAlertAt: Number(state.lastAlertAt || 0),
+        lastWatermarkMs: Number(state.lastWatermarkMs || Date.now()),
+      })
+    );
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+const initialPersisted = loadPersistedState();
+
 export const useLiveOrdersStore = create((set, get) => ({
   connected: false,
   soundEnabled: isOrderSoundEnabled(),
-  unreadOrders: [],
-  highlightedIds: {},
-  lastAlertAt: 0,
-  seenIds: {},
+  unreadOrders: initialPersisted.unreadOrders,
+  highlightedIds: initialPersisted.highlightedIds,
+  seenIds: initialPersisted.seenIds,
+  lastAlertAt: initialPersisted.lastAlertAt,
+  lastWatermarkMs: initialPersisted.lastWatermarkMs,
 
   setConnected: (connected) => set({ connected }),
 
@@ -26,31 +111,66 @@ export const useLiveOrdersStore = create((set, get) => ({
 
   pushLiveOrder: (order) => {
     if (!order?._id) return false;
-    const { seenIds, unreadOrders, highlightedIds } = get();
-    if (seenIds[order._id]) return false;
+    const state = get();
+    if (state.seenIds[order._id]) return false;
 
     const now = Date.now();
-    set({
-      seenIds: { ...seenIds, [order._id]: true },
-      unreadOrders: [order, ...unreadOrders].slice(0, 25),
-      highlightedIds: { ...highlightedIds, [order._id]: true },
+    const orderTimeMs = order.createdAt ? new Date(order.createdAt).getTime() : now;
+    const nextState = {
+      seenIds: capObjectKeys({ ...state.seenIds, [order._id]: true }, 200),
+      unreadOrders: [toCompactUnreadOrder(order), ...state.unreadOrders].slice(0, 30),
+      highlightedIds: capObjectKeys({ ...state.highlightedIds, [order._id]: true }, 60),
       lastAlertAt: now,
-    });
+      lastWatermarkMs: Math.max(state.lastWatermarkMs || 0, Number.isFinite(orderTimeMs) ? orderTimeMs : now),
+    };
+    set(nextState);
+    persistState(nextState);
     return true;
   },
 
-  clearHighlight: (orderId) =>
-    set((state) => {
-      if (!state.highlightedIds[orderId]) return state;
-      const next = { ...state.highlightedIds };
-      delete next[orderId];
-      return { highlightedIds: next };
-    }),
+  clearHighlight: (orderId) => {
+    const state = get();
+    if (!orderId || !state.highlightedIds[orderId]) return;
+    const nextHighlights = { ...state.highlightedIds };
+    delete nextHighlights[orderId];
+    const nextState = { ...state, highlightedIds: nextHighlights };
+    set({ highlightedIds: nextHighlights });
+    persistState(nextState);
+  },
 
-  markOrderRead: (orderId) =>
-    set((state) => ({
-      unreadOrders: state.unreadOrders.filter((o) => o._id !== orderId),
-    })),
+  markOrderRead: (orderId) => {
+    const state = get();
+    if (!orderId || !state.unreadOrders.some((o) => o._id === orderId)) return;
+    const nextUnread = state.unreadOrders.filter((o) => o._id !== orderId);
+    const nextState = { ...state, unreadOrders: nextUnread };
+    set({ unreadOrders: nextUnread });
+    persistState(nextState);
+  },
 
-  markAllRead: () => set({ unreadOrders: [] }),
+  markAllRead: () => {
+    const state = get();
+    const nextState = { ...state, unreadOrders: [] };
+    set({ unreadOrders: [] });
+    persistState(nextState);
+  },
+
+  setLastWatermark: (ms) => {
+    const state = get();
+    const nextMs = Math.max(state.lastWatermarkMs || 0, Number(ms || 0));
+    if (nextMs === state.lastWatermarkMs) return;
+    const nextState = { ...state, lastWatermarkMs: nextMs };
+    set({ lastWatermarkMs: nextMs });
+    persistState(nextState);
+  },
+
+  syncFromStorage: () => {
+    const fresh = loadPersistedState();
+    set({
+      unreadOrders: fresh.unreadOrders,
+      highlightedIds: fresh.highlightedIds,
+      seenIds: fresh.seenIds,
+      lastAlertAt: fresh.lastAlertAt,
+      lastWatermarkMs: fresh.lastWatermarkMs,
+    });
+  },
 }));
