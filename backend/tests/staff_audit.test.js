@@ -373,4 +373,146 @@ describe('Admin/Staff RBAC & WordPress-Style Audit Trail Suite', () => {
       /immutable/i
     );
   });
+
+  it('Supports User Role CRUD, live permission sync to assigned staff, and safe deletion with reassignment', async () => {
+    // 1) List roles (seeds 7 defaults)
+    const listRolesRes = await fetch(`${baseUrl}/admin/roles`, {
+      headers: { Authorization: `Bearer ${adminToken}` },
+    });
+    assert.equal(listRolesRes.status, 200);
+    const defaultRoles = (await listRolesRes.json()).data.roles;
+    assert.ok(defaultRoles.length >= 7);
+    const viewerRole = defaultRoles.find((r) => r.slug === 'VIEWER');
+    assert.ok(viewerRole);
+
+    // 2) Create custom role "Packer Lead" with orders.view + orders.status (NO orders.edit)
+    const createRoleRes = await fetch(`${baseUrl}/admin/roles`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${adminToken}`,
+      },
+      body: JSON.stringify({
+        name: 'Packer Lead',
+        description: 'Packs and updates order status',
+        color: 'emerald',
+        permissions: ['orders.view', 'orders.status'],
+      }),
+    });
+    assert.equal(createRoleRes.status, 201);
+    const packerRole = (await createRoleRes.json()).data.role;
+    assert.equal(packerRole.name, 'Packer Lead');
+
+    // 3) Create a staff user assigned ONLY via staffRoleId (no raw permissions passed)
+    const staffRes = await fetch(`${baseUrl}/admin/staff`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${adminToken}`,
+      },
+      body: JSON.stringify({
+        name: 'Salma Packer',
+        email: 'salma.packer@shopbd.com',
+        password: 'PackerPass1!',
+        role: 'STAFF',
+        staffRoleId: packerRole._id,
+      }),
+    });
+    assert.equal(staffRes.status, 201);
+    const salma = (await staffRes.json()).data.staff;
+    assert.equal(salma.staffRoleId, packerRole._id);
+    assert.equal(salma.staffRoleName, 'Packer Lead');
+
+    const salmaToken = (await loginAs('salma.packer@shopbd.com', 'PackerPass1!')).body.data.accessToken;
+
+    // Create sample order to test notes permission
+    const ordRes = await fetch(`${baseUrl}/orders`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        shippingAddress: {
+          fullName: 'Role Sync Buyer',
+          phone: '01712345678',
+          street: 'House 7, Uttara',
+          city: 'Dhaka',
+        },
+        deliveryMethod: 'STANDARD',
+        paymentMethod: 'COD',
+        directItem: {
+          productId: sampleProduct._id,
+          variantId: sampleProduct.variants?.[0]?._id || null,
+          quantity: 1,
+        },
+      }),
+    });
+    const ord = (await ordRes.json()).data.order;
+
+    // Before role update: orders.edit is NOT granted -> 403
+    const noteBefore = await fetch(`${baseUrl}/admin/orders/${ord._id}/notes`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${salmaToken}`,
+      },
+      body: JSON.stringify({ type: 'private', note: 'Before role edit' }),
+    });
+    assert.equal(noteBefore.status, 403);
+
+    // 4) Edit "Packer Lead" role to include orders.edit -> propagates live to Salma!
+    const updateRoleRes = await fetch(`${baseUrl}/admin/roles/${packerRole._id}`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${adminToken}`,
+      },
+      body: JSON.stringify({
+        name: 'Senior Packer Lead',
+        permissions: ['orders.view', 'orders.status', 'orders.edit'],
+      }),
+    });
+    assert.equal(updateRoleRes.status, 200);
+    const updateRoleData = (await updateRoleRes.json()).data;
+    assert.equal(updateRoleData.affectedStaffCount, 1);
+
+    // Immediately after role edit, Salma now has orders.edit -> 201!
+    const noteAfter = await fetch(`${baseUrl}/admin/orders/${ord._id}/notes`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${salmaToken}`,
+      },
+      body: JSON.stringify({ type: 'private', note: 'After role edit live sync' }),
+    });
+    assert.equal(noteAfter.status, 201);
+
+    // 5) Deleting an in-use role without reassignRoleId is blocked (400)
+    const delBlocked = await fetch(`${baseUrl}/admin/roles/${packerRole._id}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${adminToken}` },
+    });
+    assert.equal(delBlocked.status, 400);
+
+    // 6) Deleting with reassignRoleId succeeds and moves Salma to VIEWER
+    const delOk = await fetch(
+      `${baseUrl}/admin/roles/${packerRole._id}?reassignRoleId=${viewerRole._id}`,
+      {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${adminToken}` },
+      }
+    );
+    assert.equal(delOk.status, 200);
+    const delData = (await delOk.json()).data;
+    assert.equal(delData.reassignedCount, 1);
+
+    // Verify Salma now holds VIEWER permissions (orders.edit revoked)
+    const noteRevoked = await fetch(`${baseUrl}/admin/orders/${ord._id}/notes`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${salmaToken}`,
+      },
+      body: JSON.stringify({ type: 'private', note: 'Should be blocked after reassignment' }),
+    });
+    assert.equal(noteRevoked.status, 403);
+  });
 });

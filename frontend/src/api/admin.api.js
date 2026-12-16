@@ -182,6 +182,26 @@ export const adminApi = {
     return data;
   },
 
+  // User Roles & Permissions CRUD
+  getRoles: async () => {
+    const { data } = await apiClient.get('/admin/roles');
+    return data.data;
+  },
+  createRole: async (payload) => {
+    const { data } = await apiClient.post('/admin/roles', payload);
+    return data.data.role;
+  },
+  updateRole: async (id, payload) => {
+    const { data } = await apiClient.patch(`/admin/roles/${id}`, payload);
+    return data.data;
+  },
+  deleteRole: async (id, reassignRoleId = '') => {
+    const { data } = await apiClient.delete(`/admin/roles/${id}`, {
+      params: reassignRoleId ? { reassignRoleId } : undefined,
+    });
+    return data;
+  },
+
   // Site-Wide & Entity Activity Audit Log + WordPress-style Order Notes
   getActivity: async (params = {}) => {
     const clean = Object.fromEntries(

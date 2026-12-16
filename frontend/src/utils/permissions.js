@@ -58,6 +58,8 @@ export const firstAllowedAdminRoute = (user) => {
 export const getRoleBadgeLabel = (user) => {
   if (!user) return '';
   if (user.role === 'ADMIN') return 'Super Admin';
-  if (user.role === 'STAFF') return ROLE_PRESET_LABELS[user.staffRole] || 'Staff';
+  if (user.role === 'STAFF') {
+    return user.staffRoleName || ROLE_PRESET_LABELS[user.staffRole] || 'Staff';
+  }
   return 'Customer';
 };

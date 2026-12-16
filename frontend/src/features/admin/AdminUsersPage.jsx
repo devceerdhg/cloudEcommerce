@@ -105,7 +105,7 @@ export function AdminUsersPage() {
                             <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-[11px] font-bold text-indigo-700">
                               {u.role === 'ADMIN'
                                 ? 'Super Admin'
-                                : ROLE_PRESET_LABELS[u.staffRole] || 'STAFF'}
+                                : u.staffRoleName || ROLE_PRESET_LABELS[u.staffRole] || 'STAFF'}
                             </span>
                             {canManageStaff && (
                               <Link
