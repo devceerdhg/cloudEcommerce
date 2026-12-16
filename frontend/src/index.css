@@ -545,8 +545,22 @@
   background-color: rgba(255, 255, 255, 0.035);
 }
 
+/* Sync primary indigo accents across all Admin themes */
+.admin-shell :where(.bg-indigo-600):not(.funnel-preview-canvas *) {
+  background-color: var(--adm-primary, #3B5BDB) !important;
+}
+
+.admin-shell :where(.hover\:bg-indigo-600, .hover\:bg-indigo-700):not(.funnel-preview-canvas *):hover {
+  background-color: color-mix(in srgb, var(--adm-primary, #3B5BDB) 88%, #000000) !important;
+}
+
+.admin-shell :where(.border-indigo-600, .focus\:border-indigo-500:focus):not(.funnel-preview-canvas *) {
+  border-color: var(--adm-primary, #3B5BDB) !important;
+}
+
 .admin-shell[data-admin-mode="dark"] :where(
-  .bg-white, .bg-white\/80, .bg-white\/85, .bg-white\/90, .bg-white\/95
+  .bg-white, .bg-white\/80, .bg-white\/85, .bg-white\/90, .bg-white\/95,
+  .odd\:bg-white:nth-child(odd), .focus\:bg-white:focus
 ):not(.funnel-preview-canvas *) {
   background-color: var(--adm-surface, #212631) !important;
 }
@@ -566,6 +580,12 @@
   .to-rose-50, .to-rose-50\/70, .to-rose-50\/80
 ):not(.funnel-preview-canvas *) {
   background-image: linear-gradient(90deg, rgba(251, 191, 36, 0.14), rgba(251, 146, 60, 0.10), rgba(251, 113, 133, 0.10)) !important;
+}
+
+.admin-shell[data-admin-mode="dark"] :where(
+  .hover\:from-amber-100, .hover\:from-amber-100\/85, .hover\:to-orange-100, .hover\:to-orange-100\/80, .hover\:to-orange-100\/90
+):not(.funnel-preview-canvas *):hover {
+  background-image: linear-gradient(90deg, rgba(251, 191, 36, 0.22), rgba(251, 146, 60, 0.16), rgba(251, 113, 133, 0.16)) !important;
 }
 
 .admin-shell[data-admin-mode="dark"] :where(
