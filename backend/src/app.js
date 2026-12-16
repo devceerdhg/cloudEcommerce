@@ -27,6 +27,7 @@ import campaignRoutes from './routes/campaign.routes.js';
 import funnelRoutes from './routes/funnel.routes.js';
 import courierRoutes from './routes/courier.routes.js';
 import staffRoutes from './routes/staff.routes.js';
+import crmRoutes from './routes/crm.routes.js';
 import { auditTrail } from './middlewares/auditTrail.middleware.js';
 import { errorHandler, notFoundHandler } from './middlewares/error.middleware.js';
 
@@ -126,6 +127,7 @@ app.use('/api/v1/tracking', trackingRoutes);
 app.use('/api/v1/campaigns', campaignRoutes);
 app.use('/api/v1/funnels', funnelRoutes);
 app.use('/api/v1/couriers', courierRoutes);
+app.use('/api/v1/crm', crmRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

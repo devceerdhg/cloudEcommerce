@@ -148,6 +148,50 @@ export const adminApi = {
     const { data } = await apiClient.patch(`/admin/users/${id}`, payload);
     return data.data;
   },
+
+  // Unified CRM
+  getCrmCustomers: async (params = {}) => {
+    const clean = Object.fromEntries(
+      Object.entries(params).filter(([, v]) => v !== '' && v !== undefined && v !== null)
+    );
+    const { data } = await apiClient.get('/crm/customers', { params: clean });
+    return data.data;
+  },
+  getCrmCustomer360: async (customerKey) => {
+    const { data } = await apiClient.get(`/crm/customers/${encodeURIComponent(customerKey)}`);
+    return data.data;
+  },
+  updateCrmCustomer: async (customerKey, payload) => {
+    const { data } = await apiClient.patch(
+      `/crm/customers/${encodeURIComponent(customerKey)}`,
+      payload
+    );
+    return data.data;
+  },
+  addCrmNote: async (customerKey, payload) => {
+    const { data } = await apiClient.post(
+      `/crm/customers/${encodeURIComponent(customerKey)}/notes`,
+      payload
+    );
+    return data.data;
+  },
+  deleteCrmNote: async (customerKey, noteId) => {
+    const { data } = await apiClient.delete(
+      `/crm/customers/${encodeURIComponent(customerKey)}/notes/${noteId}`
+    );
+    return data.data;
+  },
+  createCrmVipCoupon: async (customerKey, payload) => {
+    const { data } = await apiClient.post(
+      `/crm/customers/${encodeURIComponent(customerKey)}/vip-coupon`,
+      payload
+    );
+    return data.data;
+  },
+  bulkTagCrmCustomers: async (payload) => {
+    const { data } = await apiClient.post('/crm/customers/bulk-tag', payload);
+    return data.data;
+  },
   getReviews: async () => {
     const { data } = await apiClient.get('/admin/reviews');
     return data.data.reviews;
