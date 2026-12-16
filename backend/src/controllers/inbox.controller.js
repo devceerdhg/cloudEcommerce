@@ -1,0 +1,226 @@
+import { CrmConversation } from '../models/crmConversation.model.js';
+import { CrmMessage } from '../models/crmMessage.model.js';
+import { getCustomer360 } from '../services/crm.service.js';
+import { subscribeToInboxEvents } from '../services/inboxEvents.service.js';
+import {
+  getOmnichannelConfig,
+  ingestInboundMessage,
+  linkConversationToCustomer,
+  saveOmnichannelConfig,
+  sendOutboundMessage,
+} from '../services/omnichannel.service.js';
+import { ApiError } from '../utils/ApiError.js';
+import { ApiResponse } from '../utils/ApiResponse.js';
+import { asyncHandler } from '../utils/asyncHandler.js';
+
+export const verifyMetaWebhook = asyncHandler(async (req, res) => {
+  const mode = req.query['hub.mode'];
+  const token = req.query['hub.verify_token'];
+  const challenge = req.query['hub.challenge'];
+
+  const cfg = await getOmnichannelConfig({ includeSecrets: true });
+  if (mode === 'subscribe' && token && token === cfg.webhookVerifyToken) {
+    return res.status(200).send(String(challenge || ''));
+  }
+  return res.status(403).send('Webhook verification failed');
+});
+
+export const receiveMetaWebhook = asyncHandler(async (req, res) => {
+  const body = req.body || {};
+
+  // WhatsApp Business Cloud API payload
+  if (body.object === 'whatsapp_business_account' && Array.isArray(body.entry)) {
+    for (const entry of body.entry) {
+      for (const change of entry.changes || []) {
+        const value = change.value || {};
+        const contacts = value.contacts || [];
+        const contactMap = new Map(
+          contacts.map((c) => [c.wa_id, c.profile?.name || c.wa_id])
+        );
+
+        for (const msg of value.messages || []) {
+          const from = msg.from;
+          const contactName = contactMap.get(from) || from;
+          const text = msg.text?.body || msg.button?.text || '';
+          const messageType = msg.type === 'image' ? 'IMAGE' : 'TEXT';
+          await ingestInboundMessage({
+            channel: 'WHATSAPP',
+            externalId: from,
+            contactName,
+            text: text || `[${msg.type || 'message'}]`,
+            externalMessageId: msg.id || '',
+            messageType,
+          }).catch(() => {});
+        }
+      }
+    }
+  }
+
+  // Facebook Messenger Platform payload
+  if (body.object === 'page' && Array.isArray(body.entry)) {
+    for (const entry of body.entry) {
+      for (const event of entry.messaging || []) {
+        if (event.message && !event.message.is_echo && event.sender?.id) {
+          const psid = event.sender.id;
+          const text = event.message.text || '';
+          const firstImg = (event.message.attachments || []).find((a) => a.type === 'image');
+          await ingestInboundMessage({
+            channel: 'MESSENGER',
+            externalId: psid,
+            contactName: `Messenger #${String(psid).slice(-5)}`,
+            text: text || (firstImg ? '' : '[Attachment]'),
+            mediaUrl: firstImg?.payload?.url || '',
+            externalMessageId: event.message.mid || '',
+            messageType: firstImg ? 'IMAGE' : 'TEXT',
+          }).catch(() => {});
+        }
+      }
+    }
+  }
+
+  return res.status(200).send('EVENT_RECEIVED');
+});
+
+export const streamInbox = (req, res) => {
+  res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-cache, no-transform');
+  res.setHeader('Connection', 'keep-alive');
+  res.setHeader('X-Accel-Buffering', 'no');
+  res.flushHeaders?.();
+
+  res.write(`event: connected\ndata: ${JSON.stringify({ ok: true })}\n\n`);
+
+  const unsubscribe = subscribeToInboxEvents((payload) => {
+    if (res.writableEnded) return;
+    res.write(`event: inbox:message\ndata: ${JSON.stringify(payload)}\n\n`);
+  });
+
+  const heartbeat = setInterval(() => {
+    if (!res.writableEnded) res.write(': heartbeat\n\n');
+  }, 25000);
+
+  req.on('close', () => {
+    clearInterval(heartbeat);
+    unsubscribe();
+    if (!res.writableEnded) res.end();
+  });
+};
+
+export const listConversations = asyncHandler(async (req, res) => {
+  const { channel, status, unreadOnly, q } = req.query;
+  const filter = {};
+  if (channel && ['WHATSAPP', 'MESSENGER'].includes(channel)) filter.channel = channel;
+  if (status && ['OPEN', 'RESOLVED'].includes(status)) filter.status = status;
+  if (unreadOnly === 'true') filter.unreadCount = { $gt: 0 };
+  if (q && q.trim()) {
+    const rx = new RegExp(q.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+    filter.$or = [{ contactName: rx }, { contactPhone: rx }, { lastMessageText: rx }];
+  }
+
+  const [conversations, totalUnreadAgg, waCount, fbCount] = await Promise.all([
+    CrmConversation.find(filter).sort({ lastMessageAt: -1 }).limit(80).lean(),
+    CrmConversation.aggregate([
+      { $match: { unreadCount: { $gt: 0 } } },
+      { $group: { _id: null, total: { $sum: '$unreadCount' } } },
+    ]),
+    CrmConversation.countDocuments({ channel: 'WHATSAPP', status: 'OPEN' }),
+    CrmConversation.countDocuments({ channel: 'MESSENGER', status: 'OPEN' }),
+  ]);
+
+  return res.status(200).json(
+    new ApiResponse(
+      200,
+      {
+        conversations,
+        stats: {
+          unreadTotal: totalUnreadAgg[0]?.total || 0,
+          whatsappOpen: waCount,
+          messengerOpen: fbCount,
+        },
+      },
+      'Conversations fetched'
+    )
+  );
+});
+
+export const getConversationMessages = asyncHandler(async (req, res) => {
+  const conv = await CrmConversation.findById(req.params.id);
+  if (!conv) {
+    throw new ApiError(404, 'Conversation not found');
+  }
+
+  if (conv.unreadCount > 0) {
+    conv.unreadCount = 0;
+    await conv.save();
+  }
+
+  const [messages, customer360] = await Promise.all([
+    CrmMessage.find({ conversationId: conv._id }).sort({ createdAt: 1 }).limit(200).lean(),
+    conv.customerKey ? getCustomer360(conv.customerKey) : Promise.resolve(null),
+  ]);
+
+  return res.status(200).json(
+    new ApiResponse(
+      200,
+      {
+        conversation: conv.toObject(),
+        messages,
+        customer360,
+      },
+      'Conversation messages fetched'
+    )
+  );
+});
+
+export const replyToConversation = asyncHandler(async (req, res) => {
+  const { text, mediaUrl } = req.body;
+  const result = await sendOutboundMessage({
+    conversationId: req.params.id,
+    text,
+    mediaUrl,
+    sender: req.user,
+  });
+  return res.status(201).json(new ApiResponse(201, result, 'Reply sent'));
+});
+
+export const updateConversation = asyncHandler(async (req, res) => {
+  const { status, customerKey } = req.body;
+  if (customerKey) {
+    const linked = await linkConversationToCustomer(req.params.id, customerKey);
+    return res.status(200).json(new ApiResponse(200, linked, 'Conversation linked to CRM profile'));
+  }
+
+  const conv = await CrmConversation.findById(req.params.id);
+  if (!conv) throw new ApiError(404, 'Conversation not found');
+
+  if (status && ['OPEN', 'RESOLVED'].includes(status)) {
+    conv.status = status;
+  }
+  await conv.save();
+
+  return res.status(200).json(new ApiResponse(200, { conversation: conv }, 'Conversation updated'));
+});
+
+export const simulateInbound = asyncHandler(async (req, res) => {
+  const { channel = 'WHATSAPP', externalId, contactName, text } = req.body;
+  if (!externalId || !text) {
+    throw new ApiError(400, 'Sender ID/phone and message text are required');
+  }
+  const result = await ingestInboundMessage({
+    channel,
+    externalId,
+    contactName,
+    text,
+  });
+  return res.status(201).json(new ApiResponse(201, result, 'Simulated inbound message received'));
+});
+
+export const getInboxSettings = asyncHandler(async (_req, res) => {
+  const config = await getOmnichannelConfig({ includeSecrets: false });
+  return res.status(200).json(new ApiResponse(200, { config }, 'Inbox settings fetched'));
+});
+
+export const updateInboxSettings = asyncHandler(async (req, res) => {
+  const config = await saveOmnichannelConfig(req.body);
+  return res.status(200).json(new ApiResponse(200, { config }, 'Inbox settings saved'));
+});

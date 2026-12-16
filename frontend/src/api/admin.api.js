@@ -192,6 +192,39 @@ export const adminApi = {
     const { data } = await apiClient.post('/crm/customers/bulk-tag', payload);
     return data.data;
   },
+
+  // Omnichannel Inbox (WhatsApp & Messenger)
+  getInboxConversations: async (params = {}) => {
+    const clean = Object.fromEntries(
+      Object.entries(params).filter(([, v]) => v !== '' && v !== undefined && v !== null)
+    );
+    const { data } = await apiClient.get('/inbox/conversations', { params: clean });
+    return data.data;
+  },
+  getInboxMessages: async (conversationId) => {
+    const { data } = await apiClient.get(`/inbox/conversations/${conversationId}/messages`);
+    return data.data;
+  },
+  replyToInbox: async (conversationId, payload) => {
+    const { data } = await apiClient.post(`/inbox/conversations/${conversationId}/reply`, payload);
+    return data.data;
+  },
+  updateInboxConversation: async (conversationId, payload) => {
+    const { data } = await apiClient.patch(`/inbox/conversations/${conversationId}`, payload);
+    return data.data;
+  },
+  simulateInboxInbound: async (payload) => {
+    const { data } = await apiClient.post('/inbox/simulate-inbound', payload);
+    return data.data;
+  },
+  getInboxSettings: async () => {
+    const { data } = await apiClient.get('/inbox/settings');
+    return data.data.config;
+  },
+  updateInboxSettings: async (payload) => {
+    const { data } = await apiClient.patch('/inbox/settings', payload);
+    return data.data.config;
+  },
   getReviews: async () => {
     const { data } = await apiClient.get('/admin/reviews');
     return data.data.reviews;

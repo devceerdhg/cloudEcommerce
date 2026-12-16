@@ -1,0 +1,181 @@
+import { after, before, describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import mongoose from 'mongoose';
+import { MongoMemoryServer } from 'mongodb-memory-server';
+
+import app from '../src/app.js';
+import { seedDatabase } from '../src/utils/seed.js';
+import { Order } from '../src/models/order.model.js';
+import { Product } from '../src/models/product.model.js';
+
+let mongoServer;
+let httpServer;
+let baseUrl;
+let adminToken;
+let sampleProduct;
+
+before(async () => {
+  mongoServer = await MongoMemoryServer.create();
+  await mongoose.connect(mongoServer.getUri());
+  await seedDatabase({ clearExisting: true });
+
+  await new Promise((resolve) => {
+    httpServer = app.listen(0, () => {
+      const { port } = httpServer.address();
+      baseUrl = `http://127.0.0.1:${port}/api/v1`;
+      resolve();
+    });
+  });
+
+  const adminLogin = await fetch(`${baseUrl}/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: 'admin@shopbd.com', password: 'admin1234' }),
+  });
+  adminToken = (await adminLogin.json()).data.accessToken;
+  sampleProduct = await Product.findOne().lean();
+
+  await Order.create({
+    orderNumber: `MR-INBOX-${Date.now()}`,
+    items: [
+      {
+        product: sampleProduct._id,
+        titleSnapshot: sampleProduct.title,
+        unitPrice: 1500,
+        quantity: 1,
+        lineTotal: 1500,
+      },
+    ],
+    shippingAddress: {
+      fullName: 'Inbox Test Buyer',
+      phone: '01777777777',
+      street: 'Dhanmondi 27',
+      city: 'Dhaka',
+    },
+    subtotal: 1500,
+    shippingFee: 70,
+    totalAmount: 1570,
+    paymentMethod: 'COD',
+    orderStatus: 'PENDING',
+  });
+});
+
+after(async () => {
+  if (httpServer) await new Promise((r) => httpServer.close(r));
+  await mongoose.disconnect();
+  if (mongoServer) await mongoServer.stop();
+});
+
+describe('Omnichannel WhatsApp & Messenger Inbox', () => {
+  it('verifies Meta webhook, ingests WhatsApp & Messenger webhooks, links CRM, and sends replies', async () => {
+    // 1. Fetch settings & verify token
+    const cfgRes = await fetch(`${baseUrl}/inbox/settings`, {
+      headers: { Authorization: `Bearer ${adminToken}` },
+    });
+    assert.equal(cfgRes.status, 200);
+    const verifyToken = (await cfgRes.json()).data.config.webhookVerifyToken;
+    assert.ok(verifyToken);
+
+    const verifyRes = await fetch(
+      `${baseUrl}/inbox/webhooks/meta?hub.mode=subscribe&hub.verify_token=${encodeURIComponent(verifyToken)}&hub.challenge=CHALLENGE_OK`
+    );
+    assert.equal(verifyRes.status, 200);
+    assert.equal(await verifyRes.text(), 'CHALLENGE_OK');
+
+    // 2. Inbound WhatsApp webhook (auto-links to phone:01777777777)
+    const waHook = await fetch(`${baseUrl}/inbox/webhooks/meta`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        object: 'whatsapp_business_account',
+        entry: [
+          {
+            changes: [
+              {
+                value: {
+                  contacts: [{ wa_id: '8801777777777', profile: { name: 'Inbox Test Buyer' } }],
+                  messages: [
+                    {
+                      from: '8801777777777',
+                      id: 'wamid.test1',
+                      type: 'text',
+                      text: { body: 'Amar order kobe pabo?' },
+                    },
+                  ],
+                },
+              },
+            ],
+          },
+        ],
+      }),
+    });
+    assert.equal(waHook.status, 200);
+
+    // 3. Inbound Messenger webhook
+    const fbHook = await fetch(`${baseUrl}/inbox/webhooks/meta`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        object: 'page',
+        entry: [
+          {
+            messaging: [
+              {
+                sender: { id: 'PSID_99887766' },
+                message: { mid: 'mid.fb1', text: 'Price koto ei product er?' },
+              },
+            ],
+          },
+        ],
+      }),
+    });
+    assert.equal(fbHook.status, 200);
+
+    // 4. List conversations
+    const listRes = await fetch(`${baseUrl}/inbox/conversations`, {
+      headers: { Authorization: `Bearer ${adminToken}` },
+    });
+    assert.equal(listRes.status, 200);
+    const listData = (await listRes.json()).data;
+    assert.equal(listData.conversations.length, 2);
+
+    const waConv = listData.conversations.find((c) => c.channel === 'WHATSAPP');
+    const fbConv = listData.conversations.find((c) => c.channel === 'MESSENGER');
+    assert.equal(waConv.customerKey, 'phone:01777777777');
+
+    // 5. Fetch thread + CRM 360
+    const threadRes = await fetch(`${baseUrl}/inbox/conversations/${waConv._id}/messages`, {
+      headers: { Authorization: `Bearer ${adminToken}` },
+    });
+    assert.equal(threadRes.status, 200);
+    const threadData = (await threadRes.json()).data;
+    assert.equal(threadData.messages.length, 1);
+    assert.equal(threadData.customer360.customer.phone, '01777777777');
+
+    // 6. Send reply (Simulator mode since live token not configured)
+    const replyRes = await fetch(`${baseUrl}/inbox/conversations/${waConv._id}/reply`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${adminToken}`,
+      },
+      body: JSON.stringify({ text: 'Dhaka city te 24-48 hours e paben!' }),
+    });
+    assert.equal(replyRes.status, 201);
+    const replyData = (await replyRes.json()).data;
+    assert.equal(replyData.message.status, 'SIMULATED');
+
+    // 7. Link Messenger PSID to CRM customer
+    const linkRes = await fetch(`${baseUrl}/inbox/conversations/${fbConv._id}`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${adminToken}`,
+      },
+      body: JSON.stringify({ customerKey: 'phone:01777777777' }),
+    });
+    assert.equal(linkRes.status, 200);
+    const linked = (await linkRes.json()).data;
+    assert.equal(linked.conversation.customerKey, 'phone:01777777777');
+  });
+});

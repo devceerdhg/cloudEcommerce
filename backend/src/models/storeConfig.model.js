@@ -22,6 +22,7 @@ const storeConfigSchema = new mongoose.Schema(
     flashSales: { type: [mongoose.Schema.Types.Mixed], default: undefined },
     automationRules: { type: [mongoose.Schema.Types.Mixed], default: undefined },
     auditLogs: { type: [mongoose.Schema.Types.Mixed], default: undefined },
+    omnichannelConfig: { type: mongoose.Schema.Types.Mixed, default: undefined },
   },
   { timestamps: true, minimize: false }
 );
