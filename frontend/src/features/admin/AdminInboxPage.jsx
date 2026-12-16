@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   CheckCircle2,
+  Clock,
   FlaskConical,
   Link2,
   Mail,
@@ -50,6 +51,33 @@ function getChannelMeta(channel) {
     return { label: 'Email', bg: 'bg-rose-100 text-rose-700', pill: 'bg-rose-50 text-rose-700', Icon: Mail };
   }
   return { label: 'Messenger', bg: 'bg-blue-100 text-blue-700', pill: 'bg-blue-50 text-blue-700', Icon: MessageSquare };
+}
+
+function getReplyWindowInfo(conv) {
+  if (!conv || !['WHATSAPP', 'MESSENGER'].includes(conv.channel)) return null;
+  if (!conv.lastInboundAt) {
+    return {
+      active: false,
+      label: `24-hour Meta reply window inactive — Customer hasn't messaged on ${
+        conv.channel === 'WHATSAPP' ? 'WhatsApp' : 'Messenger'
+      } yet. Free-form replies are restricted until they reply (use SMS or Call).`,
+    };
+  }
+  const diffMs = 24 * 60 * 60 * 1000 - (Date.now() - new Date(conv.lastInboundAt).getTime());
+  if (diffMs <= 0) {
+    return {
+      active: false,
+      label: `24-hour Meta reply window expired — Free-form ${
+        conv.channel === 'WHATSAPP' ? 'WhatsApp' : 'Messenger'
+      } replies are blocked after 24h of the customer's last message. Use an approved template, SMS, or Call.`,
+    };
+  }
+  const hrs = Math.floor(diffMs / (60 * 60 * 1000));
+  const mins = Math.floor((diffMs % (60 * 60 * 1000)) / (60 * 1000));
+  return {
+    active: true,
+    label: `24h Meta Reply Window Active · ${hrs}h ${mins}m remaining for free-form replies`,
+  };
 }
 
 export function AdminInboxPage() {
@@ -437,6 +465,24 @@ export function AdminInboxPage() {
                   </button>
                 )}
               </div>
+
+              {/* 24-Hour WhatsApp & Messenger Reply Window Notice */}
+              {(() => {
+                const win = getReplyWindowInfo(activeConv);
+                if (!win) return null;
+                return (
+                  <div
+                    className={`flex items-center gap-2 border-b px-4 py-2 text-[11px] font-medium ${
+                      win.active
+                        ? 'border-emerald-200 bg-emerald-50/70 text-emerald-800'
+                        : 'border-amber-200 bg-amber-50 text-amber-800'
+                    }`}
+                  >
+                    <Clock className="h-3.5 w-3.5 shrink-0" />
+                    <span>{win.label}</span>
+                  </div>
+                );
+              })()}
 
               {/* Messages */}
               <div className="max-h-[45vh] flex-1 space-y-2.5 overflow-y-auto p-4 lg:max-h-[52vh]">

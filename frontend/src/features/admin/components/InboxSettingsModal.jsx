@@ -1285,15 +1285,15 @@ export function InboxSettingsModal({ open, onClose }) {
       <div
         role="dialog"
         aria-modal="true"
-        className="animate-modal-pop relative flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl sm:rounded-3xl"
+        className="animate-modal-pop relative flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl sm:rounded-3xl"
       >
         <div className="flex shrink-0 items-center justify-between border-b border-slate-200 px-4 py-3.5 sm:px-6">
           <div>
             <h2 className="text-base font-bold text-slate-900">
-              WhatsApp &amp; Messenger Settings &amp; Auto Templates
+              Omnichannel, SMS, Email &amp; Call Center Settings
             </h2>
             <p className="text-[11px] text-slate-500">
-              Manage Meta credentials, automated order confirmation templates, and quick replies
+              Configure Meta Cloud API, SMS Gateway, SMTP Mail Server, IP PBX Softphone &amp; Auto Templates
             </p>
           </div>
           <button
