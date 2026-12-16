@@ -377,78 +377,147 @@
   font-family: var(--adm-font, "Inter", system-ui, sans-serif);
 }
 
+.admin-shell :where(h1, h2, h3, h4, p, span, button, input, select, textarea, th, td, label, a):not(.font-mono) {
+  font-family: inherit;
+}
+
 .admin-sidebar {
   background-color: var(--adm-sidebar, #FFFFFF);
   color: var(--adm-sidebar-text, #334155);
-  border-color: var(--adm-border, #E2E8F0);
+  border-color: color-mix(in srgb, var(--adm-border, #E2E8F0) 60%, transparent) !important;
 }
 
 .admin-header {
-  background-color: var(--adm-surface, #FFFFFF);
-  border-color: var(--adm-border, #E2E8F0);
+  background-color: color-mix(in srgb, var(--adm-surface, #FFFFFF) 94%, transparent) !important;
+  border-color: color-mix(in srgb, var(--adm-border, #E2E8F0) 60%, transparent) !important;
   color: var(--adm-text, #1E293B);
+}
+
+/* Soft borders & gentle card depth across all Admin modes */
+.admin-shell :where(
+  .border-slate-100, .border-slate-200, .border-slate-200\/70, .border-slate-200\/80, .border-slate-200\/90, .border-slate-300,
+  .border-zinc-100, .border-zinc-200, .border-zinc-200\/80, .border-zinc-200\/90,
+  .divide-slate-100, .divide-slate-200, .divide-slate-200\/90
+):not(.funnel-preview-canvas *) {
+  border-color: color-mix(in srgb, var(--adm-border, #E2E8F0) 58%, transparent) !important;
+}
+
+.admin-main :where(.rounded-xl.border, .rounded-2xl.border, .rounded-3xl.border):not(.funnel-preview-canvas *) {
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03), 0 4px 14px rgba(15, 23, 42, 0.02);
+}
+
+.admin-main :where(input, select, textarea):not([type="checkbox"]):not([type="radio"]):not([type="color"]):not(.funnel-preview-canvas *) {
+  border-radius: var(--adm-radius, 10px);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
 }
 
 .admin-shell[data-admin-mode="semi-dark"] .admin-sidebar,
 .admin-shell[data-admin-mode="dark"] .admin-sidebar {
-  border-color: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.07) !important;
 }
 
-/* Soft Dark Mode adaptive overrides inside Admin Main Workspace */
-.admin-shell[data-admin-mode="dark"] .admin-header,
-.admin-shell[data-admin-mode="dark"] .admin-main .bg-white,
-.admin-shell[data-admin-mode="dark"] .admin-main .bg-white\/90,
-.admin-shell[data-admin-mode="dark"] .admin-main .bg-white\/95 {
+/* ── Soft Dark Mode Full Synchronization (excludes live Funnel Preview canvas) ── */
+.admin-shell[data-admin-mode="dark"] :where(
+  .bg-white, .bg-white\/80, .bg-white\/85, .bg-white\/90, .bg-white\/95
+):not(.funnel-preview-canvas *) {
   background-color: var(--adm-surface, #212631) !important;
 }
 
-.admin-shell[data-admin-mode="dark"] .admin-main .bg-slate-50,
-.admin-shell[data-admin-mode="dark"] .admin-main .bg-slate-50\/70,
-.admin-shell[data-admin-mode="dark"] .admin-main .bg-slate-100,
-.admin-shell[data-admin-mode="dark"] .admin-main .bg-zinc-50,
-.admin-shell[data-admin-mode="dark"] .admin-main .bg-zinc-50\/60,
-.admin-shell[data-admin-mode="dark"] .admin-main .bg-zinc-100 {
+.admin-shell[data-admin-mode="dark"] :where(
+  .bg-slate-50, .bg-slate-50\/50, .bg-slate-50\/60, .bg-slate-50\/70, .bg-slate-50\/80,
+  .bg-slate-100, .bg-slate-200, .bg-slate-200\/70,
+  .bg-zinc-50, .bg-zinc-50\/60, .bg-zinc-100, .bg-zinc-100\/80,
+  .even\:bg-slate-100\/65:nth-child(even), .even\:bg-slate-50\/95:nth-child(even)
+):not(.funnel-preview-canvas *) {
   background-color: rgba(255, 255, 255, 0.04) !important;
 }
 
-.admin-shell[data-admin-mode="dark"] .admin-main .text-slate-900,
-.admin-shell[data-admin-mode="dark"] .admin-main .text-slate-800,
-.admin-shell[data-admin-mode="dark"] .admin-main .text-zinc-900,
-.admin-shell[data-admin-mode="dark"] .admin-main .text-zinc-800,
-.admin-shell[data-admin-mode="dark"] .admin-header .text-slate-900,
-.admin-shell[data-admin-mode="dark"] .admin-header .text-zinc-900 {
+.admin-shell[data-admin-mode="dark"] :where(
+  .hover\:bg-slate-50, .hover\:bg-slate-50\/50, .hover\:bg-slate-50\/70, .hover\:bg-slate-50\/80,
+  .hover\:bg-slate-100, .hover\:bg-slate-200, .hover\:bg-zinc-200
+):not(.funnel-preview-canvas *):hover {
+  background-color: rgba(255, 255, 255, 0.075) !important;
+}
+
+/* Dark mode soft translucent tints for badges & callouts */
+.admin-shell[data-admin-mode="dark"] :where(
+  .bg-indigo-50, .bg-indigo-50\/20, .bg-indigo-50\/25, .bg-indigo-50\/30, .bg-indigo-50\/35, .bg-indigo-50\/40, .bg-indigo-50\/50, .bg-indigo-50\/70, .bg-indigo-50\/80, .bg-indigo-50\/85, .bg-indigo-100,
+  .bg-blue-50, .bg-sky-50, .bg-violet-50
+):not(.funnel-preview-canvas *) {
+  background-color: rgba(96, 165, 250, 0.12) !important;
+}
+
+.admin-shell[data-admin-mode="dark"] :where(
+  .bg-emerald-50, .bg-emerald-50\/40, .bg-emerald-50\/70, .bg-emerald-100
+):not(.funnel-preview-canvas *) {
+  background-color: rgba(52, 211, 153, 0.12) !important;
+}
+
+.admin-shell[data-admin-mode="dark"] :where(
+  .bg-amber-50, .bg-amber-50\/40, .bg-amber-50\/50, .bg-amber-50\/70, .bg-amber-50\/80, .bg-amber-100
+):not(.funnel-preview-canvas *) {
+  background-color: rgba(251, 191, 36, 0.13) !important;
+}
+
+.admin-shell[data-admin-mode="dark"] :where(
+  .bg-rose-50, .bg-rose-50\/40, .bg-rose-50\/50, .bg-rose-50\/60, .bg-rose-100
+):not(.funnel-preview-canvas *) {
+  background-color: rgba(251, 113, 133, 0.13) !important;
+}
+
+/* Dark mode primary dark buttons stay visible & crisp */
+.admin-shell[data-admin-mode="dark"] :where(.bg-slate-900, .bg-zinc-900):not(.funnel-preview-canvas *) {
+  background-color: var(--adm-primary, #60A5FA) !important;
+  color: #0F172A !important;
+}
+
+/* Dark mode typography synchronization */
+.admin-shell[data-admin-mode="dark"] :where(
+  .text-slate-900, .text-slate-800, .text-zinc-900, .text-zinc-800
+):not(.funnel-preview-canvas *) {
   color: var(--adm-text, #E5E7EB) !important;
 }
 
-.admin-shell[data-admin-mode="dark"] .admin-main .text-slate-700,
-.admin-shell[data-admin-mode="dark"] .admin-main .text-slate-600,
-.admin-shell[data-admin-mode="dark"] .admin-main .text-slate-500,
-.admin-shell[data-admin-mode="dark"] .admin-main .text-zinc-700,
-.admin-shell[data-admin-mode="dark"] .admin-main .text-zinc-600,
-.admin-shell[data-admin-mode="dark"] .admin-main .text-zinc-500 {
+.admin-shell[data-admin-mode="dark"] :where(
+  .text-slate-700, .text-slate-600, .text-slate-500, .text-slate-400,
+  .text-zinc-700, .text-zinc-600, .text-zinc-500, .text-zinc-400
+):not(.funnel-preview-canvas *) {
   color: var(--adm-muted, #94A3B8) !important;
 }
 
-.admin-shell[data-admin-mode="dark"] .admin-main .border-slate-200,
-.admin-shell[data-admin-mode="dark"] .admin-main .border-slate-200\/80,
-.admin-shell[data-admin-mode="dark"] .admin-main .border-slate-200\/90,
-.admin-shell[data-admin-mode="dark"] .admin-main .border-slate-100,
-.admin-shell[data-admin-mode="dark"] .admin-main .border-zinc-200,
-.admin-shell[data-admin-mode="dark"] .admin-main .border-zinc-200\/80,
-.admin-shell[data-admin-mode="dark"] .admin-main .border-zinc-200\/90,
-.admin-shell[data-admin-mode="dark"] .admin-main .border-zinc-100 {
-  border-color: var(--adm-border, #2E3545) !important;
+.admin-shell[data-admin-mode="dark"] :where(.text-indigo-950, .text-indigo-900, .text-indigo-800, .text-indigo-700, .text-indigo-600, .text-blue-700, .text-sky-700):not(.funnel-preview-canvas *) {
+  color: #93C5FD !important;
 }
 
-.admin-shell[data-admin-mode="dark"] .admin-main input,
-.admin-shell[data-admin-mode="dark"] .admin-main select,
-.admin-shell[data-admin-mode="dark"] .admin-main textarea {
-  background-color: var(--adm-bg, #181C24);
-  color: var(--adm-text, #E5E7EB);
-  border-color: var(--adm-border, #2E3545);
+.admin-shell[data-admin-mode="dark"] :where(.text-emerald-900, .text-emerald-800, .text-emerald-700, .text-emerald-600):not(.funnel-preview-canvas *) {
+  color: #6EE7B7 !important;
 }
 
-/* Never apply admin dark overrides inside live Funnel WYSIWYG Preview canvas */
-.admin-shell[data-admin-mode="dark"] .funnel-preview-canvas .bg-white {
-  background-color: initial !important;
+.admin-shell[data-admin-mode="dark"] :where(.text-amber-950, .text-amber-900, .text-amber-800, .text-amber-700):not(.funnel-preview-canvas *) {
+  color: #FCD34D !important;
+}
+
+.admin-shell[data-admin-mode="dark"] :where(.text-rose-900, .text-rose-800, .text-rose-700, .text-rose-600):not(.funnel-preview-canvas *) {
+  color: #FDA4AF !important;
+}
+
+/* Dark mode tinted borders */
+.admin-shell[data-admin-mode="dark"] :where(
+  .border-indigo-100, .border-indigo-200, .border-indigo-300,
+  .border-emerald-200, .border-emerald-300,
+  .border-amber-200, .border-amber-300,
+  .border-rose-200, .border-sky-200, .border-violet-200
+):not(.funnel-preview-canvas *) {
+  border-color: rgba(255, 255, 255, 0.12) !important;
+}
+
+/* Dark mode inputs, selects & card shadow */
+.admin-shell[data-admin-mode="dark"] :where(input, select, textarea):not([type="checkbox"]):not([type="radio"]):not([type="color"]):not(.funnel-preview-canvas *) {
+  background-color: var(--adm-bg, #181C24) !important;
+  color: var(--adm-text, #E5E7EB) !important;
+  border-color: color-mix(in srgb, var(--adm-border, #2E3545) 85%, transparent) !important;
+}
+
+.admin-shell[data-admin-mode="dark"] .admin-main :where(.rounded-xl.border, .rounded-2xl.border, .rounded-3xl.border):not(.funnel-preview-canvas *) {
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.22);
 }
