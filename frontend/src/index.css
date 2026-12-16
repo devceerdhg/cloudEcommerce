@@ -728,3 +728,102 @@
 .admin-shell[data-admin-mode="dark"] .admin-main :where(.rounded-xl.border, .rounded-2xl.border, .rounded-3xl.border):not(.funnel-preview-canvas *) {
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.22);
 }
+
+/* ── Custom Dropdowns, Date Pickers & Category Tree Pickers inside Admin ── */
+.admin-shell :where(.border-line, .border-line\/70):not(.funnel-preview-canvas *) {
+  border-color: color-mix(in srgb, var(--adm-border, #E2E8F0) 55%, transparent) !important;
+}
+
+.admin-shell :where(.text-ink):not(.funnel-preview-canvas *) {
+  color: var(--adm-text, #1E293B) !important;
+}
+
+.admin-shell :where(.text-ink-muted):not(.funnel-preview-canvas *) {
+  color: var(--adm-muted, #64748B) !important;
+}
+
+.admin-shell :where(.text-line):not(.funnel-preview-canvas *) {
+  color: var(--adm-border, #CBD5E1) !important;
+}
+
+.admin-shell :where(.text-rose-brand, .text-rose-deep):not(.funnel-preview-canvas *) {
+  color: var(--adm-primary, #3B5BDB) !important;
+}
+
+.admin-shell :where(.bg-rose-tint, .bg-rose-tint\/60, .bg-rose-tint\/70):not(.funnel-preview-canvas *) {
+  background-color: color-mix(in srgb, var(--adm-primary, #3B5BDB) 11%, transparent) !important;
+}
+
+.admin-shell :where(.bg-rose-brand, .bg-ink):not(.funnel-preview-canvas *) {
+  background-color: var(--adm-primary, #3B5BDB) !important;
+  color: #FFFFFF !important;
+}
+
+.admin-shell :where(.bg-canvas):not(.funnel-preview-canvas *) {
+  background-color: var(--adm-bg, #F5F6F8) !important;
+}
+
+.admin-shell :where(.hover\:bg-canvas):not(.funnel-preview-canvas *):hover {
+  background-color: color-mix(in srgb, var(--adm-primary, #3B5BDB) 6%, var(--adm-bg, #F5F6F8)) !important;
+}
+
+.admin-shell :where(.hover\:bg-rose-tint):not(.funnel-preview-canvas *):hover {
+  background-color: color-mix(in srgb, var(--adm-primary, #3B5BDB) 12%, transparent) !important;
+}
+
+.admin-shell :where(.hover\:text-rose-brand):not(.funnel-preview-canvas *):hover {
+  color: var(--adm-primary, #3B5BDB) !important;
+}
+
+.admin-shell :where(.hover\:text-ink):not(.funnel-preview-canvas *):hover {
+  color: var(--adm-text, #1E293B) !important;
+}
+
+.admin-shell :where(.border-rose-brand, .border-rose-brand\/50, .hover\:border-rose-brand:hover, .hover\:border-rose-brand\/60:hover, .focus\:border-rose-brand:focus):not(.funnel-preview-canvas *) {
+  border-color: color-mix(in srgb, var(--adm-primary, #3B5BDB) 65%, transparent) !important;
+}
+
+.admin-shell :where(button[aria-expanded]):not(.rounded-full):not(.funnel-preview-canvas *) {
+  border-radius: var(--adm-radius, 10px);
+}
+
+.admin-shell :where(button[aria-expanded]):not(.funnel-preview-canvas *):focus {
+  outline: none !important;
+  border-color: var(--adm-primary, #3B5BDB) !important;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--adm-primary, #3B5BDB) 16%, transparent) !important;
+}
+
+.admin-shell :where([role="listbox"]):not(.funnel-preview-canvas *) {
+  border-radius: calc(var(--adm-radius, 10px) + 4px) !important;
+  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.1) !important;
+}
+
+.admin-shell[data-admin-mode="dark"] :where(.border-line, .border-line\/70):not(.funnel-preview-canvas *) {
+  border-color: rgba(255, 255, 255, 0.1) !important;
+}
+
+.admin-shell[data-admin-mode="dark"] :where(.bg-canvas):not(.funnel-preview-canvas *) {
+  background-color: rgba(255, 255, 255, 0.04) !important;
+}
+
+.admin-shell[data-admin-mode="dark"] :where(.hover\:bg-canvas):not(.funnel-preview-canvas *):hover {
+  background-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+.admin-shell[data-admin-mode="dark"] :where(.bg-rose-tint, .bg-rose-tint\/60, .bg-rose-tint\/70):not(.funnel-preview-canvas *) {
+  background-color: color-mix(in srgb, var(--adm-primary, #60A5FA) 18%, transparent) !important;
+}
+
+.admin-shell[data-admin-mode="dark"] :where(.text-rose-brand, .text-rose-deep):not(.funnel-preview-canvas *) {
+  color: color-mix(in srgb, var(--adm-primary, #60A5FA) 82%, #FFFFFF) !important;
+}
+
+.admin-shell[data-admin-mode="dark"] :where(button[aria-expanded].bg-white):not(.funnel-preview-canvas *) {
+  background-color: var(--adm-bg, #181C24) !important;
+}
+
+.admin-shell[data-admin-mode="dark"] :where([role="listbox"]):not(.funnel-preview-canvas *) {
+  background-color: var(--adm-surface, #212631) !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.48) !important;
+}
