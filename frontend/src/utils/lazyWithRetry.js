@@ -1,7 +1,7 @@
 import { lazy } from 'react';
 
 const RELOAD_STORAGE_KEY = 'app-chunk-reload-ts';
-const RELOAD_COOLDOWN_MS = 15000;
+const RELOAD_COOLDOWN_MS = 4000;
 
 export function isChunkLoadError(err) {
   const msg = String(err?.message || err || '');
@@ -10,6 +10,8 @@ export function isChunkLoadError(err) {
     msg.includes('Failed to fetch dynamically imported module') ||
     msg.includes('Importing a module script failed') ||
     msg.includes('error loading dynamically imported module') ||
+    msg.includes('Unable to preload CSS') ||
+    msg.includes('MIME type') ||
     msg.includes('Loading chunk') ||
     msg.includes('Loading CSS chunk')
   );
