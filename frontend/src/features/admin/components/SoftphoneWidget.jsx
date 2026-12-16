@@ -408,24 +408,22 @@ export function SoftphoneWidget() {
                     ))}
                   </div>
 
-                  <div className="flex gap-2">
+                  <div className="space-y-2">
                     <button
                       type="button"
                       onClick={() => startCall(dialNumber)}
-                      className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-2 rounded-xl bg-emerald-600 text-xs font-bold text-white hover:bg-emerald-700"
+                      className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 text-xs font-bold text-white hover:bg-emerald-700"
                     >
                       <Phone className="h-4 w-4" /> Call Now
                     </button>
-                    {regStatus === 'SIMULATOR' && (
-                      <button
-                        type="button"
-                        onClick={() => simulateIncomingCall(dialNumber || '01712345678')}
-                        title="Simulate Incoming Call"
-                        className="inline-flex min-h-[42px] items-center justify-center rounded-xl border border-slate-200 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-                      >
-                        <PhoneIncoming className="h-4 w-4" />
-                      </button>
-                    )}
+                    <button
+                      type="button"
+                      onClick={() => simulateIncomingCall(dialNumber.trim() || '01739907183')}
+                      className="inline-flex min-h-[36px] w-full items-center justify-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50/70 px-3 text-[11px] font-bold text-indigo-700 hover:bg-indigo-100"
+                    >
+                      <PhoneIncoming className="h-3.5 w-3.5" />
+                      Simulate Incoming ({dialNumber.trim() || '01739907183'})
+                    </button>
                   </div>
                 </div>
               ) : (

@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import JsSIP from 'jssip';
 import toast from 'react-hot-toast';
 import { adminApi } from '../api/admin.api';
+import { playNewOrderSound } from '../utils/orderSound';
 
 let uaInstance = null;
 let currentSession = null;
@@ -147,6 +148,7 @@ export const useSoftphoneStore = create((set, get) => ({
             mode: 'WEBRTC',
           },
         });
+        playNewOrderSound();
 
         session.on('accepted', () => {
           attachRemoteStream(session);
@@ -352,7 +354,7 @@ export const useSoftphoneStore = create((set, get) => ({
     set((s) => ({ dialNumber: `${s.dialNumber}${digit}` }));
   },
 
-  simulateIncomingCall: async (phoneNumber = '01712345678') => {
+  simulateIncomingCall: async (phoneNumber = '01739907183') => {
     if (get().callState !== 'IDLE') return;
     let callLog = null;
     let customer360 = null;
@@ -385,6 +387,7 @@ export const useSoftphoneStore = create((set, get) => ({
         mode: 'SIMULATED',
       },
     });
+    playNewOrderSound();
   },
 
   _finalizeCall: (finalStatus) => {
