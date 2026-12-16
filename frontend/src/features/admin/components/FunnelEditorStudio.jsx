@@ -595,7 +595,7 @@ export function FunnelEditorStudio({ initialFunnel = null, onBack, onSaved }) {
   return (
     <div className="space-y-4">
       {/* Top Studio Sticky Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-zinc-200 bg-white px-4 py-3">
         <div className="flex min-w-0 items-center gap-3">
           <button
             type="button"
@@ -689,7 +689,7 @@ export function FunnelEditorStudio({ initialFunnel = null, onBack, onSaved }) {
             type="button"
             disabled={saving}
             onClick={() => handleSave('ACTIVE')}
-            className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-rose-700 px-4 text-xs font-bold text-white shadow-sm hover:bg-rose-800 disabled:opacity-50"
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-zinc-900 px-4 text-xs font-semibold text-white hover:bg-zinc-800 disabled:opacity-50"
           >
             <Zap className="h-3.5 w-3.5" /> {form.status === 'ACTIVE' ? 'Update Live' : 'Publish Live'}
           </button>
@@ -701,12 +701,12 @@ export function FunnelEditorStudio({ initialFunnel = null, onBack, onSaved }) {
         {/* LEFT PANE: EDITOR */}
         {viewMode !== 'preview' && (
           <div
-            className={`space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm ${
-              viewMode === 'split' ? 'lg:col-span-5' : 'lg:col-span-12'
+            className={`space-y-4 rounded-xl border border-zinc-200 bg-white p-4 ${
+              viewMode === 'split' ? 'lg:col-span-5 xl:col-span-4' : 'lg:col-span-12'
             }`}
           >
             {/* Tab Pills */}
-            <div className="flex flex-wrap gap-1.5 border-b border-slate-200 pb-3">
+            <div className="flex flex-wrap gap-1.5 border-b border-zinc-200 pb-3">
               {EDITOR_TABS.map((t) => {
                 const Icon = t.icon;
                 const active = activeTab === t.id;
@@ -715,10 +715,10 @@ export function FunnelEditorStudio({ initialFunnel = null, onBack, onSaved }) {
                     key={t.id}
                     type="button"
                     onClick={() => setActiveTab(t.id)}
-                    className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
+                    className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition ${
                       active
-                        ? 'bg-rose-700 text-white shadow-sm'
-                        : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                        ? 'bg-zinc-900 text-white'
+                        : 'bg-zinc-100 text-zinc-700 hover:bg-zinc-200'
                     }`}
                   >
                     <Icon className="h-3.5 w-3.5" />
@@ -728,7 +728,7 @@ export function FunnelEditorStudio({ initialFunnel = null, onBack, onSaved }) {
               })}
             </div>
 
-            <div className="max-h-[72vh] space-y-5 overflow-y-auto pr-1">
+            <div className="max-h-[calc(100vh-205px)] space-y-5 overflow-y-auto pr-1">
               {/* TAB 1: TEMPLATES (20 DESIGNS) */}
               {activeTab === 'templates' && (
                 <div className="space-y-4">
@@ -2121,21 +2121,21 @@ export function FunnelEditorStudio({ initialFunnel = null, onBack, onSaved }) {
         {/* RIGHT PANE: LIVE WYSIWYG PREVIEW */}
         {viewMode !== 'edit' && (
           <div
-            className={`rounded-2xl border border-slate-200 bg-slate-100 p-3 shadow-inner ${
-              viewMode === 'split' ? 'lg:col-span-7' : 'lg:col-span-12'
+            className={`rounded-xl border border-zinc-200 bg-zinc-100/80 p-3 ${
+              viewMode === 'split' ? 'lg:col-span-7 xl:col-span-8' : 'lg:col-span-12'
             }`}
           >
             <div className="mb-2 flex items-center justify-between px-1">
-              <span className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600">
-                <Eye className="h-3.5 w-3.5 text-rose-600" />
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-600">
+                <Eye className="h-3.5 w-3.5 text-zinc-500" />
                 Live Funnel Preview ({previewDevice === 'mobile' ? 'Mobile 390px' : 'Desktop'})
               </span>
               <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700">
-                <Check className="h-3.5 w-3.5" /> Interactive Package & Bump Math
+                <Check className="h-3.5 w-3.5" /> Interactive Package &amp; Bump Math
               </span>
             </div>
             <div
-              className={`mx-auto max-h-[75vh] overflow-y-auto rounded-2xl border border-slate-300 bg-white shadow-xl transition-all ${
+              className={`mx-auto max-h-[calc(100vh-180px)] overflow-y-auto rounded-xl border border-zinc-200 bg-white shadow-sm transition-all ${
                 previewDevice === 'mobile' ? 'w-[390px]' : 'w-full'
               }`}
             >

@@ -137,81 +137,81 @@ export function AdminFunnelsPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-zinc-200/80 pb-4">
         <div>
-          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-rose-700">
-            CartFlows Pro–Style Sales Engine
+          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-zinc-500">
+            Sales Funnels
           </p>
-          <h1 className="mt-1 font-serif text-2xl font-semibold text-slate-900 sm:text-3xl">
-            Landing Pages & Sales Funnels
+          <h1 className="mt-0.5 text-xl font-semibold tracking-tight text-zinc-900 sm:text-2xl">
+            Landing Pages &amp; Funnels
           </h1>
-          <p className="mt-1 text-xs text-slate-500 sm:text-sm">
-            Launch standalone conversion pages with single/bundle packages, 1-click Order Bumps, and 20 niche layouts.
+          <p className="mt-1 text-xs text-zinc-500 sm:text-sm">
+            Build high-converting product &amp; bundle pages with inline Order Bumps and 20 templates.
           </p>
         </div>
         <button
           type="button"
           onClick={() => handleCreateFromTemplate('organic-honey-pure')}
-          className="inline-flex items-center gap-2 rounded-xl bg-rose-700 px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-rose-800"
+          className="inline-flex items-center gap-2 rounded-lg bg-zinc-900 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-zinc-800 sm:text-sm"
         >
-          <Plus className="h-4 w-4" /> Create New Funnel
+          <Plus className="h-4 w-4" /> New Funnel
         </button>
       </div>
 
       {/* KPI Cards */}
-      <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-          <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="rounded-xl border border-zinc-200/90 bg-white p-4">
+          <div className="flex items-center justify-between text-xs font-medium text-zinc-500">
             <span>Total / Active Funnels</span>
-            <LayoutTemplate className="h-4 w-4 text-rose-600" />
+            <LayoutTemplate className="h-4 w-4 text-zinc-400" />
           </div>
-          <p className="mt-2 text-2xl font-extrabold text-slate-900">
+          <p className="mt-2 text-2xl font-semibold tracking-tight text-zinc-900 tabular-nums">
             {summary.total}{' '}
-            <span className="text-sm font-semibold text-emerald-600">({summary.active} Live)</span>
+            <span className="text-xs font-medium text-emerald-700">({summary.active} Live)</span>
           </p>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-          <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
+        <div className="rounded-xl border border-zinc-200/90 bg-white p-4">
+          <div className="flex items-center justify-between text-xs font-medium text-zinc-500">
             <span>Funnel Views</span>
-            <Eye className="h-4 w-4 text-sky-600" />
+            <Eye className="h-4 w-4 text-zinc-400" />
           </div>
-          <p className="mt-2 text-2xl font-extrabold text-slate-900">
+          <p className="mt-2 text-2xl font-semibold tracking-tight text-zinc-900 tabular-nums">
             {Number(summary.totalViews || 0).toLocaleString()}
           </p>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-          <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
-            <span>Funnel Orders & Conv %</span>
-            <ShoppingBag className="h-4 w-4 text-amber-600" />
+        <div className="rounded-xl border border-zinc-200/90 bg-white p-4">
+          <div className="flex items-center justify-between text-xs font-medium text-zinc-500">
+            <span>Orders &amp; Conversion</span>
+            <ShoppingBag className="h-4 w-4 text-zinc-400" />
           </div>
-          <p className="mt-2 text-2xl font-extrabold text-slate-900">
+          <p className="mt-2 text-2xl font-semibold tracking-tight text-zinc-900 tabular-nums">
             {summary.totalOrders}{' '}
-            <span className="text-sm font-semibold text-amber-700">({summary.conversionRate}%)</span>
+            <span className="text-xs font-medium text-zinc-600">({summary.conversionRate}%)</span>
           </p>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-          <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
+        <div className="rounded-xl border border-zinc-200/90 bg-white p-4">
+          <div className="flex items-center justify-between text-xs font-medium text-zinc-500">
             <span>Funnel Revenue</span>
-            <TrendingUp className="h-4 w-4 text-emerald-600" />
+            <TrendingUp className="h-4 w-4 text-zinc-400" />
           </div>
-          <p className="mt-2 text-2xl font-extrabold text-slate-900">
+          <p className="mt-2 text-2xl font-semibold tracking-tight text-zinc-900 tabular-nums">
             {formatPrice(summary.totalRevenue || 0)}
           </p>
         </div>
       </div>
 
-      {/* Quick-Start 20 Niche Template Strip */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+      {/* Quick-Start 20 Niche Templates */}
+      <div className="rounded-xl border border-zinc-200/90 bg-white p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
-              <Sparkles className="h-4 w-4 text-rose-700" /> Quick-Start From 20 Ready Funnel Designs
+            <h2 className="flex items-center gap-2 text-sm font-semibold text-zinc-900 sm:text-base">
+              <Sparkles className="h-4 w-4 text-zinc-500" /> Templates (20 Designs)
             </h2>
-            <p className="text-xs text-slate-500">
-              Tailored for Organic, Seasonal Fruits, Food, Electronics, Fashion, Beauty & Viral COD Combos.
+            <p className="text-xs text-zinc-500">
+              Choose a niche starter layout and customize packages, copy, and checkout.
             </p>
           </div>
           <div className="flex flex-wrap gap-1">
@@ -220,10 +220,10 @@ export function AdminFunnelsPage() {
                 key={n.id}
                 type="button"
                 onClick={() => setGalleryNiche(n.id)}
-                className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${
+                className={`rounded-md px-2.5 py-1 text-[11px] font-medium transition ${
                   galleryNiche === n.id
-                    ? 'bg-slate-900 text-white'
-                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                    ? 'bg-zinc-900 text-white'
+                    : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200'
                 }`}
               >
                 {n.label}
@@ -232,35 +232,35 @@ export function AdminFunnelsPage() {
           </div>
         </div>
 
-        <div className="mt-4 flex gap-3 overflow-x-auto pb-2">
-          {quickTemplates.map((tpl) => (
+        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-5">
+          {quickTemplates.slice(0, galleryNiche === 'ALL' ? 10 : 20).map((tpl) => (
             <button
               key={tpl.id}
               type="button"
               onClick={() => handleCreateFromTemplate(tpl.id)}
-              className="group flex w-60 shrink-0 flex-col justify-between rounded-2xl border border-slate-200 bg-slate-50/70 p-3.5 text-left transition hover:border-rose-400 hover:bg-white hover:shadow-md"
+              className="group flex flex-col justify-between rounded-xl border border-zinc-200 bg-zinc-50/60 p-3.5 text-left transition hover:border-zinc-400 hover:bg-white"
             >
               <div>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-rose-700 shadow-xs">
+                  <span className="rounded bg-white px-2 py-0.5 text-[10px] font-medium text-zinc-600 ring-1 ring-zinc-200">
                     {tpl.layoutLabel}
                   </span>
                   <div className="flex gap-1">
                     {tpl.swatches.map((hex) => (
                       <span
                         key={hex}
-                        className="h-3 w-3 rounded-full border border-black/15"
+                        className="h-2.5 w-2.5 rounded-full border border-black/15"
                         style={{ backgroundColor: hex }}
                       />
                     ))}
                   </div>
                 </div>
-                <p className="mt-2.5 text-sm font-bold text-slate-900 group-hover:text-rose-700">
+                <p className="mt-2.5 text-sm font-semibold text-zinc-900">
                   {tpl.name}
                 </p>
                 <p className="mt-1 line-clamp-2 text-[11px] text-slate-500">{tpl.description}</p>
               </div>
-              <span className="mt-3 inline-flex items-center gap-1 text-[11px] font-bold text-rose-700">
+              <span className="mt-3 inline-flex items-center gap-1 text-[11px] font-semibold text-zinc-900">
                 Use This Design <Plus className="h-3 w-3" />
               </span>
             </button>

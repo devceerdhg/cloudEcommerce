@@ -39,10 +39,10 @@ function greeting() {
 
 function KpiCard({ icon: Icon, tone, label, value, delta, foot, spark, sparkColor }) {
   return (
-    <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-2xs transition hover:border-indigo-200 sm:p-5">
+    <div className="rounded-xl border border-zinc-200/90 bg-white p-4 transition hover:border-zinc-300 sm:p-5">
       <div className="flex items-center justify-between">
-        <span className={`flex h-10 w-10 items-center justify-center rounded-xl ${tone}`}>
-          <Icon className="h-5 w-5" />
+        <span className={`flex h-9 w-9 items-center justify-center rounded-lg ${tone}`}>
+          <Icon className="h-4 w-4" />
         </span>
         {spark ? <Sparkline points={spark} color={sparkColor} /> : null}
       </div>
@@ -60,8 +60,8 @@ function KpiCard({ icon: Icon, tone, label, value, delta, foot, spark, sparkColo
 
 function OpsTile({ icon: Icon, label, value, tone, to }) {
   const body = (
-    <div className="flex items-center gap-3 rounded-2xl border border-slate-200/90 bg-white p-3.5 shadow-2xs transition hover:border-indigo-200">
-      <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${tone}`}>
+    <div className="flex items-center gap-3 rounded-xl border border-zinc-200/90 bg-white p-3.5 transition hover:border-zinc-300">
+      <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${tone}`}>
         <Icon className="h-4 w-4" />
       </span>
       <div className="min-w-0">
@@ -115,8 +115,8 @@ export function AdminDashboardPage() {
       {/* Header */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold text-indigo-600">{greeting()}</p>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Dashboard Overview</h1>
+          <p className="text-xs font-medium text-zinc-500">{greeting()}</p>
+          <h1 className="text-xl font-semibold tracking-tight text-zinc-900 sm:text-2xl">Dashboard Overview</h1>
           <p className="mt-0.5 text-xs text-slate-500">
             Performance for the {rangeText}, compared with the previous period.
           </p>

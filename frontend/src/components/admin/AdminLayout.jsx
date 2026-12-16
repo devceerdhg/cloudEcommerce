@@ -188,10 +188,10 @@ export function AdminLayout() {
   };
 
   const navLinkClass = ({ isActive }) =>
-    `group flex items-center justify-between rounded-xl px-3 py-2.5 text-[13px] font-medium transition ${
+    `group flex items-center justify-between rounded-lg px-3 py-2 text-[13px] font-medium transition ${
       isActive
-        ? 'bg-indigo-600 text-white shadow-xs shadow-indigo-600/20'
-        : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+        ? 'bg-zinc-900 text-white'
+        : 'text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900'
     }`;
 
   const visibleGroups = NAV_GROUPS.map((g) => ({
@@ -213,18 +213,18 @@ export function AdminLayout() {
     .toUpperCase();
 
   const SidebarContent = (
-    <div className="flex h-full flex-col border-r border-slate-200/80 bg-white">
-      <div className="flex h-16 items-center justify-between border-b border-slate-100 px-5">
+    <div className="flex h-full flex-col border-r border-zinc-200/80 bg-white">
+      <div className="flex h-14 items-center justify-between border-b border-zinc-100 px-4">
         <Link to={firstAllowedAdminRoute(user)} className="flex items-center gap-2.5">
-          <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 text-xs font-bold text-white shadow-xs">
+          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-zinc-900 text-xs font-bold text-white">
             MR
           </span>
           <div className="leading-tight">
-            <span className="block text-sm font-bold tracking-tight text-slate-900">
+            <span className="block text-sm font-semibold tracking-tight text-zinc-900">
               Maison Rose
             </span>
-            <span className="block text-[10px] font-semibold uppercase tracking-wider text-indigo-600">
-              Admin Suite
+            <span className="block text-[10px] font-medium uppercase tracking-wider text-zinc-500">
+              Admin
             </span>
           </div>
         </Link>
@@ -313,9 +313,12 @@ export function AdminLayout() {
   );
 
   return (
-    <div className="flex min-h-screen bg-[#F4F6FA] font-sans text-slate-900">
+    <div
+      className="flex min-h-screen bg-[#F6F6F7] text-zinc-900 antialiased"
+      style={{ fontFamily: '"Inter", "Plus Jakarta Sans", system-ui, sans-serif' }}
+    >
       {/* Desktop Sidebar */}
-      <aside className="hidden w-64 shrink-0 lg:sticky lg:top-0 lg:block lg:h-screen">
+      <aside className="hidden w-60 shrink-0 lg:sticky lg:top-0 lg:block lg:h-screen">
         {SidebarContent}
       </aside>
 
@@ -329,7 +332,7 @@ export function AdminLayout() {
 
       {/* Main Content */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-4 border-b border-slate-200/80 bg-white/90 px-4 backdrop-blur-md sm:px-6 lg:px-8">
+        <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-4 border-b border-zinc-200/80 bg-white/95 px-4 backdrop-blur-sm sm:px-6">
           <div className="flex items-center gap-3">
             <button
               type="button"
@@ -546,7 +549,7 @@ export function AdminLayout() {
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-7xl flex-1 p-4 sm:p-6 lg:p-8">
+        <main className="mx-auto w-full max-w-[1920px] flex-1 px-4 py-5 sm:px-6 lg:px-8">
           <Outlet />
         </main>
       </div>

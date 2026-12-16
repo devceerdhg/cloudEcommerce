@@ -22,7 +22,6 @@ import {
   Package,
   Phone,
   PlayCircle,
-  Plus,
   RefreshCw,
   ShieldCheck,
   ShoppingBag,
