@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import bcrypt from 'bcryptjs';
+import { getEffectivePermissions } from '../config/permissions.js';
 
 const addressSchema = new mongoose.Schema(
   {
@@ -47,9 +48,17 @@ const userSchema = new mongoose.Schema(
     },
     role: {
       type: String,
-      enum: ['CUSTOMER', 'ADMIN'],
+      enum: ['CUSTOMER', 'STAFF', 'ADMIN'],
       default: 'CUSTOMER',
+      index: true,
     },
+    staffRole: { type: String, trim: true, default: '' },
+    permissions: { type: [String], default: [] },
+    adminNotes: { type: String, trim: true, maxlength: 500, default: '' },
+    lastLoginAt: { type: Date, default: null },
+    lastLoginIp: { type: String, trim: true, default: '' },
+    loginCount: { type: Number, default: 0 },
+    createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
     addresses: [addressSchema],
     preferences: {
       orderEmails: { type: Boolean, default: true },
@@ -85,6 +94,8 @@ userSchema.methods.toSafeObject = function () {
     phone: this.phone,
     avatar: this.avatar,
     role: this.role,
+    staffRole: this.staffRole || '',
+    permissions: getEffectivePermissions(this),
     addresses: this.addresses,
     preferences: {
       orderEmails: this.preferences?.orderEmails ?? true,

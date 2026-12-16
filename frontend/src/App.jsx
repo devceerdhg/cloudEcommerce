@@ -1,4 +1,4 @@
-﻿import { Suspense, useEffect } from 'react';
+import { Suspense, useEffect } from 'react';
 import { lazyWithRetry } from './utils/lazyWithRetry';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -13,6 +13,7 @@ import { RouteProgressBar, StorefrontBootstrapSkeleton } from './components/comm
 import { TrackingManager } from './components/common/TrackingManager';
 import { ConfirmProvider } from './components/common/ConfirmDialog';
 import { ProtectedRoute } from './routes/ProtectedRoute';
+import { firstAllowedAdminRoute } from './utils/permissions';
 import { HomePage } from './features/home/HomePage';
 import { ShopPage } from './features/shop/ShopPage';
 import { ProductDetailsPage } from './features/product/ProductDetailsPage';
@@ -148,6 +149,12 @@ const AdminFinancePage = lazyWithRetry(() =>
 const AdminSecurityPage = lazyWithRetry(() =>
   import('./features/admin/AdminSecurityPage').then((m) => ({ default: m.AdminSecurityPage }))
 );
+const AdminStaffPage = lazyWithRetry(() =>
+  import('./features/admin/AdminStaffPage').then((m) => ({ default: m.AdminStaffPage }))
+);
+const AdminActivityLogPage = lazyWithRetry(() =>
+  import('./features/admin/AdminActivityLogPage').then((m) => ({ default: m.AdminActivityLogPage }))
+);
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -167,6 +174,17 @@ function AdminFallback() {
     </div>
   );
 }
+
+function AdminIndexRedirect() {
+  const user = useAuthStore((s) => s.user);
+  return <Navigate to={firstAllowedAdminRoute(user)} replace />;
+}
+
+const permRoute = (el, perm, anyPerm) => (
+  <ProtectedRoute requiredPermission={perm} anyPermission={anyPerm}>
+    {el}
+  </ProtectedRoute>
+);
 
 export default function App() {
   const fetchCurrentUser = useAuthStore((s) => s.fetchCurrentUser);
@@ -224,7 +242,7 @@ export default function App() {
           </Route>
 
           {/* Code-split Admin Console */}
-          <Route element={<ProtectedRoute allowedRoles={['ADMIN']} />}>
+          <Route element={<ProtectedRoute allowedRoles={['ADMIN', 'STAFF']} />}>
             <Route
               path="/admin"
               element={
@@ -233,31 +251,33 @@ export default function App() {
                 </Suspense>
               }
             >
-              <Route index element={<Navigate to="dashboard" replace />} />
-              <Route path="dashboard" element={<AdminDashboardPage />} />
-              <Route path="analytics" element={<AdminAnalyticsPage />} />
-              <Route path="orders" element={<AdminOrdersPage />} />
-              <Route path="couriers" element={<AdminCouriersPage />} />
-              <Route path="print-templates" element={<AdminPrintStudioPage />} />
-              <Route path="products" element={<AdminProductsPage />} />
-              <Route path="categories" element={<AdminCategoriesPage />} />
-              <Route path="coupons" element={<AdminCouponsPage />} />
-              <Route path="media" element={<AdminMediaPage />} />
-              <Route path="wp-sync" element={<AdminWpSyncPage />} />
-              <Route path="users" element={<AdminUsersPage />} />
-              <Route path="reviews" element={<AdminReviewsPage />} />
-              <Route path="shipping" element={<AdminShippingPage />} />
-              <Route path="payments" element={<AdminPaymentsPage />} />
-              <Route path="appearance" element={<AdminAppearancePage />} />
-              <Route path="warehouses" element={<AdminWarehousesPage />} />
-              <Route path="returns" element={<AdminReturnsPage />} />
-              <Route path="funnels" element={<AdminFunnelsPage />} />
-              <Route path="campaigns" element={<AdminCampaignBuilderPage />} />
-              <Route path="tracking" element={<AdminTrackingPage />} />
-              <Route path="marketing" element={<AdminMarketingPage />} />
-              <Route path="finance" element={<AdminFinancePage />} />
-              <Route path="security" element={<AdminSecurityPage />} />
-              <Route path="settings" element={<AdminSettingsPage />} />
+              <Route index element={<AdminIndexRedirect />} />
+              <Route path="dashboard" element={permRoute(<AdminDashboardPage />, null, ['dashboard.view', 'analytics.view'])} />
+              <Route path="analytics" element={permRoute(<AdminAnalyticsPage />, 'analytics.view')} />
+              <Route path="orders" element={permRoute(<AdminOrdersPage />, 'orders.view')} />
+              <Route path="couriers" element={permRoute(<AdminCouriersPage />, 'orders.view')} />
+              <Route path="print-templates" element={permRoute(<AdminPrintStudioPage />, 'orders.view')} />
+              <Route path="products" element={permRoute(<AdminProductsPage />, 'products.view')} />
+              <Route path="categories" element={permRoute(<AdminCategoriesPage />, null, ['products.view', 'categories.manage'])} />
+              <Route path="coupons" element={permRoute(<AdminCouponsPage />, 'coupons.manage')} />
+              <Route path="media" element={permRoute(<AdminMediaPage />, null, ['media.manage', 'products.edit'])} />
+              <Route path="wp-sync" element={permRoute(<AdminWpSyncPage />, 'products.edit')} />
+              <Route path="users" element={permRoute(<AdminUsersPage />, 'customers.view')} />
+              <Route path="reviews" element={permRoute(<AdminReviewsPage />, 'reviews.manage')} />
+              <Route path="shipping" element={permRoute(<AdminShippingPage />, 'settings.manage')} />
+              <Route path="payments" element={permRoute(<AdminPaymentsPage />, 'settings.manage')} />
+              <Route path="appearance" element={permRoute(<AdminAppearancePage />, 'settings.manage')} />
+              <Route path="warehouses" element={permRoute(<AdminWarehousesPage />, 'products.view')} />
+              <Route path="returns" element={permRoute(<AdminReturnsPage />, 'orders.view')} />
+              <Route path="funnels" element={permRoute(<AdminFunnelsPage />, 'campaigns.manage')} />
+              <Route path="campaigns" element={permRoute(<AdminCampaignBuilderPage />, 'campaigns.manage')} />
+              <Route path="tracking" element={permRoute(<AdminTrackingPage />, 'tracking.manage')} />
+              <Route path="marketing" element={permRoute(<AdminMarketingPage />, null, ['campaigns.manage', 'coupons.manage'])} />
+              <Route path="finance" element={permRoute(<AdminFinancePage />, 'finance.view')} />
+              <Route path="staff" element={permRoute(<AdminStaffPage />, 'users.manage')} />
+              <Route path="activity" element={permRoute(<AdminActivityLogPage />, 'activity.view')} />
+              <Route path="security" element={permRoute(<AdminSecurityPage />, 'settings.manage')} />
+              <Route path="settings" element={permRoute(<AdminSettingsPage />, 'settings.manage')} />
             </Route>
           </Route>
 

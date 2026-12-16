@@ -11,7 +11,7 @@ import {
   updateCampaign,
   updateCampaignStatus,
 } from '../controllers/campaign.controller.js';
-import { authorize, optionalProtect, protect } from '../middlewares/auth.middleware.js';
+import { requirePermission, requireStaff, optionalProtect, protect } from '../middlewares/auth.middleware.js';
 import { validate } from '../middlewares/validate.middleware.js';
 import {
   createCampaignSchema,
@@ -28,7 +28,7 @@ router.get('/slug/:slug', getCampaignBySlug);
 router.post('/evaluate', optionalProtect, validate(evaluateCartCampaignSchema), evaluateCartCampaigns);
 
 // Admin endpoints
-router.use(protect, authorize('ADMIN'));
+router.use(protect, requirePermission('campaigns.manage'));
 router.get('/admin/all', getAdminCampaigns);
 router.get('/admin/:id', getAdminCampaignById);
 router.post('/', validate(createCampaignSchema), createCampaign);

@@ -5,6 +5,7 @@ import { ApiError } from '../utils/ApiError.js';
 import { ApiResponse } from '../utils/ApiResponse.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { cached } from '../utils/memoryCache.js';
+import { diffFields, logActivity } from '../services/audit.service.js';
 
 const buildCategoryTree = (categories, parentId = null) => {
   return categories
@@ -70,6 +71,15 @@ export const createCategory = asyncHandler(async (req, res) => {
     isActive,
   });
 
+  await logActivity(req, {
+    action: 'category.created',
+    category: 'category',
+    entityType: 'category',
+    entityId: category._id,
+    entityLabel: category.name,
+    summary: `Created category "${category.name}"`,
+  });
+
   return res.status(201).json(new ApiResponse(201, { category }, 'Category created'));
 });
 
@@ -83,14 +93,31 @@ export const updateCategory = asyncHandler(async (req, res) => {
     updates.slug = slugify(updates.name, { lower: true, strict: true });
   }
 
+  const before = await Category.findById(id).lean();
   const category = await Category.findByIdAndUpdate(id, updates, {
-    new: true,
+    returnDocument: 'after',
     runValidators: true,
   });
 
   if (!category) {
     throw new ApiError(404, 'Category not found');
   }
+
+  const changes = diffFields(before || {}, category.toObject(), [
+    ['name', 'Name'],
+    ['slug', 'Slug'],
+    ['isActive', 'Active'],
+    ['parentId', 'Parent Category'],
+  ]);
+  await logActivity(req, {
+    action: 'category.updated',
+    category: 'category',
+    entityType: 'category',
+    entityId: category._id,
+    entityLabel: category.name,
+    summary: `Updated category "${category.name}"`,
+    changes,
+  });
 
   return res.status(200).json(new ApiResponse(200, { category }, 'Category updated'));
 });
@@ -112,6 +139,15 @@ export const deleteCategory = asyncHandler(async (req, res) => {
   if (!deleted) {
     throw new ApiError(404, 'Category not found');
   }
+
+  await logActivity(req, {
+    action: 'category.deleted',
+    category: 'category',
+    entityType: 'category',
+    entityId: deleted._id,
+    entityLabel: deleted.name,
+    summary: `Deleted category "${deleted.name}"`,
+  });
 
   return res.status(200).json(new ApiResponse(200, null, 'Category deleted'));
 });

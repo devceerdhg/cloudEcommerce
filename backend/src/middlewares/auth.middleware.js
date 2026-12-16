@@ -1,5 +1,6 @@
 import jwt from 'jsonwebtoken';
 import { env } from '../config/env.js';
+import { hasPermission } from '../config/permissions.js';
 import { User } from '../models/user.model.js';
 import { ApiError } from '../utils/ApiError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
@@ -55,6 +56,45 @@ export const optionalProtect = asyncHandler(async (req, _res, next) => {
 export const authorize = (...roles) => {
   return (req, _res, next) => {
     if (!req.user || !roles.includes(req.user.role)) {
+      return next(new ApiError(403, 'You do not have permission to perform this action'));
+    }
+    next();
+  };
+};
+
+/** Any back-office user (Super Admin or Staff). */
+export const requireStaff = (req, _res, next) => {
+  if (!req.user || !['ADMIN', 'STAFF'].includes(req.user.role)) {
+    return next(new ApiError(403, 'Back-office access required'));
+  }
+  next();
+};
+
+/**
+ * Granular RBAC. Super Admins always pass; Staff must hold ALL listed permissions.
+ * Use requireAnyPermission when any single permission is enough.
+ */
+export const requirePermission = (...permissions) => {
+  return (req, _res, next) => {
+    if (!req.user || !['ADMIN', 'STAFF'].includes(req.user.role)) {
+      return next(new ApiError(403, 'Back-office access required'));
+    }
+    const allowed = permissions.every((p) => hasPermission(req.user, p));
+    if (!allowed) {
+      return next(
+        new ApiError(403, `You do not have the "${permissions.join(', ')}" permission.`)
+      );
+    }
+    next();
+  };
+};
+
+export const requireAnyPermission = (...permissions) => {
+  return (req, _res, next) => {
+    if (!req.user || !['ADMIN', 'STAFF'].includes(req.user.role)) {
+      return next(new ApiError(403, 'Back-office access required'));
+    }
+    if (!permissions.some((p) => hasPermission(req.user, p))) {
       return next(new ApiError(403, 'You do not have permission to perform this action'));
     }
     next();

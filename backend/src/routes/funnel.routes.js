@@ -10,7 +10,7 @@ import {
   updateFunnel,
   updateFunnelStatus,
 } from '../controllers/funnel.controller.js';
-import { authorize, optionalProtect, protect } from '../middlewares/auth.middleware.js';
+import { requirePermission, requireStaff, optionalProtect, protect } from '../middlewares/auth.middleware.js';
 import { validate } from '../middlewares/validate.middleware.js';
 import {
   createFunnelOrderSchema,
@@ -26,7 +26,7 @@ router.get('/slug/:slug', optionalProtect, getFunnelBySlug);
 router.post('/slug/:slug/order', optionalProtect, validate(createFunnelOrderSchema), placeFunnelOrder);
 
 // Admin funnel builder endpoints
-router.use(protect, authorize('ADMIN'));
+router.use(protect, requirePermission('campaigns.manage'));
 router.get('/admin', getAdminFunnels);
 router.post('/admin', validate(createFunnelSchema), createFunnel);
 router.get('/admin/:id', getAdminFunnelById);

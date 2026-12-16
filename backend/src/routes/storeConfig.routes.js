@@ -4,14 +4,14 @@ import {
   resetStoreConfig,
   updateStoreConfig,
 } from '../controllers/storeConfig.controller.js';
-import { authorize, protect } from '../middlewares/auth.middleware.js';
+import { requirePermission, requireStaff, protect } from '../middlewares/auth.middleware.js';
 
 import { publicCache } from '../utils/memoryCache.js';
 
 const router = Router();
 
 router.get('/', publicCache(30), getStoreConfig);
-router.put('/', protect, authorize('ADMIN'), updateStoreConfig);
-router.delete('/', protect, authorize('ADMIN'), resetStoreConfig);
+router.put('/', protect, requirePermission('settings.manage'), updateStoreConfig);
+router.delete('/', protect, requirePermission('settings.manage'), resetStoreConfig);
 
 export default router;

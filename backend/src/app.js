@@ -26,6 +26,8 @@ import trackingRoutes from './routes/tracking.routes.js';
 import campaignRoutes from './routes/campaign.routes.js';
 import funnelRoutes from './routes/funnel.routes.js';
 import courierRoutes from './routes/courier.routes.js';
+import staffRoutes from './routes/staff.routes.js';
+import { auditTrail } from './middlewares/auditTrail.middleware.js';
 import { errorHandler, notFoundHandler } from './middlewares/error.middleware.js';
 
 const app = express();
@@ -74,6 +76,7 @@ app.use('/api', apiLimiter);
 app.use(express.json({ limit: '2mb' }));
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
+app.use(auditTrail);
 
 if (env.nodeEnv === 'development') {
   app.use(morgan('dev'));
@@ -108,6 +111,7 @@ app.use('/api/v1/reviews', reviewRoutes);
 app.use('/api/v1/orders', orderRoutes);
 app.use('/api/v1/payments', paymentRoutes);
 app.use('/api/v1/admin', adminRoutes);
+app.use('/api/v1/admin', staffRoutes);
 app.use('/api/v1/store-config', storeConfigRoutes);
 app.use('/api/v1/tracking', trackingRoutes);
 app.use('/api/v1/campaigns', campaignRoutes);

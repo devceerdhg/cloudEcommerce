@@ -9,6 +9,8 @@ import { StoreConfig } from '../models/storeConfig.model.js';
 import { evaluateCartAgainstCampaigns } from '../services/campaign.service.js';
 import { dispatchOrderPurchaseTracking } from '../services/tracking.service.js';
 import { evaluateCoupon } from '../services/coupon.service.js';
+import { hasPermission } from '../config/permissions.js';
+import { diffFields, logActivity } from '../services/audit.service.js';
 import {
   computeOrderStockDiff,
   computeShippingFee,
@@ -19,6 +21,11 @@ import {
 import { ApiError } from '../utils/ApiError.js';
 import { ApiResponse } from '../utils/ApiResponse.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
+
+const actorSnapshot = (req) =>
+  req?.user
+    ? { id: req.user._id, name: req.user.name || '', role: req.user.role || '' }
+    : { id: null, name: 'Guest', role: 'GUEST' };
 
 export const createOrder = asyncHandler(async (req, res) => {
   const {
@@ -202,6 +209,7 @@ export const createOrder = asyncHandler(async (req, res) => {
             paymentMethod === 'COD'
               ? 'Order placed with Cash on Delivery'
               : 'Order created, awaiting SSLCommerz payment',
+          by: actorSnapshot(req),
         },
       ],
       notes,
@@ -267,6 +275,20 @@ export const createOrder = asyncHandler(async (req, res) => {
 
     // Non-blocking Server-Side CAPI / GA4 MP / TikTok Events API Purchase dispatch
     dispatchOrderPurchaseTracking(order, { baseClientUrl: env.clientUrl }).catch(() => {});
+
+    logActivity(req, {
+      action: 'order.created',
+      category: 'order',
+      entityType: 'order',
+      entityId: order._id,
+      entityLabel: order.orderNumber,
+      summary: `Order ${order.orderNumber} placed (${order.paymentMethod}, ৳${order.totalAmount})`,
+      meta: {
+        itemCount: order.items.length,
+        totalAmount: order.totalAmount,
+        paymentMethod: order.paymentMethod,
+      },
+    });
   } catch (err) {
     await restoreStock(orderItems);
     throw err;
@@ -314,7 +336,7 @@ export const getOrderByNumber = asyncHandler(async (req, res) => {
 
   const isGuestOrder = !order.user;
   const isOwner = Boolean(req.user && order.user && String(order.user) === String(req.user._id));
-  if (!isGuestOrder && !isOwner && req.user?.role !== 'ADMIN') {
+  if (!isGuestOrder && !isOwner && !hasPermission(req.user, 'orders.view')) {
     throw new ApiError(403, 'You are not authorized to view this order');
   }
 
@@ -329,7 +351,7 @@ export const cancelMyOrder = asyncHandler(async (req, res) => {
   }
 
   const isOwner = String(order.user) === String(req.user._id);
-  if (!isOwner && req.user.role !== 'ADMIN') {
+  if (!isOwner && !hasPermission(req.user, 'orders.status')) {
     throw new ApiError(403, 'Not authorized to cancel this order');
   }
 
@@ -337,13 +359,25 @@ export const cancelMyOrder = asyncHandler(async (req, res) => {
     throw new ApiError(400, `Order cannot be cancelled once it is ${order.orderStatus}`);
   }
 
+  const prevStatus = order.orderStatus;
   order.orderStatus = 'CANCELLED';
   order.statusHistory.push({
     status: 'CANCELLED',
-    note: 'Cancelled by customer',
+    note: isOwner ? 'Cancelled by customer' : `Cancelled by ${req.user.name}`,
+    by: actorSnapshot(req),
   });
   await order.save();
   await restoreStock(order.items);
+
+  await logActivity(req, {
+    action: 'order.cancelled',
+    category: 'order',
+    entityType: 'order',
+    entityId: order._id,
+    entityLabel: order.orderNumber,
+    summary: `Order ${order.orderNumber} cancelled by ${isOwner ? 'customer' : req.user.name}`,
+    changes: [{ field: 'orderStatus', label: 'Order Status', from: prevStatus, to: 'CANCELLED' }],
+  });
 
   return res.status(200).json(new ApiResponse(200, { order }, 'Order cancelled'));
 });
@@ -466,6 +500,9 @@ export const updateOrderStatus = asyncHandler(async (req, res) => {
     throw new ApiError(400, 'Cancelled orders cannot change status');
   }
 
+  const prevStatus = order.orderStatus;
+  const prevPayStatus = order.paymentStatus;
+
   order.orderStatus = orderStatus;
   if (orderStatus === 'DELIVERED' && order.paymentMethod === 'COD') {
     order.paymentStatus = 'PAID';
@@ -477,9 +514,31 @@ export const updateOrderStatus = asyncHandler(async (req, res) => {
   order.statusHistory.push({
     status: orderStatus,
     note: note || `Status updated to ${orderStatus}`,
+    by: actorSnapshot(req),
   });
 
   await order.save();
+
+  const changes = diffFields(
+    { orderStatus: prevStatus, paymentStatus: prevPayStatus },
+    { orderStatus: order.orderStatus, paymentStatus: order.paymentStatus },
+    [
+      ['orderStatus', 'Order Status'],
+      ['paymentStatus', 'Payment Status'],
+    ]
+  );
+
+  await logActivity(req, {
+    action: 'order.status_changed',
+    category: 'order',
+    entityType: 'order',
+    entityId: order._id,
+    entityLabel: order.orderNumber,
+    summary: `Changed order ${order.orderNumber} status: ${prevStatus} → ${orderStatus}${note ? ` (${note})` : ''}`,
+    changes,
+    meta: note ? { note } : undefined,
+  });
+
   return res.status(200).json(new ApiResponse(200, { order }, 'Order status updated'));
 });
 
@@ -489,6 +548,8 @@ export const updateOrderDetails = asyncHandler(async (req, res) => {
   if (!order) {
     throw new ApiError(404, 'Order not found');
   }
+
+  const before = order.toObject();
 
   if (paymentStatus !== undefined) {
     order.paymentStatus = paymentStatus;
@@ -517,6 +578,35 @@ export const updateOrderDetails = asyncHandler(async (req, res) => {
   }
 
   await order.save();
+
+  const changes = diffFields(before, order.toObject(), [
+    ['paymentStatus', 'Payment Status'],
+    ['notes', 'Customer Note'],
+    ['adminNotes', 'Admin Note'],
+    ['tracking.courierName', 'Courier'],
+    ['tracking.trackingNumber', 'Tracking #'],
+    ['tracking.trackingUrl', 'Tracking URL'],
+    ['shippingAddress.fullName', 'Recipient Name'],
+    ['shippingAddress.phone', 'Primary Phone'],
+    ['shippingAddress.additionalPhone', 'Additional Phone'],
+    ['shippingAddress.email', 'Email'],
+    ['shippingAddress.street', 'Street'],
+    ['shippingAddress.city', 'City'],
+    ['shippingAddress.postalCode', 'Postal Code'],
+  ]);
+
+  if (changes.length > 0) {
+    await logActivity(req, {
+      action: 'order.details_updated',
+      category: 'order',
+      entityType: 'order',
+      entityId: order._id,
+      entityLabel: order.orderNumber,
+      summary: `Updated details on order ${order.orderNumber} (${changes.map((c) => c.label).join(', ')})`,
+      changes,
+    });
+  }
+
   return res.status(200).json(new ApiResponse(200, { order }, 'Order details updated'));
 });
 
@@ -555,6 +645,7 @@ export const editOrder = asyncHandler(async (req, res) => {
     );
   }
 
+  const before = order.toObject();
   const oldItems = (order.items || []).map((i) => (i.toObject ? i.toObject() : { ...i }));
   let nextItems = oldItems;
 
@@ -697,6 +788,7 @@ export const editOrder = asyncHandler(async (req, res) => {
     order.statusHistory.push({
       status: order.orderStatus,
       note: editReason?.trim() || 'Order edited by admin',
+      by: actorSnapshot(req),
     });
 
     await order.save();
@@ -705,6 +797,70 @@ export const editOrder = asyncHandler(async (req, res) => {
       { order: order._id, gateway: 'COD', status: 'INITIATED' },
       { $set: { amount: order.totalAmount } }
     );
+
+    const after = order.toObject();
+    const changes = diffFields(before, after, [
+      ['deliveryMethod', 'Delivery Method'],
+      ['paymentMethod', 'Payment Method'],
+      ['paymentStatus', 'Payment Status'],
+      ['subtotal', 'Subtotal'],
+      ['shippingFee', 'Shipping Fee'],
+      ['discountAmount', 'Discount'],
+      ['totalAmount', 'Total Amount'],
+      ['notes', 'Customer Note'],
+      ['adminNotes', 'Admin Note'],
+      ['shippingAddress.fullName', 'Recipient Name'],
+      ['shippingAddress.phone', 'Primary Phone'],
+      ['shippingAddress.additionalPhone', 'Additional Phone'],
+      ['shippingAddress.email', 'Email'],
+      ['shippingAddress.street', 'Street'],
+      ['shippingAddress.city', 'City'],
+      ['shippingAddress.postalCode', 'Postal Code'],
+    ]);
+
+    if (items !== undefined) {
+      const itemKey = (i) => `${String(i.product)}::${i.variantId ? String(i.variantId) : 'SIMPLE'}`;
+      const oldMap = new Map(oldItems.map((i) => [itemKey(i), i]));
+      const newMap = new Map(nextItems.map((i) => [itemKey(i), i]));
+      const oldSummaries = [];
+      const newSummaries = [];
+
+      for (const [k, oldIt] of oldMap.entries()) {
+        const newIt = newMap.get(k);
+        if (!newIt) {
+          oldSummaries.push(`${oldIt.titleSnapshot} ×${oldIt.quantity} (৳${oldIt.unitPrice})`);
+          newSummaries.push(`Removed ${oldIt.titleSnapshot}`);
+        } else if (newIt.quantity !== oldIt.quantity || Number(newIt.unitPrice) !== Number(oldIt.unitPrice)) {
+          oldSummaries.push(`${oldIt.titleSnapshot} ×${oldIt.quantity} @ ৳${oldIt.unitPrice}`);
+          newSummaries.push(`${newIt.titleSnapshot} ×${newIt.quantity} @ ৳${newIt.unitPrice}`);
+        }
+      }
+      for (const [k, newIt] of newMap.entries()) {
+        if (!oldMap.has(k)) {
+          oldSummaries.push('—');
+          newSummaries.push(`Added ${newIt.titleSnapshot} ×${newIt.quantity} @ ৳${newIt.unitPrice}`);
+        }
+      }
+      if (oldSummaries.length > 0 || newSummaries.length > 0) {
+        changes.unshift({
+          field: 'items',
+          label: 'Order Items',
+          from: oldSummaries.join('; '),
+          to: newSummaries.join('; '),
+        });
+      }
+    }
+
+    await logActivity(req, {
+      action: 'order.edited',
+      category: 'order',
+      entityType: 'order',
+      entityId: order._id,
+      entityLabel: order.orderNumber,
+      summary: `Edited order ${order.orderNumber}${editReason?.trim() ? ` — ${editReason.trim()}` : ''}`,
+      changes,
+      meta: editReason?.trim() ? { editReason: editReason.trim() } : undefined,
+    });
   } catch (err) {
     if (toDeduct.length > 0) {
       await restoreStock(toDeduct);
@@ -734,5 +890,13 @@ export const deleteOrder = asyncHandler(async (req, res) => {
     await restoreStock(order.items);
   }
   await order.deleteOne();
+  await logActivity(req, {
+    action: 'order.deleted',
+    category: 'order',
+    entityType: 'order',
+    entityId: order._id,
+    entityLabel: order.orderNumber,
+    summary: `Deleted ${order.orderStatus} order ${order.orderNumber} (৳${order.totalAmount})`,
+  });
   return res.status(200).json(new ApiResponse(200, null, 'Order deleted'));
 });

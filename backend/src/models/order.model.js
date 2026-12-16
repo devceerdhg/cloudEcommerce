@@ -31,6 +31,11 @@ const statusHistorySchema = new mongoose.Schema(
       required: true,
     },
     note: { type: String, default: '' },
+    by: {
+      id: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+      name: { type: String, default: '' },
+      role: { type: String, default: '' },
+    },
     updatedAt: { type: Date, default: Date.now },
   },
   { _id: false }

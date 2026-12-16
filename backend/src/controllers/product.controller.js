@@ -7,6 +7,7 @@ import { ApiError } from '../utils/ApiError.js';
 import { ApiResponse } from '../utils/ApiResponse.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { cached, invalidate } from '../utils/memoryCache.js';
+import { diffFields, logActivity } from '../services/audit.service.js';
 
 const CATEGORY_TREE_TTL = 60 * 1000;
 const BRANDS_TTL = 60 * 1000;
@@ -255,6 +256,14 @@ export const createProduct = asyncHandler(async (req, res) => {
 
   const product = await Product.create(payload);
   invalidate('products:');
+  await logActivity(req, {
+    action: 'product.created',
+    category: 'product',
+    entityType: 'product',
+    entityId: product._id,
+    entityLabel: product.title,
+    summary: `Created product "${product.title}" (৳${product.basePrice})`,
+  });
   return res.status(201).json(new ApiResponse(201, { product }, 'Product created'));
 });
 
@@ -273,6 +282,7 @@ export const updateProduct = asyncHandler(async (req, res) => {
     }
   }
 
+  const before = product.toObject();
   Object.assign(product, req.body);
   if (req.body.slug) {
     product.slug = slugify(req.body.slug, { lower: true, strict: true });
@@ -280,6 +290,28 @@ export const updateProduct = asyncHandler(async (req, res) => {
 
   await product.save();
   invalidate('products:');
+
+  const changes = diffFields(before, product.toObject(), [
+    ['title', 'Title'],
+    ['basePrice', 'Base Price'],
+    ['discountPrice', 'Discount Price'],
+    ['sku', 'SKU'],
+    ['brand', 'Brand'],
+    ['totalStock', 'Total Stock'],
+    ['isActive', 'Active'],
+    ['isFeatured', 'Featured'],
+    ['category', 'Category'],
+  ]);
+  await logActivity(req, {
+    action: 'product.updated',
+    category: 'product',
+    entityType: 'product',
+    entityId: product._id,
+    entityLabel: product.title,
+    summary: `Updated product "${product.title}"`,
+    changes,
+  });
+
   return res.status(200).json(new ApiResponse(200, { product }, 'Product updated'));
 });
 
@@ -292,6 +324,15 @@ export const deleteProduct = asyncHandler(async (req, res) => {
   const imageUrls = (deleted.images || []).map((img) => img.url);
   invalidate('products:');
   const cleanup = await cleanupUnusedUploadedImages(imageUrls);
+
+  await logActivity(req, {
+    action: 'product.deleted',
+    category: 'product',
+    entityType: 'product',
+    entityId: deleted._id,
+    entityLabel: deleted.title,
+    summary: `Deleted product "${deleted.title}"`,
+  });
 
   return res.status(200).json(new ApiResponse(200, { cleanup }, 'Product deleted'));
 });

@@ -4,6 +4,7 @@ import { Category } from '../models/category.model.js';
 import { User } from '../models/user.model.js';
 import { Review } from '../models/review.model.js';
 import { cleanupUnusedUploadedImages } from '../utils/imageOptimizer.js';
+import { logActivity } from '../services/audit.service.js';
 import { ApiError } from '../utils/ApiError.js';
 import { ApiResponse } from '../utils/ApiResponse.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
@@ -222,13 +223,48 @@ export const updateAdminUser = asyncHandler(async (req, res) => {
     throw new ApiError(400, 'You cannot modify your own active status or role');
   }
 
+  const target = await User.findById(id);
+  if (!target) {
+    throw new ApiError(404, 'User not found');
+  }
+
+  if (target.role !== 'CUSTOMER' && req.user.role !== 'ADMIN') {
+    throw new ApiError(403, 'Use Team & Staff management to modify back-office accounts');
+  }
+
+  const beforeActive = target.isActive;
+  const beforeRole = target.role;
   const updates = {};
   if (typeof isActive === 'boolean') updates.isActive = isActive;
-  if (role && ['CUSTOMER', 'ADMIN'].includes(role)) updates.role = role;
+  if (role && ['CUSTOMER', 'ADMIN'].includes(role)) {
+    if (req.user.role !== 'ADMIN') {
+      throw new ApiError(403, 'Only a Super Admin can change account roles');
+    }
+    updates.role = role;
+  }
 
-  const user = await User.findByIdAndUpdate(id, updates, { new: true });
-  if (!user) {
-    throw new ApiError(404, 'User not found');
+  if (updates.isActive === false) {
+    updates.refreshTokenHash = undefined;
+  }
+
+  const user = await User.findByIdAndUpdate(id, updates, { returnDocument: 'after' });
+  const changes = [];
+  if (updates.isActive !== undefined && updates.isActive !== beforeActive) {
+    changes.push({ field: 'isActive', label: 'Active', from: beforeActive, to: updates.isActive });
+  }
+  if (updates.role && updates.role !== beforeRole) {
+    changes.push({ field: 'role', label: 'Role', from: beforeRole, to: updates.role });
+  }
+  if (changes.length > 0) {
+    await logActivity(req, {
+      action: updates.isActive === false ? 'user.suspended' : updates.isActive === true ? 'user.activated' : 'user.updated',
+      category: 'user',
+      entityType: 'user',
+      entityId: user._id,
+      entityLabel: `${user.name} <${user.email}>`,
+      summary: `Updated customer account ${user.name}`,
+      changes,
+    });
   }
 
   return res.status(200).json(new ApiResponse(200, { user: user.toSafeObject() }, 'User updated'));

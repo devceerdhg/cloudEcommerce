@@ -1,6 +1,8 @@
 import mongoose from 'mongoose';
 import { Product } from '../models/product.model.js';
 import { Review } from '../models/review.model.js';
+import { hasPermission } from '../config/permissions.js';
+import { logActivity } from '../services/audit.service.js';
 import { ApiError } from '../utils/ApiError.js';
 import { ApiResponse } from '../utils/ApiResponse.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
@@ -79,13 +81,24 @@ export const deleteReview = asyncHandler(async (req, res) => {
   }
 
   const isOwner = String(review.user) === String(req.user._id);
-  if (!isOwner && req.user.role !== 'ADMIN') {
+  if (!isOwner && !hasPermission(req.user, 'reviews.manage')) {
     throw new ApiError(403, 'You are not authorized to delete this review');
   }
 
   const productId = review.product;
   await review.deleteOne();
   await Review.recalculateProductRating(productId);
+
+  if (['ADMIN', 'STAFF'].includes(req.user.role)) {
+    await logActivity(req, {
+      action: 'review.deleted',
+      category: 'review',
+      entityType: 'review',
+      entityId: review._id,
+      entityLabel: `Review (${review.rating}★)`,
+      summary: `Deleted ${review.rating}★ review`,
+    });
+  }
 
   return res.status(200).json(new ApiResponse(200, null, 'Review deleted'));
 });

@@ -10,11 +10,11 @@ import {
   syncCourierStatuses,
   updateCourier,
 } from '../controllers/courier.controller.js';
-import { authorize, protect } from '../middlewares/auth.middleware.js';
+import { requirePermission, requireStaff, protect } from '../middlewares/auth.middleware.js';
 
 const router = Router();
 
-router.use(protect, authorize('ADMIN'));
+router.use(protect, requirePermission('orders.edit'));
 
 router.get('/', listCouriers);
 router.post('/', createCourier);

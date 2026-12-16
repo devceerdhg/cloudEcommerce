@@ -4,6 +4,7 @@ import { Order } from '../models/order.model.js';
 import { Payment } from '../models/payment.model.js';
 import { restoreStock } from '../services/order.service.js';
 import { dispatchOrderPurchaseTracking } from '../services/tracking.service.js';
+import { logSystemActivity } from '../services/audit.service.js';
 import { ApiError } from '../utils/ApiError.js';
 import { ApiResponse } from '../utils/ApiResponse.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
@@ -145,6 +146,16 @@ export const sslcommerzSuccess = asyncHandler(async (req, res) => {
     });
     await order.save();
     dispatchOrderPurchaseTracking(order, { baseClientUrl: env.clientUrl }).catch(() => {});
+    logSystemActivity({
+      actorName: 'SSLCommerz Gateway',
+      action: 'order.payment_paid',
+      category: 'order',
+      entityType: 'order',
+      entityId: order._id,
+      entityLabel: order.orderNumber,
+      summary: `Payment verified via SSLCommerz (${card_type || 'Online'}) for order ${order.orderNumber}`,
+      changes: [{ field: 'paymentStatus', label: 'Payment Status', from: 'PENDING', to: 'PAID' }],
+    });
   }
 
   return res.redirect(`${env.clientUrl}/order-success/${order.orderNumber}?payment=paid`);
@@ -169,6 +180,16 @@ export const sslcommerzFail = asyncHandler(async (req, res) => {
       });
       await order.save();
       await restoreStock(order.items);
+      logSystemActivity({
+        actorName: 'SSLCommerz Gateway',
+        action: 'order.payment_failed',
+        category: 'order',
+        entityType: 'order',
+        entityId: order._id,
+        entityLabel: order.orderNumber,
+        summary: `Online payment failed for order ${order.orderNumber}; order cancelled`,
+        changes: [{ field: 'paymentStatus', label: 'Payment Status', from: 'PENDING', to: 'FAILED' }],
+      });
     }
     return res.redirect(
       `${env.clientUrl}/payment/status?status=failed&order=${order?.orderNumber || ''}`
@@ -197,6 +218,16 @@ export const sslcommerzCancel = asyncHandler(async (req, res) => {
       });
       await order.save();
       await restoreStock(order.items);
+      logSystemActivity({
+        actorName: 'SSLCommerz Gateway',
+        action: 'order.payment_cancelled',
+        category: 'order',
+        entityType: 'order',
+        entityId: order._id,
+        entityLabel: order.orderNumber,
+        summary: `Online payment cancelled by customer for order ${order.orderNumber}`,
+        changes: [{ field: 'paymentStatus', label: 'Payment Status', from: 'PENDING', to: 'CANCELLED' }],
+      });
     }
     return res.redirect(
       `${env.clientUrl}/payment/status?status=cancelled&order=${order?.orderNumber || ''}`
@@ -225,6 +256,16 @@ export const sslcommerzIpn = asyncHandler(async (req, res) => {
       );
       if (updatedOrder) {
         dispatchOrderPurchaseTracking(updatedOrder, { baseClientUrl: env.clientUrl }).catch(() => {});
+        logSystemActivity({
+          actorName: 'SSLCommerz IPN',
+          action: 'order.payment_paid',
+          category: 'order',
+          entityType: 'order',
+          entityId: updatedOrder._id,
+          entityLabel: updatedOrder.orderNumber,
+          summary: `IPN confirmed online payment for order ${updatedOrder.orderNumber}`,
+          changes: [{ field: 'paymentStatus', label: 'Payment Status', from: 'PENDING', to: 'PAID' }],
+        });
       }
     }
   }

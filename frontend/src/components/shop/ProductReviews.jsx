@@ -5,6 +5,7 @@ import { Star, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { reviewApi } from '../../api/review.api';
 import { useAuthStore } from '../../store/authStore';
+import { hasPermission } from '../../utils/permissions';
 
 export function ProductReviews({ productId, ratingsAvg = 0, ratingsCount = 0 }) {
   const { isAuthenticated, user } = useAuthStore();
@@ -192,7 +193,7 @@ export function ProductReviews({ productId, ratingsAvg = 0, ratingsCount = 0 }) 
           ) : (
             reviews.map((rev) => {
               const canDelete =
-                user && (String(rev.user?._id) === String(user.id) || user.role === 'ADMIN');
+                user && (String(rev.user?._id) === String(user.id) || hasPermission(user, 'reviews.manage'));
               return (
                 <div key={rev._id} className="rounded-2xl border border-line bg-white p-5">
                   <div className="flex items-start justify-between gap-3">

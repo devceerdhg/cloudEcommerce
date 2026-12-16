@@ -6,6 +6,7 @@ import { useAuthStore } from '../../store/authStore';
 import { useCartStore } from '../../store/cartStore';
 import { useWishlistStore } from '../../store/wishlistStore';
 import { useAdminMockStore } from '../../store/adminMockStore';
+import { firstAllowedAdminRoute, isBackofficeUser } from '../../utils/permissions';
 
 export function Navbar({ onOpenSearch }) {
   const user = useAuthStore((s) => s.user);
@@ -113,9 +114,9 @@ export function Navbar({ onOpenSearch }) {
 
             {isAuthenticated ? (
               <div className="hidden items-center gap-1.5 md:flex">
-                {user?.role === 'ADMIN' && (
+                {isBackofficeUser(user) && (
                   <Link
-                    to="/admin/dashboard"
+                    to={firstAllowedAdminRoute(user)}
                     className="flex h-10 items-center rounded-full bg-rose-tint px-3.5 text-xs font-semibold text-rose-deep transition hover:bg-rose-brand hover:text-white"
                   >
                     Admin

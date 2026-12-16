@@ -65,7 +65,7 @@ export const getFunnelBySlug = asyncHandler(async (req, res) => {
     throw new ApiError(400, 'Funnel slug is required');
   }
 
-  const isPreview = req.query.preview === '1' && req.user?.role === 'ADMIN';
+  const isPreview = req.query.preview === '1' && ['ADMIN', 'STAFF'].includes(req.user?.role);
   const filter = isPreview ? { slug: rawSlug } : { slug: rawSlug, status: 'ACTIVE' };
 
   const funnel = await populateFunnelQuery(Funnel.findOne(filter)).lean();

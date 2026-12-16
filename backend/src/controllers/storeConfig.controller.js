@@ -2,6 +2,7 @@ import { StoreConfig } from '../models/storeConfig.model.js';
 import { ApiResponse } from '../utils/ApiResponse.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { cached, invalidate } from '../utils/memoryCache.js';
+import { logActivity } from '../services/audit.service.js';
 
 const ALLOWED_KEYS = [
   'shippingZones',
@@ -47,9 +48,20 @@ export const updateStoreConfig = asyncHandler(async (req, res) => {
   const doc = await StoreConfig.findOneAndUpdate(
     { key: 'default' },
     { $set: patch },
-    { new: true, upsert: true, setDefaultsOnInsert: true }
+    { returnDocument: 'after', upsert: true, setDefaultsOnInsert: true }
   ).lean();
   invalidate('config:');
+  const changedKeys = Object.keys(patch);
+  if (changedKeys.length > 0) {
+    await logActivity(req, {
+      action: 'settings.updated',
+      category: 'settings',
+      entityType: 'settings',
+      entityId: 'default',
+      entityLabel: changedKeys.join(', '),
+      summary: `Updated store configuration (${changedKeys.join(', ')})`,
+    });
+  }
   const config = {};
   for (const k of ALLOWED_KEYS) {
     if (doc[k] !== undefined) {
@@ -60,8 +72,16 @@ export const updateStoreConfig = asyncHandler(async (req, res) => {
   return res.status(200).json(new ApiResponse(200, { config }, 'Store config saved'));
 });
 
-export const resetStoreConfig = asyncHandler(async (_req, res) => {
+export const resetStoreConfig = asyncHandler(async (req, res) => {
   await StoreConfig.deleteOne({ key: 'default' });
   invalidate('config:');
+  await logActivity(req, {
+    action: 'settings.reset',
+    category: 'settings',
+    entityType: 'settings',
+    entityId: 'default',
+    entityLabel: 'StoreConfig',
+    summary: 'Reset store configuration to defaults',
+  });
   return res.status(200).json(new ApiResponse(200, { config: {} }, 'Store config reset to default'));
 });

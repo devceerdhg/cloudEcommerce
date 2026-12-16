@@ -1,4 +1,4 @@
-﻿import { Router } from 'express';
+import { Router } from 'express';
 import {
   bulkUpdateProducts,
   duplicateProduct,
@@ -14,23 +14,23 @@ import {
   previewWpSync,
 } from '../controllers/wpSync.controller.js';
 import { getAdminAnalytics } from '../controllers/analytics.controller.js';
-import { authorize, protect } from '../middlewares/auth.middleware.js';
+import { protect, requireAnyPermission, requirePermission, requireStaff } from '../middlewares/auth.middleware.js';
 
 const router = Router();
 
-router.use(protect, authorize('ADMIN'));
+router.use(protect, requireStaff);
 
-router.get('/analytics', getAdminAnalytics);
-router.get('/products', getAdminProducts);
-router.post('/products/bulk', bulkUpdateProducts);
-router.post('/products/:id/duplicate', duplicateProduct);
-router.get('/categories', getAdminCategories);
-router.get('/users', getAdminUsers);
-router.patch('/users/:id', updateAdminUser);
-router.get('/reviews', getAdminReviews);
-router.post('/wp-sync/preview', previewWpSync);
-router.post('/wp-sync/all-product-ids', getAllWpProductIds);
-router.post('/wp-sync/import', importWpSelected);
+router.get('/analytics', requireAnyPermission('analytics.view', 'dashboard.view'), getAdminAnalytics);
+router.get('/products', requirePermission('products.view'), getAdminProducts);
+router.post('/products/bulk', requirePermission('products.edit'), bulkUpdateProducts);
+router.post('/products/:id/duplicate', requirePermission('products.edit'), duplicateProduct);
+router.get('/categories', requirePermission('products.view'), getAdminCategories);
+router.get('/users', requirePermission('customers.view'), getAdminUsers);
+router.patch('/users/:id', requirePermission('customers.manage'), updateAdminUser);
+router.get('/reviews', requirePermission('reviews.manage'), getAdminReviews);
+router.post('/wp-sync/preview', requirePermission('products.edit'), previewWpSync);
+router.post('/wp-sync/all-product-ids', requirePermission('products.edit'), getAllWpProductIds);
+router.post('/wp-sync/import', requirePermission('products.edit'), importWpSelected);
 
 export default router;
 

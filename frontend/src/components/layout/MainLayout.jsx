@@ -11,6 +11,7 @@ import { FlyToCartOverlay } from '../shop/FlyToCartOverlay';
 import { useAdminMockStore } from '../../store/adminMockStore';
 import { useAuthStore } from '../../store/authStore';
 import { DEFAULT_MARKETPLACE_CONFIG } from '../../utils/siteThemeDefaults';
+import { isBackofficeUser } from '../../utils/permissions';
 
 const THEME_CSS_VARS = [
   '--color-canvas',
@@ -71,7 +72,7 @@ export function MainLayout() {
     mp.headingFont,
   ]);
 
-  if (maintenanceMode && user?.role !== 'ADMIN') {
+  if (maintenanceMode && !isBackofficeUser(user)) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center bg-canvas px-6 text-center">
         <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-rose-brand">

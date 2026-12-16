@@ -9,6 +9,7 @@ import {
   fetchProviderBalance,
   syncOrderCourierStatus,
 } from '../services/courier.service.js';
+import { logActivity } from '../services/audit.service.js';
 
 export const listCouriers = asyncHandler(async (_req, res) => {
   await ensureDefaultCouriers();
@@ -200,6 +201,19 @@ export const dispatchOrdersToCourier = asyncHandler(async (req, res) => {
 
       await order.save();
       succeeded.push(order);
+      logActivity(req, {
+        action: 'order.courier_dispatched',
+        category: 'order',
+        entityType: 'order',
+        entityId: order._id,
+        entityLabel: order.orderNumber,
+        summary: `Dispatched order ${order.orderNumber} via ${provider.name} (Tracking: ${booking.trackingNumber})`,
+        changes: [
+          { field: 'tracking.courierName', label: 'Courier', from: '', to: provider.name },
+          { field: 'tracking.trackingNumber', label: 'Tracking #', from: '', to: booking.trackingNumber },
+          ...(markAsShipped ? [{ field: 'orderStatus', label: 'Order Status', from: 'PROCESSING', to: 'SHIPPED' }] : []),
+        ],
+      });
     } catch (err) {
       failed.push({
         orderId: order._id,
@@ -248,8 +262,19 @@ export const syncCourierStatuses = asyncHandler(async (req, res) => {
       nameMap.get(String(order.tracking?.courierName || '').toLowerCase());
     try {
       const result = await syncOrderCourierStatus(provider, order);
-      if (result.synced) updated += 1;
-      else skipped += 1;
+      if (result.synced) {
+        updated += 1;
+        logActivity(req, {
+          action: 'order.courier_synced',
+          category: 'order',
+          entityType: 'order',
+          entityId: order._id,
+          entityLabel: order.orderNumber,
+          summary: `Synced courier status for ${order.orderNumber}: ${order.tracking?.courierStatus || order.orderStatus}`,
+        });
+      } else {
+        skipped += 1;
+      }
     } catch (err) {
       failed.push({ orderNumber: order.orderNumber, reason: err.message });
     }
@@ -506,6 +531,17 @@ export const markCourierSettlements = asyncHandler(async (req, res) => {
       order.tracking.settledAt = null;
     }
     await order.save();
+    logActivity(req, {
+      action: 'order.courier_settled',
+      category: 'order',
+      entityType: 'order',
+      entityId: order._id,
+      entityLabel: order.orderNumber,
+      summary: `Marked COD settlement as ${settlementStatus} on order ${order.orderNumber}`,
+      changes: [
+        { field: 'tracking.settlementStatus', label: 'Settlement', from: 'PENDING', to: settlementStatus },
+      ],
+    });
   }
 
   return res.status(200).json(

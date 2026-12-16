@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   X,
   Printer,
@@ -21,10 +21,14 @@ import {
   ExternalLink,
   Pencil,
   StickyNote,
+  Lock,
+  Send,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { adminApi } from '../../../api/admin.api';
 import { courierApi } from '../../../api/courier.api';
+import { useAuthStore } from '../../../store/authStore';
+import { hasPermission } from '../../../utils/permissions';
 import { StatusBadge } from '../../../components/admin/StatusBadge';
 import { CustomSelect } from '../../../components/common/FormControls';
 import { useConfirm } from '../../../components/common/ConfirmDialog';
@@ -48,6 +52,8 @@ export function OrderInspectorDrawer({
   onOrderDeleted,
   onEditOrder,
 }) {
+  const currentUser = useAuthStore((s) => s.user);
+  const queryClient = useQueryClient();
   const { confirm } = useConfirm();
   const [tab, setTab] = useState('fulfillment');
   const [nextStatus, setNextStatus] = useState('PENDING');
@@ -57,12 +63,25 @@ export function OrderInspectorDrawer({
   const [dispatchOpen, setDispatchOpen] = useState(false);
   const [syncingCourier, setSyncingCourier] = useState(false);
   const [settlingCourier, setSettlingCourier] = useState(false);
+  const [noteText, setNoteText] = useState('');
+  const [noteType, setNoteType] = useState('private');
+  const [addingNote, setAddingNote] = useState(false);
   const printMenuRef = useRef(null);
+
+  const canUpdateStatus = hasPermission(currentUser, 'orders.status');
+  const canEditDetails = hasPermission(currentUser, 'orders.edit');
+  const canDeletePerm = hasPermission(currentUser, 'orders.delete');
 
   const { data: configuredCouriers = [] } = useQuery({
     queryKey: ['admin', 'couriers'],
     queryFn: courierApi.getCouriers,
     enabled: Boolean(order),
+  });
+
+  const { data: orderActivity = [], isLoading: loadingActivity } = useQuery({
+    queryKey: ['admin', 'activity', 'order', order?._id],
+    queryFn: () => adminApi.getEntityActivity('order', order._id),
+    enabled: Boolean(order?._id),
   });
 
   const courierNames =
@@ -134,6 +153,7 @@ export function OrderInspectorDrawer({
         note: statusNote,
       });
       onOrderUpdated?.({ ...order, ...res.order });
+      queryClient.invalidateQueries({ queryKey: ['admin', 'activity', 'order', order._id] });
       toast.success(`Order updated to ${nextStatus}`);
       setStatusNote('');
     } catch (err) {
@@ -167,6 +187,7 @@ export function OrderInspectorDrawer({
         },
       });
       onOrderUpdated?.({ ...order, ...res.order });
+      queryClient.invalidateQueries({ queryKey: ['admin', 'activity', 'order', order._id] });
       toast.success('Order details & tracking saved');
     } catch (err) {
       toast.error(err.response?.data?.message || 'Unable to save details');
@@ -217,6 +238,7 @@ export function OrderInspectorDrawer({
       const res = await courierApi.syncStatus([order._id]);
       if (res.updated > 0) {
         toast.success('Courier status synced');
+        queryClient.invalidateQueries({ queryKey: ['admin', 'activity', 'order', order._id] });
         const refreshed = await adminApi.getOrders({ q: order.orderNumber, limit: 1 });
         if (refreshed?.orders?.[0]) onOrderUpdated?.(refreshed.orders[0]);
       } else {
@@ -334,7 +356,7 @@ export function OrderInspectorDrawer({
                 </div>
               )}
             </div>
-            {['PENDING', 'CANCELLED'].includes(order.orderStatus) && (
+            {canDeletePerm && ['PENDING', 'CANCELLED'].includes(order.orderStatus) && (
               <button
                 type="button"
                 onClick={handleDeleteOrder}
@@ -358,8 +380,8 @@ export function OrderInspectorDrawer({
         <div className="no-scrollbar flex shrink-0 gap-1.5 overflow-x-auto border-b border-slate-200 bg-slate-50 px-4 py-2.5 sm:px-6">
           {[
             { id: 'fulfillment', label: 'Items & Fulfillment', icon: Package },
-            { id: 'customer', label: 'Customer, Courier & Edit', icon: Truck },
-            { id: 'timeline', label: 'Status Timeline', icon: Clock },
+            ...(canEditDetails ? [{ id: 'customer', label: 'Customer, Courier & Edit', icon: Truck }] : []),
+            { id: 'timeline', label: `Activity & Notes (${orderActivity.length || order.statusHistory?.length || 0})`, icon: Clock },
           ].map((item) => {
             const Icon = item.icon;
             const active = tab === item.id;
@@ -519,7 +541,7 @@ export function OrderInspectorDrawer({
                   <p className="font-bold text-slate-800">
                     Ordered Items ({order.items?.length || 0})
                   </p>
-                  {canEditOrder && onEditOrder && (
+                  {canEditOrder && canEditDetails && onEditOrder && (
                     <button
                       type="button"
                       onClick={() => onEditOrder(order)}
@@ -578,7 +600,7 @@ export function OrderInspectorDrawer({
               </div>
 
               {/* Update Fulfillment Status */}
-              {order.orderStatus !== 'CANCELLED' && (
+              {canUpdateStatus && order.orderStatus !== 'CANCELLED' && (
                 <form
                   onSubmit={handleStatusUpdate}
                   className="space-y-3 rounded-2xl border border-indigo-200 bg-indigo-50/40 p-4"
@@ -611,7 +633,7 @@ export function OrderInspectorDrawer({
           )}
 
           {/* TAB 2: CUSTOMER, COURIER & EDIT */}
-          {tab === 'customer' && (
+          {tab === 'customer' && canEditDetails && (
             <form onSubmit={handleSaveDetails} className="space-y-5">
               {/* Courier & Tracking */}
               <div className="space-y-3 rounded-2xl border border-slate-200 p-4">
@@ -873,27 +895,205 @@ export function OrderInspectorDrawer({
             </form>
           )}
 
-          {/* TAB 3: TIMELINE */}
+          {/* TAB 3: WORDPRESS-STYLE ACTIVITY & NOTES */}
           {tab === 'timeline' && (
-            <div className="space-y-3">
-              {(order.statusHistory || []).length === 0 ? (
-                <p className="py-8 text-center text-slate-400">No status history recorded.</p>
-              ) : (
-                [...order.statusHistory].reverse().map((h, i) => (
-                  <div
-                    key={i}
-                    className="flex items-start justify-between gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-3.5"
-                  >
-                    <div>
-                      <StatusBadge status={h.status} />
-                      <p className="mt-1.5 text-slate-700">{h.note || 'Status updated'}</p>
+            <div className="space-y-5">
+              {/* Add Order Note Composer (Private Staff Note vs Customer Note) */}
+              {canEditDetails && (
+                <form
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    if (!noteText.trim()) return;
+                    setAddingNote(true);
+                    try {
+                      await adminApi.addOrderNote(order._id, {
+                        note: noteText.trim(),
+                        type: noteType,
+                      });
+                      setNoteText('');
+                      await queryClient.invalidateQueries({
+                        queryKey: ['admin', 'activity', 'order', order._id],
+                      });
+                      toast.success(
+                        noteType === 'customer'
+                          ? 'Note added & visible on customer timeline'
+                          : 'Private staff note logged'
+                      );
+                    } catch (err) {
+                      toast.error(err.response?.data?.message || 'Failed to add note');
+                    } finally {
+                      setAddingNote(false);
+                    }
+                  }}
+                  className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50/70 p-4"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="font-bold text-slate-900">Add Order Note</p>
+                    <div className="flex rounded-xl border border-slate-200 bg-white p-0.5 text-[11px]">
+                      <button
+                        type="button"
+                        onClick={() => setNoteType('private')}
+                        className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 font-semibold transition ${
+                          noteType === 'private'
+                            ? 'bg-slate-900 text-white'
+                            : 'text-slate-600 hover:bg-slate-50'
+                        }`}
+                      >
+                        <Lock className="h-3 w-3" /> Private Note
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setNoteType('customer')}
+                        className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 font-semibold transition ${
+                          noteType === 'customer'
+                            ? 'bg-indigo-600 text-white'
+                            : 'text-slate-600 hover:bg-slate-50'
+                        }`}
+                      >
+                        <Send className="h-3 w-3" /> Note to Customer
+                      </button>
                     </div>
-                    <span className="shrink-0 text-[11px] text-slate-400">
-                      {new Date(h.updatedAt).toLocaleString()}
-                    </span>
                   </div>
-                ))
+                  <textarea
+                    rows={2}
+                    value={noteText}
+                    onChange={(e) => setNoteText(e.target.value)}
+                    placeholder={
+                      noteType === 'private'
+                        ? 'Internal staff note (only visible to admins & staff)...'
+                        : 'Customer-visible note (added to order status timeline)...'
+                    }
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 outline-none focus:border-indigo-500"
+                  />
+                  <div className="flex justify-end">
+                    <button
+                      type="submit"
+                      disabled={addingNote || !noteText.trim()}
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 font-semibold text-white hover:bg-indigo-600 disabled:opacity-50"
+                    >
+                      <StickyNote className="h-3.5 w-3.5" />
+                      {addingNote ? 'Adding...' : 'Add Note'}
+                    </button>
+                  </div>
+                </form>
               )}
+
+              {/* Audit Activity Timeline (Who changed what, when, Before -> After diffs) */}
+              <div className="space-y-2.5">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                  Order Edit &amp; Event Log
+                </p>
+
+                {loadingActivity ? (
+                  <div className="py-6 text-center text-slate-400">Loading order history...</div>
+                ) : orderActivity.length === 0 ? (
+                  <div className="space-y-3">
+                    {(order.statusHistory || []).length === 0 ? (
+                      <p className="py-8 text-center text-slate-400">No history recorded yet.</p>
+                    ) : (
+                      [...order.statusHistory].reverse().map((h, i) => (
+                        <div
+                          key={i}
+                          className="flex items-start justify-between gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-3.5"
+                        >
+                          <div>
+                            <div className="flex items-center gap-2">
+                              <StatusBadge status={h.status} />
+                              {h.by?.name && (
+                                <span className="text-[11px] font-semibold text-slate-600">
+                                  by {h.by.name} ({h.by.role})
+                                </span>
+                              )}
+                            </div>
+                            <p className="mt-1.5 text-slate-700">{h.note || 'Status updated'}</p>
+                          </div>
+                          <span className="shrink-0 text-[11px] text-slate-400">
+                            {new Date(h.updatedAt).toLocaleString()}
+                          </span>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                ) : (
+                  <div className="space-y-2.5">
+                    {orderActivity.map((entry) => {
+                      const isNote = entry.action === 'order.note_added';
+                      const isCustomerNote = isNote && entry.meta?.type === 'customer';
+                      const bgClass = isNote
+                        ? isCustomerNote
+                          ? 'border-indigo-200 bg-indigo-50/50'
+                          : 'border-amber-200 bg-amber-50/50'
+                        : 'border-slate-200 bg-white';
+
+                      return (
+                        <div key={entry._id} className={`rounded-2xl border p-3.5 ${bgClass}`}>
+                          <div className="flex flex-wrap items-start justify-between gap-2">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className="font-bold text-slate-900">
+                                {entry.actor?.name || 'System'}
+                              </span>
+                              <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-600">
+                                {entry.actor?.role || 'SYSTEM'}
+                              </span>
+                              {isNote && (
+                                <span
+                                  className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                                    isCustomerNote
+                                      ? 'bg-indigo-100 text-indigo-700'
+                                      : 'bg-amber-100 text-amber-800'
+                                  }`}
+                                >
+                                  {isCustomerNote ? 'Customer Note' : 'Private Staff Note'}
+                                </span>
+                              )}
+                            </div>
+                            <span className="text-[10px] text-slate-400">
+                              {new Date(entry.createdAt).toLocaleString()}
+                            </span>
+                          </div>
+
+                          <p className="mt-1.5 text-slate-700">
+                            {isNote ? entry.meta?.note || entry.summary : entry.summary}
+                          </p>
+
+                          {entry.meta?.editReason && (
+                            <p className="mt-1 text-[11px] italic text-slate-500">
+                              Reason: {entry.meta.editReason}
+                            </p>
+                          )}
+
+                          {(entry.changes || []).length > 0 && (
+                            <div className="mt-2.5 space-y-1 rounded-xl border border-slate-200/80 bg-slate-50 p-2.5 text-[11px]">
+                              {entry.changes.map((c, ci) => (
+                                <div key={ci} className="flex flex-wrap items-center gap-1.5">
+                                  <span className="font-semibold text-slate-700">
+                                    {c.label || c.field}:
+                                  </span>
+                                  <span className="rounded bg-rose-50 px-1.5 py-0.5 font-mono text-rose-700 line-through">
+                                    {c.from === null || c.from === undefined || c.from === ''
+                                      ? '—'
+                                      : typeof c.from === 'object'
+                                        ? JSON.stringify(c.from)
+                                        : String(c.from)}
+                                  </span>
+                                  <span className="text-slate-400">&rarr;</span>
+                                  <span className="rounded bg-emerald-50 px-1.5 py-0.5 font-mono font-semibold text-emerald-700">
+                                    {c.to === null || c.to === undefined || c.to === ''
+                                      ? '—'
+                                      : typeof c.to === 'object'
+                                        ? JSON.stringify(c.to)
+                                        : String(c.to)}
+                                  </span>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
             </div>
           )}
         </div>
@@ -906,6 +1106,7 @@ export function OrderInspectorDrawer({
         onDispatched={(res) => {
           if (res?.succeeded?.[0]) {
             onOrderUpdated?.(res.succeeded[0]);
+            queryClient.invalidateQueries({ queryKey: ['admin', 'activity', 'order', order._id] });
           }
         }}
       />

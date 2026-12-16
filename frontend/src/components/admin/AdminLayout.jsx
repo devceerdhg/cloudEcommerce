@@ -32,60 +32,74 @@ import {
   Radio,
   Printer,
   LayoutTemplate,
+  UserCog,
+  History,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { clearAppCache } from '../../utils/clearCache';
 import { useAuthStore } from '../../store/authStore';
 import { adminApi } from '../../api/admin.api';
+import {
+  firstAllowedAdminRoute,
+  getRoleBadgeLabel,
+  hasAnyPermission,
+  hasPermission,
+} from '../../utils/permissions';
 
 const NAV_GROUPS = [
   {
     group: 'Overview',
     items: [
-      { to: '/admin/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-      { to: '/admin/analytics', label: 'Analytics & Profit', icon: BarChart3 },
+      { to: '/admin/dashboard', label: 'Dashboard', icon: LayoutDashboard, anyPerm: ['dashboard.view', 'analytics.view'] },
+      { to: '/admin/analytics', label: 'Analytics & Profit', icon: BarChart3, perm: 'analytics.view' },
     ],
   },
   {
     group: 'Commerce & Fulfillment',
     items: [
-      { to: '/admin/orders', label: 'Orders', icon: ShoppingCart, badgeKey: 'pendingOrders' },
-      { to: '/admin/couriers', label: 'Couriers & COD', icon: Truck },
-      { to: '/admin/print-templates', label: 'Invoices & Print', icon: Printer },
-      { to: '/admin/returns', label: 'Returns & Fraud', icon: RotateCcw },
-      { to: '/admin/products', label: 'Products', icon: Package },
-      { to: '/admin/warehouses', label: 'Warehouses', icon: Warehouse },
-      { to: '/admin/categories', label: 'Categories', icon: FolderTree },
-      { to: '/admin/media', label: 'Media & WebP', icon: ImageIcon },
-      { to: '/admin/wp-sync', label: 'WordPress Sync', icon: CloudDownload },
+      { to: '/admin/orders', label: 'Orders', icon: ShoppingCart, badgeKey: 'pendingOrders', perm: 'orders.view' },
+      { to: '/admin/couriers', label: 'Couriers & COD', icon: Truck, perm: 'orders.view' },
+      { to: '/admin/print-templates', label: 'Invoices & Print', icon: Printer, perm: 'orders.view' },
+      { to: '/admin/returns', label: 'Returns & Fraud', icon: RotateCcw, perm: 'orders.view' },
+      { to: '/admin/products', label: 'Products', icon: Package, perm: 'products.view' },
+      { to: '/admin/warehouses', label: 'Warehouses', icon: Warehouse, perm: 'products.view' },
+      { to: '/admin/categories', label: 'Categories', icon: FolderTree, anyPerm: ['products.view', 'categories.manage'] },
+      { to: '/admin/media', label: 'Media & WebP', icon: ImageIcon, anyPerm: ['media.manage', 'products.edit'] },
+      { to: '/admin/wp-sync', label: 'WordPress Sync', icon: CloudDownload, perm: 'products.edit' },
     ],
   },
   {
     group: 'Growth & CRM',
     items: [
-      { to: '/admin/funnels', label: 'Landing & Funnels', icon: LayoutTemplate },
-      { to: '/admin/campaigns', label: 'Campaign Builder', icon: Tag },
-      { to: '/admin/tracking', label: 'Pixels & Tracking', icon: Radio },
-      { to: '/admin/coupons', label: 'Coupons', icon: Ticket },
-      { to: '/admin/marketing', label: 'Flash Sales & Loyalty', icon: Zap },
-      { to: '/admin/users', label: 'Customers', icon: Users },
-      { to: '/admin/reviews', label: 'Reviews', icon: MessageSquare },
+      { to: '/admin/funnels', label: 'Landing & Funnels', icon: LayoutTemplate, perm: 'campaigns.manage' },
+      { to: '/admin/campaigns', label: 'Campaign Builder', icon: Tag, perm: 'campaigns.manage' },
+      { to: '/admin/tracking', label: 'Pixels & Tracking', icon: Radio, perm: 'tracking.manage' },
+      { to: '/admin/coupons', label: 'Coupons', icon: Ticket, perm: 'coupons.manage' },
+      { to: '/admin/marketing', label: 'Flash Sales & Loyalty', icon: Zap, anyPerm: ['campaigns.manage', 'coupons.manage'] },
+      { to: '/admin/users', label: 'Customers', icon: Users, perm: 'customers.view' },
+      { to: '/admin/reviews', label: 'Reviews', icon: MessageSquare, perm: 'reviews.manage' },
     ],
   },
   {
     group: 'Finance & System',
     items: [
-      { to: '/admin/finance', label: 'Finance & Payouts', icon: Landmark },
-      { to: '/admin/shipping', label: 'Shipping Zones', icon: Truck },
-      { to: '/admin/payments', label: 'Payment Gateways', icon: CreditCard },
-      { to: '/admin/appearance', label: 'Themes & Appearance', icon: Palette },
-      { to: '/admin/security', label: 'Security & Automation', icon: ShieldCheck },
-      { to: '/admin/settings', label: 'Settings', icon: Settings },
+      { to: '/admin/finance', label: 'Finance & Payouts', icon: Landmark, perm: 'finance.view' },
+      { to: '/admin/staff', label: 'Team & Staff', icon: UserCog, perm: 'users.manage' },
+      { to: '/admin/activity', label: 'Activity Log', icon: History, perm: 'activity.view' },
+      { to: '/admin/shipping', label: 'Shipping Zones', icon: Truck, perm: 'settings.manage' },
+      { to: '/admin/payments', label: 'Payment Gateways', icon: CreditCard, perm: 'settings.manage' },
+      { to: '/admin/appearance', label: 'Themes & Appearance', icon: Palette, perm: 'settings.manage' },
+      { to: '/admin/security', label: 'Security & Automation', icon: ShieldCheck, perm: 'settings.manage' },
+      { to: '/admin/settings', label: 'Settings', icon: Settings, perm: 'settings.manage' },
     ],
   },
 ];
 
-const ALL_NAV_ITEMS = NAV_GROUPS.flatMap((g) => g.items);
+const canSeeItem = (user, item) => {
+  if (item.perm) return hasPermission(user, item.perm);
+  if (item.anyPerm) return hasAnyPermission(user, item.anyPerm);
+  return true;
+};
 
 export function AdminLayout() {
   const { user, logout } = useAuthStore();
@@ -108,9 +122,11 @@ export function AdminLayout() {
     }
   };
 
+  const canReadAnalytics = hasAnyPermission(user, ['dashboard.view', 'analytics.view']);
   const { data: analytics } = useQuery({
     queryKey: ['admin', 'analytics', '7d'],
     queryFn: () => adminApi.getAnalytics('7d'),
+    enabled: canReadAnalytics,
   });
 
   const pendingOrders = analytics?.kpis?.pendingOrders || 0;
@@ -145,7 +161,14 @@ export function AdminLayout() {
         : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
     }`;
 
-  const filteredCommands = ALL_NAV_ITEMS.filter((item) =>
+  const visibleGroups = NAV_GROUPS.map((g) => ({
+    ...g,
+    items: g.items.filter((item) => canSeeItem(user, item)),
+  })).filter((g) => g.items.length > 0);
+
+  const visibleNavItems = visibleGroups.flatMap((g) => g.items);
+
+  const filteredCommands = visibleNavItems.filter((item) =>
     item.label.toLowerCase().includes(commandQuery.trim().toLowerCase())
   );
 
@@ -159,7 +182,7 @@ export function AdminLayout() {
   const SidebarContent = (
     <div className="flex h-full flex-col border-r border-slate-200/80 bg-white">
       <div className="flex h-16 items-center justify-between border-b border-slate-100 px-5">
-        <Link to="/admin/dashboard" className="flex items-center gap-2.5">
+        <Link to={firstAllowedAdminRoute(user)} className="flex items-center gap-2.5">
           <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 text-xs font-bold text-white shadow-xs">
             MR
           </span>
@@ -183,7 +206,7 @@ export function AdminLayout() {
       </div>
 
       <nav className="flex-1 space-y-5 overflow-y-auto p-3.5">
-        {NAV_GROUPS.map((section) => (
+        {visibleGroups.map((section) => (
           <div key={section.group} className="space-y-1">
             <p className="px-3 pb-1 text-[10px] font-bold uppercase tracking-widest text-slate-400">
               {section.group}
@@ -240,7 +263,7 @@ export function AdminLayout() {
             </span>
             <div className="min-w-0">
               <p className="truncate text-xs font-semibold text-slate-900">{user?.name}</p>
-              <p className="truncate text-[11px] text-slate-500">{user?.email}</p>
+              <p className="truncate text-[11px] text-slate-500">{getRoleBadgeLabel(user)}</p>
             </div>
           </div>
           <button

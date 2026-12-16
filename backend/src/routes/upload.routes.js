@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { Router } from 'express';
-import { authorize, protect } from '../middlewares/auth.middleware.js';
+import { requirePermission, requireStaff, protect } from '../middlewares/auth.middleware.js';
 import { uploadMemory } from '../middlewares/upload.middleware.js';
 import {
   downloadAndOptimizeToWebp,
@@ -18,7 +18,7 @@ const router = Router();
 router.post(
   '/images',
   protect,
-  authorize('ADMIN'),
+  requireStaff,
   uploadMemory.array('images', 8),
   asyncHandler(async (req, res) => {
     if (!req.files || req.files.length === 0) {
@@ -54,7 +54,7 @@ router.post(
 router.get(
   '/media',
   protect,
-  authorize('ADMIN'),
+  requireStaff,
   asyncHandler(async (_req, res) => {
     const entries = await fs.promises.readdir(UPLOAD_DIR, { withFileTypes: true });
     const files = [];
@@ -82,7 +82,7 @@ router.get(
 router.delete(
   '/media/:filename',
   protect,
-  authorize('ADMIN'),
+  requirePermission('media.manage'),
   asyncHandler(async (req, res) => {
     const safeName = path.basename(req.params.filename);
     const targetPath = path.join(UPLOAD_DIR, safeName);
@@ -97,7 +97,7 @@ router.delete(
 router.post(
   '/external-helper',
   protect,
-  authorize('ADMIN'),
+  requireStaff,
   asyncHandler(async (req, res) => {
     const { url, saveLocally = false, preset = 'product', quality = 78 } = req.body;
     if (!url || !String(url).trim()) {

@@ -148,4 +148,68 @@ export const adminApi = {
     const { data } = await apiClient.delete(`/reviews/${id}`);
     return data;
   },
+
+  // Staff & Granular RBAC
+  getStaffMeta: async () => {
+    const { data } = await apiClient.get('/admin/staff/meta');
+    return data.data;
+  },
+  getStaff: async (params = {}) => {
+    const clean = Object.fromEntries(
+      Object.entries(params).filter(([, v]) => v !== '' && v !== undefined && v !== null)
+    );
+    const { data } = await apiClient.get('/admin/staff', { params: clean });
+    return data.data.staff;
+  },
+  createStaff: async (payload) => {
+    const { data } = await apiClient.post('/admin/staff', payload);
+    return data.data.staff;
+  },
+  updateStaff: async (id, payload) => {
+    const { data } = await apiClient.patch(`/admin/staff/${id}`, payload);
+    return data.data.staff;
+  },
+  resetStaffPassword: async (id, password) => {
+    const { data } = await apiClient.post(`/admin/staff/${id}/reset-password`, { password });
+    return data;
+  },
+  revokeStaffSessions: async (id) => {
+    const { data } = await apiClient.post(`/admin/staff/${id}/revoke-sessions`);
+    return data;
+  },
+  removeStaffAccess: async (id) => {
+    const { data } = await apiClient.delete(`/admin/staff/${id}`);
+    return data;
+  },
+
+  // Site-Wide & Entity Activity Audit Log + WordPress-style Order Notes
+  getActivity: async (params = {}) => {
+    const clean = Object.fromEntries(
+      Object.entries(params).filter(([, v]) => v !== '' && v !== undefined && v !== null)
+    );
+    const { data } = await apiClient.get('/admin/activity', { params: clean });
+    return data.data;
+  },
+  getActivityStats: async (days = 7) => {
+    const { data } = await apiClient.get('/admin/activity/stats', { params: { days } });
+    return data.data;
+  },
+  exportActivityCsv: async (params = {}) => {
+    const clean = Object.fromEntries(
+      Object.entries(params).filter(([, v]) => v !== '' && v !== undefined && v !== null)
+    );
+    const res = await apiClient.get('/admin/activity/export', {
+      params: clean,
+      responseType: 'blob',
+    });
+    return res.data;
+  },
+  getEntityActivity: async (entityType, entityId) => {
+    const { data } = await apiClient.get(`/admin/activity/entity/${entityType}/${entityId}`);
+    return data.data.logs;
+  },
+  addOrderNote: async (orderId, payload) => {
+    const { data } = await apiClient.post(`/admin/orders/${orderId}/notes`, payload);
+    return data.data;
+  },
 };

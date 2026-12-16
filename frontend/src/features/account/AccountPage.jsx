@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuthStore } from '../../store/authStore';
+import { firstAllowedAdminRoute, isBackofficeUser } from '../../utils/permissions';
 import { useWishlistStore } from '../../store/wishlistStore';
 import { orderApi } from '../../api/order.api';
 import { formatPrice } from '../../utils/formatPrice';
@@ -115,9 +116,9 @@ export function AccountPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
-            {user?.role === 'ADMIN' && (
+            {isBackofficeUser(user) && (
               <Link
-                to="/admin/dashboard"
+                to={firstAllowedAdminRoute(user)}
                 className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-ink px-5 py-2.5 text-xs font-semibold uppercase tracking-wider text-canvas transition hover:bg-rose-brand"
               >
                 Admin Console &rarr;

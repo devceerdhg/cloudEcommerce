@@ -21,6 +21,7 @@ import {
 import toast from 'react-hot-toast';
 import { categoryApi } from '../../api/category.api';
 import { useAuthStore } from '../../store/authStore';
+import { firstAllowedAdminRoute, isBackofficeUser } from '../../utils/permissions';
 import { useCartStore } from '../../store/cartStore';
 import { useWishlistStore } from '../../store/wishlistStore';
 import { CustomSelect } from '../common/FormControls';
@@ -120,9 +121,9 @@ export function MarketplaceNavbar() {
               >
                 <PackageCheck className="h-3 w-3" /> Track Order
               </Link>
-              {user?.role === 'ADMIN' && (
+              {isBackofficeUser(user) && (
                 <Link
-                  to="/admin/dashboard"
+                  to={firstAllowedAdminRoute(user)}
                   className="rounded bg-white/15 px-2 py-0.5 text-[10px] font-bold text-white hover:bg-white/25"
                 >
                   Admin Console
@@ -531,9 +532,9 @@ export function MarketplaceNavbar() {
             <div className="border-t border-slate-100 p-4">
               {isAuthenticated ? (
                 <div className="space-y-2">
-                  {user?.role === 'ADMIN' && (
+                  {isBackofficeUser(user) && (
                     <Link
-                      to="/admin/dashboard"
+                      to={firstAllowedAdminRoute(user)}
                       onClick={() => setMobileMenuOpen(false)}
                       className="block w-full rounded-xl bg-indigo-50 py-2 text-center text-xs font-bold text-indigo-700"
                     >
