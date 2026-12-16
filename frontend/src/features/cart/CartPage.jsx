@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { useQueryClient } from '@tanstack/react-query';
-import { Minus, Plus, Trash2, Tag, ShoppingBag, ArrowRight } from 'lucide-react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Minus, Plus, Trash2, Tag, ShoppingBag, ArrowRight, Truck } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useCartStore } from '../../store/cartStore';
 import { useAuthStore } from '../../store/authStore';
+import { couponApi } from '../../api/coupon.api';
 import { formatPrice } from '../../utils/formatPrice';
 import { DEFAULT_PRODUCT_IMAGE } from '../../utils/defaultImages';
 import { useCartCampaignEvaluation } from '../../hooks/useCartCampaignEvaluation';
@@ -38,6 +39,13 @@ export function CartPage() {
 
   const { data: campaignEval } = useCartCampaignEvaluation(items, {
     enabled: items.length > 0,
+  });
+
+  const { data: publicVouchers = [] } = useQuery({
+    queryKey: ['coupons', 'public'],
+    queryFn: couponApi.getPublicCoupons,
+    enabled: items.length > 0,
+    staleTime: 60000,
   });
 
   const effectiveCampaignDiscount = campaignEval?.campaignDiscountAmount ?? 0;
@@ -77,19 +85,24 @@ export function CartPage() {
     }
   };
 
-  const handleApplyCoupon = async (e) => {
-    e.preventDefault();
-    if (!couponCode.trim()) return;
+  const applyPromoCode = async (rawCode) => {
+    const clean = String(rawCode || '').trim();
+    if (!clean) return;
     setApplying(true);
     try {
-      await applyCoupon(couponCode.trim(), isAuthenticated);
-      toast.success('Coupon applied');
+      await applyCoupon(clean, isAuthenticated);
+      toast.success(`Coupon ${clean.toUpperCase()} applied`);
       setCouponCode('');
     } catch (err) {
       toast.error(err.response?.data?.message || 'Invalid coupon');
     } finally {
       setApplying(false);
     }
+  };
+
+  const handleApplyCoupon = async (e) => {
+    e.preventDefault();
+    await applyPromoCode(couponCode);
   };
 
   if (items.length === 0) {
@@ -227,36 +240,81 @@ export function CartPage() {
             <CheckoutBlockersBanner blockers={campaignEval?.checkoutBlockers} />
 
             {appliedCoupon ? (
-              <div className="flex items-center justify-between rounded-xl border border-rose-brand/30 bg-rose-tint px-3.5 py-2.5 text-xs">
-                <span className="flex items-center gap-1.5 font-semibold text-rose-deep">
-                  <Tag className="h-3.5 w-3.5" />
-                  {appliedCoupon.code} (-{formatPrice(effectiveCouponDiscount)})
-                </span>
-                <button
-                  type="button"
-                  onClick={() => removeCoupon(isAuthenticated)}
-                  className="font-semibold text-ink hover:text-rose-brand"
-                >
-                  Remove
-                </button>
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between rounded-xl border border-rose-brand/30 bg-rose-tint px-3.5 py-2.5 text-xs">
+                  <span className="flex flex-wrap items-center gap-1.5 font-semibold text-rose-deep">
+                    <Tag className="h-3.5 w-3.5" />
+                    <span>{appliedCoupon.code}</span>
+                    {effectiveCouponDiscount > 0 && (
+                      <span>(-{formatPrice(effectiveCouponDiscount)})</span>
+                    )}
+                    {appliedCoupon.freeShippingUnlocked && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-white px-2 py-0.5 text-[10px] font-bold text-ink">
+                        <Truck className="h-3 w-3" /> Free Delivery
+                      </span>
+                    )}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => removeCoupon(isAuthenticated)}
+                    className="font-semibold text-ink hover:text-rose-brand"
+                  >
+                    Remove
+                  </button>
+                </div>
+                {appliedCoupon.pendingConditions?.length > 0 && (
+                  <p className="rounded-lg bg-canvas px-3 py-1.5 text-[11px] text-ink-muted">
+                    At checkout: {appliedCoupon.pendingConditions.join(' · ')}
+                  </p>
+                )}
               </div>
             ) : (
-              <form onSubmit={handleApplyCoupon} className="flex gap-2">
-                <input
-                  type="text"
-                  value={couponCode}
-                  onChange={(e) => setCouponCode(e.target.value)}
-                  placeholder="Promo code (ROSE10)"
-                  className="flex-1 rounded-full border border-line bg-canvas px-4 py-2.5 text-xs uppercase text-ink outline-none focus:border-rose-brand"
-                />
-                <button
-                  type="submit"
-                  disabled={applying}
-                  className="rounded-full border border-ink px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-ink transition hover:bg-ink hover:text-canvas disabled:opacity-50"
-                >
-                  Apply
-                </button>
-              </form>
+              <div className="space-y-2.5">
+                <form onSubmit={handleApplyCoupon} className="flex gap-2">
+                  <input
+                    type="text"
+                    value={couponCode}
+                    onChange={(e) => setCouponCode(e.target.value)}
+                    placeholder="Promo code (e.g. ROSE10)"
+                    className="flex-1 rounded-full border border-line bg-canvas px-4 py-2.5 text-xs uppercase text-ink outline-none focus:border-rose-brand"
+                  />
+                  <button
+                    type="submit"
+                    disabled={applying}
+                    className="rounded-full border border-ink px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-ink transition hover:bg-ink hover:text-canvas disabled:opacity-50"
+                  >
+                    {applying ? '...' : 'Apply'}
+                  </button>
+                </form>
+
+                {publicVouchers.length > 0 && (
+                  <div className="space-y-1.5">
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+                      Available Vouchers
+                    </p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {publicVouchers.slice(0, 4).map((v) => (
+                        <button
+                          key={v._id || v.code}
+                          type="button"
+                          disabled={applying}
+                          onClick={() => applyPromoCode(v.code)}
+                          title={v.description || v.title || v.code}
+                          className="inline-flex items-center gap-1 rounded-full border border-rose-brand/30 bg-rose-tint/70 px-2.5 py-1 text-[11px] font-semibold text-rose-deep transition hover:bg-rose-tint"
+                        >
+                          <Tag className="h-3 w-3" />
+                          <span>{v.code}</span>
+                          {v.discountType === 'PERCENTAGE' && <span>({v.discountValue}%)</span>}
+                          {v.discountType === 'FIXED' && (
+                            <span>({formatPrice(v.discountValue)})</span>
+                          )}
+                          {v.discountType === 'FREE_SHIPPING' && <span>(Free Ship)</span>}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
             )}
 
             <div className="space-y-2.5 border-t border-line pt-4 text-sm">
@@ -272,12 +330,16 @@ export function CartPage() {
               )}
               <AppliedCampaignsSummaryRows
                 appliedCampaigns={campaignEval?.appliedCampaigns}
-                freeShippingUnlocked={campaignEval?.freeShippingUnlocked}
+                freeShippingUnlocked={
+                  Boolean(campaignEval?.freeShippingUnlocked || appliedCoupon?.freeShippingUnlocked)
+                }
               />
               <div className="flex justify-between text-ink-muted">
                 <span>Estimated Delivery</span>
                 <span>
-                  {campaignEval?.freeShippingUnlocked || subtotal >= 2500
+                  {campaignEval?.freeShippingUnlocked ||
+                  appliedCoupon?.freeShippingUnlocked ||
+                  subtotal >= 2500
                     ? 'Free'
                     : 'Calculated at checkout'}
                 </span>

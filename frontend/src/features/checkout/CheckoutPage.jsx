@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -16,6 +16,8 @@ import {
   UserPlus,
   Lock,
   ChevronDown,
+  Tag,
+  X,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuthStore } from '../../store/authStore';
@@ -25,6 +27,7 @@ import {
   DEFAULT_DELIVERY_METHODS,
   useAdminMockStore,
 } from '../../store/adminMockStore';
+import { couponApi } from '../../api/coupon.api';
 import { orderApi } from '../../api/order.api';
 import { paymentApi } from '../../api/payment.api';
 import { formatPrice } from '../../utils/formatPrice';
@@ -72,6 +75,8 @@ export function CheckoutPage() {
     couponDiscountAmount,
     appliedCoupon,
     addItem,
+    applyCoupon,
+    removeCoupon,
     resetLocalCart,
   } = useCartStore();
 
@@ -134,6 +139,15 @@ export function CheckoutPage() {
   const [customValues, setCustomValues] = useState({});
   const [customErrors, setCustomErrors] = useState({});
   const [addingBumpId, setAddingBumpId] = useState(null);
+  const [checkoutCouponInput, setCheckoutCouponInput] = useState('');
+  const [applyingCoupon, setApplyingCoupon] = useState(false);
+
+  const { data: publicVouchers = [] } = useQuery({
+    queryKey: ['coupons', 'public'],
+    queryFn: couponApi.getPublicCoupons,
+    enabled: items.length > 0 && !quickOrderItem,
+    staleTime: 60000,
+  });
 
   const { data: campaignEval } = useCartCampaignEvaluation(items, {
     paymentMethod,
@@ -230,6 +244,8 @@ export function CheckoutPage() {
   };
 
   const watchedCity = watch('city') || 'Dhaka';
+  const watchedPhone = watch('phone') || '';
+  const watchedEmail = watch('email') || '';
   const isEmailEnabled = shippingFields.email?.enabled !== false;
   const isEmailRequired = Boolean(shippingFields.email?.required);
   const isCityEnabled = shippingFields.city?.enabled !== false;
@@ -247,8 +263,35 @@ export function CheckoutPage() {
   const activeDelivery = showDeliverySection
     ? deliveryMethods.find((m) => m.id === deliveryMethod) || deliveryMethods[0]
     : fallbackStandardRule;
-  const shippingFee = campaignEval?.freeShippingUnlocked ? 0 : computeMethodFee(activeDelivery);
+  const couponFreeShipping = Boolean(!quickOrderItem && appliedCoupon?.freeShippingUnlocked);
+  const shippingFee =
+    campaignEval?.freeShippingUnlocked || couponFreeShipping
+      ? 0
+      : computeMethodFee(activeDelivery);
   const grandTotal = Math.max(0, subtotal - discountAmount + shippingFee);
+
+  const handleApplyCheckoutCoupon = async (rawCode) => {
+    const clean = String(rawCode || checkoutCouponInput).trim();
+    if (!clean) return;
+    setApplyingCoupon(true);
+    try {
+      await applyCoupon(clean, isAuthenticated, {
+        paymentMethod,
+        deliveryMethod,
+        city: isCityEnabled ? watchedCity : 'Dhaka',
+        phone: watchedPhone,
+        email: watchedEmail,
+        campaignDiscountAmount: campaignDisc,
+        stage: 'CHECKOUT',
+      });
+      toast.success(`Coupon ${clean.toUpperCase()} applied`);
+      setCheckoutCouponInput('');
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Coupon conditions not met');
+    } finally {
+      setApplyingCoupon(false);
+    }
+  };
 
   if (items.length === 0) {
     return (
@@ -858,6 +901,75 @@ export function CheckoutPage() {
               ))}
             </div>
 
+            {!quickOrderItem && (
+              <div className="space-y-2 border-t border-line pt-3">
+                {appliedCoupon ? (
+                  <div className="flex items-center justify-between rounded-xl border border-rose-brand/30 bg-rose-tint px-3 py-2 text-xs">
+                    <span className="flex flex-wrap items-center gap-1.5 font-semibold text-rose-deep">
+                      <Tag className="h-3.5 w-3.5" />
+                      <span>{appliedCoupon.code}</span>
+                      {couponDisc > 0 && <span>(-{formatPrice(couponDisc)})</span>}
+                      {couponFreeShipping && (
+                        <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-bold text-ink">
+                          Free Ship
+                        </span>
+                      )}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => removeCoupon(isAuthenticated)}
+                      className="rounded p-0.5 text-ink hover:text-rose-brand"
+                      title="Remove coupon"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        value={checkoutCouponInput}
+                        onChange={(e) => setCheckoutCouponInput(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            handleApplyCheckoutCoupon(checkoutCouponInput);
+                          }
+                        }}
+                        placeholder="Promo / Voucher code"
+                        className="min-h-[38px] flex-1 rounded-full border border-line bg-canvas px-3.5 text-xs uppercase text-ink outline-none focus:border-rose-brand"
+                      />
+                      <button
+                        type="button"
+                        disabled={applyingCoupon}
+                        onClick={() => handleApplyCheckoutCoupon(checkoutCouponInput)}
+                        className="rounded-full border border-ink px-3.5 text-xs font-semibold text-ink transition hover:bg-ink hover:text-canvas disabled:opacity-50"
+                      >
+                        {applyingCoupon ? '...' : 'Apply'}
+                      </button>
+                    </div>
+                    {publicVouchers.length > 0 && (
+                      <div className="flex flex-wrap gap-1.5">
+                        {publicVouchers.slice(0, 3).map((v) => (
+                          <button
+                            key={v._id || v.code}
+                            type="button"
+                            disabled={applyingCoupon}
+                            onClick={() => handleApplyCheckoutCoupon(v.code)}
+                            title={v.description || v.title || v.code}
+                            className="inline-flex items-center gap-1 rounded-full border border-rose-brand/30 bg-rose-tint/60 px-2 py-0.5 text-[10px] font-semibold text-rose-deep hover:bg-rose-tint"
+                          >
+                            <Tag className="h-2.5 w-2.5" /> {v.code}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+
             <div className="space-y-2.5 border-t border-line pt-4 text-sm">
               <div className="flex justify-between text-ink-muted">
                 <span>Subtotal</span>
@@ -871,7 +983,7 @@ export function CheckoutPage() {
               )}
               <AppliedCampaignsSummaryRows
                 appliedCampaigns={campaignEval?.appliedCampaigns}
-                freeShippingUnlocked={campaignEval?.freeShippingUnlocked}
+                freeShippingUnlocked={Boolean(campaignEval?.freeShippingUnlocked || couponFreeShipping)}
               />
               <div className="flex justify-between text-ink-muted">
                 <span>Shipping</span>

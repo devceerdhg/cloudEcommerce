@@ -245,10 +245,27 @@ export const placeFunnelOrder = asyncHandler(async (req, res) => {
   // Coupon evaluation
   let couponDiscountAmount = 0;
   let couponCode = null;
+  let couponFreeShipping = false;
   if (bodyCouponCode && funnel.checkout?.allowCoupon !== false) {
-    const evaluated = await evaluateCoupon(bodyCouponCode, subtotal);
+    const evalItems = orderItems.map((oi) => ({
+      product: productMap.get(String(oi.product)) || oi.product,
+      quantity: oi.quantity,
+      unitPrice: oi.unitPrice,
+      lineTotal: oi.lineTotal,
+    }));
+    const evaluated = await evaluateCoupon(bodyCouponCode, subtotal, {
+      items: evalItems,
+      user: req.user || null,
+      phone: shippingAddress.phone,
+      email: shippingAddress.email,
+      paymentMethod,
+      deliveryMethod: 'STANDARD',
+      city: shippingAddress.city || (shippingZone === 'DHAKA' ? 'Dhaka' : ''),
+      stage: 'CHECKOUT',
+    });
     couponDiscountAmount = evaluated.discountAmount;
     couponCode = evaluated.code;
+    couponFreeShipping = Boolean(evaluated.freeShippingUnlocked);
   }
 
   const discountAmount = Math.min(subtotal, couponDiscountAmount);
@@ -256,7 +273,9 @@ export const placeFunnelOrder = asyncHandler(async (req, res) => {
   // Funnel shipping calculation
   const freeAbove = Number(funnel.checkout?.freeShippingAbove || 0);
   const qualifiesFree =
-    Boolean(selectedPackage.freeShipping) || (freeAbove > 0 && subtotal >= freeAbove);
+    Boolean(selectedPackage.freeShipping) ||
+    couponFreeShipping ||
+    (freeAbove > 0 && subtotal >= freeAbove);
   const isDhaka =
     shippingZone === 'DHAKA' || String(shippingAddress.city || '').trim().toLowerCase() === 'dhaka';
   const shippingFee = qualifiesFree

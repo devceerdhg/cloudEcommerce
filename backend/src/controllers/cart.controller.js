@@ -78,17 +78,29 @@ const formatCartResponse = async (cartDoc, user = null) => {
 
   let appliedCoupon = null;
   let couponDiscountAmount = 0;
+  let couponFreeShipping = false;
 
   if (cartDoc.couponCode && subtotal > 0) {
     try {
-      const evaluated = await evaluateCoupon(cartDoc.couponCode, subtotal);
+      const evaluated = await evaluateCoupon(cartDoc.couponCode, subtotal, {
+        items: evalInputItems,
+        user,
+        campaignDiscountAmount: campaignEval.campaignDiscountAmount || 0,
+        stage: 'CART',
+      });
       appliedCoupon = {
         code: evaluated.code,
+        title: evaluated.title,
+        description: evaluated.description,
         discountType: evaluated.discountType,
         discountValue: evaluated.discountValue,
+        maxDiscount: evaluated.maxDiscount,
         discountAmount: evaluated.discountAmount,
+        freeShippingUnlocked: evaluated.freeShippingUnlocked,
+        pendingConditions: evaluated.pendingConditions,
       };
       couponDiscountAmount = evaluated.discountAmount;
+      couponFreeShipping = Boolean(evaluated.freeShippingUnlocked);
     } catch {
       cartDoc.couponCode = null;
       await cartDoc.save();
@@ -97,6 +109,7 @@ const formatCartResponse = async (cartDoc, user = null) => {
 
   const campaignDiscountAmount = campaignEval.campaignDiscountAmount || 0;
   const totalDiscount = Math.min(subtotal, couponDiscountAmount + campaignDiscountAmount);
+  const freeShippingUnlocked = Boolean(campaignEval.freeShippingUnlocked || couponFreeShipping);
 
   return {
     items: validItems,
@@ -111,7 +124,7 @@ const formatCartResponse = async (cartDoc, user = null) => {
     bogoNotices: campaignEval.bogoNotices,
     progressNotices: campaignEval.progressNotices,
     checkoutBlockers: campaignEval.checkoutBlockers,
-    freeShippingUnlocked: campaignEval.freeShippingUnlocked,
+    freeShippingUnlocked,
     itemCampaignDiscounts: campaignEval.itemCampaignDiscounts,
     total: Math.max(0, subtotal - totalDiscount),
     appliedCoupon,
@@ -279,7 +292,12 @@ export const applyCouponToCart = asyncHandler(async (req, res) => {
     throw new ApiError(400, 'Add items to your bag before applying a coupon');
   }
 
-  await evaluateCoupon(code, current.subtotal);
+  await evaluateCoupon(code, current.subtotal, {
+    items: current.items,
+    user: req.user,
+    campaignDiscountAmount: current.campaignDiscountAmount || 0,
+    stage: 'CART',
+  });
   cart.couponCode = code.trim().toUpperCase();
   await cart.save();
 

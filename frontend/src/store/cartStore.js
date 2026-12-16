@@ -18,10 +18,24 @@ const recalculateGuest = (items, appliedCoupon = null) => {
   if (appliedCoupon && subtotal > 0) {
     if (appliedCoupon.discountType === 'PERCENTAGE') {
       discountAmount = Math.round((subtotal * appliedCoupon.discountValue) / 100);
-    } else {
-      discountAmount = appliedCoupon.discountValue;
+      if (appliedCoupon.maxDiscount !== null && appliedCoupon.maxDiscount !== undefined) {
+        discountAmount = Math.min(discountAmount, Number(appliedCoupon.maxDiscount));
+      }
+    } else if (appliedCoupon.discountType === 'FIXED') {
+      discountAmount = Number(appliedCoupon.discountValue || 0);
+    } else if (appliedCoupon.discountType === 'FREE_SHIPPING') {
+      discountAmount = 0;
+    } else if (appliedCoupon.discountType === 'BUY_X_GET_Y') {
+      discountAmount = Number(appliedCoupon.discountAmount || 0);
     }
     discountAmount = Math.min(discountAmount, subtotal);
+    validCoupon = {
+      ...appliedCoupon,
+      discountAmount,
+      freeShippingUnlocked: Boolean(
+        appliedCoupon.freeShippingUnlocked || appliedCoupon.discountType === 'FREE_SHIPPING'
+      ),
+    };
   } else {
     validCoupon = null;
   }
@@ -267,16 +281,27 @@ export const useCartStore = create(
         set(recalculateGuest([], null));
       },
 
-      applyCoupon: async (code, isAuthenticated) => {
+      applyCoupon: async (code, isAuthenticated, context = {}) => {
         if (isAuthenticated) {
           const data = await cartApi.applyCoupon(code);
           get().applyServerCart(data);
-          return;
+          return data;
         }
 
         const subtotal = get().subtotal;
-        const couponResult = await couponApi.validateCoupon(code, subtotal);
+        const items = get().items.map((i) => ({
+          productId: i.productId || i._id,
+          quantity: i.quantity,
+          unitPrice: i.unitPrice,
+          lineTotal: i.lineTotal,
+        }));
+        const couponResult = await couponApi.validateCoupon(code, subtotal, {
+          items,
+          stage: 'CART',
+          ...context,
+        });
         set(recalculateGuest(get().items, couponResult));
+        return couponResult;
       },
 
       removeCoupon: async (isAuthenticated) => {

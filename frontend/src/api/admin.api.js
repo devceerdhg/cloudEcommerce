@@ -118,12 +118,20 @@ export const adminApi = {
     const { data } = await apiClient.get('/coupons');
     return data.data.coupons;
   },
+  getCouponsWithStats: async () => {
+    const { data } = await apiClient.get('/coupons');
+    return data.data;
+  },
   createCoupon: async (payload) => {
     const { data } = await apiClient.post('/coupons', payload);
     return data.data;
   },
   updateCoupon: async (id, payload) => {
     const { data } = await apiClient.patch(`/coupons/${id}`, payload);
+    return data.data;
+  },
+  duplicateCoupon: async (id) => {
+    const { data } = await apiClient.post(`/coupons/${id}/duplicate`);
     return data.data;
   },
   deleteCoupon: async (id) => {
