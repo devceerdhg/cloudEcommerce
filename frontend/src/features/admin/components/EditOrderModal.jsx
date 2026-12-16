@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
   AlertTriangle,
@@ -72,9 +72,10 @@ export function EditOrderModal({ order, onClose, onSaved }) {
   const debouncedQuery = useDebouncedValue(productQuery, 250);
   const [isDirty, setIsDirty] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [prevOrder, setPrevOrder] = useState(null);
 
-  useEffect(() => {
-    if (!order) return;
+  if (order && order !== prevOrder) {
+    setPrevOrder(order);
     setItems(
       (order.items || []).map((item) => ({
         productId: String(item.product?._id || item.product),
@@ -108,7 +109,7 @@ export function EditOrderModal({ order, onClose, onSaved }) {
     setCustomFieldRows(entries.map(([key, value]) => ({ key, value: String(value ?? '') })));
     setProductQuery('');
     setIsDirty(false);
-  }, [order]);
+  }
 
   const { data: searchResult, isFetching: searchingProducts } = useQuery({
     queryKey: ['admin', 'order-edit-products', debouncedQuery],

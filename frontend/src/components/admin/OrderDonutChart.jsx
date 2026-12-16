@@ -12,7 +12,23 @@ export function OrderDonutChart({ statusBreakdown = {} }) {
   const radius = 54;
   const circumference = 2 * Math.PI * radius;
 
-  let cumulativeOffset = 0;
+  const arcs =
+    total > 0
+      ? SEGMENTS.reduce((acc, seg) => {
+          const count = statusBreakdown[seg.key] || 0;
+          if (count === 0) return acc;
+          const segLen = (count / total) * circumference;
+          const prevOffset = acc.length > 0 ? acc[acc.length - 1].nextOffset : 0;
+          acc.push({
+            key: seg.key,
+            color: seg.color,
+            dashArray: `${segLen} ${circumference - segLen}`,
+            dashOffset: -prevOffset,
+            nextOffset: prevOffset + segLen,
+          });
+          return acc;
+        }, [])
+      : [];
 
   return (
     <div className="flex flex-col items-center gap-6">
@@ -23,33 +39,23 @@ export function OrderDonutChart({ statusBreakdown = {} }) {
             cy="70"
             r={radius}
             fill="none"
-            stroke="#F1F5F9"
+            stroke="rgba(148, 163, 184, 0.2)"
             strokeWidth="16"
           />
-          {total > 0 &&
-            SEGMENTS.map((seg) => {
-              const count = statusBreakdown[seg.key] || 0;
-              if (count === 0) return null;
-              const segLen = (count / total) * circumference;
-              const dashArray = `${segLen} ${circumference - segLen}`;
-              const dashOffset = -cumulativeOffset;
-              cumulativeOffset += segLen;
-
-              return (
-                <circle
-                  key={seg.key}
-                  cx="70"
-                  cy="70"
-                  r={radius}
-                  fill="none"
-                  stroke={seg.color}
-                  strokeWidth="16"
-                  strokeDasharray={dashArray}
-                  strokeDashoffset={dashOffset}
-                  strokeLinecap="butt"
-                />
-              );
-            })}
+          {arcs.map((arc) => (
+            <circle
+              key={arc.key}
+              cx="70"
+              cy="70"
+              r={radius}
+              fill="none"
+              stroke={arc.color}
+              strokeWidth="16"
+              strokeDasharray={arc.dashArray}
+              strokeDashoffset={arc.dashOffset}
+              strokeLinecap="butt"
+            />
+          ))}
         </svg>
         <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
           <span className="text-2xl font-bold tracking-tight text-slate-900 tabular-nums">

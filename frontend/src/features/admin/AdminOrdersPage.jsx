@@ -33,12 +33,12 @@ import { CustomSelect } from '../../components/common/FormControls';
 import { OrderInspectorDrawer } from './components/OrderInspectorDrawer';
 import { EditOrderModal } from './components/EditOrderModal';
 import { CourierDispatchModal } from './components/CourierDispatchModal';
+import { OrdersColumnsModal } from './components/OrdersColumnsModal';
 import {
   DEFAULT_ORDER_COLUMNS,
-  OrdersColumnsModal,
   loadSavedOrderColumns,
   saveOrderColumns,
-} from './components/OrdersColumnsModal';
+} from './components/ordersColumnsConfig';
 import { formatPrice } from '../../utils/formatPrice';
 import {
   printCourierPackingSlips,

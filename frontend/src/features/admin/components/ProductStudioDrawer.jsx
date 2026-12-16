@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   X,
@@ -43,112 +43,6 @@ const SPEC_PRESETS = [
   { key: 'Warranty', value: '7 Days Replacement' },
 ];
 
-export const INITIAL_PRODUCT_FORM = {
-  title: '',
-  slug: '',
-  brand: '',
-  category: '',
-  categories: [],
-  productType: 'SIMPLE',
-  sku: '',
-  basePrice: '',
-  discountPrice: '',
-  costPrice: '',
-  totalStock: '',
-  lowStockThreshold: 5,
-  allowBackorder: false,
-  isPreOrder: false,
-  preOrderDate: '',
-  minOrderQty: 1,
-  maxOrderQty: '',
-  shortDescription: '',
-  description: '',
-  tagsText: '',
-  isFeatured: false,
-  isActive: true,
-  images: [],
-  variationAttributes: [],
-  variants: [],
-  specifications: [],
-  shipping: {
-    weightGrams: '',
-    lengthCm: '',
-    widthCm: '',
-    heightCm: '',
-    shippingClass: 'STANDARD',
-  },
-  seo: {
-    metaTitle: '',
-    metaDescription: '',
-    metaKeywords: '',
-  },
-};
-
-export function mapProductToForm(product) {
-  const primaryCat = product.category?._id || product.category || '';
-  const multiCats = Array.isArray(product.categories) && product.categories.length > 0
-    ? product.categories.map((c) => c?._id || c).filter(Boolean)
-    : primaryCat
-      ? [primaryCat]
-      : [];
-  const dedupedCats = [...new Set(multiCats.map(String))];
-
-  return {
-    title: product.title || '',
-    slug: product.slug || '',
-    brand: product.brand || '',
-    category: primaryCat ? String(primaryCat) : dedupedCats[0] || '',
-    categories: dedupedCats,
-    productType: product.productType || (product.variants?.length > 0 ? 'VARIABLE' : 'SIMPLE'),
-    sku: product.sku || '',
-    basePrice: product.basePrice ?? '',
-    discountPrice: product.discountPrice ?? '',
-    costPrice: product.costPrice ?? '',
-    totalStock: product.totalStock ?? 0,
-    lowStockThreshold: product.lowStockThreshold ?? 5,
-    allowBackorder: Boolean(product.allowBackorder),
-    isPreOrder: Boolean(product.isPreOrder),
-    preOrderDate: product.preOrderDate || '',
-    minOrderQty: product.minOrderQty ?? 1,
-    maxOrderQty: product.maxOrderQty ?? '',
-    shortDescription: product.shortDescription || '',
-    description: product.description || '',
-    tagsText: Array.isArray(product.tags) ? product.tags.join(', ') : '',
-    isFeatured: Boolean(product.isFeatured),
-    isActive: product.isActive !== false,
-    images: product.images || [],
-    variationAttributes: (product.variationAttributes || []).map((a) => ({
-      name: a.name || '',
-      values: a.values || [],
-      valuesText: (a.values || []).join(', '),
-    })),
-    variants: (product.variants || []).map((v) => ({
-      size: v.size || '',
-      color: v.color || '',
-      colorHex: v.colorHex || '#1F171A',
-      material: v.material || '',
-      imageUrl: v.imageUrl || '',
-      attributes: v.attributes || [],
-      sku: v.sku || '',
-      priceOverride: v.priceOverride ?? '',
-      stock: v.stock ?? 0,
-    })),
-    specifications: product.specifications || [],
-    shipping: {
-      weightGrams: product.shipping?.weightGrams ?? '',
-      lengthCm: product.shipping?.lengthCm ?? '',
-      widthCm: product.shipping?.widthCm ?? '',
-      heightCm: product.shipping?.heightCm ?? '',
-      shippingClass: product.shipping?.shippingClass || 'STANDARD',
-    },
-    seo: {
-      metaTitle: product.seo?.metaTitle || '',
-      metaDescription: product.seo?.metaDescription || '',
-      metaKeywords: product.seo?.metaKeywords || '',
-    },
-  };
-}
-
 export function ProductStudioDrawer({
   open,
   editingId,
@@ -167,23 +61,20 @@ export function ProductStudioDrawer({
   const [uploading, setUploading] = useState(false);
   const [showMediaPicker, setShowMediaPicker] = useState(false);
 
-  const initialFormSnapshotRef = useRef('');
+  const [initialSnapshot, setInitialSnapshot] = useState('');
+  const [prevOpenKey, setPrevOpenKey] = useState('');
+  const openKey = open ? `${editingId || 'new'}` : '';
 
-  useEffect(() => {
+  if (openKey !== prevOpenKey) {
+    setPrevOpenKey(openKey);
     if (open) {
       setStudioTab('basic');
-      initialFormSnapshotRef.current = JSON.stringify(form);
+      setInitialSnapshot(JSON.stringify(form));
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, editingId]);
+  }
 
-  useEffect(() => {
-    if (form.productType !== 'VARIABLE' && studioTab === 'variants') {
-      setStudioTab('basic');
-    }
-  }, [form.productType, studioTab]);
-
-  const isDirty = open && initialFormSnapshotRef.current !== JSON.stringify(form);
+  const effectiveTab = form.productType !== 'VARIABLE' && studioTab === 'variants' ? 'basic' : studioTab;
+  const isDirty = open && initialSnapshot !== JSON.stringify(form);
 
   const requestClose = async () => {
     if (!isDirty) {
@@ -294,83 +185,6 @@ export function ProductStudioDrawer({
     }));
   };
 
-  const addVariantRow = () => {
-    setForm((prev) => ({
-      ...prev,
-      productType: prev.productType === 'SIMPLE' ? 'VARIABLE' : prev.productType,
-      variants: [
-        ...prev.variants,
-        {
-          size: '',
-          color: '',
-          colorHex: '#1F171A',
-          material: '',
-          imageUrl: '',
-          sku: `${prev.sku || 'SKU'}-V${prev.variants.length + 1}`,
-          priceOverride: '',
-          stock: 10,
-        },
-      ],
-    }));
-  };
-
-  const generateVariantMatrix = () => {
-    const colors = matrixColors
-      .split(',')
-      .map((s) => s.trim())
-      .filter(Boolean);
-    const sizes = matrixSizes
-      .split(',')
-      .map((s) => s.trim())
-      .filter(Boolean);
-
-    if (colors.length === 0 && sizes.length === 0) {
-      toast.error('Enter at least one color or size');
-      return;
-    }
-
-    const colorList = colors.length > 0 ? colors : [''];
-    const sizeList = sizes.length > 0 ? sizes : [''];
-    const baseSku = (form.sku || 'PROD').trim().toUpperCase();
-
-    const generated = [];
-    let counter = form.variants.length + 1;
-    for (const c of colorList) {
-      for (const s of sizeList) {
-        const codePart = [c, s]
-          .filter(Boolean)
-          .map((x) => x.replace(/[^a-zA-Z0-9]/g, '').slice(0, 3).toUpperCase())
-          .join('-');
-        generated.push({
-          color: c,
-          colorHex: '#C25972',
-          size: s,
-          material: '',
-          imageUrl: '',
-          sku: `${baseSku}-${codePart || `V${counter}`}`,
-          priceOverride: matrixPrice === '' ? '' : Number(matrixPrice),
-          stock: Number(matrixStock || 0),
-        });
-        counter += 1;
-      }
-    }
-
-    setForm((prev) => ({
-      ...prev,
-      productType: 'VARIABLE',
-      variants: [...prev.variants, ...generated],
-    }));
-    toast.success(`Generated ${generated.length} variant combination(s)`);
-  };
-
-  const updateVariant = (idx, field, val) => {
-    setForm((prev) => {
-      const next = [...prev.variants];
-      next[idx] = { ...next[idx], [field]: val };
-      return { ...prev, variants: next };
-    });
-  };
-
   const addSpecRow = (key = '', value = '') => {
     setForm((prev) => ({
       ...prev,
@@ -428,7 +242,7 @@ export function ProductStudioDrawer({
         <div className="no-scrollbar flex shrink-0 gap-1.5 overflow-x-auto overflow-y-hidden border-b border-slate-200 bg-slate-50/80 px-4 py-2.5 sm:px-6">
           {visibleTabs.map((tab) => {
             const Icon = tab.icon;
-            const active = studioTab === tab.id;
+            const active = effectiveTab === tab.id;
             return (
               <button
                 key={tab.id}
@@ -456,7 +270,7 @@ export function ProductStudioDrawer({
         <form onSubmit={onSubmit} className="flex min-h-0 flex-1 flex-col overflow-hidden">
           <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-4 text-xs sm:p-6">
             {/* TAB 1: BASIC & PRICING */}
-            {studioTab === 'basic' && (
+            {effectiveTab === 'basic' && (
               <div className="space-y-5">
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div>
@@ -697,7 +511,7 @@ export function ProductStudioDrawer({
             )}
 
             {/* TAB 2: MEDIA */}
-            {studioTab === 'media' && (
+            {effectiveTab === 'media' && (
               <div className="space-y-4">
                 <div className="rounded-2xl border border-slate-200 p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -851,12 +665,12 @@ export function ProductStudioDrawer({
             )}
 
             {/* TAB 3: VARIANTS & ATTRIBUTES */}
-            {studioTab === 'variants' && (
+            {effectiveTab === 'variants' && (
               <ProductVariantsBuilder form={form} setForm={setForm} />
             )}
 
             {/* TAB 4: SPECIFICATIONS & SHIPPING */}
-            {studioTab === 'specs' && (
+            {effectiveTab === 'specs' && (
               <div className="space-y-5">
                 {/* Specifications */}
                 <div className="rounded-2xl border border-slate-200 p-4">
@@ -1088,7 +902,7 @@ export function ProductStudioDrawer({
             )}
 
             {/* TAB 5: SEO */}
-            {studioTab === 'seo' && (
+            {effectiveTab === 'seo' && (
               <div className="space-y-4">
                 <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
                   <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">

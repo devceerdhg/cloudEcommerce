@@ -23,10 +23,10 @@ import {
   BarList,
   Card,
   DeltaBadge,
-  RANGE_LABEL,
   RangeTabs,
   Sparkline,
 } from '../../components/admin/AnalyticsWidgets';
+import { RANGE_LABEL } from '../../components/admin/analyticsConstants';
 import { formatPrice } from '../../utils/formatPrice';
 import { DEFAULT_PRODUCT_IMAGE } from '../../utils/defaultImages';
 

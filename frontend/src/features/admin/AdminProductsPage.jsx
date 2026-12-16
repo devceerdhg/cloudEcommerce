@@ -25,11 +25,11 @@ import { DEFAULT_PRODUCT_IMAGE } from '../../utils/defaultImages';
 import { CustomSelect } from '../../components/common/FormControls';
 import { CategoryTreePicker } from '../../components/common/CategoryTreePicker';
 import { useConfirm } from '../../components/common/ConfirmDialog';
+import { ProductStudioDrawer } from './components/ProductStudioDrawer';
 import {
   INITIAL_PRODUCT_FORM,
   mapProductToForm,
-  ProductStudioDrawer,
-} from './components/ProductStudioDrawer';
+} from './components/productStudioForm';
 
 const STATUS_TABS = [
   { value: '', label: 'All' },

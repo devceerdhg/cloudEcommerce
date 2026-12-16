@@ -19,9 +19,9 @@ import {
   Card,
   DeltaBadge,
   HourlyBars,
-  RANGE_LABEL,
   RangeTabs,
 } from '../../components/admin/AnalyticsWidgets';
+import { RANGE_LABEL } from '../../components/admin/analyticsConstants';
 import { formatPrice } from '../../utils/formatPrice';
 
 const METHOD_LABEL = { COD: 'Cash on Delivery', SSLCOMMERZ: 'Online (SSLCommerz)' };

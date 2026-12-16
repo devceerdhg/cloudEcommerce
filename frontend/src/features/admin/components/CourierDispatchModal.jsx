@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertCircle, CheckCircle2, PackageCheck, Printer, Truck, X } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -36,9 +36,10 @@ export function CourierDispatchModal({ orders = [], open, onClose, onDispatched 
   const [rebook, setRebook] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [result, setResult] = useState(null);
+  const [prevOpen, setPrevOpen] = useState(false);
 
-  useEffect(() => {
-    if (!open) return;
+  if (open && !prevOpen) {
+    setPrevOpen(true);
     setProviderId((prev) => prev || defaultProviderId);
     setMode('AUTO');
     setWeightKg('0.5');
@@ -48,7 +49,9 @@ export function CourierDispatchModal({ orders = [], open, onClose, onDispatched 
     setMarkAsShipped(true);
     setRebook(orders.length === 1 && Boolean(orders[0]?.tracking?.trackingNumber));
     setResult(null);
-  }, [open, defaultProviderId, orders]);
+  } else if (!open && prevOpen) {
+    setPrevOpen(false);
+  }
 
   if (!open || orders.length === 0) return null;
 

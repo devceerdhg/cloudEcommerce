@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Activity,
@@ -149,18 +149,18 @@ export function AdminTrackingPage() {
   });
   const adminCampaigns = campaignsData?.campaigns || [];
 
-  useEffect(() => {
-    if (remoteConfig) {
-      setForm({
-        ...EMPTY_CONFIG,
-        ...remoteConfig,
-        facebook: { ...EMPTY_CONFIG.facebook, ...(remoteConfig.facebook || {}) },
-        google: { ...EMPTY_CONFIG.google, ...(remoteConfig.google || {}) },
-        tiktok: { ...EMPTY_CONFIG.tiktok, ...(remoteConfig.tiktok || {}) },
-        events: { ...EMPTY_CONFIG.events, ...(remoteConfig.events || {}) },
-      });
-    }
-  }, [remoteConfig]);
+  const [syncedRemoteConfig, setSyncedRemoteConfig] = useState(null);
+  if (remoteConfig && remoteConfig !== syncedRemoteConfig) {
+    setSyncedRemoteConfig(remoteConfig);
+    setForm({
+      ...EMPTY_CONFIG,
+      ...remoteConfig,
+      facebook: { ...EMPTY_CONFIG.facebook, ...(remoteConfig.facebook || {}) },
+      google: { ...EMPTY_CONFIG.google, ...(remoteConfig.google || {}) },
+      tiktok: { ...EMPTY_CONFIG.tiktok, ...(remoteConfig.tiktok || {}) },
+      events: { ...EMPTY_CONFIG.events, ...(remoteConfig.events || {}) },
+    });
+  }
 
   const updateSection = (section, patch) => {
     setForm((prev) => ({

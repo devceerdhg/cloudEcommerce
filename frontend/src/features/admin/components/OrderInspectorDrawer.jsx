@@ -116,9 +116,10 @@ export function OrderInspectorDrawer({
     postalCode: '',
   });
   const [savingDetails, setSavingDetails] = useState(false);
+  const [prevOrder, setPrevOrder] = useState(null);
 
-  useEffect(() => {
-    if (!order) return;
+  if (order && order !== prevOrder) {
+    setPrevOrder(order);
     setTab('fulfillment');
     setNextStatus(order.orderStatus);
     setStatusNote('');
@@ -137,7 +138,7 @@ export function OrderInspectorDrawer({
       city: order.shippingAddress?.city || '',
       postalCode: order.shippingAddress?.postalCode || '',
     });
-  }, [order]);
+  }
 
   if (!order) return null;
 
