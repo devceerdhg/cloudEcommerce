@@ -76,30 +76,6 @@ const getDefaultBumpIds = (orderBumps = []) => {
   return orderBumps.filter((b) => b.enabled !== false && b.preChecked).map((b) => b.id);
 };
 
-const getCanvasTextureStyle = (engine, palette) => {
-  if (engine === 'clinical-derma-lab') {
-    return {
-      backgroundColor: palette.bgColor,
-      color: palette.textColor,
-      backgroundImage:
-        'linear-gradient(to right, rgba(15, 118, 110, 0.04) 1px, transparent 1px), linear-gradient(to bottom, rgba(15, 118, 110, 0.04) 1px, transparent 1px)',
-      backgroundSize: '32px 32px',
-    };
-  }
-  if (engine === 'organic-apothecary') {
-    return {
-      backgroundColor: palette.bgColor,
-      color: palette.textColor,
-      backgroundImage: 'radial-gradient(rgba(154, 91, 19, 0.08) 1px, transparent 1px)',
-      backgroundSize: '20px 20px',
-    };
-  }
-  return {
-    backgroundColor: palette.bgColor,
-    color: palette.textColor,
-  };
-};
-
 export const FunnelRenderer = ({
   funnel,
   isPreview = false,
@@ -114,24 +90,40 @@ export const FunnelRenderer = ({
   const palette = useMemo(() => {
     const style = funnel?.style || {};
     const def = template.defaultStyle || {};
-    const bgColor = style.bgColor || def.bgColor || '#FDFBF7';
+    const bgColor = style.bgColor || def.bgColor || '#FAF7F2';
     const surfaceColor = style.surfaceColor || def.surfaceColor || '#FFFFFF';
-    const textColor = style.textColor || def.textColor || '#261D1E';
-    const primaryColor = style.primaryColor || def.primaryColor || '#8E4C52';
-    const accentColor = style.accentColor || def.accentColor || '#C59B27';
+    const textColor = style.textColor || def.textColor || '#1C1B18';
+    const primaryColor = style.primaryColor || def.primaryColor || '#2C4231';
+    const accentColor = style.accentColor || def.accentColor || '#A16227';
     const dark = isDarkHex(bgColor);
+
     const radiusClass =
       style.buttonRadius === 'pill'
         ? 'rounded-full'
         : style.buttonRadius === 'sharp'
-          ? 'rounded-sm'
-          : 'rounded-xl';
+          ? 'rounded-none'
+          : 'rounded-lg';
+
     const headingFontClass =
       style.fontPairing === 'serif'
-        ? 'font-serif'
+        ? 'font-serif font-medium tracking-[-0.015em]'
         : style.fontPairing === 'bold'
-          ? 'font-sans tracking-tight font-extrabold'
-          : 'font-sans font-bold';
+          ? 'font-bold tracking-[-0.025em]'
+          : 'font-semibold tracking-[-0.02em]';
+
+    const bodyFontFamily =
+      style.fontPairing === 'bold'
+        ? '"Space Grotesk", "Inter", system-ui, sans-serif'
+        : '"Inter", "Plus Jakarta Sans", system-ui, sans-serif';
+
+    const headingFontFamily =
+      style.fontPairing === 'serif'
+        ? layoutEngine === 'maison-editorial-magazine' || layoutEngine === 'royal-heritage-crest'
+          ? '"Cormorant Garamond", "Playfair Display", Georgia, serif'
+          : '"Playfair Display", Georgia, serif'
+        : style.fontPairing === 'bold'
+          ? '"Space Grotesk", "Inter", system-ui, sans-serif'
+          : '"Inter", "Plus Jakarta Sans", system-ui, sans-serif';
 
     return {
       bgColor,
@@ -140,13 +132,16 @@ export const FunnelRenderer = ({
       primaryColor,
       accentColor,
       dark,
-      mutedText: dark ? 'rgba(248, 250, 252, 0.72)' : 'rgba(38, 29, 30, 0.72)',
-      borderColor: dark ? 'rgba(255,255,255,0.12)' : 'rgba(38, 29, 30, 0.12)',
-      softTint: dark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.03)',
+      mutedText: dark ? 'rgba(244, 244, 245, 0.65)' : 'rgba(28, 27, 24, 0.65)',
+      subtleText: dark ? 'rgba(244, 244, 245, 0.45)' : 'rgba(28, 27, 24, 0.45)',
+      borderColor: dark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(28, 27, 24, 0.09)',
+      softTint: dark ? 'rgba(255, 255, 255, 0.04)' : 'rgba(28, 27, 24, 0.025)',
       radiusClass,
       headingFontClass,
+      bodyFontFamily,
+      headingFontFamily,
     };
-  }, [funnel?.style, template.defaultStyle]);
+  }, [funnel?.style, template.defaultStyle, layoutEngine]);
 
   const content = useMemo(() => {
     const base = template.starterContent || {};
@@ -341,51 +336,57 @@ export const FunnelRenderer = ({
     });
   };
 
-  /* Inline Thank-You Screen */
   if (completedOrder && checkoutCfg.thankYouMode === 'INLINE_THANK_YOU') {
     return (
       <div
-        className="min-h-screen px-4 py-12 sm:py-20"
-        style={{ backgroundColor: palette.bgColor, color: palette.textColor }}
+        className="min-h-screen px-4 py-14 sm:py-24"
+        style={{
+          backgroundColor: palette.bgColor,
+          color: palette.textColor,
+          fontFamily: palette.bodyFontFamily,
+        }}
       >
         <div
-          className="mx-auto max-w-xl rounded-3xl border p-8 text-center shadow-xl"
+          className="mx-auto max-w-lg rounded-2xl border p-8 text-center shadow-sm"
           style={{ backgroundColor: palette.surfaceColor, borderColor: palette.borderColor }}
         >
           <div
-            className="mx-auto flex h-16 w-16 items-center justify-center rounded-full text-white"
+            className="mx-auto flex h-12 w-12 items-center justify-center rounded-full text-white"
             style={{ backgroundColor: palette.primaryColor }}
           >
-            <CheckCircle2 className="h-9 w-9" />
+            <CheckCircle2 className="h-6 w-6" />
           </div>
-          <p className="mt-4 text-xs font-bold uppercase tracking-[0.2em]" style={{ color: palette.primaryColor }}>
+          <p className="mt-4 text-xs font-semibold uppercase tracking-[0.18em]" style={{ color: palette.primaryColor }}>
             Order #{completedOrder.orderNumber}
           </p>
-          <h1 className={`mt-2 text-2xl sm:text-3xl ${palette.headingFontClass}`}>
+          <h1
+            className={`mt-2 text-2xl sm:text-3xl ${palette.headingFontClass}`}
+            style={{ fontFamily: palette.headingFontFamily }}
+          >
             {checkoutCfg.thankYouHeadline || 'Thank You! Your Order Is Confirmed'}
           </h1>
           <p className="mt-2 text-sm" style={{ color: palette.mutedText }}>
             {checkoutCfg.thankYouMessage || 'Our team will verify and dispatch your parcel shortly.'}
           </p>
           <div
-            className="mt-6 space-y-2 rounded-2xl border p-4 text-left text-sm"
+            className="mt-6 space-y-2 rounded-xl border p-4 text-left text-sm"
             style={{ borderColor: palette.borderColor, backgroundColor: palette.softTint }}
           >
             <div className="flex justify-between">
               <span style={{ color: palette.mutedText }}>Customer</span>
-              <span className="font-semibold">{completedOrder.shippingAddress?.fullName}</span>
+              <span className="font-medium">{completedOrder.shippingAddress?.fullName}</span>
             </div>
             <div className="flex justify-between">
               <span style={{ color: palette.mutedText }}>Phone</span>
-              <span className="font-semibold">{completedOrder.shippingAddress?.phone}</span>
+              <span className="font-medium">{completedOrder.shippingAddress?.phone}</span>
             </div>
             <div className="flex justify-between">
               <span style={{ color: palette.mutedText }}>Payment</span>
-              <span className="font-semibold">{completedOrder.paymentMethod}</span>
+              <span className="font-medium">{completedOrder.paymentMethod}</span>
             </div>
             <div className="flex justify-between border-t pt-2" style={{ borderColor: palette.borderColor }}>
-              <span className="font-semibold">Total Payable</span>
-              <span className="text-base font-bold" style={{ color: palette.primaryColor }}>
+              <span className="font-medium">Total Payable</span>
+              <span className="font-semibold" style={{ color: palette.primaryColor }}>
                 {formatPrice(completedOrder.totalAmount)}
               </span>
             </div>
@@ -395,8 +396,8 @@ export const FunnelRenderer = ({
               href={`https://wa.me/${String(checkoutCfg.whatsappNumber).replace(/\D/g, '')}`}
               target="_blank"
               rel="noreferrer"
-              className={`mt-6 inline-flex items-center justify-center gap-2 px-6 py-3 text-sm font-semibold text-white transition hover:opacity-90 ${palette.radiusClass}`}
-              style={{ backgroundColor: '#16A34A' }}
+              className={`mt-6 inline-flex items-center justify-center gap-2 px-6 py-3 text-sm font-medium text-white transition hover:opacity-90 ${palette.radiusClass}`}
+              style={{ backgroundColor: '#15803D' }}
             >
               <MessageCircle className="h-4 w-4" /> Message Us on WhatsApp
             </a>
@@ -410,8 +411,12 @@ export const FunnelRenderer = ({
 
   return (
     <div
-      className="relative min-h-screen pb-24 sm:pb-14"
-      style={getCanvasTextureStyle(layoutEngine, palette)}
+      className="relative min-h-screen pb-24 sm:pb-12 antialiased"
+      style={{
+        backgroundColor: palette.bgColor,
+        color: palette.textColor,
+        fontFamily: palette.bodyFontFamily,
+      }}
     >
       {sections.map((sec) => {
         switch (sec.type) {
@@ -547,7 +552,7 @@ export const FunnelRenderer = ({
 
       {content.footerNote && (
         <footer
-          className="border-t px-4 py-6 text-center text-xs"
+          className="border-t px-4 py-7 text-center text-xs"
           style={{ borderColor: palette.borderColor, color: palette.mutedText }}
         >
           {content.footerNote}
@@ -562,7 +567,7 @@ export const FunnelRenderer = ({
               target="_blank"
               rel="noreferrer"
               title="Chat on WhatsApp"
-              className="flex h-12 w-12 items-center justify-center rounded-full bg-emerald-600 text-white shadow-lg transition hover:scale-105"
+              className="flex h-11 w-11 items-center justify-center rounded-full bg-emerald-700 text-white shadow-md transition hover:scale-105"
             >
               <MessageCircle className="h-5 w-5" />
             </a>
@@ -571,7 +576,7 @@ export const FunnelRenderer = ({
             <a
               href={`tel:${checkoutCfg.callNumber}`}
               title="Call Order Hotline"
-              className="flex h-12 w-12 items-center justify-center rounded-full text-white shadow-lg transition hover:scale-105"
+              className="flex h-11 w-11 items-center justify-center rounded-full text-white shadow-md transition hover:scale-105"
               style={{ backgroundColor: palette.primaryColor }}
             >
               <Phone className="h-5 w-5" />
@@ -582,21 +587,21 @@ export const FunnelRenderer = ({
 
       {checkoutCfg.showStickyMobileBar !== false && !isPreview && (
         <div
-          className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-between gap-3 border-t px-4 py-2.5 shadow-2xl sm:hidden"
+          className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-between gap-3 border-t px-4 py-2.5 shadow-lg sm:hidden"
           style={{ backgroundColor: palette.surfaceColor, borderColor: palette.borderColor }}
         >
           <div>
             <p className="text-[11px]" style={{ color: palette.mutedText }}>
-              {effectiveSelectedPkg?.name || 'Special Funnel Offer'}
+              {effectiveSelectedPkg?.name || 'Special Offer'}
             </p>
-            <p className="text-base font-extrabold" style={{ color: palette.primaryColor }}>
+            <p className="text-base font-bold" style={{ color: palette.primaryColor }}>
               {formatPrice(grandTotal)}
             </p>
           </div>
           <button
             type="button"
             onClick={scrollToCheckout}
-            className={`px-5 py-2.5 text-xs font-extrabold text-white shadow ${palette.radiusClass}`}
+            className={`px-5 py-2.5 text-xs font-semibold text-white ${palette.radiusClass}`}
             style={{ backgroundColor: palette.primaryColor }}
           >
             {content.hero.ctaText || 'Order Now'}
@@ -606,7 +611,7 @@ export const FunnelRenderer = ({
 
       {showVideoModal && embedVideoUrl && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4">
-          <div className="relative w-full max-w-3xl overflow-hidden rounded-2xl bg-black shadow-2xl">
+          <div className="relative w-full max-w-3xl overflow-hidden rounded-xl bg-black shadow-2xl">
             <button
               type="button"
               onClick={() => setShowVideoModal(false)}

@@ -1,28 +1,21 @@
 import {
   Check,
-  Crown,
   Lock,
   Minus,
   Plus,
-  ReceiptText,
   ShieldCheck,
   ShoppingBag,
-  Sparkles,
   Truck,
-  Zap,
 } from 'lucide-react';
 import { formatPrice } from '../../utils/formatPrice';
 
 const getCheckoutVariant = (layoutEngine) => {
   if (layoutEngine === 'cartflows-vsl-longform') return 'vsl-single-column';
   if (layoutEngine === 'obsidian-cyber-tech') return 'obsidian-vault';
-  if (layoutEngine === 'royal-heritage-crest' || layoutEngine === 'maison-editorial-magazine') {
-    return 'royal-concierge';
-  }
   if (layoutEngine === 'bento-modern-saas' || layoutEngine === 'clinical-derma-lab') {
     return 'bento-modular';
   }
-  return 'receipt-ticket';
+  return 'clean-two-column';
 };
 
 export function FunnelCheckoutSection({
@@ -57,18 +50,14 @@ export function FunnelCheckoutSection({
   getProductImageFromItem,
 }) {
   const variant = getCheckoutVariant(layoutEngine);
-  const isOrchard = layoutEngine === 'orchard-harvest-poster';
-  const isGourmet = layoutEngine === 'gourmet-kitchen-zine';
-  const isBook = layoutEngine === 'editorial-book-academy';
-  const isClinical = layoutEngine === 'clinical-derma-lab';
 
   const renderQtyControl = () =>
     effectiveSelectedPkg ? (
       <div
-        className="inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs"
+        className="inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs"
         style={{ borderColor: palette.borderColor, backgroundColor: palette.surfaceColor }}
       >
-        <span>Pack Qty:</span>
+        <span style={{ color: palette.mutedText }}>Qty:</span>
         <button
           type="button"
           onClick={() => setPackageQuantity((q) => Math.max(1, q - 1))}
@@ -76,7 +65,7 @@ export function FunnelCheckoutSection({
         >
           <Minus className="h-3.5 w-3.5" />
         </button>
-        <span className="min-w-[18px] text-center font-bold">{packageQuantity}</span>
+        <span className="min-w-[18px] text-center font-semibold">{packageQuantity}</span>
         <button
           type="button"
           onClick={() => setPackageQuantity((q) => Math.min(20, q + 1))}
@@ -91,10 +80,8 @@ export function FunnelCheckoutSection({
     if (!enabledBumps.length) return null;
     return (
       <div className="space-y-3">
-        <h3 className="text-sm font-bold uppercase tracking-wider sm:text-base">
-          {variant === 'vsl-single-column'
-            ? 'Wait! Add Exclusive One-Time Offer(s)'
-            : '2. Special One-Time Add-On Offers (Optional)'}
+        <h3 className="text-xs font-semibold uppercase tracking-[0.14em]" style={{ color: palette.mutedText }}>
+          Optional Add-On Offer
         </h3>
         {enabledBumps.map((bump) => {
           const checked = activeBumpIds.includes(bump.id);
@@ -105,59 +92,49 @@ export function FunnelCheckoutSection({
             <label
               key={bump.id}
               onClick={() => toggleBump(bump.id)}
-              className="block cursor-pointer overflow-hidden rounded-2xl border-2 border-dashed transition"
+              className="block cursor-pointer overflow-hidden rounded-xl border border-dashed p-4 transition"
               style={{
-                borderColor: checked ? palette.accentColor : '#F59E0B',
-                backgroundColor: checked ? 'rgba(245, 158, 11, 0.12)' : 'rgba(245, 158, 11, 0.05)',
+                borderColor: checked ? palette.primaryColor : palette.borderColor,
+                backgroundColor: checked ? palette.softTint : palette.surfaceColor,
               }}
             >
-              <div
-                className="flex items-center justify-between gap-3 px-4 py-2.5 text-xs font-extrabold"
-                style={{
-                  backgroundColor: checked ? palette.accentColor : 'rgba(245, 158, 11, 0.2)',
-                  color: checked ? '#FFFFFF' : palette.textColor,
-                }}
-              >
-                <span className="flex items-center gap-2">
-                  <span
-                    className={`flex h-4 w-4 items-center justify-center rounded border ${
-                      checked ? 'border-white bg-white text-amber-600' : 'border-current'
-                    }`}
-                  >
-                    {checked && <Check className="h-3 w-3" />}
-                  </span>
-                  <span>YES! {bump.headline || bump.productId?.title || 'Add This One-Time Offer'}</span>
+              <div className="flex items-start gap-3">
+                <span
+                  className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border"
+                  style={{
+                    borderColor: checked ? palette.primaryColor : palette.borderColor,
+                    backgroundColor: checked ? palette.primaryColor : 'transparent',
+                    color: '#FFFFFF',
+                  }}
+                >
+                  {checked && <Check className="h-3 w-3" />}
                 </span>
-                {bump.badgeText && (
-                  <span className="rounded-full bg-black/25 px-2 py-0.5 text-[10px] uppercase text-white">
-                    {bump.badgeText}
-                  </span>
-                )}
-              </div>
-              <div className="flex items-center gap-3.5 p-4">
                 {bumpImg && (
                   <img
                     src={bumpImg}
                     alt={bump.headline}
-                    className="h-14 w-14 shrink-0 rounded-xl border object-cover"
+                    className="h-12 w-12 shrink-0 rounded-lg border object-cover"
                     style={{ borderColor: palette.borderColor }}
                   />
                 )}
                 <div className="min-w-0 flex-1 text-xs sm:text-sm">
-                  <p style={{ color: palette.mutedText }}>
-                    {bump.description ||
-                      `Add ${bump.productId?.title || 'this companion item'} at exclusive funnel savings.`}
-                  </p>
-                  <div className="mt-1.5 flex items-baseline gap-2">
-                    <span className="font-extrabold" style={{ color: palette.primaryColor }}>
-                      +{formatPrice(bumpOffer)}
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-semibold">
+                      {bump.headline || bump.productId?.title || 'Add This One-Time Offer'}
                     </span>
-                    {bumpRegular > bumpOffer && (
-                      <span className="text-xs line-through" style={{ color: palette.mutedText }}>
-                        {formatPrice(bumpRegular)}
-                      </span>
-                    )}
+                    <span className="font-semibold" style={{ color: palette.primaryColor }}>
+                      +{formatPrice(bumpOffer)}{' '}
+                      {bumpRegular > bumpOffer && (
+                        <span className="ml-1 text-xs font-normal line-through" style={{ color: palette.subtleText }}>
+                          {formatPrice(bumpRegular)}
+                        </span>
+                      )}
+                    </span>
                   </div>
+                  <p className="mt-1 text-xs" style={{ color: palette.mutedText }}>
+                    {bump.description ||
+                      `Add ${bump.productId?.title || 'this item'} with zero extra shipping cost.`}
+                  </p>
                 </div>
               </div>
             </label>
@@ -171,7 +148,9 @@ export function FunnelCheckoutSection({
     <div className="space-y-4">
       <div className="grid gap-3.5 sm:grid-cols-2">
         <div>
-          <label className="mb-1 block text-xs font-semibold">Full Name *</label>
+          <label className="mb-1.5 block text-xs font-medium" style={{ color: palette.mutedText }}>
+            Full Name *
+          </label>
           <input
             type="text"
             value={formValues.fullName}
@@ -180,7 +159,7 @@ export function FunnelCheckoutSection({
               if (onFormInteract) onFormInteract();
             }}
             placeholder="e.g. Rahim Uddin"
-            className="w-full rounded-xl border px-3.5 py-2.5 text-sm outline-none focus:ring-2"
+            className="h-11 w-full rounded-lg border px-3.5 text-sm outline-none transition focus:ring-1"
             style={{
               backgroundColor: palette.bgColor,
               borderColor: formErrors.fullName ? '#DC2626' : palette.borderColor,
@@ -190,13 +169,15 @@ export function FunnelCheckoutSection({
         </div>
 
         <div>
-          <label className="mb-1 block text-xs font-semibold">Mobile Number (11-digit BD) *</label>
+          <label className="mb-1.5 block text-xs font-medium" style={{ color: palette.mutedText }}>
+            Mobile Number (BD) *
+          </label>
           <input
             type="tel"
             value={formValues.phone}
             onChange={(e) => setFormValues((v) => ({ ...v, phone: e.target.value }))}
             placeholder="017XXXXXXXX"
-            className="w-full rounded-xl border px-3.5 py-2.5 text-sm outline-none focus:ring-2"
+            className="h-11 w-full rounded-lg border px-3.5 text-sm outline-none transition focus:ring-1"
             style={{
               backgroundColor: palette.bgColor,
               borderColor: formErrors.phone ? '#DC2626' : palette.borderColor,
@@ -207,13 +188,15 @@ export function FunnelCheckoutSection({
       </div>
 
       <div>
-        <label className="mb-1 block text-xs font-semibold">Full Delivery Address *</label>
+        <label className="mb-1.5 block text-xs font-medium" style={{ color: palette.mutedText }}>
+          Full Delivery Address *
+        </label>
         <input
           type="text"
           value={formValues.street}
           onChange={(e) => setFormValues((v) => ({ ...v, street: e.target.value }))}
           placeholder="House, Road, Block, Thana & District"
-          className="w-full rounded-xl border px-3.5 py-2.5 text-sm outline-none focus:ring-2"
+          className="h-11 w-full rounded-lg border px-3.5 text-sm outline-none transition focus:ring-1"
           style={{
             backgroundColor: palette.bgColor,
             borderColor: formErrors.street ? '#DC2626' : palette.borderColor,
@@ -223,34 +206,36 @@ export function FunnelCheckoutSection({
       </div>
 
       <div>
-        <label className="mb-1.5 block text-xs font-semibold">Delivery Area *</label>
+        <label className="mb-1.5 block text-xs font-medium" style={{ color: palette.mutedText }}>
+          Delivery Area *
+        </label>
         <div className="grid grid-cols-2 gap-3">
           <button
             type="button"
             onClick={() => setShippingZone('DHAKA')}
-            className="rounded-xl border-2 p-3 text-left text-xs font-semibold transition sm:text-sm"
+            className="rounded-lg border px-3.5 py-3 text-left text-xs transition sm:text-sm"
             style={{
               borderColor: shippingZone === 'DHAKA' ? palette.primaryColor : palette.borderColor,
               backgroundColor: shippingZone === 'DHAKA' ? palette.softTint : 'transparent',
             }}
           >
-            <p>Inside Dhaka</p>
-            <p className="mt-0.5 font-bold" style={{ color: palette.primaryColor }}>
-              {freeShippingUnlocked ? 'FREE' : formatPrice(checkoutCfg.dhakaShippingFee ?? 70)}
+            <p className="font-medium">Inside Dhaka</p>
+            <p className="mt-0.5 font-semibold" style={{ color: palette.primaryColor }}>
+              {freeShippingUnlocked ? 'Free' : formatPrice(checkoutCfg.dhakaShippingFee ?? 70)}
             </p>
           </button>
           <button
             type="button"
             onClick={() => setShippingZone('OUTSIDE')}
-            className="rounded-xl border-2 p-3 text-left text-xs font-semibold transition sm:text-sm"
+            className="rounded-lg border px-3.5 py-3 text-left text-xs transition sm:text-sm"
             style={{
               borderColor: shippingZone === 'OUTSIDE' ? palette.primaryColor : palette.borderColor,
               backgroundColor: shippingZone === 'OUTSIDE' ? palette.softTint : 'transparent',
             }}
           >
-            <p>Outside Dhaka</p>
-            <p className="mt-0.5 font-bold" style={{ color: palette.primaryColor }}>
-              {freeShippingUnlocked ? 'FREE' : formatPrice(checkoutCfg.outsideDhakaShippingFee ?? 120)}
+            <p className="font-medium">Outside Dhaka</p>
+            <p className="mt-0.5 font-semibold" style={{ color: palette.primaryColor }}>
+              {freeShippingUnlocked ? 'Free' : formatPrice(checkoutCfg.outsideDhakaShippingFee ?? 120)}
             </p>
           </button>
         </div>
@@ -259,39 +244,45 @@ export function FunnelCheckoutSection({
       <div className="grid gap-3.5 sm:grid-cols-2">
         {checkoutCfg.showEmailField && (
           <div>
-            <label className="mb-1 block text-xs font-semibold">Email (Optional)</label>
+            <label className="mb-1.5 block text-xs font-medium" style={{ color: palette.mutedText }}>
+              Email (Optional)
+            </label>
             <input
               type="email"
               value={formValues.email}
               onChange={(e) => setFormValues((v) => ({ ...v, email: e.target.value }))}
               placeholder="you@example.com"
-              className="w-full rounded-xl border px-3.5 py-2.5 text-sm outline-none"
+              className="h-11 w-full rounded-lg border px-3.5 text-sm outline-none"
               style={{ backgroundColor: palette.bgColor, borderColor: palette.borderColor }}
             />
           </div>
         )}
         {checkoutCfg.allowCoupon !== false && (
           <div>
-            <label className="mb-1 block text-xs font-semibold">Coupon Code (Optional)</label>
+            <label className="mb-1.5 block text-xs font-medium" style={{ color: palette.mutedText }}>
+              Coupon Code (Optional)
+            </label>
             <input
               type="text"
               value={formValues.couponCode}
               onChange={(e) => setFormValues((v) => ({ ...v, couponCode: e.target.value.toUpperCase() }))}
               placeholder="SAVE10"
-              className="w-full rounded-xl border px-3.5 py-2.5 text-sm uppercase outline-none"
+              className="h-11 w-full rounded-lg border px-3.5 text-sm uppercase outline-none"
               style={{ backgroundColor: palette.bgColor, borderColor: palette.borderColor }}
             />
           </div>
         )}
         {checkoutCfg.showNotesField !== false && (
           <div className={!checkoutCfg.showEmailField && checkoutCfg.allowCoupon === false ? 'sm:col-span-2' : ''}>
-            <label className="mb-1 block text-xs font-semibold">Order Notes / Size / Variant</label>
+            <label className="mb-1.5 block text-xs font-medium" style={{ color: palette.mutedText }}>
+              Order Notes / Size
+            </label>
             <input
               type="text"
               value={formValues.notes}
               onChange={(e) => setFormValues((v) => ({ ...v, notes: e.target.value }))}
-              placeholder="Size, preferred delivery window, etc."
-              className="w-full rounded-xl border px-3.5 py-2.5 text-sm outline-none"
+              placeholder="Size, delivery note, etc."
+              className="h-11 w-full rounded-lg border px-3.5 text-sm outline-none"
               style={{ backgroundColor: palette.bgColor, borderColor: palette.borderColor }}
             />
           </div>
@@ -299,13 +290,15 @@ export function FunnelCheckoutSection({
       </div>
 
       <div>
-        <label className="mb-1.5 block text-xs font-semibold">Payment Method *</label>
+        <label className="mb-1.5 block text-xs font-medium" style={{ color: palette.mutedText }}>
+          Payment Method *
+        </label>
         <div className="grid gap-2.5 sm:grid-cols-2">
           {checkoutCfg.allowCod !== false && (
             <button
               type="button"
               onClick={() => setPaymentMethod('COD')}
-              className="flex items-center gap-2.5 rounded-xl border-2 px-3.5 py-3 text-left text-xs font-semibold transition sm:text-sm"
+              className="flex items-center gap-2.5 rounded-lg border px-3.5 py-3 text-left text-xs transition sm:text-sm"
               style={{
                 borderColor: effectivePaymentMethod === 'COD' ? palette.primaryColor : palette.borderColor,
                 backgroundColor: effectivePaymentMethod === 'COD' ? palette.softTint : 'transparent',
@@ -313,9 +306,9 @@ export function FunnelCheckoutSection({
             >
               <Truck className="h-4 w-4 shrink-0" style={{ color: palette.primaryColor }} />
               <div>
-                <p>Cash on Delivery</p>
-                <p className="text-[11px]" style={{ color: palette.mutedText }}>
-                  Pay cash at your doorstep
+                <p className="font-medium">Cash on Delivery</p>
+                <p className="text-[11px]" style={{ color: palette.subtleText }}>
+                  Pay cash on arrival
                 </p>
               </div>
             </button>
@@ -324,7 +317,7 @@ export function FunnelCheckoutSection({
             <button
               type="button"
               onClick={() => setPaymentMethod('SSLCOMMERZ')}
-              className="flex items-center gap-2.5 rounded-xl border-2 px-3.5 py-3 text-left text-xs font-semibold transition sm:text-sm"
+              className="flex items-center gap-2.5 rounded-lg border px-3.5 py-3 text-left text-xs transition sm:text-sm"
               style={{
                 borderColor:
                   effectivePaymentMethod === 'SSLCOMMERZ' ? palette.primaryColor : palette.borderColor,
@@ -333,9 +326,9 @@ export function FunnelCheckoutSection({
             >
               <ShieldCheck className="h-4 w-4 shrink-0" style={{ color: palette.primaryColor }} />
               <div>
-                <p>bKash / Nagad / Card</p>
-                <p className="text-[11px]" style={{ color: palette.mutedText }}>
-                  Secure online gateway
+                <p className="font-medium">bKash / Nagad / Card</p>
+                <p className="text-[11px]" style={{ color: palette.subtleText }}>
+                  Online payment
                 </p>
               </div>
             </button>
@@ -351,7 +344,7 @@ export function FunnelCheckoutSection({
         {effectiveSelectedPkg && (
           <div className="flex items-start justify-between gap-2">
             <div>
-              <p className="font-semibold">
+              <p className="font-medium">
                 {effectiveSelectedPkg.name} {packageQuantity > 1 ? `× ${packageQuantity}` : ''}
               </p>
               {effectiveSelectedPkg.subtitle && (
@@ -360,19 +353,16 @@ export function FunnelCheckoutSection({
                 </p>
               )}
             </div>
-            <span className="font-bold">{formatPrice(pkgSubtotal)}</span>
+            <span className="font-semibold">{formatPrice(pkgSubtotal)}</span>
           </div>
         )}
 
         {selectedBumpDocs.map((b) => (
           <div key={b.id} className="flex items-start justify-between gap-2 text-xs sm:text-sm">
-            <span className="flex items-center gap-1.5">
-              <span className="rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-bold text-amber-600">
-                ADD-ON
-              </span>
-              {b.headline || b.productId?.title}
+            <span style={{ color: palette.mutedText }}>
+              + {b.headline || b.productId?.title}
             </span>
-            <span className="font-semibold">{formatPrice(b.offerPrice)}</span>
+            <span className="font-medium">{formatPrice(b.offerPrice)}</span>
           </div>
         ))}
       </div>
@@ -380,29 +370,25 @@ export function FunnelCheckoutSection({
       <div className="mt-4 space-y-2 border-t pt-4 text-sm" style={{ borderColor: palette.borderColor }}>
         <div className="flex justify-between">
           <span style={{ color: palette.mutedText }}>Subtotal</span>
-          <span className="font-semibold">{formatPrice(orderSubtotal)}</span>
+          <span className="font-medium">{formatPrice(orderSubtotal)}</span>
         </div>
         {totalSavings > 0 && (
-          <div className="flex justify-between text-emerald-500">
-            <span>Bundle & Offer Savings</span>
-            <span className="font-bold">−{formatPrice(totalSavings)}</span>
+          <div className="flex justify-between text-emerald-600">
+            <span>Offer Savings</span>
+            <span className="font-medium">−{formatPrice(totalSavings)}</span>
           </div>
         )}
         <div className="flex justify-between">
-          <span style={{ color: palette.mutedText }}>Delivery Fee</span>
-          <span className="font-semibold">
-            {freeShippingUnlocked ? (
-              <span className="font-bold text-emerald-500">FREE</span>
-            ) : (
-              formatPrice(shippingFee)
-            )}
+          <span style={{ color: palette.mutedText }}>Delivery</span>
+          <span className="font-medium">
+            {freeShippingUnlocked ? 'Free' : formatPrice(shippingFee)}
           </span>
         </div>
         <div
-          className="flex items-center justify-between border-t pt-3 text-lg font-extrabold"
+          className="flex items-center justify-between border-t pt-3 text-base font-bold sm:text-lg"
           style={{ borderColor: palette.borderColor }}
         >
-          <span>Total Payable</span>
+          <span>Total</span>
           <span style={{ color: palette.primaryColor }}>{formatPrice(grandTotal)}</span>
         </div>
       </div>
@@ -410,21 +396,21 @@ export function FunnelCheckoutSection({
       <button
         type="submit"
         disabled={submittingOrder}
-        className={`mt-5 flex w-full items-center justify-center gap-2 py-4 text-base font-extrabold text-white shadow-lg transition hover:brightness-110 disabled:opacity-60 ${palette.radiusClass}`}
+        className={`mt-5 flex w-full items-center justify-center gap-2 py-3.5 text-sm font-semibold text-white transition hover:opacity-90 disabled:opacity-60 sm:text-base ${palette.radiusClass}`}
         style={{ backgroundColor: palette.primaryColor }}
       >
-        <ShoppingBag className="h-5 w-5" />
+        <ShoppingBag className="h-4 w-4" />
         {submittingOrder
           ? 'Placing Order...'
-          : `${checkoutCfg.ctaText || 'Confirm Order Now'} · ${formatPrice(grandTotal)}`}
+          : `${checkoutCfg.ctaText || 'Confirm Order'} · ${formatPrice(grandTotal)}`}
       </button>
 
       <p
         className="mt-3 flex items-center justify-center gap-1.5 text-center text-[11px]"
-        style={{ color: palette.mutedText }}
+        style={{ color: palette.subtleText }}
       >
-        <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-emerald-500" />
-        <span>{checkoutCfg.guaranteeText || '100% Authentic Guaranteed · Easy Replacement'}</span>
+        <Lock className="h-3 w-3 shrink-0" />
+        <span>{checkoutCfg.guaranteeText || 'Authentic Product · Cash on Delivery'}</span>
       </p>
     </>
   );
@@ -433,10 +419,10 @@ export function FunnelCheckoutSection({
     if (packages.length === 0) {
       return (
         <div
-          className="mt-3 rounded-2xl border border-dashed p-6 text-center text-sm"
+          className="mt-3 rounded-xl border border-dashed p-6 text-center text-sm"
           style={{ borderColor: palette.borderColor, color: palette.mutedText }}
         >
-          No product packages configured yet. Add packages under the “Packages & Bumps” tab in Admin.
+          No product packages configured yet. Add packages under “Packages & Bumps” in Admin.
         </div>
       );
     }
@@ -448,8 +434,7 @@ export function FunnelCheckoutSection({
           const pkgImg = pkg.imageUrl || getProductImageFromItem(pkg.items?.[0]);
           const regular = Number(pkg.regularPrice || 0);
           const offer = Number(pkg.offerPrice || 0);
-          const savePct =
-            regular > offer && regular > 0 ? Math.round(((regular - offer) / regular) * 100) : 0;
+          const saveAmt = regular > offer ? regular - offer : 0;
 
           return (
             <button
@@ -459,42 +444,44 @@ export function FunnelCheckoutSection({
                 setSelectedPkgId(pkg.id);
                 if (onFormInteract) onFormInteract();
               }}
-              className="relative flex flex-col justify-between rounded-2xl border-2 p-4 text-left transition"
+              className="relative flex flex-col justify-between rounded-xl border p-4 text-left transition"
               style={{
                 borderColor: isSelected ? palette.primaryColor : palette.borderColor,
                 backgroundColor: isSelected ? palette.softTint : palette.surfaceColor,
+                boxShadow: isSelected ? `0 0 0 1px ${palette.primaryColor}` : 'none',
               }}
             >
-              {pkg.badgeText && (
-                <span
-                  className="absolute -top-2.5 right-4 rounded-full px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-white shadow"
-                  style={{ backgroundColor: pkg.isPopular ? palette.accentColor : palette.primaryColor }}
-                >
-                  {pkg.badgeText}
-                </span>
-              )}
-
               <div className="flex items-start gap-3">
                 <span
-                  className="mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border"
+                  className="mt-1 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border"
                   style={{
                     borderColor: isSelected ? palette.primaryColor : palette.borderColor,
                     backgroundColor: isSelected ? palette.primaryColor : 'transparent',
                     color: '#FFFFFF',
                   }}
                 >
-                  {isSelected && <Check className="h-3.5 w-3.5" />}
+                  {isSelected && <Check className="h-2.5 w-2.5" />}
                 </span>
                 {pkgImg && (
                   <img
                     src={pkgImg}
                     alt={pkg.name}
-                    className="h-14 w-14 shrink-0 rounded-xl border object-cover"
+                    className="h-12 w-12 shrink-0 rounded-lg border object-cover"
                     style={{ borderColor: palette.borderColor }}
                   />
                 )}
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm font-bold leading-snug">{pkg.name}</p>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <p className="text-sm font-semibold leading-snug">{pkg.name}</p>
+                    {pkg.badgeText && (
+                      <span
+                        className="rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white"
+                        style={{ backgroundColor: palette.accentColor }}
+                      >
+                        {pkg.badgeText}
+                      </span>
+                    )}
+                  </div>
                   {pkg.subtitle && (
                     <p className="mt-0.5 text-xs" style={{ color: palette.mutedText }}>
                       {pkg.subtitle}
@@ -504,28 +491,19 @@ export function FunnelCheckoutSection({
               </div>
 
               <div
-                className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t pt-2.5"
+                className="mt-3 flex items-center justify-between gap-2 border-t pt-2.5 text-xs"
                 style={{ borderColor: palette.borderColor }}
               >
-                <div className="flex flex-wrap gap-1.5">
-                  {savePct > 0 && (
-                    <span className="rounded-md bg-emerald-500/15 px-2 py-0.5 text-[11px] font-bold text-emerald-600">
-                      Save {savePct}%
-                    </span>
-                  )}
-                  {pkg.freeShipping && (
-                    <span className="rounded-md bg-sky-500/15 px-2 py-0.5 text-[11px] font-bold text-sky-600">
-                      Free Shipping
-                    </span>
-                  )}
-                </div>
-                <div className="text-right">
+                <span style={{ color: palette.mutedText }}>
+                  {pkg.freeShipping ? 'Free Delivery' : saveAmt > 0 ? `Save ${formatPrice(saveAmt)}` : ''}
+                </span>
+                <div>
                   {regular > offer && (
-                    <span className="mr-1.5 text-xs line-through" style={{ color: palette.mutedText }}>
+                    <span className="mr-1.5 line-through" style={{ color: palette.subtleText }}>
                       {formatPrice(regular)}
                     </span>
                   )}
-                  <span className="text-base font-extrabold" style={{ color: palette.primaryColor }}>
+                  <span className="text-sm font-bold" style={{ color: palette.textColor }}>
                     {formatPrice(offer)}
                   </span>
                 </div>
@@ -537,27 +515,32 @@ export function FunnelCheckoutSection({
     );
   };
 
-  /* ── ARCHITECTURE A: VSL SINGLE-COLUMN CARTFLOWS PRO FUNNEL ── */
+  /* 1. Single-Column CartFlows VSL Checkout */
   if (variant === 'vsl-single-column') {
     return (
-      <section id="funnel-checkout" className="mx-auto max-w-3xl px-4 py-10 sm:py-14">
+      <section id="funnel-checkout" className="mx-auto max-w-2xl px-4 py-12 sm:py-16">
         <div
-          className="overflow-hidden rounded-3xl border-4 shadow-2xl"
-          style={{ backgroundColor: palette.surfaceColor, borderColor: palette.primaryColor }}
+          className="overflow-hidden rounded-2xl border p-6 shadow-sm sm:p-9"
+          style={{ backgroundColor: palette.surfaceColor, borderColor: palette.borderColor }}
         >
-          <div className="px-6 py-5 text-center text-white" style={{ backgroundColor: palette.primaryColor }}>
-            <p className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-widest">
-              <Zap className="h-4 w-4" /> Step 1 Of 1 — Instant Priority Order Form
-            </p>
-            <h2 className={`mt-1 text-2xl sm:text-3xl ${palette.headingFontClass}`}>
-              {checkoutCfg.heading || 'Claim Your Offer Below'}
+          <div className="border-b pb-5 text-center" style={{ borderColor: palette.borderColor }}>
+            <h2
+              className={`text-2xl sm:text-3xl ${palette.headingFontClass}`}
+              style={{ fontFamily: palette.headingFontFamily }}
+            >
+              {checkoutCfg.heading || 'Complete Your Order'}
             </h2>
+            <p className="mt-1.5 text-xs sm:text-sm" style={{ color: palette.mutedText }}>
+              {checkoutCfg.subheading}
+            </p>
           </div>
 
-          <form onSubmit={handleCheckoutSubmit} className="space-y-6 p-5 sm:p-8">
+          <form onSubmit={handleCheckoutSubmit} className="mt-6 space-y-6">
             <div>
               <div className="flex items-center justify-between gap-2">
-                <h3 className="text-sm font-extrabold uppercase tracking-wider">1. Select Your Package</h3>
+                <h3 className="text-xs font-semibold uppercase tracking-[0.14em]" style={{ color: palette.mutedText }}>
+                  1. Select Package
+                </h3>
                 {renderQtyControl()}
               </div>
               {renderPackageGrid('grid grid-cols-1 gap-3')}
@@ -566,15 +549,17 @@ export function FunnelCheckoutSection({
             {renderOrderBumps()}
 
             <div className="space-y-4 border-t pt-5" style={{ borderColor: palette.borderColor }}>
-              <h3 className="text-sm font-extrabold uppercase tracking-wider">2. Where Should We Deliver?</h3>
+              <h3 className="text-xs font-semibold uppercase tracking-[0.14em]" style={{ color: palette.mutedText }}>
+                2. Delivery Information
+              </h3>
               {renderShippingFields()}
             </div>
 
             <div
-              className="rounded-2xl border p-5"
+              className="rounded-xl border p-5"
               style={{ borderColor: palette.borderColor, backgroundColor: palette.softTint }}
             >
-              <h3 className="text-sm font-extrabold uppercase tracking-wider">Order Summary</h3>
+              <h3 className="text-sm font-semibold">Order Summary</h3>
               {renderSummaryLines()}
             </div>
           </form>
@@ -583,155 +568,41 @@ export function FunnelCheckoutSection({
     );
   }
 
-  /* ── ARCHITECTURE B: OBSIDIAN CYBER TECH VAULT CONFIGURATOR ── */
-  if (variant === 'obsidian-vault') {
-    return (
-      <section id="funnel-checkout" className="mx-auto max-w-6xl px-4 py-12 sm:py-16">
-        <div
-          className="relative overflow-hidden rounded-3xl border p-5 shadow-2xl sm:p-9"
-          style={{
-            backgroundColor: palette.surfaceColor,
-            borderColor: palette.accentColor,
-            boxShadow: `0 0 60px -20px ${palette.accentColor}`,
-          }}
-        >
-          <div className="flex flex-wrap items-end justify-between gap-4 border-b pb-6" style={{ borderColor: palette.borderColor }}>
-            <div>
-              <span
-                className="inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 font-mono text-[11px] font-bold uppercase tracking-widest"
-                style={{ borderColor: palette.accentColor, color: palette.accentColor }}
-              >
-                <Zap className="h-3.5 w-3.5" /> Hardware Drop Configurator
-              </span>
-              <h2 className={`mt-2 text-2xl sm:text-4xl ${palette.headingFontClass}`}>
-                {checkoutCfg.heading || 'Configure Your Edition'}
-              </h2>
-            </div>
-            {renderQtyControl()}
-          </div>
-
-          {renderPackageGrid('grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3')}
-
-          <form onSubmit={handleCheckoutSubmit} className="mt-8 grid gap-7 lg:grid-cols-12">
-            <div className="space-y-6 lg:col-span-7">
-              {renderOrderBumps()}
-              <div className="space-y-4">
-                <h3 className="font-mono text-xs font-bold uppercase tracking-widest" style={{ color: palette.accentColor }}>
-                  {'// Dispatch Coordinates'}
-                </h3>
-                {renderShippingFields()}
-              </div>
-            </div>
-            <div className="lg:col-span-5">
-              <div
-                className="sticky top-6 rounded-2xl border p-6"
-                style={{ borderColor: palette.accentColor, backgroundColor: palette.bgColor }}
-              >
-                <h3 className="font-mono text-sm font-bold uppercase tracking-wider" style={{ color: palette.accentColor }}>
-                  Order Manifest
-                </h3>
-                {renderSummaryLines()}
-              </div>
-            </div>
-          </form>
-        </div>
-      </section>
-    );
-  }
-
-  /* ── ARCHITECTURE C: ROYAL CONCIERGE & MAISON EDITORIAL DOUBLE-FRAME ── */
-  if (variant === 'royal-concierge') {
-    return (
-      <section id="funnel-checkout" className="mx-auto max-w-6xl px-4 py-12 sm:py-16">
-        <div
-          className="rounded-[28px] border-2 p-2 shadow-xl"
-          style={{ borderColor: palette.accentColor, backgroundColor: palette.surfaceColor }}
-        >
-          <div className="rounded-[22px] border p-5 sm:p-9" style={{ borderColor: palette.borderColor }}>
-            <div className="text-center">
-              <p
-                className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.22em]"
-                style={{ color: palette.accentColor }}
-              >
-                <Crown className="h-4 w-4" /> Private Concierge Checkout
-              </p>
-              <h2 className={`mt-2 text-2xl sm:text-4xl ${palette.headingFontClass}`}>
-                {checkoutCfg.heading || 'Reserve Your Collection'}
-              </h2>
-              <p className="mt-1.5 text-xs sm:text-sm" style={{ color: palette.mutedText }}>
-                {checkoutCfg.subheading}
-              </p>
-            </div>
-
-            <div className="mt-7 flex items-center justify-between">
-              <h3 className="font-serif text-base font-bold sm:text-lg">I. Select Your Edition</h3>
-              {renderQtyControl()}
-            </div>
-            {renderPackageGrid('grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3')}
-
-            <form onSubmit={handleCheckoutSubmit} className="mt-8 grid gap-7 lg:grid-cols-12">
-              <div className="space-y-6 lg:col-span-7">
-                {renderOrderBumps()}
-                <div>
-                  <h3 className="mb-3 font-serif text-base font-bold sm:text-lg">
-                    II. Guest Delivery Details
-                  </h3>
-                  {renderShippingFields()}
-                </div>
-              </div>
-              <div className="lg:col-span-5">
-                <div
-                  className="sticky top-6 rounded-2xl border-2 p-6"
-                  style={{ borderColor: palette.accentColor, backgroundColor: palette.bgColor }}
-                >
-                  <h3 className="font-serif text-lg font-bold">Order Portfolio</h3>
-                  {renderSummaryLines()}
-                </div>
-              </div>
-            </form>
-          </div>
-        </div>
-      </section>
-    );
-  }
-
-  /* ── ARCHITECTURE D: MODULAR DETACHED BENTO CHECKOUT ── */
+  /* 2. Bento Modular Separated Checkout */
   if (variant === 'bento-modular') {
     return (
-      <section id="funnel-checkout" className="mx-auto max-w-6xl px-4 py-10 sm:py-14">
+      <section id="funnel-checkout" className="mx-auto max-w-6xl px-4 py-12 sm:py-16">
         <div className="space-y-4">
-          {/* Card 1: Top Package Tray */}
           <div
-            className="rounded-3xl border p-5 shadow-sm sm:p-7"
+            className="rounded-2xl border p-6 sm:p-8"
             style={{ backgroundColor: palette.surfaceColor, borderColor: palette.borderColor }}
           >
-            <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-end justify-between gap-3">
               <div>
-                <span
-                  className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold text-white"
-                  style={{ backgroundColor: palette.primaryColor }}
+                <h2
+                  className={`text-2xl sm:text-3xl ${palette.headingFontClass}`}
+                  style={{ fontFamily: palette.headingFontFamily }}
                 >
-                  <Sparkles className="h-3 w-3" /> {isClinical ? 'Clinical Supply Step 1' : 'Step 01 · Choose Tier'}
-                </span>
-                <h2 className={`mt-2 text-2xl sm:text-3xl ${palette.headingFontClass}`}>
                   {checkoutCfg.heading || 'Select Your Package'}
                 </h2>
+                <p className="mt-1 text-xs sm:text-sm" style={{ color: palette.mutedText }}>
+                  {checkoutCfg.subheading}
+                </p>
               </div>
               {renderQtyControl()}
             </div>
             {renderPackageGrid('grid gap-3 sm:grid-cols-2 lg:grid-cols-3')}
           </div>
 
-          {/* Card 2 + Card 3 Detached Split */}
           <form onSubmit={handleCheckoutSubmit} className="grid gap-4 lg:grid-cols-12">
             <div
-              className="space-y-6 rounded-3xl border p-5 shadow-sm sm:p-7 lg:col-span-7"
+              className="space-y-6 rounded-2xl border p-6 sm:p-8 lg:col-span-7"
               style={{ backgroundColor: palette.surfaceColor, borderColor: palette.borderColor }}
             >
               {renderOrderBumps()}
               <div>
-                <h3 className="mb-3 text-sm font-bold uppercase tracking-wider sm:text-base">
-                  Step 02 · Express Shipping Form
+                <h3 className="mb-3 text-xs font-semibold uppercase tracking-[0.14em]" style={{ color: palette.mutedText }}>
+                  Delivery Details
                 </h3>
                 {renderShippingFields()}
               </div>
@@ -739,13 +610,10 @@ export function FunnelCheckoutSection({
 
             <div className="lg:col-span-5">
               <div
-                className="sticky top-6 rounded-3xl border-2 p-6 shadow-md"
-                style={{ backgroundColor: palette.surfaceColor, borderColor: palette.primaryColor }}
+                className="sticky top-6 rounded-2xl border p-6"
+                style={{ backgroundColor: palette.surfaceColor, borderColor: palette.borderColor }}
               >
-                <div className="flex items-center justify-between">
-                  <h3 className="text-base font-extrabold">Live Order Total</h3>
-                  <Lock className="h-4 w-4" style={{ color: palette.primaryColor }} />
-                </div>
+                <h3 className="text-base font-semibold">Order Summary</h3>
                 {renderSummaryLines()}
               </div>
             </div>
@@ -755,73 +623,56 @@ export function FunnelCheckoutSection({
     );
   }
 
-  /* ── ARCHITECTURE E: ARTISANAL RECEIPT / KITCHEN / BOOK TICKET CHECKOUT ── */
+  /* 3. Clean Unified 2-Column Checkout (Obsidian / Editorial / Apothecary / Orchard / Gourmet / Book) */
   return (
-    <section id="funnel-checkout" className="mx-auto max-w-6xl px-4 py-10 sm:py-14">
+    <section id="funnel-checkout" className="mx-auto max-w-6xl px-4 py-12 sm:py-16">
       <div
-        className="overflow-hidden rounded-3xl border-2 shadow-xl"
-        style={{ backgroundColor: palette.surfaceColor, borderColor: palette.primaryColor }}
+        className="rounded-2xl border p-6 sm:p-10"
+        style={{ backgroundColor: palette.surfaceColor, borderColor: palette.borderColor }}
       >
-        {(isOrchard || isGourmet || isBook) && (
-          <div
-            className="grid grid-cols-3 border-b text-center text-[11px] font-bold uppercase tracking-wider sm:text-xs"
-            style={{ borderColor: palette.borderColor, backgroundColor: palette.softTint }}
-          >
-            <div className="border-r py-3" style={{ borderColor: palette.borderColor, color: palette.primaryColor }}>
-              1. Pick {isOrchard ? 'Crate' : isGourmet ? 'Jar Set' : isBook ? 'Edition' : 'Pack'}
-            </div>
-            <div className="border-r py-3" style={{ borderColor: palette.borderColor }}>
-              2. Add Extras
-            </div>
-            <div className="py-3">3. Cash on Delivery</div>
+        <div className="flex flex-wrap items-end justify-between gap-3 border-b pb-6" style={{ borderColor: palette.borderColor }}>
+          <div>
+            <h2
+              className={`text-2xl sm:text-3xl ${palette.headingFontClass}`}
+              style={{ fontFamily: palette.headingFontFamily }}
+            >
+              {checkoutCfg.heading || 'Complete Your Order'}
+            </h2>
+            <p className="mt-1.5 text-xs sm:text-sm" style={{ color: palette.mutedText }}>
+              {checkoutCfg.subheading}
+            </p>
           </div>
-        )}
-
-        <div className="p-5 sm:p-8 lg:p-10">
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <div>
-              <h2 className={`text-2xl sm:text-3xl ${palette.headingFontClass}`}>
-                {checkoutCfg.heading || 'Complete Your Order Below'}
-              </h2>
-              <p className="mt-1 text-xs sm:text-sm" style={{ color: palette.mutedText }}>
-                {checkoutCfg.subheading}
-              </p>
-            </div>
-            {renderQtyControl()}
-          </div>
-
-          {renderPackageGrid('grid gap-3 sm:grid-cols-2 lg:grid-cols-3')}
-
-          <form onSubmit={handleCheckoutSubmit} className="mt-8 grid gap-7 lg:grid-cols-12">
-            <div className="space-y-6 lg:col-span-7">
-              {renderOrderBumps()}
-              <div>
-                <h3 className="mb-3 text-sm font-bold uppercase tracking-wider sm:text-base">
-                  Delivery Address & Payment
-                </h3>
-                {renderShippingFields()}
-              </div>
-            </div>
-
-            <div className="lg:col-span-5">
-              <div
-                className="sticky top-6 rounded-2xl border-2 border-dashed p-5 sm:p-6"
-                style={{ borderColor: palette.primaryColor, backgroundColor: palette.bgColor }}
-              >
-                <div className="flex items-center justify-between border-b border-dashed pb-3" style={{ borderColor: palette.borderColor }}>
-                  <h3 className="flex items-center gap-2 text-base font-extrabold">
-                    <ReceiptText className="h-4 w-4" style={{ color: palette.primaryColor }} />
-                    Order Receipt
-                  </h3>
-                  <span className="font-mono text-[11px]" style={{ color: palette.mutedText }}>
-                    BDT (৳)
-                  </span>
-                </div>
-                {renderSummaryLines()}
-              </div>
-            </div>
-          </form>
+          {renderQtyControl()}
         </div>
+
+        <div className="mt-6">
+          <h3 className="text-xs font-semibold uppercase tracking-[0.14em]" style={{ color: palette.mutedText }}>
+            1. Choose Your Package
+          </h3>
+          {renderPackageGrid('grid gap-3 sm:grid-cols-2 lg:grid-cols-3')}
+        </div>
+
+        <form onSubmit={handleCheckoutSubmit} className="mt-8 grid gap-8 lg:grid-cols-12">
+          <div className="space-y-6 lg:col-span-7">
+            {renderOrderBumps()}
+            <div>
+              <h3 className="mb-3 text-xs font-semibold uppercase tracking-[0.14em]" style={{ color: palette.mutedText }}>
+                2. Delivery & Payment
+              </h3>
+              {renderShippingFields()}
+            </div>
+          </div>
+
+          <div className="lg:col-span-5">
+            <div
+              className="sticky top-6 rounded-xl border p-6"
+              style={{ borderColor: palette.borderColor, backgroundColor: palette.bgColor }}
+            >
+              <h3 className="text-base font-semibold">Order Summary</h3>
+              {renderSummaryLines()}
+            </div>
+          </div>
+        </form>
       </div>
     </section>
   );
