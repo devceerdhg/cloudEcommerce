@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  ArrowUpRight,
   Copy,
   CopyPlus,
   ExternalLink,
@@ -12,7 +13,6 @@ import {
   Plus,
   Search,
   ShoppingBag,
-  Sparkles,
   Trash2,
   TrendingUp,
 } from 'lucide-react';
@@ -26,8 +26,16 @@ import {
 } from '../../utils/funnelTemplates';
 import { formatPrice } from '../../utils/formatPrice';
 import { StatusBadge } from '../../components/admin/StatusBadge';
+import { CustomSelect } from '../../components/common/FormControls';
 import { useConfirm } from '../../components/common/ConfirmDialog';
 import { FunnelEditorStudio } from './components/FunnelEditorStudio';
+
+const STATUS_FILTER_OPTIONS = [
+  { value: '', label: 'All Statuses' },
+  { value: 'ACTIVE', label: 'Active Only' },
+  { value: 'DRAFT', label: 'Drafts' },
+  { value: 'PAUSED', label: 'Paused' },
+];
 
 export function AdminFunnelsPage() {
   const queryClient = useQueryClient();
@@ -38,6 +46,18 @@ export function AdminFunnelsPage() {
   const [statusFilter, setStatusFilter] = useState('');
   const [nicheFilter, setNicheFilter] = useState('');
   const [galleryNiche, setGalleryNiche] = useState('ALL');
+  const [showAllTemplates, setShowAllTemplates] = useState(false);
+
+  const nicheFilterOptions = useMemo(
+    () => [
+      { value: '', label: 'All Categories' },
+      ...FUNNEL_NICHES.filter((n) => n.id !== 'ALL').map((n) => ({
+        value: n.id,
+        label: n.label,
+      })),
+    ],
+    []
+  );
 
   const { data, isLoading } = useQuery({
     queryKey: ['admin', 'funnels', search, statusFilter, nicheFilter],
@@ -137,93 +157,93 @@ export function AdminFunnelsPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-zinc-200/80 pb-4">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-4">
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-zinc-500">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-500">
             Sales Funnels
           </p>
-          <h1 className="mt-0.5 text-xl font-semibold tracking-tight text-zinc-900 sm:text-2xl">
+          <h1 className="mt-0.5 text-xl font-semibold tracking-tight text-slate-900 sm:text-2xl">
             Landing Pages &amp; Funnels
           </h1>
-          <p className="mt-1 text-xs text-zinc-500 sm:text-sm">
-            Build high-converting product &amp; bundle pages with inline Order Bumps and 20 templates.
+          <p className="mt-1 text-xs text-slate-500 sm:text-sm">
+            Create product landing pages, bundle offers, and direct checkout flows.
           </p>
         </div>
         <button
           type="button"
           onClick={() => handleCreateFromTemplate('organic-honey-pure')}
-          className="inline-flex items-center gap-2 rounded-lg bg-zinc-900 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-zinc-800 sm:text-sm"
+          className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-indigo-700 sm:text-sm"
         >
           <Plus className="h-4 w-4" /> New Funnel
         </button>
       </div>
 
       {/* KPI Cards */}
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-xl border border-zinc-200/90 bg-white p-4">
-          <div className="flex items-center justify-between text-xs font-medium text-zinc-500">
-            <span>Total / Active Funnels</span>
-            <LayoutTemplate className="h-4 w-4 text-zinc-400" />
+      <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="rounded-2xl border border-slate-200 bg-white p-4">
+          <div className="flex items-center justify-between text-xs font-medium text-slate-500">
+            <span>Total Funnels</span>
+            <LayoutTemplate className="h-4 w-4 text-slate-400" />
           </div>
-          <p className="mt-2 text-2xl font-semibold tracking-tight text-zinc-900 tabular-nums">
+          <p className="mt-2 text-2xl font-semibold tracking-tight text-slate-900 tabular-nums">
             {summary.total}{' '}
-            <span className="text-xs font-medium text-emerald-700">({summary.active} Live)</span>
+            <span className="text-xs font-medium text-emerald-700">({summary.active} live)</span>
           </p>
         </div>
 
-        <div className="rounded-xl border border-zinc-200/90 bg-white p-4">
-          <div className="flex items-center justify-between text-xs font-medium text-zinc-500">
-            <span>Funnel Views</span>
-            <Eye className="h-4 w-4 text-zinc-400" />
+        <div className="rounded-2xl border border-slate-200 bg-white p-4">
+          <div className="flex items-center justify-between text-xs font-medium text-slate-500">
+            <span>Page Views</span>
+            <Eye className="h-4 w-4 text-slate-400" />
           </div>
-          <p className="mt-2 text-2xl font-semibold tracking-tight text-zinc-900 tabular-nums">
+          <p className="mt-2 text-2xl font-semibold tracking-tight text-slate-900 tabular-nums">
             {Number(summary.totalViews || 0).toLocaleString()}
           </p>
         </div>
 
-        <div className="rounded-xl border border-zinc-200/90 bg-white p-4">
-          <div className="flex items-center justify-between text-xs font-medium text-zinc-500">
+        <div className="rounded-2xl border border-slate-200 bg-white p-4">
+          <div className="flex items-center justify-between text-xs font-medium text-slate-500">
             <span>Orders &amp; Conversion</span>
-            <ShoppingBag className="h-4 w-4 text-zinc-400" />
+            <ShoppingBag className="h-4 w-4 text-slate-400" />
           </div>
-          <p className="mt-2 text-2xl font-semibold tracking-tight text-zinc-900 tabular-nums">
+          <p className="mt-2 text-2xl font-semibold tracking-tight text-slate-900 tabular-nums">
             {summary.totalOrders}{' '}
-            <span className="text-xs font-medium text-zinc-600">({summary.conversionRate}%)</span>
+            <span className="text-xs font-medium text-slate-500">({summary.conversionRate}%)</span>
           </p>
         </div>
 
-        <div className="rounded-xl border border-zinc-200/90 bg-white p-4">
-          <div className="flex items-center justify-between text-xs font-medium text-zinc-500">
-            <span>Funnel Revenue</span>
-            <TrendingUp className="h-4 w-4 text-zinc-400" />
+        <div className="rounded-2xl border border-slate-200 bg-white p-4">
+          <div className="flex items-center justify-between text-xs font-medium text-slate-500">
+            <span>Revenue</span>
+            <TrendingUp className="h-4 w-4 text-slate-400" />
           </div>
-          <p className="mt-2 text-2xl font-semibold tracking-tight text-zinc-900 tabular-nums">
+          <p className="mt-2 text-2xl font-semibold tracking-tight text-slate-900 tabular-nums">
             {formatPrice(summary.totalRevenue || 0)}
           </p>
         </div>
       </div>
 
-      {/* Quick-Start 20 Niche Templates */}
-      <div className="rounded-xl border border-zinc-200/90 bg-white p-4 sm:p-5">
+      {/* Starter Templates */}
+      <div className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="flex items-center gap-2 text-sm font-semibold text-zinc-900 sm:text-base">
-              <Sparkles className="h-4 w-4 text-zinc-500" /> Templates (20 Designs)
+            <h2 className="text-sm font-semibold text-slate-900 sm:text-base">
+              Starter Templates ({FUNNEL_TEMPLATES.length})
             </h2>
-            <p className="text-xs text-zinc-500">
-              Choose a niche starter layout and customize packages, copy, and checkout.
+            <p className="text-xs text-slate-500">
+              Select a starter layout to customize products, pricing, and checkout.
             </p>
           </div>
-          <div className="flex flex-wrap gap-1">
+          <div className="flex flex-wrap gap-1.5">
             {FUNNEL_NICHES.map((n) => (
               <button
                 key={n.id}
                 type="button"
                 onClick={() => setGalleryNiche(n.id)}
-                className={`rounded-md px-2.5 py-1 text-[11px] font-medium transition ${
+                className={`rounded-lg px-2.5 py-1 text-[11px] font-medium transition ${
                   galleryNiche === n.id
-                    ? 'bg-zinc-900 text-white'
-                    : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200'
+                    ? 'bg-indigo-600 text-white'
+                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                 }`}
               >
                 {n.label}
@@ -233,217 +253,243 @@ export function AdminFunnelsPage() {
         </div>
 
         <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-5">
-          {quickTemplates.slice(0, galleryNiche === 'ALL' ? 10 : 20).map((tpl) => (
-            <button
-              key={tpl.id}
-              type="button"
-              onClick={() => handleCreateFromTemplate(tpl.id)}
-              className="group flex flex-col justify-between rounded-xl border border-zinc-200 bg-zinc-50/60 p-3.5 text-left transition hover:border-zinc-400 hover:bg-white"
-            >
-              <div>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="rounded bg-white px-2 py-0.5 text-[10px] font-medium text-zinc-600 ring-1 ring-zinc-200">
-                    {tpl.layoutLabel}
-                  </span>
-                  <div className="flex gap-1">
-                    {tpl.swatches.map((hex) => (
+          {quickTemplates
+            .slice(0, galleryNiche === 'ALL' && !showAllTemplates ? 10 : 20)
+            .map((tpl) => (
+              <button
+                key={tpl.id}
+                type="button"
+                onClick={() => handleCreateFromTemplate(tpl.id)}
+                className="group flex flex-col justify-between overflow-hidden rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 text-left transition hover:border-indigo-300 hover:bg-white"
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[10px] font-medium text-slate-600">
+                      {tpl.layoutLabel}
+                    </span>
+                    <div className="flex items-center gap-1">
                       <span
-                        key={hex}
-                        className="h-2.5 w-2.5 rounded-full border border-black/15"
-                        style={{ backgroundColor: hex }}
+                        className="h-2.5 w-5 rounded-full"
+                        style={{ backgroundColor: tpl.swatches[2] || tpl.swatches[0] }}
                       />
-                    ))}
+                      <span
+                        className="h-2.5 w-2.5 rounded-full border border-black/10"
+                        style={{ backgroundColor: tpl.swatches[0] }}
+                      />
+                    </div>
                   </div>
+                  <p className="mt-2.5 text-sm font-semibold text-slate-900">{tpl.name}</p>
+                  <p className="mt-1 line-clamp-2 text-[11px] leading-relaxed text-slate-500">
+                    {tpl.description}
+                  </p>
                 </div>
-                <p className="mt-2.5 text-sm font-semibold text-zinc-900">
-                  {tpl.name}
-                </p>
-                <p className="mt-1 line-clamp-2 text-[11px] text-slate-500">{tpl.description}</p>
-              </div>
-              <span className="mt-3 inline-flex items-center gap-1 text-[11px] font-semibold text-zinc-900">
-                Use This Design <Plus className="h-3 w-3" />
-              </span>
-            </button>
-          ))}
+                <span className="mt-3 inline-flex items-center gap-1 text-[11px] font-semibold text-indigo-600">
+                  Use template
+                  <ArrowUpRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                </span>
+              </button>
+            ))}
         </div>
+
+        {galleryNiche === 'ALL' && quickTemplates.length > 10 && (
+          <div className="mt-3.5 flex justify-center">
+            <button
+              type="button"
+              onClick={() => setShowAllTemplates((v) => !v)}
+              className="rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-900"
+            >
+              {showAllTemplates ? 'Show fewer templates' : `View all ${quickTemplates.length} templates`}
+            </button>
+          </div>
+        )}
       </div>
 
-      {/* Filters & Existing Funnels List */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+      {/* Filters & Existing Funnels Table */}
+      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 p-4 sm:px-5">
           <div className="relative min-w-[220px] flex-1 max-w-sm">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search funnels by name or slug..."
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-9 pr-3 text-xs outline-none focus:border-rose-400 focus:bg-white sm:text-sm"
+              placeholder="Search by funnel title or slug..."
+              className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-3 text-xs outline-none sm:text-sm"
             />
           </div>
 
-          <div className="flex flex-wrap gap-2">
-            <select
+          <div className="flex flex-wrap items-center gap-2">
+            <CustomSelect
               value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700"
-            >
-              <option value="">All Statuses</option>
-              <option value="ACTIVE">Active Only</option>
-              <option value="DRAFT">Drafts</option>
-              <option value="PAUSED">Paused</option>
-            </select>
-            <select
+              onChange={setStatusFilter}
+              options={STATUS_FILTER_OPTIONS}
+              className="w-40"
+            />
+            <CustomSelect
               value={nicheFilter}
-              onChange={(e) => setNicheFilter(e.target.value)}
-              className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700"
-            >
-              <option value="">All Niches</option>
-              {FUNNEL_NICHES.filter((n) => n.id !== 'ALL').map((n) => (
-                <option key={n.id} value={n.id}>
-                  {n.label}
-                </option>
-              ))}
-            </select>
+              onChange={setNicheFilter}
+              options={nicheFilterOptions}
+              className="w-44"
+            />
           </div>
         </div>
 
         {isLoading ? (
-          <div className="mt-6 space-y-3">
+          <div className="space-y-3 p-5">
             {[1, 2, 3].map((k) => (
-              <div key={k} className="h-20 animate-pulse rounded-xl bg-slate-100" />
+              <div key={k} className="h-16 animate-pulse rounded-xl bg-slate-100" />
             ))}
           </div>
         ) : funnels.length === 0 ? (
-          <div className="py-14 text-center">
+          <div className="px-6 py-14 text-center">
             <LayoutTemplate className="mx-auto h-10 w-10 text-slate-300" />
-            <p className="mt-3 text-base font-bold text-slate-800">No Landing Funnels Yet</p>
+            <p className="mt-3 text-base font-semibold text-slate-800">No Landing Funnels Yet</p>
             <p className="mt-1 text-xs text-slate-500">
-              Pick one of the 20 niche designs above or click “Create New Funnel” to launch your first CartFlows-style sales page.
+              Select a template above or click “New Funnel” to create your first landing page.
             </p>
           </div>
         ) : (
-          <div className="mt-5 space-y-3">
-            {funnels.map((f) => {
-              const tpl = getFunnelTemplate(f.templateId);
-              const thumb = f.content?.hero?.heroImageUrl || tpl.starterContent?.hero?.heroImageUrl;
-              const conv =
-                f.analytics?.views > 0
-                  ? ((f.analytics.ordersCount / f.analytics.views) * 100).toFixed(1)
-                  : '0.0';
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[760px] text-left text-xs">
+              <thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                <tr>
+                  <th className="px-5 py-3">Funnel</th>
+                  <th className="px-4 py-3 text-right">Views</th>
+                  <th className="px-4 py-3 text-right">Orders</th>
+                  <th className="px-4 py-3 text-right">Revenue</th>
+                  <th className="px-5 py-3 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {funnels.map((f) => {
+                  const tpl = getFunnelTemplate(f.templateId);
+                  const thumb = f.content?.hero?.heroImageUrl || tpl.starterContent?.hero?.heroImageUrl;
+                  const conv =
+                    f.analytics?.views > 0
+                      ? ((f.analytics.ordersCount / f.analytics.views) * 100).toFixed(1)
+                      : '0.0';
 
-              return (
-                <div
-                  key={f._id}
-                  className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 p-3.5 transition hover:border-slate-300"
-                >
-                  <div className="flex min-w-0 items-center gap-3.5">
-                    {thumb && (
-                      <img
-                        src={thumb}
-                        alt={f.title}
-                        className="h-16 w-16 shrink-0 rounded-xl border border-slate-200 object-cover"
-                      />
-                    )}
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="truncate text-sm font-bold text-slate-900 sm:text-base">
-                          {f.title}
-                        </h3>
-                        <StatusBadge status={f.status} />
-                      </div>
-                      <p className="mt-0.5 truncate text-xs text-slate-500">
-                        <span className="font-mono text-rose-700">/lp/{f.slug}</span> · {tpl.name} ·{' '}
-                        {f.packages?.length || 0} packages · {f.orderBumps?.length || 0} bumps
-                      </p>
-                    </div>
-                  </div>
+                  return (
+                    <tr key={f._id} className="transition hover:bg-slate-50/70">
+                      <td className="px-5 py-3.5">
+                        <div className="flex min-w-0 items-center gap-3">
+                          {thumb ? (
+                            <img
+                              src={thumb}
+                              alt={f.title}
+                              className="h-11 w-11 shrink-0 rounded-xl border border-slate-200 object-cover"
+                            />
+                          ) : (
+                            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-400">
+                              <LayoutTemplate className="h-4 w-4" />
+                            </div>
+                          )}
+                          <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="truncate text-sm font-semibold text-slate-900">
+                                {f.title}
+                              </span>
+                              <StatusBadge status={f.status} />
+                            </div>
+                            <p className="mt-0.5 truncate text-[11px] text-slate-500">
+                              <span className="font-mono text-indigo-600">/lp/{f.slug}</span>
+                              {' · '}
+                              {tpl.name}
+                              {' · '}
+                              {f.packages?.length || 0} packages
+                              {' · '}
+                              {f.orderBumps?.length || 0} bumps
+                            </p>
+                          </div>
+                        </div>
+                      </td>
 
-                  {/* Funnel Metrics */}
-                  <div className="flex items-center gap-5 text-xs">
-                    <div>
-                      <p className="text-slate-400">Views</p>
-                      <p className="font-bold text-slate-800">{f.analytics?.views || 0}</p>
-                    </div>
-                    <div>
-                      <p className="text-slate-400">Orders</p>
-                      <p className="font-bold text-slate-800">
-                        {f.analytics?.ordersCount || 0}{' '}
+                      <td className="px-4 py-3.5 text-right font-semibold text-slate-800 tabular-nums">
+                        {Number(f.analytics?.views || 0).toLocaleString()}
+                      </td>
+
+                      <td className="px-4 py-3.5 text-right tabular-nums">
+                        <span className="font-semibold text-slate-800">
+                          {f.analytics?.ordersCount || 0}
+                        </span>{' '}
                         <span className="text-[11px] font-medium text-emerald-700">({conv}%)</span>
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-slate-400">Revenue</p>
-                      <p className="font-bold text-slate-900">
+                      </td>
+
+                      <td className="px-4 py-3.5 text-right font-semibold text-slate-900 tabular-nums">
                         {formatPrice(f.analytics?.revenueGenerated || 0)}
-                      </p>
-                    </div>
-                  </div>
+                      </td>
 
-                  {/* Row Actions */}
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => handleToggleStatus(f)}
-                      title={f.status === 'ACTIVE' ? 'Pause Funnel' : 'Activate Funnel'}
-                      className={`inline-flex h-8 items-center gap-1 rounded-lg border px-2.5 text-xs font-semibold ${
-                        f.status === 'ACTIVE'
-                          ? 'border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100'
-                          : 'border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
-                      }`}
-                    >
-                      {f.status === 'ACTIVE' ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
-                      {f.status === 'ACTIVE' ? 'Pause' : 'Live'}
-                    </button>
+                      <td className="px-5 py-3.5">
+                        <div className="flex items-center justify-end gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => handleToggleStatus(f)}
+                            title={f.status === 'ACTIVE' ? 'Pause Funnel' : 'Activate Funnel'}
+                            className={`inline-flex h-8 items-center gap-1 rounded-lg border px-2.5 text-xs font-semibold transition ${
+                              f.status === 'ACTIVE'
+                                ? 'border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100'
+                                : 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
+                            }`}
+                          >
+                            {f.status === 'ACTIVE' ? (
+                              <Pause className="h-3.5 w-3.5" />
+                            ) : (
+                              <Play className="h-3.5 w-3.5" />
+                            )}
+                            {f.status === 'ACTIVE' ? 'Pause' : 'Live'}
+                          </button>
 
-                    <button
-                      type="button"
-                      onClick={() => handleCopyUrl(f.slug)}
-                      title="Copy Live Funnel Link"
-                      className="inline-flex h-8 items-center justify-center rounded-lg border border-slate-200 px-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-                    >
-                      <Copy className="h-3.5 w-3.5" />
-                    </button>
+                          <button
+                            type="button"
+                            onClick={() => handleCopyUrl(f.slug)}
+                            title="Copy Live Funnel Link"
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-600 transition hover:bg-slate-50 hover:text-slate-900"
+                          >
+                            <Copy className="h-3.5 w-3.5" />
+                          </button>
 
-                    <a
-                      href={`/lp/${f.slug}${f.status !== 'ACTIVE' ? '?preview=1' : ''}`}
-                      target="_blank"
-                      rel="noreferrer"
-                      title="Open Landing Page"
-                      className="inline-flex h-8 items-center justify-center rounded-lg border border-slate-200 px-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-                    >
-                      <ExternalLink className="h-3.5 w-3.5" />
-                    </a>
+                          <a
+                            href={`/lp/${f.slug}${f.status !== 'ACTIVE' ? '?preview=1' : ''}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            title="Open Landing Page"
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-600 transition hover:bg-slate-50 hover:text-slate-900"
+                          >
+                            <ExternalLink className="h-3.5 w-3.5" />
+                          </a>
 
-                    <button
-                      type="button"
-                      onClick={() => setEditingFunnel(f)}
-                      className="inline-flex h-8 items-center gap-1 rounded-lg bg-slate-900 px-3 text-xs font-bold text-white hover:bg-slate-800"
-                    >
-                      <Pencil className="h-3 w-3" /> Edit
-                    </button>
+                          <button
+                            type="button"
+                            onClick={() => setEditingFunnel(f)}
+                            className="inline-flex h-8 items-center gap-1 rounded-lg bg-indigo-600 px-3 text-xs font-semibold text-white transition hover:bg-indigo-700"
+                          >
+                            <Pencil className="h-3 w-3" /> Edit
+                          </button>
 
-                    <button
-                      type="button"
-                      onClick={() => handleDuplicate(f)}
-                      title="Duplicate Funnel"
-                      className="inline-flex h-8 items-center justify-center rounded-lg border border-slate-200 px-2.5 text-slate-700 hover:bg-slate-50"
-                    >
-                      <CopyPlus className="h-3.5 w-3.5" />
-                    </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDuplicate(f)}
+                            title="Duplicate Funnel"
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-600 transition hover:bg-slate-50 hover:text-slate-900"
+                          >
+                            <CopyPlus className="h-3.5 w-3.5" />
+                          </button>
 
-                    <button
-                      type="button"
-                      onClick={() => handleDelete(f)}
-                      title="Delete Funnel"
-                      className="inline-flex h-8 items-center justify-center rounded-lg border border-rose-200 px-2.5 text-rose-600 hover:bg-rose-50"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
+                          <button
+                            type="button"
+                            onClick={() => handleDelete(f)}
+                            title="Delete Funnel"
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-rose-200 text-rose-600 transition hover:bg-rose-50"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
           </div>
         )}
       </div>

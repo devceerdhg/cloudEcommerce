@@ -7,6 +7,7 @@ import {
   Check,
   Eye,
   ExternalLink,
+  FileText,
   Image as ImageIcon,
   Layers,
   LayoutTemplate,
@@ -17,7 +18,6 @@ import {
   Save,
   Settings,
   Smartphone,
-  Sparkles,
   Trash2,
   Upload,
   Zap,
@@ -43,7 +43,7 @@ const EDITOR_TABS = [
   { id: 'templates', label: 'Templates (20)', icon: LayoutTemplate },
   { id: 'offers', label: 'Packages & Bumps', icon: Package },
   { id: 'sections', label: 'Sections & Order', icon: Layers },
-  { id: 'content', label: 'Page Content', icon: Sparkles },
+  { id: 'content', label: 'Page Content', icon: FileText },
   { id: 'checkout', label: 'Checkout & Shipping', icon: Settings },
   { id: 'style', label: 'Style & SEO', icon: Palette },
 ];
@@ -836,7 +836,7 @@ export function FunnelEditorStudio({ initialFunnel = null, onBack, onSaved }) {
                         onClick={generateQuickPacks}
                         className="inline-flex items-center gap-1.5 rounded-xl bg-rose-700 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-rose-800"
                       >
-                        <Sparkles className="h-3.5 w-3.5" /> Auto-Build 3 Tiers
+                        <Layers className="h-3.5 w-3.5" /> Generate 3 Tiers
                       </button>
                     </div>
                   </div>
