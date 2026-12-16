@@ -613,8 +613,22 @@ export function FunnelEditorStudio({ initialFunnel = null, onBack, onSaved }) {
               className="w-full max-w-xs truncate border-b border-transparent bg-transparent text-sm font-bold text-slate-900 outline-none focus:border-rose-400 sm:text-base"
             />
             <p className="truncate text-[11px] text-slate-500">
-              URL: <span className="font-mono text-rose-700">/lp/{form.slug || '(auto-on-save)'}</span> ·{' '}
-              {LAYOUT_ENGINES[getFunnelTemplate(form.templateId).layoutEngine]?.label}
+              URL:{' '}
+              {form.slug ? (
+                <a
+                  href={`/lp/${form.slug}${form.status !== 'ACTIVE' ? '?preview=1' : ''}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="font-mono text-indigo-600 hover:underline"
+                >
+                  {typeof window !== 'undefined' ? window.location.origin : ''}/lp/{form.slug}
+                </a>
+              ) : (
+                <span className="font-mono text-indigo-600">
+                  {typeof window !== 'undefined' ? window.location.origin : ''}/lp/(auto-on-save)
+                </span>
+              )}{' '}
+              · {LAYOUT_ENGINES[getFunnelTemplate(form.templateId).layoutEngine]?.label}
             </p>
           </div>
         </div>
@@ -2077,7 +2091,9 @@ export function FunnelEditorStudio({ initialFunnel = null, onBack, onSaved }) {
 
                   <div className="space-y-2.5 border-t border-slate-200 pt-3">
                     <div>
-                      <label className="mb-1 block font-bold">Custom Funnel URL Slug (/lp/your-slug)</label>
+                      <label className="mb-1 block font-bold">
+                        Custom Funnel URL Slug ({typeof window !== 'undefined' ? window.location.origin : ''}/lp/...)
+                      </label>
                       <input
                         type="text"
                         value={form.slug || ''}

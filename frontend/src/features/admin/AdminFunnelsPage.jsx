@@ -132,10 +132,12 @@ export function AdminFunnelsPage() {
     }
   };
 
+  const siteOrigin = typeof window !== 'undefined' ? window.location.origin : '';
+
   const handleCopyUrl = (slug) => {
-    const url = `${window.location.origin}/lp/${slug}`;
+    const url = `${siteOrigin}/lp/${slug}`;
     navigator.clipboard.writeText(url);
-    toast.success(`Copied: /lp/${slug}`);
+    toast.success(`Copied: ${url}`);
   };
 
   if (editingFunnel) {
@@ -392,7 +394,14 @@ export function AdminFunnelsPage() {
                               <StatusBadge status={f.status} />
                             </div>
                             <p className="mt-0.5 truncate text-[11px] text-slate-500">
-                              <span className="font-mono text-indigo-600">/lp/{f.slug}</span>
+                              <a
+                                href={`/lp/${f.slug}${f.status !== 'ACTIVE' ? '?preview=1' : ''}`}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="font-mono text-indigo-600 hover:underline"
+                              >
+                                {siteOrigin}/lp/{f.slug}
+                              </a>
                               {' · '}
                               {tpl.name}
                               {' · '}
