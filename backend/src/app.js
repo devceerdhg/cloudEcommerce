@@ -34,7 +34,16 @@ const app = express();
 
 app.set('trust proxy', 2);
 
-app.use(compression());
+app.use(
+  compression({
+    filter: (req, res) => {
+      if (req.headers.accept?.includes('text/event-stream') || req.path.endsWith('/stream')) {
+        return false;
+      }
+      return compression.filter(req, res);
+    },
+  })
+);
 
 // Lightweight response-time header + slow-endpoint warning (>500ms)
 app.use((req, res, next) => {

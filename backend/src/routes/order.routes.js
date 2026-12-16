@@ -7,6 +7,7 @@ import {
   getAllOrders,
   getMyOrders,
   getOrderByNumber,
+  streamAdminOrders,
   updateOrderDetails,
   updateOrderStatus,
 } from '../controllers/order.controller.js';
@@ -23,6 +24,7 @@ const router = Router();
 
 router.post('/', optionalProtect, validate(createOrderSchema), createOrder);
 router.get('/my-orders', protect, getMyOrders);
+router.get('/admin/stream', protect, requirePermission('orders.view'), streamAdminOrders);
 router.get('/admin/all', protect, requirePermission('orders.view'), getAllOrders);
 router.get('/:orderNumber', optionalProtect, getOrderByNumber);
 router.patch('/:id/cancel', protect, cancelMyOrder);

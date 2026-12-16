@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   LayoutDashboard,
   ShoppingCart,
+  ShoppingBag,
   Package,
   FolderTree,
   Ticket,
@@ -15,6 +16,8 @@ import {
   X,
   Search,
   Bell,
+  Volume2,
+  VolumeX,
   BarChart3,
   Image as ImageIcon,
   Truck,
@@ -38,7 +41,12 @@ import {
 import toast from 'react-hot-toast';
 import { clearAppCache } from '../../utils/clearCache';
 import { useAuthStore } from '../../store/authStore';
+import { useLiveOrdersStore } from '../../store/liveOrdersStore';
+import { useLiveOrdersStream } from '../../hooks/useLiveOrdersStream';
+import { useAdminMockStore } from '../../store/adminMockStore';
 import { adminApi } from '../../api/admin.api';
+import { formatPrice } from '../../utils/formatPrice';
+import { playNewOrderSound } from '../../utils/orderSound';
 import {
   firstAllowedAdminRoute,
   getRoleBadgeLabel,
@@ -110,6 +118,31 @@ export function AdminLayout() {
   const [notifOpen, setNotifOpen] = useState(false);
   const [commandQuery, setCommandQuery] = useState('');
   const [clearingCache, setClearingCache] = useState(false);
+  const notifRef = useRef(null);
+
+  const canViewOrders = hasPermission(user, 'orders.view');
+  useLiveOrdersStream(canViewOrders);
+
+  const {
+    connected: liveConnected,
+    soundEnabled,
+    toggleSound,
+    unreadOrders,
+    lastAlertAt,
+    markOrderRead,
+    markAllRead,
+  } = useLiveOrdersStore();
+
+  useEffect(() => {
+    if (!notifOpen) return undefined;
+    const onOutsideClick = (e) => {
+      if (notifRef.current && !notifRef.current.contains(e.target)) {
+        setNotifOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onOutsideClick);
+    return () => document.removeEventListener('mousedown', onOutsideClick);
+  }, [notifOpen]);
 
   const handleClearCache = async () => {
     setClearingCache(true);
@@ -319,7 +352,46 @@ export function AdminLayout() {
             </button>
           </div>
 
-          <div className="flex items-center gap-2.5 sm:gap-3">
+          <div className="flex items-center gap-2 sm:gap-2.5">
+            {/* Live New Order Alert Pill in Header */}
+            {canViewOrders && unreadOrders.length > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  const latest = unreadOrders[0];
+                  markOrderRead(latest._id);
+                  navigate(`/admin/orders?inspect=${encodeURIComponent(latest.orderNumber)}`);
+                }}
+                className="inline-flex h-9 items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-2.5 text-xs font-semibold text-emerald-800 shadow-xs transition hover:bg-emerald-100 sm:px-3"
+              >
+                <span className="relative flex h-2 w-2">
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-75" />
+                  <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-600" />
+                </span>
+                <ShoppingBag className="h-3.5 w-3.5 shrink-0 text-emerald-700" />
+                <span>{unreadOrders.length} New</span>
+                <span className="hidden font-mono text-[11px] text-emerald-700 md:inline">
+                  {unreadOrders[0].orderNumber} · {formatPrice(unreadOrders[0].totalAmount)}
+                </span>
+              </button>
+            )}
+
+            {/* Sound Mute / Unmute Toggle */}
+            {canViewOrders && (
+              <button
+                type="button"
+                onClick={toggleSound}
+                title={soundEnabled ? 'Order alert sound: ON (click to mute)' : 'Order alert sound: MUTED (click to unmute)'}
+                className={`flex h-9 w-9 items-center justify-center rounded-xl border transition ${
+                  soundEnabled
+                    ? 'border-emerald-200 bg-emerald-50/70 text-emerald-700 hover:bg-emerald-100'
+                    : 'border-slate-200 bg-white text-slate-400 hover:bg-slate-50 hover:text-slate-600'
+                }`}
+              >
+                {soundEnabled ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
+              </button>
+            )}
+
             {/* Quick Clear Cache */}
             <button
               type="button"
@@ -333,21 +405,112 @@ export function AdminLayout() {
             </button>
 
             {/* Notification Bell */}
-            <div className="relative">
+            <div ref={notifRef} className="relative">
               <button
                 type="button"
                 onClick={() => setNotifOpen((prev) => !prev)}
-                className="relative flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50"
+                className={`relative flex h-9 w-9 items-center justify-center rounded-xl border transition ${
+                  unreadOrders.length > 0
+                    ? 'border-rose-200 bg-rose-50/60 text-rose-700 hover:bg-rose-100/60'
+                    : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                }`}
               >
-                <Bell className="h-4 w-4" />
-                {alertCount > 0 && (
-                  <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-rose-500 ring-2 ring-white" />
+                <Bell key={lastAlertAt} className={`h-4 w-4 ${lastAlertAt ? 'animate-bell-ring' : ''}`} />
+                {unreadOrders.length > 0 ? (
+                  <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-600 px-1 text-[9px] font-bold text-white ring-2 ring-white">
+                    {unreadOrders.length > 9 ? '9+' : unreadOrders.length}
+                  </span>
+                ) : (
+                  alertCount > 0 && (
+                    <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-rose-500 ring-2 ring-white" />
+                  )
                 )}
               </button>
 
               {notifOpen && (
-                <div className="animate-dropdown-down absolute right-0 mt-2 w-72 rounded-2xl border border-slate-200 bg-white p-3 shadow-xl">
-                  <p className="px-2 pb-2 text-xs font-bold text-slate-900">Notifications</p>
+                <div className="animate-dropdown-down absolute right-0 mt-2 w-80 rounded-2xl border border-slate-200 bg-white p-3 shadow-xl sm:w-96">
+                  <div className="flex items-center justify-between gap-2 px-1 pb-2">
+                    <div className="flex items-center gap-2">
+                      <p className="text-xs font-bold text-slate-900">Notifications</p>
+                      {canViewOrders && (
+                        <span
+                          className={`inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${
+                            liveConnected
+                              ? 'bg-emerald-50 text-emerald-700'
+                              : 'bg-amber-50 text-amber-700'
+                          }`}
+                        >
+                          <span
+                            className={`h-1.5 w-1.5 rounded-full ${
+                              liveConnected ? 'bg-emerald-500' : 'bg-amber-500'
+                            }`}
+                          />
+                          {liveConnected ? 'Live' : 'Sync'}
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {canViewOrders && (
+                        <button
+                          type="button"
+                          onClick={playNewOrderSound}
+                          className="text-[11px] font-semibold text-indigo-600 hover:underline"
+                        >
+                          Test sound
+                        </button>
+                      )}
+                      {unreadOrders.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={markAllRead}
+                          className="text-[11px] font-semibold text-slate-500 hover:text-slate-900"
+                        >
+                          Clear
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  {unreadOrders.length > 0 && (
+                    <div className="mb-2 max-h-56 space-y-1.5 overflow-y-auto border-b border-slate-100 pb-2 text-xs">
+                      {unreadOrders.map((ord) => (
+                        <button
+                          key={ord._id}
+                          type="button"
+                          onClick={() => {
+                            markOrderRead(ord._id);
+                            setNotifOpen(false);
+                            navigate(
+                              `/admin/orders?inspect=${encodeURIComponent(ord.orderNumber)}`
+                            );
+                          }}
+                          className="flex w-full items-center justify-between gap-2 rounded-xl border border-emerald-100 bg-emerald-50/70 p-2.5 text-left transition hover:bg-emerald-100/70"
+                        >
+                          <div className="min-w-0">
+                            <p className="truncate font-mono text-[11px] font-bold text-emerald-950">
+                              New Order · {ord.orderNumber}
+                            </p>
+                            <p className="truncate text-[11px] text-slate-600">
+                              {ord.shippingAddress?.fullName || 'Customer'} ·{' '}
+                              {ord.items?.length || 1} item(s)
+                            </p>
+                          </div>
+                          <div className="shrink-0 text-right">
+                            <p className="font-bold text-slate-900 tabular-nums">
+                              {formatPrice(ord.totalAmount)}
+                            </p>
+                            <p className="text-[10px] text-slate-400">
+                              {new Date(ord.createdAt).toLocaleTimeString([], {
+                                hour: '2-digit',
+                                minute: '2-digit',
+                              })}
+                            </p>
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
                   <div className="space-y-1.5 text-xs">
                     <Link
                       to="/admin/orders"

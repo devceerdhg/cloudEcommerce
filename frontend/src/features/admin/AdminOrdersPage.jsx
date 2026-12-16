@@ -1,7 +1,8 @@
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useDebouncedValue } from '../../hooks/useDebouncedValue';
+import { useLiveOrdersStore } from '../../store/liveOrdersStore';
 import {
   Search,
   Download,
@@ -117,6 +118,13 @@ function renderPaymentStatusIcon(paymentStatus) {
 
 export function AdminOrdersPage() {
   const queryClient = useQueryClient();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const {
+    connected: liveConnected,
+    highlightedIds,
+    clearHighlight,
+    markOrderRead,
+  } = useLiveOrdersStore();
   const [statusFilter, setStatusFilter] = useState('');
   const [paymentStatusFilter, setPaymentStatusFilter] = useState('');
   const [paymentMethodFilter, setPaymentMethodFilter] = useState('');
@@ -139,6 +147,37 @@ export function AdminOrdersPage() {
   const [dispatchOrders, setDispatchOrders] = useState([]);
 
   const isOrderEditable = (o) => ['PENDING', 'CONFIRMED', 'PROCESSING'].includes(o?.orderStatus);
+
+  const inspectOrderNumber = searchParams.get('inspect');
+  useEffect(() => {
+    if (!inspectOrderNumber) return undefined;
+    let cancelled = false;
+    adminApi
+      .getOrders({ q: inspectOrderNumber, limit: 5 })
+      .then((res) => {
+        if (cancelled) return;
+        const match =
+          res?.orders?.find((o) => o.orderNumber === inspectOrderNumber) || res?.orders?.[0];
+        if (match) {
+          setSelectedOrder(match);
+          clearHighlight(match._id);
+          markOrderRead(match._id);
+        }
+        const next = new URLSearchParams(searchParams);
+        next.delete('inspect');
+        setSearchParams(next, { replace: true });
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [inspectOrderNumber, searchParams, setSearchParams, clearHighlight, markOrderRead]);
+
+  const handleOpenOrder = (order) => {
+    clearHighlight(order._id);
+    markOrderRead(order._id);
+    setSelectedOrder(order);
+  };
 
   const visibleColumns = columns.filter((c) => c.visible);
 
@@ -392,9 +431,30 @@ export function AdminOrdersPage() {
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
-            Orders &amp; Fulfillment
-          </h1>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h1 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
+              Orders &amp; Fulfillment
+            </h1>
+            <span
+              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
+                liveConnected
+                  ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                  : 'border-amber-200 bg-amber-50 text-amber-700'
+              }`}
+            >
+              <span className="relative flex h-2 w-2">
+                {liveConnected && (
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-75" />
+                )}
+                <span
+                  className={`relative inline-flex h-2 w-2 rounded-full ${
+                    liveConnected ? 'bg-emerald-500' : 'bg-amber-500'
+                  }`}
+                />
+              </span>
+              {liveConnected ? 'Live Updates' : 'Auto-Sync'}
+            </span>
+          </div>
           <p className="text-xs text-slate-500">
             {pagination.total} matching order(s) · Inspect items, courier tracking, invoices &amp; payments
           </p>
@@ -657,14 +717,19 @@ export function AdminOrdersPage() {
         ) : (
           orders.map((order) => {
             const isSelected = selectedIds.includes(order._id);
+            const isJustArrived = Boolean(highlightedIds[order._id]);
             return (
               <div
                 key={order._id}
-                onClick={() => setSelectedOrder(order)}
+                onClick={() => handleOpenOrder(order)}
                 className={`rounded-2xl border p-4 transition active:scale-[0.995] ${
+                  isJustArrived ? 'animate-new-order-row border-emerald-300 ring-2 ring-emerald-200/80' : ''
+                } ${
                   isSelected
                     ? 'border-indigo-300 bg-indigo-50/70'
-                    : 'border-slate-200 odd:bg-white even:bg-slate-50/95'
+                    : isJustArrived
+                      ? 'bg-emerald-50/60'
+                      : 'border-slate-200 odd:bg-white even:bg-slate-50/95'
                 }`}
               >
               <div className="flex items-start justify-between gap-2">
@@ -677,9 +742,16 @@ export function AdminOrdersPage() {
                     />
                   </div>
                   <div>
-                    <p className="font-mono text-sm font-bold text-slate-900">
-                      {order.orderNumber}
-                    </p>
+                    <div className="flex items-center gap-1.5">
+                      <p className="font-mono text-sm font-bold text-slate-900">
+                        {order.orderNumber}
+                      </p>
+                      {isJustArrived && (
+                        <span className="rounded-full bg-emerald-600 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-white">
+                          NEW
+                        </span>
+                      )}
+                    </div>
                     <p className="text-[11px] text-slate-400">
                       {new Date(order.createdAt).toLocaleString()}
                     </p>
@@ -845,14 +917,19 @@ export function AdminOrdersPage() {
               ) : (
                 orders.map((order) => {
                   const isSelected = selectedIds.includes(order._id);
+                  const isJustArrived = Boolean(highlightedIds[order._id]);
                   return (
                   <tr
                     key={order._id}
-                    onClick={() => setSelectedOrder(order)}
+                    onClick={() => handleOpenOrder(order)}
                     className={`cursor-pointer transition ${
+                      isJustArrived ? 'animate-new-order-row' : ''
+                    } ${
                       isSelected
                         ? 'bg-indigo-50/85 hover:bg-indigo-100/60'
-                        : 'odd:bg-white even:bg-slate-100/65 hover:bg-indigo-50/40'
+                        : isJustArrived
+                          ? 'bg-emerald-50/75 hover:bg-emerald-100/60'
+                          : 'odd:bg-white even:bg-slate-100/65 hover:bg-indigo-50/40'
                     }`}
                   >
                     <td className="px-4 py-3.5" onClick={(e) => e.stopPropagation()}>
@@ -868,6 +945,11 @@ export function AdminOrdersPage() {
                           <td key={col.id} className="px-4 py-3.5">
                             <div className="flex items-center gap-1.5">
                               <p className="font-mono font-bold text-slate-900">{order.orderNumber}</p>
+                              {isJustArrived && (
+                                <span className="rounded-full bg-emerald-600 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-white">
+                                  NEW
+                                </span>
+                              )}
                               {(order.adminNotes || order.notes) && (
                                 <span
                                   title={order.adminNotes || order.notes}

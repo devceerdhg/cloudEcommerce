@@ -277,3 +277,40 @@
 .animate-top-progress {
   animation: topProgress 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
+
+@keyframes newOrderRowIn {
+  0% {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.99);
+    background-color: #d1fae5;
+  }
+  30% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    background-color: #ecfdf5;
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    background-color: transparent;
+  }
+}
+
+.animate-new-order-row {
+  animation: newOrderRowIn 2.2s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes bellRing {
+  0% { transform: rotate(0deg); }
+  15% { transform: rotate(16deg); }
+  30% { transform: rotate(-14deg); }
+  45% { transform: rotate(11deg); }
+  60% { transform: rotate(-8deg); }
+  75% { transform: rotate(4deg); }
+  100% { transform: rotate(0deg); }
+}
+
+.animate-bell-ring {
+  transform-origin: top center;
+  animation: bellRing 0.75s ease-in-out;
+}

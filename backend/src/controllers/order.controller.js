@@ -18,6 +18,7 @@ import {
   generateOrderNumber,
   restoreStock,
 } from '../services/order.service.js';
+import { publishOrderCreated, subscribeToOrderEvents } from '../services/orderEvents.service.js';
 import { ApiError } from '../utils/ApiError.js';
 import { ApiResponse } from '../utils/ApiResponse.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
@@ -275,6 +276,7 @@ export const createOrder = asyncHandler(async (req, res) => {
 
     // Non-blocking Server-Side CAPI / GA4 MP / TikTok Events API Purchase dispatch
     dispatchOrderPurchaseTracking(order, { baseClientUrl: env.clientUrl }).catch(() => {});
+    publishOrderCreated(order);
 
     logActivity(req, {
       action: 'order.created',
@@ -900,3 +902,36 @@ export const deleteOrder = asyncHandler(async (req, res) => {
   });
   return res.status(200).json(new ApiResponse(200, null, 'Order deleted'));
 });
+
+export const streamAdminOrders = (req, res) => {
+  res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-cache, no-transform');
+  res.setHeader('Connection', 'keep-alive');
+  res.setHeader('X-Accel-Buffering', 'no');
+  res.flushHeaders?.();
+
+  res.write(
+    `event: connected\ndata: ${JSON.stringify({ ok: true, serverTime: new Date().toISOString() })}\n\n`
+  );
+
+  const unsubscribe = subscribeToOrderEvents((orderPayload) => {
+    if (res.writableEnded) return;
+    res.write(
+      `id: ${orderPayload._id}\nevent: order:new\ndata: ${JSON.stringify(orderPayload)}\n\n`
+    );
+  });
+
+  const heartbeat = setInterval(() => {
+    if (!res.writableEnded) {
+      res.write(': heartbeat\n\n');
+    }
+  }, 25000);
+
+  req.on('close', () => {
+    clearInterval(heartbeat);
+    unsubscribe();
+    if (!res.writableEnded) {
+      res.end();
+    }
+  });
+};

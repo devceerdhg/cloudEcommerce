@@ -12,6 +12,7 @@ import {
   restoreStock,
 } from '../services/order.service.js';
 import { dispatchOrderPurchaseTracking } from '../services/tracking.service.js';
+import { publishOrderCreated } from '../services/orderEvents.service.js';
 import { ApiError } from '../utils/ApiError.js';
 import { ApiResponse } from '../utils/ApiResponse.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
@@ -369,6 +370,7 @@ export const placeFunnelOrder = asyncHandler(async (req, res) => {
 
     // Non-blocking Server-Side CAPI / GA4 MP / TikTok Purchase dispatch
     dispatchOrderPurchaseTracking(order, { baseClientUrl: env.clientUrl }).catch(() => {});
+    publishOrderCreated(order);
   } catch (err) {
     await restoreStock(orderItems);
     throw err;
