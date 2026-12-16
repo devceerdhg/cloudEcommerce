@@ -39,6 +39,17 @@ function getDiscountedProductPrice(product, campaign) {
   return base;
 }
 
+function ProductImageLink({ slug, previewMode, className = '', children }) {
+  if (previewMode || !slug) {
+    return <div className={className}>{children}</div>;
+  }
+  return (
+    <Link to={`/product/${slug}`} className={`block cursor-pointer ${className}`}>
+      {children}
+    </Link>
+  );
+}
+
 export function CampaignLandingView({
   campaign,
   products = [],
@@ -130,13 +141,19 @@ export function CampaignLandingView({
           }`}
         >
           <div className="flex items-start gap-4">
-            <img
-              src={itemImage}
-              alt={item.title}
+            <ProductImageLink
+              slug={item.slug}
+              previewMode={previewMode}
               className={`${
                 compactPreview ? 'h-20 w-20' : 'h-24 w-24 sm:h-28 sm:w-28'
-              } shrink-0 rounded-2xl border border-black/10 bg-white object-cover shadow-sm`}
-            />
+              } shrink-0 overflow-hidden rounded-2xl border border-black/10 bg-white shadow-sm`}
+            >
+              <img
+                src={itemImage}
+                alt={item.title}
+                className="h-full w-full object-cover transition duration-300 hover:scale-105"
+              />
+            </ProductImageLink>
             <div className="min-w-0 space-y-1.5">
               <div className="flex flex-wrap items-center gap-2">
                 <span
@@ -169,7 +186,13 @@ export function CampaignLandingView({
                   compactPreview ? 'text-base' : 'text-xl sm:text-2xl'
                 }`}
               >
-                {offer.bumpHeadline || item.title}
+                {previewMode || !item.slug ? (
+                  offer.bumpHeadline || item.title
+                ) : (
+                  <Link to={`/product/${item.slug}`} className="hover:underline">
+                    {offer.bumpHeadline || item.title}
+                  </Link>
+                )}
               </h3>
               <p className="text-xs opacity-80 sm:text-sm">
                 {offer.bumpDescription ||
@@ -404,7 +427,11 @@ export function CampaignLandingView({
                 key={prod._id}
                 className={`${t.productCard} group flex overflow-hidden p-3 gap-4 transition`}
               >
-                <div className="relative h-36 w-32 shrink-0 overflow-hidden rounded-xl bg-black/5 sm:h-40 sm:w-36">
+                <ProductImageLink
+                  slug={prod.slug}
+                  previewMode={previewMode}
+                  className="relative h-36 w-32 shrink-0 overflow-hidden rounded-xl bg-black/5 sm:h-40 sm:w-36"
+                >
                   <img
                     loading="lazy"
                     src={imgUrl}
@@ -418,7 +445,7 @@ export function CampaignLandingView({
                       {offer.buyQty || 1}+{offer.getQty || 1}
                     </span>
                   )}
-                </div>
+                </ProductImageLink>
 
                 <div className="flex min-w-0 flex-1 flex-col justify-between py-0.5">
                   <div>
@@ -483,7 +510,11 @@ export function CampaignLandingView({
 
             return (
               <div key={prod._id} className={`${t.productCard} group flex flex-col overflow-hidden`}>
-                <div className="relative aspect-[4/5] overflow-hidden bg-black/5">
+                <ProductImageLink
+                  slug={prod.slug}
+                  previewMode={previewMode}
+                  className="relative aspect-[4/5] overflow-hidden bg-black/5"
+                >
                   <img
                     loading="lazy"
                     src={imgUrl}
@@ -493,7 +524,7 @@ export function CampaignLandingView({
                   <span className="absolute left-3 top-3 font-mono text-xs font-bold tracking-widest bg-white/90 text-black px-2 py-0.5">
                     {String(idx + 1).padStart(2, '0')}
                   </span>
-                </div>
+                </ProductImageLink>
 
                 <div className="flex flex-1 flex-col justify-between p-4 space-y-3">
                   <div>
@@ -566,7 +597,11 @@ export function CampaignLandingView({
                 key={prod._id}
                 className={`${t.productCard} group flex flex-col overflow-hidden transition`}
               >
-                <div className="relative aspect-[4/3] overflow-hidden bg-black/10">
+                <ProductImageLink
+                  slug={prod.slug}
+                  previewMode={previewMode}
+                  className="relative aspect-[4/3] overflow-hidden bg-black/10"
+                >
                   <img
                     loading="lazy"
                     src={imgUrl}
@@ -580,7 +615,7 @@ export function CampaignLandingView({
                       VIP Deal
                     </span>
                   )}
-                </div>
+                </ProductImageLink>
 
                 <div className="flex flex-1 flex-col p-4 space-y-3 text-center">
                   <div className="flex-1">
@@ -654,7 +689,9 @@ export function CampaignLandingView({
               key={prod._id}
               className={`${t.productCard} group flex flex-col overflow-hidden transition`}
             >
-              <div
+              <ProductImageLink
+                slug={prod.slug}
+                previewMode={previewMode}
                 className={`relative ${
                   layout === 'urgency-sidebar' ? 'aspect-square' : 'aspect-[4/5]'
                 } overflow-hidden bg-black/5`}
@@ -679,7 +716,7 @@ export function CampaignLandingView({
                     Campaign Deal
                   </span>
                 )}
-              </div>
+              </ProductImageLink>
 
               <div
                 className={`flex flex-1 flex-col ${
