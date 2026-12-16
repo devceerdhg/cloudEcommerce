@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Check,
   ChevronDown,
@@ -9,6 +10,7 @@ import {
   X,
 } from 'lucide-react';
 import { buildCategoryTree, flattenCategoryTree } from '../../utils/categoryTree';
+import { useFloatingDropdown } from '../../hooks/useFloatingDropdown';
 import { CustomSelect } from './FormControls';
 
 /**
@@ -37,6 +39,16 @@ export function CategoryTreePicker({
   const [creating, setCreating] = useState(false);
 
   const rootRef = useRef(null);
+  const menuRef = useRef(null);
+  const { style: menuStyle, portalTarget } = useFloatingDropdown({
+    open,
+    rootRef,
+    menuRef,
+    minWidth: 260,
+    estimatedHeight: 330,
+    maxHeight: 340,
+    align,
+  });
 
   const selectedIds = useMemo(() => {
     if (multiple) {
@@ -59,7 +71,11 @@ export function CategoryTreePicker({
   useEffect(() => {
     if (!open) return;
     const handleOutside = (e) => {
-      if (rootRef.current && !rootRef.current.contains(e.target)) {
+      if (
+        rootRef.current &&
+        !rootRef.current.contains(e.target) &&
+        (!menuRef.current || !menuRef.current.contains(e.target))
+      ) {
         setOpen(false);
       }
     };
@@ -271,12 +287,16 @@ export function CategoryTreePicker({
         />
       </div>
 
-      {open && (
-        <div
-          className={`animate-dropdown-down absolute z-50 mt-1.5 w-full min-w-[260px] overflow-hidden rounded-2xl border border-line bg-white shadow-[0_14px_34px_rgba(31,23,26,0.14)] ${
-            align === 'right' ? 'right-0' : 'left-0'
-          }`}
-        >
+      {open &&
+        portalTarget &&
+        menuStyle &&
+        createPortal(
+          <div
+            ref={menuRef}
+            role="listbox"
+            style={menuStyle}
+            className="animate-dropdown-down overflow-hidden rounded-2xl border border-line bg-white shadow-[0_14px_34px_rgba(31,23,26,0.14)]"
+          >
           {/* Search */}
           <div className="border-b border-line p-2.5">
             <div className="relative">
@@ -371,8 +391,9 @@ export function CategoryTreePicker({
               )}
             </div>
           )}
-        </div>
-      )}
+        </div>,
+          portalTarget
+        )}
     </div>
   );
 }

@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Calendar, Check, ChevronDown, ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { useFloatingDropdown } from '../../hooks/useFloatingDropdown';
 
 /**
  * Custom Rose Editorial Dropdown Select
@@ -17,6 +19,16 @@ export function CustomSelect({
 }) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef(null);
+  const menuRef = useRef(null);
+  const { style: menuStyle, portalTarget } = useFloatingDropdown({
+    open,
+    rootRef,
+    menuRef,
+    minWidth: 170,
+    estimatedHeight: 245,
+    maxHeight: 245,
+    align,
+  });
 
   const normalized = options.map((opt) =>
     typeof opt === 'object' && opt !== null ? opt : { value: opt, label: String(opt) }
@@ -26,7 +38,11 @@ export function CustomSelect({
   useEffect(() => {
     if (!open) return;
     const handleOutside = (e) => {
-      if (rootRef.current && !rootRef.current.contains(e.target)) {
+      if (
+        rootRef.current &&
+        !rootRef.current.contains(e.target) &&
+        (!menuRef.current || !menuRef.current.contains(e.target))
+      ) {
         setOpen(false);
       }
     };
@@ -65,38 +81,42 @@ export function CustomSelect({
         />
       </button>
 
-      {open && (
-        <div
-          role="listbox"
-          className={`animate-dropdown-down absolute z-50 mt-1.5 max-h-60 min-w-[170px] overflow-y-auto rounded-2xl border border-line bg-white p-1.5 shadow-[0_14px_34px_rgba(31,23,26,0.12)] ${
-            align === 'right' ? 'right-0' : 'left-0 right-0'
-          }`}
-        >
-          {normalized.map((opt) => {
-            const isSelected = String(opt.value) === String(value);
-            return (
-              <button
-                key={String(opt.value)}
-                type="button"
-                role="option"
-                aria-selected={isSelected}
-                onClick={() => {
-                  onChange?.(opt.value);
-                  setOpen(false);
-                }}
-                className={`flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-xs transition ${
-                  isSelected
-                    ? 'bg-rose-tint font-semibold text-rose-deep'
-                    : 'font-medium text-ink hover:bg-canvas'
-                }`}
-              >
-                <span className="truncate">{opt.label}</span>
-                {isSelected && <Check className="h-3.5 w-3.5 shrink-0 text-rose-brand" />}
-              </button>
-            );
-          })}
-        </div>
-      )}
+      {open &&
+        portalTarget &&
+        menuStyle &&
+        createPortal(
+          <div
+            ref={menuRef}
+            role="listbox"
+            style={menuStyle}
+            className="animate-dropdown-down overflow-y-auto rounded-2xl border border-line bg-white p-1.5 shadow-[0_14px_34px_rgba(31,23,26,0.12)]"
+          >
+            {normalized.map((opt) => {
+              const isSelected = String(opt.value) === String(value);
+              return (
+                <button
+                  key={String(opt.value)}
+                  type="button"
+                  role="option"
+                  aria-selected={isSelected}
+                  onClick={() => {
+                    onChange?.(opt.value);
+                    setOpen(false);
+                  }}
+                  className={`flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-xs transition ${
+                    isSelected
+                      ? 'bg-rose-tint font-semibold text-rose-deep'
+                      : 'font-medium text-ink hover:bg-canvas'
+                  }`}
+                >
+                  <span className="truncate">{opt.label}</span>
+                  {isSelected && <Check className="h-3.5 w-3.5 shrink-0 text-rose-brand" />}
+                </button>
+              );
+            })}
+          </div>,
+          portalTarget
+        )}
     </div>
   );
 }
@@ -145,6 +165,15 @@ export function CustomDatePicker({
 }) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef(null);
+  const calendarRef = useRef(null);
+  const { style: calendarStyle, portalTarget: calendarPortal } = useFloatingDropdown({
+    open,
+    rootRef,
+    menuRef: calendarRef,
+    fixedWidth: 280,
+    estimatedHeight: 330,
+    maxHeight: 360,
+  });
 
   const selectedDate = parseISODate(value);
   const minDateObj = parseISODate(minDate);
@@ -156,7 +185,11 @@ export function CustomDatePicker({
   useEffect(() => {
     if (!open) return;
     const handleOutside = (e) => {
-      if (rootRef.current && !rootRef.current.contains(e.target)) {
+      if (
+        rootRef.current &&
+        !rootRef.current.contains(e.target) &&
+        (!calendarRef.current || !calendarRef.current.contains(e.target))
+      ) {
         setOpen(false);
       }
     };
@@ -233,8 +266,16 @@ export function CustomDatePicker({
         )}
       </button>
 
-      {open && (
-        <div className="animate-dropdown-down absolute left-0 z-50 mt-1.5 w-[280px] rounded-2xl border border-line bg-white p-3.5 shadow-[0_14px_34px_rgba(31,23,26,0.14)]">
+      {open &&
+        calendarPortal &&
+        calendarStyle &&
+        createPortal(
+          <div
+            ref={calendarRef}
+            role="listbox"
+            style={calendarStyle}
+            className="animate-dropdown-down overflow-y-auto rounded-2xl border border-line bg-white p-3.5 shadow-[0_14px_34px_rgba(31,23,26,0.14)]"
+          >
           {/* Header: Month / Year navigation */}
           <div className="mb-3 flex items-center justify-between">
             <button
@@ -327,8 +368,9 @@ export function CustomDatePicker({
               </button>
             )}
           </div>
-        </div>
-      )}
+          </div>,
+          calendarPortal
+        )}
     </div>
   );
 }
