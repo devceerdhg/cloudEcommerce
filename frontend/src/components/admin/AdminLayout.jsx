@@ -37,8 +37,18 @@ import {
   LayoutTemplate,
   UserCog,
   History,
+  Sun,
+  Moon,
+  Contrast,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import {
+  ADMIN_FONT_OPTIONS,
+  ADMIN_PREMADE_THEMES,
+  ADMIN_RADIUS_OPTIONS,
+  ADMIN_WIDTH_OPTIONS,
+  mergeAdminThemeConfig,
+} from '../../utils/adminThemeDefaults';
 import { clearAppCache } from '../../utils/clearCache';
 import { useAuthStore } from '../../store/authStore';
 import { useLiveOrdersStore } from '../../store/liveOrdersStore';
@@ -120,6 +130,31 @@ export function AdminLayout() {
   const [clearingCache, setClearingCache] = useState(false);
   const notifRef = useRef(null);
 
+  const adminThemeRaw = useAdminMockStore((s) => s.adminThemeConfig);
+  const updateAdminThemeConfig = useAdminMockStore((s) => s.updateAdminThemeConfig);
+  const adminTheme = mergeAdminThemeConfig(adminThemeRaw);
+  const admColors = adminTheme.colors;
+  const admFontStack =
+    ADMIN_FONT_OPTIONS.find((f) => f.id === adminTheme.fontId)?.stack ||
+    ADMIN_FONT_OPTIONS[0].stack;
+  const admRadiusPx =
+    ADMIN_RADIUS_OPTIONS.find((r) => r.id === adminTheme.radiusId)?.px || '10px';
+  const admWidthClass =
+    ADMIN_WIDTH_OPTIONS.find((w) => w.id === adminTheme.contentWidth)?.className ||
+    'max-w-[1920px]';
+
+  const cycleAdminMode = () => {
+    const order = ['light', 'semi-dark', 'dark'];
+    const nextMode = order[(order.indexOf(adminTheme.mode) + 1) % order.length];
+    const matchingPreset =
+      ADMIN_PREMADE_THEMES.find((t) => t.mode === nextMode) || ADMIN_PREMADE_THEMES[0];
+    updateAdminThemeConfig({
+      presetId: matchingPreset.id,
+      mode: matchingPreset.mode,
+      colors: { ...matchingPreset.colors },
+    });
+  };
+
   const canViewOrders = hasPermission(user, 'orders.view');
   useLiveOrdersStream(canViewOrders);
 
@@ -187,11 +222,15 @@ export function AdminLayout() {
     navigate('/login');
   };
 
+  const isDarkSidebar = adminTheme.mode === 'semi-dark' || adminTheme.mode === 'dark';
+
   const navLinkClass = ({ isActive }) =>
-    `group flex items-center justify-between rounded-lg px-3 py-2 text-[13px] font-medium transition ${
+    `group flex items-center justify-between px-3 py-2 text-[13px] font-medium transition ${
       isActive
-        ? 'bg-zinc-900 text-white'
-        : 'text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900'
+        ? 'text-white shadow-xs'
+        : isDarkSidebar
+          ? 'hover:bg-white/10 hover:text-white'
+          : 'hover:bg-black/5'
     }`;
 
   const visibleGroups = NAV_GROUPS.map((g) => ({
@@ -213,17 +252,34 @@ export function AdminLayout() {
     .toUpperCase();
 
   const SidebarContent = (
-    <div className="flex h-full flex-col border-r border-zinc-200/80 bg-white">
-      <div className="flex h-14 items-center justify-between border-b border-zinc-100 px-4">
+    <div
+      className="admin-sidebar flex h-full flex-col border-r"
+      style={{
+        backgroundColor: admColors.sidebarColor,
+        color: admColors.sidebarTextColor,
+      }}
+    >
+      <div
+        className="flex h-14 items-center justify-between border-b px-4"
+        style={{ borderColor: isDarkSidebar ? 'rgba(255,255,255,0.08)' : admColors.borderColor }}
+      >
         <Link to={firstAllowedAdminRoute(user)} className="flex items-center gap-2.5">
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-zinc-900 text-xs font-bold text-white">
+          <span
+            className="flex h-8 w-8 items-center justify-center rounded-lg text-xs font-bold text-white"
+            style={{ backgroundColor: admColors.primaryColor }}
+          >
             MR
           </span>
           <div className="leading-tight">
-            <span className="block text-sm font-semibold tracking-tight text-zinc-900">
+            <span
+              className="block text-sm font-semibold tracking-tight"
+              style={{ color: isDarkSidebar ? '#F8FAFC' : admColors.textColor }}
+            >
               Maison Rose
             </span>
-            <span className="block text-[10px] font-medium uppercase tracking-wider text-zinc-500">
+            <span
+              className="block text-[10px] font-medium uppercase tracking-wider opacity-65"
+            >
               Admin
             </span>
           </div>
@@ -253,6 +309,12 @@ export function AdminLayout() {
                   to={item.to}
                   onClick={() => setSidebarOpen(false)}
                   className={navLinkClass}
+                  style={({ isActive }) => ({
+                    borderRadius: admRadiusPx,
+                    ...(isActive
+                      ? { backgroundColor: admColors.primaryColor, color: '#FFFFFF' }
+                      : { color: admColors.sidebarTextColor }),
+                  })}
                 >
                   {({ isActive }) => (
                     <>
@@ -314,8 +376,20 @@ export function AdminLayout() {
 
   return (
     <div
-      className="flex min-h-screen bg-[#F6F6F7] text-zinc-900 antialiased"
-      style={{ fontFamily: '"Inter", "Plus Jakarta Sans", system-ui, sans-serif' }}
+      data-admin-mode={adminTheme.mode}
+      className="admin-shell flex min-h-screen antialiased"
+      style={{
+        '--adm-bg': admColors.bgColor,
+        '--adm-surface': admColors.surfaceColor,
+        '--adm-sidebar': admColors.sidebarColor,
+        '--adm-sidebar-text': admColors.sidebarTextColor,
+        '--adm-text': admColors.textColor,
+        '--adm-muted': admColors.mutedTextColor,
+        '--adm-border': admColors.borderColor,
+        '--adm-primary': admColors.primaryColor,
+        '--adm-radius': admRadiusPx,
+        '--adm-font': admFontStack,
+      }}
     >
       {/* Desktop Sidebar */}
       <aside className="hidden w-60 shrink-0 lg:sticky lg:top-0 lg:block lg:h-screen">
@@ -332,7 +406,7 @@ export function AdminLayout() {
 
       {/* Main Content */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-4 border-b border-zinc-200/80 bg-white/95 px-4 backdrop-blur-sm sm:px-6">
+        <header className="admin-header sticky top-0 z-30 flex h-14 items-center justify-between gap-4 border-b px-4 backdrop-blur-sm sm:px-6">
           <div className="flex items-center gap-3">
             <button
               type="button"
@@ -394,6 +468,23 @@ export function AdminLayout() {
                 {soundEnabled ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
               </button>
             )}
+
+            {/* Quick Light / Semi-Dark / Dark Mode Switch */}
+            <button
+              type="button"
+              onClick={cycleAdminMode}
+              title={`Mode: ${adminTheme.mode} (click to switch)`}
+              className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50"
+            >
+              {adminTheme.mode === 'dark' ? (
+                <Moon className="h-3.5 w-3.5" />
+              ) : adminTheme.mode === 'semi-dark' ? (
+                <Contrast className="h-3.5 w-3.5" />
+              ) : (
+                <Sun className="h-3.5 w-3.5" />
+              )}
+              <span className="hidden capitalize md:inline">{adminTheme.mode}</span>
+            </button>
 
             {/* Quick Clear Cache */}
             <button
@@ -549,7 +640,7 @@ export function AdminLayout() {
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-[1920px] flex-1 px-4 py-5 sm:px-6 lg:px-8">
+        <main className={`admin-main mx-auto w-full flex-1 px-4 py-5 sm:px-6 lg:px-8 ${admWidthClass}`}>
           <Outlet />
         </main>
       </div>

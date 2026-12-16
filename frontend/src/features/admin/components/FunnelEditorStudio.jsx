@@ -2135,7 +2135,7 @@ export function FunnelEditorStudio({ initialFunnel = null, onBack, onSaved }) {
               </span>
             </div>
             <div
-              className={`mx-auto max-h-[calc(100vh-180px)] overflow-y-auto rounded-xl border border-zinc-200 bg-white shadow-sm transition-all ${
+              className={`funnel-preview-canvas mx-auto max-h-[calc(100vh-180px)] overflow-y-auto rounded-xl border border-zinc-200 bg-white shadow-sm transition-all ${
                 previewDevice === 'mobile' ? 'w-[390px]' : 'w-full'
               }`}
             >

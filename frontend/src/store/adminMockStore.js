@@ -11,6 +11,12 @@ import {
   INVOICE_TEMPLATES,
   mergeInvoiceConfig,
 } from '../utils/invoiceDefaults';
+import {
+  DEFAULT_ADMIN_THEME_CONFIG,
+  loadCachedAdminTheme,
+  mergeAdminThemeConfig,
+  saveCachedAdminTheme,
+} from '../utils/adminThemeDefaults';
 
 export const DEFAULT_HERO_SLIDES = [
   {
@@ -243,6 +249,7 @@ const INITIAL_STATE = {
   deliveryMethods: DEFAULT_DELIVERY_METHODS,
   checkoutConfig: DEFAULT_CHECKOUT_CONFIG,
   siteThemeConfig: DEFAULT_SITE_THEME_CONFIG,
+  adminThemeConfig: loadCachedAdminTheme(),
   invoiceConfig: DEFAULT_INVOICE_CONFIG,
 
   storefrontCms: {
@@ -412,6 +419,11 @@ function mergeRemoteConfig(base, remote) {
           siteThemeConfig: mergeSiteThemeConfig(remote.siteThemeConfig),
         }
       : {}),
+    ...(remote.adminThemeConfig
+      ? {
+          adminThemeConfig: mergeAdminThemeConfig(remote.adminThemeConfig),
+        }
+      : {}),
     ...(remote.invoiceConfig
       ? {
           invoiceConfig: mergeInvoiceConfig(remote.invoiceConfig),
@@ -444,6 +456,7 @@ function writeCachedConfig(remote) {
       checkoutConfig,
       storefrontCms,
       siteThemeConfig,
+      adminThemeConfig,
       invoiceConfig,
       generalSettings,
       flashSales,
@@ -457,6 +470,7 @@ function writeCachedConfig(remote) {
         checkoutConfig,
         storefrontCms,
         siteThemeConfig,
+        adminThemeConfig,
         invoiceConfig,
         generalSettings,
         flashSales,
@@ -827,6 +841,26 @@ export const useAdminMockStore = create((set, get) => ({
       ...(s.siteThemeConfig ?? DEFAULT_SITE_THEME_CONFIG),
       marketplace: DEFAULT_MARKETPLACE_CONFIG,
     })),
+
+  updateAdminThemeConfig: (patch) =>
+    updateAndSync(set, get, 'adminThemeConfig', (s) => {
+      const merged = mergeAdminThemeConfig({
+        ...(s.adminThemeConfig ?? DEFAULT_ADMIN_THEME_CONFIG),
+        ...patch,
+        colors: {
+          ...(s.adminThemeConfig?.colors ?? DEFAULT_ADMIN_THEME_CONFIG.colors),
+          ...(patch?.colors || {}),
+        },
+      });
+      saveCachedAdminTheme(merged);
+      return merged;
+    }),
+
+  resetAdminThemeConfig: () =>
+    updateAndSync(set, get, 'adminThemeConfig', () => {
+      saveCachedAdminTheme(DEFAULT_ADMIN_THEME_CONFIG);
+      return DEFAULT_ADMIN_THEME_CONFIG;
+    }),
 
   updateInvoiceConfig: (patch) =>
     updateAndSync(set, get, 'invoiceConfig', (s) => ({

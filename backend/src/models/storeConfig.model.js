@@ -13,6 +13,7 @@ const storeConfigSchema = new mongoose.Schema(
     checkoutConfig: { type: mongoose.Schema.Types.Mixed, default: undefined },
     storefrontCms: { type: mongoose.Schema.Types.Mixed, default: undefined },
     siteThemeConfig: { type: mongoose.Schema.Types.Mixed, default: undefined },
+    adminThemeConfig: { type: mongoose.Schema.Types.Mixed, default: undefined },
     invoiceConfig: { type: mongoose.Schema.Types.Mixed, default: undefined },
     generalSettings: { type: mongoose.Schema.Types.Mixed, default: undefined },
     warehouses: { type: [mongoose.Schema.Types.Mixed], default: undefined },

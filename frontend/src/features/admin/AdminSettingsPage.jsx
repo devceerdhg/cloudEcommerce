@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Save, Lock, ShieldCheck, RefreshCw, Trash2, Plus } from 'lucide-react';
+import { Save, Lock, ShieldCheck, RefreshCw, Trash2, Plus, Palette } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { DEFAULT_CHECKOUT_CONFIG, useAdminMockStore } from '../../store/adminMockStore';
 import { clearAppCache } from '../../utils/clearCache';
 import { CustomSelect } from '../../components/common/FormControls';
 import { useConfirm } from '../../components/common/ConfirmDialog';
+import { AdminThemeCustomizer } from './components/AdminThemeCustomizer';
 
 const CUSTOM_FIELD_TYPES = [
   { value: 'text', label: 'Text' },
@@ -44,6 +45,7 @@ export function AdminSettingsPage() {
     required: false,
   });
   const [form, setForm] = useState(generalSettings);
+  const [activeTab, setActiveTab] = useState('theme');
   const queryClient = useQueryClient();
   const [clearingCache, setClearingCache] = useState(false);
 
@@ -88,14 +90,49 @@ export function AdminSettingsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900">General Settings</h1>
-        <p className="text-xs text-slate-500">
-          Store identity, tax &amp; currency preferences, inventory alerts, and SEO metadata
-        </p>
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-slate-200 pb-4">
+        <div>
+          <h1 className="text-xl font-semibold tracking-tight text-slate-900 sm:text-2xl">
+            Settings &amp; Admin Theme
+          </h1>
+          <p className="mt-0.5 text-xs text-slate-500 sm:text-sm">
+            Customize Admin Light/Semi-Dark/Dark themes, store identity, checkout fields, and cache.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap gap-1.5">
+          {[
+            { id: 'theme', label: 'Admin Theme', icon: Palette },
+            { id: 'general', label: 'General & Store', icon: Save },
+            { id: 'checkout', label: 'Checkout Fields', icon: ShieldCheck },
+            { id: 'cache', label: 'Cache & Reset', icon: RefreshCw },
+          ].map((tab) => {
+            const Icon = tab.icon;
+            const active = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveTab(tab.id)}
+                className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition ${
+                  active
+                    ? 'text-white shadow-xs'
+                    : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                }`}
+                style={active ? { backgroundColor: 'var(--adm-primary, #3B5BDB)' } : undefined}
+              >
+                <Icon className="h-3.5 w-3.5" />
+                {tab.label}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
-      <form onSubmit={handleSave} className="max-w-3xl space-y-6 rounded-2xl border border-slate-200 bg-white p-6 text-xs sm:p-8">
+      {activeTab === 'theme' && <AdminThemeCustomizer />}
+
+      {activeTab === 'general' && (
+      <form onSubmit={handleSave} className="space-y-6 rounded-2xl border border-slate-200 bg-white p-6 text-xs sm:p-8">
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <label className="mb-1.5 block font-semibold text-slate-700">Store Name</label>
@@ -209,14 +246,17 @@ export function AdminSettingsPage() {
 
         <button
           type="submit"
-          className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-6 py-2.5 text-xs font-semibold text-white transition hover:bg-indigo-600"
+          className="inline-flex items-center gap-2 rounded-xl px-6 py-2.5 text-xs font-semibold text-white transition hover:opacity-90"
+          style={{ backgroundColor: 'var(--adm-primary, #3B5BDB)' }}
         >
           <Save className="h-3.5 w-3.5" /> Save Settings
         </button>
       </form>
+      )}
 
       {/* Checkout & Shipping Details Customization */}
-      <div className="max-w-3xl space-y-6 rounded-2xl border border-slate-200 bg-white p-6 text-xs">
+      {activeTab === 'checkout' && (
+      <div className="space-y-6 rounded-2xl border border-slate-200 bg-white p-6 text-xs">
         <div className="flex items-center gap-2.5 border-b border-slate-100 pb-4">
           <ShieldCheck className="h-5 w-5 text-indigo-600" />
           <div>
@@ -472,9 +512,11 @@ export function AdminSettingsPage() {
           </div>
         </div>
       </div>
+      )}
 
       {/* Cache & Storage Management */}
-      <div className="max-w-3xl space-y-4 rounded-2xl border border-slate-200 bg-white p-6 text-xs">
+      {activeTab === 'cache' && (
+      <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6 text-xs">
         <div className="flex items-center gap-2.5 border-b border-slate-100 pb-4">
           <RefreshCw className="h-5 w-5 text-indigo-600" />
           <div>
@@ -506,6 +548,7 @@ export function AdminSettingsPage() {
           </button>
         </div>
       </div>
+      )}
     </div>
   );
 }

@@ -1,0 +1,202 @@
+export const ADMIN_THEME_MODES = [
+  { id: 'light', label: 'Light' },
+  { id: 'semi-dark', label: 'Semi-Dark' },
+  { id: 'dark', label: 'Dark' },
+];
+
+export const ADMIN_FONT_OPTIONS = [
+  { id: 'inter', label: 'Inter (Crisp SaaS)', stack: '"Inter", "Plus Jakarta Sans", system-ui, sans-serif' },
+  { id: 'jakarta', label: 'Plus Jakarta Sans', stack: '"Plus Jakarta Sans", "Inter", system-ui, sans-serif' },
+  { id: 'grotesk', label: 'Space Grotesk (Modern Tech)', stack: '"Space Grotesk", "Inter", system-ui, sans-serif' },
+  { id: 'editorial', label: 'Playfair & Sans (Editorial)', stack: '"Plus Jakarta Sans", system-ui, sans-serif' },
+];
+
+export const ADMIN_RADIUS_OPTIONS = [
+  { id: 'sharp', label: 'Crisp (6px)', px: '6px' },
+  { id: 'modern', label: 'Modern (10px)', px: '10px' },
+  { id: 'soft', label: 'Soft (14px)', px: '14px' },
+];
+
+export const ADMIN_WIDTH_OPTIONS = [
+  { id: 'standard', label: 'Standard (1440px)', className: 'max-w-[1440px]' },
+  { id: 'wide', label: 'Wide (1920px)', className: 'max-w-[1920px]' },
+  { id: 'fluid', label: 'Full Fluid (100%)', className: 'max-w-none' },
+];
+
+export const ADMIN_PREMADE_THEMES = [
+  {
+    id: 'light-studio',
+    name: 'Studio Slate Light',
+    mode: 'light',
+    description: 'Clean neutral studio workspace with muted cobalt accent.',
+    colors: {
+      primaryColor: '#3B5BDB',
+      bgColor: '#F5F6F8',
+      surfaceColor: '#FFFFFF',
+      sidebarColor: '#FFFFFF',
+      sidebarTextColor: '#334155',
+      textColor: '#1E293B',
+      mutedTextColor: '#64748B',
+      borderColor: '#E2E8F0',
+    },
+    fontId: 'inter',
+    radiusId: 'modern',
+    contentWidth: 'wide',
+  },
+  {
+    id: 'light-warm',
+    name: 'Warm Ivory Atelier',
+    mode: 'light',
+    description: 'Soft ivory canvas with dusty-rose brand accent.',
+    colors: {
+      primaryColor: '#8E4C52',
+      bgColor: '#F8F6F2',
+      surfaceColor: '#FFFFFF',
+      sidebarColor: '#FFFFFF',
+      sidebarTextColor: '#3D3133',
+      textColor: '#261D1E',
+      mutedTextColor: '#6E5E60',
+      borderColor: '#E6DFDA',
+    },
+    fontId: 'jakarta',
+    radiusId: 'modern',
+    contentWidth: 'wide',
+  },
+  {
+    id: 'light-forest',
+    name: 'Nordic Sage Light',
+    mode: 'light',
+    description: 'Calm botanical sage-tinted background with deep forest green.',
+    colors: {
+      primaryColor: '#1E563F',
+      bgColor: '#F3F6F4',
+      surfaceColor: '#FFFFFF',
+      sidebarColor: '#FFFFFF',
+      sidebarTextColor: '#2C3D34',
+      textColor: '#18241E',
+      mutedTextColor: '#5B6E63',
+      borderColor: '#DCE4DF',
+    },
+    fontId: 'inter',
+    radiusId: 'soft',
+    contentWidth: 'wide',
+  },
+  {
+    id: 'semi-slate',
+    name: 'Midnight Slate (Semi-Dark)',
+    mode: 'semi-dark',
+    description: 'Soft slate sidebar & header paired with bright readable workspace.',
+    colors: {
+      primaryColor: '#3B82F6',
+      bgColor: '#F3F5F8',
+      surfaceColor: '#FFFFFF',
+      sidebarColor: '#232936',
+      sidebarTextColor: '#CBD5E1',
+      textColor: '#1E293B',
+      mutedTextColor: '#64748B',
+      borderColor: '#E2E8F0',
+    },
+    fontId: 'inter',
+    radiusId: 'modern',
+    contentWidth: 'wide',
+  },
+  {
+    id: 'semi-espresso',
+    name: 'Warm Espresso (Semi-Dark)',
+    mode: 'semi-dark',
+    description: 'Warm espresso sidebar with ivory canvas & amber-gold accent.',
+    colors: {
+      primaryColor: '#B46927',
+      bgColor: '#F9F7F3',
+      surfaceColor: '#FFFFFF',
+      sidebarColor: '#2C2421',
+      sidebarTextColor: '#E2D8D2',
+      textColor: '#241D1A',
+      mutedTextColor: '#6D615B',
+      borderColor: '#E5DFD7',
+    },
+    fontId: 'jakarta',
+    radiusId: 'modern',
+    contentWidth: 'wide',
+  },
+  {
+    id: 'dark-graphite',
+    name: 'Soft Graphite Dark',
+    mode: 'dark',
+    description: 'Comfortable low-glare graphite dark mode — zero harsh pitch black.',
+    colors: {
+      primaryColor: '#60A5FA',
+      bgColor: '#181C24',
+      surfaceColor: '#212631',
+      sidebarColor: '#1D222C',
+      sidebarTextColor: '#CBD5E1',
+      textColor: '#E5E7EB',
+      mutedTextColor: '#94A3B8',
+      borderColor: '#2E3545',
+    },
+    fontId: 'inter',
+    radiusId: 'modern',
+    contentWidth: 'wide',
+  },
+  {
+    id: 'dark-nordic',
+    name: 'Nordic Teal Dark',
+    mode: 'dark',
+    description: 'Deep ocean-slate dark workspace with crisp teal highlights.',
+    colors: {
+      primaryColor: '#2DD4BF',
+      bgColor: '#131A22',
+      surfaceColor: '#1A232E',
+      sidebarColor: '#161E28',
+      sidebarTextColor: '#CBD5E1',
+      textColor: '#E2E8F0',
+      mutedTextColor: '#8FA3B8',
+      borderColor: '#283546',
+    },
+    fontId: 'grotesk',
+    radiusId: 'sharp',
+    contentWidth: 'wide',
+  },
+];
+
+export const DEFAULT_ADMIN_THEME_CONFIG = {
+  presetId: 'light-studio',
+  mode: 'light',
+  colors: { ...ADMIN_PREMADE_THEMES[0].colors },
+  fontId: 'inter',
+  radiusId: 'modern',
+  contentWidth: 'wide',
+};
+
+export const ADMIN_THEME_STORAGE_KEY = 'maison_admin_theme_v1';
+
+export const mergeAdminThemeConfig = (raw = {}) => {
+  const base = DEFAULT_ADMIN_THEME_CONFIG;
+  return {
+    ...base,
+    ...(raw || {}),
+    colors: {
+      ...base.colors,
+      ...(raw?.colors || {}),
+    },
+  };
+};
+
+export const loadCachedAdminTheme = () => {
+  if (typeof window === 'undefined') return DEFAULT_ADMIN_THEME_CONFIG;
+  try {
+    const raw = JSON.parse(localStorage.getItem(ADMIN_THEME_STORAGE_KEY) || 'null');
+    return raw ? mergeAdminThemeConfig(raw) : DEFAULT_ADMIN_THEME_CONFIG;
+  } catch {
+    return DEFAULT_ADMIN_THEME_CONFIG;
+  }
+};
+
+export const saveCachedAdminTheme = (cfg) => {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.setItem(ADMIN_THEME_STORAGE_KEY, JSON.stringify(cfg));
+  } catch {
+    // ignore storage errors
+  }
+};

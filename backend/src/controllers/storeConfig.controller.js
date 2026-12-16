@@ -11,6 +11,7 @@ const ALLOWED_KEYS = [
   'checkoutConfig',
   'storefrontCms',
   'siteThemeConfig',
+  'adminThemeConfig',
   'invoiceConfig',
   'generalSettings',
   'warehouses',
