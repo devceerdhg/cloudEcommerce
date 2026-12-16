@@ -103,6 +103,18 @@ const DEFAULT_OMNICHANNEL_CONFIG = {
   smtpReplyTo: '',
   emailAutoOrderConfirmation: true,
   emailAutoStatusUpdates: false,
+  pbxEnabled: false,
+  pbxProvider: 'freepbx',
+  pbxWssUrl: '',
+  pbxSipDomain: '',
+  pbxExtension: '',
+  pbxAuthUser: '',
+  pbxPassword: '',
+  pbxDisplayName: '',
+  pbxStunServer: 'stun:stun.l.google.com:19302',
+  pbxTurnServer: '',
+  pbxTurnUsername: '',
+  pbxTurnPassword: '',
   automatedTemplates: DEFAULT_AUTOMATED_TEMPLATES,
   quickReplies: DEFAULT_QUICK_REPLIES,
 };
@@ -146,11 +158,15 @@ export async function getOmnichannelConfig({ includeSecrets = false } = {}) {
     smsHasApiKey: Boolean(merged.smsApiKey),
     smsHasApiSecret: Boolean(merged.smsApiSecret),
     smtpHasPass: Boolean(merged.smtpPass),
+    pbxHasPassword: Boolean(merged.pbxPassword),
+    pbxHasTurnPassword: Boolean(merged.pbxTurnPassword),
     whatsappAccessToken: maskSecret(merged.whatsappAccessToken),
     messengerAccessToken: maskSecret(merged.messengerAccessToken),
     smsApiKey: maskSecret(merged.smsApiKey),
     smsApiSecret: maskSecret(merged.smsApiSecret),
     smtpPass: maskSecret(merged.smtpPass),
+    pbxPassword: maskSecret(merged.pbxPassword),
+    pbxTurnPassword: maskSecret(merged.pbxTurnPassword),
   };
 }
 
@@ -186,6 +202,16 @@ export async function saveOmnichannelConfig(patch = {}) {
     'smtpReplyTo',
     'emailAutoOrderConfirmation',
     'emailAutoStatusUpdates',
+    'pbxEnabled',
+    'pbxProvider',
+    'pbxWssUrl',
+    'pbxSipDomain',
+    'pbxExtension',
+    'pbxAuthUser',
+    'pbxDisplayName',
+    'pbxStunServer',
+    'pbxTurnServer',
+    'pbxTurnUsername',
     'quickReplies',
   ];
   directFields.forEach((f) => {
@@ -220,6 +246,12 @@ export async function saveOmnichannelConfig(patch = {}) {
   }
   if (patch.smtpPass && !String(patch.smtpPass).includes('••••')) {
     next.smtpPass = String(patch.smtpPass).trim();
+  }
+  if (patch.pbxPassword && !String(patch.pbxPassword).includes('••••')) {
+    next.pbxPassword = String(patch.pbxPassword).trim();
+  }
+  if (patch.pbxTurnPassword && !String(patch.pbxTurnPassword).includes('••••')) {
+    next.pbxTurnPassword = String(patch.pbxTurnPassword).trim();
   }
 
   await StoreConfig.findOneAndUpdate(

@@ -1,6 +1,8 @@
+import { CrmCallLog } from '../models/crmCallLog.model.js';
 import { CrmConversation } from '../models/crmConversation.model.js';
 import { CrmMessage } from '../models/crmMessage.model.js';
 import { getCustomer360 } from '../services/crm.service.js';
+import { normalizePhoneDigits } from '../services/coupon.service.js';
 import { subscribeToInboxEvents } from '../services/inboxEvents.service.js';
 import {
   getOmnichannelConfig,
@@ -253,4 +255,106 @@ export const testSmtpEmail = asyncHandler(async (req, res) => {
     throw new ApiError(502, result.errorMessage || 'SMTP test delivery failed');
   }
   return res.status(200).json(new ApiResponse(200, result, 'Test email sent successfully'));
+});
+
+export const getSoftphoneCredentials = asyncHandler(async (_req, res) => {
+  const cfg = await getOmnichannelConfig({ includeSecrets: true });
+  return res.status(200).json(
+    new ApiResponse(
+      200,
+      {
+        pbxEnabled: Boolean(cfg.pbxEnabled),
+        pbxProvider: cfg.pbxProvider || 'freepbx',
+        pbxWssUrl: cfg.pbxWssUrl || '',
+        pbxSipDomain: cfg.pbxSipDomain || '',
+        pbxExtension: cfg.pbxExtension || '',
+        pbxAuthUser: cfg.pbxAuthUser || '',
+        pbxPassword: cfg.pbxEnabled ? cfg.pbxPassword || '' : '',
+        pbxDisplayName: cfg.pbxDisplayName || '',
+        pbxStunServer: cfg.pbxStunServer || 'stun:stun.l.google.com:19302',
+        pbxTurnServer: cfg.pbxTurnServer || '',
+        pbxTurnUsername: cfg.pbxTurnUsername || '',
+        pbxTurnPassword: cfg.pbxEnabled ? cfg.pbxTurnPassword || '' : '',
+      },
+      'Softphone credentials fetched'
+    )
+  );
+});
+
+export const listCallLogs = asyncHandler(async (req, res) => {
+  const { direction, status, phone, limit = 50 } = req.query;
+  const filter = {};
+  if (direction && ['INBOUND', 'OUTBOUND'].includes(direction)) filter.direction = direction;
+  if (status) filter.status = status;
+  if (phone && phone.trim()) {
+    const rx = new RegExp(phone.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+    filter.$or = [{ phoneNumber: rx }, { contactName: rx }, { notes: rx }];
+  }
+
+  const calls = await CrmCallLog.find(filter)
+    .sort({ createdAt: -1 })
+    .limit(Math.min(Number(limit) || 50, 100))
+    .lean();
+
+  return res.status(200).json(new ApiResponse(200, { calls }, 'Call logs fetched'));
+});
+
+export const createCallLog = asyncHandler(async (req, res) => {
+  const {
+    direction = 'OUTBOUND',
+    provider = 'freepbx',
+    extension = '',
+    phoneNumber,
+    status = 'RINGING',
+    orderId = null,
+    mode = 'WEBRTC',
+    notes = '',
+    disposition = 'NONE',
+  } = req.body || {};
+
+  if (!phoneNumber) {
+    throw new ApiError(400, 'Phone number is required');
+  }
+
+  const norm = normalizePhoneDigits(phoneNumber);
+  const customerKey = norm ? `phone:${norm}` : '';
+  const customer360 = customerKey ? await getCustomer360(customerKey) : null;
+
+  const call = await CrmCallLog.create({
+    direction,
+    provider,
+    extension,
+    phoneNumber: norm || String(phoneNumber).trim(),
+    customerKey,
+    contactName: customer360?.customer?.name || norm || String(phoneNumber).trim(),
+    status,
+    orderId: orderId || null,
+    mode,
+    notes,
+    disposition,
+    agentId: req.user?._id || null,
+    agentName: req.user?.name || 'Agent',
+    startedAt: new Date(),
+  });
+
+  return res.status(201).json(
+    new ApiResponse(201, { call: call.toObject(), customer360 }, 'Call log created')
+  );
+});
+
+export const updateCallLog = asyncHandler(async (req, res) => {
+  const call = await CrmCallLog.findById(req.params.id);
+  if (!call) {
+    throw new ApiError(404, 'Call log not found');
+  }
+
+  const { status, durationSeconds, disposition, notes, endedAt } = req.body || {};
+  if (status) call.status = status;
+  if (durationSeconds !== undefined) call.durationSeconds = Math.max(0, Number(durationSeconds) || 0);
+  if (disposition) call.disposition = disposition;
+  if (notes !== undefined) call.notes = String(notes).trim();
+  if (endedAt) call.endedAt = new Date(endedAt);
+
+  await call.save();
+  return res.status(200).json(new ApiResponse(200, { call: call.toObject() }, 'Call log updated'));
 });

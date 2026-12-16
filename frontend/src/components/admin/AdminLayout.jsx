@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { SoftphoneWidget } from '../../features/admin/components/SoftphoneWidget';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   LayoutDashboard,
@@ -693,6 +694,9 @@ export function AdminLayout() {
           </div>
         </div>
       )}
+
+      {/* Global Call Center Softphone Dock */}
+      <SoftphoneWidget />
     </div>
   );
 }

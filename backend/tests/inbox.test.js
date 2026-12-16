@@ -314,5 +314,80 @@ describe('Omnichannel WhatsApp & Messenger Inbox', () => {
       body: JSON.stringify({}),
     });
     assert.equal(badTestMail.status, 400);
+
+    // 10. IP PBX Softphone configuration & Call Center logging
+    const savePbxRes = await fetch(`${baseUrl}/inbox/settings`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${adminToken}`,
+      },
+      body: JSON.stringify({
+        pbxEnabled: true,
+        pbxProvider: 'freepbx',
+        pbxWssUrl: 'wss://pbx.example.com:8089/ws',
+        pbxSipDomain: 'pbx.example.com',
+        pbxExtension: '1001',
+        pbxPassword: 'super_secret_sip_password',
+        pbxDisplayName: 'Support Desk',
+      }),
+    });
+    assert.equal(savePbxRes.status, 200);
+    const savedPbxCfg = (await savePbxRes.json()).data.config;
+    assert.equal(savedPbxCfg.pbxEnabled, true);
+    assert.equal(savedPbxCfg.pbxHasPassword, true);
+    assert.ok(savedPbxCfg.pbxPassword.includes('••••'));
+
+    const credsRes = await fetch(`${baseUrl}/inbox/softphone/credentials`, {
+      headers: { Authorization: `Bearer ${adminToken}` },
+    });
+    assert.equal(credsRes.status, 200);
+    const creds = (await credsRes.json()).data;
+    assert.equal(creds.pbxExtension, '1001');
+    assert.equal(creds.pbxPassword, 'super_secret_sip_password');
+
+    const createCallRes = await fetch(`${baseUrl}/inbox/calls`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${adminToken}`,
+      },
+      body: JSON.stringify({
+        direction: 'OUTBOUND',
+        provider: 'freepbx',
+        extension: '1001',
+        phoneNumber: '01777777777',
+        status: 'RINGING',
+        mode: 'WEBRTC',
+      }),
+    });
+    assert.equal(createCallRes.status, 201);
+    const createdCall = (await createCallRes.json()).data.call;
+    assert.equal(createdCall.customerKey, 'phone:01777777777');
+
+    const patchCallRes = await fetch(`${baseUrl}/inbox/calls/${createdCall._id}`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${adminToken}`,
+      },
+      body: JSON.stringify({
+        status: 'COMPLETED',
+        durationSeconds: 42,
+        disposition: 'CONFIRMED',
+        notes: 'Customer confirmed COD order',
+      }),
+    });
+    assert.equal(patchCallRes.status, 200);
+    const updatedCall = (await patchCallRes.json()).data.call;
+    assert.equal(updatedCall.durationSeconds, 42);
+    assert.equal(updatedCall.disposition, 'CONFIRMED');
+
+    const listCallsRes = await fetch(`${baseUrl}/inbox/calls?phone=01777777777`, {
+      headers: { Authorization: `Bearer ${adminToken}` },
+    });
+    assert.equal(listCallsRes.status, 200);
+    const listedCalls = (await listCallsRes.json()).data.calls;
+    assert.equal(listedCalls.length, 1);
   });
 });

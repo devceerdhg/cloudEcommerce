@@ -1,7 +1,10 @@
 import { Router } from 'express';
 import {
+  createCallLog,
   getConversationMessages,
   getInboxSettings,
+  getSoftphoneCredentials,
+  listCallLogs,
   listConversations,
   receiveMetaWebhook,
   replyToConversation,
@@ -9,6 +12,7 @@ import {
   streamInbox,
   testSmsGateway,
   testSmtpEmail,
+  updateCallLog,
   updateConversation,
   updateInboxSettings,
   verifyMetaWebhook,
@@ -33,5 +37,11 @@ router.get('/settings', requirePermission('settings.manage'), getInboxSettings);
 router.patch('/settings', requirePermission('settings.manage'), updateInboxSettings);
 router.post('/settings/test-sms', requirePermission('settings.manage'), testSmsGateway);
 router.post('/settings/test-email', requirePermission('settings.manage'), testSmtpEmail);
+
+// Call Center & IP PBX Softphone
+router.get('/softphone/credentials', requirePermission('customers.view'), getSoftphoneCredentials);
+router.get('/calls', requirePermission('customers.view'), listCallLogs);
+router.post('/calls', requirePermission('customers.manage'), createCallLog);
+router.patch('/calls/:id', requirePermission('customers.manage'), updateCallLog);
 
 export default router;

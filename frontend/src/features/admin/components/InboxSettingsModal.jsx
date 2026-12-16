@@ -6,6 +6,7 @@ import {
   Mail,
   MessageCircle,
   MessageSquare,
+  PhoneCall,
   Plus,
   RotateCcw,
   Save,
@@ -20,6 +21,7 @@ import {
 import toast from 'react-hot-toast';
 import { adminApi } from '../../../api/admin.api';
 import { CustomSelect } from '../../../components/common/FormControls';
+import { useSoftphoneStore } from '../../../store/softphoneStore';
 
 const TEMPLATE_VARIABLES = [
   '{{customerName}}',
@@ -119,6 +121,18 @@ function InboxSettingsForm({ initialConfig, onClose, onSaved }) {
     smtpReplyTo: initialConfig?.smtpReplyTo || '',
     emailAutoOrderConfirmation: initialConfig?.emailAutoOrderConfirmation !== false,
     emailAutoStatusUpdates: Boolean(initialConfig?.emailAutoStatusUpdates),
+    pbxEnabled: Boolean(initialConfig?.pbxEnabled),
+    pbxProvider: initialConfig?.pbxProvider || 'freepbx',
+    pbxWssUrl: initialConfig?.pbxWssUrl || '',
+    pbxSipDomain: initialConfig?.pbxSipDomain || '',
+    pbxExtension: initialConfig?.pbxExtension || '',
+    pbxAuthUser: initialConfig?.pbxAuthUser || '',
+    pbxPassword: initialConfig?.pbxPassword || '',
+    pbxDisplayName: initialConfig?.pbxDisplayName || '',
+    pbxStunServer: initialConfig?.pbxStunServer || 'stun:stun.l.google.com:19302',
+    pbxTurnServer: initialConfig?.pbxTurnServer || '',
+    pbxTurnUsername: initialConfig?.pbxTurnUsername || '',
+    pbxTurnPassword: initialConfig?.pbxTurnPassword || '',
     automatedTemplates: initialConfig?.automatedTemplates || {},
     quickReplies: Array.isArray(initialConfig?.quickReplies) ? initialConfig.quickReplies : [],
   }));
@@ -230,6 +244,7 @@ function InboxSettingsForm({ initialConfig, onClose, onSaved }) {
     try {
       await adminApi.updateInboxSettings(form);
       toast.success('Inbox & automation settings saved');
+      useSoftphoneStore.getState().initSoftphone();
       onSaved?.();
       onClose();
     } catch (err) {
@@ -247,6 +262,7 @@ function InboxSettingsForm({ initialConfig, onClose, onSaved }) {
           { id: 'channels', label: 'Channels & Webhook', icon: Webhook },
           { id: 'sms', label: 'SMS Gateway', icon: Smartphone },
           { id: 'email', label: 'Mail Server (SMTP)', icon: Mail },
+          { id: 'pbx', label: 'IP PBX / Softphone', icon: PhoneCall },
           { id: 'templates', label: 'Auto Templates', icon: Bot },
           { id: 'quick', label: `Quick Replies (${form.quickReplies.length})`, icon: Sparkles },
         ].map((item) => {
@@ -754,6 +770,154 @@ function InboxSettingsForm({ initialConfig, onClose, onSaved }) {
                   <Send className="h-3.5 w-3.5" />
                   {testingEmail ? 'Sending...' : 'Save & Send Test Email'}
                 </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {tab === 'pbx' && (
+          <div className="space-y-4">
+            <div className="space-y-4 rounded-2xl border border-slate-200 p-4">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2 font-bold text-slate-900">
+                  <PhoneCall className="h-4 w-4 text-emerald-600" />
+                  IP PBX &amp; WebRTC Softphone Configuration
+                </div>
+                <label className="flex cursor-pointer items-center gap-2 font-semibold text-slate-700">
+                  <input
+                    type="checkbox"
+                    checked={form.pbxEnabled}
+                    onChange={(e) => setForm((p) => ({ ...p, pbxEnabled: e.target.checked }))}
+                  />
+                  Enable Live SIP
+                </label>
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1 block font-medium text-slate-600">IP PBX Provider</label>
+                  <CustomSelect
+                    value={form.pbxProvider}
+                    onChange={(val) => setForm((p) => ({ ...p, pbxProvider: val }))}
+                    options={[
+                      { value: 'freepbx', label: 'FreePBX / Asterisk (PJSIP WSS)' },
+                      { value: 'issabel', label: 'Issabel PBX' },
+                      { value: '3cx', label: '3CX Phone System' },
+                      { value: 'yeastar', label: 'Yeastar P-Series / Cloud PBX' },
+                      { value: 'grandstream', label: 'Grandstream UCM' },
+                      { value: 'fusionpbx', label: 'FusionPBX / FreeSWITCH' },
+                      { value: 'custom', label: 'Custom SIP over WebSocket (WSS)' },
+                    ]}
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block font-medium text-slate-600">
+                    WebSocket Server (WSS URL)
+                  </label>
+                  <input
+                    value={form.pbxWssUrl}
+                    onChange={(e) => setForm((p) => ({ ...p, pbxWssUrl: e.target.value }))}
+                    placeholder="wss://pbx.yourdomain.com:8089/ws"
+                    className="min-h-[38px] w-full rounded-xl border border-slate-200 px-3 font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block font-medium text-slate-600">SIP Domain / Realm</label>
+                  <input
+                    value={form.pbxSipDomain}
+                    onChange={(e) => setForm((p) => ({ ...p, pbxSipDomain: e.target.value }))}
+                    placeholder="pbx.yourdomain.com"
+                    className="min-h-[38px] w-full rounded-xl border border-slate-200 px-3 font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block font-medium text-slate-600">SIP Extension</label>
+                  <input
+                    value={form.pbxExtension}
+                    onChange={(e) => setForm((p) => ({ ...p, pbxExtension: e.target.value }))}
+                    placeholder="1001"
+                    className="min-h-[38px] w-full rounded-xl border border-slate-200 px-3 font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block font-medium text-slate-600">
+                    Auth Username (Optional)
+                  </label>
+                  <input
+                    value={form.pbxAuthUser}
+                    onChange={(e) => setForm((p) => ({ ...p, pbxAuthUser: e.target.value }))}
+                    placeholder="Defaults to extension"
+                    className="min-h-[38px] w-full rounded-xl border border-slate-200 px-3 font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block font-medium text-slate-600">SIP Secret / Password</label>
+                  <input
+                    type="password"
+                    value={form.pbxPassword}
+                    onChange={(e) => setForm((p) => ({ ...p, pbxPassword: e.target.value }))}
+                    placeholder="••••••••••••"
+                    className="min-h-[38px] w-full rounded-xl border border-slate-200 px-3 font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block font-medium text-slate-600">Agent Display Name</label>
+                  <input
+                    value={form.pbxDisplayName}
+                    onChange={(e) => setForm((p) => ({ ...p, pbxDisplayName: e.target.value }))}
+                    placeholder="Support Desk"
+                    className="min-h-[38px] w-full rounded-xl border border-slate-200 px-3"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block font-medium text-slate-600">STUN Server</label>
+                  <input
+                    value={form.pbxStunServer}
+                    onChange={(e) => setForm((p) => ({ ...p, pbxStunServer: e.target.value }))}
+                    placeholder="stun:stun.l.google.com:19302"
+                    className="min-h-[38px] w-full rounded-xl border border-slate-200 px-3 font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block font-medium text-slate-600">
+                    TURN Server (Optional)
+                  </label>
+                  <input
+                    value={form.pbxTurnServer}
+                    onChange={(e) => setForm((p) => ({ ...p, pbxTurnServer: e.target.value }))}
+                    placeholder="turn:turn.yourdomain.com:3478"
+                    className="min-h-[38px] w-full rounded-xl border border-slate-200 px-3 font-mono"
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="mb-1 block font-medium text-slate-600">TURN User</label>
+                    <input
+                      value={form.pbxTurnUsername}
+                      onChange={(e) => setForm((p) => ({ ...p, pbxTurnUsername: e.target.value }))}
+                      className="min-h-[38px] w-full rounded-xl border border-slate-200 px-3 font-mono"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block font-medium text-slate-600">TURN Pass</label>
+                    <input
+                      type="password"
+                      value={form.pbxTurnPassword}
+                      onChange={(e) => setForm((p) => ({ ...p, pbxTurnPassword: e.target.value }))}
+                      className="min-h-[38px] w-full rounded-xl border border-slate-200 px-3 font-mono"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-3 text-[11px] text-emerald-900">
+                <p className="font-bold">How IP PBX WebRTC Softphone works:</p>
+                <p className="mt-0.5 text-emerald-800">
+                  Enable WebRTC / SIP over WSS on your IP PBX (e.g. Asterisk port 8089 `/ws`,
+                  FusionPBX port 7443, Yeastar/Grandstream WSS). Once saved, the floating Softphone
+                  at the bottom-right registers automatically across all admin pages. Without live
+                  SIP, it runs in Simulator Mode for testing call logs &amp; dispositions.
+                </p>
               </div>
             </div>
           </div>
