@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -24,7 +24,9 @@ import { CustomDatePicker, CustomSelect } from '../../../components/common/FormC
 import { formatPrice } from '../../../utils/formatPrice';
 import { useAuthStore } from '../../../store/authStore';
 import { hasPermission } from '../../../utils/permissions';
+import { useSoftphoneStore } from '../../../store/softphoneStore';
 import { CallActionButton } from './CallActionButton';
+import { SoftphoneFlatBar } from './SoftphoneWidget';
 
 const TAG_PRESETS = ['VIP', 'Wholesale', 'Verified', 'Gift Buyer', 'Fragile', 'Late Payer'];
 
@@ -56,6 +58,13 @@ export function Customer360Drawer({ customerKey, onClose }) {
   const currentUser = useAuthStore((s) => s.user);
   const queryClient = useQueryClient();
   const canManage = hasPermission(currentUser, 'customers.manage');
+  const registerDrawer = useSoftphoneStore((s) => s.registerDrawer);
+
+  useEffect(() => {
+    if (!customerKey) return undefined;
+    registerDrawer(true);
+    return () => registerDrawer(false);
+  }, [customerKey, registerDrawer]);
   const canIssueCoupons = hasPermission(currentUser, 'coupons.manage');
 
   const [tab, setTab] = useState('overview');
@@ -185,6 +194,9 @@ export function Customer360Drawer({ customerKey, onClose }) {
         aria-modal="true"
         className="animate-modal-pop relative flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl sm:rounded-3xl"
       >
+        {/* Flat Embedded Softphone Bar (when in call / post-call) */}
+        <SoftphoneFlatBar />
+
         {/* Header */}
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-slate-50/70 px-4 py-3.5 sm:px-6">
           <div>

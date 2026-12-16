@@ -43,12 +43,26 @@ export const useSoftphoneStore = create((set, get) => ({
   elapsedSeconds: 0,
   lastEndedCall: null,
   autoCustomerKey: null,
+  drawerOpenCount: 0,
 
   setAudioElement: (el) => {
     remoteAudioEl = el;
   },
 
   setAutoCustomerKey: (key) => set({ autoCustomerKey: key || null }),
+  registerDrawer: (open) =>
+    set((s) => ({
+      drawerOpenCount: Math.max(0, s.drawerOpenCount + (open ? 1 : -1)),
+    })),
+  openActiveCallCustomer360: () => {
+    const { activeCallMeta } = get();
+    if (!activeCallMeta) return;
+    const digits = String(activeCallMeta.phoneNumber || '').replace(/\D/g, '');
+    const key =
+      activeCallMeta.customer360?.customer?.customerKey ||
+      (digits ? `phone:${digits}` : activeCallMeta.phoneNumber);
+    if (key) set({ autoCustomerKey: key });
+  },
 
   setOpen: (open) => set({ isOpen: Boolean(open) }),
   toggleOpen: () => set((s) => ({ isOpen: !s.isOpen })),

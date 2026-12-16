@@ -14,6 +14,7 @@ import {
   PhoneOutgoing,
   Play,
   RefreshCw,
+  User,
   X,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -63,12 +64,14 @@ export function SoftphoneWidget() {
     isHeld,
     elapsedSeconds,
     lastEndedCall,
+    drawerOpenCount,
     setAudioElement,
     setOpen,
     toggleOpen,
     setDialNumber,
     appendDigit,
     clearLastEndedCall,
+    openActiveCallCustomer360,
     initSoftphone,
     startCall,
     answerCall,
@@ -118,8 +121,7 @@ export function SoftphoneWidget() {
     <>
       <audio ref={audioRef} autoPlay playsInline className="hidden" />
 
-      {/* Floating Launcher Pill */}
-      {!isOpen && (
+      {drawerOpenCount > 0 ? null : !isOpen ? (
         <button
           type="button"
           onClick={toggleOpen}
@@ -139,10 +141,10 @@ export function SoftphoneWidget() {
                 : 'Softphone'}
           </span>
         </button>
-      )}
+      ) : null}
 
       {/* Expanded Softphone Panel */}
-      {isOpen && (
+      {drawerOpenCount === 0 && isOpen && (
         <div className="fixed right-4 bottom-4 z-50 flex w-[calc(100vw-2rem)] max-w-[340px] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
           {/* Header */}
           <div className="flex items-center justify-between bg-slate-900 px-4 py-3 text-white">
@@ -214,6 +216,15 @@ export function SoftphoneWidget() {
                     {activeCallMeta.customer360.customer?.tier || 'Standard'}
                   </p>
                 )}
+                <button
+                  type="button"
+                  onClick={openActiveCallCustomer360}
+                  title="Open Customer 360 Profile"
+                  className="mt-2.5 inline-flex items-center gap-1.5 rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1 text-[11px] font-bold text-indigo-700 transition hover:bg-indigo-100"
+                >
+                  <User className="h-3.5 w-3.5" />
+                  <span>Open Customer 360</span>
+                </button>
               </div>
 
               {callState === 'RINGING_IN' ? (
@@ -467,5 +478,187 @@ export function SoftphoneWidget() {
         </div>
       )}
     </>
+  );
+}
+
+export function SoftphoneFlatBar() {
+  const queryClient = useQueryClient();
+  const [disposition, setDisposition] = useState('CONFIRMED');
+  const [notes, setNotes] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  const {
+    regStatus,
+    pbxConfig,
+    callState,
+    activeCallMeta,
+    isMuted,
+    isHeld,
+    elapsedSeconds,
+    lastEndedCall,
+    answerCall,
+    hangupCall,
+    toggleMute,
+    toggleHold,
+    clearLastEndedCall,
+  } = useSoftphoneStore();
+
+  const pill = getStatusPill(regStatus);
+
+  const handleSave = async () => {
+    if (!lastEndedCall?.callLogId) {
+      clearLastEndedCall();
+      return;
+    }
+    setSaving(true);
+    try {
+      await adminApi.updateCallLog(lastEndedCall.callLogId, { disposition, notes });
+      toast.success('Call outcome saved');
+      setNotes('');
+      clearLastEndedCall();
+      queryClient.invalidateQueries({ queryKey: ['inbox', 'call-logs'] });
+    } catch {
+      toast.error('Failed to save call outcome');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (callState !== 'IDLE' && activeCallMeta) {
+    return (
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 bg-slate-900 px-4 py-2.5 text-white sm:px-6">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald-500/20 text-emerald-400">
+            <PhoneCall className="h-3.5 w-3.5 animate-pulse" />
+          </span>
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <span className="truncate text-xs font-bold">{activeCallMeta.contactName}</span>
+              <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 font-mono text-[10px] font-bold text-emerald-300">
+                {callState === 'RINGING_IN'
+                  ? 'Incoming'
+                  : callState === 'DIALING'
+                    ? 'Dialing...'
+                    : formatDuration(elapsedSeconds)}
+              </span>
+            </div>
+            <p className="font-mono text-[10px] text-slate-300">{activeCallMeta.phoneNumber}</p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-1.5">
+          {callState === 'RINGING_IN' ? (
+            <>
+              <button
+                type="button"
+                onClick={answerCall}
+                className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-700"
+              >
+                <Phone className="h-3.5 w-3.5" /> Answer
+              </button>
+              <button
+                type="button"
+                onClick={hangupCall}
+                className="inline-flex items-center gap-1 rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-rose-700"
+              >
+                <PhoneOff className="h-3.5 w-3.5" /> Reject
+              </button>
+            </>
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={toggleMute}
+                className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold ${
+                  isMuted ? 'bg-rose-600 text-white' : 'bg-slate-800 text-slate-200 hover:bg-slate-700'
+                }`}
+              >
+                {isMuted ? <MicOff className="h-3.5 w-3.5" /> : <Mic className="h-3.5 w-3.5" />}
+                {isMuted ? 'Unmute' : 'Mute'}
+              </button>
+              <button
+                type="button"
+                onClick={toggleHold}
+                className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold ${
+                  isHeld ? 'bg-amber-600 text-white' : 'bg-slate-800 text-slate-200 hover:bg-slate-700'
+                }`}
+              >
+                {isHeld ? <Play className="h-3.5 w-3.5" /> : <Pause className="h-3.5 w-3.5" />}
+                {isHeld ? 'Resume' : 'Hold'}
+              </button>
+              <button
+                type="button"
+                onClick={hangupCall}
+                className="inline-flex items-center gap-1 rounded-lg bg-rose-600 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-rose-700"
+              >
+                <PhoneOff className="h-3.5 w-3.5" /> End
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  if (lastEndedCall) {
+    return (
+      <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-slate-700 bg-slate-900 px-4 py-2.5 text-xs text-white sm:px-6">
+        <span className="font-bold text-emerald-400">
+          Call Ended ({formatDuration(lastEndedCall.durationSeconds)})
+        </span>
+        <div className="w-40 text-slate-900">
+          <CustomSelect
+            value={disposition}
+            onChange={setDisposition}
+            options={[
+              { value: 'CONFIRMED', label: 'Order Confirmed' },
+              { value: 'NO_ANSWER', label: 'No Answer' },
+              { value: 'CALLBACK', label: 'Callback' },
+              { value: 'CANCELLED', label: 'Cancelled' },
+              { value: 'INQUIRY', label: 'Inquiry' },
+              { value: 'OTHER', label: 'Other' },
+            ]}
+          />
+        </div>
+        <input
+          value={notes}
+          onChange={(e) => setNotes(e.target.value)}
+          placeholder="Call note..."
+          className="min-h-[34px] flex-1 rounded-lg border border-slate-700 bg-slate-800 px-2.5 text-xs text-white placeholder:text-slate-400 outline-none"
+        />
+        <button
+          type="button"
+          onClick={handleSave}
+          disabled={saving}
+          className="rounded-lg bg-emerald-600 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-emerald-700 disabled:opacity-50"
+        >
+          {saving ? 'Saving...' : 'Save'}
+        </button>
+        <button
+          type="button"
+          onClick={clearLastEndedCall}
+          className="text-[11px] font-semibold text-slate-400 hover:text-white"
+        >
+          Skip
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex shrink-0 items-center justify-between bg-slate-900 px-4 py-2 text-[11px] text-slate-200 sm:px-6">
+      <div className="flex items-center gap-2">
+        <Phone className="h-3.5 w-3.5 text-emerald-400" />
+        <span className="font-bold text-white">Softphone</span>
+        <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${pill.cls}`}>
+          <span className={`h-1.5 w-1.5 rounded-full ${pill.dot}`} />
+          {pill.label}
+        </span>
+        {pbxConfig?.pbxExtension && (
+          <span className="font-mono text-[10px] text-slate-400">Ext {pbxConfig.pbxExtension}</span>
+        )}
+      </div>
+      <span className="text-[10px] text-slate-400">Use Call button below to dial</span>
+    </div>
   );
 }
