@@ -26,6 +26,37 @@ const DEFAULT_QUICK_REPLIES = [
   },
 ];
 
+const DEFAULT_AUTOMATED_TEMPLATES = {
+  ORDER_PLACED: {
+    enabled: true,
+    title: 'New Order Confirmation Request',
+    metaTemplateName: '',
+    metaLanguage: 'en',
+    body: 'Assalamu Alaikum {{customerName}}! Thank you for ordering from {{storeName}}.\n\nOrder #: {{orderNumber}}\nItems: {{itemsSummary}}\nTotal Payable: ৳{{totalAmount}} ({{paymentMethod}})\n\nPlease reply YES to confirm your order.',
+  },
+  ORDER_CONFIRMED: {
+    enabled: true,
+    title: 'Order Confirmed',
+    metaTemplateName: '',
+    metaLanguage: 'en',
+    body: 'Hello {{customerName}}, your order {{orderNumber}} (৳{{totalAmount}}) is confirmed! We are packing your parcel.',
+  },
+  ORDER_SHIPPED: {
+    enabled: true,
+    title: 'Order Shipped',
+    metaTemplateName: '',
+    metaLanguage: 'en',
+    body: 'Good news {{customerName}}! Your order {{orderNumber}} has been handed over to {{courierName}}.\nTracking: {{trackingNumber}}\n{{trackingUrl}}',
+  },
+  ORDER_DELIVERED: {
+    enabled: true,
+    title: 'Order Delivered',
+    metaTemplateName: '',
+    metaLanguage: 'en',
+    body: 'Thank you {{customerName}}! Your order {{orderNumber}} has been delivered. Hope you love shopping with {{storeName}}!',
+  },
+};
+
 const DEFAULT_OMNICHANNEL_CONFIG = {
   webhookVerifyToken: `mr_verify_${crypto.randomBytes(8).toString('hex')}`,
   whatsappEnabled: false,
@@ -37,6 +68,9 @@ const DEFAULT_OMNICHANNEL_CONFIG = {
   messengerPageId: '',
   messengerPageName: '',
   messengerAccessToken: '',
+  autoOrderConfirmation: true,
+  autoStatusUpdates: false,
+  automatedTemplates: DEFAULT_AUTOMATED_TEMPLATES,
   quickReplies: DEFAULT_QUICK_REPLIES,
 };
 
@@ -52,9 +86,18 @@ export async function getOmnichannelConfig({ includeSecrets = false } = {}) {
   if (!doc) {
     doc = (await StoreConfig.create({ key: 'default' })).toObject();
   }
+  const mergedTemplates = {};
+  Object.keys(DEFAULT_AUTOMATED_TEMPLATES).forEach((k) => {
+    mergedTemplates[k] = {
+      ...DEFAULT_AUTOMATED_TEMPLATES[k],
+      ...(doc.omnichannelConfig?.automatedTemplates?.[k] || {}),
+    };
+  });
+
   const merged = {
     ...DEFAULT_OMNICHANNEL_CONFIG,
     ...(doc.omnichannelConfig || {}),
+    automatedTemplates: mergedTemplates,
     quickReplies:
       Array.isArray(doc.omnichannelConfig?.quickReplies) && doc.omnichannelConfig.quickReplies.length > 0
         ? doc.omnichannelConfig.quickReplies
@@ -85,11 +128,27 @@ export async function saveOmnichannelConfig(patch = {}) {
     'messengerEnabled',
     'messengerPageId',
     'messengerPageName',
+    'autoOrderConfirmation',
+    'autoStatusUpdates',
     'quickReplies',
   ];
   directFields.forEach((f) => {
     if (patch[f] !== undefined) next[f] = patch[f];
   });
+
+  if (patch.automatedTemplates && typeof patch.automatedTemplates === 'object') {
+    const updatedTemplates = { ...next.automatedTemplates };
+    Object.keys(DEFAULT_AUTOMATED_TEMPLATES).forEach((k) => {
+      if (patch.automatedTemplates[k]) {
+        updatedTemplates[k] = {
+          ...DEFAULT_AUTOMATED_TEMPLATES[k],
+          ...(updatedTemplates[k] || {}),
+          ...patch.automatedTemplates[k],
+        };
+      }
+    });
+    next.automatedTemplates = updatedTemplates;
+  }
 
   if (patch.whatsappAccessToken && !String(patch.whatsappAccessToken).includes('••••')) {
     next.whatsappAccessToken = String(patch.whatsappAccessToken).trim();
@@ -355,4 +414,178 @@ export async function linkConversationToCustomer(conversationId, customerKey) {
   );
 
   return { conversation: conv.toObject(), customer360: details };
+}
+
+export function renderOrderTemplate(templateBody = '', order = {}, storeName = 'Maison Rose') {
+  const itemsSummary = (order.items || [])
+    .map((i) => `${i.titleSnapshot || 'Item'} x${i.quantity || 1}`)
+    .join(', ');
+
+  const vars = {
+    customerName: order.shippingAddress?.fullName || 'Customer',
+    orderNumber: order.orderNumber || '',
+    totalAmount: String(order.totalAmount ?? 0),
+    subtotal: String(order.subtotal ?? 0),
+    shippingFee: String(order.shippingFee ?? 0),
+    itemsSummary: itemsSummary || 'Your items',
+    paymentMethod: order.paymentMethod || 'COD',
+    city: order.shippingAddress?.city || '',
+    courierName: order.tracking?.courierName || 'Courier',
+    trackingNumber: order.tracking?.trackingNumber || 'Pending',
+    trackingUrl: order.tracking?.trackingUrl || '',
+    storeName,
+  };
+
+  return String(templateBody || '').replace(/\{\{(\w+)\}\}/g, (_m, key) =>
+    vars[key] !== undefined ? vars[key] : ''
+  );
+}
+
+export async function dispatchAutomatedOrderWhatsApp(order, eventKey = 'ORDER_PLACED') {
+  try {
+    if (!order?._id) return { skipped: true, reason: 'no_order' };
+    const cfg = await getOmnichannelConfig({ includeSecrets: true });
+
+    const triggerEnabled =
+      eventKey === 'ORDER_PLACED' ? cfg.autoOrderConfirmation : cfg.autoStatusUpdates;
+    if (!triggerEnabled) {
+      return { skipped: true, reason: 'trigger_disabled' };
+    }
+
+    const tpl = cfg.automatedTemplates?.[eventKey];
+    if (!tpl || !tpl.enabled || !String(tpl.body || '').trim()) {
+      return { skipped: true, reason: 'template_disabled' };
+    }
+
+    const normPhone = normalizePhoneDigits(order.shippingAddress?.phone || '');
+    if (!normPhone) {
+      return { skipped: true, reason: 'no_phone' };
+    }
+
+    const storeDoc = await StoreConfig.findOne({ key: 'default' })
+      .select('generalSettings.storeName')
+      .lean();
+    const storeName = storeDoc?.generalSettings?.storeName || 'Maison Rose';
+    const renderedText = renderOrderTemplate(tpl.body, order, storeName).trim();
+
+    let deliveryStatus = 'SIMULATED';
+    let externalMessageId = `auto_${Date.now()}`;
+    let errorMessage = '';
+
+    if (cfg.whatsappEnabled && cfg.whatsappPhoneNumberId && cfg.whatsappAccessToken) {
+      try {
+        const waTo = normPhone.startsWith('88')
+          ? normPhone
+          : normPhone.startsWith('01')
+            ? `88${normPhone}`
+            : normPhone;
+
+        const useMetaTemplate = Boolean(String(tpl.metaTemplateName || '').trim());
+        const itemsSummary = (order.items || [])
+          .map((i) => `${i.titleSnapshot || 'Item'} x${i.quantity || 1}`)
+          .join(', ')
+          .slice(0, 120);
+
+        const bodyPayload = useMetaTemplate
+          ? {
+              messaging_product: 'whatsapp',
+              to: waTo,
+              type: 'template',
+              template: {
+                name: tpl.metaTemplateName.trim(),
+                language: { code: tpl.metaLanguage || 'en' },
+                components: [
+                  {
+                    type: 'body',
+                    parameters: [
+                      { type: 'text', text: order.shippingAddress?.fullName || 'Customer' },
+                      { type: 'text', text: order.orderNumber || '' },
+                      { type: 'text', text: String(order.totalAmount ?? 0) },
+                      { type: 'text', text: itemsSummary || 'Items' },
+                    ],
+                  },
+                ],
+              },
+            }
+          : {
+              messaging_product: 'whatsapp',
+              to: waTo,
+              type: 'text',
+              text: { body: renderedText },
+            };
+
+        const resp = await fetch(
+          `https://graph.facebook.com/v21.0/${cfg.whatsappPhoneNumberId}/messages`,
+          {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${cfg.whatsappAccessToken}`,
+            },
+            body: JSON.stringify(bodyPayload),
+          }
+        );
+        const data = await resp.json();
+        if (!resp.ok) {
+          deliveryStatus = 'FAILED';
+          const code = data?.error?.code;
+          errorMessage =
+            code === 131026 || code === 131030
+              ? 'WhatsApp is not active on this phone number'
+              : data?.error?.message || `WhatsApp API error (${resp.status})`;
+        } else {
+          deliveryStatus = 'SENT';
+          externalMessageId = data?.messages?.[0]?.id || externalMessageId;
+        }
+      } catch (err) {
+        deliveryStatus = 'FAILED';
+        errorMessage = err.message || 'Network error calling WhatsApp API';
+      }
+    }
+
+    const now = new Date();
+    const customerKey = `phone:${normPhone}`;
+    const contactName = order.shippingAddress?.fullName || normPhone;
+
+    let conv = await CrmConversation.findOne({ channel: 'WHATSAPP', externalId: normPhone });
+    if (conv) {
+      conv.lastMessageText = renderedText.slice(0, 200);
+      conv.lastMessageAt = now;
+      if (!conv.customerKey) conv.customerKey = customerKey;
+      if (!conv.contactPhone) conv.contactPhone = normPhone;
+      await conv.save();
+    } else {
+      conv = await CrmConversation.create({
+        channel: 'WHATSAPP',
+        externalId: normPhone,
+        customerKey,
+        contactName,
+        contactPhone: normPhone,
+        lastMessageText: renderedText.slice(0, 200),
+        lastMessageAt: now,
+        unreadCount: 0,
+        status: 'OPEN',
+      });
+    }
+
+    const message = (
+      await CrmMessage.create({
+        conversationId: conv._id,
+        channel: 'WHATSAPP',
+        direction: 'OUTBOUND',
+        messageType: tpl.metaTemplateName ? 'TEMPLATE' : 'TEXT',
+        text: renderedText,
+        externalMessageId,
+        status: deliveryStatus,
+        errorMessage,
+        senderName: 'Auto WhatsApp Bot',
+      })
+    ).toObject();
+
+    const conversation = conv.toObject();
+    publishInboxEvent({ type: 'message:new', conversation, message });
+    return { conversation, message, status: deliveryStatus };
+  } catch {
+    return { skipped: true, reason: 'unexpected_error' };
+  }
 }

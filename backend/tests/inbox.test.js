@@ -177,5 +177,78 @@ describe('Omnichannel WhatsApp & Messenger Inbox', () => {
     assert.equal(linkRes.status, 200);
     const linked = (await linkRes.json()).data;
     assert.equal(linked.conversation.customerKey, 'phone:01777777777');
+
+    // 8. Custom automated template + auto WhatsApp confirmation on new order
+    const saveTplRes = await fetch(`${baseUrl}/inbox/settings`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${adminToken}`,
+      },
+      body: JSON.stringify({
+        autoOrderConfirmation: true,
+        autoStatusUpdates: true,
+        automatedTemplates: {
+          ORDER_PLACED: {
+            enabled: true,
+            body: 'Custom Confirm: {{customerName}} | {{orderNumber}} | ৳{{totalAmount}}',
+          },
+          ORDER_CONFIRMED: {
+            enabled: true,
+            body: 'Confirmed Notice: {{orderNumber}}',
+          },
+        },
+      }),
+    });
+    assert.equal(saveTplRes.status, 200);
+
+    const placeOrderRes = await fetch(`${baseUrl}/orders`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        shippingAddress: {
+          fullName: 'Auto WA Buyer',
+          phone: '01888888888',
+          street: 'House 22 Banani',
+          city: 'Dhaka',
+        },
+        deliveryMethod: 'STANDARD',
+        paymentMethod: 'COD',
+        guestItems: [{ productId: String(sampleProduct._id), quantity: 1 }],
+      }),
+    });
+    assert.equal(placeOrderRes.status, 201);
+    const createdOrder = (await placeOrderRes.json()).data.order;
+
+    // Wait briefly for non-blocking dispatchAutomatedOrderWhatsApp
+    await new Promise((r) => setTimeout(r, 150));
+
+    const autoListRes = await fetch(`${baseUrl}/inbox/conversations?q=01888888888`, {
+      headers: { Authorization: `Bearer ${adminToken}` },
+    });
+    const autoList = (await autoListRes.json()).data.conversations;
+    assert.equal(autoList.length, 1);
+    assert.ok(autoList[0].lastMessageText.includes(createdOrder.orderNumber));
+    assert.ok(autoList[0].lastMessageText.includes('Auto WA Buyer'));
+
+    // Status update to CONFIRMED triggers ORDER_CONFIRMED template
+    const statusRes = await fetch(`${baseUrl}/orders/${createdOrder._id}/status`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${adminToken}`,
+      },
+      body: JSON.stringify({ orderStatus: 'CONFIRMED' }),
+    });
+    assert.equal(statusRes.status, 200);
+    await new Promise((r) => setTimeout(r, 150));
+
+    const threadAfterStatus = await fetch(
+      `${baseUrl}/inbox/conversations/${autoList[0]._id}/messages`,
+      { headers: { Authorization: `Bearer ${adminToken}` } }
+    );
+    const msgsAfterStatus = (await threadAfterStatus.json()).data.messages;
+    assert.equal(msgsAfterStatus.length, 2);
+    assert.ok(msgsAfterStatus[1].text.includes(`Confirmed Notice: ${createdOrder.orderNumber}`));
   });
 });
