@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { SoftphoneWidget } from '../../features/admin/components/SoftphoneWidget';
+import { Customer360Drawer } from '../../features/admin/components/Customer360Drawer';
+import { useSoftphoneStore } from '../../store/softphoneStore';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   LayoutDashboard,
@@ -697,6 +699,19 @@ export function AdminLayout() {
 
       {/* Global Call Center Softphone Dock */}
       <SoftphoneWidget />
+      <GlobalIncomingCustomer360 />
     </div>
+  );
+}
+
+function GlobalIncomingCustomer360() {
+  const autoCustomerKey = useSoftphoneStore((s) => s.autoCustomerKey);
+  const setAutoCustomerKey = useSoftphoneStore((s) => s.setAutoCustomerKey);
+  if (!autoCustomerKey) return null;
+  return (
+    <Customer360Drawer
+      customerKey={autoCustomerKey}
+      onClose={() => setAutoCustomerKey(null)}
+    />
   );
 }

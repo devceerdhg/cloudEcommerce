@@ -26,7 +26,7 @@ import { formatPrice } from '../../utils/formatPrice';
 import { useAuthStore } from '../../store/authStore';
 import { hasPermission } from '../../utils/permissions';
 import { playNewOrderSound } from '../../utils/orderSound';
-import { useSoftphoneStore } from '../../store/softphoneStore';
+import { CallActionButton } from './components/CallActionButton';
 import { Customer360Drawer } from './components/Customer360Drawer';
 import { InboxSettingsModal } from './components/InboxSettingsModal';
 
@@ -439,13 +439,12 @@ export function AdminInboxPage() {
                       {activeConv.contactPhone || activeConv.contactEmail || activeConv.externalId}
                     </p>
                     {activeConv.contactPhone && (
-                      <button
-                        type="button"
-                        onClick={() => useSoftphoneStore.getState().startCall(activeConv.contactPhone)}
-                        className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700 hover:bg-emerald-100"
-                      >
-                        <Phone className="h-3 w-3" /> Call
-                      </button>
+                      <CallActionButton
+                        phone={activeConv.contactPhone}
+                        label="Call"
+                        variant="pill"
+                        showDirectSoftphone
+                      />
                     )}
                   </div>
                 </div>

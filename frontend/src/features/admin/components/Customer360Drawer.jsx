@@ -24,6 +24,7 @@ import { CustomDatePicker, CustomSelect } from '../../../components/common/FormC
 import { formatPrice } from '../../../utils/formatPrice';
 import { useAuthStore } from '../../../store/authStore';
 import { hasPermission } from '../../../utils/permissions';
+import { CallActionButton } from './CallActionButton';
 
 const TAG_PRESETS = ['VIP', 'Wholesale', 'Verified', 'Gift Buyer', 'Fragile', 'Late Payer'];
 
@@ -225,12 +226,12 @@ export function Customer360Drawer({ customerKey, onClose }) {
           <div className="flex items-center gap-2">
             {customer?.phone && (
               <>
-                <a
-                  href={`tel:${customer.phone}`}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-                >
-                  <Phone className="h-3.5 w-3.5 text-indigo-600" /> Call
-                </a>
+                <CallActionButton
+                  phone={customer.phone}
+                  label="Call"
+                  variant="button"
+                  showDirectSoftphone
+                />
                 <a
                   href={buildWhatsAppLink(
                     customer.phone,

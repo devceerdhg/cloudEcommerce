@@ -41,10 +41,13 @@ export const useSoftphoneStore = create((set, get) => ({
   isHeld: false,
   elapsedSeconds: 0,
   lastEndedCall: null,
+  autoCustomerKey: null,
 
   setAudioElement: (el) => {
     remoteAudioEl = el;
   },
+
+  setAutoCustomerKey: (key) => set({ autoCustomerKey: key || null }),
 
   setOpen: (open) => set({ isOpen: Boolean(open) }),
   toggleOpen: () => set((s) => ({ isOpen: !s.isOpen })),
@@ -134,6 +137,7 @@ export const useSoftphoneStore = create((set, get) => ({
           isMuted: false,
           isHeld: false,
           lastEndedCall: null,
+          autoCustomerKey: customer360 ? (customer360.customer?.customerKey || callLog?.customerKey || null) : get().autoCustomerKey,
           activeCallMeta: {
             callLogId: callLog?._id || null,
             phoneNumber: callerNum,
@@ -371,6 +375,7 @@ export const useSoftphoneStore = create((set, get) => ({
       callState: 'RINGING_IN',
       elapsedSeconds: 0,
       lastEndedCall: null,
+      autoCustomerKey: customer360 ? (customer360.customer?.customerKey || callLog?.customerKey || null) : get().autoCustomerKey,
       activeCallMeta: {
         callLogId: callLog?._id || null,
         phoneNumber,

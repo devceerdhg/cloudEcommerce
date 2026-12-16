@@ -8,7 +8,6 @@ import {
   Download,
   ChevronLeft,
   ChevronRight,
-  Phone,
   Truck,
   ShoppingBag,
   Printer,
@@ -28,6 +27,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { adminApi } from '../../api/admin.api';
+import { CallActionButton } from './components/CallActionButton';
 import { StatusBadge } from '../../components/admin/StatusBadge';
 import { CustomSelect } from '../../components/common/FormControls';
 import { OrderInspectorDrawer } from './components/OrderInspectorDrawer';
@@ -777,21 +777,19 @@ export function AdminOrdersPage() {
                   {order.shippingAddress?.fullName} · {order.shippingAddress?.city}
                 </p>
                 <div className="flex flex-wrap items-center gap-2.5">
-                  <a
-                    href={`tel:${order.shippingAddress?.phone}`}
-                    onClick={(e) => e.stopPropagation()}
-                    className="inline-flex items-center gap-1 font-medium text-indigo-600"
-                  >
-                    <Phone className="h-3 w-3" /> {order.shippingAddress?.phone}
-                  </a>
+                  <CallActionButton
+                    phone={order.shippingAddress?.phone}
+                    orderId={order._id}
+                    variant="inline"
+                    showDirectSoftphone
+                  />
                   {order.shippingAddress?.additionalPhone && (
-                    <a
-                      href={`tel:${order.shippingAddress.additionalPhone}`}
-                      onClick={(e) => e.stopPropagation()}
-                      className="inline-flex items-center gap-1 rounded bg-indigo-50 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-700"
-                    >
-                      Alt: {order.shippingAddress.additionalPhone}
-                    </a>
+                    <CallActionButton
+                      phone={order.shippingAddress.additionalPhone}
+                      orderId={order._id}
+                      label={`Alt: ${order.shippingAddress.additionalPhone}`}
+                      variant="pill"
+                    />
                   )}
                 </div>
                 {(order.adminNotes || order.notes) && (
@@ -1002,24 +1000,44 @@ export function AdminOrdersPage() {
                             <p className="font-semibold text-slate-900">
                               {order.shippingAddress?.fullName}
                             </p>
-                            <p className="text-[11px] text-slate-400">
-                              {order.shippingAddress?.phone}
-                              {order.shippingAddress?.additionalPhone
-                                ? ` · Alt: ${order.shippingAddress.additionalPhone}`
-                                : ''}{' '}
-                              · {order.shippingAddress?.city}
-                            </p>
+                            <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-slate-400">
+                              <CallActionButton
+                                phone={order.shippingAddress?.phone}
+                                orderId={order._id}
+                                variant="inline"
+                                showDirectSoftphone
+                              />
+                              {order.shippingAddress?.additionalPhone && (
+                                <CallActionButton
+                                  phone={order.shippingAddress.additionalPhone}
+                                  orderId={order._id}
+                                  label={`Alt: ${order.shippingAddress.additionalPhone}`}
+                                  variant="pill"
+                                />
+                              )}
+                              <span>· {order.shippingAddress?.city}</span>
+                            </div>
                           </td>
                         );
                       }
                       if (col.id === 'phone') {
                         return (
                           <td key={col.id} className="px-4 py-3.5 font-mono text-slate-700">
-                            <p>{order.shippingAddress?.phone || '—'}</p>
+                            <CallActionButton
+                              phone={order.shippingAddress?.phone}
+                              orderId={order._id}
+                              variant="inline"
+                              showDirectSoftphone
+                            />
                             {order.shippingAddress?.additionalPhone && (
-                              <p className="text-[10px] text-indigo-600">
-                                Alt: {order.shippingAddress.additionalPhone}
-                              </p>
+                              <div className="mt-1">
+                                <CallActionButton
+                                  phone={order.shippingAddress.additionalPhone}
+                                  orderId={order._id}
+                                  label={`Alt: ${order.shippingAddress.additionalPhone}`}
+                                  variant="pill"
+                                />
+                              </div>
                             )}
                           </td>
                         );
