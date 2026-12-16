@@ -104,12 +104,6 @@ export function useLiveOrdersStream(enabled = false) {
         `New Order ${order.orderNumber} · ${order.shippingAddress?.fullName || 'Customer'} (${formatPrice(order.totalAmount)})`,
         { duration: 6000 }
       );
-
-      setTimeout(() => {
-        if (!disposed) {
-          useLiveOrdersStore.getState().clearHighlight(order._id);
-        }
-      }, 12000);
     };
 
     const connectSse = () => {

@@ -33,7 +33,7 @@ export const useLiveOrdersStore = create((set, get) => ({
     set({
       seenIds: { ...seenIds, [order._id]: true },
       unreadOrders: [order, ...unreadOrders].slice(0, 25),
-      highlightedIds: { ...highlightedIds, [order._id]: now + 12000 },
+      highlightedIds: { ...highlightedIds, [order._id]: true },
       lastAlertAt: now,
     });
     return true;

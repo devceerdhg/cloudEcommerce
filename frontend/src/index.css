@@ -278,26 +278,78 @@
   animation: topProgress 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
-@keyframes newOrderRowIn {
-  0% {
-    opacity: 0;
-    transform: translateY(-10px) scale(0.99);
-    background-color: #d1fae5;
-  }
-  30% {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-    background-color: #ecfdf5;
-  }
+@keyframes newOrderWarmPop {
+  0%,
   100% {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-    background-color: transparent;
+    transform: scale(1);
+    box-shadow:
+      inset 5px 0 0 #f59e0b,
+      inset -4px 0 0 #fb923c,
+      inset 0 0 18px rgba(251, 146, 60, 0.16);
+  }
+  50% {
+    transform: scale(1.006);
+    box-shadow:
+      inset 7px 0 0 #ea580c,
+      inset -6px 0 0 #f43f5e,
+      inset 0 0 28px rgba(245, 158, 11, 0.28);
   }
 }
 
 .animate-new-order-row {
-  animation: newOrderRowIn 2.2s cubic-bezier(0.16, 1, 0.3, 1) both;
+  position: relative;
+  z-index: 1;
+  animation: newOrderWarmPop 1.7s ease-in-out infinite;
+}
+
+@keyframes newOrderCardPop {
+  0%,
+  100% {
+    transform: scale(1);
+    box-shadow:
+      0 0 0 2px rgba(251, 146, 60, 0.28),
+      0 8px 20px -6px rgba(245, 158, 11, 0.25);
+  }
+  50% {
+    transform: scale(1.014);
+    box-shadow:
+      0 0 0 4px rgba(245, 158, 11, 0.42),
+      0 14px 28px -6px rgba(234, 88, 12, 0.34);
+  }
+}
+
+.animate-new-order-card {
+  animation: newOrderCardPop 1.7s ease-in-out infinite;
+}
+
+@keyframes newOrderPillPop {
+  0%,
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.35);
+  }
+  50% {
+    transform: scale(1.04);
+    box-shadow: 0 0 0 6px rgba(245, 158, 11, 0);
+  }
+}
+
+.animate-new-order-pill {
+  animation: newOrderPillPop 1.7s ease-in-out infinite;
+}
+
+@keyframes warmSideBar {
+  0%,
+  100% {
+    opacity: 0.72;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.animate-warm-side-bar {
+  animation: warmSideBar 1.7s ease-in-out infinite;
 }
 
 @keyframes bellRing {

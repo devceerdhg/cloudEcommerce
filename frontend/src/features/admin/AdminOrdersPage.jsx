@@ -722,16 +722,26 @@ export function AdminOrdersPage() {
               <div
                 key={order._id}
                 onClick={() => handleOpenOrder(order)}
-                className={`rounded-2xl border p-4 transition active:scale-[0.995] ${
-                  isJustArrived ? 'animate-new-order-row border-emerald-300 ring-2 ring-emerald-200/80' : ''
-                } ${
-                  isSelected
-                    ? 'border-indigo-300 bg-indigo-50/70'
-                    : isJustArrived
-                      ? 'bg-emerald-50/60'
+                className={`relative overflow-hidden rounded-2xl border p-4 transition active:scale-[0.995] ${
+                  isJustArrived
+                    ? 'animate-new-order-card border-amber-300 bg-gradient-to-r from-amber-50 via-orange-50/95 to-rose-50/80 pl-5'
+                    : isSelected
+                      ? 'border-indigo-300 bg-indigo-50/70'
                       : 'border-slate-200 odd:bg-white even:bg-slate-50/95'
                 }`}
               >
+              {isJustArrived && (
+                <>
+                  <span
+                    aria-hidden="true"
+                    className="animate-warm-side-bar pointer-events-none absolute inset-y-0 left-0 w-1.5 bg-gradient-to-b from-amber-500 via-orange-500 to-rose-500"
+                  />
+                  <span
+                    aria-hidden="true"
+                    className="animate-warm-side-bar pointer-events-none absolute inset-y-0 right-0 w-1 bg-gradient-to-b from-amber-400/80 via-orange-400/80 to-rose-400/80"
+                  />
+                </>
+              )}
               <div className="flex items-start justify-between gap-2">
                 <div className="flex items-start gap-2.5">
                   <div onClick={(e) => e.stopPropagation()} className="pt-0.5">
@@ -747,7 +757,7 @@ export function AdminOrdersPage() {
                         {order.orderNumber}
                       </p>
                       {isJustArrived && (
-                        <span className="rounded-full bg-emerald-600 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-white">
+                        <span className="rounded-full bg-gradient-to-r from-amber-500 to-orange-500 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-white shadow-xs">
                           NEW
                         </span>
                       )}
@@ -825,6 +835,8 @@ export function AdminOrdersPage() {
                       type="button"
                       onClick={(e) => {
                         e.stopPropagation();
+                        clearHighlight(order._id);
+                        markOrderRead(order._id);
                         setEditingOrder(order);
                       }}
                       className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50"
@@ -923,12 +935,10 @@ export function AdminOrdersPage() {
                     key={order._id}
                     onClick={() => handleOpenOrder(order)}
                     className={`cursor-pointer transition ${
-                      isJustArrived ? 'animate-new-order-row' : ''
-                    } ${
-                      isSelected
-                        ? 'bg-indigo-50/85 hover:bg-indigo-100/60'
-                        : isJustArrived
-                          ? 'bg-emerald-50/75 hover:bg-emerald-100/60'
+                      isJustArrived
+                        ? 'animate-new-order-row bg-gradient-to-r from-amber-50 via-orange-50/90 to-rose-50/80 hover:from-amber-100/85 hover:to-orange-100/80'
+                        : isSelected
+                          ? 'bg-indigo-50/85 hover:bg-indigo-100/60'
                           : 'odd:bg-white even:bg-slate-100/65 hover:bg-indigo-50/40'
                     }`}
                   >
@@ -946,7 +956,7 @@ export function AdminOrdersPage() {
                             <div className="flex items-center gap-1.5">
                               <p className="font-mono font-bold text-slate-900">{order.orderNumber}</p>
                               {isJustArrived && (
-                                <span className="rounded-full bg-emerald-600 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-white">
+                                <span className="rounded-full bg-gradient-to-r from-amber-500 to-orange-500 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-white shadow-xs">
                                   NEW
                                 </span>
                               )}
@@ -966,6 +976,8 @@ export function AdminOrdersPage() {
                                   type="button"
                                   onClick={(e) => {
                                     e.stopPropagation();
+                                    clearHighlight(order._id);
+                                    markOrderRead(order._id);
                                     setEditingOrder(order);
                                   }}
                                   className="inline-flex items-center gap-0.5 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-700 transition hover:bg-indigo-100 hover:text-indigo-700"

@@ -362,15 +362,15 @@ export function AdminLayout() {
                   markOrderRead(latest._id);
                   navigate(`/admin/orders?inspect=${encodeURIComponent(latest.orderNumber)}`);
                 }}
-                className="inline-flex h-9 items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-2.5 text-xs font-semibold text-emerald-800 shadow-xs transition hover:bg-emerald-100 sm:px-3"
+                className="animate-new-order-pill inline-flex h-9 items-center gap-2 rounded-xl border border-amber-300 border-l-4 border-l-amber-500 bg-gradient-to-r from-amber-50 via-orange-50 to-rose-50 px-2.5 text-xs font-semibold text-amber-950 shadow-xs transition hover:from-amber-100 hover:to-orange-100 sm:px-3"
               >
                 <span className="relative flex h-2 w-2">
-                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-75" />
-                  <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-600" />
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-orange-500 opacity-75" />
+                  <span className="relative inline-flex h-2 w-2 rounded-full bg-amber-600" />
                 </span>
-                <ShoppingBag className="h-3.5 w-3.5 shrink-0 text-emerald-700" />
+                <ShoppingBag className="h-3.5 w-3.5 shrink-0 text-orange-600" />
                 <span>{unreadOrders.length} New</span>
-                <span className="hidden font-mono text-[11px] text-emerald-700 md:inline">
+                <span className="hidden font-mono text-[11px] text-orange-800 md:inline">
                   {unreadOrders[0].orderNumber} · {formatPrice(unreadOrders[0].totalAmount)}
                 </span>
               </button>
@@ -484,10 +484,10 @@ export function AdminLayout() {
                               `/admin/orders?inspect=${encodeURIComponent(ord.orderNumber)}`
                             );
                           }}
-                          className="flex w-full items-center justify-between gap-2 rounded-xl border border-emerald-100 bg-emerald-50/70 p-2.5 text-left transition hover:bg-emerald-100/70"
+                          className="flex w-full items-center justify-between gap-2 rounded-xl border border-amber-200 border-l-4 border-l-amber-500 bg-gradient-to-r from-amber-50/90 via-orange-50/80 to-rose-50/70 p-2.5 text-left transition hover:from-amber-100 hover:to-orange-100/90"
                         >
                           <div className="min-w-0">
-                            <p className="truncate font-mono text-[11px] font-bold text-emerald-950">
+                            <p className="truncate font-mono text-[11px] font-bold text-amber-950">
                               New Order · {ord.orderNumber}
                             </p>
                             <p className="truncate text-[11px] text-slate-600">

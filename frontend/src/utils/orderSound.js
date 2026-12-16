@@ -52,7 +52,8 @@ export function initOrderSoundUnlock() {
 }
 
 /**
- * Plays a pleasant 3-note rising chime using Web Audio API (no external audio assets needed).
+ * Plays a loud, clear double-ring rising chime (~1.75s) with dynamic compression
+ * so notifications cut through cleanly without clipping.
  */
 export function playNewOrderSound() {
   try {
@@ -61,37 +62,69 @@ export function playNewOrderSound() {
 
     const triggerChime = () => {
       const now = ctx.currentTime;
-      const notes = [
-        { freq: 1046.5, delay: 0, duration: 0.22 }, // C6
-        { freq: 1318.51, delay: 0.11, duration: 0.24 }, // E6
-        { freq: 1567.98, delay: 0.22, duration: 0.36 }, // G6
-      ];
+      const compressor = ctx.createDynamicsCompressor();
+      compressor.threshold.setValueAtTime(-16, now);
+      compressor.knee.setValueAtTime(18, now);
+      compressor.ratio.setValueAtTime(8, now);
+      compressor.attack.setValueAtTime(0.004, now);
+      compressor.release.setValueAtTime(0.18, now);
 
-      notes.forEach(({ freq, delay, duration }) => {
-        const start = now + delay;
-        const oscMain = ctx.createOscillator();
-        const oscHarmonic = ctx.createOscillator();
-        const gain = ctx.createGain();
+      const masterGain = ctx.createGain();
+      masterGain.gain.setValueAtTime(0.68, now);
+      compressor.connect(masterGain);
+      masterGain.connect(ctx.destination);
 
-        oscMain.type = 'sine';
-        oscMain.frequency.setValueAtTime(freq, start);
+      const schedulePhrase = (offsetSec, tailDuration = 0.55) => {
+        const notes = [
+          { freq: 1046.5, delay: 0, duration: 0.28 }, // C6
+          { freq: 1318.51, delay: 0.12, duration: 0.28 }, // E6
+          { freq: 1567.98, delay: 0.24, duration: 0.3 }, // G6
+          { freq: 2093.0, delay: 0.36, duration: tailDuration }, // C7 sustaining bell tail
+        ];
 
-        oscHarmonic.type = 'triangle';
-        oscHarmonic.frequency.setValueAtTime(freq * 2, start);
+        notes.forEach(({ freq, delay, duration }) => {
+          const start = now + offsetSec + delay;
+          const oscFundamental = ctx.createOscillator();
+          const oscBody = ctx.createOscillator();
+          const oscShimmer = ctx.createOscillator();
+          const noteGain = ctx.createGain();
 
-        gain.gain.setValueAtTime(0.0001, start);
-        gain.gain.exponentialRampToValueAtTime(0.18, start + 0.015);
-        gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+          oscFundamental.type = 'sine';
+          oscFundamental.frequency.setValueAtTime(freq, start);
 
-        oscMain.connect(gain);
-        oscHarmonic.connect(gain);
-        gain.connect(ctx.destination);
+          oscBody.type = 'triangle';
+          oscBody.frequency.setValueAtTime(freq, start);
 
-        oscMain.start(start);
-        oscHarmonic.start(start);
-        oscMain.stop(start + duration + 0.02);
-        oscHarmonic.stop(start + duration + 0.02);
-      });
+          oscShimmer.type = 'sine';
+          oscShimmer.frequency.setValueAtTime(freq * 1.5, start);
+
+          noteGain.gain.setValueAtTime(0.0001, start);
+          noteGain.gain.exponentialRampToValueAtTime(0.45, start + 0.014);
+          noteGain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+
+          const shimmerGain = ctx.createGain();
+          shimmerGain.gain.setValueAtTime(0.22, start);
+
+          oscFundamental.connect(noteGain);
+          oscBody.connect(noteGain);
+          oscShimmer.connect(shimmerGain);
+          shimmerGain.connect(noteGain);
+          noteGain.connect(compressor);
+
+          oscFundamental.start(start);
+          oscBody.start(start);
+          oscShimmer.start(start);
+
+          const stopAt = start + duration + 0.03;
+          oscFundamental.stop(stopAt);
+          oscBody.stop(stopAt);
+          oscShimmer.stop(stopAt);
+        });
+      };
+
+      // Ring twice back-to-back with an extended final bell ring (~1.75s total)
+      schedulePhrase(0, 0.45);
+      schedulePhrase(0.76, 0.68);
     };
 
     if (ctx.state === 'suspended') {
