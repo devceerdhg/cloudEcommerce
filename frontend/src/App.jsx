@@ -9,14 +9,21 @@ import { useCartStore } from './store/cartStore';
 import { useWishlistStore } from './store/wishlistStore';
 import { useAdminMockStore } from './store/adminMockStore';
 import { MainLayout } from './components/layout/MainLayout';
-import { RouteProgressBar, StorefrontBootstrapSkeleton } from './components/common/PageLoader';
+import { RouteProgressBar } from './components/common/PageLoader';
 import { TrackingManager } from './components/common/TrackingManager';
 import { ConfirmProvider } from './components/common/ConfirmDialog';
 import { ProtectedRoute } from './routes/ProtectedRoute';
 import { firstAllowedAdminRoute } from './utils/permissions';
 import { HomePage } from './features/home/HomePage';
-import { ShopPage } from './features/shop/ShopPage';
-import { ProductDetailsPage } from './features/product/ProductDetailsPage';
+
+const ShopPage = lazyWithRetry(() =>
+  import('./features/shop/ShopPage').then((m) => ({ default: m.ShopPage }))
+);
+const ProductDetailsPage = lazyWithRetry(() =>
+  import('./features/product/ProductDetailsPage').then((m) => ({
+    default: m.ProductDetailsPage,
+  }))
+);
 
 const AccountPage = lazyWithRetry(() =>
   import('./features/account/AccountPage').then((m) => ({ default: m.AccountPage }))
@@ -189,7 +196,6 @@ const permRoute = (el, perm, anyPerm) => (
 export default function App() {
   const fetchCurrentUser = useAuthStore((s) => s.fetchCurrentUser);
   const hydrateFromServer = useAdminMockStore((s) => s.hydrateFromServer);
-  const hydrated = useAdminMockStore((s) => s.hydrated);
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const syncOnLogin = useCartStore((s) => s.syncOnLogin);
   const fetchWishlist = useWishlistStore((s) => s.fetchWishlist);
@@ -206,10 +212,6 @@ export default function App() {
     }
   }, [isAuthenticated, syncOnLogin, fetchWishlist]);
 
-  if (!hydrated) {
-    return <StorefrontBootstrapSkeleton />;
-  }
-
   return (
     <QueryClientProvider client={queryClient}>
       <ConfirmProvider>
@@ -221,9 +223,9 @@ export default function App() {
           {/* Storefront */}
           <Route element={<MainLayout />}>
             <Route path="/" element={<HomePage />} />
-            <Route path="/shop" element={<ShopPage />} />
-            <Route path="/category/:slug" element={<ShopPage />} />
-            <Route path="/product/:slug" element={<ProductDetailsPage />} />
+            <Route path="/shop" element={<PageSuspense><ShopPage /></PageSuspense>} />
+            <Route path="/category/:slug" element={<PageSuspense><ShopPage /></PageSuspense>} />
+            <Route path="/product/:slug" element={<PageSuspense><ProductDetailsPage /></PageSuspense>} />
             <Route path="/campaigns" element={<PageSuspense><CampaignsListPage /></PageSuspense>} />
             <Route path="/campaign/:slug" element={<PageSuspense><CampaignPage /></PageSuspense>} />
             <Route path="/cart" element={<PageSuspense><CartPage /></PageSuspense>} />

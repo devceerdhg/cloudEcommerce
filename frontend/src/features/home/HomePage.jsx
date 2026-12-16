@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { Suspense, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronLeft, ChevronRight, Tag, ArrowRight } from 'lucide-react';
@@ -12,7 +12,11 @@ import { useAdminMockStore, DEFAULT_HERO_SLIDES } from '../../store/adminMockSto
 import { FALLBACK_CATEGORIES, HERO_BANNER_IMAGE } from '../../utils/defaultImages';
 import { getCampaignTheme, summarizeCampaignRules } from '../../utils/campaignThemes';
 import { CampaignCountdown } from '../../components/campaign/CampaignCountdown';
-import { MarketplaceHomePage } from './MarketplaceHomePage';
+import { lazyWithRetry } from '../../utils/lazyWithRetry';
+
+const MarketplaceHomePage = lazyWithRetry(() =>
+  import('./MarketplaceHomePage').then((m) => ({ default: m.MarketplaceHomePage }))
+);
 
 function DefaultBoutiqueHomePage() {
   const storefrontCms = useAdminMockStore((s) => s.storefrontCms);
@@ -210,7 +214,11 @@ function DefaultBoutiqueHomePage() {
 export function HomePage() {
   const activeTheme = useAdminMockStore((s) => s.siteThemeConfig?.activeTheme || 'default');
   if (activeTheme === 'marketplace') {
-    return <MarketplaceHomePage />;
+    return (
+      <Suspense fallback={<div className="min-h-[60vh]" />}>
+        <MarketplaceHomePage />
+      </Suspense>
+    );
   }
   return <DefaultBoutiqueHomePage />;
 }

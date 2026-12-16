@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { publicCache } from '../utils/memoryCache.js';
 import {
   createCampaign,
   deleteCampaign,
@@ -23,8 +24,8 @@ import {
 const router = Router();
 
 // Public storefront endpoints
-router.get('/active', getPublicActiveCampaigns);
-router.get('/slug/:slug', getCampaignBySlug);
+router.get('/active', publicCache(30), getPublicActiveCampaigns);
+router.get('/slug/:slug', publicCache(30), getCampaignBySlug);
 router.post('/evaluate', optionalProtect, validate(evaluateCartCampaignSchema), evaluateCartCampaigns);
 
 // Admin endpoints

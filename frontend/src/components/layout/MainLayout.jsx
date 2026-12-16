@@ -1,9 +1,15 @@
-import { useEffect } from 'react';
+import { Suspense, useEffect } from 'react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
 import { Navbar } from './Navbar';
 import { Footer } from './Footer';
-import { MarketplaceNavbar } from './MarketplaceNavbar';
-import { MarketplaceFooter } from './MarketplaceFooter';
+import { lazyWithRetry } from '../../utils/lazyWithRetry';
+
+const MarketplaceNavbar = lazyWithRetry(() =>
+  import('./MarketplaceNavbar').then((m) => ({ default: m.MarketplaceNavbar }))
+);
+const MarketplaceFooter = lazyWithRetry(() =>
+  import('./MarketplaceFooter').then((m) => ({ default: m.MarketplaceFooter }))
+);
 import { MobileBottomNav } from './MobileBottomNav';
 import { FloatingSupportWidget } from './FloatingSupportWidget';
 import { CartDrawer } from '../shop/CartDrawer';
@@ -99,7 +105,13 @@ export function MainLayout() {
 
   return (
     <div className="flex min-h-screen flex-col bg-canvas text-ink">
-      {isMarketplace ? <MarketplaceNavbar /> : <Navbar />}
+      {isMarketplace ? (
+        <Suspense fallback={<div className="h-24 border-b border-line bg-white" />}>
+          <MarketplaceNavbar />
+        </Suspense>
+      ) : (
+        <Navbar />
+      )}
       <main
         className={`mx-auto w-full ${containerClass} flex-1 px-4 ${
           isMarketplace ? 'py-4 sm:py-6' : 'py-6 sm:py-10'
@@ -109,7 +121,13 @@ export function MainLayout() {
           <Outlet />
         </div>
       </main>
-      {isMarketplace ? <MarketplaceFooter /> : <Footer />}
+      {isMarketplace ? (
+        <Suspense fallback={null}>
+          <MarketplaceFooter />
+        </Suspense>
+      ) : (
+        <Footer />
+      )}
       <MobileBottomNav />
       <FloatingSupportWidget />
       <CartDrawer />
