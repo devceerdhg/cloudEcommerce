@@ -78,7 +78,9 @@ export function MainLayout() {
     mp.headingFont,
   ]);
 
-  if (maintenanceMode && !isBackofficeUser(user)) {
+  const isAuthRoute = location.pathname === '/login' || location.pathname === '/register';
+
+  if (maintenanceMode && !isBackofficeUser(user) && !isAuthRoute) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center bg-canvas px-6 text-center">
         <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-rose-brand">
