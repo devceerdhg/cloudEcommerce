@@ -118,7 +118,22 @@ async function lookupSafeOrderStatus(text, history = []) {
   return '';
 }
 
-function buildSystemPrompt(storeCtx, customPrompt, orderLookupNote) {
+function buildSystemPrompt(storeCtx, customPrompt, orderLookupNote, strictBoundary = false) {
+  if (strictBoundary) {
+    return [
+      `You are a customer support assistant for "${storeCtx.storeName}".`,
+      `Reply naturally in the same language the customer uses (Bangla, Banglish, or English). Keep replies concise.`,
+      `STRICT BOUNDARY MODE IS ON:`,
+      `You MUST ONLY provide information and answers that are explicitly covered in the "Approved Store Instructions" below.`,
+      `Approved Store Instructions:\n${
+        customPrompt?.trim() || 'No specific public information has been approved yet.'
+      }`,
+      `CRITICAL RULES:
+1. Do NOT share any data, product prices, phone numbers, WhatsApp, email, order details, or external knowledge that is NOT explicitly written in the Approved Store Instructions above.
+2. If the customer asks for anything outside the Approved Store Instructions, politely tell them in their language that you are forwarding their chat to a live support agent who will assist them shortly, and append [HANDOFF] at the very end of your message.`,
+    ].join('\n\n');
+  }
+
   const productLines = storeCtx.products
     .map(
       (p) =>
@@ -261,11 +276,17 @@ function getOrderedKeys(rawKeys = [], provider) {
 
 export async function generateAiSupportReply({ message, history = [], cfg: passedCfg = null }) {
   const cfg = passedCfg || (await getOmnichannelConfig({ includeSecrets: true }));
+  const strictBoundary = Boolean(cfg.aiStrictBoundaryMode);
   const [storeCtx, orderLookupNote] = await Promise.all([
     getStoreSupportContext(),
-    lookupSafeOrderStatus(message, history),
+    strictBoundary ? Promise.resolve('') : lookupSafeOrderStatus(message, history),
   ]);
-  const systemPrompt = buildSystemPrompt(storeCtx, cfg.aiSystemPrompt, orderLookupNote);
+  const systemPrompt = buildSystemPrompt(
+    storeCtx,
+    cfg.aiSystemPrompt,
+    orderLookupNote,
+    strictBoundary
+  );
 
   const primary = cfg.aiPrimaryProvider === 'groq' ? 'groq' : 'gemini';
   const providerOrder = primary === 'groq' ? ['groq', 'gemini'] : ['gemini', 'groq'];

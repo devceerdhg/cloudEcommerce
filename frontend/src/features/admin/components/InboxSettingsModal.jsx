@@ -140,6 +140,7 @@ export function InboxSettingsForm({
     pbxTurnUsername: initialConfig?.pbxTurnUsername || '',
     pbxTurnPassword: initialConfig?.pbxTurnPassword || '',
     aiChatEnabled: Boolean(initialConfig?.aiChatEnabled),
+    aiStrictBoundaryMode: Boolean(initialConfig?.aiStrictBoundaryMode),
     aiPrimaryProvider: initialConfig?.aiPrimaryProvider || 'gemini',
     aiGeminiModel:
       initialConfig?.aiGeminiModel && initialConfig.aiGeminiModel !== 'gemini-2.5-flash'
@@ -1359,17 +1360,48 @@ export function InboxSettingsForm({
                 </div>
               </div>
 
-              <div>
-                <label className="mb-1 block font-semibold text-slate-700">
-                  Custom Store Instructions (Optional)
-                </label>
-                <textarea
-                  rows={2}
-                  value={form.aiSystemPrompt}
-                  onChange={(e) => setForm((p) => ({ ...p, aiSystemPrompt: e.target.value }))}
-                  placeholder="e.g. Mention 7-day easy return, Dhaka same-day express delivery, and always greet politely in Bangla."
-                  className="w-full rounded-xl border border-indigo-200 bg-white p-2.5 text-xs"
-                />
+              <div className="space-y-2 rounded-xl border border-indigo-200 bg-white p-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <label className="block font-semibold text-slate-800">
+                      Strict Boundary Mode (Only Answer From Instructions Below)
+                    </label>
+                    <p className="text-[11px] text-slate-500">
+                      {form.aiStrictBoundaryMode
+                        ? 'ON: AI will ONLY share what you write below and hand off everything else to Live Support.'
+                        : 'OFF (Regular): AI uses live store products, delivery fees, order lookup + your instructions.'}
+                    </p>
+                  </div>
+                  <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-[11px] font-semibold text-slate-800">
+                    <input
+                      type="checkbox"
+                      checked={form.aiStrictBoundaryMode}
+                      onChange={(e) =>
+                        setForm((p) => ({ ...p, aiStrictBoundaryMode: e.target.checked }))
+                      }
+                    />
+                    {form.aiStrictBoundaryMode ? 'Strict Mode ON' : 'Regular Mode'}
+                  </label>
+                </div>
+
+                <div>
+                  <label className="mb-1 block font-semibold text-slate-700">
+                    {form.aiStrictBoundaryMode
+                      ? 'Approved Store Instructions & Allowed Data (Strict Boundary)'
+                      : 'Custom Store Instructions (Optional)'}
+                  </label>
+                  <textarea
+                    rows={form.aiStrictBoundaryMode ? 4 : 2}
+                    value={form.aiSystemPrompt}
+                    onChange={(e) => setForm((p) => ({ ...p, aiSystemPrompt: e.target.value }))}
+                    placeholder={
+                      form.aiStrictBoundaryMode
+                        ? 'Write exact allowed info & rules here. Example: We sell organic honey (500g = 650 BDT). Inside Dhaka delivery 60 BDT, outside 120 BDT. Do not share phone numbers. Never discuss other topics.'
+                        : 'e.g. Mention 7-day easy return, Dhaka same-day express delivery, and always greet politely in Bangla.'
+                    }
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50/50 p-2.5 text-xs focus:border-indigo-500 focus:bg-white focus:outline-none"
+                  />
+                </div>
               </div>
             </div>
 
