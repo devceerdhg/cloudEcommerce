@@ -16,6 +16,7 @@ export const IMAGE_PRESETS = {
   square: { width: 800, height: 800, defaultFit: 'cover' },
   banner: { width: 1600, height: 720, defaultFit: 'cover' },
   avatar: { width: 400, height: 400, defaultFit: 'cover' },
+  chat: { width: 960, height: 960, defaultFit: 'inside' },
   original: { width: 1600, height: 1600, defaultFit: 'inside' },
 };
 
@@ -53,6 +54,7 @@ export async function optimizeBufferToWebp(buffer, options = {}) {
     publicId: filename,
     format: 'webp',
     width: info.width,
+    size: info.size,
     height: info.height,
     sizeBytes: info.size,
     originalSizeBytes: buffer.length,

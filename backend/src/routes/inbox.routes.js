@@ -18,9 +18,11 @@ import {
   updateCallLog,
   updateConversation,
   updateInboxSettings,
+  uploadWebchatFile,
   verifyMetaWebhook,
 } from '../controllers/inbox.controller.js';
 import { protect, requirePermission, requireStaff } from '../middlewares/auth.middleware.js';
+import { uploadMemory } from '../middlewares/upload.middleware.js';
 
 const router = Router();
 
@@ -31,6 +33,7 @@ router.post('/webhooks/meta', receiveMetaWebhook);
 // Public Storefront Live Chat endpoints
 router.get('/webchat/history', getWebchatHistory);
 router.post('/webchat/message', sendWebchatMessage);
+router.post('/webchat/upload', uploadMemory.single('file'), uploadWebchatFile);
 
 router.use(protect, requireStaff);
 

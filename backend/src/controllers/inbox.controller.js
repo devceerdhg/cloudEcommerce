@@ -1,3 +1,5 @@
+import fs from 'fs';
+import path from 'path';
 import { CrmCallLog } from '../models/crmCallLog.model.js';
 import { CrmConversation } from '../models/crmConversation.model.js';
 import { CrmMessage } from '../models/crmMessage.model.js';
@@ -5,6 +7,7 @@ import { getCustomer360 } from '../services/crm.service.js';
 import { normalizePhoneDigits } from '../services/coupon.service.js';
 import { subscribeToInboxEvents } from '../services/inboxEvents.service.js';
 import { generateAiSupportReply, testAiChatSetup } from '../services/aiChat.service.js';
+import { optimizeBufferToWebp, UPLOAD_DIR } from '../utils/imageOptimizer.js';
 import {
   getOmnichannelConfig,
   ingestInboundMessage,
@@ -287,7 +290,7 @@ export const getWebchatHistory = asyncHandler(async (req, res) => {
   const messages = await CrmMessage.find({ conversationId: conv._id })
     .sort({ createdAt: 1 })
     .limit(50)
-    .select('direction text senderName createdAt')
+    .select('direction text mediaUrl senderName createdAt')
     .lean();
 
   return res.status(200).json(
@@ -303,14 +306,67 @@ export const getWebchatHistory = asyncHandler(async (req, res) => {
   );
 });
 
+export const uploadWebchatFile = asyncHandler(async (req, res) => {
+  if (!req.file) {
+    throw new ApiError(400, 'Please select a file to upload');
+  }
+  const { mimetype, buffer, size, originalname } = req.file;
+
+  if (mimetype.startsWith('image/')) {
+    const optimized = await optimizeBufferToWebp(buffer, {
+      preset: 'chat',
+      fit: 'inside',
+      quality: 60,
+      prefix: 'chat',
+    });
+    return res.status(201).json(
+      new ApiResponse(
+        201,
+        {
+          url: optimized.url,
+          format: 'webp',
+          size: optimized.size || size,
+          originalSize: size,
+          name: originalname,
+        },
+        'Image compressed and uploaded'
+      )
+    );
+  }
+
+  if (mimetype === 'application/pdf') {
+    if (size > 5 * 1024 * 1024) {
+      throw new ApiError(400, 'PDF must be 5MB or smaller');
+    }
+    const filename = `chat-${Date.now()}-${Math.round(Math.random() * 1e6)}.pdf`;
+    await fs.promises.writeFile(path.join(UPLOAD_DIR, filename), buffer);
+    return res.status(201).json(
+      new ApiResponse(
+        201,
+        {
+          url: `/uploads/${filename}`,
+          format: 'pdf',
+          size,
+          originalSize: size,
+          name: originalname,
+        },
+        'File uploaded'
+      )
+    );
+  }
+
+  throw new ApiError(400, 'Only images (JPG, PNG, WebP) and PDF files are supported');
+});
+
 export const sendWebchatMessage = asyncHandler(async (req, res) => {
   const sessionId = String(req.body?.sessionId || '').trim();
   const message = String(req.body?.message || '').trim().slice(0, 1000);
+  const mediaUrl = String(req.body?.mediaUrl || '').trim().slice(0, 500);
   const customerName = String(req.body?.customerName || 'Website Visitor').trim().slice(0, 80);
   const customerPhone = String(req.body?.customerPhone || '').trim().slice(0, 30);
 
-  if (!sessionId || !message) {
-    throw new ApiError(400, 'Session ID and message are required');
+  if (!sessionId || (!message && !mediaUrl)) {
+    throw new ApiError(400, 'Session ID and message or attachment are required');
   }
 
   const inbound = await ingestInboundMessage({
@@ -318,7 +374,9 @@ export const sendWebchatMessage = asyncHandler(async (req, res) => {
     externalId: sessionId,
     contactName: customerName,
     contactPhone: customerPhone,
-    text: message,
+    messageType: mediaUrl ? 'IMAGE' : 'TEXT',
+    text: message || '[Attachment]',
+    mediaUrl,
     externalMessageId: `wc_in_${Date.now()}`,
   });
 
@@ -337,7 +395,10 @@ export const sendWebchatMessage = asyncHandler(async (req, res) => {
         .select('direction text')
         .lean();
       const history = recent.reverse().slice(0, -1);
-      const aiRes = await generateAiSupportReply({ message, history, cfg });
+      const aiInput = mediaUrl
+        ? `${message || 'Customer sent an attachment/image.'}\n[Note: Customer attached a file/image: ${mediaUrl}]`
+        : message;
+      const aiRes = await generateAiSupportReply({ message: aiInput, history, cfg });
       replyText = aiRes.reply;
       aiMeta = {
         provider: aiRes.provider,

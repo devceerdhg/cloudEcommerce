@@ -1,6 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { MessageCircle, Phone, Send, Sparkles, X } from 'lucide-react';
+import {
+  FileText,
+  Loader2,
+  MessageCircle,
+  Paperclip,
+  Phone,
+  Send,
+  Sparkles,
+  X,
+} from 'lucide-react';
 import { apiClient } from '../../api/axios';
 import { useAdminMockStore } from '../../store/adminMockStore';
 import { useAuthStore } from '../../store/authStore';
@@ -23,6 +32,46 @@ function getOrCreateChatSessionId() {
   return id;
 }
 
+function formatBytes(bytes = 0) {
+  if (!bytes) return '';
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+async function compressImageBeforeUpload(file) {
+  if (!file || !file.type.startsWith('image/')) return file;
+  try {
+    const imgUrl = URL.createObjectURL(file);
+    const img = await new Promise((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = reject;
+      el.src = imgUrl;
+    });
+    const maxDim = 960;
+    const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
+    const width = Math.max(1, Math.round((img.width || 1) * scale));
+    const height = Math.max(1, Math.round((img.height || 1) * scale));
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(img, 0, 0, width, height);
+    URL.revokeObjectURL(imgUrl);
+
+    const blob = await new Promise((resolve) =>
+      canvas.toBlob((b) => resolve(b), 'image/webp', 0.72)
+    );
+    if (blob && blob.size < file.size) {
+      return new File([blob], file.name.replace(/\.[^.]+$/, '.webp'), { type: 'image/webp' });
+    }
+    return file;
+  } catch {
+    return file;
+  }
+}
+
 export function FloatingSupportWidget() {
   const supportPhone = useAdminMockStore(
     (s) => s.generalSettings?.supportPhone || '+880 1700-000000'
@@ -33,6 +82,8 @@ export function FloatingSupportWidget() {
   const [chatOpen, setChatOpen] = useState(false);
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [attachment, setAttachment] = useState(null); // { url, format, size, name }
   const [aiEnabled, setAiEnabled] = useState(false);
   const [sessionId] = useState(() => getOrCreateChatSessionId());
   const [messages, setMessages] = useState([
@@ -44,6 +95,7 @@ export function FloatingSupportWidget() {
   ]);
 
   const listRef = useRef(null);
+  const fileInputRef = useRef(null);
 
   useEffect(() => {
     if (!chatOpen) return undefined;
@@ -68,6 +120,7 @@ export function FloatingSupportWidget() {
               id: m._id || `h-${idx}`,
               sender: m.direction === 'INBOUND' ? 'user' : 'bot',
               text: m.text,
+              mediaUrl: m.mediaUrl || '',
               senderName: m.senderName || '',
             })),
           ]);
@@ -89,25 +142,69 @@ export function FloatingSupportWidget() {
     if (listRef.current) {
       listRef.current.scrollTop = listRef.current.scrollHeight;
     }
-  }, [messages, sending, chatOpen]);
+  }, [messages, sending, chatOpen, attachment]);
 
   if (typeof document === 'undefined') return null;
 
   const cleanPhone = supportPhone.replace(/[^\d+]/g, '');
 
+  const handleFileChange = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    setUploading(true);
+    try {
+      const prepared = await compressImageBeforeUpload(file);
+      const formData = new FormData();
+      formData.append('file', prepared);
+      const { data } = await apiClient.post('/inbox/webchat/upload', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+      const uploaded = data?.data;
+      if (uploaded?.url) {
+        setAttachment({
+          url: uploaded.url,
+          format: uploaded.format || 'webp',
+          size: uploaded.size || prepared.size,
+          name: uploaded.name || file.name,
+        });
+      }
+    } catch {
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `err-${Date.now()}`,
+          sender: 'bot',
+          text: 'Could not upload that file. Please try an image (JPG, PNG, WebP) or PDF under 5MB.',
+        },
+      ]);
+    } finally {
+      setUploading(false);
+    }
+  };
+
   const sendMessage = async (text) => {
     const trimmed = text.trim();
-    if (!trimmed || sending) return;
+    const mediaUrl = attachment?.url || '';
+    if ((!trimmed && !mediaUrl) || sending || uploading) return;
 
-    const userMsg = { id: `u-${Date.now()}`, sender: 'user', text: trimmed };
+    const userMsg = {
+      id: `u-${Date.now()}`,
+      sender: 'user',
+      text: trimmed || (mediaUrl ? '' : ''),
+      mediaUrl,
+    };
     setMessages((prev) => [...prev, userMsg]);
     setInput('');
+    setAttachment(null);
     setSending(true);
 
     try {
       const { data } = await apiClient.post('/inbox/webchat/message', {
         sessionId,
         message: trimmed,
+        mediaUrl,
         customerName: user?.name || 'Website Visitor',
         customerPhone: user?.phone || '',
       });
@@ -176,13 +273,32 @@ export function FloatingSupportWidget() {
                 className={`flex ${msg.sender === 'user' ? 'justify-end' : 'justify-start'}`}
               >
                 <div
-                  className={`max-w-[85%] whitespace-pre-line rounded-2xl px-3.5 py-2 leading-relaxed ${
+                  className={`max-w-[85%] space-y-1.5 whitespace-pre-line rounded-2xl px-3.5 py-2 leading-relaxed ${
                     msg.sender === 'user'
                       ? 'rounded-br-sm bg-ink text-canvas'
                       : 'rounded-bl-sm border border-line bg-white text-ink'
                   }`}
                 >
-                  {msg.text}
+                  {msg.mediaUrl &&
+                    (msg.mediaUrl.toLowerCase().endsWith('.pdf') ? (
+                      <a
+                        href={msg.mediaUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-white/15 px-2 py-1 text-[11px] underline"
+                      >
+                        <FileText className="h-3.5 w-3.5" /> View PDF Attachment
+                      </a>
+                    ) : (
+                      <a href={msg.mediaUrl} target="_blank" rel="noreferrer" className="block">
+                        <img
+                          src={msg.mediaUrl}
+                          alt="Chat attachment"
+                          className="max-h-40 w-full rounded-xl object-cover"
+                        />
+                      </a>
+                    ))}
+                  {msg.text && msg.text !== '[Attachment]' && <p>{msg.text}</p>}
                 </div>
               </div>
             ))}
@@ -213,14 +329,66 @@ export function FloatingSupportWidget() {
             </div>
           </div>
 
+          {/* Pending Attachment Preview */}
+          {attachment && (
+            <div className="flex items-center justify-between gap-2 border-t border-line bg-canvas/80 px-3 py-2 text-[11px]">
+              <div className="flex min-w-0 items-center gap-2">
+                {attachment.format === 'pdf' ? (
+                  <FileText className="h-4 w-4 shrink-0 text-rose-brand" />
+                ) : (
+                  <img
+                    src={attachment.url}
+                    alt={attachment.name}
+                    className="h-8 w-8 shrink-0 rounded-lg border border-line object-cover"
+                  />
+                )}
+                <div className="min-w-0">
+                  <p className="truncate font-semibold text-ink">{attachment.name}</p>
+                  <p className="text-[10px] text-emerald-700">
+                    Compressed · {formatBytes(attachment.size)}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setAttachment(null)}
+                className="rounded-full p-1 text-ink/50 hover:bg-white hover:text-ink"
+                aria-label="Remove attachment"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          )}
+
           {/* Input */}
           <form
             onSubmit={(e) => {
               e.preventDefault();
               sendMessage(input);
             }}
-            className="flex items-center gap-2 border-t border-line bg-white p-2.5"
+            className="flex items-center gap-1.5 border-t border-line bg-white p-2.5"
           >
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*,.pdf"
+              onChange={handleFileChange}
+              className="hidden"
+            />
+            <button
+              type="button"
+              disabled={uploading || sending}
+              onClick={() => fileInputRef.current?.click()}
+              title="Attach image or PDF (auto-compressed)"
+              aria-label="Attach file"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-line bg-canvas text-ink/70 transition hover:border-rose-brand hover:text-rose-brand disabled:opacity-50"
+            >
+              {uploading ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Paperclip className="h-4 w-4" />
+              )}
+            </button>
             <input
               type="text"
               value={input}
@@ -231,7 +399,7 @@ export function FloatingSupportWidget() {
             />
             <button
               type="submit"
-              disabled={sending || !input.trim()}
+              disabled={sending || uploading || (!input.trim() && !attachment)}
               aria-label="Send message"
               className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-rose-brand text-white transition hover:bg-rose-deep disabled:opacity-50"
             >
