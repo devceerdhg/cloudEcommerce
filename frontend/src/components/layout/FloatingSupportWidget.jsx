@@ -21,6 +21,10 @@ const QUICK_TOPICS = [
 ];
 
 const SESSION_KEY = 'shopbd_webchat_session_v1';
+const BASE_WIDTH = 340;
+const MAX_WIDTH = 440;
+const BASE_MSG_HEIGHT = 256;
+const MAX_MSG_HEIGHT = 384; // 1.5x of 256px (+1/2 height)
 
 function getOrCreateChatSessionId() {
   if (typeof window === 'undefined') return 'ssr';
@@ -37,6 +41,41 @@ function formatBytes(bytes = 0) {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function playChatReplySound() {
+  if (typeof window === 'undefined') return;
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const now = ctx.currentTime;
+
+    const notes = [
+      { freq: 880, start: 0, duration: 0.16, peak: 0.08 }, // A5
+      { freq: 1174.66, start: 0.09, duration: 0.24, peak: 0.07 }, // D6
+    ];
+
+    notes.forEach(({ freq, start, duration, peak }) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now + start);
+      gain.gain.setValueAtTime(0.0001, now + start);
+      gain.gain.exponentialRampToValueAtTime(peak, now + start + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + start + duration);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + start);
+      osc.stop(now + start + duration + 0.02);
+    });
+
+    setTimeout(() => {
+      ctx.close().catch(() => {});
+    }, 600);
+  } catch {
+    // Ignore autoplay / audio restrictions
+  }
 }
 
 async function compressImageBeforeUpload(file) {
@@ -83,9 +122,14 @@ export function FloatingSupportWidget() {
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
   const [uploading, setUploading] = useState(false);
-  const [attachment, setAttachment] = useState(null); // { url, format, size, name }
+  const [attachment, setAttachment] = useState(null);
   const [aiEnabled, setAiEnabled] = useState(false);
   const [sessionId] = useState(() => getOrCreateChatSessionId());
+  const [boxSize, setBoxSize] = useState({ width: BASE_WIDTH, msgHeight: BASE_MSG_HEIGHT });
+  const [isMobile, setIsMobile] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 768 : false
+  );
+  const [mobileViewport, setMobileViewport] = useState({ height: null, offsetTop: 0 });
   const [messages, setMessages] = useState([
     {
       id: 'welcome',
@@ -96,6 +140,32 @@ export function FloatingSupportWidget() {
 
   const listRef = useRef(null);
   const fileInputRef = useRef(null);
+  const lastBotCountRef = useRef(0);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    const syncViewport = () => {
+      const mobile = window.innerWidth < 768;
+      setIsMobile(mobile);
+      if (mobile && window.visualViewport) {
+        setMobileViewport({
+          height: window.visualViewport.height,
+          offsetTop: window.visualViewport.offsetTop || 0,
+        });
+      } else {
+        setMobileViewport({ height: null, offsetTop: 0 });
+      }
+    };
+    syncViewport();
+    window.addEventListener('resize', syncViewport);
+    window.visualViewport?.addEventListener('resize', syncViewport);
+    window.visualViewport?.addEventListener('scroll', syncViewport);
+    return () => {
+      window.removeEventListener('resize', syncViewport);
+      window.visualViewport?.removeEventListener('resize', syncViewport);
+      window.visualViewport?.removeEventListener('scroll', syncViewport);
+    };
+  }, []);
 
   useEffect(() => {
     if (!chatOpen) return undefined;
@@ -110,6 +180,11 @@ export function FloatingSupportWidget() {
         const payload = data?.data;
         setAiEnabled(Boolean(payload?.aiEnabled));
         if (Array.isArray(payload?.messages) && payload.messages.length > 0) {
+          const outboundCount = payload.messages.filter((m) => m.direction !== 'INBOUND').length;
+          if (lastBotCountRef.current > 0 && outboundCount > lastBotCountRef.current) {
+            playChatReplySound();
+          }
+          lastBotCountRef.current = outboundCount;
           setMessages([
             {
               id: 'welcome',
@@ -147,6 +222,31 @@ export function FloatingSupportWidget() {
   if (typeof document === 'undefined') return null;
 
   const cleanPhone = supportPhone.replace(/[^\d+]/g, '');
+
+  const startCornerResize = (e) => {
+    e.preventDefault();
+    const startX = e.clientX;
+    const startY = e.clientY;
+    const startWidth = boxSize.width;
+    const startMsgHeight = boxSize.msgHeight;
+
+    const onMove = (ev) => {
+      const dx = startX - ev.clientX;
+      const dy = startY - ev.clientY;
+      setBoxSize({
+        width: Math.min(MAX_WIDTH, Math.max(320, startWidth + dx)),
+        msgHeight: Math.min(MAX_MSG_HEIGHT, Math.max(220, startMsgHeight + dy)),
+      });
+    };
+
+    const onUp = () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+    };
+
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+  };
 
   const handleFileChange = async (e) => {
     const file = e.target.files?.[0];
@@ -192,7 +292,7 @@ export function FloatingSupportWidget() {
     const userMsg = {
       id: `u-${Date.now()}`,
       sender: 'user',
-      text: trimmed || (mediaUrl ? '' : ''),
+      text: trimmed,
       mediaUrl,
     };
     setMessages((prev) => [...prev, userMsg]);
@@ -209,6 +309,8 @@ export function FloatingSupportWidget() {
         customerPhone: user?.phone || '',
       });
       const resPayload = data?.data || {};
+      lastBotCountRef.current += 1;
+      playChatReplySound();
       setMessages((prev) => [
         ...prev,
         {
@@ -234,14 +336,40 @@ export function FloatingSupportWidget() {
     }
   };
 
+  const mobileStyle =
+    isMobile && mobileViewport.height
+      ? {
+          top: `${mobileViewport.offsetTop}px`,
+          height: `${mobileViewport.height}px`,
+        }
+      : undefined;
+
   return createPortal(
     <>
-      {/* Chat Popover */}
+      {/* Chat Popover (Full-screen on mobile with visualViewport keyboard safety, resizable on desktop) */}
       {chatOpen && (
-        <div className="animate-modal-pop fixed bottom-[198px] right-3.5 z-50 w-[calc(100vw-28px)] max-w-[340px] overflow-hidden rounded-3xl border border-[#E5C7D0] bg-white shadow-[0_18px_40px_rgba(31,23,26,0.18)] md:bottom-24 md:right-6">
+        <div
+          style={isMobile ? mobileStyle : { width: `${boxSize.width}px` }}
+          className={
+            isMobile
+              ? 'fixed inset-x-0 top-0 z-50 flex h-[100dvh] flex-col overflow-hidden bg-white'
+              : 'animate-modal-pop fixed bottom-24 right-6 z-50 flex flex-col overflow-hidden rounded-3xl border border-[#E5C7D0] bg-white shadow-[0_18px_40px_rgba(31,23,26,0.18)]'
+          }
+        >
+          {/* Top-Left Corner Resize Handle (Desktop) */}
+          {!isMobile && (
+            <div
+              onPointerDown={startCornerResize}
+              title="Drag to resize chat window"
+              className="group absolute top-0 left-0 z-20 flex h-5 w-5 cursor-nwse-resize items-start justify-start p-1"
+            >
+              <span className="h-2.5 w-2.5 rounded-tl-md border-t-2 border-l-2 border-white/60 transition group-hover:border-white" />
+            </div>
+          )}
+
           {/* Header */}
-          <div className="flex items-center justify-between bg-gradient-to-r from-rose-brand to-rose-deep px-4 py-3 text-white">
-            <div>
+          <div className="flex shrink-0 items-center justify-between bg-gradient-to-r from-rose-brand to-rose-deep px-4 py-3 text-white">
+            <div className={!isMobile ? 'pl-2' : ''}>
               <p className="flex items-center gap-1.5 font-serif text-sm font-semibold">
                 {storeName} Support
                 {aiEnabled && (
@@ -266,7 +394,11 @@ export function FloatingSupportWidget() {
           </div>
 
           {/* Messages */}
-          <div ref={listRef} className="max-h-64 space-y-2.5 overflow-y-auto bg-canvas/60 p-3.5 text-xs">
+          <div
+            ref={listRef}
+            style={isMobile ? undefined : { height: `${boxSize.msgHeight}px` }}
+            className="min-h-0 flex-1 space-y-2.5 overflow-y-auto bg-canvas/60 p-3.5 text-xs md:flex-none"
+          >
             {messages.map((msg) => (
               <div
                 key={msg.id}
@@ -331,7 +463,7 @@ export function FloatingSupportWidget() {
 
           {/* Pending Attachment Preview */}
           {attachment && (
-            <div className="flex items-center justify-between gap-2 border-t border-line bg-canvas/80 px-3 py-2 text-[11px]">
+            <div className="flex shrink-0 items-center justify-between gap-2 border-t border-line bg-canvas/80 px-3 py-2 text-[11px]">
               <div className="flex min-w-0 items-center gap-2">
                 {attachment.format === 'pdf' ? (
                   <FileText className="h-4 w-4 shrink-0 text-rose-brand" />
@@ -366,7 +498,7 @@ export function FloatingSupportWidget() {
               e.preventDefault();
               sendMessage(input);
             }}
-            className="flex items-center gap-1.5 border-t border-line bg-white p-2.5"
+            className="flex shrink-0 items-center gap-1.5 border-t border-line bg-white p-2.5 pb-[max(10px,env(safe-area-inset-bottom))]"
           >
             <input
               ref={fileInputRef}
