@@ -1,5 +1,21 @@
+const INTERNAL_META_TOOL_HOSTS = [
+  'eventsmanager.facebook.com',
+  'business.facebook.com',
+  'adsmanager.facebook.com',
+  'developers.facebook.com',
+];
+
+function getReferrerHost(referrer) {
+  if (!referrer) return '';
+  try {
+    return new URL(referrer).hostname.toLowerCase();
+  } catch {
+    return String(referrer).toLowerCase();
+  }
+}
+
 /**
- * Derive clean order channel & ad attribution metadata from an Order's
+ * Derive accurate order channel & ad attribution metadata from an Order's
  * attribution, funnel, and appliedCampaigns fields.
  */
 export function getOrderChannelInfo(order) {
@@ -14,76 +30,91 @@ export function getOrderChannelInfo(order) {
 
   const srcLower = utmSource.toLowerCase();
   const medLower = utmMedium.toLowerCase();
-  const refLower = referrer.toLowerCase();
+  const refHost = getReferrerHost(referrer);
+  const lpLower = landingPage.toLowerCase();
 
   const isPaidMedium = ['cpc', 'ppc', 'paid', 'paidsocial', 'paid_social', 'ads', 'ad'].includes(
     medLower
   );
 
-  let channel = 'Website';
-  let tone = 'slate'; // slate | blue | sky | amber | emerald | pink | violet
+  const isInternalMetaTool = INTERNAL_META_TOOL_HOSTS.some((h) => refHost.includes(h));
+  const isAdminLanding = lpLower.includes('/admin');
+  const isRealFbReferrer =
+    !isInternalMetaTool &&
+    (refHost === 'facebook.com' ||
+      refHost.endsWith('.facebook.com') ||
+      refHost === 'fb.com' ||
+      refHost.endsWith('.fb.com'));
+  const isRealIgReferrer =
+    !isInternalMetaTool &&
+    (refHost === 'instagram.com' || refHost.endsWith('.instagram.com'));
 
-  if (
-    attr.fbclid ||
-    attr.fbc ||
-    (['fb', 'facebook', 'ig', 'instagram', 'meta'].includes(srcLower) &&
-      (isPaidMedium || Boolean(utmContent || utmCampaign)))
-  ) {
-    channel = srcLower === 'ig' || srcLower === 'instagram' ? 'Instagram Ads' : 'Meta Ads';
-    tone = 'blue';
-  } else if (attr.gclid || (srcLower === 'google' && isPaidMedium)) {
-    channel = 'Google Ads';
-    tone = 'amber';
-  } else if (attr.ttclid || (srcLower === 'tiktok' && isPaidMedium)) {
-    channel = 'TikTok Ads';
-    tone = 'pink';
+  let platform = 'website'; // facebook | instagram | google | tiktok | funnel | admin | pixel_test | other | website
+  let channel = 'Website';
+  let isPaid = false;
+
+  if (isAdminLanding) {
+    platform = 'admin';
+    channel = 'Admin';
+  } else if (refHost.includes('eventsmanager.facebook.com')) {
+    platform = 'pixel_test';
+    channel = 'Pixel Test';
   } else if (
-    ['fb', 'facebook', 'ig', 'instagram', 'meta'].includes(srcLower) ||
-    refLower.includes('facebook.com') ||
-    refLower.includes('fb.com') ||
-    refLower.includes('instagram.com')
+    attr.fbclid ||
+    (['fb', 'facebook', 'meta'].includes(srcLower) &&
+      (isPaidMedium || Boolean(utmContent || utmTerm || utmCampaign)))
   ) {
-    channel =
-      srcLower === 'ig' || srcLower === 'instagram' || refLower.includes('instagram.com')
-        ? 'Instagram'
-        : 'Facebook';
-    tone = 'sky';
-  } else if (srcLower === 'google' || refLower.includes('google.')) {
+    platform = 'facebook';
+    channel = 'Meta Ads';
+    isPaid = true;
+  } else if (
+    ['ig', 'instagram'].includes(srcLower) &&
+    (isPaidMedium || Boolean(utmContent || utmTerm || utmCampaign))
+  ) {
+    platform = 'instagram';
+    channel = 'Instagram Ads';
+    isPaid = true;
+  } else if (attr.gclid || (srcLower === 'google' && isPaidMedium)) {
+    platform = 'google';
+    channel = 'Google Ads';
+    isPaid = true;
+  } else if (attr.ttclid || (srcLower === 'tiktok' && isPaidMedium)) {
+    platform = 'tiktok';
+    channel = 'TikTok Ads';
+    isPaid = true;
+  } else if (['ig', 'instagram'].includes(srcLower) || isRealIgReferrer) {
+    platform = 'instagram';
+    channel = 'Instagram';
+  } else if (['fb', 'facebook', 'meta'].includes(srcLower) || isRealFbReferrer) {
+    platform = 'facebook';
+    channel = 'Facebook';
+  } else if (srcLower === 'google' || refHost.includes('google.')) {
+    platform = 'google';
     channel = 'Google';
-    tone = 'emerald';
-  } else if (srcLower === 'tiktok' || refLower.includes('tiktok.com')) {
+  } else if (srcLower === 'tiktok' || refHost.includes('tiktok.com')) {
+    platform = 'tiktok';
     channel = 'TikTok';
-    tone = 'pink';
   } else if (utmSource) {
+    platform = 'other';
     channel = utmSource.charAt(0).toUpperCase() + utmSource.slice(1);
-    tone = 'violet';
-  } else if (order?.funnel?.slug || order?.funnel?.title || landingPage.includes('/lp/')) {
+    isPaid = isPaidMedium;
+  } else if (order?.funnel?.slug || order?.funnel?.title || lpLower.includes('/lp/')) {
+    platform = 'funnel';
     channel = 'Funnel';
-    tone = 'violet';
   }
 
   const adName = utmContent || utmTerm || '';
   const campaignName =
-    utmCampaign ||
+    (isPaid || utmSource ? utmCampaign : '') ||
     order?.funnel?.title ||
     order?.funnel?.slug ||
     order?.appliedCampaigns?.[0]?.title ||
     '';
 
-  const toneClasses = {
-    blue: 'border-blue-200 bg-blue-50 text-blue-700',
-    sky: 'border-sky-200 bg-sky-50 text-sky-700',
-    amber: 'border-amber-200 bg-amber-50 text-amber-700',
-    emerald: 'border-emerald-200 bg-emerald-50 text-emerald-700',
-    pink: 'border-pink-200 bg-pink-50 text-pink-700',
-    violet: 'border-violet-200 bg-violet-50 text-violet-700',
-    slate: 'border-slate-200 bg-slate-100 text-slate-700',
-  };
-
   return {
+    platform,
     channel,
-    tone,
-    badgeClass: toneClasses[tone] || toneClasses.slate,
+    isPaid,
     adName,
     campaignName,
     utmSource,
