@@ -4,6 +4,7 @@ import { CrmMessage } from '../models/crmMessage.model.js';
 import { getCustomer360 } from '../services/crm.service.js';
 import { normalizePhoneDigits } from '../services/coupon.service.js';
 import { subscribeToInboxEvents } from '../services/inboxEvents.service.js';
+import { generateAiSupportReply, testAiChatSetup } from '../services/aiChat.service.js';
 import {
   getOmnichannelConfig,
   ingestInboundMessage,
@@ -255,6 +256,118 @@ export const testSmtpEmail = asyncHandler(async (req, res) => {
     throw new ApiError(502, result.errorMessage || 'SMTP test delivery failed');
   }
   return res.status(200).json(new ApiResponse(200, result, 'Test email sent successfully'));
+});
+
+export const testAiChat = asyncHandler(async (req, res) => {
+  const { provider = 'auto' } = req.body || {};
+  const result = await testAiChatSetup({ provider });
+  return res.status(200).json(
+    new ApiResponse(
+      200,
+      result,
+      `AI test succeeded via ${String(result.provider || '').toUpperCase()} (${result.model})`
+    )
+  );
+});
+
+export const getWebchatHistory = asyncHandler(async (req, res) => {
+  const sessionId = String(req.query.sessionId || '').trim();
+  if (!sessionId) {
+    return res.status(200).json(new ApiResponse(200, { messages: [], aiEnabled: false }, 'Empty session'));
+  }
+  const [conv, cfg] = await Promise.all([
+    CrmConversation.findOne({ channel: 'WEBCHAT', externalId: sessionId }).lean(),
+    getOmnichannelConfig({ includeSecrets: false }),
+  ]);
+  if (!conv) {
+    return res.status(200).json(
+      new ApiResponse(200, { messages: [], aiEnabled: Boolean(cfg.aiChatEnabled) }, 'No chat history yet')
+    );
+  }
+  const messages = await CrmMessage.find({ conversationId: conv._id })
+    .sort({ createdAt: 1 })
+    .limit(50)
+    .select('direction text senderName createdAt')
+    .lean();
+
+  return res.status(200).json(
+    new ApiResponse(
+      200,
+      {
+        conversationId: conv._id,
+        aiEnabled: Boolean(cfg.aiChatEnabled),
+        messages,
+      },
+      'Webchat history fetched'
+    )
+  );
+});
+
+export const sendWebchatMessage = asyncHandler(async (req, res) => {
+  const sessionId = String(req.body?.sessionId || '').trim();
+  const message = String(req.body?.message || '').trim().slice(0, 1000);
+  const customerName = String(req.body?.customerName || 'Website Visitor').trim().slice(0, 80);
+  const customerPhone = String(req.body?.customerPhone || '').trim().slice(0, 30);
+
+  if (!sessionId || !message) {
+    throw new ApiError(400, 'Session ID and message are required');
+  }
+
+  const inbound = await ingestInboundMessage({
+    channel: 'WEBCHAT',
+    externalId: sessionId,
+    contactName: customerName,
+    contactPhone: customerPhone,
+    text: message,
+    externalMessageId: `wc_in_${Date.now()}`,
+  });
+
+  const convId = inbound.conversation._id;
+  const cfg = await getOmnichannelConfig({ includeSecrets: true });
+
+  let replyText =
+    'Thanks for reaching out! Our support team has received your message and will reply shortly.';
+  let aiMeta = { provider: null, model: null, usedAi: false };
+
+  if (cfg.aiChatEnabled) {
+    try {
+      const recent = await CrmMessage.find({ conversationId: convId })
+        .sort({ createdAt: -1 })
+        .limit(10)
+        .select('direction text')
+        .lean();
+      const history = recent.reverse().slice(0, -1);
+      const aiRes = await generateAiSupportReply({ message, history, cfg });
+      replyText = aiRes.reply;
+      aiMeta = { provider: aiRes.provider, model: aiRes.model, usedAi: true };
+    } catch {
+      // Fall back to standard support message while keeping conversation open in Admin Inbox
+    }
+  }
+
+  if (aiMeta.usedAi) {
+    await sendOutboundMessage({
+      conversationId: convId,
+      text: replyText,
+      sender: {
+        _id: null,
+        name: `AI Assistant (${String(aiMeta.provider || 'AI').toUpperCase()})`,
+        role: 'AI',
+      },
+    });
+  }
+
+  return res.status(201).json(
+    new ApiResponse(
+      201,
+      {
+        conversationId: convId,
+        reply: replyText,
+        ...aiMeta,
+      },
+      'Message processed'
+    )
+  );
 });
 
 export const getSoftphoneCredentials = asyncHandler(async (_req, res) => {

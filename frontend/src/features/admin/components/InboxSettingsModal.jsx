@@ -133,10 +133,18 @@ function InboxSettingsForm({ initialConfig, onClose, onSaved }) {
     pbxTurnServer: initialConfig?.pbxTurnServer || '',
     pbxTurnUsername: initialConfig?.pbxTurnUsername || '',
     pbxTurnPassword: initialConfig?.pbxTurnPassword || '',
+    aiChatEnabled: Boolean(initialConfig?.aiChatEnabled),
+    aiPrimaryProvider: initialConfig?.aiPrimaryProvider || 'gemini',
+    aiGeminiModel: initialConfig?.aiGeminiModel || 'gemini-2.5-flash',
+    aiGroqModel: initialConfig?.aiGroqModel || 'llama-3.3-70b-versatile',
+    aiGeminiKeys: Array.isArray(initialConfig?.aiGeminiKeys) ? initialConfig.aiGeminiKeys : [],
+    aiGroqKeys: Array.isArray(initialConfig?.aiGroqKeys) ? initialConfig.aiGroqKeys : [],
+    aiSystemPrompt: initialConfig?.aiSystemPrompt || '',
     automatedTemplates: initialConfig?.automatedTemplates || {},
     quickReplies: Array.isArray(initialConfig?.quickReplies) ? initialConfig.quickReplies : [],
   }));
   const [saving, setSaving] = useState(false);
+  const [testingAi, setTestingAi] = useState('');
 
   const webhookUrl =
     typeof window !== 'undefined'
@@ -146,6 +154,52 @@ function InboxSettingsForm({ initialConfig, onClose, onSaved }) {
   const copyText = (val, label) => {
     navigator.clipboard?.writeText(val).catch(() => {});
     toast.success(`${label} copied`);
+  };
+
+  const addAiKey = (field, prefix) => {
+    setForm((p) => {
+      const list = Array.isArray(p[field]) ? p[field] : [];
+      return {
+        ...p,
+        [field]: [
+          ...list,
+          {
+            id: `${prefix}_${Date.now()}_${list.length}`,
+            label: `${prefix === 'gem' ? 'Gemini' : 'Groq'} Key ${list.length + 1}`,
+            key: '',
+            enabled: true,
+          },
+        ],
+      };
+    });
+  };
+
+  const updateAiKey = (field, idx, keyName, val) => {
+    setForm((p) => {
+      const next = [...(p[field] || [])];
+      next[idx] = { ...next[idx], [keyName]: val };
+      return { ...p, [field]: next };
+    });
+  };
+
+  const removeAiKey = (field, idx) => {
+    setForm((p) => ({
+      ...p,
+      [field]: (p[field] || []).filter((_, i) => i !== idx),
+    }));
+  };
+
+  const handleTestAi = async (provider) => {
+    setTestingAi(provider);
+    try {
+      await adminApi.updateInboxSettings(form);
+      const res = await adminApi.testInboxAi({ provider });
+      toast.success(`OK (${res.provider?.toUpperCase()} · ${res.model}): ${res.reply}`);
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'AI connection test failed');
+    } finally {
+      setTestingAi('');
+    }
   };
 
   const activeTemplate = form.automatedTemplates?.[selectedTplKey] || {
@@ -260,6 +314,7 @@ function InboxSettingsForm({ initialConfig, onClose, onSaved }) {
       <div className="no-scrollbar flex shrink-0 gap-1.5 overflow-x-auto border-b border-slate-200 bg-slate-50 px-4 py-2.5 sm:px-6">
         {[
           { id: 'channels', label: 'Channels & Webhook', icon: Webhook },
+          { id: 'ai', label: 'AI Live Chat', icon: Sparkles },
           { id: 'sms', label: 'SMS Gateway', icon: Smartphone },
           { id: 'email', label: 'Mail Server (SMTP)', icon: Mail },
           { id: 'pbx', label: 'IP PBX / Softphone', icon: PhoneCall },
@@ -1241,6 +1296,199 @@ function InboxSettingsForm({ initialConfig, onClose, onSaved }) {
                 />
               </div>
             ))}
+          </div>
+        )}
+
+        {tab === 'ai' && (
+          <div className="space-y-5">
+            {/* Enable & Routing Card */}
+            <div className="space-y-4 rounded-2xl border border-indigo-200 bg-indigo-50/40 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h3 className="flex items-center gap-2 text-sm font-bold text-slate-900">
+                    <Bot className="h-4 w-4 text-indigo-600" />
+                    AI Live Support Chat (Gemini + Groq Multi-Key)
+                  </h3>
+                  <p className="mt-0.5 text-[11px] text-slate-600">
+                    Automatically rotates across multiple enabled API keys and falls back to the secondary AI provider if a quota limit is reached.
+                  </p>
+                </div>
+                <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-indigo-200 bg-white px-3 py-1.5 font-semibold text-slate-800">
+                  <input
+                    type="checkbox"
+                    checked={form.aiChatEnabled}
+                    onChange={(e) => setForm((p) => ({ ...p, aiChatEnabled: e.target.checked }))}
+                  />
+                  Enable AI Live Chat
+                </label>
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1 block font-semibold text-slate-700">
+                    Primary AI Provider (Auto Fallback Enabled)
+                  </label>
+                  <CustomSelect
+                    value={form.aiPrimaryProvider}
+                    onChange={(val) => setForm((p) => ({ ...p, aiPrimaryProvider: val }))}
+                    options={[
+                      { value: 'gemini', label: 'Google Gemini Primary → Groq Fallback' },
+                      { value: 'groq', label: 'GroqCloud Primary → Gemini Fallback' },
+                    ]}
+                  />
+                </div>
+                <div className="flex items-end">
+                  <button
+                    type="button"
+                    disabled={Boolean(testingAi)}
+                    onClick={() => handleTestAi('auto')}
+                    className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-indigo-600 px-4 text-xs font-semibold text-white transition hover:bg-indigo-700 disabled:opacity-50"
+                  >
+                    <Send className="h-3.5 w-3.5" />
+                    {testingAi === 'auto' ? 'Testing Auto Routing...' : 'Save & Test AI Routing'}
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <label className="mb-1 block font-semibold text-slate-700">
+                  Custom Store Instructions (Optional)
+                </label>
+                <textarea
+                  rows={2}
+                  value={form.aiSystemPrompt}
+                  onChange={(e) => setForm((p) => ({ ...p, aiSystemPrompt: e.target.value }))}
+                  placeholder="e.g. Mention 7-day easy return, Dhaka same-day express delivery, and always greet politely in Bangla."
+                  className="w-full rounded-xl border border-indigo-200 bg-white p-2.5 text-xs"
+                />
+              </div>
+            </div>
+
+            {/* Multi-Key Sections for Gemini & Groq */}
+            {[
+              {
+                provider: 'gemini',
+                title: 'Google Gemini API Keys',
+                hint: 'Get free keys from aistudio.google.com',
+                keysField: 'aiGeminiKeys',
+                modelField: 'aiGeminiModel',
+                modelPlaceholder: 'gemini-2.5-flash',
+                keyPlaceholder: 'AIzaSy...',
+                prefix: 'gem',
+                accent: 'border-sky-200 bg-white',
+              },
+              {
+                provider: 'groq',
+                title: 'GroqCloud API Keys',
+                hint: 'Get free keys from console.groq.com',
+                keysField: 'aiGroqKeys',
+                modelField: 'aiGroqModel',
+                modelPlaceholder: 'llama-3.3-70b-versatile',
+                keyPlaceholder: 'gsk_...',
+                prefix: 'groq',
+                accent: 'border-emerald-200 bg-white',
+              },
+            ].map((section) => {
+              const keyList = Array.isArray(form[section.keysField]) ? form[section.keysField] : [];
+              return (
+                <div
+                  key={section.provider}
+                  className={`space-y-3 rounded-2xl border p-4 ${section.accent}`}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h4 className="font-bold text-slate-900">
+                        {section.title} ({keyList.length})
+                      </h4>
+                      <p className="text-[11px] text-slate-500">{section.hint}</p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={Boolean(testingAi)}
+                        onClick={() => handleTestAi(section.provider)}
+                        className="inline-flex min-h-[32px] items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-3 text-[11px] font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-50"
+                      >
+                        <Send className="h-3 w-3" />
+                        {testingAi === section.provider ? 'Testing...' : `Test ${section.provider}`}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => addAiKey(section.keysField, section.prefix)}
+                        className="inline-flex min-h-[32px] items-center gap-1 rounded-xl bg-slate-900 px-3 text-[11px] font-semibold text-white hover:bg-indigo-600"
+                      >
+                        <Plus className="h-3 w-3" /> Add API Key
+                      </button>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="mb-1 block text-[11px] font-semibold text-slate-600">
+                      Model Name
+                    </label>
+                    <input
+                      value={form[section.modelField]}
+                      onChange={(e) =>
+                        setForm((p) => ({ ...p, [section.modelField]: e.target.value }))
+                      }
+                      placeholder={section.modelPlaceholder}
+                      className="min-h-[34px] w-full max-w-sm rounded-xl border border-slate-200 px-3 font-mono text-[11px]"
+                    />
+                  </div>
+
+                  {keyList.length === 0 ? (
+                    <p className="rounded-xl border border-dashed border-slate-200 bg-slate-50 px-3 py-3 text-center text-[11px] text-slate-500">
+                      No API keys added yet. Click &ldquo;Add API Key&rdquo; to add one or multiple keys for rotation.
+                    </p>
+                  ) : (
+                    <div className="space-y-2">
+                      {keyList.map((kItem, idx) => (
+                        <div
+                          key={kItem.id || idx}
+                          className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/70 p-2.5"
+                        >
+                          <input
+                            value={kItem.label || ''}
+                            onChange={(e) =>
+                              updateAiKey(section.keysField, idx, 'label', e.target.value)
+                            }
+                            placeholder={`Key ${idx + 1}`}
+                            className="min-h-[34px] w-32 rounded-lg border border-slate-200 bg-white px-2.5 text-[11px] font-semibold"
+                          />
+                          <input
+                            type="text"
+                            value={kItem.key || ''}
+                            onChange={(e) =>
+                              updateAiKey(section.keysField, idx, 'key', e.target.value)
+                            }
+                            placeholder={section.keyPlaceholder}
+                            className="min-h-[34px] min-w-[180px] flex-1 rounded-lg border border-slate-200 bg-white px-2.5 font-mono text-[11px]"
+                          />
+                          <label className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-medium text-slate-700">
+                            <input
+                              type="checkbox"
+                              checked={kItem.enabled !== false}
+                              onChange={(e) =>
+                                updateAiKey(section.keysField, idx, 'enabled', e.target.checked)
+                              }
+                            />
+                            Active
+                          </label>
+                          <button
+                            type="button"
+                            onClick={() => removeAiKey(section.keysField, idx)}
+                            className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                            title="Remove key"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </div>
         )}
       </div>

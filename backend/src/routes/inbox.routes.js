@@ -4,12 +4,15 @@ import {
   getConversationMessages,
   getInboxSettings,
   getSoftphoneCredentials,
+  getWebchatHistory,
   listCallLogs,
   listConversations,
   receiveMetaWebhook,
   replyToConversation,
+  sendWebchatMessage,
   simulateInbound,
   streamInbox,
+  testAiChat,
   testSmsGateway,
   testSmtpEmail,
   updateCallLog,
@@ -25,6 +28,10 @@ const router = Router();
 router.get('/webhooks/meta', verifyMetaWebhook);
 router.post('/webhooks/meta', receiveMetaWebhook);
 
+// Public Storefront Live Chat endpoints
+router.get('/webchat/history', getWebchatHistory);
+router.post('/webchat/message', sendWebchatMessage);
+
 router.use(protect, requireStaff);
 
 router.get('/stream', requirePermission('customers.view'), streamInbox);
@@ -37,6 +44,7 @@ router.get('/settings', requirePermission('settings.manage'), getInboxSettings);
 router.patch('/settings', requirePermission('settings.manage'), updateInboxSettings);
 router.post('/settings/test-sms', requirePermission('settings.manage'), testSmsGateway);
 router.post('/settings/test-email', requirePermission('settings.manage'), testSmtpEmail);
+router.post('/settings/test-ai', requirePermission('settings.manage'), testAiChat);
 
 // Call Center & IP PBX Softphone
 router.get('/softphone/credentials', requirePermission('customers.view'), getSoftphoneCredentials);

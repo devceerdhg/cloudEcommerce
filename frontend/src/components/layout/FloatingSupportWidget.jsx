@@ -1,7 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { MessageCircle, Phone, Send, X } from 'lucide-react';
+import { MessageCircle, Phone, Send, Sparkles, X } from 'lucide-react';
+import { apiClient } from '../../api/axios';
 import { useAdminMockStore } from '../../store/adminMockStore';
+import { useAuthStore } from '../../store/authStore';
 
 const QUICK_TOPICS = [
   'Order tracking & delivery time',
@@ -9,14 +11,30 @@ const QUICK_TOPICS = [
   '7-day return & exchange',
 ];
 
+const SESSION_KEY = 'shopbd_webchat_session_v1';
+
+function getOrCreateChatSessionId() {
+  if (typeof window === 'undefined') return 'ssr';
+  let id = localStorage.getItem(SESSION_KEY);
+  if (!id) {
+    id = `wc_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+    localStorage.setItem(SESSION_KEY, id);
+  }
+  return id;
+}
+
 export function FloatingSupportWidget() {
   const supportPhone = useAdminMockStore(
     (s) => s.generalSettings?.supportPhone || '+880 1700-000000'
   );
   const storeName = useAdminMockStore((s) => s.generalSettings?.storeName || 'Maison Rose');
+  const user = useAuthStore((s) => s.user);
 
   const [chatOpen, setChatOpen] = useState(false);
   const [input, setInput] = useState('');
+  const [sending, setSending] = useState(false);
+  const [aiEnabled, setAiEnabled] = useState(false);
+  const [sessionId] = useState(() => getOrCreateChatSessionId());
   const [messages, setMessages] = useState([
     {
       id: 'welcome',
@@ -25,36 +43,120 @@ export function FloatingSupportWidget() {
     },
   ]);
 
+  const listRef = useRef(null);
+
+  useEffect(() => {
+    if (!chatOpen) return undefined;
+    let active = true;
+
+    const loadHistory = async () => {
+      try {
+        const { data } = await apiClient.get('/inbox/webchat/history', {
+          params: { sessionId },
+        });
+        if (!active) return;
+        const payload = data?.data;
+        setAiEnabled(Boolean(payload?.aiEnabled));
+        if (Array.isArray(payload?.messages) && payload.messages.length > 0) {
+          setMessages([
+            {
+              id: 'welcome',
+              sender: 'bot',
+              text: `Hi! Welcome to ${storeName}. How can we help you today?`,
+            },
+            ...payload.messages.map((m, idx) => ({
+              id: m._id || `h-${idx}`,
+              sender: m.direction === 'INBOUND' ? 'user' : 'bot',
+              text: m.text,
+              senderName: m.senderName || '',
+            })),
+          ]);
+        }
+      } catch {
+        // Keep local messages if history fetch fails
+      }
+    };
+
+    loadHistory();
+    const timer = setInterval(loadHistory, 8000);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, [chatOpen, sessionId, storeName]);
+
+  useEffect(() => {
+    if (listRef.current) {
+      listRef.current.scrollTop = listRef.current.scrollHeight;
+    }
+  }, [messages, sending, chatOpen]);
+
   if (typeof document === 'undefined') return null;
 
   const cleanPhone = supportPhone.replace(/[^\d+]/g, '');
   const waPhone = cleanPhone.replace(/^\+/, '');
 
-  const sendMessage = (text) => {
+  const sendMessage = async (text) => {
     const trimmed = text.trim();
-    if (!trimmed) return;
+    if (!trimmed || sending) return;
+
     const userMsg = { id: `u-${Date.now()}`, sender: 'user', text: trimmed };
-    const botReply = {
-      id: `b-${Date.now() + 1}`,
-      sender: 'bot',
-      text: `Thanks for reaching out! Our team will assist you shortly, or you can tap WhatsApp / Call (${supportPhone}) for instant help.`,
-    };
-    setMessages((prev) => [...prev, userMsg, botReply]);
+    setMessages((prev) => [...prev, userMsg]);
     setInput('');
+    setSending(true);
+
+    try {
+      const { data } = await apiClient.post('/inbox/webchat/message', {
+        sessionId,
+        message: trimmed,
+        customerName: user?.name || 'Website Visitor',
+        customerPhone: user?.phone || '',
+      });
+      const resPayload = data?.data || {};
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `b-${Date.now()}`,
+          sender: 'bot',
+          text:
+            resPayload.reply ||
+            `Thanks for reaching out! Our team will assist you shortly, or tap WhatsApp / Call (${supportPhone}).`,
+          usedAi: Boolean(resPayload.usedAi),
+        },
+      ]);
+    } catch {
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `b-${Date.now()}`,
+          sender: 'bot',
+          text: `Thanks for reaching out! Our team will assist you shortly, or you can tap WhatsApp / Call (${supportPhone}) for instant help.`,
+        },
+      ]);
+    } finally {
+      setSending(false);
+    }
   };
 
   return createPortal(
     <>
       {/* Chat Popover */}
       {chatOpen && (
-        <div className="animate-modal-pop fixed bottom-[198px] right-3.5 z-50 w-[calc(100vw-28px)] max-w-[330px] overflow-hidden rounded-3xl border border-[#E5C7D0] bg-white shadow-[0_18px_40px_rgba(31,23,26,0.18)] md:bottom-24 md:right-6">
+        <div className="animate-modal-pop fixed bottom-[198px] right-3.5 z-50 w-[calc(100vw-28px)] max-w-[340px] overflow-hidden rounded-3xl border border-[#E5C7D0] bg-white shadow-[0_18px_40px_rgba(31,23,26,0.18)] md:bottom-24 md:right-6">
           {/* Header */}
           <div className="flex items-center justify-between bg-gradient-to-r from-rose-brand to-rose-deep px-4 py-3 text-white">
             <div>
-              <p className="font-serif text-sm font-semibold">{storeName} Support</p>
+              <p className="flex items-center gap-1.5 font-serif text-sm font-semibold">
+                {storeName} Support
+                {aiEnabled && (
+                  <span className="inline-flex items-center gap-0.5 rounded-full bg-white/20 px-1.5 py-0.5 font-sans text-[9px] font-bold uppercase tracking-wider">
+                    <Sparkles className="h-2.5 w-2.5" /> AI
+                  </span>
+                )}
+              </p>
               <p className="flex items-center gap-1.5 text-[11px] text-white/85">
                 <span className="h-2 w-2 rounded-full bg-emerald-300" />
-                Typically replies in a few minutes
+                {aiEnabled ? 'Instant AI + Live Support' : 'Typically replies in a few minutes'}
               </p>
             </div>
             <button
@@ -68,14 +170,14 @@ export function FloatingSupportWidget() {
           </div>
 
           {/* Messages */}
-          <div className="max-h-60 space-y-2.5 overflow-y-auto bg-canvas/60 p-3.5 text-xs">
+          <div ref={listRef} className="max-h-64 space-y-2.5 overflow-y-auto bg-canvas/60 p-3.5 text-xs">
             {messages.map((msg) => (
               <div
                 key={msg.id}
                 className={`flex ${msg.sender === 'user' ? 'justify-end' : 'justify-start'}`}
               >
                 <div
-                  className={`max-w-[85%] rounded-2xl px-3.5 py-2 leading-relaxed ${
+                  className={`max-w-[85%] whitespace-pre-line rounded-2xl px-3.5 py-2 leading-relaxed ${
                     msg.sender === 'user'
                       ? 'rounded-br-sm bg-ink text-canvas'
                       : 'rounded-bl-sm border border-line bg-white text-ink'
@@ -86,14 +188,25 @@ export function FloatingSupportWidget() {
               </div>
             ))}
 
+            {sending && (
+              <div className="flex justify-start">
+                <div className="inline-flex items-center gap-1.5 rounded-2xl rounded-bl-sm border border-line bg-white px-3.5 py-2 text-ink/70">
+                  <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-rose-brand" />
+                  <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-rose-brand [animation-delay:150ms]" />
+                  <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-rose-brand [animation-delay:300ms]" />
+                </div>
+              </div>
+            )}
+
             {/* Quick Topics */}
             <div className="flex flex-wrap gap-1.5 pt-1">
               {QUICK_TOPICS.map((topic) => (
                 <button
                   key={topic}
                   type="button"
+                  disabled={sending}
                   onClick={() => sendMessage(topic)}
-                  className="rounded-full border border-[#E5C7D0] bg-rose-tint/70 px-2.5 py-1 text-[11px] font-medium text-rose-deep transition hover:bg-rose-brand hover:text-white"
+                  className="rounded-full border border-[#E5C7D0] bg-rose-tint/70 px-2.5 py-1 text-[11px] font-medium text-rose-deep transition hover:bg-rose-brand hover:text-white disabled:opacity-50"
                 >
                   {topic}
                 </button>
@@ -132,12 +245,14 @@ export function FloatingSupportWidget() {
               value={input}
               onChange={(e) => setInput(e.target.value)}
               placeholder="Write a message..."
-              className="h-9 flex-1 rounded-full border border-line bg-canvas px-3.5 text-xs text-ink outline-none focus:border-rose-brand"
+              disabled={sending}
+              className="h-9 flex-1 rounded-full border border-line bg-canvas px-3.5 text-xs text-ink outline-none focus:border-rose-brand disabled:opacity-60"
             />
             <button
               type="submit"
+              disabled={sending || !input.trim()}
               aria-label="Send message"
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-rose-brand text-white transition hover:bg-rose-deep"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-rose-brand text-white transition hover:bg-rose-deep disabled:opacity-50"
             >
               <Send className="h-4 w-4" />
             </button>
@@ -163,11 +278,7 @@ export function FloatingSupportWidget() {
           title="Live Chat"
           className="flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-br from-rose-brand to-rose-deep text-white shadow-[0_10px_22px_rgba(194,89,114,0.42)] transition hover:scale-105 active:scale-95 md:h-12 md:w-12"
         >
-          {chatOpen ? (
-            <X className="h-5 w-5" />
-          ) : (
-            <MessageCircle className="h-5 w-5" />
-          )}
+          {chatOpen ? <X className="h-5 w-5" /> : <MessageCircle className="h-5 w-5" />}
         </button>
       </div>
     </>,

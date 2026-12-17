@@ -36,6 +36,7 @@ const CHANNEL_TABS = [
   { id: '', label: 'All' },
   { id: 'WHATSAPP', label: 'WhatsApp' },
   { id: 'MESSENGER', label: 'Messenger' },
+  { id: 'WEBCHAT', label: 'Live Chat' },
   { id: 'SMS', label: 'SMS' },
   { id: 'EMAIL', label: 'Email' },
 ];
@@ -49,6 +50,9 @@ function getChannelMeta(channel) {
   }
   if (channel === 'EMAIL') {
     return { label: 'Email', bg: 'bg-rose-100 text-rose-700', pill: 'bg-rose-50 text-rose-700', Icon: Mail };
+  }
+  if (channel === 'WEBCHAT') {
+    return { label: 'Live Chat', bg: 'bg-indigo-100 text-indigo-700', pill: 'bg-indigo-50 text-indigo-700', Icon: MessageCircle };
   }
   return { label: 'Messenger', bg: 'bg-blue-100 text-blue-700', pill: 'bg-blue-50 text-blue-700', Icon: MessageSquare };
 }

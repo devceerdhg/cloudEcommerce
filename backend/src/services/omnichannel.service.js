@@ -115,6 +115,13 @@ const DEFAULT_OMNICHANNEL_CONFIG = {
   pbxTurnServer: '',
   pbxTurnUsername: '',
   pbxTurnPassword: '',
+  aiChatEnabled: false,
+  aiPrimaryProvider: 'gemini',
+  aiGeminiModel: 'gemini-2.5-flash',
+  aiGroqModel: 'llama-3.3-70b-versatile',
+  aiGeminiKeys: [],
+  aiGroqKeys: [],
+  aiSystemPrompt: '',
   automatedTemplates: DEFAULT_AUTOMATED_TEMPLATES,
   quickReplies: DEFAULT_QUICK_REPLIES,
 };
@@ -167,6 +174,20 @@ export async function getOmnichannelConfig({ includeSecrets = false } = {}) {
     smtpPass: maskSecret(merged.smtpPass),
     pbxPassword: maskSecret(merged.pbxPassword),
     pbxTurnPassword: maskSecret(merged.pbxTurnPassword),
+    aiGeminiKeys: (Array.isArray(merged.aiGeminiKeys) ? merged.aiGeminiKeys : []).map((k, idx) => ({
+      id: k?.id || `gem_${idx}`,
+      label: k?.label || `Gemini Key ${idx + 1}`,
+      key: maskSecret(k?.key || ''),
+      hasKey: Boolean(k?.key),
+      enabled: k?.enabled !== false,
+    })),
+    aiGroqKeys: (Array.isArray(merged.aiGroqKeys) ? merged.aiGroqKeys : []).map((k, idx) => ({
+      id: k?.id || `groq_${idx}`,
+      label: k?.label || `Groq Key ${idx + 1}`,
+      key: maskSecret(k?.key || ''),
+      hasKey: Boolean(k?.key),
+      enabled: k?.enabled !== false,
+    })),
   };
 }
 
@@ -212,6 +233,11 @@ export async function saveOmnichannelConfig(patch = {}) {
     'pbxStunServer',
     'pbxTurnServer',
     'pbxTurnUsername',
+    'aiChatEnabled',
+    'aiPrimaryProvider',
+    'aiGeminiModel',
+    'aiGroqModel',
+    'aiSystemPrompt',
     'quickReplies',
   ];
   directFields.forEach((f) => {
@@ -252,6 +278,37 @@ export async function saveOmnichannelConfig(patch = {}) {
   }
   if (patch.pbxTurnPassword && !String(patch.pbxTurnPassword).includes('••••')) {
     next.pbxTurnPassword = String(patch.pbxTurnPassword).trim();
+  }
+
+  const mergeKeyList = (incoming, existingList = [], prefix = 'key') => {
+    if (!Array.isArray(incoming)) return existingList;
+    const existingById = new Map(
+      (Array.isArray(existingList) ? existingList : []).map((item) => [item.id, item])
+    );
+    return incoming
+      .map((item, idx) => {
+        const id = String(item?.id || `${prefix}_${Date.now()}_${idx}`).trim();
+        const label = String(item?.label || `${prefix.toUpperCase()} Key ${idx + 1}`).trim();
+        const rawInput = String(item?.key || '').trim();
+        const prev = existingById.get(id);
+        const resolvedKey =
+          rawInput && !rawInput.includes('••••') ? rawInput : prev?.key || '';
+        if (!resolvedKey) return null;
+        return {
+          id,
+          label,
+          key: resolvedKey,
+          enabled: item?.enabled !== false,
+        };
+      })
+      .filter(Boolean);
+  };
+
+  if (patch.aiGeminiKeys !== undefined) {
+    next.aiGeminiKeys = mergeKeyList(patch.aiGeminiKeys, current.aiGeminiKeys, 'gem');
+  }
+  if (patch.aiGroqKeys !== undefined) {
+    next.aiGroqKeys = mergeKeyList(patch.aiGroqKeys, current.aiGroqKeys, 'groq');
   }
 
   await StoreConfig.findOneAndUpdate(
@@ -459,6 +516,9 @@ export async function sendOutboundMessage({ conversationId, text, mediaUrl = '',
     deliveryStatus = resMail.status;
     externalMessageId = resMail.externalMessageId || externalMessageId;
     errorMessage = resMail.errorMessage || '';
+  } else if (conv.channel === 'WEBCHAT') {
+    deliveryStatus = 'SENT';
+    externalMessageId = `webchat_${Date.now()}`;
   }
 
   const now = new Date();

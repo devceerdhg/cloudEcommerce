@@ -1,0 +1,276 @@
+import { Order } from '../models/order.model.js';
+import { Product } from '../models/product.model.js';
+import { StoreConfig } from '../models/storeConfig.model.js';
+import { ApiError } from '../utils/ApiError.js';
+import { getOmnichannelConfig } from './omnichannel.service.js';
+
+const rrCursor = {
+  gemini: 0,
+  groq: 0,
+};
+
+let contextCache = {
+  data: null,
+  expiresAt: 0,
+};
+
+async function getStoreSupportContext() {
+  const now = Date.now();
+  if (contextCache.data && contextCache.expiresAt > now) {
+    return contextCache.data;
+  }
+
+  const [storeCfg, products] = await Promise.all([
+    StoreConfig.findOne({ key: 'default' })
+      .select('generalSettings shippingSettings')
+      .lean(),
+    Product.find({ isActive: { $ne: false } })
+      .sort({ featured: -1, createdAt: -1 })
+      .limit(25)
+      .select('title price salePrice stock slug')
+      .lean(),
+  ]);
+
+  const general = storeCfg?.generalSettings || {};
+  const shipping = storeCfg?.shippingSettings || {};
+
+  const ctx = {
+    storeName: general.storeName || 'Our Store',
+    supportPhone: general.supportPhone || '',
+    supportEmail: general.supportEmail || '',
+    currency: general.currency || 'BDT',
+    insideDhakaFee: shipping.insideDhakaFee ?? shipping.standardFee ?? 60,
+    outsideDhakaFee: shipping.outsideDhakaFee ?? 120,
+    freeShippingThreshold: shipping.freeShippingThreshold ?? 0,
+    products: (products || []).map((p) => ({
+      title: p.title,
+      price: p.salePrice && p.salePrice > 0 ? p.salePrice : p.price,
+      regularPrice: p.price,
+      stock: p.stock ?? 0,
+      slug: p.slug,
+    })),
+  };
+
+  contextCache = { data: ctx, expiresAt: now + 120_000 };
+  return ctx;
+}
+
+async function lookupSafeOrderStatus(text) {
+  const match = String(text || '').match(/\b(MR-\d{4}-\d+)\b/i);
+  if (!match) return '';
+  const orderNumber = match[1].toUpperCase();
+  const order = await Order.findOne({ orderNumber })
+    .select('orderNumber orderStatus paymentMethod tracking.courierName tracking.trackingNumber')
+    .lean();
+  if (!order) return `Order ${orderNumber} was not found.`;
+  const courierPart = order.tracking?.courierName
+    ? `, Courier: ${order.tracking.courierName}`
+    : '';
+  return `Live Order Lookup -> ${order.orderNumber}: Status=${order.orderStatus}, Payment=${order.paymentMethod}${courierPart}`;
+}
+
+function buildSystemPrompt(storeCtx, customPrompt, orderLookupNote) {
+  const productLines = storeCtx.products
+    .map(
+      (p) =>
+        `- ${p.title}: ৳${p.price}${p.regularPrice > p.price ? ` (was ৳${p.regularPrice})` : ''} | ${
+          p.stock > 0 ? `In stock (${p.stock})` : 'Out of stock'
+        }`
+    )
+    .join('\n');
+
+  const lines = [
+    `You are a friendly, helpful e-commerce customer support assistant for "${storeCtx.storeName}".`,
+    `Reply naturally in the same language the customer uses (Bangla, Banglish, or English). Keep replies concise (2-4 short sentences unless listing products).`,
+    `Store Info:`,
+    `- Support Phone / WhatsApp: ${storeCtx.supportPhone || 'Available on site'}`,
+    `- Delivery: Inside Dhaka ৳${storeCtx.insideDhakaFee}, Outside Dhaka ৳${storeCtx.outsideDhakaFee}${
+      storeCtx.freeShippingThreshold > 0
+        ? `, Free shipping over ৳${storeCtx.freeShippingThreshold}`
+        : ''
+    }`,
+    `- Payment: Cash on Delivery (COD) & Online Payment supported.`,
+    productLines ? `Top Products:\n${productLines}` : '',
+    orderLookupNote ? `Order Status Info:\n${orderLookupNote}` : '',
+    customPrompt ? `Additional Store Instructions:\n${customPrompt}` : '',
+    `Rules: Never invent product prices, discounts, or order statuses that are not listed above. If a customer needs human help, tell them a support agent will follow up here or they can tap WhatsApp/Call.`,
+  ];
+
+  return lines.filter(Boolean).join('\n\n');
+}
+
+async function callGemini({ apiKey, model, systemPrompt, history, userMessage }) {
+  const chosenModel = model || 'gemini-2.5-flash';
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+    chosenModel
+  )}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+  const contents = [];
+  for (const item of history.slice(-8)) {
+    if (!item?.text) continue;
+    contents.push({
+      role: item.direction === 'OUTBOUND' || item.sender === 'bot' ? 'model' : 'user',
+      parts: [{ text: String(item.text) }],
+    });
+  }
+  contents.push({ role: 'user', parts: [{ text: String(userMessage) }] });
+
+  const resp = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    signal: AbortSignal.timeout(15000),
+    body: JSON.stringify({
+      systemInstruction: { parts: [{ text: systemPrompt }] },
+      contents,
+      generationConfig: {
+        temperature: 0.5,
+        maxOutputTokens: 500,
+      },
+    }),
+  });
+
+  const data = await resp.json().catch(() => ({}));
+  if (!resp.ok || data?.error) {
+    throw new Error(data?.error?.message || `Gemini HTTP ${resp.status}`);
+  }
+
+  const text = data?.candidates?.[0]?.content?.parts
+    ?.map((p) => p?.text || '')
+    .join('')
+    .trim();
+  if (!text) {
+    throw new Error('Gemini returned an empty response');
+  }
+  return { reply: text, provider: 'gemini', model: chosenModel };
+}
+
+async function callGroq({ apiKey, model, systemPrompt, history, userMessage }) {
+  const chosenModel = model || 'llama-3.3-70b-versatile';
+  const messages = [{ role: 'system', content: systemPrompt }];
+  for (const item of history.slice(-8)) {
+    if (!item?.text) continue;
+    messages.push({
+      role: item.direction === 'OUTBOUND' || item.sender === 'bot' ? 'assistant' : 'user',
+      content: String(item.text),
+    });
+  }
+  messages.push({ role: 'user', content: String(userMessage) });
+
+  const resp = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${apiKey}`,
+    },
+    signal: AbortSignal.timeout(15000),
+    body: JSON.stringify({
+      model: chosenModel,
+      messages,
+      temperature: 0.5,
+      max_tokens: 500,
+    }),
+  });
+
+  const data = await resp.json().catch(() => ({}));
+  if (!resp.ok || data?.error) {
+    throw new Error(data?.error?.message || `Groq HTTP ${resp.status}`);
+  }
+
+  const text = data?.choices?.[0]?.message?.content?.trim();
+  if (!text) {
+    throw new Error('Groq returned an empty response');
+  }
+  return { reply: text, provider: 'groq', model: chosenModel };
+}
+
+function getOrderedKeys(rawKeys = [], provider) {
+  const enabled = (Array.isArray(rawKeys) ? rawKeys : []).filter(
+    (k) => k?.enabled !== false && k?.key && !String(k.key).includes('••••')
+  );
+  if (enabled.length <= 1) return enabled;
+  const start = rrCursor[provider] % enabled.length;
+  rrCursor[provider] = (rrCursor[provider] + 1) % enabled.length;
+  return [...enabled.slice(start), ...enabled.slice(0, start)];
+}
+
+export async function generateAiSupportReply({ message, history = [], cfg: passedCfg = null }) {
+  const cfg = passedCfg || (await getOmnichannelConfig({ includeSecrets: true }));
+  const [storeCtx, orderLookupNote] = await Promise.all([
+    getStoreSupportContext(),
+    lookupSafeOrderStatus(message),
+  ]);
+  const systemPrompt = buildSystemPrompt(storeCtx, cfg.aiSystemPrompt, orderLookupNote);
+
+  const primary = cfg.aiPrimaryProvider === 'groq' ? 'groq' : 'gemini';
+  const providerOrder = primary === 'groq' ? ['groq', 'gemini'] : ['gemini', 'groq'];
+
+  const errors = [];
+  for (const provider of providerOrder) {
+    const keys = getOrderedKeys(
+      provider === 'gemini' ? cfg.aiGeminiKeys : cfg.aiGroqKeys,
+      provider
+    );
+    const model = provider === 'gemini' ? cfg.aiGeminiModel : cfg.aiGroqModel;
+    const caller = provider === 'gemini' ? callGemini : callGroq;
+
+    for (const keyItem of keys) {
+      try {
+        const res = await caller({
+          apiKey: keyItem.key,
+          model,
+          systemPrompt,
+          history,
+          userMessage: message,
+        });
+        return {
+          ...res,
+          keyLabel: keyItem.label || provider,
+        };
+      } catch (err) {
+        errors.push(`${provider}(${keyItem.label || 'key'}): ${err.message}`);
+      }
+    }
+  }
+
+  throw new ApiError(
+    502,
+    errors.length > 0
+      ? `All AI keys failed: ${errors.join(' | ')}`
+      : 'No enabled Gemini or Groq API keys configured'
+  );
+}
+
+export async function testAiChatSetup({ provider = 'auto' } = {}) {
+  const cfg = await getOmnichannelConfig({ includeSecrets: true });
+  const testPrompt = 'Say hello in 1 short sentence confirming you are ready for store support.';
+
+  if (provider === 'gemini' || provider === 'groq') {
+    const keys = getOrderedKeys(
+      provider === 'gemini' ? cfg.aiGeminiKeys : cfg.aiGroqKeys,
+      provider
+    );
+    if (keys.length === 0) {
+      throw new ApiError(400, `No enabled ${provider.toUpperCase()} API keys saved yet.`);
+    }
+    const model = provider === 'gemini' ? cfg.aiGeminiModel : cfg.aiGroqModel;
+    const caller = provider === 'gemini' ? callGemini : callGroq;
+    const errors = [];
+    for (const keyItem of keys) {
+      try {
+        const res = await caller({
+          apiKey: keyItem.key,
+          model,
+          systemPrompt: 'You are a helpful store assistant.',
+          history: [],
+          userMessage: testPrompt,
+        });
+        return { ...res, keyLabel: keyItem.label };
+      } catch (err) {
+        errors.push(`${keyItem.label}: ${err.message}`);
+      }
+    }
+    throw new ApiError(502, `${provider.toUpperCase()} test failed: ${errors.join(' | ')}`);
+  }
+
+  return generateAiSupportReply({ message: testPrompt, history: [], cfg });
+}
