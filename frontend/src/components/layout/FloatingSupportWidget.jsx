@@ -94,7 +94,6 @@ export function FloatingSupportWidget() {
   if (typeof document === 'undefined') return null;
 
   const cleanPhone = supportPhone.replace(/[^\d+]/g, '');
-  const waPhone = cleanPhone.replace(/^\+/, '');
 
   const sendMessage = async (text) => {
     const trimmed = text.trim();
@@ -120,7 +119,7 @@ export function FloatingSupportWidget() {
           sender: 'bot',
           text:
             resPayload.reply ||
-            `Thanks for reaching out! Our team will assist you shortly, or tap WhatsApp / Call (${supportPhone}).`,
+            'Thanks for reaching out! Our support team has received your message and will reply right here shortly.',
           usedAi: Boolean(resPayload.usedAi),
         },
       ]);
@@ -130,7 +129,7 @@ export function FloatingSupportWidget() {
         {
           id: `b-${Date.now()}`,
           sender: 'bot',
-          text: `Thanks for reaching out! Our team will assist you shortly, or you can tap WhatsApp / Call (${supportPhone}) for instant help.`,
+          text: 'Thanks for reaching out! Our support team has received your message and will reply right here shortly.',
         },
       ]);
     } finally {
@@ -212,24 +211,6 @@ export function FloatingSupportWidget() {
                 </button>
               ))}
             </div>
-          </div>
-
-          {/* Direct WhatsApp & Call Bar */}
-          <div className="flex items-center gap-2 border-t border-line bg-white px-3.5 py-2 text-[11px] font-semibold">
-            <a
-              href={`https://wa.me/${waPhone}`}
-              target="_blank"
-              rel="noreferrer"
-              className="flex-1 rounded-full border border-line bg-canvas py-1.5 text-center text-ink transition hover:border-rose-brand hover:text-rose-brand"
-            >
-              WhatsApp Chat
-            </a>
-            <a
-              href={`tel:${cleanPhone}`}
-              className="flex-1 rounded-full border border-line bg-canvas py-1.5 text-center text-ink transition hover:border-rose-brand hover:text-rose-brand"
-            >
-              Call {supportPhone}
-            </a>
           </div>
 
           {/* Input */}
