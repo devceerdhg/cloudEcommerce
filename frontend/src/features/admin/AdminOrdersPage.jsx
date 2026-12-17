@@ -40,6 +40,7 @@ import {
   saveOrderColumns,
 } from './components/ordersColumnsConfig';
 import { formatPrice } from '../../utils/formatPrice';
+import { getOrderChannelInfo } from '../../utils/orderChannel';
 import {
   printCourierPackingSlips,
   printOrderInvoices,
@@ -343,6 +344,8 @@ export function AdminOrdersPage() {
       'Street',
       'City',
       'Courier',
+      'Channel',
+      'AdOrCampaign',
       'TrackingNumber',
       'PaymentMethod',
       'PaymentStatus',
@@ -358,6 +361,8 @@ export function AdminOrdersPage() {
       `"${String(o.shippingAddress?.street || '').replace(/"/g, '""')}"`,
       `"${o.shippingAddress?.city || ''}"`,
       `"${o.tracking?.courierName || ''}"`,
+      `"${getOrderChannelInfo(o).channel}"`,
+      `"${String(getOrderChannelInfo(o).adName || getOrderChannelInfo(o).campaignName || '').replace(/"/g, '""')}"`,
       `"${o.tracking?.trackingNumber || ''}"`,
       o.paymentMethod,
       o.paymentStatus,
@@ -826,6 +831,19 @@ export function AdminOrdersPage() {
                   <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600">
                     {order.paymentMethod}
                   </span>
+                  {(() => {
+                    const ch = getOrderChannelInfo(order);
+                    const sub = ch.adName || ch.campaignName;
+                    return (
+                      <span
+                        title={sub ? `${ch.channel} · ${sub}` : ch.channel}
+                        className={`inline-flex max-w-[160px] items-center gap-1 truncate rounded-full border px-2 py-0.5 text-[10px] font-semibold ${ch.badgeClass}`}
+                      >
+                        {ch.channel}
+                        {sub ? ` · ${sub}` : ''}
+                      </span>
+                    );
+                  })()}
                 </div>
                 <div className="flex items-center gap-2">
                   {isOrderEditable(order) && (
@@ -1017,6 +1035,31 @@ export function AdminOrdersPage() {
                               )}
                               <span>· {order.shippingAddress?.city}</span>
                             </div>
+                          </td>
+                        );
+                      }
+                      if (col.id === 'channel') {
+                        const ch = getOrderChannelInfo(order);
+                        return (
+                          <td key={col.id} className="px-4 py-3.5">
+                            <span
+                              className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-semibold ${ch.badgeClass}`}
+                            >
+                              {ch.channel}
+                            </span>
+                            {(ch.adName || ch.campaignName) && (
+                              <p
+                                title={[
+                                  ch.adName ? `Ad: ${ch.adName}` : '',
+                                  ch.campaignName ? `Campaign: ${ch.campaignName}` : '',
+                                ]
+                                  .filter(Boolean)
+                                  .join(' · ')}
+                                className="mt-1 max-w-[160px] truncate text-[11px] text-slate-500"
+                              >
+                                {ch.adName ? `Ad: ${ch.adName}` : ch.campaignName}
+                              </p>
+                            )}
                           </td>
                         );
                       }

@@ -4,6 +4,7 @@ export const DEFAULT_ORDER_COLUMNS = [
   { id: 'orderNumber', label: 'Order', sortKey: 'orderNumber', visible: true, align: 'left' },
   { id: 'createdAt', label: 'Date', sortKey: 'createdAt', visible: true, align: 'left' },
   { id: 'customer', label: 'Customer', sortKey: 'customer', visible: true, align: 'left' },
+  { id: 'channel', label: 'Channel / Ad', sortKey: null, visible: true, align: 'left' },
   { id: 'courier', label: 'Courier', sortKey: 'courier', visible: true, align: 'left' },
   { id: 'payment', label: 'Payment', sortKey: 'paymentStatus', visible: true, align: 'left' },
   { id: 'orderStatus', label: 'Status', sortKey: 'orderStatus', visible: true, align: 'left' },
