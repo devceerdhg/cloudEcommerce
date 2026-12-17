@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Save, Lock, ShieldCheck, RefreshCw, Trash2, Plus, Palette } from 'lucide-react';
+import { Save, Lock, ShieldCheck, RefreshCw, Trash2, Plus, Palette, Globe, Upload, Image as ImageIcon } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { adminApi } from '../../api/admin.api';
 import { DEFAULT_CHECKOUT_CONFIG, useAdminMockStore } from '../../store/adminMockStore';
 import { clearAppCache } from '../../utils/clearCache';
 import { CustomSelect } from '../../components/common/FormControls';
@@ -48,6 +49,28 @@ export function AdminSettingsPage() {
   const [activeTab, setActiveTab] = useState('theme');
   const queryClient = useQueryClient();
   const [clearingCache, setClearingCache] = useState(false);
+  const [uploadingField, setUploadingField] = useState('');
+
+  const handleImageUpload = async (field, e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingField(field);
+    try {
+      const files = await adminApi.uploadImages([file], { preset: 'logo' });
+      const url = files?.[0]?.url;
+      if (url) {
+        setForm((prev) => ({ ...prev, [field]: url }));
+        toast.success('Image uploaded — click Save to apply');
+      } else {
+        toast.error('Upload succeeded without a URL');
+      }
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Unable to upload image');
+    } finally {
+      setUploadingField('');
+      e.target.value = '';
+    }
+  };
 
   const handleClearApiCache = async () => {
     setClearingCache(true);
@@ -103,7 +126,8 @@ export function AdminSettingsPage() {
         <div className="flex flex-wrap gap-1.5">
           {[
             { id: 'theme', label: 'Admin Theme', icon: Palette },
-            { id: 'general', label: 'General & Store', icon: Save },
+            { id: 'general', label: 'General & Brand', icon: Save },
+            { id: 'seo', label: 'Site SEO & Meta', icon: Globe },
             { id: 'checkout', label: 'Checkout Fields', icon: ShieldCheck },
             { id: 'cache', label: 'Cache & Reset', icon: RefreshCw },
           ].map((tab) => {
@@ -135,7 +159,7 @@ export function AdminSettingsPage() {
       <form onSubmit={handleSave} className="space-y-6 rounded-2xl border border-slate-200 bg-white p-6 text-xs sm:p-8">
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label className="mb-1.5 block font-semibold text-slate-700">Store Name</label>
+            <label className="mb-1.5 block font-semibold text-slate-700">Website Title / Store Name</label>
             <input
               value={form.storeName}
               onChange={(e) => setForm({ ...form, storeName: e.target.value })}
@@ -144,12 +168,98 @@ export function AdminSettingsPage() {
           </div>
 
           <div>
-            <label className="mb-1.5 block font-semibold text-slate-700">Tagline</label>
+            <label className="mb-1.5 block font-semibold text-slate-700">Subtitle / Tagline</label>
             <input
               value={form.tagline}
               onChange={(e) => setForm({ ...form, tagline: e.target.value })}
               className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 outline-none focus:border-indigo-500"
             />
+          </div>
+
+          {/* Website Logo Upload */}
+          <div className="rounded-2xl border border-slate-200 bg-slate-50/50 p-4">
+            <label className="mb-2 block font-semibold text-slate-700">Website Logo</label>
+            <div className="flex items-center gap-3">
+              <div className="flex h-14 w-24 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-white p-1">
+                {form.logoUrl ? (
+                  <img src={form.logoUrl} alt="Logo" className="h-full w-full object-contain" />
+                ) : (
+                  <ImageIcon className="h-5 w-5 text-slate-300" />
+                )}
+              </div>
+              <div className="min-w-0 flex-1 space-y-2">
+                <input
+                  value={form.logoUrl || ''}
+                  onChange={(e) => setForm({ ...form, logoUrl: e.target.value })}
+                  placeholder="https://... or upload logo"
+                  className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-[11px] outline-none focus:border-indigo-500"
+                />
+                <div className="flex items-center gap-2">
+                  <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-indigo-600">
+                    <Upload className="h-3 w-3" />
+                    {uploadingField === 'logoUrl' ? 'Uploading...' : 'Upload Logo'}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={(e) => handleImageUpload('logoUrl', e)}
+                    />
+                  </label>
+                  {form.logoUrl && (
+                    <button
+                      type="button"
+                      onClick={() => setForm({ ...form, logoUrl: '' })}
+                      className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-rose-600 hover:bg-rose-50"
+                    >
+                      Remove
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Favicon Upload */}
+          <div className="rounded-2xl border border-slate-200 bg-slate-50/50 p-4">
+            <label className="mb-2 block font-semibold text-slate-700">Browser Favicon (32x32 / SVG / PNG)</label>
+            <div className="flex items-center gap-3">
+              <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-white p-2">
+                {form.faviconUrl ? (
+                  <img src={form.faviconUrl} alt="Favicon" className="h-8 w-8 object-contain" />
+                ) : (
+                  <Globe className="h-5 w-5 text-slate-300" />
+                )}
+              </div>
+              <div className="min-w-0 flex-1 space-y-2">
+                <input
+                  value={form.faviconUrl || ''}
+                  onChange={(e) => setForm({ ...form, faviconUrl: e.target.value })}
+                  placeholder="/favicon.svg or upload icon"
+                  className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-[11px] outline-none focus:border-indigo-500"
+                />
+                <div className="flex items-center gap-2">
+                  <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-indigo-600">
+                    <Upload className="h-3 w-3" />
+                    {uploadingField === 'faviconUrl' ? 'Uploading...' : 'Upload Favicon'}
+                    <input
+                      type="file"
+                      accept="image/*,.ico,.svg"
+                      className="hidden"
+                      onChange={(e) => handleImageUpload('faviconUrl', e)}
+                    />
+                  </label>
+                  {form.faviconUrl && (
+                    <button
+                      type="button"
+                      onClick={() => setForm({ ...form, faviconUrl: '' })}
+                      className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-rose-600 hover:bg-rose-50"
+                    >
+                      Reset
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
           </div>
 
           <div>
@@ -250,6 +360,154 @@ export function AdminSettingsPage() {
           style={{ backgroundColor: 'var(--adm-primary, #3B5BDB)' }}
         >
           <Save className="h-3.5 w-3.5" /> Save Settings
+        </button>
+      </form>
+      )}
+
+      {activeTab === 'seo' && (
+      <form onSubmit={handleSave} className="space-y-6 rounded-2xl border border-slate-200 bg-white p-6 text-xs sm:p-8">
+        <div>
+          <h2 className="text-base font-bold text-slate-900">Main Website SEO &amp; Social Meta</h2>
+          <p className="mt-0.5 text-[11px] text-slate-500">
+            Controls Google Search appearance, Open Graph social previews, canonical URL, and search console verification.
+          </p>
+        </div>
+
+        {/* Live Google Search Preview */}
+        <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
+          <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+            Google Search Result Preview
+          </p>
+          <div className="space-y-1">
+            <p className="text-[11px] text-slate-600">
+              {form.canonicalUrl || (typeof window !== 'undefined' ? window.location.origin : 'https://yourdomain.com')}
+            </p>
+            <p className="text-base font-semibold text-indigo-700">
+              {form.seoTitle || `${form.storeName || 'Store'} — ${form.tagline || ''}`}
+            </p>
+            <p className="line-clamp-2 max-w-2xl text-xs text-slate-600">
+              {form.seoDescription || form.tagline || 'Add a meta description for search engines.'}
+            </p>
+          </div>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="sm:col-span-2">
+            <div className="mb-1 flex items-center justify-between">
+              <label className="font-semibold text-slate-700">SEO Meta Title</label>
+              <span className="text-[10px] text-slate-400">{(form.seoTitle || '').length} / 60 chars</span>
+            </div>
+            <input
+              value={form.seoTitle || ''}
+              onChange={(e) => setForm({ ...form, seoTitle: e.target.value })}
+              placeholder="Maison Rose — Everyday Essentials & Modern Living"
+              className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 outline-none focus:border-indigo-500"
+            />
+          </div>
+
+          <div className="sm:col-span-2">
+            <div className="mb-1 flex items-center justify-between">
+              <label className="font-semibold text-slate-700">SEO Meta Description</label>
+              <span className="text-[10px] text-slate-400">{(form.seoDescription || '').length} / 160 chars</span>
+            </div>
+            <textarea
+              rows={3}
+              value={form.seoDescription || ''}
+              onChange={(e) => setForm({ ...form, seoDescription: e.target.value })}
+              placeholder="Describe your store for Google Search and social shares..."
+              className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 outline-none focus:border-indigo-500"
+            />
+          </div>
+
+          <div className="sm:col-span-2">
+            <label className="mb-1 block font-semibold text-slate-700">SEO Keywords (Comma-separated)</label>
+            <input
+              value={form.seoKeywords || ''}
+              onChange={(e) => setForm({ ...form, seoKeywords: e.target.value })}
+              placeholder="online shopping bangladesh, fashion, electronics, cash on delivery"
+              className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 outline-none focus:border-indigo-500"
+            />
+          </div>
+
+          <div>
+            <label className="mb-1 block font-semibold text-slate-700">Canonical Base URL</label>
+            <input
+              value={form.canonicalUrl || ''}
+              onChange={(e) => setForm({ ...form, canonicalUrl: e.target.value })}
+              placeholder="https://new.nakfulhouse.com"
+              className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 font-mono outline-none focus:border-indigo-500"
+            />
+          </div>
+
+          <div>
+            <label className="mb-1 block font-semibold text-slate-700">Search Engine Indexing (Robots)</label>
+            <CustomSelect
+              value={form.robotsMeta || 'index, follow'}
+              onChange={(val) => setForm({ ...form, robotsMeta: val })}
+              options={[
+                { value: 'index, follow', label: 'Index & Follow (Recommended)' },
+                { value: 'noindex, follow', label: 'Noindex, Follow' },
+                { value: 'noindex, nofollow', label: 'Noindex, Nofollow (Private / Staging)' },
+              ]}
+            />
+          </div>
+
+          <div className="sm:col-span-2 rounded-2xl border border-slate-200 bg-slate-50/50 p-4">
+            <label className="mb-2 block font-semibold text-slate-700">Open Graph / Social Share Image (1200×630)</label>
+            <div className="flex flex-wrap items-center gap-3">
+              {form.ogImageUrl && (
+                <img
+                  src={form.ogImageUrl}
+                  alt="OG Preview"
+                  className="h-16 w-28 rounded-xl border border-slate-200 object-cover"
+                />
+              )}
+              <input
+                value={form.ogImageUrl || ''}
+                onChange={(e) => setForm({ ...form, ogImageUrl: e.target.value })}
+                placeholder="https://... or upload social share banner"
+                className="min-w-[220px] flex-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-[11px] outline-none"
+              />
+              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-2 text-[11px] font-semibold text-white hover:bg-indigo-600">
+                <Upload className="h-3.5 w-3.5" />
+                {uploadingField === 'ogImageUrl' ? 'Uploading...' : 'Upload OG Image'}
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={(e) => handleImageUpload('ogImageUrl', e)}
+                />
+              </label>
+            </div>
+          </div>
+
+          <div>
+            <label className="mb-1 block font-semibold text-slate-700">Google Site Verification Code</label>
+            <input
+              value={form.googleSiteVerification || ''}
+              onChange={(e) => setForm({ ...form, googleSiteVerification: e.target.value })}
+              placeholder="Paste Google meta content token"
+              className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 font-mono outline-none focus:border-indigo-500"
+            />
+          </div>
+
+          <div>
+            <label className="mb-1 block font-semibold text-slate-700">Facebook Domain Verification</label>
+            <input
+              value={form.facebookDomainVerification || ''}
+              onChange={(e) => setForm({ ...form, facebookDomainVerification: e.target.value })}
+              placeholder="Paste Meta domain verification token"
+              className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 font-mono outline-none focus:border-indigo-500"
+            />
+          </div>
+        </div>
+
+        <button
+          type="submit"
+          className="inline-flex items-center gap-2 rounded-xl px-6 py-2.5 text-xs font-semibold text-white transition hover:opacity-90"
+          style={{ backgroundColor: 'var(--adm-primary, #3B5BDB)' }}
+        >
+          <Save className="h-3.5 w-3.5" /> Save SEO &amp; Metadata
         </button>
       </form>
       )}

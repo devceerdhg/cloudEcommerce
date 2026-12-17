@@ -273,6 +273,9 @@ const INITIAL_STATE = {
   generalSettings: {
     storeName: 'Maison Rose',
     tagline: 'Everyday Essentials & Modern Living',
+    logoUrl: '',
+    faviconUrl: '',
+    ogImageUrl: '',
     supportEmail: 'support@maisonrose.bd',
     supportPhone: '+880 1700-000000',
     currency: 'BDT (৳)',
@@ -282,6 +285,12 @@ const INITIAL_STATE = {
     maintenanceMode: false,
     seoTitle: 'MAISON ROSE — Everyday Essentials & Modern Living',
     seoDescription: 'Shop electronics, fashion, and accessories with Cash on Delivery & SSLCommerz.',
+    seoKeywords: 'online shopping bangladesh, ecommerce, cash on delivery',
+    canonicalUrl: '',
+    robotsMeta: 'index, follow',
+    googleSiteVerification: '',
+    facebookDomainVerification: '',
+    twitterHandle: '',
   },
 
   warehouses: [

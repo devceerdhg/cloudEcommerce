@@ -59,12 +59,20 @@ export function MarketplaceFooter() {
         <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-12">
           <div className="space-y-3 lg:col-span-4">
             <Link to="/" className="inline-flex items-center gap-2.5 text-white">
-              <span
-                style={{ backgroundColor: mp.primaryColor }}
-                className="flex h-9 w-9 items-center justify-center rounded-xl text-white"
-              >
-                <Store className="h-5 w-5" />
-              </span>
+              {generalSettings.logoUrl ? (
+                <img
+                  src={generalSettings.logoUrl}
+                  alt={generalSettings.storeName || 'Store Logo'}
+                  className="h-9 max-w-[140px] rounded-xl bg-white/10 object-contain p-1"
+                />
+              ) : (
+                <span
+                  style={{ backgroundColor: mp.primaryColor }}
+                  className="flex h-9 w-9 items-center justify-center rounded-xl text-white"
+                >
+                  <Store className="h-5 w-5" />
+                </span>
+              )}
               <span className="text-xl font-extrabold tracking-tight">
                 {generalSettings.storeName || 'ShopBD Mart'}
               </span>

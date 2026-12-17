@@ -11,6 +11,7 @@ import { useAdminMockStore } from './store/adminMockStore';
 import { MainLayout } from './components/layout/MainLayout';
 import { RouteProgressBar } from './components/common/PageLoader';
 import { TrackingManager } from './components/common/TrackingManager';
+import { SiteSeoHead } from './components/common/SiteSeoHead';
 import { ConfirmProvider } from './components/common/ConfirmDialog';
 import { ProtectedRoute } from './routes/ProtectedRoute';
 import { firstAllowedAdminRoute } from './utils/permissions';
@@ -222,6 +223,7 @@ export default function App() {
     <QueryClientProvider client={queryClient}>
       <ConfirmProvider>
         <BrowserRouter>
+        <SiteSeoHead />
         <TrackingManager />
         <RouteProgressBar />
         <Routes>

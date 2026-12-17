@@ -39,6 +39,8 @@ export function MarketplaceNavbar() {
   const wishlistCount = useWishlistStore((s) => s.items.length);
 
   const storeName = useAdminMockStore((s) => s.generalSettings.storeName);
+  const tagline = useAdminMockStore((s) => s.generalSettings.tagline);
+  const logoUrl = useAdminMockStore((s) => s.generalSettings.logoUrl);
   const supportPhone = useAdminMockStore((s) => s.generalSettings.supportPhone);
   const announcementText = useAdminMockStore((s) => s.storefrontCms.announcementText);
   const mpRaw = useAdminMockStore((s) => s.siteThemeConfig?.marketplace);
@@ -157,16 +159,24 @@ export function MarketplaceNavbar() {
               </button>
 
               <Link to="/" className="flex items-center gap-2.5">
-                <span
-                  style={
-                    isBrandHeader
-                      ? { backgroundColor: '#FFFFFF', color: mp.primaryColor }
-                      : { backgroundColor: mp.primaryColor, color: '#FFFFFF' }
-                  }
-                  className="flex h-10 w-10 items-center justify-center rounded-xl font-bold shadow-xs"
-                >
-                  <Store className="h-5 w-5" />
-                </span>
+                {logoUrl ? (
+                  <img
+                    src={logoUrl}
+                    alt={storeName || 'Store Logo'}
+                    className="h-10 max-w-[150px] rounded-xl object-contain"
+                  />
+                ) : (
+                  <span
+                    style={
+                      isBrandHeader
+                        ? { backgroundColor: '#FFFFFF', color: mp.primaryColor }
+                        : { backgroundColor: mp.primaryColor, color: '#FFFFFF' }
+                    }
+                    className="flex h-10 w-10 items-center justify-center rounded-xl font-bold shadow-xs"
+                  >
+                    <Store className="h-5 w-5" />
+                  </span>
+                )}
                 <div className="leading-tight">
                   <span className="block text-lg font-extrabold tracking-tight sm:text-xl">
                     {storeName || 'ShopBD Mart'}
@@ -176,7 +186,7 @@ export function MarketplaceNavbar() {
                       isBrandHeader || isDarkHeader ? 'text-white/75' : 'text-ink-muted'
                     }`}
                   >
-                    Verified Marketplace
+                    {tagline || 'Verified Marketplace'}
                   </span>
                 </div>
               </Link>
