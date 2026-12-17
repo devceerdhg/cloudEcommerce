@@ -252,6 +252,57 @@ export const adminApi = {
     const { data } = await apiClient.patch(`/inbox/calls/${id}`, payload);
     return data.data.call;
   },
+
+  // Finance & Accounting (Phase 1)
+  getFinanceAccounts: async () => {
+    const { data } = await apiClient.get('/finance/accounts');
+    return data.data.accounts;
+  },
+  createFinanceAccount: async (payload) => {
+    const { data } = await apiClient.post('/finance/accounts', payload);
+    return data.data.account;
+  },
+  updateFinanceAccount: async (id, payload) => {
+    const { data } = await apiClient.patch(`/finance/accounts/${id}`, payload);
+    return data.data.account;
+  },
+  transferFinanceFunds: async (payload) => {
+    const { data } = await apiClient.post('/finance/transfers', payload);
+    return data.data;
+  },
+  getFinanceTransactions: async (params = {}) => {
+    const clean = Object.fromEntries(
+      Object.entries(params).filter(([, v]) => v !== '' && v !== undefined && v !== null)
+    );
+    const { data } = await apiClient.get('/finance/transactions', { params: clean });
+    return data.data.transactions;
+  },
+  getFinanceExpenses: async (params = {}) => {
+    const clean = Object.fromEntries(
+      Object.entries(params).filter(([, v]) => v !== '' && v !== undefined && v !== null)
+    );
+    const { data } = await apiClient.get('/finance/expenses', { params: clean });
+    return data.data;
+  },
+  createFinanceExpense: async (payload) => {
+    const { data } = await apiClient.post('/finance/expenses', payload);
+    return data.data.expense;
+  },
+  updateFinanceExpenseStatus: async (id, status) => {
+    const { data } = await apiClient.patch(`/finance/expenses/${id}/status`, { status });
+    return data.data.expense;
+  },
+  deleteFinanceExpense: async (id) => {
+    const { data } = await apiClient.delete(`/finance/expenses/${id}`);
+    return data.data;
+  },
+  getFinancePnl: async (params = {}) => {
+    const clean = Object.fromEntries(
+      Object.entries(params).filter(([, v]) => v !== '' && v !== undefined && v !== null)
+    );
+    const { data } = await apiClient.get('/finance/pnl', { params: clean });
+    return data.data.pnl;
+  },
   getReviews: async () => {
     const { data } = await apiClient.get('/admin/reviews');
     return data.data.reviews;

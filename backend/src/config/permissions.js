@@ -58,6 +58,7 @@ export const PERMISSION_GROUPS = [
     label: 'Store & System',
     permissions: [
       { key: 'finance.view', label: 'View finance & payouts' },
+      { key: 'finance.manage', label: 'Manage expenses, accounts, transfers & P&L' },
       { key: 'settings.manage', label: 'Manage store settings, shipping, payments & appearance' },
       { key: 'users.manage', label: 'Manage staff accounts & permissions' },
       { key: 'activity.view', label: 'View activity log' },
