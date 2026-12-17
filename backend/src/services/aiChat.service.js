@@ -55,18 +55,67 @@ async function getStoreSupportContext() {
   return ctx;
 }
 
-async function lookupSafeOrderStatus(text) {
-  const match = String(text || '').match(/\b(MR-\d{4}-\d+)\b/i);
-  if (!match) return '';
-  const orderNumber = match[1].toUpperCase();
-  const order = await Order.findOne({ orderNumber })
-    .select('orderNumber orderStatus paymentMethod tracking.courierName tracking.trackingNumber')
-    .lean();
-  if (!order) return `Order ${orderNumber} was not found.`;
+function formatSafeOrderLine(order) {
   const courierPart = order.tracking?.courierName
-    ? `, Courier: ${order.tracking.courierName}`
+    ? `, Courier: ${order.tracking.courierName}${
+        order.tracking?.trackingNumber ? ` (${order.tracking.trackingNumber})` : ''
+      }`
     : '';
-  return `Live Order Lookup -> ${order.orderNumber}: Status=${order.orderStatus}, Payment=${order.paymentMethod}${courierPart}`;
+  const itemsPart = Array.isArray(order.items) && order.items.length > 0
+    ? `, Items: ${order.items.map((i) => `${i.titleSnapshot} x${i.quantity}`).join(', ')}`
+    : '';
+  const datePart = order.createdAt
+    ? `, Date: ${new Date(order.createdAt).toISOString().slice(0, 10)}`
+    : '';
+  return `- ${order.orderNumber}: Status=${order.orderStatus}, Total=৳${order.totalAmount}, Payment=${order.paymentMethod}${courierPart}${itemsPart}${datePart}`;
+}
+
+async function lookupSafeOrderStatus(text, history = []) {
+  const combinedText = [
+    String(text || ''),
+    ...history
+      .slice(-4)
+      .filter((h) => h?.direction === 'INBOUND' || h?.sender === 'user')
+      .map((h) => String(h?.text || '')),
+  ].join(' ');
+
+  const orderMatch = combinedText.match(/\b(MR-\d{4}-\d+)\b/i);
+  if (orderMatch) {
+    const orderNumber = orderMatch[1].toUpperCase();
+    const order = await Order.findOne({ orderNumber })
+      .select(
+        'orderNumber orderStatus paymentMethod totalAmount items.titleSnapshot items.quantity tracking.courierName tracking.trackingNumber createdAt'
+      )
+      .lean();
+    if (!order) return `Order ${orderNumber} was not found.`;
+    return `Live Order Lookup:\n${formatSafeOrderLine(order)}`;
+  }
+
+  const digitsOnly = combinedText.replace(/[\s\-()]/g, '');
+  const phoneMatch = digitsOnly.match(/(?:\+?88)?(01[3-9]\d{8})/);
+  if (phoneMatch) {
+    const local11 = phoneMatch[1];
+    const last10 = local11.slice(-10);
+    const orders = await Order.find({
+      $or: [
+        { 'shippingAddress.phone': { $regex: `${last10}$` } },
+        { 'shippingAddress.additionalPhone': { $regex: `${last10}$` } },
+      ],
+    })
+      .sort({ createdAt: -1 })
+      .limit(3)
+      .select(
+        'orderNumber orderStatus paymentMethod totalAmount items.titleSnapshot items.quantity tracking.courierName tracking.trackingNumber createdAt'
+      )
+      .lean();
+
+    if (!orders || orders.length === 0) {
+      return `No orders were found for phone number ${local11}.`;
+    }
+    return `Live Orders for phone ${local11}:\n${orders.map(formatSafeOrderLine).join('\n')}`;
+  }
+
+  return '';
 }
 
 function buildSystemPrompt(storeCtx, customPrompt, orderLookupNote) {
@@ -208,7 +257,7 @@ export async function generateAiSupportReply({ message, history = [], cfg: passe
   const cfg = passedCfg || (await getOmnichannelConfig({ includeSecrets: true }));
   const [storeCtx, orderLookupNote] = await Promise.all([
     getStoreSupportContext(),
-    lookupSafeOrderStatus(message),
+    lookupSafeOrderStatus(message, history),
   ]);
   const systemPrompt = buildSystemPrompt(storeCtx, cfg.aiSystemPrompt, orderLookupNote);
 
