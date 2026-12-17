@@ -326,8 +326,8 @@ export const sendWebchatMessage = asyncHandler(async (req, res) => {
   const cfg = await getOmnichannelConfig({ includeSecrets: true });
 
   let replyText =
-    'Thanks for reaching out! Our support team has received your message and will reply shortly.';
-  let aiMeta = { provider: null, model: null, usedAi: false };
+    'আপনার মেসেজটি আমাদের লাইভ সাপোর্ট টিমের কাছে পাঠানো হয়েছে। আমাদের একজন প্রতিনিধি আপনার চ্যাট হিস্ট্রি দেখে খুব দ্রুত এখানেই রিপ্লাই দেবেন।';
+  let aiMeta = { provider: null, model: null, usedAi: false, needsHandoff: false };
 
   if (cfg.aiChatEnabled) {
     try {
@@ -339,10 +339,17 @@ export const sendWebchatMessage = asyncHandler(async (req, res) => {
       const history = recent.reverse().slice(0, -1);
       const aiRes = await generateAiSupportReply({ message, history, cfg });
       replyText = aiRes.reply;
-      aiMeta = { provider: aiRes.provider, model: aiRes.model, usedAi: true };
+      aiMeta = {
+        provider: aiRes.provider,
+        model: aiRes.model,
+        usedAi: true,
+        needsHandoff: Boolean(aiRes.needsHandoff),
+      };
     } catch {
-      // Fall back to standard support message while keeping conversation open in Admin Inbox
+      aiMeta.needsHandoff = true;
     }
+  } else {
+    aiMeta.needsHandoff = true;
   }
 
   if (aiMeta.usedAi) {
@@ -353,6 +360,16 @@ export const sendWebchatMessage = asyncHandler(async (req, res) => {
         _id: null,
         name: `AI Assistant (${String(aiMeta.provider || 'AI').toUpperCase()})`,
         role: 'AI',
+      },
+    });
+  }
+
+  if (aiMeta.needsHandoff) {
+    await CrmConversation.findByIdAndUpdate(convId, {
+      $set: {
+        status: 'OPEN',
+        unreadCount: 1,
+        lastMessageText: `[Live Support] ${message}`.slice(0, 200),
       },
     });
   }

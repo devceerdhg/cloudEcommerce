@@ -132,17 +132,23 @@ function buildSystemPrompt(storeCtx, customPrompt, orderLookupNote) {
     `You are a friendly, helpful e-commerce customer support assistant for "${storeCtx.storeName}".`,
     `Reply naturally in the same language the customer uses (Bangla, Banglish, or English). Keep replies concise (2-4 short sentences unless listing products).`,
     `Store Info:`,
-    `- Support Phone / WhatsApp: ${storeCtx.supportPhone || 'Available on site'}`,
     `- Delivery: Inside Dhaka ৳${storeCtx.insideDhakaFee}, Outside Dhaka ৳${storeCtx.outsideDhakaFee}${
       storeCtx.freeShippingThreshold > 0
         ? `, Free shipping over ৳${storeCtx.freeShippingThreshold}`
         : ''
     }`,
     `- Payment: Cash on Delivery (COD) & Online Payment supported.`,
+    `Contact Info (ONLY share if the customer explicitly asks for phone, hotline, WhatsApp, email, or social media):`,
+    `- Phone / WhatsApp: ${storeCtx.supportPhone || 'N/A'}${
+      storeCtx.supportEmail ? ` | Email: ${storeCtx.supportEmail}` : ''
+    }`,
     productLines ? `Top Products:\n${productLines}` : '',
     orderLookupNote ? `Order Status Info:\n${orderLookupNote}` : '',
     customPrompt ? `Additional Store Instructions:\n${customPrompt}` : '',
-    `Rules: Never invent product prices, discounts, or order statuses that are not listed above. If a customer needs human help, tell them a support agent will follow up here or they can tap WhatsApp/Call.`,
+    `STRICT RULES:
+1. Never invent product prices, discounts, or order statuses that are not listed above.
+2. NEVER mention or share the phone number, hotline, WhatsApp number, email, or social media in your reply unless the customer explicitly asks for them.
+3. If you genuinely cannot answer the customer's question from the provided information, or if the customer asks to talk to a human agent, politely tell them in their language that you are transferring this chat (with full history) to our live support team who will reply right here shortly, and append [HANDOFF] at the very end of your message.`,
   ];
 
   return lines.filter(Boolean).join('\n\n');
@@ -282,8 +288,13 @@ export async function generateAiSupportReply({ message, history = [], cfg: passe
           history,
           userMessage: message,
         });
+        const rawReply = res.reply || '';
+        const needsHandoff = /\[HANDOFF\]/i.test(rawReply);
+        const cleanReply = rawReply.replace(/\[HANDOFF\]/gi, '').trim();
         return {
           ...res,
+          reply: cleanReply,
+          needsHandoff,
           keyLabel: keyItem.label || provider,
         };
       } catch (err) {
