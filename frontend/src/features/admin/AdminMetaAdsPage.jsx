@@ -120,6 +120,7 @@ export function AdminMetaAdsPage() {
   const [savingConfig, setSavingConfig] = useState(false);
   const [testingConn, setTestingConn] = useState(false);
   const [switchingAccount, setSwitchingAccount] = useState(false);
+  const [isRefreshing, setIsRefreshing] = useState(false);
   const [discovered, setDiscovered] = useState({ adAccounts: [], pages: [] });
   const [configForm, setConfigForm] = useState({
     adAccountId: '',
@@ -455,12 +456,19 @@ export function AdminMetaAdsPage() {
   };
 
   const handleRefresh = async () => {
+    if (isRefreshing) return;
+    setIsRefreshing(true);
     try {
-      await metaAdsApi.refreshCache();
-      invalidateMetaData();
+      await Promise.all([
+        metaAdsApi.refreshCache().catch(() => {}),
+        queryClient.invalidateQueries({ queryKey: ['admin', 'meta-ads'] }),
+        new Promise((resolve) => setTimeout(resolve, 450)),
+      ]);
       toast.success('Live Meta data refreshed');
     } catch {
       invalidateMetaData();
+    } finally {
+      setIsRefreshing(false);
     }
   };
 
@@ -644,11 +652,13 @@ export function AdminMetaAdsPage() {
               <button
                 type="button"
                 onClick={handleRefresh}
-                disabled={fetchingOverview}
+                disabled={fetchingOverview || isRefreshing}
                 className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
               >
-                <RefreshCw className={`h-3.5 w-3.5 ${fetchingOverview ? 'animate-spin' : ''}`} />
-                Refresh
+                <RefreshCw
+                  className={`h-3.5 w-3.5 ${fetchingOverview || isRefreshing ? 'animate-spin' : ''}`}
+                />
+                {isRefreshing ? 'Refreshing...' : 'Refresh'}
               </button>
               <button
                 type="button"
@@ -904,14 +914,23 @@ export function AdminMetaAdsPage() {
                 <span>{hasTableFilter ? 'Filtered Ad Spend' : 'Ad Spend'}</span>
                 <DollarSign className="h-4 w-4 text-slate-400" />
               </div>
-              <p className="mt-2 text-2xl font-semibold tracking-tight text-slate-900 tabular-nums">
-                {loadingOverview ? '...' : formatMoney(displaySummary?.spend, accountCurrency)}
-              </p>
-              {accountCurrency !== 'BDT' && displaySummary?.spendBdt !== undefined && (
-                <p className="mt-1 text-[11px] text-slate-500">
-                  ≈ {formatPrice(Math.round(displaySummary.spendBdt))} (1 {accountCurrency} = ৳
-                  {displaySummary.usdToBdtRate})
-                </p>
+              {loadingOverview || isRefreshing ? (
+                <div className="mt-2.5 space-y-2">
+                  <div className="h-7 w-28 animate-pulse rounded-lg bg-slate-200/80" />
+                  <div className="h-3 w-36 animate-pulse rounded bg-slate-100" />
+                </div>
+              ) : (
+                <>
+                  <p className="mt-2 text-2xl font-semibold tracking-tight text-slate-900 tabular-nums">
+                    {formatMoney(displaySummary?.spend, accountCurrency)}
+                  </p>
+                  {accountCurrency !== 'BDT' && displaySummary?.spendBdt !== undefined && (
+                    <p className="mt-1 text-[11px] text-slate-500">
+                      ≈ {formatPrice(Math.round(displaySummary.spendBdt))} (1 {accountCurrency} = ৳
+                      {displaySummary.usdToBdtRate})
+                    </p>
+                  )}
+                </>
               )}
             </div>
 
@@ -922,18 +941,25 @@ export function AdminMetaAdsPage() {
                 </span>
                 <TrendingUp className="h-4 w-4 text-slate-400" />
               </div>
-              <p className="mt-2 text-2xl font-semibold tracking-tight text-slate-900 tabular-nums">
-                {loadingOverview
-                  ? '...'
-                  : hasTableFilter
-                    ? formatMoney(displaySummary?.purchaseValue || 0, accountCurrency)
-                    : formatPrice(displaySummary?.storeRevenueBdt || 0)}
-              </p>
-              <p className="mt-1 text-[11px] font-medium text-emerald-700">
-                {hasTableFilter
-                  ? `${Number(displaySummary?.metaRoas || 0).toFixed(2)}x Meta ROAS · ${displaySummary?.purchases || 0} purchases`
-                  : `${Number(displaySummary?.blendedRoas || 0).toFixed(2)}x ROAS · ${displaySummary?.storeOrders || 0} store orders`}
-              </p>
+              {loadingOverview || isRefreshing ? (
+                <div className="mt-2.5 space-y-2">
+                  <div className="h-7 w-28 animate-pulse rounded-lg bg-slate-200/80" />
+                  <div className="h-3 w-36 animate-pulse rounded bg-slate-100" />
+                </div>
+              ) : (
+                <>
+                  <p className="mt-2 text-2xl font-semibold tracking-tight text-slate-900 tabular-nums">
+                    {hasTableFilter
+                      ? formatMoney(displaySummary?.purchaseValue || 0, accountCurrency)
+                      : formatPrice(displaySummary?.storeRevenueBdt || 0)}
+                  </p>
+                  <p className="mt-1 text-[11px] font-medium text-emerald-700">
+                    {hasTableFilter
+                      ? `${Number(displaySummary?.metaRoas || 0).toFixed(2)}x Meta ROAS · ${displaySummary?.purchases || 0} purchases`
+                      : `${Number(displaySummary?.blendedRoas || 0).toFixed(2)}x ROAS · ${displaySummary?.storeOrders || 0} store orders`}
+                  </p>
+                </>
+              )}
             </div>
 
             <div className="rounded-2xl border border-slate-200 bg-white p-4">
@@ -941,15 +967,22 @@ export function AdminMetaAdsPage() {
                 <span>Impressions &amp; Reach</span>
                 <Megaphone className="h-4 w-4 text-slate-400" />
               </div>
-              <p className="mt-2 text-2xl font-semibold tracking-tight text-slate-900 tabular-nums">
-                {loadingOverview
-                  ? '...'
-                  : Number(displaySummary?.impressions || 0).toLocaleString()}
-              </p>
-              <p className="mt-1 text-[11px] text-slate-500">
-                Reach: {Number(displaySummary?.reach || 0).toLocaleString()} · CPM:{' '}
-                {formatMoney(displaySummary?.cpm, accountCurrency)}
-              </p>
+              {loadingOverview || isRefreshing ? (
+                <div className="mt-2.5 space-y-2">
+                  <div className="h-7 w-28 animate-pulse rounded-lg bg-slate-200/80" />
+                  <div className="h-3 w-36 animate-pulse rounded bg-slate-100" />
+                </div>
+              ) : (
+                <>
+                  <p className="mt-2 text-2xl font-semibold tracking-tight text-slate-900 tabular-nums">
+                    {Number(displaySummary?.impressions || 0).toLocaleString()}
+                  </p>
+                  <p className="mt-1 text-[11px] text-slate-500">
+                    Reach: {Number(displaySummary?.reach || 0).toLocaleString()} · CPM:{' '}
+                    {formatMoney(displaySummary?.cpm, accountCurrency)}
+                  </p>
+                </>
+              )}
             </div>
 
             <div className="rounded-2xl border border-slate-200 bg-white p-4">
@@ -957,23 +990,33 @@ export function AdminMetaAdsPage() {
                 <span>Purchases &amp; {hasTableFilter ? 'Meta CPA' : 'Cost / Purchase'}</span>
                 <ShoppingBag className="h-4 w-4 text-emerald-600" />
               </div>
-              <p className="mt-2 text-2xl font-semibold tracking-tight text-slate-900 tabular-nums">
-                {loadingOverview ? '...' : Number(displaySummary?.purchases || 0).toLocaleString()}{' '}
-                <span className="text-sm font-semibold text-emerald-700">Purchases</span>
-              </p>
-              <p className="mt-1 text-[11px] font-medium text-emerald-700">
-                CPA:{' '}
-                {displaySummary?.purchases > 0
-                  ? formatMoney(displaySummary.cpa, accountCurrency)
-                  : '—'}
-                {!hasTableFilter
-                  ? ` · ${displaySummary?.storeOrders || 0} Orders (CPO: ${formatPrice(Math.round(displaySummary?.costPerStoreOrderBdt || 0))})`
-                  : ''}
-              </p>
-              <p className="mt-0.5 text-[11px] text-slate-500">
-                Clicks: {Number(displaySummary?.clicks || 0).toLocaleString()} · CTR:{' '}
-                {Number(displaySummary?.ctr || 0).toFixed(2)}%
-              </p>
+              {loadingOverview || isRefreshing ? (
+                <div className="mt-2.5 space-y-2">
+                  <div className="h-7 w-28 animate-pulse rounded-lg bg-slate-200/80" />
+                  <div className="h-3 w-36 animate-pulse rounded bg-slate-100" />
+                  <div className="h-3 w-24 animate-pulse rounded bg-slate-100" />
+                </div>
+              ) : (
+                <>
+                  <p className="mt-2 text-2xl font-semibold tracking-tight text-slate-900 tabular-nums">
+                    {Number(displaySummary?.purchases || 0).toLocaleString()}{' '}
+                    <span className="text-sm font-semibold text-emerald-700">Purchases</span>
+                  </p>
+                  <p className="mt-1 text-[11px] font-medium text-emerald-700">
+                    CPA:{' '}
+                    {displaySummary?.purchases > 0
+                      ? formatMoney(displaySummary.cpa, accountCurrency)
+                      : '—'}
+                    {!hasTableFilter
+                      ? ` · ${displaySummary?.storeOrders || 0} Orders (CPO: ${formatPrice(Math.round(displaySummary?.costPerStoreOrderBdt || 0))})`
+                      : ''}
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-slate-500">
+                    Clicks: {Number(displaySummary?.clicks || 0).toLocaleString()} · CTR:{' '}
+                    {Number(displaySummary?.ctr || 0).toFixed(2)}%
+                  </p>
+                </>
+              )}
             </div>
           </div>
 
@@ -1059,7 +1102,7 @@ export function AdminMetaAdsPage() {
               </div>
             </div>
 
-            {loadingTable ? (
+            {loadingTable || isRefreshing ? (
               <div className="space-y-3 p-5">
                 {[1, 2, 3, 4].map((k) => (
                   <div key={k} className="h-14 animate-pulse rounded-xl bg-slate-100" />
