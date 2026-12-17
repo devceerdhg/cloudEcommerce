@@ -123,6 +123,7 @@ const DEFAULT_OMNICHANNEL_CONFIG = {
   aiGeminiKeys: [],
   aiGroqKeys: [],
   aiSystemPrompt: '',
+  aiTrainingEntries: [],
   automatedTemplates: DEFAULT_AUTOMATED_TEMPLATES,
   quickReplies: DEFAULT_QUICK_REPLIES,
 };
@@ -240,6 +241,7 @@ export async function saveOmnichannelConfig(patch = {}) {
     'aiGeminiModel',
     'aiGroqModel',
     'aiSystemPrompt',
+    'aiTrainingEntries',
     'quickReplies',
   ];
   directFields.forEach((f) => {

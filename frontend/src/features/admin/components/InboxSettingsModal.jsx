@@ -22,6 +22,7 @@ import toast from 'react-hot-toast';
 import { adminApi } from '../../../api/admin.api';
 import { CustomSelect } from '../../../components/common/FormControls';
 import { useSoftphoneStore } from '../../../store/softphoneStore';
+import { AiTrainingStudio } from './AiTrainingStudio';
 
 const TEMPLATE_VARIABLES = [
   '{{customerName}}',
@@ -150,6 +151,9 @@ export function InboxSettingsForm({
     aiGeminiKeys: Array.isArray(initialConfig?.aiGeminiKeys) ? initialConfig.aiGeminiKeys : [],
     aiGroqKeys: Array.isArray(initialConfig?.aiGroqKeys) ? initialConfig.aiGroqKeys : [],
     aiSystemPrompt: initialConfig?.aiSystemPrompt || '',
+    aiTrainingEntries: Array.isArray(initialConfig?.aiTrainingEntries)
+      ? initialConfig.aiTrainingEntries
+      : [],
     automatedTemplates: initialConfig?.automatedTemplates || {},
     quickReplies: Array.isArray(initialConfig?.quickReplies) ? initialConfig.quickReplies : [],
   }));
@@ -325,6 +329,11 @@ export function InboxSettingsForm({
         {[
           { id: 'channels', label: 'Channels & Webhook', icon: Webhook },
           { id: 'ai', label: 'AI Live Chat', icon: Sparkles },
+          {
+            id: 'ai-training',
+            label: `AI Training Studio (${form.aiTrainingEntries.length})`,
+            icon: Bot,
+          },
           { id: 'sms', label: 'SMS Gateway', icon: Smartphone },
           { id: 'email', label: 'Mail Server (SMTP)', icon: Mail },
           { id: 'pbx', label: 'IP PBX / Softphone', icon: PhoneCall },
@@ -1307,6 +1316,25 @@ export function InboxSettingsForm({
               </div>
             ))}
           </div>
+        )}
+
+        {tab === 'ai-training' && (
+          <AiTrainingStudio
+            entries={form.aiTrainingEntries}
+            onChangeEntries={(nextEntries) =>
+              setForm((p) => ({ ...p, aiTrainingEntries: nextEntries }))
+            }
+            strictBoundary={form.aiStrictBoundaryMode}
+            systemPrompt={form.aiSystemPrompt}
+            onPersistNow={async (nextEntries) => {
+              try {
+                await adminApi.updateInboxSettings({ ...form, aiTrainingEntries: nextEntries });
+                onSaved?.();
+              } catch {
+                // Saved locally in form; user can click Save Settings
+              }
+            }}
+          />
         )}
 
         {tab === 'ai' && (

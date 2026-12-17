@@ -15,6 +15,7 @@ import {
   testAiChat,
   testSmsGateway,
   testSmtpEmail,
+  trainAiChat,
   updateCallLog,
   updateConversation,
   updateInboxSettings,
@@ -53,6 +54,7 @@ router.patch('/settings', requirePermission('settings.manage'), updateInboxSetti
 router.post('/settings/test-sms', requirePermission('settings.manage'), testSmsGateway);
 router.post('/settings/test-email', requirePermission('settings.manage'), testSmtpEmail);
 router.post('/settings/test-ai', requirePermission('settings.manage'), testAiChat);
+router.post('/settings/train-chat', requirePermission('settings.manage'), trainAiChat);
 
 // Call Center & IP PBX Softphone
 router.get('/softphone/credentials', requirePermission('customers.view'), getSoftphoneCredentials);

@@ -158,14 +158,33 @@ function formatVisitorAuthLine(visitorAuth) {
   return 'Visitor Status: NOT LOGGED IN (Guest visitor)';
 }
 
+function formatTrainingKnowledge(entries = []) {
+  const active = (Array.isArray(entries) ? entries : []).filter(
+    (e) => e && e.enabled !== false && String(e.content || '').trim()
+  );
+  if (active.length === 0) return '';
+  return active
+    .map((e) => `- [${e.category || 'General'}] ${e.title || 'Rule'}: ${String(e.content).trim()}`)
+    .join('\n');
+}
+
 function buildSystemPrompt(
   storeCtx,
   customPrompt,
   orderLookupNote,
   strictBoundary = false,
-  visitorAuth = null
+  visitorAuth = null,
+  trainingEntries = []
 ) {
   const visitorLine = formatVisitorAuthLine(visitorAuth);
+  const knowledgeText = formatTrainingKnowledge(trainingEntries);
+  const combinedInstructions = [
+    customPrompt?.trim() || '',
+    knowledgeText ? `Saved Training Knowledge Base:\n${knowledgeText}` : '',
+  ]
+    .filter(Boolean)
+    .join('\n\n');
+
   if (strictBoundary) {
     return [
       `You are a customer support assistant for "${storeCtx.storeName}".`,
@@ -173,14 +192,14 @@ function buildSystemPrompt(
       visitorLine,
       visitorAuth?.isLoggedIn && orderLookupNote ? orderLookupNote : '',
       `STRICT BOUNDARY MODE IS ON:`,
-      `You MUST ONLY follow and share information allowed by the "Approved Store Instructions" below.`,
-      `Approved Store Instructions:\n${
-        customPrompt?.trim() || 'No specific public information has been approved yet.'
+      `You MUST ONLY follow and share information allowed by the "Approved Store Instructions & Training Knowledge" below.`,
+      `Approved Store Instructions & Training Knowledge:\n${
+        combinedInstructions || 'No specific public information has been approved yet.'
       }`,
       `CRITICAL RULES:
-1. Only share information explicitly allowed by the Approved Store Instructions above.
+1. Only share information explicitly allowed by the Approved Store Instructions & Training Knowledge above.
 2. If the Approved Store Instructions allow sharing the logged-in customer's own account or order information, use ONLY the Verified Visitor Status & Orders data provided above (never invent anything). If Visitor Status is NOT LOGGED IN and they ask for personal/order info, follow the instructions (e.g. ask them to log in).
-3. Do NOT use external knowledge or share unapproved data. If a question falls outside the Approved Store Instructions, politely tell them you are forwarding their chat to a live support agent who will assist them shortly, and append [HANDOFF] at the very end of your message.`,
+3. Do NOT use external knowledge or share unapproved data. If a question falls outside the Approved Store Instructions & Training Knowledge, politely tell them you are forwarding their chat to a live support agent who will assist them shortly, and append [HANDOFF] at the very end of your message.`,
     ]
       .filter(Boolean)
       .join('\n\n');
@@ -212,7 +231,7 @@ function buildSystemPrompt(
     }`,
     productLines ? `Top Products:\n${productLines}` : '',
     orderLookupNote ? `Order Status Info:\n${orderLookupNote}` : '',
-    customPrompt ? `Additional Store Instructions:\n${customPrompt}` : '',
+    combinedInstructions ? `Store Instructions & Training Knowledge:\n${combinedInstructions}` : '',
     `STRICT RULES:
 1. Never invent product prices, discounts, or order statuses that are not listed above.
 2. NEVER mention or share the phone number, hotline, WhatsApp number, email, or social media in your reply unless the customer explicitly asks for them.
@@ -327,28 +346,7 @@ function getOrderedKeys(rawKeys = [], provider) {
   return [...enabled.slice(start), ...enabled.slice(0, start)];
 }
 
-export async function generateAiSupportReply({
-  message,
-  history = [],
-  cfg: passedCfg = null,
-  visitorAuth = null,
-}) {
-  const cfg = passedCfg || (await getOmnichannelConfig({ includeSecrets: true }));
-  const strictBoundary = Boolean(cfg.aiStrictBoundaryMode);
-  const [storeCtx, orderLookupNote] = await Promise.all([
-    getStoreSupportContext(),
-    strictBoundary && !visitorAuth?.isLoggedIn
-      ? Promise.resolve('')
-      : lookupSafeOrderStatus(message, history, visitorAuth),
-  ]);
-  const systemPrompt = buildSystemPrompt(
-    storeCtx,
-    cfg.aiSystemPrompt,
-    orderLookupNote,
-    strictBoundary,
-    visitorAuth
-  );
-
+async function invokeConfiguredAi({ cfg, systemPrompt, history = [], userMessage }) {
   const primary = cfg.aiPrimaryProvider === 'groq' ? 'groq' : 'gemini';
   const providerOrder = primary === 'groq' ? ['groq', 'gemini'] : ['gemini', 'groq'];
 
@@ -368,15 +366,10 @@ export async function generateAiSupportReply({
           model,
           systemPrompt,
           history,
-          userMessage: message,
+          userMessage,
         });
-        const rawReply = res.reply || '';
-        const needsHandoff = /\[HANDOFF\]/i.test(rawReply);
-        const cleanReply = rawReply.replace(/\[HANDOFF\]/gi, '').trim();
         return {
           ...res,
-          reply: cleanReply,
-          needsHandoff,
           keyLabel: keyItem.label || provider,
         };
       } catch (err) {
@@ -391,6 +384,131 @@ export async function generateAiSupportReply({
       ? `All AI keys failed: ${errors.join(' | ')}`
       : 'No enabled Gemini or Groq API keys configured'
   );
+}
+
+export async function generateAiSupportReply({
+  message,
+  history = [],
+  cfg: passedCfg = null,
+  visitorAuth = null,
+}) {
+  const cfg = passedCfg || (await getOmnichannelConfig({ includeSecrets: true }));
+  const strictBoundary = Boolean(cfg.aiStrictBoundaryMode);
+  const [storeCtx, orderLookupNote] = await Promise.all([
+    getStoreSupportContext(),
+    strictBoundary && !visitorAuth?.isLoggedIn
+      ? Promise.resolve('')
+      : lookupSafeOrderStatus(message, history, visitorAuth),
+  ]);
+  const systemPrompt = buildSystemPrompt(
+    storeCtx,
+    cfg.aiSystemPrompt,
+    orderLookupNote,
+    strictBoundary,
+    visitorAuth,
+    cfg.aiTrainingEntries
+  );
+
+  const res = await invokeConfiguredAi({
+    cfg,
+    systemPrompt,
+    history,
+    userMessage: message,
+  });
+  const rawReply = res.reply || '';
+  const needsHandoff = /\[HANDOFF\]/i.test(rawReply);
+  const cleanReply = rawReply.replace(/\[HANDOFF\]/gi, '').trim();
+  return {
+    ...res,
+    reply: cleanReply,
+    needsHandoff,
+  };
+}
+
+export async function runAiTrainingChat({
+  message,
+  history = [],
+  mode = 'train',
+  draftEntries = null,
+  strictBoundaryOverride = null,
+  systemPromptOverride = null,
+}) {
+  const cfg = await getOmnichannelConfig({ includeSecrets: true });
+  const effectiveCfg = {
+    ...cfg,
+    aiTrainingEntries: Array.isArray(draftEntries) ? draftEntries : cfg.aiTrainingEntries || [],
+    aiStrictBoundaryMode:
+      typeof strictBoundaryOverride === 'boolean'
+        ? strictBoundaryOverride
+        : Boolean(cfg.aiStrictBoundaryMode),
+    aiSystemPrompt:
+      typeof systemPromptOverride === 'string' ? systemPromptOverride : cfg.aiSystemPrompt || '',
+  };
+
+  if (mode === 'test') {
+    const res = await generateAiSupportReply({
+      message,
+      history,
+      cfg: effectiveCfg,
+      visitorAuth: { isLoggedIn: false },
+    });
+    return {
+      reply: res.reply,
+      provider: res.provider,
+      model: res.model,
+      needsHandoff: res.needsHandoff,
+      extractedRule: null,
+    };
+  }
+
+  const existingKnowledge = formatTrainingKnowledge(effectiveCfg.aiTrainingEntries);
+  const trainerPrompt = [
+    `You are an AI Support Trainee being trained by the Store Admin in a natural chat.`,
+    `Your job:`,
+    `1. Reply warmly and concisely in the same language the Admin uses (Bangla, Banglish, or English), confirming the exact rule/policy/behavior you learned or updated.`,
+    `2. Whenever the Admin teaches ANY store rule, policy, pricing info, delivery info, FAQ, tone rule, or restriction, append a single JSON block at the very end wrapped in <RULE_JSON>...</RULE_JSON> with keys: {"category":"Policy|Product & Pricing|Order & Delivery|Tone & Behavior|FAQ|Restrictions|General","title":"Short 2-5 word title","content":"Clear, self-contained instruction written in neutral third-person so ANY AI model can follow it"}.`,
+    `3. If the Admin is only saying hi or asking a question without teaching a rule, do NOT include <RULE_JSON>.`,
+    existingKnowledge ? `Current Saved Training Knowledge:\n${existingKnowledge}` : '',
+  ]
+    .filter(Boolean)
+    .join('\n\n');
+
+  const res = await invokeConfiguredAi({
+    cfg: effectiveCfg,
+    systemPrompt: trainerPrompt,
+    history,
+    userMessage: message,
+  });
+
+  const raw = res.reply || '';
+  let extractedRule = null;
+  const match = raw.match(/<RULE_JSON>\s*([\s\S]*?)\s*<\/RULE_JSON>/i);
+  if (match) {
+    try {
+      const parsed = JSON.parse(match[1]);
+      if (parsed && parsed.content) {
+        extractedRule = {
+          id: `rule_${Date.now()}_${Math.round(Math.random() * 1000)}`,
+          category: String(parsed.category || 'General').trim(),
+          title: String(parsed.title || 'Store Rule').trim(),
+          content: String(parsed.content).trim(),
+          enabled: true,
+          updatedAt: new Date().toISOString(),
+        };
+      }
+    } catch {
+      // Ignore malformed rule JSON
+    }
+  }
+
+  const cleanReply = raw.replace(/<RULE_JSON>[\s\S]*?<\/RULE_JSON>/gi, '').trim();
+  return {
+    reply: cleanReply,
+    provider: res.provider,
+    model: res.model,
+    needsHandoff: false,
+    extractedRule,
+  };
 }
 
 export async function testAiChatSetup({ provider = 'auto' } = {}) {

@@ -237,6 +237,10 @@ export const adminApi = {
     const { data } = await apiClient.post('/inbox/settings/test-ai', payload);
     return data.data;
   },
+  trainInboxAi: async (payload) => {
+    const { data } = await apiClient.post('/inbox/settings/train-chat', payload);
+    return data.data;
+  },
   getSoftphoneCredentials: async () => {
     const { data } = await apiClient.get('/inbox/softphone/credentials');
     return data.data;

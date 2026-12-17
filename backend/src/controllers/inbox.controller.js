@@ -6,7 +6,11 @@ import { CrmMessage } from '../models/crmMessage.model.js';
 import { getCustomer360 } from '../services/crm.service.js';
 import { normalizePhoneDigits } from '../services/coupon.service.js';
 import { subscribeToInboxEvents } from '../services/inboxEvents.service.js';
-import { generateAiSupportReply, testAiChatSetup } from '../services/aiChat.service.js';
+import {
+  generateAiSupportReply,
+  runAiTrainingChat,
+  testAiChatSetup,
+} from '../services/aiChat.service.js';
 import { optimizeBufferToWebp, UPLOAD_DIR } from '../utils/imageOptimizer.js';
 import {
   getOmnichannelConfig,
@@ -271,6 +275,30 @@ export const testAiChat = asyncHandler(async (req, res) => {
       `AI test succeeded via ${String(result.provider || '').toUpperCase()} (${result.model})`
     )
   );
+});
+
+export const trainAiChat = asyncHandler(async (req, res) => {
+  const {
+    message = '',
+    history = [],
+    mode = 'train',
+    draftEntries = null,
+    strictBoundaryOverride = null,
+    systemPromptOverride = null,
+  } = req.body || {};
+  const cleanMsg = String(message || '').trim();
+  if (!cleanMsg) {
+    throw new ApiError(400, 'Training message is required');
+  }
+  const result = await runAiTrainingChat({
+    message: cleanMsg,
+    history: Array.isArray(history) ? history : [],
+    mode: mode === 'test' ? 'test' : 'train',
+    draftEntries,
+    strictBoundaryOverride,
+    systemPromptOverride,
+  });
+  return res.status(200).json(new ApiResponse(200, result, 'AI training response generated'));
 });
 
 export const getWebchatHistory = asyncHandler(async (req, res) => {
