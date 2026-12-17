@@ -235,31 +235,37 @@ async function graphRequest(path, { method = 'GET', params = {}, body = null, to
   return data;
 }
 
+function pickActionMetric(items = [], priorityOrder = []) {
+  const byType = new Map();
+  for (const item of items || []) {
+    if (item?.action_type) {
+      byType.set(item.action_type, Number(item.value || 0));
+    }
+  }
+  for (const type of priorityOrder) {
+    if (byType.has(type)) {
+      return byType.get(type);
+    }
+  }
+  return 0;
+}
+
 function extractPurchases(actions = [], actionValues = []) {
-  const purchaseTypes = new Set([
-    'purchase',
-    'omni_purchase',
+  // Prioritize Website Pixel/CAPI purchases so counts match Meta Ads Manager's "Results / Website purchases"
+  // instead of mixing in onsite_conversion.purchase (omni_purchase / onsite_web_purchase).
+  const priorityOrder = [
     'offsite_conversion.fb_pixel_purchase',
+    'purchase',
+    'web_in_store_purchase',
+    'omni_purchase',
     'onsite_web_purchase',
     'onsite_web_app_purchase',
-    'web_in_store_purchase',
-  ]);
+  ];
 
-  let purchases = 0;
-  let purchaseValue = 0;
-
-  for (const a of actions || []) {
-    if (purchaseTypes.has(a.action_type)) {
-      purchases = Math.max(purchases, Number(a.value || 0));
-    }
-  }
-  for (const av of actionValues || []) {
-    if (purchaseTypes.has(av.action_type)) {
-      purchaseValue = Math.max(purchaseValue, Number(av.value || 0));
-    }
-  }
-
-  return { purchases, purchaseValue };
+  return {
+    purchases: pickActionMetric(actions, priorityOrder),
+    purchaseValue: pickActionMetric(actionValues, priorityOrder),
+  };
 }
 
 function extractActionValue(actions = [], types = []) {
