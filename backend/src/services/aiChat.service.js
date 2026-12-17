@@ -70,7 +70,7 @@ function formatSafeOrderLine(order) {
   return `- ${order.orderNumber}: Status=${order.orderStatus}, Total=৳${order.totalAmount}, Payment=${order.paymentMethod}${courierPart}${itemsPart}${datePart}`;
 }
 
-async function lookupSafeOrderStatus(text, history = []) {
+async function lookupSafeOrderStatus(text, history = [], visitorAuth = null) {
   const combinedText = [
     String(text || ''),
     ...history
@@ -115,14 +115,48 @@ async function lookupSafeOrderStatus(text, history = []) {
     return `Live Orders for phone ${local11}:\n${orders.map(formatSafeOrderLine).join('\n')}`;
   }
 
+  if (visitorAuth?.isLoggedIn && visitorAuth?.userId) {
+    const orders = await Order.find({ user: visitorAuth.userId })
+      .sort({ createdAt: -1 })
+      .limit(3)
+      .select(
+        'orderNumber orderStatus paymentMethod totalAmount items.titleSnapshot items.quantity tracking.courierName tracking.trackingNumber createdAt'
+      )
+      .lean();
+    if (orders && orders.length > 0) {
+      return `Logged-in Visitor's Recent Orders:\n${orders.map(formatSafeOrderLine).join('\n')}`;
+    }
+    return 'Logged-in Visitor has no orders yet.';
+  }
+
   return '';
 }
 
-function buildSystemPrompt(storeCtx, customPrompt, orderLookupNote, strictBoundary = false) {
+function formatVisitorAuthLine(visitorAuth) {
+  if (visitorAuth?.isLoggedIn) {
+    const parts = [
+      visitorAuth.name ? `Name: ${visitorAuth.name}` : '',
+      visitorAuth.phone ? `Phone: ${visitorAuth.phone}` : '',
+      visitorAuth.email ? `Email: ${visitorAuth.email}` : '',
+    ].filter(Boolean);
+    return `Visitor Status: LOGGED IN (${parts.join(', ') || 'Authenticated user'})`;
+  }
+  return 'Visitor Status: NOT LOGGED IN (Guest visitor)';
+}
+
+function buildSystemPrompt(
+  storeCtx,
+  customPrompt,
+  orderLookupNote,
+  strictBoundary = false,
+  visitorAuth = null
+) {
+  const visitorLine = formatVisitorAuthLine(visitorAuth);
   if (strictBoundary) {
     return [
       `You are a customer support assistant for "${storeCtx.storeName}".`,
       `Reply naturally in the same language the customer uses (Bangla, Banglish, or English). Keep replies concise.`,
+      visitorLine,
       `STRICT BOUNDARY MODE IS ON:`,
       `You MUST ONLY provide information and answers that are explicitly covered in the "Approved Store Instructions" below.`,
       `Approved Store Instructions:\n${
@@ -146,6 +180,7 @@ function buildSystemPrompt(storeCtx, customPrompt, orderLookupNote, strictBounda
   const lines = [
     `You are a friendly, helpful e-commerce customer support assistant for "${storeCtx.storeName}".`,
     `Reply naturally in the same language the customer uses (Bangla, Banglish, or English). Keep replies concise (2-4 short sentences unless listing products).`,
+    visitorLine,
     `Store Info:`,
     `- Delivery: Inside Dhaka ৳${storeCtx.insideDhakaFee}, Outside Dhaka ৳${storeCtx.outsideDhakaFee}${
       storeCtx.freeShippingThreshold > 0
@@ -274,18 +309,24 @@ function getOrderedKeys(rawKeys = [], provider) {
   return [...enabled.slice(start), ...enabled.slice(0, start)];
 }
 
-export async function generateAiSupportReply({ message, history = [], cfg: passedCfg = null }) {
+export async function generateAiSupportReply({
+  message,
+  history = [],
+  cfg: passedCfg = null,
+  visitorAuth = null,
+}) {
   const cfg = passedCfg || (await getOmnichannelConfig({ includeSecrets: true }));
   const strictBoundary = Boolean(cfg.aiStrictBoundaryMode);
   const [storeCtx, orderLookupNote] = await Promise.all([
     getStoreSupportContext(),
-    strictBoundary ? Promise.resolve('') : lookupSafeOrderStatus(message, history),
+    strictBoundary ? Promise.resolve('') : lookupSafeOrderStatus(message, history, visitorAuth),
   ]);
   const systemPrompt = buildSystemPrompt(
     storeCtx,
     cfg.aiSystemPrompt,
     orderLookupNote,
-    strictBoundary
+    strictBoundary,
+    visitorAuth
   );
 
   const primary = cfg.aiPrimaryProvider === 'groq' ? 'groq' : 'gemini';

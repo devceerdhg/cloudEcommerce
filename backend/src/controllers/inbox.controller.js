@@ -362,8 +362,32 @@ export const sendWebchatMessage = asyncHandler(async (req, res) => {
   const sessionId = String(req.body?.sessionId || '').trim();
   const message = String(req.body?.message || '').trim().slice(0, 1000);
   const mediaUrl = String(req.body?.mediaUrl || '').trim().slice(0, 500);
-  const customerName = String(req.body?.customerName || 'Website Visitor').trim().slice(0, 80);
-  const customerPhone = String(req.body?.customerPhone || '').trim().slice(0, 30);
+  const loggedInUser = req.user || null;
+  const visitorAuth = loggedInUser
+    ? {
+        isLoggedIn: true,
+        userId: String(loggedInUser._id),
+        name: loggedInUser.name || '',
+        phone: loggedInUser.phone || '',
+        email: loggedInUser.email || '',
+      }
+    : {
+        isLoggedIn: false,
+        userId: '',
+        name: '',
+        phone: '',
+        email: '',
+      };
+
+  const customerName = String(
+    loggedInUser?.name || req.body?.customerName || 'Guest Visitor'
+  )
+    .trim()
+    .slice(0, 80);
+  const customerPhone = String(loggedInUser?.phone || req.body?.customerPhone || '')
+    .trim()
+    .slice(0, 30);
+  const customerEmail = String(loggedInUser?.email || '').trim().slice(0, 120);
 
   if (!sessionId || (!message && !mediaUrl)) {
     throw new ApiError(400, 'Session ID and message or attachment are required');
@@ -374,6 +398,7 @@ export const sendWebchatMessage = asyncHandler(async (req, res) => {
     externalId: sessionId,
     contactName: customerName,
     contactPhone: customerPhone,
+    contactEmail: customerEmail,
     messageType: mediaUrl ? 'IMAGE' : 'TEXT',
     text: message || '[Attachment]',
     mediaUrl,
@@ -398,7 +423,12 @@ export const sendWebchatMessage = asyncHandler(async (req, res) => {
       const aiInput = mediaUrl
         ? `${message || 'Customer sent an attachment/image.'}\n[Note: Customer attached a file/image: ${mediaUrl}]`
         : message;
-      const aiRes = await generateAiSupportReply({ message: aiInput, history, cfg });
+      const aiRes = await generateAiSupportReply({
+        message: aiInput,
+        history,
+        cfg,
+        visitorAuth,
+      });
       replyText = aiRes.reply;
       aiMeta = {
         provider: aiRes.provider,
