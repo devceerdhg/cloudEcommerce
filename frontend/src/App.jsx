@@ -143,6 +143,9 @@ const AdminCampaignBuilderPage = lazyWithRetry(() =>
 const AdminTrackingPage = lazyWithRetry(() =>
   import('./features/admin/AdminTrackingPage').then((m) => ({ default: m.AdminTrackingPage }))
 );
+const AdminMetaAdsPage = lazyWithRetry(() =>
+  import('./features/admin/AdminMetaAdsPage').then((m) => ({ default: m.AdminMetaAdsPage }))
+);
 const AdminPrintStudioPage = lazyWithRetry(() =>
   import('./features/admin/AdminPrintStudioPage').then((m) => ({
     default: m.AdminPrintStudioPage,
@@ -278,6 +281,7 @@ export default function App() {
               <Route path="funnels" element={permRoute(<AdminFunnelsPage />, 'campaigns.manage')} />
               <Route path="campaigns" element={permRoute(<AdminCampaignBuilderPage />, 'campaigns.manage')} />
               <Route path="tracking" element={permRoute(<AdminTrackingPage />, 'tracking.manage')} />
+              <Route path="meta-ads" element={permRoute(<AdminMetaAdsPage />, 'campaigns.manage')} />
               <Route path="marketing" element={permRoute(<AdminMarketingPage />, null, ['campaigns.manage', 'coupons.manage'])} />
               <Route path="finance" element={permRoute(<AdminFinancePage />, 'finance.view')} />
               <Route path="staff" element={permRoute(<AdminStaffPage />, 'users.manage')} />

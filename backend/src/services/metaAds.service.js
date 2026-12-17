@@ -1,0 +1,759 @@
+import { MetaAdsConfig } from '../models/metaAdsConfig.model.js';
+import { Order } from '../models/order.model.js';
+import { TrackingConfig } from '../models/trackingConfig.model.js';
+import { ApiError } from '../utils/ApiError.js';
+
+const CACHE_TTL_MS = 60 * 1000;
+const responseCache = new Map();
+
+function getCached(key) {
+  const hit = responseCache.get(key);
+  if (!hit) return null;
+  if (Date.now() > hit.expiresAt) {
+    responseCache.delete(key);
+    return null;
+  }
+  return hit.value;
+}
+
+function setCached(key, value, ttlMs = CACHE_TTL_MS) {
+  responseCache.set(key, { value, expiresAt: Date.now() + ttlMs });
+}
+
+export function clearMetaAdsCache() {
+  responseCache.clear();
+}
+
+export function normalizeAdAccountId(raw = '') {
+  const trimmed = String(raw || '').trim();
+  if (!trimmed) return '';
+  return trimmed.startsWith('act_') ? trimmed : `act_${trimmed.replace(/[^0-9]/g, '')}`;
+}
+
+function maskToken(token = '') {
+  const str = String(token || '').trim();
+  if (!str) return '';
+  if (str.length <= 10) return '••••••••';
+  return `${str.slice(0, 6)}••••••••${str.slice(-4)}`;
+}
+
+export async function getOrCreateMetaAdsConfig() {
+  let doc = await MetaAdsConfig.findOne({ key: 'default' });
+  if (!doc) {
+    const tracking = await TrackingConfig.findOne({ key: 'default' }).lean();
+    doc = await MetaAdsConfig.create({
+      key: 'default',
+      pixelId: tracking?.facebook?.pixelId || '',
+    });
+  }
+  return doc;
+}
+
+export function sanitizeConfigForClient(doc) {
+  const obj = typeof doc?.toObject === 'function' ? doc.toObject() : { ...doc };
+  const rawToken = obj.accessToken || '';
+  return {
+    _id: obj._id,
+    enabled: Boolean(obj.enabled),
+    adAccountId: obj.adAccountId || '',
+    pageId: obj.pageId || '',
+    pixelId: obj.pixelId || '',
+    apiVersion: obj.apiVersion || 'v21.0',
+    accountName: obj.accountName || '',
+    accountCurrency: obj.accountCurrency || 'USD',
+    accountStatus: obj.accountStatus || '',
+    usdToBdtRate: Number(obj.usdToBdtRate || 120),
+    lastSyncedAt: obj.lastSyncedAt || null,
+    hasAccessToken: Boolean(rawToken),
+    tokenPreview: maskToken(rawToken),
+  };
+}
+
+export async function updateMetaAdsConfig(payload = {}) {
+  const doc = await getOrCreateMetaAdsConfig();
+
+  if (payload.enabled !== undefined) doc.enabled = Boolean(payload.enabled);
+  if (payload.adAccountId !== undefined) doc.adAccountId = normalizeAdAccountId(payload.adAccountId);
+  if (payload.pageId !== undefined) doc.pageId = String(payload.pageId || '').trim();
+  if (payload.pixelId !== undefined) doc.pixelId = String(payload.pixelId || '').trim();
+  if (payload.apiVersion !== undefined && payload.apiVersion) {
+    doc.apiVersion = String(payload.apiVersion).trim();
+  }
+  if (payload.usdToBdtRate !== undefined) {
+    const rate = Number(payload.usdToBdtRate);
+    if (Number.isFinite(rate) && rate > 0) doc.usdToBdtRate = rate;
+  }
+  if (typeof payload.accessToken === 'string') {
+    const trimmed = payload.accessToken.trim();
+    if (trimmed && !trimmed.includes('••••')) {
+      doc.accessToken = trimmed;
+    } else if (trimmed === '') {
+      doc.accessToken = '';
+    }
+  }
+
+  await doc.save();
+  clearMetaAdsCache();
+  return doc;
+}
+
+const ACCOUNT_STATUS_MAP = {
+  1: 'ACTIVE',
+  2: 'DISABLED',
+  3: 'UNSETTLED',
+  7: 'PENDING_RISK_REVIEW',
+  8: 'PENDING_SETTLEMENT',
+  9: 'IN_GRACE_PERIOD',
+  100: 'PENDING_CLOSURE',
+  101: 'CLOSED',
+  201: 'ANY_ACTIVE',
+  202: 'ANY_CLOSED',
+};
+
+const VALID_DATE_PRESETS = new Set([
+  'today',
+  'yesterday',
+  'last_3d',
+  'last_7d',
+  'last_14d',
+  'last_30d',
+  'this_month',
+  'last_month',
+  'maximum',
+]);
+
+function buildDateRangeQuery(datePreset = 'last_7d', since = '', until = '') {
+  if (since && until) {
+    return {
+      time_range: JSON.stringify({ since, until }),
+      presetKey: `${since}_${until}`,
+    };
+  }
+  const safePreset = VALID_DATE_PRESETS.has(datePreset) ? datePreset : 'last_7d';
+  return {
+    date_preset: safePreset,
+    presetKey: safePreset,
+  };
+}
+
+function getLocalDateBounds(datePreset = 'last_7d', since = '', until = '') {
+  const now = new Date();
+  const endOfToday = new Date(now);
+  endOfToday.setHours(23, 59, 59, 999);
+
+  if (since && until) {
+    const start = new Date(`${since}T00:00:00.000Z`);
+    const end = new Date(`${until}T23:59:59.999Z`);
+    return { start, end };
+  }
+
+  const start = new Date(now);
+  start.setHours(0, 0, 0, 0);
+
+  switch (datePreset) {
+    case 'today':
+      return { start, end: endOfToday };
+    case 'yesterday': {
+      start.setDate(start.getDate() - 1);
+      const end = new Date(start);
+      end.setHours(23, 59, 59, 999);
+      return { start, end };
+    }
+    case 'last_3d':
+      start.setDate(start.getDate() - 2);
+      return { start, end: endOfToday };
+    case 'last_14d':
+      start.setDate(start.getDate() - 13);
+      return { start, end: endOfToday };
+    case 'last_30d':
+      start.setDate(start.getDate() - 29);
+      return { start, end: endOfToday };
+    case 'this_month':
+      start.setDate(1);
+      return { start, end: endOfToday };
+    case 'last_month': {
+      start.setMonth(start.getMonth() - 1, 1);
+      const end = new Date(start.getFullYear(), start.getMonth() + 1, 0, 23, 59, 59, 999);
+      return { start, end };
+    }
+    case 'maximum':
+      start.setFullYear(start.getFullYear() - 2);
+      return { start, end: endOfToday };
+    case 'last_7d':
+    default:
+      start.setDate(start.getDate() - 6);
+      return { start, end: endOfToday };
+  }
+}
+
+async function graphRequest(path, { method = 'GET', params = {}, body = null, token, apiVersion = 'v21.0' } = {}) {
+  if (!token) {
+    throw new ApiError(400, 'Meta System User Access Token is not configured yet.');
+  }
+
+  const cleanPath = path.startsWith('/') ? path : `/${path}`;
+  const url = new URL(`https://graph.facebook.com/${apiVersion}${cleanPath}`);
+
+  if (method === 'GET') {
+    Object.entries(params).forEach(([k, v]) => {
+      if (v !== undefined && v !== null && v !== '') {
+        url.searchParams.set(k, typeof v === 'object' ? JSON.stringify(v) : String(v));
+      }
+    });
+    url.searchParams.set('access_token', token);
+  }
+
+  const options = {
+    method,
+    signal: AbortSignal.timeout(15000),
+  };
+
+  if (method !== 'GET') {
+    const formBody = new URLSearchParams();
+    Object.entries(body || {}).forEach(([k, v]) => {
+      if (v !== undefined && v !== null) {
+        formBody.set(k, typeof v === 'object' ? JSON.stringify(v) : String(v));
+      }
+    });
+    formBody.set('access_token', token);
+    options.headers = { 'Content-Type': 'application/x-www-form-urlencoded' };
+    options.body = formBody.toString();
+  }
+
+  let res;
+  let data;
+  try {
+    res = await fetch(url.toString(), options);
+    data = await res.json();
+  } catch (err) {
+    throw new ApiError(502, `Meta Graph API request failed: ${err.message || 'Network timeout'}`);
+  }
+
+  if (!res.ok || data?.error) {
+    const fbErr = data?.error || {};
+    const msg =
+      fbErr.error_user_msg ||
+      fbErr.message ||
+      `Meta API error (HTTP ${res.status})`;
+    throw new ApiError(res.status >= 400 && res.status < 500 ? 400 : 502, msg);
+  }
+
+  return data;
+}
+
+function extractPurchases(actions = [], actionValues = []) {
+  const purchaseTypes = new Set([
+    'purchase',
+    'omni_purchase',
+    'offsite_conversion.fb_pixel_purchase',
+  ]);
+
+  let purchases = 0;
+  let purchaseValue = 0;
+
+  for (const a of actions || []) {
+    if (purchaseTypes.has(a.action_type)) {
+      purchases = Math.max(purchases, Number(a.value || 0));
+    }
+  }
+  for (const av of actionValues || []) {
+    if (purchaseTypes.has(av.action_type)) {
+      purchaseValue = Math.max(purchaseValue, Number(av.value || 0));
+    }
+  }
+
+  return { purchases, purchaseValue };
+}
+
+function formatInsightRow(raw = {}) {
+  const spend = Number(raw.spend || 0);
+  const impressions = Number(raw.impressions || 0);
+  const reach = Number(raw.reach || 0);
+  const clicks = Number(raw.clicks || 0);
+  const ctr = Number(raw.ctr || (impressions > 0 ? (clicks / impressions) * 100 : 0));
+  const cpc = Number(raw.cpc || (clicks > 0 ? spend / clicks : 0));
+  const cpm = Number(raw.cpm || (impressions > 0 ? (spend / impressions) * 1000 : 0));
+  const { purchases, purchaseValue } = extractPurchases(raw.actions, raw.action_values);
+  const cpa = purchases > 0 ? spend / purchases : 0;
+  const metaRoas = spend > 0 ? purchaseValue / spend : 0;
+
+  return {
+    spend,
+    impressions,
+    reach,
+    clicks,
+    ctr,
+    cpc,
+    cpm,
+    purchases,
+    purchaseValue,
+    cpa,
+    metaRoas,
+    dateStart: raw.date_start || '',
+    dateStop: raw.date_stop || '',
+  };
+}
+
+function requireConfiguredAccount(config) {
+  if (!config.accessToken) {
+    throw new ApiError(400, 'Please save your Meta System User Access Token first.');
+  }
+  if (!config.adAccountId) {
+    throw new ApiError(400, 'Please select or enter a Meta Ad Account ID (act_...).');
+  }
+}
+
+export async function testAndDiscoverMetaAssets() {
+  const config = await getOrCreateMetaAdsConfig();
+  if (!config.accessToken) {
+    throw new ApiError(400, 'Access Token is required to test the Meta connection.');
+  }
+
+  const [accountsRes, pagesRes] = await Promise.all([
+    graphRequest('/me/adaccounts', {
+      token: config.accessToken,
+      apiVersion: config.apiVersion,
+      params: { fields: 'id,name,account_status,currency,amount_spent,balance', limit: 30 },
+    }),
+    graphRequest('/me/accounts', {
+      token: config.accessToken,
+      apiVersion: config.apiVersion,
+      params: { fields: 'id,name,category', limit: 30 },
+    }).catch(() => ({ data: [] })),
+  ]);
+
+  const adAccounts = (accountsRes?.data || []).map((a) => ({
+    id: a.id,
+    name: a.name || a.id,
+    status: ACCOUNT_STATUS_MAP[a.account_status] || String(a.account_status || 'UNKNOWN'),
+    currency: a.currency || 'USD',
+    amountSpent: Number(a.amount_spent || 0) / 100,
+    balance: Number(a.balance || 0) / 100,
+  }));
+
+  const pages = (pagesRes?.data || []).map((p) => ({
+    id: p.id,
+    name: p.name || p.id,
+    category: p.category || '',
+  }));
+
+  if (!config.adAccountId && adAccounts.length > 0) {
+    config.adAccountId = adAccounts[0].id;
+  }
+  if (!config.pageId && pages.length > 0) {
+    config.pageId = pages[0].id;
+  }
+
+  const matchedAccount = adAccounts.find((a) => a.id === config.adAccountId);
+  if (matchedAccount) {
+    config.accountName = matchedAccount.name;
+    config.accountCurrency = matchedAccount.currency;
+    config.accountStatus = matchedAccount.status;
+    config.enabled = true;
+    config.lastSyncedAt = new Date();
+  }
+  await config.save();
+  clearMetaAdsCache();
+
+  return {
+    config: sanitizeConfigForClient(config),
+    adAccounts,
+    pages,
+  };
+}
+
+export async function getMetaAdsOverview({ datePreset = 'last_7d', since = '', until = '' } = {}) {
+  const config = await getOrCreateMetaAdsConfig();
+  requireConfiguredAccount(config);
+
+  const range = buildDateRangeQuery(datePreset, since, until);
+  const cacheKey = `overview:${config.adAccountId}:${range.presetKey}`;
+  const cached = getCached(cacheKey);
+  if (cached) return cached;
+
+  const { presetKey: _omit, ...graphDateParams } = range;
+
+  const [accountInfo, summaryInsights, dailyInsights] = await Promise.all([
+    graphRequest(`/${config.adAccountId}`, {
+      token: config.accessToken,
+      apiVersion: config.apiVersion,
+      params: { fields: 'id,name,account_status,currency,amount_spent,balance,spend_cap,timezone_name' },
+    }),
+    graphRequest(`/${config.adAccountId}/insights`, {
+      token: config.accessToken,
+      apiVersion: config.apiVersion,
+      params: {
+        ...graphDateParams,
+        fields: 'spend,impressions,reach,clicks,ctr,cpc,cpm,actions,action_values',
+      },
+    }),
+    graphRequest(`/${config.adAccountId}/insights`, {
+      token: config.accessToken,
+      apiVersion: config.apiVersion,
+      params: {
+        ...graphDateParams,
+        time_increment: 1,
+        fields: 'spend,impressions,reach,clicks,ctr,cpc,actions,action_values',
+        limit: 90,
+      },
+    }),
+  ]);
+
+  const { start, end } = getLocalDateBounds(datePreset, since, until);
+  const storeOrdersAgg = await Order.aggregate([
+    {
+      $match: {
+        createdAt: { $gte: start, $lte: end },
+        orderStatus: { $ne: 'CANCELLED' },
+      },
+    },
+    {
+      $group: {
+        _id: null,
+        ordersCount: { $sum: 1 },
+        revenueBdt: { $sum: '$totalAmount' },
+      },
+    },
+  ]);
+
+  const storeStats = storeOrdersAgg[0] || { ordersCount: 0, revenueBdt: 0 };
+  const summary = formatInsightRow(summaryInsights?.data?.[0] || {});
+  const accountCurrency = accountInfo?.currency || config.accountCurrency || 'USD';
+  const rate = accountCurrency === 'BDT' ? 1 : Number(config.usdToBdtRate || 120);
+  const spendBdt = summary.spend * rate;
+  const blendedRoas = spendBdt > 0 ? storeStats.revenueBdt / spendBdt : 0;
+  const costPerStoreOrderBdt = storeStats.ordersCount > 0 ? spendBdt / storeStats.ordersCount : 0;
+
+  // Keep local account snapshot fresh
+  config.accountName = accountInfo?.name || config.accountName;
+  config.accountCurrency = accountCurrency;
+  config.accountStatus = ACCOUNT_STATUS_MAP[accountInfo?.account_status] || config.accountStatus;
+  config.lastSyncedAt = new Date();
+  await config.save();
+
+  const payload = {
+    account: {
+      id: accountInfo.id,
+      name: accountInfo.name,
+      status: ACCOUNT_STATUS_MAP[accountInfo.account_status] || 'UNKNOWN',
+      currency: accountCurrency,
+      balance: Number(accountInfo.balance || 0) / 100,
+      amountSpent: Number(accountInfo.amount_spent || 0) / 100,
+      spendCap: Number(accountInfo.spend_cap || 0) / 100,
+      timezone: accountInfo.timezone_name || '',
+    },
+    summary: {
+      ...summary,
+      spendBdt,
+      storeOrders: storeStats.ordersCount,
+      storeRevenueBdt: storeStats.revenueBdt,
+      blendedRoas,
+      costPerStoreOrderBdt,
+      usdToBdtRate: rate,
+    },
+    daily: (dailyInsights?.data || []).map(formatInsightRow),
+  };
+
+  setCached(cacheKey, payload);
+  return payload;
+}
+
+export async function listMetaCampaigns({ datePreset = 'last_7d', since = '', until = '' } = {}) {
+  const config = await getOrCreateMetaAdsConfig();
+  requireConfiguredAccount(config);
+
+  const range = buildDateRangeQuery(datePreset, since, until);
+  const cacheKey = `campaigns:${config.adAccountId}:${range.presetKey}`;
+  const cached = getCached(cacheKey);
+  if (cached) return cached;
+
+  const insightsArg = since && until
+    ? `insights.time_range(${JSON.stringify({ since, until })}){spend,impressions,reach,clicks,ctr,cpc,cpm,actions,action_values}`
+    : `insights.date_preset(${range.date_preset}){spend,impressions,reach,clicks,ctr,cpc,cpm,actions,action_values}`;
+
+  const res = await graphRequest(`/${config.adAccountId}/campaigns`, {
+    token: config.accessToken,
+    apiVersion: config.apiVersion,
+    params: {
+      fields: `id,name,status,effective_status,objective,daily_budget,lifetime_budget,budget_remaining,start_time,stop_time,created_time,${insightsArg}`,
+      limit: 100,
+    },
+  });
+
+  const campaigns = (res?.data || []).map((c) => ({
+    id: c.id,
+    name: c.name,
+    status: c.status,
+    effectiveStatus: c.effective_status,
+    objective: c.objective,
+    dailyBudget: c.daily_budget ? Number(c.daily_budget) / 100 : null,
+    lifetimeBudget: c.lifetime_budget ? Number(c.lifetime_budget) / 100 : null,
+    budgetRemaining: c.budget_remaining ? Number(c.budget_remaining) / 100 : null,
+    createdTime: c.created_time,
+    insights: formatInsightRow(c.insights?.data?.[0] || {}),
+  }));
+
+  setCached(cacheKey, campaigns);
+  return campaigns;
+}
+
+export async function listMetaAdSets({ campaignId = '', datePreset = 'last_7d', since = '', until = '' } = {}) {
+  const config = await getOrCreateMetaAdsConfig();
+  requireConfiguredAccount(config);
+
+  const range = buildDateRangeQuery(datePreset, since, until);
+  const target = campaignId ? `/${campaignId}/adsets` : `/${config.adAccountId}/adsets`;
+  const cacheKey = `adsets:${target}:${range.presetKey}`;
+  const cached = getCached(cacheKey);
+  if (cached) return cached;
+
+  const insightsArg = since && until
+    ? `insights.time_range(${JSON.stringify({ since, until })}){spend,impressions,reach,clicks,ctr,cpc,cpm,actions,action_values}`
+    : `insights.date_preset(${range.date_preset}){spend,impressions,reach,clicks,ctr,cpc,cpm,actions,action_values}`;
+
+  const res = await graphRequest(target, {
+    token: config.accessToken,
+    apiVersion: config.apiVersion,
+    params: {
+      fields: `id,name,campaign_id,status,effective_status,daily_budget,lifetime_budget,optimization_goal,billing_event,${insightsArg}`,
+      limit: 100,
+    },
+  });
+
+  const adSets = (res?.data || []).map((s) => ({
+    id: s.id,
+    name: s.name,
+    campaignId: s.campaign_id,
+    status: s.status,
+    effectiveStatus: s.effective_status,
+    dailyBudget: s.daily_budget ? Number(s.daily_budget) / 100 : null,
+    lifetimeBudget: s.lifetime_budget ? Number(s.lifetime_budget) / 100 : null,
+    optimizationGoal: s.optimization_goal || '',
+    billingEvent: s.billing_event || '',
+    insights: formatInsightRow(s.insights?.data?.[0] || {}),
+  }));
+
+  setCached(cacheKey, adSets);
+  return adSets;
+}
+
+export async function listMetaAds({ campaignId = '', adSetId = '', datePreset = 'last_7d', since = '', until = '' } = {}) {
+  const config = await getOrCreateMetaAdsConfig();
+  requireConfiguredAccount(config);
+
+  const range = buildDateRangeQuery(datePreset, since, until);
+  const target = adSetId
+    ? `/${adSetId}/ads`
+    : campaignId
+      ? `/${campaignId}/ads`
+      : `/${config.adAccountId}/ads`;
+  const cacheKey = `ads:${target}:${range.presetKey}`;
+  const cached = getCached(cacheKey);
+  if (cached) return cached;
+
+  const insightsArg = since && until
+    ? `insights.time_range(${JSON.stringify({ since, until })}){spend,impressions,reach,clicks,ctr,cpc,cpm,actions,action_values}`
+    : `insights.date_preset(${range.date_preset}){spend,impressions,reach,clicks,ctr,cpc,cpm,actions,action_values}`;
+
+  const res = await graphRequest(target, {
+    token: config.accessToken,
+    apiVersion: config.apiVersion,
+    params: {
+      fields: `id,name,adset_id,campaign_id,status,effective_status,creative{id,name,thumbnail_url,image_url,effective_object_story_id},${insightsArg}`,
+      limit: 100,
+    },
+  });
+
+  const ads = (res?.data || []).map((a) => ({
+    id: a.id,
+    name: a.name,
+    adSetId: a.adset_id,
+    campaignId: a.campaign_id,
+    status: a.status,
+    effectiveStatus: a.effective_status,
+    thumbnailUrl: a.creative?.thumbnail_url || a.creative?.image_url || '',
+    creativeId: a.creative?.id || '',
+    insights: formatInsightRow(a.insights?.data?.[0] || {}),
+  }));
+
+  setCached(cacheKey, ads);
+  return ads;
+}
+
+export async function updateMetaEntityStatus(entityId, status) {
+  const config = await getOrCreateMetaAdsConfig();
+  requireConfiguredAccount(config);
+
+  const normalizedStatus = String(status || '').toUpperCase();
+  if (!['ACTIVE', 'PAUSED'].includes(normalizedStatus)) {
+    throw new ApiError(400, 'Status must be ACTIVE or PAUSED');
+  }
+
+  const res = await graphRequest(`/${entityId}`, {
+    method: 'POST',
+    token: config.accessToken,
+    apiVersion: config.apiVersion,
+    body: { status: normalizedStatus },
+  });
+
+  clearMetaAdsCache();
+  return res;
+}
+
+export async function updateMetaEntityBudget(entityId, { dailyBudget, lifetimeBudget } = {}) {
+  const config = await getOrCreateMetaAdsConfig();
+  requireConfiguredAccount(config);
+
+  const body = {};
+  if (dailyBudget !== undefined && dailyBudget !== null && dailyBudget !== '') {
+    const num = Number(dailyBudget);
+    if (!Number.isFinite(num) || num <= 0) throw new ApiError(400, 'Daily budget must be positive');
+    body.daily_budget = Math.round(num * 100);
+  }
+  if (lifetimeBudget !== undefined && lifetimeBudget !== null && lifetimeBudget !== '') {
+    const num = Number(lifetimeBudget);
+    if (!Number.isFinite(num) || num <= 0) throw new ApiError(400, 'Lifetime budget must be positive');
+    body.lifetime_budget = Math.round(num * 100);
+  }
+
+  if (Object.keys(body).length === 0) {
+    throw new ApiError(400, 'Provide dailyBudget or lifetimeBudget');
+  }
+
+  const res = await graphRequest(`/${entityId}`, {
+    method: 'POST',
+    token: config.accessToken,
+    apiVersion: config.apiVersion,
+    body,
+  });
+
+  clearMetaAdsCache();
+  return res;
+}
+
+export async function createQuickMetaCampaign(payload = {}) {
+  const config = await getOrCreateMetaAdsConfig();
+  requireConfiguredAccount(config);
+
+  const {
+    name,
+    objective = 'OUTCOME_TRAFFIC',
+    status = 'PAUSED',
+    dailyBudget = 5,
+    adSetName,
+    countryCodes = ['BD'],
+    ageMin = 18,
+    ageMax = 55,
+    pageId = config.pageId,
+    headline,
+    primaryText,
+    destinationUrl,
+    imageUrl,
+    callToAction = 'SHOP_NOW',
+  } = payload;
+
+  if (!name?.trim()) throw new ApiError(400, 'Campaign name is required');
+  if (!destinationUrl?.trim()) throw new ApiError(400, 'Destination URL is required');
+  if (!pageId?.trim()) {
+    throw new ApiError(400, 'Facebook Page ID is required (configure it in Meta Ads Connection).');
+  }
+
+  const safeStatus = ['ACTIVE', 'PAUSED'].includes(String(status).toUpperCase())
+    ? String(status).toUpperCase()
+    : 'PAUSED';
+  const budgetMinor = Math.max(100, Math.round(Number(dailyBudget || 5) * 100));
+
+  // 1. Create Campaign
+  const campaign = await graphRequest(`/${config.adAccountId}/campaigns`, {
+    method: 'POST',
+    token: config.accessToken,
+    apiVersion: config.apiVersion,
+    body: {
+      name: name.trim(),
+      objective,
+      status: safeStatus,
+      special_ad_categories: [],
+    },
+  });
+
+  const optimizationGoal =
+    objective === 'OUTCOME_SALES' && config.pixelId ? 'OFFSITE_CONVERSIONS' : 'LINK_CLICKS';
+
+  const adSetBody = {
+    name: (adSetName || `${name.trim()} - AdSet`).trim(),
+    campaign_id: campaign.id,
+    daily_budget: budgetMinor,
+    billing_event: 'IMPRESSIONS',
+    optimization_goal: optimizationGoal,
+    bid_strategy: 'LOWEST_COST_WITHOUT_CAP',
+    targeting: {
+      geo_locations: { countries: countryCodes.length ? countryCodes : ['BD'] },
+      age_min: Number(ageMin) || 18,
+      age_max: Number(ageMax) || 55,
+    },
+    status: safeStatus,
+  };
+
+  if (optimizationGoal === 'OFFSITE_CONVERSIONS' && config.pixelId) {
+    adSetBody.promoted_object = {
+      pixel_id: config.pixelId,
+      custom_event_type: 'PURCHASE',
+    };
+  }
+
+  // 2. Create AdSet
+  const adSet = await graphRequest(`/${config.adAccountId}/adsets`, {
+    method: 'POST',
+    token: config.accessToken,
+    apiVersion: config.apiVersion,
+    body: adSetBody,
+  });
+
+  // 3. Create AdCreative
+  const linkData = {
+    link: destinationUrl.trim(),
+    message: (primaryText || name.trim()).trim(),
+    name: (headline || name.trim()).trim(),
+    call_to_action: {
+      type: callToAction || 'SHOP_NOW',
+      value: { link: destinationUrl.trim() },
+    },
+  };
+  if (imageUrl?.trim()) {
+    linkData.picture = imageUrl.trim();
+  }
+
+  const creative = await graphRequest(`/${config.adAccountId}/adcreatives`, {
+    method: 'POST',
+    token: config.accessToken,
+    apiVersion: config.apiVersion,
+    body: {
+      name: `${name.trim()} Creative`,
+      object_story_spec: {
+        page_id: pageId.trim(),
+        link_data: linkData,
+      },
+    },
+  });
+
+  // 4. Create Ad
+  const ad = await graphRequest(`/${config.adAccountId}/ads`, {
+    method: 'POST',
+    token: config.accessToken,
+    apiVersion: config.apiVersion,
+    body: {
+      name: `${name.trim()} Ad`,
+      adset_id: adSet.id,
+      creative: { creative_id: creative.id },
+      status: safeStatus,
+    },
+  });
+
+  clearMetaAdsCache();
+  return {
+    campaignId: campaign.id,
+    adSetId: adSet.id,
+    creativeId: creative.id,
+    adId: ad.id,
+  };
+}

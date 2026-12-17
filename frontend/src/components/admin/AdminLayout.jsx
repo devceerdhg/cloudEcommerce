@@ -44,6 +44,7 @@ import {
   Sun,
   Moon,
   Contrast,
+  Megaphone,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import {
@@ -96,6 +97,7 @@ const NAV_GROUPS = [
       { to: '/admin/funnels', label: 'Landing & Funnels', icon: LayoutTemplate, perm: 'campaigns.manage' },
       { to: '/admin/campaigns', label: 'Campaign Builder', icon: Tag, perm: 'campaigns.manage' },
       { to: '/admin/tracking', label: 'Pixels & Tracking', icon: Radio, perm: 'tracking.manage' },
+      { to: '/admin/meta-ads', label: 'Meta Ads Manager', icon: Megaphone, perm: 'campaigns.manage' },
       { to: '/admin/coupons', label: 'Coupons', icon: Ticket, perm: 'coupons.manage' },
       { to: '/admin/marketing', label: 'Flash Sales & Loyalty', icon: Zap, anyPerm: ['campaigns.manage', 'coupons.manage'] },
       { to: '/admin/users', label: 'Customers (CRM)', icon: Users, perm: 'customers.view' },

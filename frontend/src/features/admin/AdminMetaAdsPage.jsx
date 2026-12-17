@@ -1,0 +1,1180 @@
+import { useMemo, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  Activity,
+  AlertCircle,
+  CheckCircle2,
+  DollarSign,
+  Eye,
+  EyeOff,
+  ExternalLink,
+  Layers,
+  Megaphone,
+  MousePointerClick,
+  Pause,
+  Pencil,
+  Play,
+  Plus,
+  RefreshCw,
+  Search,
+  Settings2,
+  ShoppingBag,
+  TrendingUp,
+  X,
+} from 'lucide-react';
+import toast from 'react-hot-toast';
+import { metaAdsApi } from '../../api/metaAds.api';
+import { funnelApi } from '../../api/funnel.api';
+import { CustomSelect } from '../../components/common/FormControls';
+import { StatusBadge } from '../../components/admin/StatusBadge';
+import { formatPrice } from '../../utils/formatPrice';
+
+const DATE_PRESET_OPTIONS = [
+  { value: 'today', label: 'Today' },
+  { value: 'yesterday', label: 'Yesterday' },
+  { value: 'last_3d', label: 'Last 3 Days' },
+  { value: 'last_7d', label: 'Last 7 Days' },
+  { value: 'last_14d', label: 'Last 14 Days' },
+  { value: 'last_30d', label: 'Last 30 Days' },
+  { value: 'this_month', label: 'This Month' },
+  { value: 'last_month', label: 'Last Month' },
+];
+
+const STATUS_FILTER_OPTIONS = [
+  { value: '', label: 'All Statuses' },
+  { value: 'ACTIVE', label: 'Active' },
+  { value: 'PAUSED', label: 'Paused' },
+];
+
+const OBJECTIVE_OPTIONS = [
+  { value: 'OUTCOME_TRAFFIC', label: 'Traffic (Link Clicks / Landing Page Views)' },
+  { value: 'OUTCOME_SALES', label: 'Sales (Conversions / Pixel Purchase)' },
+];
+
+const CTA_OPTIONS = [
+  { value: 'SHOP_NOW', label: 'Shop Now' },
+  { value: 'ORDER_NOW', label: 'Order Now' },
+  { value: 'LEARN_MORE', label: 'Learn More' },
+  { value: 'BUY_NOW', label: 'Buy Now' },
+];
+
+function formatMoney(amount, currency = 'USD') {
+  const num = Number(amount || 0);
+  if (currency === 'BDT') return formatPrice(num);
+  return `${currency} ${num.toLocaleString('en-US', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}`;
+}
+
+export function AdminMetaAdsPage() {
+  const queryClient = useQueryClient();
+
+  const [datePreset, setDatePreset] = useState('last_7d');
+  const [activeTab, setActiveTab] = useState('campaigns');
+  const [selectedCampaign, setSelectedCampaign] = useState(null);
+  const [selectedAdSet, setSelectedAdSet] = useState(null);
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('');
+
+  // Connection & discovery state
+  const [showSetup, setShowSetup] = useState(false);
+  const [showToken, setShowToken] = useState(false);
+  const [savingConfig, setSavingConfig] = useState(false);
+  const [testingConn, setTestingConn] = useState(false);
+  const [discovered, setDiscovered] = useState({ adAccounts: [], pages: [] });
+  const [configForm, setConfigForm] = useState({
+    adAccountId: '',
+    pageId: '',
+    pixelId: '',
+    accessToken: '',
+    usdToBdtRate: 120,
+    apiVersion: 'v21.0',
+  });
+  const [syncedConfig, setSyncedConfig] = useState(null);
+
+  // Action modals state
+  const [busyEntityId, setBusyEntityId] = useState('');
+  const [budgetModal, setBudgetModal] = useState(null);
+  const [budgetValue, setBudgetValue] = useState('');
+  const [savingBudget, setSavingBudget] = useState(false);
+
+  const [createOpen, setCreateOpen] = useState(false);
+  const [creatingCampaign, setCreatingCampaign] = useState(false);
+  const [createForm, setCreateForm] = useState({
+    name: '',
+    objective: 'OUTCOME_TRAFFIC',
+    status: 'PAUSED',
+    dailyBudget: '5',
+    countryCode: 'BD',
+    ageMin: '18',
+    ageMax: '55',
+    headline: '',
+    primaryText: '',
+    destinationUrl: '',
+    imageUrl: '',
+    callToAction: 'SHOP_NOW',
+  });
+
+  const { data: config, isLoading: loadingConfig } = useQuery({
+    queryKey: ['admin', 'meta-ads', 'config'],
+    queryFn: metaAdsApi.getConfig,
+  });
+
+  if (config && config !== syncedConfig) {
+    setSyncedConfig(config);
+    setConfigForm({
+      adAccountId: config.adAccountId || '',
+      pageId: config.pageId || '',
+      pixelId: config.pixelId || '',
+      accessToken: config.tokenPreview || '',
+      usdToBdtRate: Number(config.usdToBdtRate || 120),
+      apiVersion: config.apiVersion || 'v21.0',
+    });
+  }
+
+  const isConfigured = Boolean(config?.hasAccessToken && config?.adAccountId);
+  const setupVisible = showSetup || (!loadingConfig && !isConfigured);
+
+  const {
+    data: overview,
+    isLoading: loadingOverview,
+    error: overviewError,
+    isFetching: fetchingOverview,
+  } = useQuery({
+    queryKey: ['admin', 'meta-ads', 'overview', datePreset],
+    queryFn: () => metaAdsApi.getOverview({ datePreset }),
+    enabled: isConfigured,
+    retry: false,
+  });
+
+  const { data: campaigns = [], isLoading: loadingCampaigns } = useQuery({
+    queryKey: ['admin', 'meta-ads', 'campaigns', datePreset],
+    queryFn: () => metaAdsApi.getCampaigns({ datePreset }),
+    enabled: isConfigured && activeTab === 'campaigns',
+    retry: false,
+  });
+
+  const { data: adSets = [], isLoading: loadingAdSets } = useQuery({
+    queryKey: ['admin', 'meta-ads', 'adsets', datePreset, selectedCampaign?.id || ''],
+    queryFn: () =>
+      metaAdsApi.getAdSets({
+        datePreset,
+        campaignId: selectedCampaign?.id || '',
+      }),
+    enabled: isConfigured && activeTab === 'adsets',
+    retry: false,
+  });
+
+  const { data: ads = [], isLoading: loadingAds } = useQuery({
+    queryKey: [
+      'admin',
+      'meta-ads',
+      'ads',
+      datePreset,
+      selectedCampaign?.id || '',
+      selectedAdSet?.id || '',
+    ],
+    queryFn: () =>
+      metaAdsApi.getAds({
+        datePreset,
+        campaignId: selectedCampaign?.id || '',
+        adSetId: selectedAdSet?.id || '',
+      }),
+    enabled: isConfigured && activeTab === 'ads',
+    retry: false,
+  });
+
+  const { data: funnelsData } = useQuery({
+    queryKey: ['admin', 'funnels', 'for-meta-ads'],
+    queryFn: () => funnelApi.getAdminFunnels({ status: 'ACTIVE' }),
+    enabled: createOpen,
+  });
+  const activeFunnels = useMemo(() => funnelsData?.funnels || [], [funnelsData]);
+
+  const funnelOptions = useMemo(
+    () => [
+      { value: '', label: 'Select a live funnel to auto-fill URL...' },
+      ...activeFunnels.map((f) => ({
+        value: f.slug,
+        label: `${f.title} (/lp/${f.slug})`,
+      })),
+    ],
+    [activeFunnels]
+  );
+
+  const accountCurrency = overview?.account?.currency || config?.accountCurrency || 'USD';
+
+  const currentRows = useMemo(() => {
+    const base =
+      activeTab === 'campaigns' ? campaigns : activeTab === 'adsets' ? adSets : ads;
+    return base.filter((row) => {
+      if (statusFilter && row.status !== statusFilter && row.effectiveStatus !== statusFilter) {
+        return false;
+      }
+      if (search.trim()) {
+        const q = search.trim().toLowerCase();
+        return (
+          String(row.name || '').toLowerCase().includes(q) ||
+          String(row.id || '').toLowerCase().includes(q)
+        );
+      }
+      return true;
+    });
+  }, [activeTab, campaigns, adSets, ads, statusFilter, search]);
+
+  const invalidateMetaData = () => {
+    queryClient.invalidateQueries({ queryKey: ['admin', 'meta-ads'] });
+  };
+
+  const handleSaveConfig = async (e) => {
+    e.preventDefault();
+    setSavingConfig(true);
+    try {
+      await metaAdsApi.updateConfig(configForm);
+      toast.success('Meta Ads configuration saved');
+      invalidateMetaData();
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to save configuration');
+    } finally {
+      setSavingConfig(false);
+    }
+  };
+
+  const handleTestAndDiscover = async () => {
+    setTestingConn(true);
+    try {
+      await metaAdsApi.updateConfig(configForm);
+      const res = await metaAdsApi.testConnection();
+      setDiscovered({
+        adAccounts: res.adAccounts || [],
+        pages: res.pages || [],
+      });
+      if (res.config) {
+        setSyncedConfig(res.config);
+        setConfigForm((prev) => ({
+          ...prev,
+          adAccountId: res.config.adAccountId || prev.adAccountId,
+          pageId: res.config.pageId || prev.pageId,
+        }));
+      }
+      toast.success(`Connected! Found ${res.adAccounts?.length || 0} Ad Account(s)`);
+      invalidateMetaData();
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Meta API connection failed');
+    } finally {
+      setTestingConn(false);
+    }
+  };
+
+  const handleRefresh = async () => {
+    try {
+      await metaAdsApi.refreshCache();
+      invalidateMetaData();
+      toast.success('Live Meta data refreshed');
+    } catch {
+      invalidateMetaData();
+    }
+  };
+
+  const handleToggleStatus = async (row) => {
+    const nextStatus = row.status === 'ACTIVE' ? 'PAUSED' : 'ACTIVE';
+    setBusyEntityId(row.id);
+    try {
+      await metaAdsApi.updateStatus(row.id, nextStatus);
+      toast.success(`${row.name} set to ${nextStatus}`);
+      invalidateMetaData();
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Status update failed');
+    } finally {
+      setBusyEntityId('');
+    }
+  };
+
+  const openBudgetEditor = (row) => {
+    const isLifetime = !row.dailyBudget && Boolean(row.lifetimeBudget);
+    setBudgetModal({
+      id: row.id,
+      name: row.name,
+      type: isLifetime ? 'lifetime' : 'daily',
+    });
+    setBudgetValue(String(isLifetime ? row.lifetimeBudget || '' : row.dailyBudget || ''));
+  };
+
+  const handleSaveBudget = async (e) => {
+    e.preventDefault();
+    if (!budgetModal) return;
+    setSavingBudget(true);
+    try {
+      await metaAdsApi.updateBudget(
+        budgetModal.id,
+        budgetModal.type === 'lifetime'
+          ? { lifetimeBudget: Number(budgetValue) }
+          : { dailyBudget: Number(budgetValue) }
+      );
+      toast.success('Budget updated on Meta');
+      setBudgetModal(null);
+      invalidateMetaData();
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to update budget');
+    } finally {
+      setSavingBudget(false);
+    }
+  };
+
+  const handleQuickCreate = async (e) => {
+    e.preventDefault();
+    setCreatingCampaign(true);
+    try {
+      await metaAdsApi.quickCreateCampaign({
+        name: createForm.name,
+        objective: createForm.objective,
+        status: createForm.status,
+        dailyBudget: Number(createForm.dailyBudget || 5),
+        countryCodes: [createForm.countryCode || 'BD'],
+        ageMin: Number(createForm.ageMin || 18),
+        ageMax: Number(createForm.ageMax || 55),
+        headline: createForm.headline,
+        primaryText: createForm.primaryText,
+        destinationUrl: createForm.destinationUrl,
+        imageUrl: createForm.imageUrl,
+        callToAction: createForm.callToAction,
+      });
+      toast.success('Campaign, Ad Set, and Ad created in Meta Ads Manager');
+      setCreateOpen(false);
+      setActiveTab('campaigns');
+      invalidateMetaData();
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to create Meta campaign');
+    } finally {
+      setCreatingCampaign(false);
+    }
+  };
+
+  const loadingTable =
+    (activeTab === 'campaigns' && loadingCampaigns) ||
+    (activeTab === 'adsets' && loadingAdSets) ||
+    (activeTab === 'ads' && loadingAds);
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-4">
+        <div>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-500">
+            Marketing API Integration
+          </p>
+          <h1 className="mt-0.5 text-xl font-semibold tracking-tight text-slate-900 sm:text-2xl">
+            Meta Ads Manager
+          </h1>
+          <p className="mt-1 text-xs text-slate-500 sm:text-sm">
+            Monitor ad spend, blended store ROAS, and manage Campaigns, Ad Sets &amp; Ads directly.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {isConfigured && (
+            <>
+              <CustomSelect
+                value={datePreset}
+                onChange={setDatePreset}
+                options={DATE_PRESET_OPTIONS}
+                className="w-40"
+              />
+              <button
+                type="button"
+                onClick={handleRefresh}
+                disabled={fetchingOverview}
+                className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${fetchingOverview ? 'animate-spin' : ''}`} />
+                Refresh
+              </button>
+              <button
+                type="button"
+                onClick={() => setCreateOpen(true)}
+                className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-indigo-600 px-4 text-xs font-semibold text-white transition hover:bg-indigo-700"
+              >
+                <Plus className="h-4 w-4" /> Launch Ad
+              </button>
+            </>
+          )}
+          <button
+            type="button"
+            onClick={() => setShowSetup((v) => !v)}
+            className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+          >
+            <Settings2 className="h-3.5 w-3.5" />
+            {setupVisible ? 'Hide Setup' : 'Connection'}
+          </button>
+        </div>
+      </div>
+
+      {/* Setup & Connection Panel */}
+      {setupVisible && (
+        <div className="rounded-2xl border border-slate-200 bg-white p-5">
+          <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 pb-4">
+            <div>
+              <h2 className="text-sm font-semibold text-slate-900 sm:text-base">
+                Meta Business Manager Connection
+              </h2>
+              <p className="mt-0.5 text-xs text-slate-500">
+                Connect a Meta System User Token with{' '}
+                <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[11px]">
+                  ads_read
+                </code>
+                ,{' '}
+                <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[11px]">
+                  ads_management
+                </code>{' '}
+                and{' '}
+                <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[11px]">
+                  business_management
+                </code>{' '}
+                permissions.
+              </p>
+            </div>
+            {config?.accountName && (
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
+                <CheckCircle2 className="h-3.5 w-3.5" />
+                {config.accountName} ({config.adAccountId})
+              </span>
+            )}
+          </div>
+
+          <form onSubmit={handleSaveConfig} className="mt-4 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            <div className="md:col-span-2 lg:col-span-2">
+              <label className="mb-1 block text-xs font-semibold text-slate-700">
+                System User Permanent Access Token
+              </label>
+              <div className="relative">
+                <input
+                  type={showToken ? 'text' : 'password'}
+                  value={configForm.accessToken}
+                  onChange={(e) => setConfigForm((p) => ({ ...p, accessToken: e.target.value }))}
+                  placeholder="EAA..."
+                  className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 pl-3 pr-10 font-mono text-xs outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowToken((s) => !s)}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
+                >
+                  {showToken ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-slate-700">
+                Ad Account ID
+              </label>
+              <input
+                type="text"
+                value={configForm.adAccountId}
+                onChange={(e) => setConfigForm((p) => ({ ...p, adAccountId: e.target.value }))}
+                placeholder="act_1234567890"
+                className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 font-mono text-xs outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-slate-700">
+                Facebook Page ID (for launching ads)
+              </label>
+              <input
+                type="text"
+                value={configForm.pageId}
+                onChange={(e) => setConfigForm((p) => ({ ...p, pageId: e.target.value }))}
+                placeholder="1029384756"
+                className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 font-mono text-xs outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-slate-700">
+                Meta Pixel ID (for Sales campaigns)
+              </label>
+              <input
+                type="text"
+                value={configForm.pixelId}
+                onChange={(e) => setConfigForm((p) => ({ ...p, pixelId: e.target.value }))}
+                placeholder="333654499719880"
+                className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 font-mono text-xs outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-slate-700">
+                USD to BDT Rate (for Blended ROAS)
+              </label>
+              <input
+                type="number"
+                min="1"
+                step="0.5"
+                value={configForm.usdToBdtRate}
+                onChange={(e) => setConfigForm((p) => ({ ...p, usdToBdtRate: e.target.value }))}
+                className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs outline-none"
+              />
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5 md:col-span-2 lg:col-span-3">
+              <button
+                type="submit"
+                disabled={savingConfig}
+                className="inline-flex h-10 items-center gap-2 rounded-xl bg-indigo-600 px-4 text-xs font-semibold text-white transition hover:bg-indigo-700 disabled:opacity-50"
+              >
+                {savingConfig ? 'Saving...' : 'Save Settings'}
+              </button>
+              <button
+                type="button"
+                onClick={handleTestAndDiscover}
+                disabled={testingConn}
+                className="inline-flex h-10 items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
+              >
+                <Activity className="h-3.5 w-3.5" />
+                {testingConn ? 'Connecting...' : 'Test & Discover Accounts'}
+              </button>
+            </div>
+          </form>
+
+          {(discovered.adAccounts.length > 0 || discovered.pages.length > 0) && (
+            <div className="mt-4 grid gap-4 border-t border-slate-200 pt-4 md:grid-cols-2">
+              {discovered.adAccounts.length > 0 && (
+                <div>
+                  <p className="mb-2 text-xs font-semibold text-slate-700">
+                    Discovered Ad Accounts (click to select)
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {discovered.adAccounts.map((acc) => (
+                      <button
+                        key={acc.id}
+                        type="button"
+                        onClick={() => setConfigForm((p) => ({ ...p, adAccountId: acc.id }))}
+                        className={`rounded-xl border px-3 py-1.5 text-left text-xs transition ${
+                          configForm.adAccountId === acc.id
+                            ? 'border-indigo-600 bg-indigo-50 text-indigo-700'
+                            : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+                        }`}
+                      >
+                        <span className="block font-semibold">{acc.name}</span>
+                        <span className="font-mono text-[10px] opacity-80">
+                          {acc.id} · {acc.currency} · {acc.status}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {discovered.pages.length > 0 && (
+                <div>
+                  <p className="mb-2 text-xs font-semibold text-slate-700">
+                    Discovered Facebook Pages (click to select)
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {discovered.pages.map((pg) => (
+                      <button
+                        key={pg.id}
+                        type="button"
+                        onClick={() => setConfigForm((p) => ({ ...p, pageId: pg.id }))}
+                        className={`rounded-xl border px-3 py-1.5 text-left text-xs transition ${
+                          configForm.pageId === pg.id
+                            ? 'border-indigo-600 bg-indigo-50 text-indigo-700'
+                            : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+                        }`}
+                      >
+                        <span className="block font-semibold">{pg.name}</span>
+                        <span className="font-mono text-[10px] opacity-80">{pg.id}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Error Alert if Graph API returns permission/token error */}
+      {overviewError && (
+        <div className="flex items-start gap-3 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-xs text-rose-800">
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
+          <div>
+            <p className="font-semibold">Unable to fetch live Meta Ads data</p>
+            <p className="mt-0.5 opacity-90">
+              {overviewError.response?.data?.message || overviewError.message}
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* Overview KPIs */}
+      {isConfigured && !overviewError && (
+        <>
+          <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="rounded-2xl border border-slate-200 bg-white p-4">
+              <div className="flex items-center justify-between text-xs font-medium text-slate-500">
+                <span>Ad Spend</span>
+                <DollarSign className="h-4 w-4 text-slate-400" />
+              </div>
+              <p className="mt-2 text-2xl font-semibold tracking-tight text-slate-900 tabular-nums">
+                {loadingOverview ? '...' : formatMoney(overview?.summary?.spend, accountCurrency)}
+              </p>
+              {accountCurrency !== 'BDT' && overview?.summary?.spendBdt !== undefined && (
+                <p className="mt-1 text-[11px] text-slate-500">
+                  ≈ {formatPrice(overview.summary.spendBdt)} (1 {accountCurrency} = ৳
+                  {overview.summary.usdToBdtRate})
+                </p>
+              )}
+            </div>
+
+            <div className="rounded-2xl border border-slate-200 bg-white p-4">
+              <div className="flex items-center justify-between text-xs font-medium text-slate-500">
+                <span>Store Revenue &amp; Blended ROAS</span>
+                <TrendingUp className="h-4 w-4 text-slate-400" />
+              </div>
+              <p className="mt-2 text-2xl font-semibold tracking-tight text-slate-900 tabular-nums">
+                {loadingOverview ? '...' : formatPrice(overview?.summary?.storeRevenueBdt || 0)}
+              </p>
+              <p className="mt-1 text-[11px] font-medium text-emerald-700">
+                {Number(overview?.summary?.blendedRoas || 0).toFixed(2)}x ROAS ·{' '}
+                {overview?.summary?.storeOrders || 0} store orders
+              </p>
+            </div>
+
+            <div className="rounded-2xl border border-slate-200 bg-white p-4">
+              <div className="flex items-center justify-between text-xs font-medium text-slate-500">
+                <span>Impressions &amp; Reach</span>
+                <Megaphone className="h-4 w-4 text-slate-400" />
+              </div>
+              <p className="mt-2 text-2xl font-semibold tracking-tight text-slate-900 tabular-nums">
+                {loadingOverview
+                  ? '...'
+                  : Number(overview?.summary?.impressions || 0).toLocaleString()}
+              </p>
+              <p className="mt-1 text-[11px] text-slate-500">
+                Reach: {Number(overview?.summary?.reach || 0).toLocaleString()} · CPM:{' '}
+                {formatMoney(overview?.summary?.cpm, accountCurrency)}
+              </p>
+            </div>
+
+            <div className="rounded-2xl border border-slate-200 bg-white p-4">
+              <div className="flex items-center justify-between text-xs font-medium text-slate-500">
+                <span>Clicks &amp; Cost / Order</span>
+                <MousePointerClick className="h-4 w-4 text-slate-400" />
+              </div>
+              <p className="mt-2 text-2xl font-semibold tracking-tight text-slate-900 tabular-nums">
+                {loadingOverview ? '...' : Number(overview?.summary?.clicks || 0).toLocaleString()}
+              </p>
+              <p className="mt-1 text-[11px] text-slate-500">
+                CTR: {Number(overview?.summary?.ctr || 0).toFixed(2)}% · CPO:{' '}
+                {formatPrice(overview?.summary?.costPerStoreOrderBdt || 0)}
+              </p>
+            </div>
+          </div>
+
+          {/* Drill-down Campaigns / Ad Sets / Ads Table */}
+          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 p-4 sm:px-5">
+              <div className="flex flex-wrap items-center gap-1.5">
+                {[
+                  { id: 'campaigns', label: 'Campaigns', icon: Layers },
+                  { id: 'adsets', label: 'Ad Sets', icon: ShoppingBag },
+                  { id: 'ads', label: 'Ads', icon: Megaphone },
+                ].map((tab) => {
+                  const Icon = tab.icon;
+                  const active = activeTab === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => {
+                        setActiveTab(tab.id);
+                        if (tab.id === 'campaigns') {
+                          setSelectedCampaign(null);
+                          setSelectedAdSet(null);
+                        }
+                      }}
+                      className={`inline-flex h-9 items-center gap-1.5 rounded-xl px-3.5 text-xs font-semibold transition ${
+                        active
+                          ? 'bg-indigo-600 text-white'
+                          : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                      }`}
+                    >
+                      <Icon className="h-3.5 w-3.5" />
+                      {tab.label}
+                    </button>
+                  );
+                })}
+
+                {(selectedCampaign || selectedAdSet) && (
+                  <div className="ml-2 flex items-center gap-1.5 text-xs text-slate-500">
+                    {selectedCampaign && (
+                      <span className="inline-flex items-center gap-1 rounded-lg bg-indigo-50 px-2.5 py-1 font-medium text-indigo-700">
+                        {selectedCampaign.name}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedCampaign(null);
+                            setSelectedAdSet(null);
+                          }}
+                        >
+                          <X className="h-3 w-3" />
+                        </button>
+                      </span>
+                    )}
+                    {selectedAdSet && (
+                      <span className="inline-flex items-center gap-1 rounded-lg bg-indigo-50 px-2.5 py-1 font-medium text-indigo-700">
+                        {selectedAdSet.name}
+                        <button type="button" onClick={() => setSelectedAdSet(null)}>
+                          <X className="h-3 w-3" />
+                        </button>
+                      </span>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="relative min-w-[200px]">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                  <input
+                    type="text"
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    placeholder="Filter by name or ID..."
+                    className="h-9 w-full rounded-xl border border-slate-200 bg-slate-50 pl-8 pr-3 text-xs outline-none"
+                  />
+                </div>
+                <CustomSelect
+                  value={statusFilter}
+                  onChange={setStatusFilter}
+                  options={STATUS_FILTER_OPTIONS}
+                  className="w-36"
+                />
+              </div>
+            </div>
+
+            {loadingTable ? (
+              <div className="space-y-3 p-5">
+                {[1, 2, 3, 4].map((k) => (
+                  <div key={k} className="h-14 animate-pulse rounded-xl bg-slate-100" />
+                ))}
+              </div>
+            ) : currentRows.length === 0 ? (
+              <div className="px-6 py-14 text-center">
+                <Megaphone className="mx-auto h-9 w-9 text-slate-300" />
+                <p className="mt-3 text-sm font-semibold text-slate-800">
+                  No {activeTab} found for this filter
+                </p>
+                <p className="mt-1 text-xs text-slate-500">
+                  Adjust the date range or launch a new campaign using the button above.
+                </p>
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[820px] text-left text-xs">
+                  <thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                    <tr>
+                      <th className="px-5 py-3">Name</th>
+                      <th className="px-4 py-3">Status</th>
+                      {activeTab !== 'ads' && <th className="px-4 py-3 text-right">Budget</th>}
+                      <th className="px-4 py-3 text-right">Spend</th>
+                      <th className="px-4 py-3 text-right">Impr.</th>
+                      <th className="px-4 py-3 text-right">Clicks (CTR)</th>
+                      <th className="px-4 py-3 text-right">Meta Purchases</th>
+                      <th className="px-5 py-3 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {currentRows.map((row) => {
+                      const budgetAmt = row.dailyBudget ?? row.lifetimeBudget;
+                      const budgetKind = row.dailyBudget ? '/day' : row.lifetimeBudget ? ' total' : '';
+                      const isBusy = busyEntityId === row.id;
+
+                      return (
+                        <tr key={row.id} className="transition hover:bg-slate-50/70">
+                          <td className="px-5 py-3.5">
+                            <div className="flex items-center gap-3">
+                              {row.thumbnailUrl && (
+                                <img
+                                  src={row.thumbnailUrl}
+                                  alt={row.name}
+                                  className="h-10 w-10 shrink-0 rounded-lg border border-slate-200 object-cover"
+                                />
+                              )}
+                              <div className="min-w-0">
+                                {activeTab === 'campaigns' ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setSelectedCampaign({ id: row.id, name: row.name });
+                                      setActiveTab('adsets');
+                                    }}
+                                    className="text-left text-sm font-semibold text-slate-900 hover:text-indigo-600"
+                                  >
+                                    {row.name}
+                                  </button>
+                                ) : activeTab === 'adsets' ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setSelectedAdSet({ id: row.id, name: row.name });
+                                      setActiveTab('ads');
+                                    }}
+                                    className="text-left text-sm font-semibold text-slate-900 hover:text-indigo-600"
+                                  >
+                                    {row.name}
+                                  </button>
+                                ) : (
+                                  <span className="text-sm font-semibold text-slate-900">
+                                    {row.name}
+                                  </span>
+                                )}
+                                <p className="mt-0.5 font-mono text-[10px] text-slate-400">
+                                  ID: {row.id}
+                                  {row.objective ? ` · ${row.objective.replace('OUTCOME_', '')}` : ''}
+                                  {row.optimizationGoal ? ` · ${row.optimizationGoal}` : ''}
+                                </p>
+                              </div>
+                            </div>
+                          </td>
+
+                          <td className="px-4 py-3.5">
+                            <StatusBadge status={row.effectiveStatus || row.status} />
+                          </td>
+
+                          {activeTab !== 'ads' && (
+                            <td className="px-4 py-3.5 text-right tabular-nums">
+                              {budgetAmt !== null && budgetAmt !== undefined ? (
+                                <button
+                                  type="button"
+                                  onClick={() => openBudgetEditor(row)}
+                                  className="inline-flex items-center gap-1 rounded-lg px-2 py-1 font-semibold text-slate-800 hover:bg-slate-100"
+                                  title="Edit budget"
+                                >
+                                  {formatMoney(budgetAmt, accountCurrency)}
+                                  <span className="text-[10px] font-normal text-slate-400">
+                                    {budgetKind}
+                                  </span>
+                                  <Pencil className="h-3 w-3 text-slate-400" />
+                                </button>
+                              ) : (
+                                <span className="text-slate-400">—</span>
+                              )}
+                            </td>
+                          )}
+
+                          <td className="px-4 py-3.5 text-right font-semibold text-slate-900 tabular-nums">
+                            {formatMoney(row.insights?.spend, accountCurrency)}
+                          </td>
+
+                          <td className="px-4 py-3.5 text-right text-slate-700 tabular-nums">
+                            {Number(row.insights?.impressions || 0).toLocaleString()}
+                          </td>
+
+                          <td className="px-4 py-3.5 text-right tabular-nums">
+                            <span className="font-semibold text-slate-800">
+                              {Number(row.insights?.clicks || 0).toLocaleString()}
+                            </span>{' '}
+                            <span className="text-[11px] text-slate-500">
+                              ({Number(row.insights?.ctr || 0).toFixed(2)}%)
+                            </span>
+                          </td>
+
+                          <td className="px-4 py-3.5 text-right tabular-nums">
+                            <span className="font-semibold text-emerald-700">
+                              {row.insights?.purchases || 0}
+                            </span>
+                            {row.insights?.purchases > 0 && (
+                              <span className="block text-[10px] text-slate-400">
+                                CPA {formatMoney(row.insights.cpa, accountCurrency)}
+                              </span>
+                            )}
+                          </td>
+
+                          <td className="px-5 py-3.5 text-right">
+                            <div className="flex items-center justify-end gap-1.5">
+                              <button
+                                type="button"
+                                disabled={isBusy}
+                                onClick={() => handleToggleStatus(row)}
+                                className={`inline-flex h-8 items-center gap-1 rounded-lg border px-2.5 text-xs font-semibold transition disabled:opacity-50 ${
+                                  row.status === 'ACTIVE'
+                                    ? 'border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100'
+                                    : 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
+                                }`}
+                              >
+                                {row.status === 'ACTIVE' ? (
+                                  <Pause className="h-3.5 w-3.5" />
+                                ) : (
+                                  <Play className="h-3.5 w-3.5" />
+                                )}
+                                {row.status === 'ACTIVE' ? 'Pause' : 'Activate'}
+                              </button>
+
+                              <a
+                                href={`https://adsmanager.facebook.com/adsmanager/manage/${activeTab}?act=${String(
+                                  config?.adAccountId || ''
+                                ).replace('act_', '')}`}
+                                target="_blank"
+                                rel="noreferrer"
+                                title="Open in Meta Ads Manager"
+                                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-600 transition hover:bg-slate-50"
+                              >
+                                <ExternalLink className="h-3.5 w-3.5" />
+                              </a>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        </>
+      )}
+
+      {/* Budget Edit Modal */}
+      {budgetModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-xl">
+            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+              <h3 className="text-sm font-semibold text-slate-900">
+                Edit {budgetModal.type === 'lifetime' ? 'Lifetime' : 'Daily'} Budget
+              </h3>
+              <button
+                type="button"
+                onClick={() => setBudgetModal(null)}
+                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <form onSubmit={handleSaveBudget} className="mt-4 space-y-4">
+              <p className="text-xs text-slate-500">{budgetModal.name}</p>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  Amount ({accountCurrency})
+                </label>
+                <input
+                  type="number"
+                  min="1"
+                  step="0.5"
+                  required
+                  value={budgetValue}
+                  onChange={(e) => setBudgetValue(e.target.value)}
+                  className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm outline-none"
+                />
+              </div>
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setBudgetModal(null)}
+                  className="h-9 rounded-xl border border-slate-200 px-4 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingBudget}
+                  className="h-9 rounded-xl bg-indigo-600 px-4 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+                >
+                  {savingBudget ? 'Updating...' : 'Update Budget'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Quick Campaign Launcher Modal */}
+      {createOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+          <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 shadow-xl">
+            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+              <div>
+                <h3 className="text-base font-semibold text-slate-900">
+                  Launch New Meta Ad Campaign
+                </h3>
+                <p className="text-xs text-slate-500">
+                  Creates Campaign + Ad Set + Link Ad Creative directly in your Ad Account.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setCreateOpen(false)}
+                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleQuickCreate} className="mt-4 grid gap-4 sm:grid-cols-2">
+              <div className="sm:col-span-2">
+                <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  Auto-fill from Store Landing Funnel (Optional)
+                </label>
+                <CustomSelect
+                  value=""
+                  onChange={(slug) => {
+                    const f = activeFunnels.find((item) => item.slug === slug);
+                    if (!f) return;
+                    const origin = typeof window !== 'undefined' ? window.location.origin : '';
+                    setCreateForm((p) => ({
+                      ...p,
+                      name: f.title,
+                      headline: f.content?.hero?.headline || f.title,
+                      primaryText: f.content?.hero?.subheadline || '',
+                      destinationUrl: `${origin}/lp/${f.slug}`,
+                      imageUrl: f.content?.hero?.heroImageUrl || '',
+                    }));
+                  }}
+                  options={funnelOptions}
+                />
+              </div>
+
+              <div className="sm:col-span-2">
+                <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  Campaign Name *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={createForm.name}
+                  onChange={(e) => setCreateForm((p) => ({ ...p, name: e.target.value }))}
+                  placeholder="e.g. Organic Honey Eid Offer"
+                  className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-700">Objective</label>
+                <CustomSelect
+                  value={createForm.objective}
+                  onChange={(v) => setCreateForm((p) => ({ ...p, objective: v }))}
+                  options={OBJECTIVE_OPTIONS}
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  Daily Budget ({accountCurrency}) *
+                </label>
+                <input
+                  type="number"
+                  min="1"
+                  step="0.5"
+                  required
+                  value={createForm.dailyBudget}
+                  onChange={(e) => setCreateForm((p) => ({ ...p, dailyBudget: e.target.value }))}
+                  className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs outline-none"
+                />
+              </div>
+
+              <div className="sm:col-span-2">
+                <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  Destination URL *
+                </label>
+                <input
+                  type="url"
+                  required
+                  value={createForm.destinationUrl}
+                  onChange={(e) => setCreateForm((p) => ({ ...p, destinationUrl: e.target.value }))}
+                  placeholder="https://new.nakfulhouse.com/lp/your-funnel"
+                  className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 font-mono text-xs outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  Ad Headline
+                </label>
+                <input
+                  type="text"
+                  value={createForm.headline}
+                  onChange={(e) => setCreateForm((p) => ({ ...p, headline: e.target.value }))}
+                  placeholder="Limited Time Offer — Order Now"
+                  className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  Call To Action
+                </label>
+                <CustomSelect
+                  value={createForm.callToAction}
+                  onChange={(v) => setCreateForm((p) => ({ ...p, callToAction: v }))}
+                  options={CTA_OPTIONS}
+                />
+              </div>
+
+              <div className="sm:col-span-2">
+                <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  Primary Ad Text
+                </label>
+                <textarea
+                  rows={3}
+                  value={createForm.primaryText}
+                  onChange={(e) => setCreateForm((p) => ({ ...p, primaryText: e.target.value }))}
+                  placeholder="Write your ad copy..."
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs outline-none"
+                />
+              </div>
+
+              <div className="sm:col-span-2">
+                <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  Ad Image URL (Optional)
+                </label>
+                <input
+                  type="url"
+                  value={createForm.imageUrl}
+                  onChange={(e) => setCreateForm((p) => ({ ...p, imageUrl: e.target.value }))}
+                  placeholder="https://new.nakfulhouse.com/uploads/..."
+                  className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 font-mono text-xs outline-none"
+                />
+              </div>
+
+              <div className="flex items-center justify-between gap-3 border-t border-slate-200 pt-3 sm:col-span-2">
+                <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-700">
+                  <input
+                    type="checkbox"
+                    checked={createForm.status === 'ACTIVE'}
+                    onChange={(e) =>
+                      setCreateForm((p) => ({
+                        ...p,
+                        status: e.target.checked ? 'ACTIVE' : 'PAUSED',
+                      }))
+                    }
+                  />
+                  Publish immediately as ACTIVE (unchecked creates as PAUSED)
+                </label>
+
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setCreateOpen(false)}
+                    className="h-10 rounded-xl border border-slate-200 px-4 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={creatingCampaign}
+                    className="h-10 rounded-xl bg-indigo-600 px-5 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+                  >
+                    {creatingCampaign ? 'Creating...' : 'Create Campaign'}
+                  </button>
+                </div>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
