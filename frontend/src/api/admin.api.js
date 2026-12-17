@@ -370,6 +370,38 @@ export const adminApi = {
     const { data } = await apiClient.post(`/hr/payrolls/${id}/pay`, payload);
     return data.data.payroll;
   },
+
+  // Suppliers & Purchase Orders (Phase 3)
+  getSuppliers: async (params = {}) => {
+    const clean = Object.fromEntries(
+      Object.entries(params).filter(([, v]) => v !== '' && v !== undefined && v !== null)
+    );
+    const { data } = await apiClient.get('/purchases/suppliers', { params: clean });
+    return data.data;
+  },
+  createSupplier: async (payload) => {
+    const { data } = await apiClient.post('/purchases/suppliers', payload);
+    return data.data.supplier;
+  },
+  updateSupplier: async (id, payload) => {
+    const { data } = await apiClient.patch(`/purchases/suppliers/${id}`, payload);
+    return data.data.supplier;
+  },
+  getPurchases: async (params = {}) => {
+    const clean = Object.fromEntries(
+      Object.entries(params).filter(([, v]) => v !== '' && v !== undefined && v !== null)
+    );
+    const { data } = await apiClient.get('/purchases', { params: clean });
+    return data.data.purchases;
+  },
+  createPurchase: async (payload) => {
+    const { data } = await apiClient.post('/purchases', payload);
+    return data.data.purchase;
+  },
+  payPurchaseDue: async (id, payload) => {
+    const { data } = await apiClient.post(`/purchases/${id}/pay`, payload);
+    return data.data.purchase;
+  },
   getReviews: async () => {
     const { data } = await apiClient.get('/admin/reviews');
     return data.data.reviews;

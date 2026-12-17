@@ -8,6 +8,7 @@ import {
   CheckCircle2,
   Download,
   Landmark,
+  PackagePlus,
   Plus,
   Receipt,
   Search,
@@ -25,12 +26,14 @@ import { CustomDatePicker, CustomSelect } from '../../components/common/FormCont
 import { useConfirm } from '../../components/common/ConfirmDialog';
 import { useDebouncedValue } from '../../hooks/useDebouncedValue';
 import { formatPrice } from '../../utils/formatPrice';
+import { SupplierPurchasePanel } from './components/SupplierPurchasePanel';
 
 const TABS = [
   { id: 'pnl', label: 'Profit & Loss (P&L)', icon: TrendingUp },
   { id: 'expenses', label: 'Expenses & Income', icon: Receipt },
   { id: 'accounts', label: 'Accounts & Transfers', icon: Wallet },
   { id: 'cashbook', label: 'Cashbook Ledger', icon: BookOpen },
+  { id: 'suppliers', label: 'Suppliers & Purchases', icon: PackagePlus },
   { id: 'reconciliation', label: 'Courier & Gateway', icon: Landmark },
 ];
 
@@ -975,7 +978,10 @@ export function AdminFinancePage() {
         </div>
       )}
 
-      {/* TAB 5: COURIER & GATEWAY RECONCILIATION */}
+      {/* TAB 5: SUPPLIERS & PURCHASES */}
+      {activeTab === 'suppliers' && <SupplierPurchasePanel accounts={accounts} />}
+
+      {/* TAB 6: COURIER & GATEWAY RECONCILIATION */}
       {activeTab === 'reconciliation' && (
         <div className="space-y-6">
           <div className="flex justify-end">
