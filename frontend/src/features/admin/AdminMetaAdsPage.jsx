@@ -1095,16 +1095,28 @@ export function AdminMetaAdsPage() {
                       const budgetAmt = row.dailyBudget ?? row.lifetimeBudget;
                       const budgetKind = row.dailyBudget ? '/day' : row.lifetimeBudget ? ' total' : '';
                       const isBusy = busyEntityId === row.id;
+                      const effective = row.effectiveStatus || row.status;
+                      const isPaused =
+                        row.status === 'PAUSED' || (Boolean(effective) && effective !== 'ACTIVE');
 
                       return (
-                        <tr key={row.id} className="transition hover:bg-slate-50/70">
+                        <tr
+                          key={row.id}
+                          className={`transition ${
+                            isPaused
+                              ? 'bg-slate-50/80 opacity-60 hover:bg-slate-100/70 hover:opacity-90'
+                              : 'hover:bg-slate-50/70'
+                          }`}
+                        >
                           <td className="px-5 py-3.5">
                             <div className="flex items-center gap-3">
                               {row.thumbnailUrl && (
                                 <img
                                   src={row.thumbnailUrl}
                                   alt={row.name}
-                                  className="h-10 w-10 shrink-0 rounded-lg border border-slate-200 object-cover"
+                                  className={`h-10 w-10 shrink-0 rounded-lg border border-slate-200 object-cover ${
+                                    isPaused ? 'grayscale-[45%]' : ''
+                                  }`}
                                 />
                               )}
                               <div className="min-w-0">
@@ -1115,7 +1127,9 @@ export function AdminMetaAdsPage() {
                                       setSelectedCampaign({ id: row.id, name: row.name });
                                       setActiveTab('adsets');
                                     }}
-                                    className="text-left text-sm font-semibold text-slate-900 hover:text-indigo-600"
+                                    className={`text-left text-sm font-semibold hover:text-indigo-600 ${
+                                      isPaused ? 'text-slate-500' : 'text-slate-900'
+                                    }`}
                                   >
                                     {row.name}
                                   </button>
@@ -1126,7 +1140,9 @@ export function AdminMetaAdsPage() {
                                       setSelectedAdSet({ id: row.id, name: row.name });
                                       setActiveTab('ads');
                                     }}
-                                    className="text-left text-sm font-semibold text-slate-900 hover:text-indigo-600"
+                                    className={`text-left text-sm font-semibold hover:text-indigo-600 ${
+                                      isPaused ? 'text-slate-500' : 'text-slate-900'
+                                    }`}
                                   >
                                     {row.name}
                                   </button>
@@ -1136,7 +1152,9 @@ export function AdminMetaAdsPage() {
                                     onClick={() =>
                                       setInspectTarget({ id: row.id, entityType: 'ads', name: row.name })
                                     }
-                                    className="text-left text-sm font-semibold text-slate-900 hover:text-indigo-600"
+                                    className={`text-left text-sm font-semibold hover:text-indigo-600 ${
+                                      isPaused ? 'text-slate-500' : 'text-slate-900'
+                                    }`}
                                   >
                                     {row.name}
                                   </button>
