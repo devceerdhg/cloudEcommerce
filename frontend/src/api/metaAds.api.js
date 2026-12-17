@@ -21,6 +21,11 @@ export const metaAdsApi = {
     return data.data;
   },
 
+  getActiveStatus: async () => {
+    const { data } = await apiClient.get('/meta-ads/active-status');
+    return data.data;
+  },
+
   switchAdAccount: async (adAccountId) => {
     const { data } = await apiClient.post('/meta-ads/switch-account', { adAccountId });
     return data.data.config;

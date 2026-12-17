@@ -363,6 +363,49 @@ export async function listAccessibleAdAccounts() {
   return { adAccounts, activeAdAccountId: config.adAccountId || '' };
 }
 
+export async function getActiveAdsIndicator() {
+  const config = await getOrCreateMetaAdsConfig();
+  if (!config.accessToken) {
+    return { hasActiveAds: false, activeAccounts: [] };
+  }
+
+  const cacheKey = `active-indicator:${config.apiVersion}`;
+  const cached = getCached(cacheKey);
+  if (cached) return cached;
+
+  let accounts = await fetchAccessibleAdAccounts(config).catch(() => []);
+  if (accounts.length === 0 && config.adAccountId) {
+    accounts = [{ id: config.adAccountId, name: config.accountName || config.adAccountId }];
+  }
+
+  const checks = await Promise.all(
+    accounts.map(async (acc) => {
+      try {
+        const res = await graphRequest(`/${acc.id}/ads`, {
+          token: config.accessToken,
+          apiVersion: config.apiVersion,
+          params: {
+            fields: 'id',
+            effective_status: JSON.stringify(['ACTIVE']),
+            limit: 1,
+          },
+        });
+        return (res?.data || []).length > 0 ? { id: acc.id, name: acc.name } : null;
+      } catch {
+        return null;
+      }
+    })
+  );
+
+  const activeAccounts = checks.filter(Boolean);
+  const payload = {
+    hasActiveAds: activeAccounts.length > 0,
+    activeAccounts,
+  };
+  setCached(cacheKey, payload, 60_000);
+  return payload;
+}
+
 export async function switchActiveAdAccount(rawAdAccountId) {
   const config = await getOrCreateMetaAdsConfig();
   if (!config.accessToken) {

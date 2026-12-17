@@ -1,6 +1,7 @@
 import {
   clearMetaAdsCache,
   createQuickMetaCampaign,
+  getActiveAdsIndicator,
   getMetaAdsOverview,
   getMetaEntityDetails,
   getOrCreateMetaAdsConfig,
@@ -44,6 +45,13 @@ export const getAccessibleAdAccounts = asyncHandler(async (_req, res) => {
   const result = await listAccessibleAdAccounts();
   return res.status(200).json(
     new ApiResponse(200, result, 'Accessible Meta Ad Accounts fetched')
+  );
+});
+
+export const getMetaActiveStatus = asyncHandler(async (_req, res) => {
+  const result = await getActiveAdsIndicator();
+  return res.status(200).json(
+    new ApiResponse(200, result, 'Meta active ads status fetched')
   );
 });
 

@@ -60,6 +60,7 @@ import { useLiveOrdersStore } from '../../store/liveOrdersStore';
 import { useLiveOrdersStream } from '../../hooks/useLiveOrdersStream';
 import { useAdminMockStore } from '../../store/adminMockStore';
 import { adminApi } from '../../api/admin.api';
+import { metaAdsApi } from '../../api/metaAds.api';
 import { formatPrice } from '../../utils/formatPrice';
 import { playNewOrderSound } from '../../utils/orderSound';
 import {
@@ -204,6 +205,20 @@ export function AdminLayout() {
     enabled: canReadAnalytics,
   });
 
+  const canManageCampaigns = hasPermission(user, 'campaigns.manage');
+  const { data: metaActiveStatus } = useQuery({
+    queryKey: ['admin', 'meta-ads', 'active-status'],
+    queryFn: metaAdsApi.getActiveStatus,
+    enabled: canManageCampaigns,
+    staleTime: 60_000,
+    refetchInterval: 120_000,
+    retry: false,
+  });
+  const hasActiveMetaAds = Boolean(metaActiveStatus?.hasActiveAds);
+  const activeMetaAccountsTitle = (metaActiveStatus?.activeAccounts || [])
+    .map((a) => a.name)
+    .join(', ');
+
   const pendingOrders = analytics?.kpis?.pendingOrders || 0;
   const lowStockCount = analytics?.lowStockProducts?.length || 0;
   const alertCount = (pendingOrders > 0 ? 1 : 0) + (lowStockCount > 0 ? 1 : 0);
@@ -329,6 +344,19 @@ export function AdminLayout() {
                         <Icon className="h-4 w-4 shrink-0" />
                         <span>{item.label}</span>
                       </span>
+                      {item.to === '/admin/meta-ads' && hasActiveMetaAds && (
+                        <span
+                          title={`Active ads running${activeMetaAccountsTitle ? `: ${activeMetaAccountsTitle}` : ''}`}
+                          className="relative flex h-2.5 w-2.5 shrink-0"
+                        >
+                          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+                          <span
+                            className={`relative inline-flex h-2.5 w-2.5 rounded-full ${
+                              isActive ? 'bg-emerald-300 ring-2 ring-white/50' : 'bg-emerald-500'
+                            }`}
+                          />
+                        </span>
+                      )}
                       {badgeVal > 0 && (
                         <span
                           className={`rounded-full px-2 py-0.5 text-[10px] font-bold tabular-nums ${

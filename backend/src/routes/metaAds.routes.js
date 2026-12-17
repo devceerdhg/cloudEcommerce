@@ -6,6 +6,7 @@ import {
   getAds,
   getCampaigns,
   getEntityDetails,
+  getMetaActiveStatus,
   getMetaAdsConfig,
   getOverview,
   patchEntity,
@@ -27,6 +28,7 @@ router.get('/config', getMetaAdsConfig);
 router.put('/config', saveMetaAdsConfig);
 router.post('/test-connection', testMetaAdsConnection);
 router.get('/ad-accounts', getAccessibleAdAccounts);
+router.get('/active-status', getMetaActiveStatus);
 router.post('/switch-account', switchAdAccount);
 router.post('/refresh', refreshMetaAdsCache);
 
