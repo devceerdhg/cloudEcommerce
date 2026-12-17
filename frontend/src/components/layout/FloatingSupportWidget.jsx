@@ -168,6 +168,15 @@ export function FloatingSupportWidget() {
   }, []);
 
   useEffect(() => {
+    if (!chatOpen || !isMobile || typeof document === 'undefined') return undefined;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [chatOpen, isMobile]);
+
+  useEffect(() => {
     if (!chatOpen) return undefined;
     let active = true;
 
@@ -344,16 +353,33 @@ export function FloatingSupportWidget() {
         }
       : undefined;
 
+  const handleChatWheel = (e) => {
+    const listEl = listRef.current;
+    if (listEl && listEl.contains(e.target) && listEl.scrollHeight > listEl.clientHeight) {
+      const atTop = listEl.scrollTop <= 0 && e.deltaY < 0;
+      const atBottom =
+        listEl.scrollTop + listEl.clientHeight >= listEl.scrollHeight - 1 && e.deltaY > 0;
+      if (atTop || atBottom) {
+        e.preventDefault();
+      }
+      e.stopPropagation();
+      return;
+    }
+    e.preventDefault();
+    e.stopPropagation();
+  };
+
   return createPortal(
     <>
       {/* Chat Popover (Full-screen on mobile with visualViewport keyboard safety, resizable on desktop) */}
       {chatOpen && (
         <div
+          onWheel={handleChatWheel}
           style={isMobile ? mobileStyle : { width: `${boxSize.width}px` }}
           className={
             isMobile
-              ? 'fixed inset-x-0 top-0 z-50 flex h-[100dvh] flex-col overflow-hidden bg-white'
-              : 'animate-modal-pop fixed bottom-24 right-6 z-50 flex flex-col overflow-hidden rounded-3xl border border-[#E5C7D0] bg-white shadow-[0_18px_40px_rgba(31,23,26,0.18)]'
+              ? 'fixed inset-x-0 top-0 z-50 flex h-[100dvh] flex-col overflow-hidden overscroll-contain bg-white'
+              : 'animate-modal-pop fixed bottom-24 right-6 z-50 flex flex-col overflow-hidden overscroll-contain rounded-3xl border border-[#E5C7D0] bg-white shadow-[0_18px_40px_rgba(31,23,26,0.18)]'
           }
         >
           {/* Top-Left Corner Resize Handle (Desktop) */}
@@ -397,7 +423,7 @@ export function FloatingSupportWidget() {
           <div
             ref={listRef}
             style={isMobile ? undefined : { height: `${boxSize.msgHeight}px` }}
-            className="min-h-0 flex-1 space-y-2.5 overflow-y-auto bg-canvas/60 p-3.5 text-xs md:flex-none"
+            className="min-h-0 flex-1 space-y-2.5 overflow-y-auto overscroll-contain bg-canvas/60 p-3.5 text-xs md:flex-none"
           >
             {messages.map((msg) => (
               <div
