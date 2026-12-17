@@ -745,15 +745,21 @@ export function AdminMetaAdsPage() {
 
             <div className="rounded-2xl border border-slate-200 bg-white p-4">
               <div className="flex items-center justify-between text-xs font-medium text-slate-500">
-                <span>Clicks &amp; Cost / Order</span>
+                <span>Clicks, Purchases &amp; CPO</span>
                 <MousePointerClick className="h-4 w-4 text-slate-400" />
               </div>
               <p className="mt-2 text-2xl font-semibold tracking-tight text-slate-900 tabular-nums">
-                {loadingOverview ? '...' : Number(overview?.summary?.clicks || 0).toLocaleString()}
+                {loadingOverview ? '...' : Number(overview?.summary?.clicks || 0).toLocaleString()}{' '}
+                <span className="text-xs font-semibold text-emerald-700">
+                  ({overview?.summary?.purchases || 0} Purchases · {overview?.summary?.storeOrders || 0} Orders)
+                </span>
               </p>
               <p className="mt-1 text-[11px] text-slate-500">
                 CTR: {Number(overview?.summary?.ctr || 0).toFixed(2)}% · CPO:{' '}
-                {formatPrice(overview?.summary?.costPerStoreOrderBdt || 0)}
+                {formatPrice(Math.round(overview?.summary?.costPerStoreOrderBdt || 0))}
+                {overview?.summary?.purchases > 0
+                  ? ` · Meta CPA: ${formatMoney(overview.summary.cpa, accountCurrency)}`
+                  : ''}
               </p>
             </div>
           </div>
