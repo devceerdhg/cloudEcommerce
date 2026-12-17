@@ -94,11 +94,24 @@ export function AdminMetaAdsPage() {
   });
   const [syncedConfig, setSyncedConfig] = useState(null);
 
-  // Action modals state
+  // Action modals & inspector drawer state
   const [busyEntityId, setBusyEntityId] = useState('');
   const [budgetModal, setBudgetModal] = useState(null);
   const [budgetValue, setBudgetValue] = useState('');
   const [savingBudget, setSavingBudget] = useState(false);
+
+  const [inspectTarget, setInspectTarget] = useState(null);
+  const [syncedDetails, setSyncedDetails] = useState(null);
+  const [savingEntity, setSavingEntity] = useState(false);
+  const [editForm, setEditForm] = useState({
+    name: '',
+    status: 'ACTIVE',
+    dailyBudget: '',
+    lifetimeBudget: '',
+    countries: 'BD',
+    ageMin: '18',
+    ageMax: '65',
+  });
 
   const [createOpen, setCreateOpen] = useState(false);
   const [creatingCampaign, setCreatingCampaign] = useState(false);
@@ -191,6 +204,41 @@ export function AdminMetaAdsPage() {
     queryFn: () => funnelApi.getAdminFunnels({ status: 'ACTIVE' }),
     enabled: createOpen,
   });
+
+  const {
+    data: entityDetails,
+    isLoading: loadingDetails,
+    error: detailsError,
+  } = useQuery({
+    queryKey: [
+      'admin',
+      'meta-ads',
+      'details',
+      inspectTarget?.entityType || '',
+      inspectTarget?.id || '',
+      datePreset,
+    ],
+    queryFn: () =>
+      metaAdsApi.getEntityDetails(inspectTarget.id, {
+        entityType: inspectTarget.entityType,
+        datePreset,
+      }),
+    enabled: Boolean(isConfigured && inspectTarget?.id),
+    retry: false,
+  });
+
+  if (entityDetails && entityDetails !== syncedDetails) {
+    setSyncedDetails(entityDetails);
+    setEditForm({
+      name: entityDetails.name || '',
+      status: entityDetails.status === 'ACTIVE' ? 'ACTIVE' : 'PAUSED',
+      dailyBudget: entityDetails.dailyBudget ? String(entityDetails.dailyBudget) : '',
+      lifetimeBudget: entityDetails.lifetimeBudget ? String(entityDetails.lifetimeBudget) : '',
+      countries: (entityDetails.targeting?.countries || ['BD']).join(', '),
+      ageMin: String(entityDetails.targeting?.ageMin || 18),
+      ageMax: String(entityDetails.targeting?.ageMax || 65),
+    });
+  }
   const activeFunnels = useMemo(() => funnelsData?.funnels || [], [funnelsData]);
 
   const funnelOptions = useMemo(
@@ -349,6 +397,39 @@ export function AdminMetaAdsPage() {
       toast.error(err.response?.data?.message || 'Failed to create Meta campaign');
     } finally {
       setCreatingCampaign(false);
+    }
+  };
+
+  const handleSaveEntityEdit = async (e) => {
+    e.preventDefault();
+    if (!inspectTarget) return;
+    setSavingEntity(true);
+    try {
+      const payload = {
+        entityType: inspectTarget.entityType,
+        name: editForm.name,
+        status: editForm.status,
+      };
+      if (editForm.dailyBudget && Number(editForm.dailyBudget) > 0) {
+        payload.dailyBudget = Number(editForm.dailyBudget);
+      } else if (editForm.lifetimeBudget && Number(editForm.lifetimeBudget) > 0) {
+        payload.lifetimeBudget = Number(editForm.lifetimeBudget);
+      }
+      if (inspectTarget.entityType === 'adsets') {
+        payload.countries = editForm.countries
+          .split(',')
+          .map((c) => c.trim().toUpperCase())
+          .filter(Boolean);
+        payload.ageMin = Number(editForm.ageMin || 18);
+        payload.ageMax = Number(editForm.ageMax || 65);
+      }
+      await metaAdsApi.updateEntity(inspectTarget.id, payload);
+      toast.success('Updated directly on Meta Ads Manager');
+      invalidateMetaData();
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to update entity on Meta');
+    } finally {
+      setSavingEntity(false);
     }
   };
 
@@ -831,9 +912,15 @@ export function AdminMetaAdsPage() {
                                     {row.name}
                                   </button>
                                 ) : (
-                                  <span className="text-sm font-semibold text-slate-900">
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setInspectTarget({ id: row.id, entityType: 'ads', name: row.name })
+                                    }
+                                    className="text-left text-sm font-semibold text-slate-900 hover:text-indigo-600"
+                                  >
                                     {row.name}
-                                  </span>
+                                  </button>
                                 )}
                                 <p className="mt-0.5 font-mono text-[10px] text-slate-400">
                                   ID: {row.id}
@@ -901,6 +988,22 @@ export function AdminMetaAdsPage() {
                             <div className="flex items-center justify-end gap-1.5">
                               <button
                                 type="button"
+                                onClick={() =>
+                                  setInspectTarget({
+                                    id: row.id,
+                                    entityType: activeTab,
+                                    name: row.name,
+                                  })
+                                }
+                                title="View details & edit"
+                                className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+                              >
+                                <Pencil className="h-3 w-3" />
+                                Details / Edit
+                              </button>
+
+                              <button
+                                type="button"
                                 disabled={isBusy}
                                 onClick={() => handleToggleStatus(row)}
                                 className={`inline-flex h-8 items-center gap-1 rounded-lg border px-2.5 text-xs font-semibold transition disabled:opacity-50 ${
@@ -945,6 +1048,299 @@ export function AdminMetaAdsPage() {
             )}
           </div>
         </>
+      )}
+
+      {/* Details & Edit Drawer */}
+      {inspectTarget && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-slate-900/50">
+          <div className="flex h-full w-full max-w-2xl flex-col overflow-hidden border-l border-slate-200 bg-white shadow-2xl">
+            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+              <div className="min-w-0">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                  {inspectTarget.entityType.slice(0, -1)} Details &amp; Editor
+                </p>
+                <h3 className="truncate text-base font-semibold text-slate-900">
+                  {entityDetails?.name || inspectTarget.name}
+                </h3>
+                <p className="font-mono text-[11px] text-slate-400">ID: {inspectTarget.id}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setInspectTarget(null)}
+                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="flex-1 space-y-5 overflow-y-auto p-5">
+              {loadingDetails ? (
+                <div className="space-y-3">
+                  {[1, 2, 3].map((k) => (
+                    <div key={k} className="h-20 animate-pulse rounded-xl bg-slate-100" />
+                  ))}
+                </div>
+              ) : detailsError ? (
+                <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-xs text-rose-800">
+                  <p className="font-semibold">Failed to load details from Meta</p>
+                  <p className="mt-1">
+                    {detailsError.response?.data?.message || detailsError.message}
+                  </p>
+                </div>
+              ) : (
+                entityDetails && (
+                  <>
+                    {/* Detailed Insights Grid */}
+                    <div>
+                      <h4 className="mb-2.5 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                        Performance Breakdown
+                      </h4>
+                      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                        {[
+                          ['Spend', formatMoney(entityDetails.insights?.spend, accountCurrency)],
+                          ['Impressions', Number(entityDetails.insights?.impressions || 0).toLocaleString()],
+                          ['Reach', Number(entityDetails.insights?.reach || 0).toLocaleString()],
+                          ['Frequency', Number(entityDetails.insights?.frequency || 0).toFixed(2)],
+                          ['Clicks (All)', Number(entityDetails.insights?.clicks || 0).toLocaleString()],
+                          ['Link Clicks', Number(entityDetails.insights?.linkClicks || 0).toLocaleString()],
+                          ['LP Views', Number(entityDetails.insights?.landingPageViews || 0).toLocaleString()],
+                          ['CTR / CPC', `${Number(entityDetails.insights?.ctr || 0).toFixed(2)}% / ${formatMoney(entityDetails.insights?.cpc, accountCurrency)}`],
+                          ['Add to Cart', Number(entityDetails.insights?.addToCart || 0).toLocaleString()],
+                          ['Checkouts', Number(entityDetails.insights?.initiateCheckout || 0).toLocaleString()],
+                          ['Messages', Number(entityDetails.insights?.messages || 0).toLocaleString()],
+                          ['Purchases (CPA)', `${entityDetails.insights?.purchases || 0} (${formatMoney(entityDetails.insights?.cpa, accountCurrency)})`],
+                        ].map(([label, val]) => (
+                          <div key={label} className="rounded-xl border border-slate-200 bg-slate-50/70 p-2.5">
+                            <p className="text-[10px] font-medium text-slate-500">{label}</p>
+                            <p className="mt-0.5 text-xs font-semibold text-slate-900 tabular-nums">
+                              {val}
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Ad Creative Preview */}
+                    {entityDetails.creative && (
+                      <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
+                        <h4 className="mb-2.5 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                          Ad Creative Details
+                        </h4>
+                        <div className="flex flex-col gap-3 sm:flex-row">
+                          {entityDetails.creative.thumbnailUrl && (
+                            <img
+                              src={entityDetails.creative.thumbnailUrl}
+                              alt={entityDetails.name}
+                              className="h-28 w-28 shrink-0 rounded-xl border border-slate-200 object-cover"
+                            />
+                          )}
+                          <div className="min-w-0 space-y-1.5 text-xs">
+                            {entityDetails.creative.headline && (
+                              <p className="font-semibold text-slate-900">
+                                {entityDetails.creative.headline}
+                              </p>
+                            )}
+                            {entityDetails.creative.primaryText && (
+                              <p className="whitespace-pre-line text-slate-600">
+                                {entityDetails.creative.primaryText}
+                              </p>
+                            )}
+                            {entityDetails.creative.destinationUrl && (
+                              <p className="truncate font-mono text-[11px] text-indigo-600">
+                                {entityDetails.creative.destinationUrl}
+                              </p>
+                            )}
+                            <div className="flex flex-wrap items-center gap-2 pt-1">
+                              {entityDetails.creative.callToAction && (
+                                <span className="rounded-md bg-indigo-50 px-2 py-0.5 text-[10px] font-semibold text-indigo-700">
+                                  CTA: {entityDetails.creative.callToAction}
+                                </span>
+                              )}
+                              {entityDetails.creative.previewUrl && (
+                                <a
+                                  href={entityDetails.creative.previewUrl}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-indigo-600 hover:underline"
+                                >
+                                  Preview on Meta <ExternalLink className="h-3 w-3" />
+                                </a>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Direct Edit Form */}
+                    <form
+                      onSubmit={handleSaveEntityEdit}
+                      className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4"
+                    >
+                      <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                        Edit on Meta Ads Manager
+                      </h4>
+
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        <div className="sm:col-span-2">
+                          <label className="mb-1 block text-xs font-semibold text-slate-700">
+                            Name
+                          </label>
+                          <input
+                            type="text"
+                            required
+                            value={editForm.name}
+                            onChange={(e) => setEditForm((p) => ({ ...p, name: e.target.value }))}
+                            className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs outline-none"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="mb-1 block text-xs font-semibold text-slate-700">
+                            Status
+                          </label>
+                          <CustomSelect
+                            value={editForm.status}
+                            onChange={(v) => setEditForm((p) => ({ ...p, status: v }))}
+                            options={[
+                              { value: 'ACTIVE', label: 'ACTIVE (Running)' },
+                              { value: 'PAUSED', label: 'PAUSED' },
+                            ]}
+                          />
+                        </div>
+
+                        {inspectTarget.entityType !== 'ads' && (
+                          <div>
+                            <div className="mb-1 flex items-center justify-between gap-2">
+                              <label className="text-xs font-semibold text-slate-700">
+                                {entityDetails.lifetimeBudget && !entityDetails.dailyBudget
+                                  ? `Lifetime Budget (${accountCurrency})`
+                                  : `Daily Budget (${accountCurrency})`}
+                              </label>
+                              <div className="flex gap-1">
+                                {[-20, 20].map((pct) => (
+                                  <button
+                                    key={pct}
+                                    type="button"
+                                    onClick={() => {
+                                      const field =
+                                        entityDetails.lifetimeBudget && !entityDetails.dailyBudget
+                                          ? 'lifetimeBudget'
+                                          : 'dailyBudget';
+                                      const cur = Number(editForm[field] || 0);
+                                      if (cur > 0) {
+                                        setEditForm((p) => ({
+                                          ...p,
+                                          [field]: String(
+                                            Math.max(1, Number((cur * (1 + pct / 100)).toFixed(2)))
+                                          ),
+                                        }));
+                                      }
+                                    }}
+                                    className="rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[10px] font-semibold text-slate-700 hover:bg-slate-100"
+                                  >
+                                    {pct > 0 ? `+${pct}%` : `${pct}%`}
+                                  </button>
+                                ))}
+                              </div>
+                            </div>
+                            <input
+                              type="number"
+                              min="1"
+                              step="0.5"
+                              value={
+                                entityDetails.lifetimeBudget && !entityDetails.dailyBudget
+                                  ? editForm.lifetimeBudget
+                                  : editForm.dailyBudget
+                              }
+                              onChange={(e) => {
+                                const field =
+                                  entityDetails.lifetimeBudget && !entityDetails.dailyBudget
+                                    ? 'lifetimeBudget'
+                                    : 'dailyBudget';
+                                setEditForm((p) => ({ ...p, [field]: e.target.value }));
+                              }}
+                              placeholder="Leave blank if managed at Campaign (CBO)"
+                              className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs outline-none"
+                            />
+                          </div>
+                        )}
+
+                        {inspectTarget.entityType === 'adsets' && (
+                          <>
+                            <div>
+                              <label className="mb-1 block text-xs font-semibold text-slate-700">
+                                Countries (comma-separated ISO)
+                              </label>
+                              <input
+                                type="text"
+                                value={editForm.countries}
+                                onChange={(e) =>
+                                  setEditForm((p) => ({ ...p, countries: e.target.value }))
+                                }
+                                placeholder="BD"
+                                className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 font-mono text-xs outline-none"
+                              />
+                            </div>
+                            <div className="grid grid-cols-2 gap-2">
+                              <div>
+                                <label className="mb-1 block text-xs font-semibold text-slate-700">
+                                  Min Age
+                                </label>
+                                <input
+                                  type="number"
+                                  min="13"
+                                  max="65"
+                                  value={editForm.ageMin}
+                                  onChange={(e) =>
+                                    setEditForm((p) => ({ ...p, ageMin: e.target.value }))
+                                  }
+                                  className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs outline-none"
+                                />
+                              </div>
+                              <div>
+                                <label className="mb-1 block text-xs font-semibold text-slate-700">
+                                  Max Age
+                                </label>
+                                <input
+                                  type="number"
+                                  min="18"
+                                  max="65"
+                                  value={editForm.ageMax}
+                                  onChange={(e) =>
+                                    setEditForm((p) => ({ ...p, ageMax: e.target.value }))
+                                  }
+                                  className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs outline-none"
+                                />
+                              </div>
+                            </div>
+                          </>
+                        )}
+                      </div>
+
+                      <div className="flex justify-end gap-2 border-t border-slate-200 pt-3">
+                        <button
+                          type="button"
+                          onClick={() => setInspectTarget(null)}
+                          className="h-9 rounded-xl border border-slate-200 px-4 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                        >
+                          Close
+                        </button>
+                        <button
+                          type="submit"
+                          disabled={savingEntity}
+                          className="h-9 rounded-xl bg-indigo-600 px-4 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+                        >
+                          {savingEntity ? 'Saving to Meta...' : 'Save Changes to Meta'}
+                        </button>
+                      </div>
+                    </form>
+                  </>
+                )
+              )}
+            </div>
+          </div>
+        </div>
       )}
 
       {/* Budget Edit Modal */}

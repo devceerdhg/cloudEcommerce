@@ -265,15 +265,35 @@ function extractPurchases(actions = [], actionValues = []) {
   return { purchases, purchaseValue };
 }
 
+function extractActionValue(actions = [], types = []) {
+  const set = new Set(types);
+  let val = 0;
+  for (const a of actions || []) {
+    if (set.has(a.action_type)) {
+      val = Math.max(val, Number(a.value || 0));
+    }
+  }
+  return val;
+}
+
 function formatInsightRow(raw = {}) {
   const spend = Number(raw.spend || 0);
   const impressions = Number(raw.impressions || 0);
   const reach = Number(raw.reach || 0);
+  const frequency = Number(raw.frequency || (reach > 0 ? impressions / reach : 0));
   const clicks = Number(raw.clicks || 0);
   const ctr = Number(raw.ctr || (impressions > 0 ? (clicks / impressions) * 100 : 0));
   const cpc = Number(raw.cpc || (clicks > 0 ? spend / clicks : 0));
   const cpm = Number(raw.cpm || (impressions > 0 ? (spend / impressions) * 1000 : 0));
   const { purchases, purchaseValue } = extractPurchases(raw.actions, raw.action_values);
+  const linkClicks = extractActionValue(raw.actions, ['link_click']);
+  const landingPageViews = extractActionValue(raw.actions, ['landing_page_view']);
+  const addToCart = extractActionValue(raw.actions, ['add_to_cart', 'omni_add_to_cart', 'offsite_conversion.fb_pixel_add_to_cart']);
+  const initiateCheckout = extractActionValue(raw.actions, ['initiate_checkout', 'omni_initiated_checkout', 'offsite_conversion.fb_pixel_initiate_checkout']);
+  const messages = extractActionValue(raw.actions, [
+    'onsite_conversion.messaging_conversation_started_7d',
+    'onsite_conversion.total_messaging_connection',
+  ]);
   const cpa = purchases > 0 ? spend / purchases : 0;
   const metaRoas = spend > 0 ? purchaseValue / spend : 0;
 
@@ -281,7 +301,13 @@ function formatInsightRow(raw = {}) {
     spend,
     impressions,
     reach,
+    frequency,
     clicks,
+    linkClicks,
+    landingPageViews,
+    addToCart,
+    initiateCheckout,
+    messages,
     ctr,
     cpc,
     cpm,
@@ -552,29 +578,36 @@ export async function listMetaAds({ campaignId = '', adSetId = '', datePreset = 
   if (cached) return cached;
 
   const insightsArg = since && until
-    ? `insights.time_range(${JSON.stringify({ since, until })}){spend,impressions,reach,clicks,ctr,cpc,cpm,actions,action_values}`
-    : `insights.date_preset(${range.date_preset}){spend,impressions,reach,clicks,ctr,cpc,cpm,actions,action_values}`;
+    ? `insights.time_range(${JSON.stringify({ since, until })}){spend,impressions,reach,frequency,clicks,ctr,cpc,cpm,actions,action_values}`
+    : `insights.date_preset(${range.date_preset}){spend,impressions,reach,frequency,clicks,ctr,cpc,cpm,actions,action_values}`;
 
   const res = await graphRequest(target, {
     token: config.accessToken,
     apiVersion: config.apiVersion,
     params: {
-      fields: `id,name,adset_id,campaign_id,status,effective_status,creative{id,name,thumbnail_url,image_url,effective_object_story_id},${insightsArg}`,
+      fields: `id,name,adset_id,campaign_id,status,effective_status,creative{id,name,title,body,thumbnail_url,image_url,call_to_action_type,object_story_spec,effective_object_story_id},${insightsArg}`,
       limit: 100,
     },
   });
 
-  const ads = (res?.data || []).map((a) => ({
-    id: a.id,
-    name: a.name,
-    adSetId: a.adset_id,
-    campaignId: a.campaign_id,
-    status: a.status,
-    effectiveStatus: a.effective_status,
-    thumbnailUrl: a.creative?.thumbnail_url || a.creative?.image_url || '',
-    creativeId: a.creative?.id || '',
-    insights: formatInsightRow(a.insights?.data?.[0] || {}),
-  }));
+  const ads = (res?.data || []).map((a) => {
+    const linkData = a.creative?.object_story_spec?.link_data || {};
+    return {
+      id: a.id,
+      name: a.name,
+      adSetId: a.adset_id,
+      campaignId: a.campaign_id,
+      status: a.status,
+      effectiveStatus: a.effective_status,
+      thumbnailUrl: a.creative?.thumbnail_url || a.creative?.image_url || linkData.picture || '',
+      creativeId: a.creative?.id || '',
+      headline: a.creative?.title || linkData.name || '',
+      primaryText: a.creative?.body || linkData.message || '',
+      destinationUrl: linkData.link || '',
+      callToAction: a.creative?.call_to_action_type || linkData.call_to_action?.type || '',
+      insights: formatInsightRow(a.insights?.data?.[0] || {}),
+    };
+  });
 
   setCached(cacheKey, ads);
   return ads;
@@ -618,6 +651,168 @@ export async function updateMetaEntityBudget(entityId, { dailyBudget, lifetimeBu
 
   if (Object.keys(body).length === 0) {
     throw new ApiError(400, 'Provide dailyBudget or lifetimeBudget');
+  }
+
+  const res = await graphRequest(`/${entityId}`, {
+    method: 'POST',
+    token: config.accessToken,
+    apiVersion: config.apiVersion,
+    body,
+  });
+
+  clearMetaAdsCache();
+  return res;
+}
+
+export async function getMetaEntityDetails(entityId, { entityType = 'campaigns', datePreset = 'last_7d', since = '', until = '' } = {}) {
+  const config = await getOrCreateMetaAdsConfig();
+  requireConfiguredAccount(config);
+
+  const range = buildDateRangeQuery(datePreset, since, until);
+  const { presetKey: _omit, ...graphDateParams } = range;
+
+  let fields = 'id,name,status,effective_status,created_time,updated_time';
+  if (entityType === 'campaigns') {
+    fields =
+      'id,name,status,effective_status,objective,buying_type,bid_strategy,daily_budget,lifetime_budget,budget_remaining,start_time,stop_time,created_time,updated_time';
+  } else if (entityType === 'adsets') {
+    fields =
+      'id,name,campaign_id,status,effective_status,daily_budget,lifetime_budget,budget_remaining,optimization_goal,billing_event,bid_strategy,start_time,end_time,targeting,created_time,updated_time';
+  } else if (entityType === 'ads') {
+    fields =
+      'id,name,adset_id,campaign_id,status,effective_status,preview_shareable_link,created_time,updated_time,creative{id,name,title,body,thumbnail_url,image_url,call_to_action_type,object_story_spec,effective_object_story_id}';
+  }
+
+  const [entity, insightsRes, dailyRes] = await Promise.all([
+    graphRequest(`/${entityId}`, {
+      token: config.accessToken,
+      apiVersion: config.apiVersion,
+      params: { fields },
+    }),
+    graphRequest(`/${entityId}/insights`, {
+      token: config.accessToken,
+      apiVersion: config.apiVersion,
+      params: {
+        ...graphDateParams,
+        fields: 'spend,impressions,reach,frequency,clicks,ctr,cpc,cpm,actions,action_values',
+      },
+    }).catch(() => ({ data: [] })),
+    graphRequest(`/${entityId}/insights`, {
+      token: config.accessToken,
+      apiVersion: config.apiVersion,
+      params: {
+        ...graphDateParams,
+        time_increment: 1,
+        fields: 'spend,impressions,reach,clicks,ctr,cpc,actions,action_values',
+        limit: 30,
+      },
+    }).catch(() => ({ data: [] })),
+  ]);
+
+  const linkData = entity.creative?.object_story_spec?.link_data || {};
+  const videoData = entity.creative?.object_story_spec?.video_data || {};
+
+  return {
+    entityType,
+    id: entity.id,
+    name: entity.name || '',
+    status: entity.status || '',
+    effectiveStatus: entity.effective_status || '',
+    objective: entity.objective || '',
+    buyingType: entity.buying_type || '',
+    bidStrategy: entity.bid_strategy || '',
+    optimizationGoal: entity.optimization_goal || '',
+    billingEvent: entity.billing_event || '',
+    campaignId: entity.campaign_id || '',
+    adSetId: entity.adset_id || '',
+    dailyBudget: entity.daily_budget ? Number(entity.daily_budget) / 100 : null,
+    lifetimeBudget: entity.lifetime_budget ? Number(entity.lifetime_budget) / 100 : null,
+    budgetRemaining: entity.budget_remaining ? Number(entity.budget_remaining) / 100 : null,
+    startTime: entity.start_time || '',
+    stopTime: entity.stop_time || entity.end_time || '',
+    createdTime: entity.created_time || '',
+    targeting: entity.targeting
+      ? {
+          countries: entity.targeting.geo_locations?.countries || [],
+          ageMin: entity.targeting.age_min || 18,
+          ageMax: entity.targeting.age_max || 65,
+          genders: entity.targeting.genders || [],
+        }
+      : null,
+    creative: entity.creative
+      ? {
+          id: entity.creative.id || '',
+          thumbnailUrl:
+            entity.creative.thumbnail_url ||
+            entity.creative.image_url ||
+            linkData.picture ||
+            videoData.image_url ||
+            '',
+          headline: entity.creative.title || linkData.name || videoData.title || '',
+          primaryText: entity.creative.body || linkData.message || videoData.message || '',
+          destinationUrl: linkData.link || videoData.call_to_action?.value?.link || '',
+          callToAction:
+            entity.creative.call_to_action_type ||
+            linkData.call_to_action?.type ||
+            videoData.call_to_action?.type ||
+            '',
+          previewUrl: entity.preview_shareable_link || '',
+        }
+      : null,
+    insights: formatInsightRow(insightsRes?.data?.[0] || {}),
+    daily: (dailyRes?.data || []).map(formatInsightRow),
+  };
+}
+
+export async function updateMetaEntity(entityId, payload = {}) {
+  const config = await getOrCreateMetaAdsConfig();
+  requireConfiguredAccount(config);
+
+  const {
+    entityType = 'campaigns',
+    name,
+    status,
+    dailyBudget,
+    lifetimeBudget,
+    countries,
+    ageMin,
+    ageMax,
+  } = payload;
+
+  const body = {};
+  if (typeof name === 'string' && name.trim()) {
+    body.name = name.trim();
+  }
+  if (status && ['ACTIVE', 'PAUSED'].includes(String(status).toUpperCase())) {
+    body.status = String(status).toUpperCase();
+  }
+  if (dailyBudget !== undefined && dailyBudget !== null && dailyBudget !== '') {
+    const num = Number(dailyBudget);
+    if (!Number.isFinite(num) || num <= 0) throw new ApiError(400, 'Daily budget must be positive');
+    body.daily_budget = Math.round(num * 100);
+  }
+  if (lifetimeBudget !== undefined && lifetimeBudget !== null && lifetimeBudget !== '') {
+    const num = Number(lifetimeBudget);
+    if (!Number.isFinite(num) || num <= 0) {
+      throw new ApiError(400, 'Lifetime budget must be positive');
+    }
+    body.lifetime_budget = Math.round(num * 100);
+  }
+
+  if (entityType === 'adsets' && (countries || ageMin || ageMax)) {
+    const targeting = {};
+    if (Array.isArray(countries) && countries.length > 0) {
+      targeting.geo_locations = { countries: countries.map((c) => String(c).trim().toUpperCase()).filter(Boolean) };
+    }
+    if (ageMin) targeting.age_min = Math.max(13, Math.min(65, Number(ageMin)));
+    if (ageMax) targeting.age_max = Math.max(18, Math.min(65, Number(ageMax)));
+    if (Object.keys(targeting).length > 0) {
+      body.targeting = targeting;
+    }
+  }
+
+  if (Object.keys(body).length === 0) {
+    throw new ApiError(400, 'No editable fields provided');
   }
 
   const res = await graphRequest(`/${entityId}`, {

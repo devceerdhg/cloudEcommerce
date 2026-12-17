@@ -51,6 +51,16 @@ export const metaAdsApi = {
     return data.data;
   },
 
+  getEntityDetails: async (entityId, params = {}) => {
+    const { data } = await apiClient.get(`/meta-ads/entity/${entityId}/details`, { params });
+    return data.data.details;
+  },
+
+  updateEntity: async (entityId, payload) => {
+    const { data } = await apiClient.patch(`/meta-ads/entity/${entityId}`, payload);
+    return data.data;
+  },
+
   quickCreateCampaign: async (payload) => {
     const { data } = await apiClient.post('/meta-ads/campaigns/quick-create', payload);
     return data.data;

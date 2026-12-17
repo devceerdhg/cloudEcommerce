@@ -4,8 +4,10 @@ import {
   getAdSets,
   getAds,
   getCampaigns,
+  getEntityDetails,
   getMetaAdsConfig,
   getOverview,
+  patchEntity,
   patchEntityBudget,
   patchEntityStatus,
   refreshMetaAdsCache,
@@ -29,6 +31,8 @@ router.get('/campaigns', getCampaigns);
 router.get('/adsets', getAdSets);
 router.get('/ads', getAds);
 
+router.get('/entity/:entityId/details', getEntityDetails);
+router.patch('/entity/:entityId', patchEntity);
 router.patch('/entity/:entityId/status', patchEntityStatus);
 router.patch('/entity/:entityId/budget', patchEntityBudget);
 router.post('/campaigns/quick-create', createCampaign);

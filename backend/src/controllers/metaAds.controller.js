@@ -2,6 +2,7 @@ import {
   clearMetaAdsCache,
   createQuickMetaCampaign,
   getMetaAdsOverview,
+  getMetaEntityDetails,
   getOrCreateMetaAdsConfig,
   listMetaAdSets,
   listMetaAds,
@@ -9,6 +10,7 @@ import {
   sanitizeConfigForClient,
   testAndDiscoverMetaAssets,
   updateMetaAdsConfig,
+  updateMetaEntity,
   updateMetaEntityBudget,
   updateMetaEntityStatus,
 } from '../services/metaAds.service.js';
@@ -71,6 +73,19 @@ export const patchEntityBudget = asyncHandler(async (req, res) => {
   const { entityId } = req.params;
   const result = await updateMetaEntityBudget(entityId, req.body || {});
   return res.status(200).json(new ApiResponse(200, { result }, 'Meta entity budget updated'));
+});
+
+export const getEntityDetails = asyncHandler(async (req, res) => {
+  const { entityId } = req.params;
+  const { entityType = 'campaigns', datePreset = 'last_7d', since = '', until = '' } = req.query;
+  const details = await getMetaEntityDetails(entityId, { entityType, datePreset, since, until });
+  return res.status(200).json(new ApiResponse(200, { details }, 'Meta entity details fetched'));
+});
+
+export const patchEntity = asyncHandler(async (req, res) => {
+  const { entityId } = req.params;
+  const result = await updateMetaEntity(entityId, req.body || {});
+  return res.status(200).json(new ApiResponse(200, { result }, 'Meta entity updated'));
 });
 
 export const createCampaign = asyncHandler(async (req, res) => {
