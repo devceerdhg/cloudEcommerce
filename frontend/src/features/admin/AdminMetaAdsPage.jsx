@@ -325,6 +325,8 @@ export function AdminMetaAdsPage() {
   );
 
   const accountCurrency = overview?.account?.currency || config?.accountCurrency || 'USD';
+  const usdToBdtRate =
+    accountCurrency === 'BDT' ? 1 : Number(overview?.summary?.usdToBdtRate || config?.usdToBdtRate || 120);
 
   const currentRows = useMemo(() => {
     const base =
@@ -343,6 +345,44 @@ export function AdminMetaAdsPage() {
       return true;
     });
   }, [activeTab, campaigns, adSets, ads, statusFilter, search]);
+
+  const hasTableFilter = Boolean(statusFilter || search.trim() || selectedCampaign || selectedAdSet);
+
+  const displaySummary = useMemo(() => {
+    if (!hasTableFilter) {
+      return overview?.summary || {};
+    }
+    const agg = currentRows.reduce(
+      (acc, row) => {
+        const ins = row.insights || {};
+        acc.spend += Number(ins.spend || 0);
+        acc.impressions += Number(ins.impressions || 0);
+        acc.reach += Number(ins.reach || 0);
+        acc.clicks += Number(ins.clicks || 0);
+        acc.purchases += Number(ins.purchases || 0);
+        acc.purchaseValue += Number(ins.purchaseValue || 0);
+        return acc;
+      },
+      { spend: 0, impressions: 0, reach: 0, clicks: 0, purchases: 0, purchaseValue: 0 }
+    );
+    const spendBdt = agg.spend * usdToBdtRate;
+    const storeOrders = overview?.summary?.storeOrders || 0;
+    const storeRevenueBdt = overview?.summary?.storeRevenueBdt || 0;
+    return {
+      ...agg,
+      ctr: agg.impressions > 0 ? (agg.clicks / agg.impressions) * 100 : 0,
+      cpm: agg.impressions > 0 ? (agg.spend / agg.impressions) * 1000 : 0,
+      cpc: agg.clicks > 0 ? agg.spend / agg.clicks : 0,
+      cpa: agg.purchases > 0 ? agg.spend / agg.purchases : 0,
+      metaRoas: agg.spend > 0 ? agg.purchaseValue / agg.spend : 0,
+      spendBdt,
+      usdToBdtRate,
+      storeOrders,
+      storeRevenueBdt,
+      blendedRoas: spendBdt > 0 ? storeRevenueBdt / spendBdt : 0,
+      costPerStoreOrderBdt: storeOrders > 0 ? spendBdt / storeOrders : 0,
+    };
+  }, [hasTableFilter, currentRows, overview, usdToBdtRate]);
 
   const invalidateMetaData = () => {
     queryClient.invalidateQueries({ queryKey: ['admin', 'meta-ads'] });
@@ -796,34 +836,65 @@ export function AdminMetaAdsPage() {
       {/* Overview KPIs */}
       {isConfigured && !overviewError && (
         <>
+          {hasTableFilter && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-indigo-200 bg-indigo-50 px-3.5 py-2 text-xs text-indigo-800">
+              <span>
+                Showing filtered metrics for <strong>{currentRows.length}</strong> {activeTab}
+                {selectedCampaign ? ` · Campaign: ${selectedCampaign.name}` : ''}
+                {selectedAdSet ? ` · Ad Set: ${selectedAdSet.name}` : ''}
+                {statusFilter ? ` · Status: ${statusFilter}` : ''}
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setStatusFilter('');
+                  setSearch('');
+                  setSelectedCampaign(null);
+                  setSelectedAdSet(null);
+                  setActiveTab('campaigns');
+                }}
+                className="font-semibold underline hover:no-underline"
+              >
+                Reset filters
+              </button>
+            </div>
+          )}
+
           <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
             <div className="rounded-2xl border border-slate-200 bg-white p-4">
               <div className="flex items-center justify-between text-xs font-medium text-slate-500">
-                <span>Ad Spend</span>
+                <span>{hasTableFilter ? 'Filtered Ad Spend' : 'Ad Spend'}</span>
                 <DollarSign className="h-4 w-4 text-slate-400" />
               </div>
               <p className="mt-2 text-2xl font-semibold tracking-tight text-slate-900 tabular-nums">
-                {loadingOverview ? '...' : formatMoney(overview?.summary?.spend, accountCurrency)}
+                {loadingOverview ? '...' : formatMoney(displaySummary?.spend, accountCurrency)}
               </p>
-              {accountCurrency !== 'BDT' && overview?.summary?.spendBdt !== undefined && (
+              {accountCurrency !== 'BDT' && displaySummary?.spendBdt !== undefined && (
                 <p className="mt-1 text-[11px] text-slate-500">
-                  ≈ {formatPrice(overview.summary.spendBdt)} (1 {accountCurrency} = ৳
-                  {overview.summary.usdToBdtRate})
+                  ≈ {formatPrice(Math.round(displaySummary.spendBdt))} (1 {accountCurrency} = ৳
+                  {displaySummary.usdToBdtRate})
                 </p>
               )}
             </div>
 
             <div className="rounded-2xl border border-slate-200 bg-white p-4">
               <div className="flex items-center justify-between text-xs font-medium text-slate-500">
-                <span>Store Revenue &amp; Blended ROAS</span>
+                <span>
+                  {hasTableFilter ? 'Meta Purchase Value & ROAS' : 'Store Revenue & Blended ROAS'}
+                </span>
                 <TrendingUp className="h-4 w-4 text-slate-400" />
               </div>
               <p className="mt-2 text-2xl font-semibold tracking-tight text-slate-900 tabular-nums">
-                {loadingOverview ? '...' : formatPrice(overview?.summary?.storeRevenueBdt || 0)}
+                {loadingOverview
+                  ? '...'
+                  : hasTableFilter
+                    ? formatMoney(displaySummary?.purchaseValue || 0, accountCurrency)
+                    : formatPrice(displaySummary?.storeRevenueBdt || 0)}
               </p>
               <p className="mt-1 text-[11px] font-medium text-emerald-700">
-                {Number(overview?.summary?.blendedRoas || 0).toFixed(2)}x ROAS ·{' '}
-                {overview?.summary?.storeOrders || 0} store orders
+                {hasTableFilter
+                  ? `${Number(displaySummary?.metaRoas || 0).toFixed(2)}x Meta ROAS · ${displaySummary?.purchases || 0} purchases`
+                  : `${Number(displaySummary?.blendedRoas || 0).toFixed(2)}x ROAS · ${displaySummary?.storeOrders || 0} store orders`}
               </p>
             </div>
 
@@ -835,30 +906,33 @@ export function AdminMetaAdsPage() {
               <p className="mt-2 text-2xl font-semibold tracking-tight text-slate-900 tabular-nums">
                 {loadingOverview
                   ? '...'
-                  : Number(overview?.summary?.impressions || 0).toLocaleString()}
+                  : Number(displaySummary?.impressions || 0).toLocaleString()}
               </p>
               <p className="mt-1 text-[11px] text-slate-500">
-                Reach: {Number(overview?.summary?.reach || 0).toLocaleString()} · CPM:{' '}
-                {formatMoney(overview?.summary?.cpm, accountCurrency)}
+                Reach: {Number(displaySummary?.reach || 0).toLocaleString()} · CPM:{' '}
+                {formatMoney(displaySummary?.cpm, accountCurrency)}
               </p>
             </div>
 
             <div className="rounded-2xl border border-slate-200 bg-white p-4">
               <div className="flex items-center justify-between text-xs font-medium text-slate-500">
-                <span>Clicks, Purchases &amp; CPO</span>
+                <span>Clicks, Purchases &amp; {hasTableFilter ? 'CPA' : 'CPO'}</span>
                 <MousePointerClick className="h-4 w-4 text-slate-400" />
               </div>
               <p className="mt-2 text-2xl font-semibold tracking-tight text-slate-900 tabular-nums">
-                {loadingOverview ? '...' : Number(overview?.summary?.clicks || 0).toLocaleString()}{' '}
+                {loadingOverview ? '...' : Number(displaySummary?.clicks || 0).toLocaleString()}{' '}
                 <span className="text-xs font-semibold text-emerald-700">
-                  ({overview?.summary?.purchases || 0} Purchases · {overview?.summary?.storeOrders || 0} Orders)
+                  ({displaySummary?.purchases || 0} Purchases
+                  {!hasTableFilter ? ` · ${displaySummary?.storeOrders || 0} Orders` : ''})
                 </span>
               </p>
               <p className="mt-1 text-[11px] text-slate-500">
-                CTR: {Number(overview?.summary?.ctr || 0).toFixed(2)}% · CPO:{' '}
-                {formatPrice(Math.round(overview?.summary?.costPerStoreOrderBdt || 0))}
-                {overview?.summary?.purchases > 0
-                  ? ` · Meta CPA: ${formatMoney(overview.summary.cpa, accountCurrency)}`
+                CTR: {Number(displaySummary?.ctr || 0).toFixed(2)}%
+                {!hasTableFilter
+                  ? ` · CPO: ${formatPrice(Math.round(displaySummary?.costPerStoreOrderBdt || 0))}`
+                  : ''}
+                {displaySummary?.purchases > 0
+                  ? ` · Meta CPA: ${formatMoney(displaySummary.cpa, accountCurrency)}`
                   : ''}
               </p>
             </div>

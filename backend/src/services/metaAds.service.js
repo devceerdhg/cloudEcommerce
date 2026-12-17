@@ -3,7 +3,7 @@ import { Order } from '../models/order.model.js';
 import { TrackingConfig } from '../models/trackingConfig.model.js';
 import { ApiError } from '../utils/ApiError.js';
 
-const CACHE_TTL_MS = 60 * 1000;
+const CACHE_TTL_MS = 15 * 1000;
 const responseCache = new Map();
 
 function getCached(key) {
@@ -136,53 +136,47 @@ function buildDateRangeQuery(datePreset = 'last_7d', since = '', until = '') {
   };
 }
 
-function getLocalDateBounds(datePreset = 'last_7d', since = '', until = '') {
-  const now = new Date();
-  const endOfToday = new Date(now);
-  endOfToday.setHours(23, 59, 59, 999);
+function getLocalDateBounds(datePreset = 'last_7d', since = '', until = '', tzOffsetHours = 6) {
+  const offsetMs = Number(tzOffsetHours || 6) * 3600 * 1000;
 
   if (since && until) {
-    const start = new Date(`${since}T00:00:00.000Z`);
-    const end = new Date(`${until}T23:59:59.999Z`);
-    return { start, end };
+    // Convert YYYY-MM-DD in Ad Account timezone to UTC Date bounds
+    const startUtcMs = Date.parse(`${since}T00:00:00.000Z`) - offsetMs;
+    const endUtcMs = Date.parse(`${until}T23:59:59.999Z`) - offsetMs;
+    return { start: new Date(startUtcMs), end: new Date(endUtcMs) };
   }
 
-  const start = new Date(now);
-  start.setHours(0, 0, 0, 0);
+  // Shift "now" into the Ad Account's local calendar date
+  const shiftedNow = new Date(Date.now() + offsetMs);
+  const y = shiftedNow.getUTCFullYear();
+  const m = shiftedNow.getUTCMonth();
+  const d = shiftedNow.getUTCDate();
+
+  const makeUtcFromLocal = (year, month, day, endOfDay = false) => {
+    const ms = Date.UTC(year, month, day, endOfDay ? 23 : 0, endOfDay ? 59 : 0, endOfDay ? 59 : 0, endOfDay ? 999 : 0);
+    return new Date(ms - offsetMs);
+  };
 
   switch (datePreset) {
     case 'today':
-      return { start, end: endOfToday };
-    case 'yesterday': {
-      start.setDate(start.getDate() - 1);
-      const end = new Date(start);
-      end.setHours(23, 59, 59, 999);
-      return { start, end };
-    }
+      return { start: makeUtcFromLocal(y, m, d, false), end: makeUtcFromLocal(y, m, d, true) };
+    case 'yesterday':
+      return { start: makeUtcFromLocal(y, m, d - 1, false), end: makeUtcFromLocal(y, m, d - 1, true) };
     case 'last_3d':
-      start.setDate(start.getDate() - 2);
-      return { start, end: endOfToday };
+      return { start: makeUtcFromLocal(y, m, d - 2, false), end: makeUtcFromLocal(y, m, d, true) };
     case 'last_14d':
-      start.setDate(start.getDate() - 13);
-      return { start, end: endOfToday };
+      return { start: makeUtcFromLocal(y, m, d - 13, false), end: makeUtcFromLocal(y, m, d, true) };
     case 'last_30d':
-      start.setDate(start.getDate() - 29);
-      return { start, end: endOfToday };
+      return { start: makeUtcFromLocal(y, m, d - 29, false), end: makeUtcFromLocal(y, m, d, true) };
     case 'this_month':
-      start.setDate(1);
-      return { start, end: endOfToday };
-    case 'last_month': {
-      start.setMonth(start.getMonth() - 1, 1);
-      const end = new Date(start.getFullYear(), start.getMonth() + 1, 0, 23, 59, 59, 999);
-      return { start, end };
-    }
+      return { start: makeUtcFromLocal(y, m, 1, false), end: makeUtcFromLocal(y, m, d, true) };
+    case 'last_month':
+      return { start: makeUtcFromLocal(y, m - 1, 1, false), end: makeUtcFromLocal(y, m, 0, true) };
     case 'maximum':
-      start.setFullYear(start.getFullYear() - 2);
-      return { start, end: endOfToday };
+      return { start: makeUtcFromLocal(y - 2, m, d, false), end: makeUtcFromLocal(y, m, d, true) };
     case 'last_7d':
     default:
-      start.setDate(start.getDate() - 6);
-      return { start, end: endOfToday };
+      return { start: makeUtcFromLocal(y, m, d - 6, false), end: makeUtcFromLocal(y, m, d, true) };
   }
 }
 
@@ -246,6 +240,9 @@ function extractPurchases(actions = [], actionValues = []) {
     'purchase',
     'omni_purchase',
     'offsite_conversion.fb_pixel_purchase',
+    'onsite_web_purchase',
+    'onsite_web_app_purchase',
+    'web_in_store_purchase',
   ]);
 
   let purchases = 0;
@@ -403,14 +400,14 @@ export async function getMetaAdsOverview({ datePreset = 'last_7d', since = '', u
     graphRequest(`/${config.adAccountId}`, {
       token: config.accessToken,
       apiVersion: config.apiVersion,
-      params: { fields: 'id,name,account_status,currency,amount_spent,balance,spend_cap,timezone_name' },
+      params: { fields: 'id,name,account_status,currency,amount_spent,balance,spend_cap,timezone_name,timezone_offset_hours_utc' },
     }),
     graphRequest(`/${config.adAccountId}/insights`, {
       token: config.accessToken,
       apiVersion: config.apiVersion,
       params: {
         ...graphDateParams,
-        fields: 'spend,impressions,reach,clicks,ctr,cpc,cpm,actions,action_values',
+        fields: 'spend,impressions,reach,frequency,clicks,ctr,cpc,cpm,actions,action_values',
       },
     }),
     graphRequest(`/${config.adAccountId}/insights`, {
@@ -425,7 +422,14 @@ export async function getMetaAdsOverview({ datePreset = 'last_7d', since = '', u
     }),
   ]);
 
-  const { start, end } = getLocalDateBounds(datePreset, since, until);
+  const rawSummary = summaryInsights?.data?.[0] || {};
+  const tzOffset = accountInfo?.timezone_offset_hours_utc ?? 6;
+  const { start, end } = getLocalDateBounds(
+    datePreset,
+    since || rawSummary.date_start || '',
+    until || rawSummary.date_stop || '',
+    tzOffset
+  );
   const storeOrdersAgg = await Order.aggregate([
     {
       $match: {
@@ -493,18 +497,29 @@ export async function listMetaCampaigns({ datePreset = 'last_7d', since = '', un
   const cached = getCached(cacheKey);
   if (cached) return cached;
 
-  const insightsArg = since && until
-    ? `insights.time_range(${JSON.stringify({ since, until })}){spend,impressions,reach,clicks,ctr,cpc,cpm,actions,action_values}`
-    : `insights.date_preset(${range.date_preset}){spend,impressions,reach,clicks,ctr,cpc,cpm,actions,action_values}`;
+  const { presetKey: _omit, ...graphDateParams } = range;
+  const [res, insightsRes] = await Promise.all([
+    graphRequest(`/${config.adAccountId}/campaigns`, {
+      token: config.accessToken,
+      apiVersion: config.apiVersion,
+      params: {
+        fields: 'id,name,status,effective_status,objective,daily_budget,lifetime_budget,budget_remaining,start_time,stop_time,created_time',
+        limit: 100,
+      },
+    }),
+    graphRequest(`/${config.adAccountId}/insights`, {
+      token: config.accessToken,
+      apiVersion: config.apiVersion,
+      params: {
+        ...graphDateParams,
+        level: 'campaign',
+        fields: 'campaign_id,spend,impressions,reach,frequency,clicks,ctr,cpc,cpm,actions,action_values',
+        limit: 200,
+      },
+    }).catch(() => ({ data: [] })),
+  ]);
 
-  const res = await graphRequest(`/${config.adAccountId}/campaigns`, {
-    token: config.accessToken,
-    apiVersion: config.apiVersion,
-    params: {
-      fields: `id,name,status,effective_status,objective,daily_budget,lifetime_budget,budget_remaining,start_time,stop_time,created_time,${insightsArg}`,
-      limit: 100,
-    },
-  });
+  const insightsById = new Map((insightsRes?.data || []).map((row) => [row.campaign_id, row]));
 
   const campaigns = (res?.data || []).map((c) => ({
     id: c.id,
@@ -516,7 +531,7 @@ export async function listMetaCampaigns({ datePreset = 'last_7d', since = '', un
     lifetimeBudget: c.lifetime_budget ? Number(c.lifetime_budget) / 100 : null,
     budgetRemaining: c.budget_remaining ? Number(c.budget_remaining) / 100 : null,
     createdTime: c.created_time,
-    insights: formatInsightRow(c.insights?.data?.[0] || {}),
+    insights: formatInsightRow(insightsById.get(c.id) || {}),
   }));
 
   setCached(cacheKey, campaigns);
@@ -529,22 +544,34 @@ export async function listMetaAdSets({ campaignId = '', datePreset = 'last_7d', 
 
   const range = buildDateRangeQuery(datePreset, since, until);
   const target = campaignId ? `/${campaignId}/adsets` : `/${config.adAccountId}/adsets`;
+  const insightsTarget = campaignId ? `/${campaignId}/insights` : `/${config.adAccountId}/insights`;
   const cacheKey = `adsets:${target}:${range.presetKey}`;
   const cached = getCached(cacheKey);
   if (cached) return cached;
 
-  const insightsArg = since && until
-    ? `insights.time_range(${JSON.stringify({ since, until })}){spend,impressions,reach,clicks,ctr,cpc,cpm,actions,action_values}`
-    : `insights.date_preset(${range.date_preset}){spend,impressions,reach,clicks,ctr,cpc,cpm,actions,action_values}`;
+  const { presetKey: _omit, ...graphDateParams } = range;
+  const [res, insightsRes] = await Promise.all([
+    graphRequest(target, {
+      token: config.accessToken,
+      apiVersion: config.apiVersion,
+      params: {
+        fields: 'id,name,campaign_id,status,effective_status,daily_budget,lifetime_budget,optimization_goal,billing_event',
+        limit: 100,
+      },
+    }),
+    graphRequest(insightsTarget, {
+      token: config.accessToken,
+      apiVersion: config.apiVersion,
+      params: {
+        ...graphDateParams,
+        level: 'adset',
+        fields: 'adset_id,spend,impressions,reach,frequency,clicks,ctr,cpc,cpm,actions,action_values',
+        limit: 200,
+      },
+    }).catch(() => ({ data: [] })),
+  ]);
 
-  const res = await graphRequest(target, {
-    token: config.accessToken,
-    apiVersion: config.apiVersion,
-    params: {
-      fields: `id,name,campaign_id,status,effective_status,daily_budget,lifetime_budget,optimization_goal,billing_event,${insightsArg}`,
-      limit: 100,
-    },
-  });
+  const insightsById = new Map((insightsRes?.data || []).map((row) => [row.adset_id, row]));
 
   const adSets = (res?.data || []).map((s) => ({
     id: s.id,
@@ -556,7 +583,7 @@ export async function listMetaAdSets({ campaignId = '', datePreset = 'last_7d', 
     lifetimeBudget: s.lifetime_budget ? Number(s.lifetime_budget) / 100 : null,
     optimizationGoal: s.optimization_goal || '',
     billingEvent: s.billing_event || '',
-    insights: formatInsightRow(s.insights?.data?.[0] || {}),
+    insights: formatInsightRow(insightsById.get(s.id) || {}),
   }));
 
   setCached(cacheKey, adSets);
@@ -573,22 +600,38 @@ export async function listMetaAds({ campaignId = '', adSetId = '', datePreset = 
     : campaignId
       ? `/${campaignId}/ads`
       : `/${config.adAccountId}/ads`;
+  const insightsTarget = adSetId
+    ? `/${adSetId}/insights`
+    : campaignId
+      ? `/${campaignId}/insights`
+      : `/${config.adAccountId}/insights`;
   const cacheKey = `ads:${target}:${range.presetKey}`;
   const cached = getCached(cacheKey);
   if (cached) return cached;
 
-  const insightsArg = since && until
-    ? `insights.time_range(${JSON.stringify({ since, until })}){spend,impressions,reach,frequency,clicks,ctr,cpc,cpm,actions,action_values}`
-    : `insights.date_preset(${range.date_preset}){spend,impressions,reach,frequency,clicks,ctr,cpc,cpm,actions,action_values}`;
+  const { presetKey: _omit, ...graphDateParams } = range;
+  const [res, insightsRes] = await Promise.all([
+    graphRequest(target, {
+      token: config.accessToken,
+      apiVersion: config.apiVersion,
+      params: {
+        fields: 'id,name,adset_id,campaign_id,status,effective_status,creative{id,name,title,body,thumbnail_url,image_url,call_to_action_type,object_story_spec,effective_object_story_id}',
+        limit: 100,
+      },
+    }),
+    graphRequest(insightsTarget, {
+      token: config.accessToken,
+      apiVersion: config.apiVersion,
+      params: {
+        ...graphDateParams,
+        level: 'ad',
+        fields: 'ad_id,spend,impressions,reach,frequency,clicks,ctr,cpc,cpm,actions,action_values',
+        limit: 200,
+      },
+    }).catch(() => ({ data: [] })),
+  ]);
 
-  const res = await graphRequest(target, {
-    token: config.accessToken,
-    apiVersion: config.apiVersion,
-    params: {
-      fields: `id,name,adset_id,campaign_id,status,effective_status,creative{id,name,title,body,thumbnail_url,image_url,call_to_action_type,object_story_spec,effective_object_story_id},${insightsArg}`,
-      limit: 100,
-    },
-  });
+  const insightsById = new Map((insightsRes?.data || []).map((row) => [row.ad_id, row]));
 
   const ads = (res?.data || []).map((a) => {
     const linkData = a.creative?.object_story_spec?.link_data || {};
@@ -605,7 +648,7 @@ export async function listMetaAds({ campaignId = '', adSetId = '', datePreset = 
       primaryText: a.creative?.body || linkData.message || '',
       destinationUrl: linkData.link || '',
       callToAction: a.creative?.call_to_action_type || linkData.call_to_action?.type || '',
-      insights: formatInsightRow(a.insights?.data?.[0] || {}),
+      insights: formatInsightRow(insightsById.get(a.id) || {}),
     };
   });
 
