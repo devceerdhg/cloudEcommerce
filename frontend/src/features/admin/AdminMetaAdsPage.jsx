@@ -10,7 +10,6 @@ import {
   ExternalLink,
   Layers,
   Megaphone,
-  MousePointerClick,
   Pause,
   Pencil,
   Play,
@@ -916,24 +915,25 @@ export function AdminMetaAdsPage() {
 
             <div className="rounded-2xl border border-slate-200 bg-white p-4">
               <div className="flex items-center justify-between text-xs font-medium text-slate-500">
-                <span>Clicks, Purchases &amp; {hasTableFilter ? 'CPA' : 'CPO'}</span>
-                <MousePointerClick className="h-4 w-4 text-slate-400" />
+                <span>Purchases &amp; {hasTableFilter ? 'Meta CPA' : 'Cost / Purchase'}</span>
+                <ShoppingBag className="h-4 w-4 text-emerald-600" />
               </div>
               <p className="mt-2 text-2xl font-semibold tracking-tight text-slate-900 tabular-nums">
-                {loadingOverview ? '...' : Number(displaySummary?.clicks || 0).toLocaleString()}{' '}
-                <span className="text-xs font-semibold text-emerald-700">
-                  ({displaySummary?.purchases || 0} Purchases
-                  {!hasTableFilter ? ` · ${displaySummary?.storeOrders || 0} Orders` : ''})
-                </span>
+                {loadingOverview ? '...' : Number(displaySummary?.purchases || 0).toLocaleString()}{' '}
+                <span className="text-sm font-semibold text-emerald-700">Purchases</span>
               </p>
-              <p className="mt-1 text-[11px] text-slate-500">
-                CTR: {Number(displaySummary?.ctr || 0).toFixed(2)}%
-                {!hasTableFilter
-                  ? ` · CPO: ${formatPrice(Math.round(displaySummary?.costPerStoreOrderBdt || 0))}`
-                  : ''}
+              <p className="mt-1 text-[11px] font-medium text-emerald-700">
+                CPA:{' '}
                 {displaySummary?.purchases > 0
-                  ? ` · Meta CPA: ${formatMoney(displaySummary.cpa, accountCurrency)}`
+                  ? formatMoney(displaySummary.cpa, accountCurrency)
+                  : '—'}
+                {!hasTableFilter
+                  ? ` · ${displaySummary?.storeOrders || 0} Orders (CPO: ${formatPrice(Math.round(displaySummary?.costPerStoreOrderBdt || 0))})`
                   : ''}
+              </p>
+              <p className="mt-0.5 text-[11px] text-slate-500">
+                Clicks: {Number(displaySummary?.clicks || 0).toLocaleString()} · CTR:{' '}
+                {Number(displaySummary?.ctr || 0).toFixed(2)}%
               </p>
             </div>
           </div>
