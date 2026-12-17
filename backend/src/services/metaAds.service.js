@@ -749,6 +749,7 @@ export async function getMetaEntityDetails(entityId, { entityType = 'campaigns',
             videoData.image_url ||
             '',
           headline: entity.creative.title || linkData.name || videoData.title || '',
+          description: linkData.description || '',
           primaryText: entity.creative.body || linkData.message || videoData.message || '',
           destinationUrl: linkData.link || videoData.call_to_action?.value?.link || '',
           callToAction:
@@ -777,6 +778,12 @@ export async function updateMetaEntity(entityId, payload = {}) {
     countries,
     ageMin,
     ageMax,
+    headline,
+    description,
+    primaryText,
+    destinationUrl,
+    callToAction,
+    imageUrl,
   } = payload;
 
   const body = {};
@@ -809,6 +816,74 @@ export async function updateMetaEntity(entityId, payload = {}) {
     if (Object.keys(targeting).length > 0) {
       body.targeting = targeting;
     }
+  }
+
+  // Meta AdCreatives are immutable; editing Headline/Description/PrimaryText/URL creates a new AdCreative and attaches it to the Ad.
+  const hasCreativeChanges =
+    entityType === 'ads' &&
+    [headline, description, primaryText, destinationUrl, callToAction, imageUrl].some(
+      (v) => v !== undefined
+    );
+
+  if (hasCreativeChanges) {
+    const existingAd = await graphRequest(`/${entityId}`, {
+      token: config.accessToken,
+      apiVersion: config.apiVersion,
+      params: {
+        fields: 'id,name,creative{id,name,title,body,thumbnail_url,image_url,call_to_action_type,object_story_spec}',
+      },
+    });
+    const prevSpec = existingAd.creative?.object_story_spec || {};
+    const prevLink = prevSpec.link_data || {};
+    const pageId = prevSpec.page_id || config.pageId;
+
+    if (!pageId) {
+      throw new ApiError(
+        400,
+        'Facebook Page ID is required to update Ad creative (set Page ID in Connection settings).'
+      );
+    }
+
+    const nextLinkUrl = (destinationUrl ?? prevLink.link ?? '').trim();
+    if (!nextLinkUrl) {
+      throw new ApiError(
+        400,
+        'Destination URL is required to update this Ad creative (this Ad may be an existing Page post or Video post).'
+      );
+    }
+
+    const nextCtaType = (callToAction ?? existingAd.creative?.call_to_action_type ?? prevLink.call_to_action?.type ?? 'SHOP_NOW').trim();
+    const nextLinkData = {
+      ...prevLink,
+      link: nextLinkUrl,
+      name: headline !== undefined ? headline.trim() : prevLink.name || existingAd.creative?.title || '',
+      message: primaryText !== undefined ? primaryText.trim() : prevLink.message || existingAd.creative?.body || '',
+      call_to_action: {
+        type: nextCtaType,
+        value: { link: nextLinkUrl },
+      },
+    };
+    if (description !== undefined) {
+      nextLinkData.description = description.trim();
+    }
+    if (imageUrl !== undefined && imageUrl.trim()) {
+      nextLinkData.picture = imageUrl.trim();
+    }
+
+    const newCreative = await graphRequest(`/${config.adAccountId}/adcreatives`, {
+      method: 'POST',
+      token: config.accessToken,
+      apiVersion: config.apiVersion,
+      body: {
+        name: `${(name || existingAd.name || 'Ad').trim()} Creative`,
+        object_story_spec: {
+          page_id: pageId,
+          link_data: nextLinkData,
+        },
+      },
+    });
+
+    body.creative = { creative_id: newCreative.id };
   }
 
   if (Object.keys(body).length === 0) {

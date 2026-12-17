@@ -111,6 +111,12 @@ export function AdminMetaAdsPage() {
     countries: 'BD',
     ageMin: '18',
     ageMax: '65',
+    headline: '',
+    description: '',
+    primaryText: '',
+    destinationUrl: '',
+    callToAction: 'SHOP_NOW',
+    imageUrl: '',
   });
 
   const [createOpen, setCreateOpen] = useState(false);
@@ -237,6 +243,12 @@ export function AdminMetaAdsPage() {
       countries: (entityDetails.targeting?.countries || ['BD']).join(', '),
       ageMin: String(entityDetails.targeting?.ageMin || 18),
       ageMax: String(entityDetails.targeting?.ageMax || 65),
+      headline: entityDetails.creative?.headline || '',
+      description: entityDetails.creative?.description || '',
+      primaryText: entityDetails.creative?.primaryText || '',
+      destinationUrl: entityDetails.creative?.destinationUrl || '',
+      callToAction: entityDetails.creative?.callToAction || 'SHOP_NOW',
+      imageUrl: entityDetails.creative?.thumbnailUrl || '',
     });
   }
   const activeFunnels = useMemo(() => funnelsData?.funnels || [], [funnelsData]);
@@ -422,6 +434,23 @@ export function AdminMetaAdsPage() {
           .filter(Boolean);
         payload.ageMin = Number(editForm.ageMin || 18);
         payload.ageMax = Number(editForm.ageMax || 65);
+      }
+      if (inspectTarget.entityType === 'ads') {
+        const prev = entityDetails?.creative || {};
+        if (editForm.headline !== (prev.headline || '')) payload.headline = editForm.headline;
+        if (editForm.description !== (prev.description || '')) {
+          payload.description = editForm.description;
+        }
+        if (editForm.primaryText !== (prev.primaryText || '')) {
+          payload.primaryText = editForm.primaryText;
+        }
+        if (editForm.destinationUrl !== (prev.destinationUrl || '')) {
+          payload.destinationUrl = editForm.destinationUrl;
+        }
+        if (editForm.callToAction !== (prev.callToAction || 'SHOP_NOW')) {
+          payload.callToAction = editForm.callToAction;
+        }
+        if (editForm.imageUrl !== (prev.thumbnailUrl || '')) payload.imageUrl = editForm.imageUrl;
       }
       await metaAdsApi.updateEntity(inspectTarget.id, payload);
       toast.success('Updated directly on Meta Ads Manager');
@@ -1319,6 +1348,98 @@ export function AdminMetaAdsPage() {
                                   className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs outline-none"
                                 />
                               </div>
+                            </div>
+                          </>
+                        )}
+
+                        {inspectTarget.entityType === 'ads' && (
+                          <>
+                            <div className="sm:col-span-2">
+                              <label className="mb-1 block text-xs font-semibold text-slate-700">
+                                Ad Headline
+                              </label>
+                              <input
+                                type="text"
+                                value={editForm.headline}
+                                onChange={(e) =>
+                                  setEditForm((p) => ({ ...p, headline: e.target.value }))
+                                }
+                                placeholder="Headline shown below creative"
+                                className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs outline-none"
+                              />
+                            </div>
+
+                            <div className="sm:col-span-2">
+                              <label className="mb-1 block text-xs font-semibold text-slate-700">
+                                Link Description
+                              </label>
+                              <input
+                                type="text"
+                                value={editForm.description}
+                                onChange={(e) =>
+                                  setEditForm((p) => ({ ...p, description: e.target.value }))
+                                }
+                                placeholder="Short description below headline"
+                                className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs outline-none"
+                              />
+                            </div>
+
+                            <div className="sm:col-span-2">
+                              <label className="mb-1 block text-xs font-semibold text-slate-700">
+                                Primary Text
+                              </label>
+                              <textarea
+                                rows={3}
+                                value={editForm.primaryText}
+                                onChange={(e) =>
+                                  setEditForm((p) => ({ ...p, primaryText: e.target.value }))
+                                }
+                                placeholder="Main caption / ad copy"
+                                className="w-full rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs outline-none"
+                              />
+                            </div>
+
+                            <div>
+                              <label className="mb-1 block text-xs font-semibold text-slate-700">
+                                Destination URL
+                              </label>
+                              <input
+                                type="url"
+                                value={editForm.destinationUrl}
+                                onChange={(e) =>
+                                  setEditForm((p) => ({ ...p, destinationUrl: e.target.value }))
+                                }
+                                placeholder="https://..."
+                                className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 font-mono text-xs outline-none"
+                              />
+                            </div>
+
+                            <div>
+                              <label className="mb-1 block text-xs font-semibold text-slate-700">
+                                Call To Action
+                              </label>
+                              <CustomSelect
+                                value={editForm.callToAction}
+                                onChange={(v) =>
+                                  setEditForm((p) => ({ ...p, callToAction: v }))
+                                }
+                                options={CTA_OPTIONS}
+                              />
+                            </div>
+
+                            <div className="sm:col-span-2">
+                              <label className="mb-1 block text-xs font-semibold text-slate-700">
+                                Image URL (Optional)
+                              </label>
+                              <input
+                                type="url"
+                                value={editForm.imageUrl}
+                                onChange={(e) =>
+                                  setEditForm((p) => ({ ...p, imageUrl: e.target.value }))
+                                }
+                                placeholder="https://..."
+                                className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 font-mono text-xs outline-none"
+                              />
                             </div>
                           </>
                         )}
