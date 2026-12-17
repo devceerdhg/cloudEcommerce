@@ -303,6 +303,73 @@ export const adminApi = {
     const { data } = await apiClient.get('/finance/pnl', { params: clean });
     return data.data.pnl;
   },
+
+  // Staff HR, Attendance, Leaves & Payroll (Phase 2)
+  getMyTodayAttendance: async () => {
+    const { data } = await apiClient.get('/hr/my-today');
+    return data.data;
+  },
+  hrCheckIn: async (payload = {}) => {
+    const { data } = await apiClient.post('/hr/attendance/check-in', payload);
+    return data.data.record;
+  },
+  hrCheckOut: async (payload = {}) => {
+    const { data } = await apiClient.post('/hr/attendance/check-out', payload);
+    return data.data.record;
+  },
+  getHrAttendance: async (params = {}) => {
+    const clean = Object.fromEntries(
+      Object.entries(params).filter(([, v]) => v !== '' && v !== undefined && v !== null)
+    );
+    const { data } = await apiClient.get('/hr/attendance', { params: clean });
+    return data.data;
+  },
+  markHrAttendance: async (payload) => {
+    const { data } = await apiClient.post('/hr/attendance/mark', payload);
+    return data.data.record;
+  },
+  getHrLeaves: async (params = {}) => {
+    const clean = Object.fromEntries(
+      Object.entries(params).filter(([, v]) => v !== '' && v !== undefined && v !== null)
+    );
+    const { data } = await apiClient.get('/hr/leaves', { params: clean });
+    return data.data.leaves;
+  },
+  createHrLeave: async (payload) => {
+    const { data } = await apiClient.post('/hr/leaves', payload);
+    return data.data.leave;
+  },
+  reviewHrLeave: async (id, payload) => {
+    const { data } = await apiClient.patch(`/hr/leaves/${id}`, payload);
+    return data.data.leave;
+  },
+  getHrSalaryProfiles: async () => {
+    const { data } = await apiClient.get('/hr/salary-profiles');
+    return data.data.staff;
+  },
+  upsertHrSalaryProfile: async (staffId, payload) => {
+    const { data } = await apiClient.put(`/hr/salary-profiles/${staffId}`, payload);
+    return data.data.profile;
+  },
+  getHrPayrolls: async (params = {}) => {
+    const clean = Object.fromEntries(
+      Object.entries(params).filter(([, v]) => v !== '' && v !== undefined && v !== null)
+    );
+    const { data } = await apiClient.get('/hr/payrolls', { params: clean });
+    return data.data.payrolls;
+  },
+  generateHrPayrolls: async (payload) => {
+    const { data } = await apiClient.post('/hr/payrolls/generate', payload);
+    return data.data;
+  },
+  updateHrPayroll: async (id, payload) => {
+    const { data } = await apiClient.patch(`/hr/payrolls/${id}`, payload);
+    return data.data.payroll;
+  },
+  payHrPayroll: async (id, payload) => {
+    const { data } = await apiClient.post(`/hr/payrolls/${id}/pay`, payload);
+    return data.data.payroll;
+  },
   getReviews: async () => {
     const { data } = await apiClient.get('/admin/reviews');
     return data.data.reviews;

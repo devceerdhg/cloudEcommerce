@@ -31,6 +31,7 @@ import { useConfirm } from '../../components/common/ConfirmDialog';
 import { StatusBadge } from '../../components/admin/StatusBadge';
 import { CustomSelect } from '../../components/common/FormControls';
 import { ROLE_PRESET_LABELS, hasPermission } from '../../utils/permissions';
+import { StaffHrPanel } from './components/StaffHrPanel';
 
 const ROLE_COLOR_STYLES = {
   indigo: 'border-indigo-200 bg-indigo-50 text-indigo-700',
@@ -552,7 +553,30 @@ export function AdminStaffPage() {
           <Shield className="h-3.5 w-3.5" />
           User Roles &amp; Permissions ({roles.length})
         </button>
+
+        {[
+          { id: 'attendance', label: 'Attendance & Shifts' },
+          { id: 'leaves', label: 'Leave Requests' },
+          { id: 'payroll', label: 'Payroll & Salary' },
+        ].map((hrTab) => (
+          <button
+            key={hrTab.id}
+            type="button"
+            onClick={() => setActiveTab(hrTab.id)}
+            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition ${
+              activeTab === hrTab.id
+                ? 'bg-slate-900 text-white'
+                : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+            }`}
+          >
+            {hrTab.label}
+          </button>
+        ))}
       </div>
+
+      {(activeTab === 'attendance' || activeTab === 'leaves' || activeTab === 'payroll') && (
+        <StaffHrPanel mode={activeTab} />
+      )}
 
       {/* ===================================================================== */}
       {/* TAB 1: TEAM MEMBERS                                                   */}
