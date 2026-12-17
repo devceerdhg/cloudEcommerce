@@ -64,10 +64,14 @@ function formatSafeOrderLine(order) {
   const itemsPart = Array.isArray(order.items) && order.items.length > 0
     ? `, Items: ${order.items.map((i) => `${i.titleSnapshot} x${i.quantity}`).join(', ')}`
     : '';
+  const payPart = order.paymentStatus ? ` (${order.paymentStatus})` : '';
+  const addrPart = order.shippingAddress?.city
+    ? `, City: ${order.shippingAddress.city}`
+    : '';
   const datePart = order.createdAt
     ? `, Date: ${new Date(order.createdAt).toISOString().slice(0, 10)}`
     : '';
-  return `- ${order.orderNumber}: Status=${order.orderStatus}, Total=৳${order.totalAmount}, Payment=${order.paymentMethod}${courierPart}${itemsPart}${datePart}`;
+  return `- ${order.orderNumber}: Status=${order.orderStatus}, Total=৳${order.totalAmount}, Payment=${order.paymentMethod}${payPart}${courierPart}${addrPart}${itemsPart}${datePart}`;
 }
 
 async function lookupSafeOrderStatus(text, history = [], visitorAuth = null) {
@@ -118,13 +122,13 @@ async function lookupSafeOrderStatus(text, history = [], visitorAuth = null) {
   if (visitorAuth?.isLoggedIn && visitorAuth?.userId) {
     const orders = await Order.find({ user: visitorAuth.userId })
       .sort({ createdAt: -1 })
-      .limit(3)
+      .limit(5)
       .select(
-        'orderNumber orderStatus paymentMethod totalAmount items.titleSnapshot items.quantity tracking.courierName tracking.trackingNumber createdAt'
+        'orderNumber orderStatus paymentMethod paymentStatus totalAmount shippingAddress.city items.titleSnapshot items.quantity tracking.courierName tracking.trackingNumber createdAt'
       )
       .lean();
     if (orders && orders.length > 0) {
-      return `Logged-in Visitor's Recent Orders:\n${orders.map(formatSafeOrderLine).join('\n')}`;
+      return `Logged-in Visitor's Orders:\n${orders.map(formatSafeOrderLine).join('\n')}`;
     }
     return 'Logged-in Visitor has no orders yet.';
   }
@@ -134,10 +138,20 @@ async function lookupSafeOrderStatus(text, history = [], visitorAuth = null) {
 
 function formatVisitorAuthLine(visitorAuth) {
   if (visitorAuth?.isLoggedIn) {
+    const addrList = Array.isArray(visitorAuth.addresses)
+      ? visitorAuth.addresses
+          .slice(0, 2)
+          .map((a) => `${a.label || 'Address'}: ${a.street}, ${a.city} (${a.phone})`)
+          .join(' | ')
+      : '';
     const parts = [
       visitorAuth.name ? `Name: ${visitorAuth.name}` : '',
       visitorAuth.phone ? `Phone: ${visitorAuth.phone}` : '',
       visitorAuth.email ? `Email: ${visitorAuth.email}` : '',
+      visitorAuth.createdAt
+        ? `Member Since: ${new Date(visitorAuth.createdAt).toISOString().slice(0, 10)}`
+        : '',
+      addrList ? `Saved Addresses: ${addrList}` : '',
     ].filter(Boolean);
     return `Visitor Status: LOGGED IN (${parts.join(', ') || 'Authenticated user'})`;
   }
@@ -157,15 +171,19 @@ function buildSystemPrompt(
       `You are a customer support assistant for "${storeCtx.storeName}".`,
       `Reply naturally in the same language the customer uses (Bangla, Banglish, or English). Keep replies concise.`,
       visitorLine,
+      visitorAuth?.isLoggedIn && orderLookupNote ? orderLookupNote : '',
       `STRICT BOUNDARY MODE IS ON:`,
-      `You MUST ONLY provide information and answers that are explicitly covered in the "Approved Store Instructions" below.`,
+      `You MUST ONLY follow and share information allowed by the "Approved Store Instructions" below.`,
       `Approved Store Instructions:\n${
         customPrompt?.trim() || 'No specific public information has been approved yet.'
       }`,
       `CRITICAL RULES:
-1. Do NOT share any data, product prices, phone numbers, WhatsApp, email, order details, or external knowledge that is NOT explicitly written in the Approved Store Instructions above.
-2. If the customer asks for anything outside the Approved Store Instructions, politely tell them in their language that you are forwarding their chat to a live support agent who will assist them shortly, and append [HANDOFF] at the very end of your message.`,
-    ].join('\n\n');
+1. Only share information explicitly allowed by the Approved Store Instructions above.
+2. If the Approved Store Instructions allow sharing the logged-in customer's own account or order information, use ONLY the Verified Visitor Status & Orders data provided above (never invent anything). If Visitor Status is NOT LOGGED IN and they ask for personal/order info, follow the instructions (e.g. ask them to log in).
+3. Do NOT use external knowledge or share unapproved data. If a question falls outside the Approved Store Instructions, politely tell them you are forwarding their chat to a live support agent who will assist them shortly, and append [HANDOFF] at the very end of your message.`,
+    ]
+      .filter(Boolean)
+      .join('\n\n');
   }
 
   const productLines = storeCtx.products
@@ -319,7 +337,9 @@ export async function generateAiSupportReply({
   const strictBoundary = Boolean(cfg.aiStrictBoundaryMode);
   const [storeCtx, orderLookupNote] = await Promise.all([
     getStoreSupportContext(),
-    strictBoundary ? Promise.resolve('') : lookupSafeOrderStatus(message, history, visitorAuth),
+    strictBoundary && !visitorAuth?.isLoggedIn
+      ? Promise.resolve('')
+      : lookupSafeOrderStatus(message, history, visitorAuth),
   ]);
   const systemPrompt = buildSystemPrompt(
     storeCtx,

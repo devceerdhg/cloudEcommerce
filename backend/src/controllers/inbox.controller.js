@@ -370,6 +370,8 @@ export const sendWebchatMessage = asyncHandler(async (req, res) => {
         name: loggedInUser.name || '',
         phone: loggedInUser.phone || '',
         email: loggedInUser.email || '',
+        addresses: Array.isArray(loggedInUser.addresses) ? loggedInUser.addresses : [],
+        createdAt: loggedInUser.createdAt || null,
       }
     : {
         isLoggedIn: false,
@@ -377,6 +379,8 @@ export const sendWebchatMessage = asyncHandler(async (req, res) => {
         name: '',
         phone: '',
         email: '',
+        addresses: [],
+        createdAt: null,
       };
 
   const customerName = String(
