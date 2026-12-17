@@ -4,10 +4,12 @@ import {
   getMetaAdsOverview,
   getMetaEntityDetails,
   getOrCreateMetaAdsConfig,
+  listAccessibleAdAccounts,
   listMetaAdSets,
   listMetaAds,
   listMetaCampaigns,
   sanitizeConfigForClient,
+  switchActiveAdAccount,
   testAndDiscoverMetaAssets,
   updateMetaAdsConfig,
   updateMetaEntity,
@@ -35,6 +37,20 @@ export const testMetaAdsConnection = asyncHandler(async (_req, res) => {
   const result = await testAndDiscoverMetaAssets();
   return res.status(200).json(
     new ApiResponse(200, result, 'Connected to Meta Marketing API')
+  );
+});
+
+export const getAccessibleAdAccounts = asyncHandler(async (_req, res) => {
+  const result = await listAccessibleAdAccounts();
+  return res.status(200).json(
+    new ApiResponse(200, result, 'Accessible Meta Ad Accounts fetched')
+  );
+});
+
+export const switchAdAccount = asyncHandler(async (req, res) => {
+  const config = await switchActiveAdAccount(req.body?.adAccountId);
+  return res.status(200).json(
+    new ApiResponse(200, { config }, `Switched to ${config.accountName || config.adAccountId}`)
   );
 });
 

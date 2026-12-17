@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import {
   createCampaign,
+  getAccessibleAdAccounts,
   getAdSets,
   getAds,
   getCampaigns,
@@ -12,6 +13,7 @@ import {
   patchEntityStatus,
   refreshMetaAdsCache,
   saveMetaAdsConfig,
+  switchAdAccount,
   testMetaAdsConnection,
 } from '../controllers/metaAds.controller.js';
 import { protect, requirePermission } from '../middlewares/auth.middleware.js';
@@ -24,6 +26,8 @@ router.use(requirePermission('campaigns.manage'));
 router.get('/config', getMetaAdsConfig);
 router.put('/config', saveMetaAdsConfig);
 router.post('/test-connection', testMetaAdsConnection);
+router.get('/ad-accounts', getAccessibleAdAccounts);
+router.post('/switch-account', switchAdAccount);
 router.post('/refresh', refreshMetaAdsCache);
 
 router.get('/overview', getOverview);

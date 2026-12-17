@@ -119,6 +119,7 @@ export function AdminMetaAdsPage() {
   const [showToken, setShowToken] = useState(false);
   const [savingConfig, setSavingConfig] = useState(false);
   const [testingConn, setTestingConn] = useState(false);
+  const [switchingAccount, setSwitchingAccount] = useState(false);
   const [discovered, setDiscovered] = useState({ adAccounts: [], pages: [] });
   const [configForm, setConfigForm] = useState({
     adAccountId: '',
@@ -199,6 +200,32 @@ export function AdminMetaAdsPage() {
 
   const isConfigured = Boolean(config?.hasAccessToken && config?.adAccountId);
   const setupVisible = showSetup || (!loadingConfig && !isConfigured);
+
+  const { data: accountsData } = useQuery({
+    queryKey: ['admin', 'meta-ads', 'ad-accounts'],
+    queryFn: metaAdsApi.getAdAccounts,
+    enabled: Boolean(config?.hasAccessToken),
+    retry: false,
+  });
+  const adAccounts = accountsData?.adAccounts || [];
+
+  const handleSwitchAdAccount = async (nextAccountId) => {
+    if (!nextAccountId || nextAccountId === config?.adAccountId || switchingAccount) return;
+    setSwitchingAccount(true);
+    try {
+      const updated = await metaAdsApi.switchAdAccount(nextAccountId);
+      setSelectedCampaign(null);
+      setSelectedAdSet(null);
+      setActiveTab('campaigns');
+      queryClient.setQueryData(['admin', 'meta-ads', 'config'], updated);
+      await queryClient.invalidateQueries({ queryKey: ['admin', 'meta-ads'] });
+      toast.success(`Switched to ${updated.accountName || updated.adAccountId}`);
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'Failed to switch Ad Account');
+    } finally {
+      setSwitchingAccount(false);
+    }
+  };
 
   const {
     data: overview,
@@ -596,6 +623,18 @@ export function AdminMetaAdsPage() {
         <div className="flex flex-wrap items-center gap-2">
           {isConfigured && (
             <>
+              {adAccounts.length > 0 && (
+                <CustomSelect
+                  value={config?.adAccountId || ''}
+                  onChange={handleSwitchAdAccount}
+                  disabled={switchingAccount}
+                  options={adAccounts.map((acc) => ({
+                    value: acc.id,
+                    label: `${acc.name} (${acc.currency})`,
+                  }))}
+                  className="w-56"
+                />
+              )}
               <CustomSelect
                 value={datePreset}
                 onChange={setDatePreset}

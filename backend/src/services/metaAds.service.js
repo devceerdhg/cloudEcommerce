@@ -332,26 +332,13 @@ function requireConfiguredAccount(config) {
   }
 }
 
-export async function testAndDiscoverMetaAssets() {
-  const config = await getOrCreateMetaAdsConfig();
-  if (!config.accessToken) {
-    throw new ApiError(400, 'Access Token is required to test the Meta connection.');
-  }
-
-  const [accountsRes, pagesRes] = await Promise.all([
-    graphRequest('/me/adaccounts', {
-      token: config.accessToken,
-      apiVersion: config.apiVersion,
-      params: { fields: 'id,name,account_status,currency,amount_spent,balance', limit: 30 },
-    }),
-    graphRequest('/me/accounts', {
-      token: config.accessToken,
-      apiVersion: config.apiVersion,
-      params: { fields: 'id,name,category', limit: 30 },
-    }).catch(() => ({ data: [] })),
-  ]);
-
-  const adAccounts = (accountsRes?.data || []).map((a) => ({
+async function fetchAccessibleAdAccounts(config) {
+  const accountsRes = await graphRequest('/me/adaccounts', {
+    token: config.accessToken,
+    apiVersion: config.apiVersion,
+    params: { fields: 'id,name,account_status,currency,amount_spent,balance', limit: 50 },
+  });
+  return (accountsRes?.data || []).map((a) => ({
     id: a.id,
     name: a.name || a.id,
     status: ACCOUNT_STATUS_MAP[a.account_status] || String(a.account_status || 'UNKNOWN'),
@@ -359,6 +346,65 @@ export async function testAndDiscoverMetaAssets() {
     amountSpent: Number(a.amount_spent || 0) / 100,
     balance: Number(a.balance || 0) / 100,
   }));
+}
+
+export async function listAccessibleAdAccounts() {
+  const config = await getOrCreateMetaAdsConfig();
+  if (!config.accessToken) {
+    return { adAccounts: [], activeAdAccountId: config.adAccountId || '' };
+  }
+  const cacheKey = `adaccounts:${config.apiVersion}`;
+  const cached = getCached(cacheKey);
+  if (cached) {
+    return { adAccounts: cached, activeAdAccountId: config.adAccountId || '' };
+  }
+  const adAccounts = await fetchAccessibleAdAccounts(config);
+  setCached(cacheKey, adAccounts, 60_000);
+  return { adAccounts, activeAdAccountId: config.adAccountId || '' };
+}
+
+export async function switchActiveAdAccount(rawAdAccountId) {
+  const config = await getOrCreateMetaAdsConfig();
+  if (!config.accessToken) {
+    throw new ApiError(400, 'Access Token is required before switching Ad Account.');
+  }
+  const adAccountId = normalizeAdAccountId(rawAdAccountId);
+  if (!adAccountId) {
+    throw new ApiError(400, 'Valid Meta Ad Account ID is required.');
+  }
+
+  const info = await graphRequest(`/${adAccountId}`, {
+    token: config.accessToken,
+    apiVersion: config.apiVersion,
+    params: { fields: 'id,name,account_status,currency' },
+  });
+
+  config.adAccountId = info.id || adAccountId;
+  config.accountName = info.name || config.adAccountId;
+  config.accountCurrency = info.currency || config.accountCurrency || 'USD';
+  config.accountStatus = ACCOUNT_STATUS_MAP[info.account_status] || 'UNKNOWN';
+  config.enabled = true;
+  config.lastSyncedAt = new Date();
+  await config.save();
+  clearMetaAdsCache();
+
+  return sanitizeConfigForClient(config);
+}
+
+export async function testAndDiscoverMetaAssets() {
+  const config = await getOrCreateMetaAdsConfig();
+  if (!config.accessToken) {
+    throw new ApiError(400, 'Access Token is required to test the Meta connection.');
+  }
+
+  const [adAccounts, pagesRes] = await Promise.all([
+    fetchAccessibleAdAccounts(config),
+    graphRequest('/me/accounts', {
+      token: config.accessToken,
+      apiVersion: config.apiVersion,
+      params: { fields: 'id,name,category', limit: 30 },
+    }).catch(() => ({ data: [] })),
+  ]);
 
   const pages = (pagesRes?.data || []).map((p) => ({
     id: p.id,

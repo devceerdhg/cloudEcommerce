@@ -16,6 +16,16 @@ export const metaAdsApi = {
     return data.data;
   },
 
+  getAdAccounts: async () => {
+    const { data } = await apiClient.get('/meta-ads/ad-accounts');
+    return data.data;
+  },
+
+  switchAdAccount: async (adAccountId) => {
+    const { data } = await apiClient.post('/meta-ads/switch-account', { adAccountId });
+    return data.data.config;
+  },
+
   refreshCache: async () => {
     const { data } = await apiClient.post('/meta-ads/refresh');
     return data.data;
