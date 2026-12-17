@@ -100,36 +100,47 @@ function buildSystemPrompt(storeCtx, customPrompt, orderLookupNote) {
 }
 
 async function callGemini({ apiKey, model, systemPrompt, history, userMessage }) {
-  const chosenModel = model || 'gemini-2.5-flash';
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
-    chosenModel
-  )}:generateContent?key=${encodeURIComponent(apiKey)}`;
+  const sendGeminiRequest = async (targetModel) => {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+      targetModel
+    )}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
-  const contents = [];
-  for (const item of history.slice(-8)) {
-    if (!item?.text) continue;
-    contents.push({
-      role: item.direction === 'OUTBOUND' || item.sender === 'bot' ? 'model' : 'user',
-      parts: [{ text: String(item.text) }],
+    const contents = [];
+    for (const item of history.slice(-8)) {
+      if (!item?.text) continue;
+      contents.push({
+        role: item.direction === 'OUTBOUND' || item.sender === 'bot' ? 'model' : 'user',
+        parts: [{ text: String(item.text) }],
+      });
+    }
+    contents.push({ role: 'user', parts: [{ text: String(userMessage) }] });
+
+    const resp = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      signal: AbortSignal.timeout(15000),
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: systemPrompt }] },
+        contents,
+        generationConfig: {
+          temperature: 0.5,
+          maxOutputTokens: 500,
+        },
+      }),
     });
+
+    const data = await resp.json().catch(() => ({}));
+    return { resp, data, targetModel };
+  };
+
+  let chosenModel = model || 'gemini-3.5-flash-lite';
+  let { resp, data } = await sendGeminiRequest(chosenModel);
+
+  if (resp.status === 404 && chosenModel !== 'gemini-3.5-flash-lite') {
+    chosenModel = 'gemini-3.5-flash-lite';
+    ({ resp, data } = await sendGeminiRequest(chosenModel));
   }
-  contents.push({ role: 'user', parts: [{ text: String(userMessage) }] });
 
-  const resp = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    signal: AbortSignal.timeout(15000),
-    body: JSON.stringify({
-      systemInstruction: { parts: [{ text: systemPrompt }] },
-      contents,
-      generationConfig: {
-        temperature: 0.5,
-        maxOutputTokens: 500,
-      },
-    }),
-  });
-
-  const data = await resp.json().catch(() => ({}));
   if (!resp.ok || data?.error) {
     throw new Error(data?.error?.message || `Gemini HTTP ${resp.status}`);
   }

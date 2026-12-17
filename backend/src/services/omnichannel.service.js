@@ -117,7 +117,7 @@ const DEFAULT_OMNICHANNEL_CONFIG = {
   pbxTurnPassword: '',
   aiChatEnabled: false,
   aiPrimaryProvider: 'gemini',
-  aiGeminiModel: 'gemini-2.5-flash',
+  aiGeminiModel: 'gemini-3.5-flash-lite',
   aiGroqModel: 'llama-3.3-70b-versatile',
   aiGeminiKeys: [],
   aiGroqKeys: [],

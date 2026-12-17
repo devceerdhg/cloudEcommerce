@@ -141,7 +141,10 @@ export function InboxSettingsForm({
     pbxTurnPassword: initialConfig?.pbxTurnPassword || '',
     aiChatEnabled: Boolean(initialConfig?.aiChatEnabled),
     aiPrimaryProvider: initialConfig?.aiPrimaryProvider || 'gemini',
-    aiGeminiModel: initialConfig?.aiGeminiModel || 'gemini-2.5-flash',
+    aiGeminiModel:
+      initialConfig?.aiGeminiModel && initialConfig.aiGeminiModel !== 'gemini-2.5-flash'
+        ? initialConfig.aiGeminiModel
+        : 'gemini-3.5-flash-lite',
     aiGroqModel: initialConfig?.aiGroqModel || 'llama-3.3-70b-versatile',
     aiGeminiKeys: Array.isArray(initialConfig?.aiGeminiKeys) ? initialConfig.aiGeminiKeys : [],
     aiGroqKeys: Array.isArray(initialConfig?.aiGroqKeys) ? initialConfig.aiGroqKeys : [],
@@ -1378,7 +1381,7 @@ export function InboxSettingsForm({
                 hint: 'Get free keys from aistudio.google.com',
                 keysField: 'aiGeminiKeys',
                 modelField: 'aiGeminiModel',
-                modelPlaceholder: 'gemini-2.5-flash',
+                modelPlaceholder: 'gemini-3.5-flash-lite',
                 keyPlaceholder: 'AIzaSy...',
                 prefix: 'gem',
                 accent: 'border-sky-200 bg-white',
