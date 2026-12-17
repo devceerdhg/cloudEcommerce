@@ -90,7 +90,7 @@ export function AdminMetaAdsPage() {
     pixelId: '',
     accessToken: '',
     usdToBdtRate: 120,
-    apiVersion: 'v21.0',
+    apiVersion: 'v27.0',
   });
   const [syncedConfig, setSyncedConfig] = useState(null);
 
@@ -130,7 +130,7 @@ export function AdminMetaAdsPage() {
       pixelId: config.pixelId || '',
       accessToken: config.tokenPreview || '',
       usdToBdtRate: Number(config.usdToBdtRate || 120),
-      apiVersion: config.apiVersion || 'v21.0',
+      apiVersion: config.apiVersion || 'v27.0',
     });
   }
 

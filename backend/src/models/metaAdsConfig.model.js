@@ -34,7 +34,7 @@ const metaAdsConfigSchema = new mongoose.Schema(
     apiVersion: {
       type: String,
       trim: true,
-      default: 'v21.0',
+      default: 'v27.0',
     },
     accountName: {
       type: String,

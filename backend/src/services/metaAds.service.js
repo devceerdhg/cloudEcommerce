@@ -58,7 +58,7 @@ export function sanitizeConfigForClient(doc) {
     adAccountId: obj.adAccountId || '',
     pageId: obj.pageId || '',
     pixelId: obj.pixelId || '',
-    apiVersion: obj.apiVersion || 'v21.0',
+    apiVersion: obj.apiVersion || 'v27.0',
     accountName: obj.accountName || '',
     accountCurrency: obj.accountCurrency || 'USD',
     accountStatus: obj.accountStatus || '',
@@ -186,7 +186,7 @@ function getLocalDateBounds(datePreset = 'last_7d', since = '', until = '') {
   }
 }
 
-async function graphRequest(path, { method = 'GET', params = {}, body = null, token, apiVersion = 'v21.0' } = {}) {
+async function graphRequest(path, { method = 'GET', params = {}, body = null, token, apiVersion = 'v27.0' } = {}) {
   if (!token) {
     throw new ApiError(400, 'Meta System User Access Token is not configured yet.');
   }
