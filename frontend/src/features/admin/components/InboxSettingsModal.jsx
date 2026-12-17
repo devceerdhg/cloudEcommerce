@@ -80,8 +80,14 @@ function renderPreview(body = '') {
   );
 }
 
-function InboxSettingsForm({ initialConfig, onClose, onSaved }) {
-  const [tab, setTab] = useState('channels');
+export function InboxSettingsForm({
+  initialConfig,
+  onClose,
+  onSaved,
+  initialTab = 'channels',
+  cancelLabel = 'Cancel',
+}) {
+  const [tab, setTab] = useState(initialTab);
   const [selectedTplKey, setSelectedTplKey] = useState('ORDER_PLACED');
   const [tplChannel, setTplChannel] = useState('whatsapp');
   const [testSmsPhone, setTestSmsPhone] = useState('');
@@ -1499,7 +1505,7 @@ function InboxSettingsForm({ initialConfig, onClose, onSaved }) {
           onClick={onClose}
           className="min-h-[38px] rounded-xl border border-slate-200 bg-white px-4 text-xs font-semibold text-slate-700"
         >
-          Cancel
+          {cancelLabel}
         </button>
         <button
           type="submit"

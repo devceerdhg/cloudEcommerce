@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   Clock,
   FlaskConical,
+  Inbox,
   Link2,
   Mail,
   MessageCircle,
@@ -14,6 +15,7 @@ import {
   Send,
   Settings,
   Smartphone,
+  Sparkles,
   User,
   X,
 } from 'lucide-react';
@@ -28,18 +30,52 @@ import { hasPermission } from '../../utils/permissions';
 import { playNewOrderSound } from '../../utils/orderSound';
 import { CallActionButton } from './components/CallActionButton';
 import { Customer360Drawer } from './components/Customer360Drawer';
-import { InboxSettingsModal } from './components/InboxSettingsModal';
 
 const API_URL = import.meta.env.VITE_API_URL || '/api/v1';
 
 const CHANNEL_TABS = [
-  { id: '', label: 'All' },
+  { id: '', label: 'All Channels' },
   { id: 'WHATSAPP', label: 'WhatsApp' },
   { id: 'MESSENGER', label: 'Messenger' },
-  { id: 'WEBCHAT', label: 'Live Chat' },
+  { id: 'WEBCHAT', label: 'AI Live Chat' },
   { id: 'SMS', label: 'SMS' },
   { id: 'EMAIL', label: 'Email' },
 ];
+
+function ChannelLogoIcon({ channel, className = 'h-4 w-4' }) {
+  if (channel === 'WHATSAPP') {
+    return (
+      <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
+        <circle cx="12" cy="12" r="10.5" fill="#25D366" />
+        <path
+          d="M16.2 14.3c-.2-.1-1.3-.6-1.5-.7-.2-.1-.3-.1-.5.1-.1.2-.6.7-.7.9-.1.1-.3.2-.5.1-.2-.1-1-.4-1.8-1.1-.7-.6-1.1-1.4-1.3-1.6-.1-.2 0-.4.1-.5.1-.1.2-.3.3-.4.1-.1.1-.2.2-.4.1-.1 0-.3 0-.4-.1-.1-.5-1.2-.7-1.6-.2-.4-.4-.4-.5-.4h-.4c-.2 0-.4.1-.6.3-.2.2-.8.8-.8 1.9s.8 2.2.9 2.4c.1.1 1.6 2.5 3.9 3.5.5.2 1 .4 1.3.5.5.2 1 .1 1.4.1.4-.1 1.3-.5 1.5-1 .2-.5.2-.9.1-1-.1-.1-.2-.1-.4-.2z"
+          fill="#fff"
+        />
+      </svg>
+    );
+  }
+  if (channel === 'MESSENGER') {
+    return (
+      <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
+        <circle cx="12" cy="11.5" r="10" fill="#0084FF" />
+        <path
+          d="M6.8 14.4l3.1-4.9c.4-.6 1.2-.8 1.8-.3l2.2 1.6c.2.1.4.1.6 0l3-2.3c.4-.3.9.2.6.6l-3.1 4.9c-.4.6-1.2.8-1.8.3l-2.2-1.6c-.2-.1-.4-.1-.6 0l-3 2.3c-.4.3-.9-.2-.6-.6z"
+          fill="#fff"
+        />
+      </svg>
+    );
+  }
+  if (channel === 'WEBCHAT') {
+    return <Sparkles className={`${className} text-indigo-600`} />;
+  }
+  if (channel === 'SMS') {
+    return <Smartphone className={`${className} text-sky-600`} />;
+  }
+  if (channel === 'EMAIL') {
+    return <Mail className={`${className} text-rose-600`} />;
+  }
+  return <Inbox className={className} />;
+}
 
 function getChannelMeta(channel) {
   if (channel === 'WHATSAPP') {
@@ -100,7 +136,6 @@ export function AdminInboxPage() {
   const [sending, setSending] = useState(false);
   const [streamConnected, setStreamConnected] = useState(false);
 
-  const [settingsOpen, setSettingsOpen] = useState(false);
   const [simOpen, setSimOpen] = useState(false);
   const [simForm, setSimForm] = useState({
     channel: 'WHATSAPP',
@@ -273,7 +308,7 @@ export function AdminInboxPage() {
         <div>
           <div className="flex flex-wrap items-center gap-2.5">
             <h1 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
-              WhatsApp &amp; Messenger Inbox
+              Omnichannel &amp; Live Chat Inbox
             </h1>
             <span
               className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
@@ -307,13 +342,12 @@ export function AdminInboxPage() {
             </button>
           )}
           {canSettings && (
-            <button
-              type="button"
-              onClick={() => setSettingsOpen(true)}
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-slate-900 px-4 text-xs font-semibold text-white hover:bg-indigo-600"
+            <Link
+              to="/admin/inbox/settings"
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-slate-900 px-4 text-xs font-semibold text-white transition hover:bg-indigo-600"
             >
               <Settings className="h-3.5 w-3.5" /> Channel Settings
-            </button>
+            </Link>
           )}
         </div>
       </div>
@@ -323,21 +357,26 @@ export function AdminInboxPage() {
         {/* Pane 1: Conversations List */}
         <div className="flex flex-col border-b border-slate-200 lg:col-span-4 lg:border-r lg:border-b-0 xl:col-span-3">
           <div className="space-y-2.5 border-b border-slate-100 p-3">
-            <div className="flex items-center gap-1.5">
-              {CHANNEL_TABS.map((t) => (
-                <button
-                  key={t.id}
-                  type="button"
-                  onClick={() => setChannelFilter(t.id)}
-                  className={`flex-1 rounded-xl py-1.5 text-[11px] font-semibold transition ${
-                    channelFilter === t.id
-                      ? 'bg-slate-900 text-white'
-                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                  }`}
-                >
-                  {t.label}
-                </button>
-              ))}
+            <div className="grid grid-cols-6 gap-1.5 rounded-xl bg-slate-100/80 p-1">
+              {CHANNEL_TABS.map((t) => {
+                const active = channelFilter === t.id;
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    title={t.label}
+                    aria-label={t.label}
+                    onClick={() => setChannelFilter(t.id)}
+                    className={`flex h-8 items-center justify-center rounded-lg transition ${
+                      active
+                        ? 'bg-white text-slate-900 shadow-xs ring-1 ring-slate-200'
+                        : 'text-slate-500 hover:bg-white/60 hover:text-slate-800'
+                    }`}
+                  >
+                    <ChannelLogoIcon channel={t.id} className="h-4 w-4" />
+                  </button>
+                );
+              })}
             </div>
             <div className="flex gap-2">
               <div className="relative flex-1">
@@ -373,7 +412,6 @@ export function AdminInboxPage() {
               conversations.map((conv) => {
                 const isActive = conv._id === activeConvId;
                 const chMeta = getChannelMeta(conv.channel);
-                const ChIcon = chMeta.Icon;
                 return (
                   <button
                     key={conv._id}
@@ -384,9 +422,10 @@ export function AdminInboxPage() {
                     }`}
                   >
                     <span
+                      title={chMeta.label}
                       className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${chMeta.bg}`}
                     >
-                      <ChIcon className="h-4 w-4" />
+                      <ChannelLogoIcon channel={conv.channel} className="h-4 w-4" />
                     </span>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center justify-between gap-1">
@@ -768,8 +807,6 @@ export function AdminInboxPage() {
           </form>
         </div>
       )}
-
-      <InboxSettingsModal open={settingsOpen} onClose={() => setSettingsOpen(false)} />
 
       {crmDrawerKey && (
         <Customer360Drawer
