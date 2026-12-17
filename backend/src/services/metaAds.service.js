@@ -680,7 +680,7 @@ export async function getMetaEntityDetails(entityId, { entityType = 'campaigns',
       'id,name,campaign_id,status,effective_status,daily_budget,lifetime_budget,budget_remaining,optimization_goal,billing_event,bid_strategy,start_time,end_time,targeting,created_time,updated_time';
   } else if (entityType === 'ads') {
     fields =
-      'id,name,adset_id,campaign_id,status,effective_status,preview_shareable_link,created_time,updated_time,creative{id,name,title,body,thumbnail_url,image_url,call_to_action_type,object_story_spec,effective_object_story_id}';
+      'id,name,adset_id,campaign_id,status,effective_status,preview_shareable_link,created_time,updated_time,creative{id,name,title,body,thumbnail_url,image_url,call_to_action_type,url_tags,object_story_spec,effective_object_story_id}';
   }
 
   const [entity, insightsRes, dailyRes] = await Promise.all([
@@ -737,11 +737,13 @@ export async function getMetaEntityDetails(entityId, { entityType = 'campaigns',
           ageMin: entity.targeting.age_min || 18,
           ageMax: entity.targeting.age_max || 65,
           genders: entity.targeting.genders || [],
+          publisherPlatforms: entity.targeting.publisher_platforms || [],
         }
       : null,
     creative: entity.creative
       ? {
           id: entity.creative.id || '',
+          isVideo: Boolean(videoData.video_id),
           thumbnailUrl:
             entity.creative.thumbnail_url ||
             entity.creative.image_url ||
@@ -749,7 +751,7 @@ export async function getMetaEntityDetails(entityId, { entityType = 'campaigns',
             videoData.image_url ||
             '',
           headline: entity.creative.title || linkData.name || videoData.title || '',
-          description: linkData.description || '',
+          description: linkData.description || videoData.link_description || '',
           primaryText: entity.creative.body || linkData.message || videoData.message || '',
           destinationUrl: linkData.link || videoData.call_to_action?.value?.link || '',
           callToAction:
@@ -757,6 +759,7 @@ export async function getMetaEntityDetails(entityId, { entityType = 'campaigns',
             linkData.call_to_action?.type ||
             videoData.call_to_action?.type ||
             '',
+          urlTags: entity.creative.url_tags || '',
           previewUrl: entity.preview_shareable_link || '',
         }
       : null,
@@ -775,15 +778,22 @@ export async function updateMetaEntity(entityId, payload = {}) {
     status,
     dailyBudget,
     lifetimeBudget,
+    bidStrategy,
+    optimizationGoal,
+    startTime,
+    stopTime,
     countries,
     ageMin,
     ageMax,
+    genders,
+    publisherPlatforms,
     headline,
     description,
     primaryText,
     destinationUrl,
     callToAction,
     imageUrl,
+    urlTags,
   } = payload;
 
   const body = {};
@@ -805,23 +815,60 @@ export async function updateMetaEntity(entityId, payload = {}) {
     }
     body.lifetime_budget = Math.round(num * 100);
   }
+  if (entityType === 'campaigns' && bidStrategy) {
+    body.bid_strategy = String(bidStrategy).trim();
+  }
+  if (entityType === 'adsets' && optimizationGoal) {
+    body.optimization_goal = String(optimizationGoal).trim();
+  }
+  if ((entityType === 'campaigns' || entityType === 'adsets') && startTime) {
+    body.start_time = new Date(startTime).toISOString();
+  }
+  if (entityType === 'campaigns' && stopTime) {
+    body.stop_time = new Date(stopTime).toISOString();
+  }
+  if (entityType === 'adsets' && stopTime) {
+    body.end_time = new Date(stopTime).toISOString();
+  }
 
-  if (entityType === 'adsets' && (countries || ageMin || ageMax)) {
-    const targeting = {};
+  if (
+    entityType === 'adsets' &&
+    (countries || ageMin || ageMax || genders !== undefined || publisherPlatforms !== undefined)
+  ) {
+    // Merge with existing AdSet targeting so Interests / Custom Audiences are preserved
+    const existingAdSet = await graphRequest(`/${entityId}`, {
+      token: config.accessToken,
+      apiVersion: config.apiVersion,
+      params: { fields: 'id,targeting' },
+    });
+    const targeting = { ...(existingAdSet.targeting || {}) };
+
     if (Array.isArray(countries) && countries.length > 0) {
-      targeting.geo_locations = { countries: countries.map((c) => String(c).trim().toUpperCase()).filter(Boolean) };
+      targeting.geo_locations = {
+        ...(targeting.geo_locations || {}),
+        countries: countries.map((c) => String(c).trim().toUpperCase()).filter(Boolean),
+      };
     }
     if (ageMin) targeting.age_min = Math.max(13, Math.min(65, Number(ageMin)));
     if (ageMax) targeting.age_max = Math.max(18, Math.min(65, Number(ageMax)));
-    if (Object.keys(targeting).length > 0) {
-      body.targeting = targeting;
+    if (Array.isArray(genders)) {
+      if (genders.length > 0) targeting.genders = genders.map(Number);
+      else delete targeting.genders;
     }
+    if (Array.isArray(publisherPlatforms)) {
+      if (publisherPlatforms.length > 0) {
+        targeting.publisher_platforms = publisherPlatforms;
+      } else {
+        delete targeting.publisher_platforms;
+      }
+    }
+    body.targeting = targeting;
   }
 
-  // Meta AdCreatives are immutable; editing Headline/Description/PrimaryText/URL creates a new AdCreative and attaches it to the Ad.
+  // Meta AdCreatives are immutable; editing creative fields or UTM tags creates a new AdCreative and attaches it to the Ad.
   const hasCreativeChanges =
     entityType === 'ads' &&
-    [headline, description, primaryText, destinationUrl, callToAction, imageUrl].some(
+    [headline, description, primaryText, destinationUrl, callToAction, imageUrl, urlTags].some(
       (v) => v !== undefined
     );
 
@@ -830,11 +877,11 @@ export async function updateMetaEntity(entityId, payload = {}) {
       token: config.accessToken,
       apiVersion: config.apiVersion,
       params: {
-        fields: 'id,name,creative{id,name,title,body,thumbnail_url,image_url,call_to_action_type,object_story_spec}',
+        fields: 'id,name,creative{id,name,title,body,thumbnail_url,image_url,call_to_action_type,url_tags,object_story_spec}',
       },
     });
-    const prevSpec = existingAd.creative?.object_story_spec || {};
-    const prevLink = prevSpec.link_data || {};
+    const prevCreative = existingAd.creative || {};
+    const prevSpec = prevCreative.object_story_spec || {};
     const pageId = prevSpec.page_id || config.pageId;
 
     if (!pageId) {
@@ -844,43 +891,84 @@ export async function updateMetaEntity(entityId, payload = {}) {
       );
     }
 
-    const nextLinkUrl = (destinationUrl ?? prevLink.link ?? '').trim();
-    if (!nextLinkUrl) {
-      throw new ApiError(
-        400,
-        'Destination URL is required to update this Ad creative (this Ad may be an existing Page post or Video post).'
-      );
-    }
-
-    const nextCtaType = (callToAction ?? existingAd.creative?.call_to_action_type ?? prevLink.call_to_action?.type ?? 'SHOP_NOW').trim();
-    const nextLinkData = {
-      ...prevLink,
-      link: nextLinkUrl,
-      name: headline !== undefined ? headline.trim() : prevLink.name || existingAd.creative?.title || '',
-      message: primaryText !== undefined ? primaryText.trim() : prevLink.message || existingAd.creative?.body || '',
-      call_to_action: {
-        type: nextCtaType,
-        value: { link: nextLinkUrl },
-      },
+    const creativePayload = {
+      name: `${(name || existingAd.name || 'Ad').trim()} Creative`,
+      url_tags: urlTags !== undefined ? String(urlTags).trim() : prevCreative.url_tags || undefined,
     };
-    if (description !== undefined) {
-      nextLinkData.description = description.trim();
-    }
-    if (imageUrl !== undefined && imageUrl.trim()) {
-      nextLinkData.picture = imageUrl.trim();
+
+    if (prevSpec.video_data?.video_id) {
+      const prevVideo = prevSpec.video_data;
+      const nextUrl = (
+        destinationUrl ??
+        prevVideo.call_to_action?.value?.link ??
+        ''
+      ).trim();
+      const nextCtaType = (
+        callToAction ??
+        prevVideo.call_to_action?.type ??
+        prevCreative.call_to_action_type ??
+        'SHOP_NOW'
+      ).trim();
+      const nextVideoData = {
+        ...prevVideo,
+        title: headline !== undefined ? headline.trim() : prevVideo.title || prevCreative.title || '',
+        message:
+          primaryText !== undefined ? primaryText.trim() : prevVideo.message || prevCreative.body || '',
+        ...(description !== undefined ? { link_description: description.trim() } : {}),
+        ...(imageUrl !== undefined && imageUrl.trim() ? { image_url: imageUrl.trim() } : {}),
+        ...(nextUrl
+          ? { call_to_action: { type: nextCtaType, value: { link: nextUrl } } }
+          : {}),
+      };
+      creativePayload.object_story_spec = {
+        page_id: pageId,
+        video_data: nextVideoData,
+      };
+    } else {
+      const prevLink = prevSpec.link_data || {};
+      const nextLinkUrl = (destinationUrl ?? prevLink.link ?? '').trim();
+      if (!nextLinkUrl) {
+        throw new ApiError(
+          400,
+          'Destination URL is required to update this Ad creative.'
+        );
+      }
+
+      const nextCtaType = (
+        callToAction ??
+        prevCreative.call_to_action_type ??
+        prevLink.call_to_action?.type ??
+        'SHOP_NOW'
+      ).trim();
+      const nextLinkData = {
+        ...prevLink,
+        link: nextLinkUrl,
+        name: headline !== undefined ? headline.trim() : prevLink.name || prevCreative.title || '',
+        message:
+          primaryText !== undefined ? primaryText.trim() : prevLink.message || prevCreative.body || '',
+        call_to_action: {
+          type: nextCtaType,
+          value: { link: nextLinkUrl },
+        },
+      };
+      if (description !== undefined) {
+        nextLinkData.description = description.trim();
+      }
+      if (imageUrl !== undefined && imageUrl.trim()) {
+        nextLinkData.picture = imageUrl.trim();
+      }
+
+      creativePayload.object_story_spec = {
+        page_id: pageId,
+        link_data: nextLinkData,
+      };
     }
 
     const newCreative = await graphRequest(`/${config.adAccountId}/adcreatives`, {
       method: 'POST',
       token: config.accessToken,
       apiVersion: config.apiVersion,
-      body: {
-        name: `${(name || existingAd.name || 'Ad').trim()} Creative`,
-        object_story_spec: {
-          page_id: pageId,
-          link_data: nextLinkData,
-        },
-      },
+      body: creativePayload,
     });
 
     body.creative = { creative_id: newCreative.id };
