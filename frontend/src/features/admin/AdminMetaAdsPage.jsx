@@ -27,6 +27,7 @@ import { metaAdsApi } from '../../api/metaAds.api';
 import { funnelApi } from '../../api/funnel.api';
 import { CustomSelect } from '../../components/common/FormControls';
 import { StatusBadge } from '../../components/admin/StatusBadge';
+import { MetaAdsSetupGuide } from './components/MetaAdsSetupGuide';
 import { formatPrice } from '../../utils/formatPrice';
 
 const DATE_PRESET_OPTIONS = [
@@ -593,6 +594,8 @@ export function AdminMetaAdsPage() {
               )}
             </div>
           )}
+
+          <MetaAdsSetupGuide defaultOpen={!isConfigured} />
         </div>
       )}
 
