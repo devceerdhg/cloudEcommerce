@@ -920,7 +920,13 @@ export function AdminMetaAdsPage() {
                               <a
                                 href={`https://adsmanager.facebook.com/adsmanager/manage/${activeTab}?act=${String(
                                   config?.adAccountId || ''
-                                ).replace('act_', '')}`}
+                                ).replace('act_', '')}&${
+                                  activeTab === 'campaigns'
+                                    ? `selected_campaign_ids=${row.id}`
+                                    : activeTab === 'adsets'
+                                      ? `selected_adset_ids=${row.id}`
+                                      : `selected_ad_ids=${row.id}`
+                                }`}
                                 target="_blank"
                                 rel="noreferrer"
                                 title="Open in Meta Ads Manager"

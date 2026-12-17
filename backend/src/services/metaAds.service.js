@@ -39,12 +39,25 @@ function maskToken(token = '') {
 
 export async function getOrCreateMetaAdsConfig() {
   let doc = await MetaAdsConfig.findOne({ key: 'default' });
+  const envToken = String(process.env.META_ACCESS_TOKEN || '').trim();
+  const envAccount = normalizeAdAccountId(
+    process.env.META_AD_ACCOUNT_ID || process.env.AD_ACCOUNT_ID || ''
+  );
+  const envVersion = String(process.env.META_GRAPH_VERSION || process.env.GRAPH_VERSION || '').trim();
+
   if (!doc) {
     const tracking = await TrackingConfig.findOne({ key: 'default' }).lean();
     doc = await MetaAdsConfig.create({
       key: 'default',
+      enabled: Boolean(envToken && envAccount),
+      accessToken: envToken,
+      adAccountId: envAccount,
+      apiVersion: envVersion || 'v27.0',
       pixelId: tracking?.facebook?.pixelId || '',
     });
+  } else {
+    if (!doc.accessToken && envToken) doc.accessToken = envToken;
+    if (!doc.adAccountId && envAccount) doc.adAccountId = envAccount;
   }
   return doc;
 }
