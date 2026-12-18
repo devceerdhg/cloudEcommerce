@@ -706,24 +706,6 @@ export function AdminReturnsPage() {
           </div>
         </div>
 
-        {serverFraudConfig?.enabled && smsStatus && !isSmsGatewayActive && (
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-amber-200 bg-amber-50 px-6 py-3 text-xs text-amber-900">
-            <div className="flex items-center gap-2">
-              <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" />
-              <span>
-                <strong>Warning:</strong> Fraud Shield is enabled, but <strong>SMS Gateway is not active</strong> —
-                OTP verification SMS will not be sent until enabled.
-              </span>
-            </div>
-            <Link
-              to="/admin/inbox/settings"
-              className="rounded-lg bg-amber-700 px-3 py-1 text-[11px] font-semibold text-white hover:bg-amber-800"
-            >
-              Enable SMS Gateway
-            </Link>
-          </div>
-        )}
-
         <div className="divide-y divide-slate-100">
           {loadingRma ? (
             <div className="p-6 text-xs text-slate-500">Loading RMA requests...</div>
