@@ -35,6 +35,8 @@ const TEMPLATE_VARIABLES = [
   '{{trackingNumber}}',
   '{{trackingUrl}}',
   '{{storeName}}',
+  '{{otpCode}}',
+  '{{expiryMinutes}}',
 ];
 
 const TEMPLATE_KEYS = [
@@ -58,6 +60,11 @@ const TEMPLATE_KEYS = [
     label: 'Order Delivered Thank-You',
     hint: 'Sent when order status changes to DELIVERED.',
   },
+  {
+    key: 'FRAUD_OTP',
+    label: 'Fraud Shield OTP Verification',
+    hint: 'Sent via SMS when a high-risk order requires OTP verification.',
+  },
 ];
 
 const SAMPLE_PREVIEW_VARS = {
@@ -73,6 +80,8 @@ const SAMPLE_PREVIEW_VARS = {
   trackingNumber: 'SF-9082114',
   trackingUrl: 'https://steadfast.com.bd/t/SF-9082114',
   storeName: 'Maison Rose',
+  otpCode: '482910',
+  expiryMinutes: '10',
 };
 
 function renderPreview(body = '') {
@@ -1039,7 +1048,7 @@ export function InboxSettingsForm({
             </div>
 
             {/* Event Selector */}
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
               {TEMPLATE_KEYS.map((tk) => {
                 const tpl = form.automatedTemplates?.[tk.key];
                 const active = selectedTplKey === tk.key;
@@ -1054,7 +1063,9 @@ export function InboxSettingsForm({
                         : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
                     }`}
                   >
-                    <p className="truncate text-[11px] font-bold">{tk.key.replace('ORDER_', '')}</p>
+                    <p className="truncate text-[11px] font-bold">
+                      {tk.key.replace('ORDER_', '').replace('FRAUD_', 'FRAUD ')}
+                    </p>
                     <p className="mt-0.5 text-[10px] text-slate-500">
                       {tpl?.enabled !== false ? 'Enabled' : 'Paused'}
                     </p>

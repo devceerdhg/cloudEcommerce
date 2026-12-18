@@ -68,6 +68,16 @@ const DEFAULT_AUTOMATED_TEMPLATES = {
     emailSubject: 'Order Delivered: {{orderNumber}} - {{storeName}}',
     emailBody: 'Hello {{customerName}},\n\nYour order {{orderNumber}} has been delivered. Thank you for shopping with {{storeName}}!',
   },
+  FRAUD_OTP: {
+    enabled: true,
+    title: 'Fraud Shield OTP Verification',
+    metaTemplateName: '',
+    metaLanguage: 'en',
+    body: '{{storeName}}: Your order {{orderNumber}} verification OTP is {{otpCode}}. Valid for {{expiryMinutes}} minutes.',
+    smsBody: '{{storeName}}: Your order {{orderNumber}} verification OTP is {{otpCode}}. Valid for {{expiryMinutes}} minutes.',
+    emailSubject: 'Order Verification OTP: {{orderNumber}} - {{storeName}}',
+    emailBody: 'Hello {{customerName}},\n\nYour verification OTP for order {{orderNumber}} is {{otpCode}}. Valid for {{expiryMinutes}} minutes.',
+  },
 };
 
 const DEFAULT_OMNICHANNEL_CONFIG = {

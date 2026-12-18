@@ -231,7 +231,23 @@ export async function sendFraudOtpSms(order, otpCode, expiryMinutes = 10) {
     };
   }
   const storeName = cfg.storeName || 'ShopBD';
-  const message = `${storeName}: Your order ${order.orderNumber} verification OTP is ${otpCode}. Valid for ${expiryMinutes} minutes.`;
+  const rawTpl =
+    cfg.automatedTemplates?.FRAUD_OTP?.smsBody ||
+    '{{storeName}}: Your order {{orderNumber}} verification OTP is {{otpCode}}. Valid for {{expiryMinutes}} minutes.';
+
+  const vars = {
+    storeName,
+    orderNumber: order.orderNumber || '',
+    otpCode: String(otpCode || ''),
+    expiryMinutes: String(expiryMinutes || 10),
+    customerName: order.shippingAddress?.fullName || 'Customer',
+    totalAmount: String(order.totalAmount ?? ''),
+  };
+
+  const message = String(rawTpl).replace(/\{\{(\w+)\}\}/g, (_m, k) =>
+    vars[k] !== undefined ? vars[k] : ''
+  );
+
   return sendSmsViaGateway(cfg, {
     to: order.shippingAddress?.phone,
     message,
