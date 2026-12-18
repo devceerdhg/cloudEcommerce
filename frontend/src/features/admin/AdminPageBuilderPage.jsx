@@ -113,6 +113,7 @@ export function AdminPageBuilderPage() {
   const [showTemplatesModal, setShowTemplatesModal] = useState(false);
   const [showRevisionsDrawer, setShowRevisionsDrawer] = useState(false);
   const [recoverableDraft, setRecoverableDraft] = useState(null);
+  const [exitPromptAction, setExitPromptAction] = useState(null); // 'BACK' | 'RELOAD' | null
 
   useEffect(() => {
     if (!serverPage || meta?._id === serverPage._id) return;
@@ -150,14 +151,28 @@ export function AdminPageBuilderPage() {
   }, [serverPage, meta?._id, draftStorageKey]);
 
   // Warn before browser reload / tab close when there are unsaved changes
+  // Note: browsers strictly require native UI for tab-close `beforeunload`,
+  // while keyboard reload (F5 / Ctrl+R / Cmd+R) shows our custom styled modal.
   useEffect(() => {
     if (!dirty) return undefined;
     const onBeforeUnload = (e) => {
       e.preventDefault();
       e.returnValue = '';
     };
+    const onReloadKey = (e) => {
+      const isReload =
+        e.key === 'F5' || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'r');
+      if (isReload) {
+        e.preventDefault();
+        setExitPromptAction('RELOAD');
+      }
+    };
     window.addEventListener('beforeunload', onBeforeUnload);
-    return () => window.removeEventListener('beforeunload', onBeforeUnload);
+    window.addEventListener('keydown', onReloadKey);
+    return () => {
+      window.removeEventListener('beforeunload', onBeforeUnload);
+      window.removeEventListener('keydown', onReloadKey);
+    };
   }, [dirty]);
 
   // Auto-save unsaved edits to localStorage so crashes/reloads never lose work
@@ -509,15 +524,10 @@ export function AdminPageBuilderPage() {
         <div className="flex min-w-0 items-center gap-2.5">
           <button
             type="button"
-            onClick={async () => {
+            onClick={() => {
               if (dirty) {
-                const ok = await confirm({
-                  title: 'Unsaved Changes',
-                  message: 'You have unsaved changes. Leave the builder without saving?',
-                  confirmLabel: 'Leave Anyway',
-                  danger: true,
-                });
-                if (!ok) return;
+                setExitPromptAction('BACK');
+                return;
               }
               navigate('/admin/pages');
             }}
@@ -2114,6 +2124,75 @@ export function AdminPageBuilderPage() {
           queryClient.invalidateQueries({ queryKey: ['cms'] });
         }}
       />
+
+      {/* CUSTOM UNSAVED CHANGES PROTECTION MODAL */}
+      {exitPromptAction && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div
+            className="fixed inset-0 bg-[#1F171A]/55 backdrop-blur-[2px]"
+            onClick={() => setExitPromptAction(null)}
+          />
+          <div className="relative w-full max-w-md overflow-hidden rounded-3xl border border-[#EAE2E4] bg-[#FAF7F5] shadow-2xl">
+            <div className="border-b border-[#EAE2E4] bg-white px-6 py-4">
+              <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#B76E79]">
+                Edit Protection
+              </p>
+              <h3 className="mt-0.5 font-serif text-xl font-bold text-[#1F171A]">
+                You have unsaved changes
+              </h3>
+            </div>
+            <div className="space-y-4 px-6 py-5 text-xs leading-relaxed text-[#4A3F43]">
+              <p>
+                {exitPromptAction === 'RELOAD'
+                  ? 'Reloading now will discard any unsaved layout edits on this page.'
+                  : 'Leaving the visual builder now will discard your latest unsaved edits.'}
+              </p>
+              <div className="flex flex-wrap justify-end gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setExitPromptAction(null)}
+                  className="rounded-full border border-[#D8CDD0] bg-white px-4 py-2 font-semibold text-[#1F171A] hover:border-[#1F171A]"
+                >
+                  Keep Editing
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const action = exitPromptAction;
+                    setExitPromptAction(null);
+                    setDirty(false);
+                    if (action === 'RELOAD') {
+                      window.location.reload();
+                    } else {
+                      navigate('/admin/pages');
+                    }
+                  }}
+                  className="rounded-full border border-rose-200 bg-rose-50 px-4 py-2 font-semibold text-rose-700 hover:bg-rose-100"
+                >
+                  {exitPromptAction === 'RELOAD' ? 'Reload Anyway' : 'Leave Without Saving'}
+                </button>
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={async () => {
+                    const action = exitPromptAction;
+                    await handleSave('DRAFT');
+                    setExitPromptAction(null);
+                    if (action === 'RELOAD') {
+                      window.location.reload();
+                    } else {
+                      navigate('/admin/pages');
+                    }
+                  }}
+                  className="rounded-full bg-[#1F171A] px-5 py-2 font-semibold text-white hover:bg-[#B76E79] disabled:opacity-60"
+                >
+                  {saving ? 'Saving...' : 'Save Draft & Exit'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
