@@ -176,6 +176,9 @@ const AdminStaffPage = lazyWithRetry(() =>
 const AdminActivityLogPage = lazyWithRetry(() =>
   import('./features/admin/AdminActivityLogPage').then((m) => ({ default: m.AdminActivityLogPage }))
 );
+const AdminCmsPage = lazyWithRetry(() =>
+  import('./features/admin/AdminCmsPage').then((m) => ({ default: m.AdminCmsPage }))
+);
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -291,6 +294,9 @@ export default function App() {
               <Route path="reviews" element={permRoute(<AdminReviewsPage />, 'reviews.manage')} />
               <Route path="shipping" element={permRoute(<AdminShippingPage />, 'settings.manage')} />
               <Route path="payments" element={permRoute(<AdminPaymentsPage />, 'settings.manage')} />
+              <Route path="pages" element={permRoute(<AdminCmsPage defaultTab="pages" />, 'settings.manage')} />
+              <Route path="posts" element={permRoute(<AdminCmsPage defaultTab="posts" />, 'settings.manage')} />
+              <Route path="menus" element={permRoute(<AdminCmsPage defaultTab="menus" />, 'settings.manage')} />
               <Route path="appearance" element={permRoute(<AdminAppearancePage />, 'settings.manage')} />
               <Route path="warehouses" element={permRoute(<AdminWarehousesPage />, 'products.view')} />
               <Route path="returns" element={permRoute(<AdminReturnsPage />, 'orders.view')} />

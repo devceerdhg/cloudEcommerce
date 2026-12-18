@@ -26,10 +26,10 @@ const MENU_LOCATIONS = [
   { id: 'MOBILE', label: 'Mobile Drawer Menu' },
 ];
 
-export function AdminCmsPanel() {
+export function AdminCmsPanel({ initialTab = 'pages' }) {
   const queryClient = useQueryClient();
   const { confirm } = useConfirm();
-  const [subTab, setSubTab] = useState('pages');
+  const [subTab, setSubTab] = useState(initialTab);
 
   // --- PAGES STATE ---
   const [pageModal, setPageModal] = useState(null);
