@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowDown,
@@ -476,9 +476,26 @@ export function PageBuilderRenderer({
   onAddSection,
 }) {
   const [dragOverColId, setDragOverColId] = useState(null);
+  const [ctxMenu, setCtxMenu] = useState(null); // { x, y, kind: 'SECTION' | 'WIDGET', secId, colId, widgetId, wIdx, label }
   const sections = Array.isArray(builderData?.sections) ? builderData.sections : [];
   const bg = builderData?.pageSettings?.background || '#FAF7F5';
   const isStacked = previewMode === 'mobile';
+
+  useEffect(() => {
+    if (!ctxMenu) return undefined;
+    const close = () => setCtxMenu(null);
+    const onKey = (e) => {
+      if (e.key === 'Escape') close();
+    };
+    window.addEventListener('click', close);
+    window.addEventListener('scroll', close, true);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('click', close);
+      window.removeEventListener('scroll', close, true);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [ctxMenu]);
 
   const handleColDragOver = (e, colId) => {
     if (!isEditing) return;
@@ -558,6 +575,19 @@ export function PageBuilderRenderer({
               if (!isEditing) return;
               e.stopPropagation();
               onSelect?.({ kind: 'SECTION', id: sec.id });
+            }}
+            onContextMenu={(e) => {
+              if (!isEditing) return;
+              e.preventDefault();
+              e.stopPropagation();
+              onSelect?.({ kind: 'SECTION', id: sec.id });
+              setCtxMenu({
+                x: Math.min(e.clientX, window.innerWidth - 210),
+                y: Math.min(e.clientY, window.innerHeight - 240),
+                kind: 'SECTION',
+                secId: sec.id,
+                label: `Section ${sIdx + 1}`,
+              });
             }}
             style={secStyle}
             className={`group/sec relative mx-auto w-full transition ${
@@ -689,6 +719,27 @@ export function PageBuilderRenderer({
                               columnId: col.id,
                             });
                           }}
+                          onContextMenu={(e) => {
+                            if (!isEditing) return;
+                            e.preventDefault();
+                            e.stopPropagation();
+                            onSelect?.({
+                              kind: 'WIDGET',
+                              id: w.id,
+                              sectionId: sec.id,
+                              columnId: col.id,
+                            });
+                            setCtxMenu({
+                              x: Math.min(e.clientX, window.innerWidth - 210),
+                              y: Math.min(e.clientY, window.innerHeight - 240),
+                              kind: 'WIDGET',
+                              secId: sec.id,
+                              colId: col.id,
+                              widgetId: w.id,
+                              wIdx,
+                              label: w.widgetType,
+                            });
+                          }}
                           className={`group/w relative transition ${
                             isEditing
                               ? isWSelected
@@ -757,6 +808,133 @@ export function PageBuilderRenderer({
           </section>
         );
       })}
+
+      {/* RIGHT-CLICK CONTEXT MENU */}
+      {isEditing && ctxMenu && (
+        <div
+          style={{ top: ctxMenu.y, left: ctxMenu.x }}
+          onClick={(e) => e.stopPropagation()}
+          className="fixed z-50 w-48 overflow-hidden rounded-xl border border-slate-200 bg-white py-1 text-xs shadow-xl"
+        >
+          <div className="border-b border-slate-100 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-[#B76E79]">
+            {ctxMenu.label}
+          </div>
+          {ctxMenu.kind === 'WIDGET' ? (
+            <>
+              <button
+                type="button"
+                onClick={() => {
+                  onSelect?.({
+                    kind: 'WIDGET',
+                    id: ctxMenu.widgetId,
+                    sectionId: ctxMenu.secId,
+                    columnId: ctxMenu.colId,
+                  });
+                  setCtxMenu(null);
+                }}
+                className="flex w-full items-center gap-2 px-3 py-2 text-left text-slate-700 hover:bg-[#FAF7F5]"
+              >
+                Edit Widget
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  onDuplicateWidget?.(ctxMenu.secId, ctxMenu.colId, ctxMenu.widgetId);
+                  setCtxMenu(null);
+                }}
+                className="flex w-full items-center gap-2 px-3 py-2 text-left text-slate-700 hover:bg-[#FAF7F5]"
+              >
+                <Copy className="h-3.5 w-3.5 text-slate-400" /> Duplicate
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  onMoveWidget?.(ctxMenu.secId, ctxMenu.colId, ctxMenu.wIdx, -1);
+                  setCtxMenu(null);
+                }}
+                className="flex w-full items-center gap-2 px-3 py-2 text-left text-slate-700 hover:bg-[#FAF7F5]"
+              >
+                <ArrowUp className="h-3.5 w-3.5 text-slate-400" /> Move Up
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  onMoveWidget?.(ctxMenu.secId, ctxMenu.colId, ctxMenu.wIdx, 1);
+                  setCtxMenu(null);
+                }}
+                className="flex w-full items-center gap-2 px-3 py-2 text-left text-slate-700 hover:bg-[#FAF7F5]"
+              >
+                <ArrowDown className="h-3.5 w-3.5 text-slate-400" /> Move Down
+              </button>
+              <div className="my-1 border-t border-slate-100" />
+              <button
+                type="button"
+                onClick={() => {
+                  onDeleteWidget?.(ctxMenu.secId, ctxMenu.colId, ctxMenu.widgetId);
+                  setCtxMenu(null);
+                }}
+                className="flex w-full items-center gap-2 px-3 py-2 text-left font-semibold text-rose-600 hover:bg-rose-50"
+              >
+                <Trash2 className="h-3.5 w-3.5" /> Delete Widget
+              </button>
+            </>
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={() => {
+                  onAddSection?.('100');
+                  setCtxMenu(null);
+                }}
+                className="flex w-full items-center gap-2 px-3 py-2 text-left text-slate-700 hover:bg-[#FAF7F5]"
+              >
+                <Plus className="h-3.5 w-3.5 text-slate-400" /> Add Section
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  onDuplicateSection?.(ctxMenu.secId);
+                  setCtxMenu(null);
+                }}
+                className="flex w-full items-center gap-2 px-3 py-2 text-left text-slate-700 hover:bg-[#FAF7F5]"
+              >
+                <Copy className="h-3.5 w-3.5 text-slate-400" /> Duplicate Section
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  onMoveSection?.(ctxMenu.secId, -1);
+                  setCtxMenu(null);
+                }}
+                className="flex w-full items-center gap-2 px-3 py-2 text-left text-slate-700 hover:bg-[#FAF7F5]"
+              >
+                <ArrowUp className="h-3.5 w-3.5 text-slate-400" /> Move Up
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  onMoveSection?.(ctxMenu.secId, 1);
+                  setCtxMenu(null);
+                }}
+                className="flex w-full items-center gap-2 px-3 py-2 text-left text-slate-700 hover:bg-[#FAF7F5]"
+              >
+                <ArrowDown className="h-3.5 w-3.5 text-slate-400" /> Move Down
+              </button>
+              <div className="my-1 border-t border-slate-100" />
+              <button
+                type="button"
+                onClick={() => {
+                  onDeleteSection?.(ctxMenu.secId);
+                  setCtxMenu(null);
+                }}
+                className="flex w-full items-center gap-2 px-3 py-2 text-left font-semibold text-rose-600 hover:bg-rose-50"
+              >
+                <Trash2 className="h-3.5 w-3.5" /> Delete Section
+              </button>
+            </>
+          )}
+        </div>
+      )}
     </div>
   );
 }

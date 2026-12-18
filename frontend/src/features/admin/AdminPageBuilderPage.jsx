@@ -28,6 +28,7 @@ import { CustomSelect } from '../../components/common/FormControls';
 import { PageBuilderRenderer } from '../cms/builder/PageBuilderRenderer';
 import { TemplateLibraryModal } from '../cms/builder/TemplateLibraryModal';
 import { RevisionsDrawer } from '../cms/builder/RevisionsDrawer';
+import { getWidgetIcon } from '../cms/builder/widgetIcons';
 import {
   COLUMN_PRESETS,
   LAYOUT_MODES,
@@ -576,26 +577,32 @@ export function AdminPageBuilderPage() {
                         {grp.label}
                       </p>
                       <div className="grid grid-cols-2 gap-1.5">
-                        {items.map((w) => (
-                          <button
-                            key={w.type}
-                            type="button"
-                            draggable
-                            onDragStart={(e) => {
-                              e.dataTransfer.setData(
-                                'application/json',
-                                JSON.stringify({ source: 'DRAWER', widgetType: w.type })
-                              );
-                            }}
-                            onClick={() => addWidgetToTarget(w.type)}
-                            title={w.desc}
-                            className="flex flex-col items-center justify-center rounded-xl border border-slate-200 bg-[#FAF9F8] px-2 py-2.5 text-center transition hover:border-[#B76E79] hover:bg-white active:scale-95"
-                          >
-                            <span className="text-[11px] font-semibold text-slate-800">
-                              {w.label}
-                            </span>
-                          </button>
-                        ))}
+                        {items.map((w) => {
+                          const Icon = getWidgetIcon(w.type);
+                          return (
+                            <button
+                              key={w.type}
+                              type="button"
+                              draggable
+                              onDragStart={(e) => {
+                                e.dataTransfer.setData(
+                                  'application/json',
+                                  JSON.stringify({ source: 'DRAWER', widgetType: w.type })
+                                );
+                              }}
+                              onClick={() => addWidgetToTarget(w.type)}
+                              title={w.desc}
+                              className="group flex flex-col items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-[#FAF9F8] px-2 py-3 text-center transition hover:border-[#B76E79] hover:bg-white hover:shadow-xs active:scale-95"
+                            >
+                              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white text-[#1F171A] shadow-2xs ring-1 ring-slate-200/80 transition group-hover:bg-[#FAF7F5] group-hover:text-[#B76E79] group-hover:ring-[#B76E79]/40">
+                                <Icon className="h-4 w-4" />
+                              </span>
+                              <span className="text-[10.5px] font-semibold leading-tight text-slate-700 group-hover:text-[#1F171A]">
+                                {w.label}
+                              </span>
+                            </button>
+                          );
+                        })}
                       </div>
                     </div>
                   );
@@ -680,9 +687,9 @@ export function AdminPageBuilderPage() {
         </aside>
 
         {/* CENTER CANVAS */}
-        <main className="flex min-w-0 flex-1 flex-col items-center overflow-y-auto p-3 sm:p-5">
+        <main className="flex min-h-0 min-w-0 flex-1 flex-col items-center overflow-y-auto p-3 pb-16 sm:p-5 sm:pb-20">
           <div
-            className="w-full overflow-hidden rounded-2xl border border-slate-300/70 bg-white shadow-sm transition-all duration-200"
+            className="w-full shrink-0 rounded-2xl border border-slate-300/70 bg-white shadow-sm transition-all duration-200"
             style={{ maxWidth: canvasMaxWidth }}
           >
             <PageBuilderRenderer
