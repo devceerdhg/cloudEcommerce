@@ -24,6 +24,7 @@ const storeConfigSchema = new mongoose.Schema(
     auditLogs: { type: [mongoose.Schema.Types.Mixed], default: undefined },
     omnichannelConfig: { type: mongoose.Schema.Types.Mixed, default: undefined },
     fraudConfig: { type: mongoose.Schema.Types.Mixed, default: undefined },
+    rmaConfig: { type: mongoose.Schema.Types.Mixed, default: undefined },
   },
   { timestamps: true, minimize: false }
 );

@@ -520,4 +520,22 @@ export const adminApi = {
     const { data } = await apiClient.put('/admin/fraud/config', payload);
     return data.data.config;
   },
+
+  // Returns & Exchange (RMA)
+  getRmaRequests: async (params = {}) => {
+    const { data } = await apiClient.get('/rma/admin/all', { params });
+    return data.data;
+  },
+  createRmaRequest: async (payload) => {
+    const { data } = await apiClient.post('/rma/admin', payload);
+    return data.data.rma;
+  },
+  updateRmaRequest: async (id, payload) => {
+    const { data } = await apiClient.patch(`/rma/admin/${id}`, payload);
+    return data.data.rma;
+  },
+  updateRmaConfig: async (payload) => {
+    const { data } = await apiClient.put('/rma/admin/config', payload);
+    return data.data.config;
+  },
 };

@@ -33,6 +33,7 @@ import financeRoutes from './routes/finance.routes.js';
 import hrRoutes from './routes/hr.routes.js';
 import purchaseRoutes from './routes/purchase.routes.js';
 import metaAdsRoutes from './routes/metaAds.routes.js';
+import rmaRoutes from './routes/rma.routes.js';
 import { auditTrail } from './middlewares/auditTrail.middleware.js';
 import { errorHandler, notFoundHandler } from './middlewares/error.middleware.js';
 
@@ -138,6 +139,7 @@ app.use('/api/v1/finance', financeRoutes);
 app.use('/api/v1/hr', hrRoutes);
 app.use('/api/v1/purchases', purchaseRoutes);
 app.use('/api/v1/meta-ads', metaAdsRoutes);
+app.use('/api/v1/rma', rmaRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);
