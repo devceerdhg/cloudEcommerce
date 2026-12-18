@@ -6,8 +6,10 @@ import {
   ChevronRight,
   Columns2,
   ExternalLink,
+  History,
   Layers,
   LayoutGrid,
+  LayoutTemplate,
   Monitor,
   Plus,
   Redo2,
@@ -24,6 +26,8 @@ import toast from 'react-hot-toast';
 import { adminApi } from '../../api/admin.api';
 import { CustomSelect } from '../../components/common/FormControls';
 import { PageBuilderRenderer } from '../cms/builder/PageBuilderRenderer';
+import { TemplateLibraryModal } from '../cms/builder/TemplateLibraryModal';
+import { RevisionsDrawer } from '../cms/builder/RevisionsDrawer';
 import {
   COLUMN_PRESETS,
   LAYOUT_MODES,
@@ -79,6 +83,8 @@ export function AdminPageBuilderPage() {
   const [previewMode, setPreviewMode] = useState('desktop'); // desktop | tablet | mobile
   const [selection, setSelection] = useState(null);
   const [showSectionPicker, setShowSectionPicker] = useState(false);
+  const [showTemplatesModal, setShowTemplatesModal] = useState(false);
+  const [showRevisionsDrawer, setShowRevisionsDrawer] = useState(false);
 
   useEffect(() => {
     if (!serverPage || meta?._id === serverPage._id) return;
@@ -467,6 +473,22 @@ export function AdminPageBuilderPage() {
 
         {/* Right Actions */}
         <div className="flex shrink-0 items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setShowTemplatesModal(true)}
+            className="hidden items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 md:inline-flex"
+            title="Template Library & JSON Export/Import"
+          >
+            <LayoutTemplate className="h-3.5 w-3.5" /> Templates
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowRevisionsDrawer(true)}
+            className="hidden items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 lg:inline-flex"
+            title="Revision History"
+          >
+            <History className="h-3.5 w-3.5" />
+          </button>
           <button
             type="button"
             onClick={() => setSelection(null)}
@@ -1869,6 +1891,41 @@ export function AdminPageBuilderPage() {
           )}
         </aside>
       </div>
+
+      <TemplateLibraryModal
+        open={showTemplatesModal}
+        onClose={() => setShowTemplatesModal(false)}
+        pageId={meta._id}
+        pageTitle={meta.title}
+        layoutMode={meta.layoutMode}
+        builderData={builderData}
+        onApplied={(updated) => {
+          setMeta((m) => ({
+            ...m,
+            layoutMode: updated.layoutMode || m.layoutMode,
+          }));
+          setBuilderData(normalizeBuilderData(updated.builderData, updated.layoutMode || meta.layoutMode));
+          setSelection(null);
+          setDirty(false);
+        }}
+        onImportJson={(importedData) => {
+          commitBuilderData(importedData);
+          setSelection(null);
+        }}
+      />
+
+      <RevisionsDrawer
+        open={showRevisionsDrawer}
+        onClose={() => setShowRevisionsDrawer(false)}
+        pageId={meta._id}
+        revisions={serverPage?.revisions || []}
+        onRestored={(updated) => {
+          setBuilderData(normalizeBuilderData(updated.builderData, updated.layoutMode || meta.layoutMode));
+          setSelection(null);
+          setDirty(false);
+          queryClient.invalidateQueries({ queryKey: ['cms'] });
+        }}
+      />
     </div>
   );
 }
