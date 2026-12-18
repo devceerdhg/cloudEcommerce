@@ -120,11 +120,22 @@ function FormWidget({ content, pageId, pageSlug, isEditing }) {
   );
 }
 
-function WidgetRenderer({ widget, previewMode, pageId, pageSlug, isEditing }) {
+function WidgetRenderer({ widget, previewMode, pageId, pageSlug, isEditing, onUpdateContent }) {
   const c = widget.content || {};
   const s = widget.style || {};
   const align = pickResponsive(s.align, previewMode) || 'left';
   const margin = widget.advanced?.margin || '0 0 12px 0';
+
+  const commitText = (field, nextVal) => {
+    const trimmed = String(nextVal ?? '');
+    if (trimmed !== String(c[field] ?? '')) {
+      onUpdateContent?.({ [field]: trimmed });
+    }
+  };
+
+  const inlineCls = isEditing
+    ? 'cursor-text rounded outline-none transition hover:bg-[#B76E79]/5 focus:bg-[#B76E79]/10 focus:ring-1 focus:ring-[#B76E79]'
+    : '';
 
   const wrapStyle = {
     margin,
@@ -137,7 +148,16 @@ function WidgetRenderer({ widget, previewMode, pageId, pageSlug, isEditing }) {
       const fontSize = pickResponsive(s.fontSize, previewMode) || '32px';
       const inner = (
         <Tag
-          className="font-serif leading-tight tracking-tight"
+          className={`font-serif leading-tight tracking-tight ${inlineCls}`}
+          contentEditable={isEditing}
+          suppressContentEditableWarning
+          onBlur={(e) => isEditing && commitText('text', e.currentTarget.textContent)}
+          onKeyDown={(e) => {
+            if (isEditing && e.key === 'Enter') {
+              e.preventDefault();
+              e.currentTarget.blur();
+            }
+          }}
           style={{
             color: s.color || '#1F171A',
             fontSize,
@@ -169,8 +189,11 @@ function WidgetRenderer({ widget, previewMode, pageId, pageSlug, isEditing }) {
             color: s.color || '#4A3F43',
             fontSize,
           }}
-          className="prose prose-sm max-w-none leading-relaxed [&_p]:mb-3 [&_p:last-child]:mb-0"
-          dangerouslySetInnerHTML={{ __html: c.html || '' }}
+          contentEditable={isEditing}
+          suppressContentEditableWarning
+          onBlur={(e) => isEditing && commitText('html', e.currentTarget.innerHTML)}
+          className={`prose prose-sm max-w-none leading-relaxed [&_p]:mb-3 [&_p:last-child]:mb-0 ${inlineCls}`}
+          dangerouslySetInnerHTML={{ __html: c.html || '<p>Click to type...</p>' }}
         />
       );
     }
@@ -230,7 +253,19 @@ function WidgetRenderer({ widget, previewMode, pageId, pageSlug, isEditing }) {
       return (
         <div style={wrapStyle}>
           {isEditing ? (
-            <span className={cls} style={btnStyle}>
+            <span
+              className={`${cls} cursor-text outline-none focus:ring-2 focus:ring-[#B76E79]`}
+              style={btnStyle}
+              contentEditable
+              suppressContentEditableWarning
+              onBlur={(e) => commitText('label', e.currentTarget.textContent)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  e.currentTarget.blur();
+                }
+              }}
+            >
               {c.label || 'Button'}
             </span>
           ) : (
@@ -256,8 +291,22 @@ function WidgetRenderer({ widget, previewMode, pageId, pageSlug, isEditing }) {
           <div className="mb-3 inline-flex h-10 w-10 items-center justify-center rounded-xl bg-white text-[#B76E79] shadow-xs">
             <Sparkles className="h-5 w-5" />
           </div>
-          <h4 className="text-sm font-bold">{c.title || 'Feature Title'}</h4>
-          <p className="mt-1 text-xs leading-relaxed text-[#6B5E62]">{c.description || ''}</p>
+          <h4
+            className={`text-sm font-bold ${inlineCls}`}
+            contentEditable={isEditing}
+            suppressContentEditableWarning
+            onBlur={(e) => isEditing && commitText('title', e.currentTarget.textContent)}
+          >
+            {c.title || 'Feature Title'}
+          </h4>
+          <p
+            className={`mt-1 text-xs leading-relaxed text-[#6B5E62] ${inlineCls}`}
+            contentEditable={isEditing}
+            suppressContentEditableWarning
+            onBlur={(e) => isEditing && commitText('description', e.currentTarget.textContent)}
+          >
+            {c.description || ''}
+          </p>
         </div>
       );
 
@@ -344,15 +393,35 @@ function WidgetRenderer({ widget, previewMode, pageId, pageSlug, isEditing }) {
               <Star key={i} className="h-3.5 w-3.5 fill-current" />
             ))}
           </div>
-          <p className="mt-3 text-sm italic leading-relaxed text-[#1F171A]">
-            &ldquo;{c.quote || 'Great experience!'}&rdquo;
+          <p
+            className={`mt-3 text-sm italic leading-relaxed text-[#1F171A] ${inlineCls}`}
+            contentEditable={isEditing}
+            suppressContentEditableWarning
+            onBlur={(e) => isEditing && commitText('quote', e.currentTarget.textContent)}
+          >
+            {c.quote || 'Great experience!'}
           </p>
-          <p className="mt-3 text-xs font-bold text-[#1F171A]">{c.author || 'Customer'}</p>
-          <p className="text-[11px] text-[#6B5E62]">{c.role || 'Verified Buyer'}</p>
+          <p
+            className={`mt-3 text-xs font-bold text-[#1F171A] ${inlineCls}`}
+            contentEditable={isEditing}
+            suppressContentEditableWarning
+            onBlur={(e) => isEditing && commitText('author', e.currentTarget.textContent)}
+          >
+            {c.author || 'Customer'}
+          </p>
+          <p
+            className={`text-[11px] text-[#6B5E62] ${inlineCls}`}
+            contentEditable={isEditing}
+            suppressContentEditableWarning
+            onBlur={(e) => isEditing && commitText('role', e.currentTarget.textContent)}
+          >
+            {c.role || 'Verified Buyer'}
+          </p>
         </div>
       );
 
-    case 'PRICING':
+    case 'PRICING': {
+      const features = Array.isArray(c.features) ? c.features : [];
       return (
         <div
           style={{ margin }}
@@ -362,26 +431,89 @@ function WidgetRenderer({ widget, previewMode, pageId, pageSlug, isEditing }) {
               : 'border-[#EAE2E4] bg-white'
           }`}
         >
-          <h4 className="text-sm font-bold text-[#1F171A]">{c.title || 'Plan'}</h4>
-          <p className="mt-2 font-serif text-3xl font-bold text-[#1F171A]">
+          <h4
+            className={`text-sm font-bold text-[#1F171A] ${inlineCls}`}
+            contentEditable={isEditing}
+            suppressContentEditableWarning
+            onBlur={(e) => isEditing && commitText('title', e.currentTarget.textContent)}
+          >
+            {c.title || 'Plan'}
+          </h4>
+          <p
+            className={`mt-2 font-serif text-3xl font-bold text-[#1F171A] ${inlineCls}`}
+            contentEditable={isEditing}
+            suppressContentEditableWarning
+            onBlur={(e) => isEditing && commitText('price', e.currentTarget.textContent)}
+          >
             {c.price || '৳990'}
           </p>
-          {c.period && <p className="text-[11px] text-[#6B5E62]">{c.period}</p>}
+          <p
+            className={`text-[11px] text-[#6B5E62] ${inlineCls}`}
+            contentEditable={isEditing}
+            suppressContentEditableWarning
+            onBlur={(e) => isEditing && commitText('period', e.currentTarget.textContent)}
+          >
+            {c.period || (isEditing ? 'Add period...' : '')}
+          </p>
           <ul className="mt-4 space-y-2 text-xs text-[#4A3F43]">
-            {(c.features || []).map((f, i) => (
-              <li key={i} className="flex items-center gap-2">
-                <Check className="h-3.5 w-3.5 text-[#B76E79]" />
-                {f}
+            {features.map((f, i) => (
+              <li key={i} className="group/feat flex items-center gap-2">
+                <Check className="h-3.5 w-3.5 shrink-0 text-[#B76E79]" />
+                <span
+                  className={`flex-1 ${inlineCls}`}
+                  contentEditable={isEditing}
+                  suppressContentEditableWarning
+                  onBlur={(e) => {
+                    if (!isEditing) return;
+                    const next = [...features];
+                    next[i] = e.currentTarget.textContent || '';
+                    onUpdateContent?.({ features: next });
+                  }}
+                >
+                  {f}
+                </span>
+                {isEditing && (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      const next = features.filter((_, idx) => idx !== i);
+                      onUpdateContent?.({ features: next });
+                    }}
+                    className="rounded p-0.5 text-rose-500 opacity-0 hover:bg-rose-50 group-hover/feat:opacity-100"
+                    title="Remove feature"
+                  >
+                    <Trash2 className="h-3 w-3" />
+                  </button>
+                )}
               </li>
             ))}
           </ul>
+          {isEditing && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onUpdateContent?.({ features: [...features, 'New feature item'] });
+              }}
+              className="mt-2 inline-flex items-center gap-1 rounded-lg border border-dashed border-[#D8CDD0] px-2.5 py-1 text-[10px] font-semibold text-[#6B5E62] hover:border-[#B76E79] hover:text-[#1F171A]"
+            >
+              <Plus className="h-3 w-3" /> Add Feature
+            </button>
+          )}
           <div className="mt-5">
-            <span className="inline-flex w-full items-center justify-center rounded-full bg-[#1F171A] px-4 py-2 text-xs font-semibold text-white">
+            <span
+              className="inline-flex w-full cursor-text items-center justify-center rounded-full bg-[#1F171A] px-4 py-2 text-xs font-semibold text-white outline-none"
+              contentEditable={isEditing}
+              suppressContentEditableWarning
+              onBlur={(e) => isEditing && commitText('buttonLabel', e.currentTarget.textContent)}
+            >
               {c.buttonLabel || 'Choose Plan'}
             </span>
           </div>
         </div>
       );
+    }
 
     case 'MARQUEE':
       return (
@@ -473,6 +605,7 @@ export function PageBuilderRenderer({
   onMoveWidget,
   onDuplicateWidget,
   onDeleteWidget,
+  onUpdateWidgetContent,
   onAddSection,
 }) {
   const [dragOverColId, setDragOverColId] = useState(null);
@@ -694,7 +827,7 @@ export function PageBuilderRenderer({
                       return (
                         <div
                           key={w.id}
-                          draggable={isEditing}
+                          draggable={isEditing && !isWSelected}
                           onDragStart={(e) => {
                             if (!isEditing) return;
                             e.stopPropagation();
@@ -797,6 +930,9 @@ export function PageBuilderRenderer({
                             pageId={pageId}
                             pageSlug={pageSlug}
                             isEditing={isEditing}
+                            onUpdateContent={(patch) =>
+                              onUpdateWidgetContent?.(sec.id, col.id, w.id, patch)
+                            }
                           />
                         </div>
                       );

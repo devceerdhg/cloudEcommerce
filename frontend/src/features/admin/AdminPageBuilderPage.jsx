@@ -303,6 +303,17 @@ export function AdminPageBuilderPage() {
     if (selection?.id === wId) setSelection(null);
   };
 
+  const updateWidgetContent = (secId, colId, wId, patch) => {
+    commitBuilderData((draft) => {
+      const col = draft.sections.find((s) => s.id === secId)?.columns?.find((c) => c.id === colId);
+      const widget = col?.widgets?.find((w) => w.id === wId);
+      if (widget) {
+        widget.content = { ...(widget.content || {}), ...patch };
+      }
+      return draft;
+    });
+  };
+
   const updateSelected = (updater) => {
     if (!selection) return;
     commitBuilderData((draft) => {
@@ -707,6 +718,7 @@ export function AdminPageBuilderPage() {
               onMoveWidget={moveWidget}
               onDuplicateWidget={duplicateWidget}
               onDeleteWidget={deleteWidget}
+              onUpdateWidgetContent={updateWidgetContent}
               onAddSection={addSection}
             />
 
