@@ -1,12 +1,87 @@
 import slugify from 'slugify';
+import { CmsFormSubmission } from '../models/cmsFormSubmission.model.js';
 import { CmsMenu } from '../models/cmsMenu.model.js';
 import { CmsPage } from '../models/cmsPage.model.js';
 import { CmsPost } from '../models/cmsPost.model.js';
+import { CmsThemeTemplate } from '../models/cmsThemeTemplate.model.js';
+import { StoreConfig } from '../models/storeConfig.model.js';
 import { ApiError } from '../utils/ApiError.js';
+import {
+  DEFAULT_GLOBAL_KIT,
+  STARTER_BUILDER_TEMPLATES,
+  createEmptyBuilderData,
+  createLegacyPageBuilderData,
+} from '../utils/cmsBuilderTemplates.js';
+
+const VALID_LAYOUT_MODES = ['DEFAULT', 'CANVAS', 'HEADER_ONLY', 'FOOTER_ONLY'];
+const VALID_TEMPLATE_TYPES = [
+  'PAGE_TEMPLATE',
+  'SECTION_BLOCK',
+  'HEADER',
+  'FOOTER',
+  'SINGLE_PRODUCT',
+  'PRODUCT_ARCHIVE',
+  'CART_PAGE',
+  'CHECKOUT_PAGE',
+  'NOT_FOUND_404',
+  'POPUP',
+];
+const MAX_REVISIONS = 10;
 
 function makeSlug(raw = '', fallback = 'item') {
   const clean = slugify(String(raw || '').trim(), { lower: true, strict: true });
   return clean || `${fallback}-${Date.now()}`;
+}
+
+function cloneJson(value) {
+  return value === undefined ? undefined : JSON.parse(JSON.stringify(value));
+}
+
+function regenerateSectionIds(sections = []) {
+  const stamp = `${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+  return (Array.isArray(sections) ? sections : []).map((sec, sIdx) => ({
+    ...cloneJson(sec),
+    id: `sec_${stamp}_${sIdx}`,
+    columns: (Array.isArray(sec?.columns) ? sec.columns : []).map((col, cIdx) => ({
+      ...cloneJson(col),
+      id: `col_${stamp}_${sIdx}_${cIdx}`,
+      widgets: (Array.isArray(col?.widgets) ? col.widgets : []).map((w, wIdx) => ({
+        ...cloneJson(w),
+        id: `w_${stamp}_${sIdx}_${cIdx}_${wIdx}`,
+      })),
+    })),
+  }));
+}
+
+function mergeGlobalKit(existing = {}) {
+  return {
+    ...DEFAULT_GLOBAL_KIT,
+    ...(existing || {}),
+    colors: { ...DEFAULT_GLOBAL_KIT.colors, ...(existing?.colors || {}) },
+    typography: { ...DEFAULT_GLOBAL_KIT.typography, ...(existing?.typography || {}) },
+    layout: { ...DEFAULT_GLOBAL_KIT.layout, ...(existing?.layout || {}) },
+    customCss:
+      existing?.customCss !== undefined ? String(existing.customCss) : DEFAULT_GLOBAL_KIT.customCss,
+  };
+}
+
+function ensurePageBuilderData(page) {
+  if (page?.builderData && Array.isArray(page.builderData.sections)) {
+    return page.builderData;
+  }
+  return createLegacyPageBuilderData(page?.title || 'Page', page?.content || '', page?.template || 'DEFAULT');
+}
+
+export async function ensureDefaultBuilderTemplates() {
+  const count = await CmsThemeTemplate.countDocuments();
+  if (count > 0) return;
+  const docs = STARTER_BUILDER_TEMPLATES.map((tpl) => ({
+    ...cloneJson(tpl),
+    isSystemPreset: tpl.isSystemPreset !== undefined ? Boolean(tpl.isSystemPreset) : true,
+    status: tpl.status || 'ACTIVE',
+    createdBy: tpl.createdBy || 'System',
+  }));
+  await CmsThemeTemplate.insertMany(docs, { ordered: false }).catch(() => {});
 }
 
 export async function ensureDefaultCmsData() {
@@ -17,7 +92,7 @@ export async function ensureDefaultCmsData() {
 
   if (pageCount === 0) {
     const now = new Date();
-    await CmsPage.insertMany([
+    const seedPages = [
       {
         title: 'About Us',
         slug: 'about',
@@ -58,7 +133,15 @@ export async function ensureDefaultCmsData() {
         content:
           'We respect your privacy. Your name, phone number, and delivery address are used strictly to process and deliver your orders and provide customer support.',
       },
-    ]);
+    ];
+    await CmsPage.insertMany(
+      seedPages.map((p) => ({
+        ...p,
+        layoutMode: 'DEFAULT',
+        builderVersion: 2,
+        builderData: createLegacyPageBuilderData(p.title, p.content, p.template),
+      }))
+    );
   }
 
   if (menuCount === 0) {
@@ -98,16 +181,45 @@ export async function ensureDefaultCmsData() {
   }
 }
 
+export async function getGlobalKit() {
+  const cfg = await StoreConfig.findOne({ key: 'global' }).select('cmsGlobalKit').lean();
+  return mergeGlobalKit(cfg?.cmsGlobalKit);
+}
+
+export async function saveGlobalKit(patch = {}) {
+  const current = await getGlobalKit();
+  const next = mergeGlobalKit({
+    ...current,
+    ...(patch || {}),
+    colors: { ...current.colors, ...(patch?.colors || {}) },
+    typography: { ...current.typography, ...(patch?.typography || {}) },
+    layout: { ...current.layout, ...(patch?.layout || {}) },
+    customCss: patch?.customCss !== undefined ? String(patch.customCss) : current.customCss,
+  });
+
+  await StoreConfig.findOneAndUpdate(
+    { key: 'global' },
+    { $set: { cmsGlobalKit: next } },
+    { upsert: true, returnDocument: 'after' }
+  );
+  return next;
+}
+
 export async function getPublicCmsBootstrap() {
-  await ensureDefaultCmsData();
-  const [menus, pages, posts] = await Promise.all([
+  await Promise.all([ensureDefaultCmsData(), ensureDefaultBuilderTemplates()]);
+  const [menus, pages, posts, globalKit, homepage] = await Promise.all([
     CmsMenu.find().lean(),
-    CmsPage.find({ status: 'PUBLISHED' }).select('title slug template').sort({ title: 1 }).lean(),
+    CmsPage.find({ status: 'PUBLISHED' })
+      .select('title slug template layoutMode isHomepage')
+      .sort({ title: 1 })
+      .lean(),
     CmsPost.find({ status: 'PUBLISHED' })
       .select('title slug category coverImage excerpt publishedAt isFeatured')
       .sort({ isFeatured: -1, publishedAt: -1, createdAt: -1 })
       .limit(12)
       .lean(),
+    getGlobalKit(),
+    CmsPage.findOne({ status: 'PUBLISHED', isHomepage: true }).select('slug').lean(),
   ]);
 
   const menuMap = {};
@@ -115,7 +227,13 @@ export async function getPublicCmsBootstrap() {
     menuMap[m.location] = m;
   });
 
-  return { menus: menuMap, pages, posts };
+  return {
+    menus: menuMap,
+    pages,
+    posts,
+    globalKit,
+    homepageSlug: homepage?.slug || null,
+  };
 }
 
 // --- PAGES ---
@@ -127,7 +245,11 @@ export async function listAdminPages({ q, status } = {}) {
     const rx = new RegExp(String(q).trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
     filter.$or = [{ title: rx }, { slug: rx }];
   }
-  return CmsPage.find(filter).sort({ updatedAt: -1 }).lean();
+  const pages = await CmsPage.find(filter).sort({ updatedAt: -1 }).lean();
+  return pages.map((p) => ({
+    ...p,
+    builderData: ensurePageBuilderData(p),
+  }));
 }
 
 export async function createAdminPage(payload = {}, actor = null) {
@@ -138,6 +260,26 @@ export async function createAdminPage(payload = {}, actor = null) {
   if (exists) slug = `${slug}-${Date.now().toString().slice(-4)}`;
 
   const status = payload.status === 'PUBLISHED' ? 'PUBLISHED' : 'DRAFT';
+  const layoutMode = VALID_LAYOUT_MODES.includes(payload.layoutMode) ? payload.layoutMode : 'DEFAULT';
+  const isHomepage = Boolean(payload.isHomepage);
+  if (isHomepage) {
+    await CmsPage.updateMany({ isHomepage: true }, { $set: { isHomepage: false } });
+  }
+
+  let builderData;
+  if (payload.builderData && Array.isArray(payload.builderData.sections)) {
+    builderData = cloneJson(payload.builderData);
+    builderData.pageSettings = {
+      ...(builderData.pageSettings || {}),
+      layoutMode: builderData.pageSettings?.layoutMode || layoutMode,
+    };
+  } else if (payload.content && String(payload.content).trim()) {
+    builderData = createLegacyPageBuilderData(title, payload.content, payload.template || 'DEFAULT');
+    builderData.pageSettings.layoutMode = layoutMode;
+  } else {
+    builderData = createEmptyBuilderData(layoutMode);
+  }
+
   const page = await CmsPage.create({
     title,
     slug,
@@ -145,6 +287,13 @@ export async function createAdminPage(payload = {}, actor = null) {
     content: String(payload.content || ''),
     featuredImage: String(payload.featuredImage || '').trim(),
     template: payload.template || 'DEFAULT',
+    layoutMode,
+    hideAnnouncementBar: Boolean(payload.hideAnnouncementBar),
+    transparentHeader: Boolean(payload.transparentHeader),
+    isHomepage,
+    builderVersion: 2,
+    builderData,
+    revisions: [],
     status,
     seoTitle: String(payload.seoTitle || '').trim(),
     seoDescription: String(payload.seoDescription || '').trim(),
@@ -154,7 +303,7 @@ export async function createAdminPage(payload = {}, actor = null) {
   return page.toObject();
 }
 
-export async function updateAdminPage(id, payload = {}) {
+export async function updateAdminPage(id, payload = {}, actor = null) {
   const page = await CmsPage.findById(id);
   if (!page) throw new ApiError(404, 'Page not found');
 
@@ -165,12 +314,80 @@ export async function updateAdminPage(id, payload = {}) {
   ['excerpt', 'content', 'featuredImage', 'template', 'seoTitle', 'seoDescription'].forEach((f) => {
     if (payload[f] !== undefined) page[f] = payload[f];
   });
+  if (payload.layoutMode && VALID_LAYOUT_MODES.includes(payload.layoutMode)) {
+    page.layoutMode = payload.layoutMode;
+  }
+  if (payload.hideAnnouncementBar !== undefined) {
+    page.hideAnnouncementBar = Boolean(payload.hideAnnouncementBar);
+  }
+  if (payload.transparentHeader !== undefined) {
+    page.transparentHeader = Boolean(payload.transparentHeader);
+  }
+  if (payload.isHomepage !== undefined) {
+    const nextHome = Boolean(payload.isHomepage);
+    if (nextHome) {
+      await CmsPage.updateMany({ _id: { $ne: page._id }, isHomepage: true }, { $set: { isHomepage: false } });
+    }
+    page.isHomepage = nextHome;
+  }
+
+  if (payload.builderData && typeof payload.builderData === 'object') {
+    const prevSnapshot = ensurePageBuilderData(page);
+    const nextData = cloneJson(payload.builderData);
+    const prevSerialized = JSON.stringify(prevSnapshot);
+    const nextSerialized = JSON.stringify(nextData);
+    if (prevSerialized !== nextSerialized) {
+      const currentRevs = Array.isArray(page.revisions) ? page.revisions : [];
+      currentRevs.push({
+        label: String(payload.revisionLabel || 'Auto snapshot').trim(),
+        savedBy: actor?.name || 'Admin',
+        savedAt: new Date(),
+        builderData: prevSnapshot,
+      });
+      page.revisions = currentRevs.slice(-MAX_REVISIONS);
+      page.builderData = nextData;
+      page.builderVersion = 2;
+      page.markModified('builderData');
+      page.markModified('revisions');
+    }
+  }
+
   if (payload.status && ['DRAFT', 'PUBLISHED'].includes(payload.status)) {
     page.status = payload.status;
     if (payload.status === 'PUBLISHED' && !page.publishedAt) {
       page.publishedAt = new Date();
     }
   }
+  await page.save();
+  return page.toObject();
+}
+
+export async function restorePageRevision(id, revIdOrIndex, actor = null) {
+  const page = await CmsPage.findById(id);
+  if (!page) throw new ApiError(404, 'Page not found');
+  const revs = Array.isArray(page.revisions) ? page.revisions : [];
+  if (!revs.length) throw new ApiError(404, 'No revisions found for this page');
+
+  let target = revs.find((r) => String(r._id) === String(revIdOrIndex));
+  if (!target && /^\d+$/.test(String(revIdOrIndex))) {
+    target = revs[Number(revIdOrIndex)];
+  }
+  if (!target) throw new ApiError(404, 'Revision not found');
+
+  const currentSnapshot = ensurePageBuilderData(page);
+  const restoredData = cloneJson(target.builderData);
+
+  revs.push({
+    label: `Before restore (${target.label || 'snapshot'})`,
+    savedBy: actor?.name || 'Admin',
+    savedAt: new Date(),
+    builderData: currentSnapshot,
+  });
+  page.revisions = revs.slice(-MAX_REVISIONS);
+  page.builderData = restoredData;
+  page.builderVersion = 2;
+  page.markModified('builderData');
+  page.markModified('revisions');
   await page.save();
   return page.toObject();
 }
@@ -183,9 +400,212 @@ export async function deleteAdminPage(id) {
 
 export async function getPublicPageBySlug(slug) {
   await ensureDefaultCmsData();
-  const page = await CmsPage.findOne({ slug: String(slug || '').toLowerCase().trim(), status: 'PUBLISHED' }).lean();
+  const page = await CmsPage.findOne({
+    slug: String(slug || '').toLowerCase().trim(),
+    status: 'PUBLISHED',
+  }).lean();
   if (!page) throw new ApiError(404, 'Page not found');
-  return page;
+  return {
+    ...page,
+    builderData: ensurePageBuilderData(page),
+  };
+}
+
+export async function getPublicHomepage() {
+  await ensureDefaultCmsData();
+  const page = await CmsPage.findOne({ status: 'PUBLISHED', isHomepage: true }).lean();
+  if (!page) return null;
+  return {
+    ...page,
+    builderData: ensurePageBuilderData(page),
+  };
+}
+
+// --- THEME & TEMPLATE LIBRARY ---
+export async function listAdminTemplates({ q, type, category, status } = {}) {
+  await ensureDefaultBuilderTemplates();
+  const filter = {};
+  if (type && VALID_TEMPLATE_TYPES.includes(type)) filter.type = type;
+  if (category && String(category).trim()) filter.category = String(category).trim();
+  if (status && ['ACTIVE', 'DRAFT'].includes(status)) filter.status = status;
+  if (q && String(q).trim()) {
+    const rx = new RegExp(String(q).trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+    filter.$or = [{ name: rx }, { description: rx }, { category: rx }, { slug: rx }];
+  }
+  return CmsThemeTemplate.find(filter).sort({ isSystemPreset: -1, updatedAt: -1 }).lean();
+}
+
+export async function createAdminTemplate(payload = {}, actor = null) {
+  const name = String(payload.name || '').trim();
+  if (!name) throw new ApiError(400, 'Template name is required');
+  let slug = makeSlug(payload.slug || name, 'tpl');
+  const exists = await CmsThemeTemplate.findOne({ slug }).lean();
+  if (exists) slug = `${slug}-${Date.now().toString().slice(-4)}`;
+
+  const type = VALID_TEMPLATE_TYPES.includes(payload.type) ? payload.type : 'PAGE_TEMPLATE';
+  const layoutMode = VALID_LAYOUT_MODES.includes(payload.layoutMode) ? payload.layoutMode : 'DEFAULT';
+  const builderData =
+    payload.builderData && typeof payload.builderData === 'object'
+      ? cloneJson(payload.builderData)
+      : createEmptyBuilderData(layoutMode);
+
+  const doc = await CmsThemeTemplate.create({
+    name,
+    slug,
+    description: String(payload.description || '').trim(),
+    category: String(payload.category || 'General').trim(),
+    type,
+    layoutMode,
+    displayConditions: payload.displayConditions || { include: [], exclude: [] },
+    popupConfig: payload.popupConfig || undefined,
+    thumbnailUrl: String(payload.thumbnailUrl || '').trim(),
+    isSystemPreset: false,
+    status: payload.status === 'DRAFT' ? 'DRAFT' : 'ACTIVE',
+    builderData,
+    createdBy: actor?.name || 'Admin',
+  });
+  return doc.toObject();
+}
+
+export async function updateAdminTemplate(id, payload = {}) {
+  const tpl = await CmsThemeTemplate.findById(id);
+  if (!tpl) throw new ApiError(404, 'Template not found');
+
+  if (payload.name !== undefined) tpl.name = String(payload.name).trim();
+  if (payload.slug !== undefined && String(payload.slug).trim()) {
+    tpl.slug = makeSlug(payload.slug, 'tpl');
+  }
+  ['description', 'category', 'thumbnailUrl'].forEach((f) => {
+    if (payload[f] !== undefined) tpl[f] = String(payload[f] || '').trim();
+  });
+  if (payload.type && VALID_TEMPLATE_TYPES.includes(payload.type)) tpl.type = payload.type;
+  if (payload.layoutMode && VALID_LAYOUT_MODES.includes(payload.layoutMode)) tpl.layoutMode = payload.layoutMode;
+  if (payload.status && ['ACTIVE', 'DRAFT'].includes(payload.status)) tpl.status = payload.status;
+  if (payload.displayConditions !== undefined) {
+    tpl.displayConditions = payload.displayConditions;
+    tpl.markModified('displayConditions');
+  }
+  if (payload.popupConfig !== undefined) {
+    tpl.popupConfig = payload.popupConfig;
+    tpl.markModified('popupConfig');
+  }
+  if (payload.builderData && typeof payload.builderData === 'object') {
+    tpl.builderData = cloneJson(payload.builderData);
+    tpl.markModified('builderData');
+  }
+  await tpl.save();
+  return tpl.toObject();
+}
+
+export async function deleteAdminTemplate(id) {
+  const tpl = await CmsThemeTemplate.findById(id).lean();
+  if (!tpl) throw new ApiError(404, 'Template not found');
+  if (tpl.isSystemPreset) throw new ApiError(400, 'System preset templates cannot be deleted');
+  await CmsThemeTemplate.deleteOne({ _id: id });
+  return { deletedId: id };
+}
+
+export async function applyTemplateToPage(pageId, { templateId, mode = 'REPLACE' } = {}, actor = null) {
+  await ensureDefaultBuilderTemplates();
+  const [page, tpl] = await Promise.all([
+    CmsPage.findById(pageId),
+    CmsThemeTemplate.findById(templateId).lean(),
+  ]);
+  if (!page) throw new ApiError(404, 'Page not found');
+  if (!tpl) throw new ApiError(404, 'Template not found');
+
+  const currentData = ensurePageBuilderData(page);
+  const incomingSections = regenerateSectionIds(tpl.builderData?.sections || []);
+  const cleanMode = String(mode || 'REPLACE').toUpperCase();
+
+  const revs = Array.isArray(page.revisions) ? page.revisions : [];
+  revs.push({
+    label: `Before applying ${tpl.name}`,
+    savedBy: actor?.name || 'Admin',
+    savedAt: new Date(),
+    builderData: cloneJson(currentData),
+  });
+  page.revisions = revs.slice(-MAX_REVISIONS);
+
+  if (cleanMode === 'APPEND') {
+    page.builderData = {
+      ...currentData,
+      version: 2,
+      sections: [...(currentData.sections || []), ...incomingSections],
+    };
+  } else {
+    const nextLayout = VALID_LAYOUT_MODES.includes(tpl.layoutMode) ? tpl.layoutMode : page.layoutMode;
+    page.layoutMode = nextLayout;
+    page.builderData = {
+      ...(cloneJson(tpl.builderData) || createEmptyBuilderData(nextLayout)),
+      version: 2,
+      pageSettings: {
+        ...(tpl.builderData?.pageSettings || {}),
+        layoutMode: nextLayout,
+      },
+      sections: incomingSections,
+    };
+  }
+
+  page.builderVersion = 2;
+  page.markModified('builderData');
+  page.markModified('revisions');
+  await page.save();
+  return page.toObject();
+}
+
+// --- FORM SUBMISSIONS ---
+export async function submitPublicForm(payload = {}) {
+  const fields = payload.fields && typeof payload.fields === 'object' ? payload.fields : {};
+  const customerName = String(payload.customerName || fields.name || fields.fullName || '').trim();
+  const customerPhone = String(payload.customerPhone || fields.phone || fields.mobile || '').trim();
+  const customerEmail = String(payload.customerEmail || fields.email || '').trim();
+
+  if (!customerName && !customerPhone && !customerEmail && Object.keys(fields).length === 0) {
+    throw new ApiError(400, 'Please fill in at least one form field');
+  }
+
+  const doc = await CmsFormSubmission.create({
+    pageId: payload.pageId || null,
+    pageSlug: String(payload.pageSlug || '').trim(),
+    formId: String(payload.formId || 'default-form').trim(),
+    formName: String(payload.formName || 'Contact Form').trim(),
+    fields,
+    customerName,
+    customerPhone,
+    customerEmail,
+    status: 'NEW',
+    notes: '',
+  });
+  return doc.toObject();
+}
+
+export async function listAdminFormSubmissions({ status, formId, q } = {}) {
+  const filter = {};
+  if (status && ['NEW', 'CONTACTED', 'ARCHIVED'].includes(status)) filter.status = status;
+  if (formId && String(formId).trim()) filter.formId = String(formId).trim();
+  if (q && String(q).trim()) {
+    const rx = new RegExp(String(q).trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+    filter.$or = [{ customerName: rx }, { customerPhone: rx }, { customerEmail: rx }, { formName: rx }];
+  }
+  return CmsFormSubmission.find(filter).sort({ createdAt: -1 }).limit(200).lean();
+}
+
+export async function updateAdminFormSubmission(id, payload = {}) {
+  const doc = await CmsFormSubmission.findById(id);
+  if (!doc) throw new ApiError(404, 'Form submission not found');
+  if (payload.status && ['NEW', 'CONTACTED', 'ARCHIVED'].includes(payload.status)) {
+    doc.status = payload.status;
+  }
+  if (payload.notes !== undefined) doc.notes = String(payload.notes || '').trim();
+  await doc.save();
+  return doc.toObject();
+}
+
+export async function deleteAdminFormSubmission(id) {
+  const res = await CmsFormSubmission.deleteOne({ _id: id });
+  if (!res.deletedCount) throw new ApiError(404, 'Form submission not found');
+  return { deletedId: id };
 }
 
 // --- POSTS / UPDATES ---

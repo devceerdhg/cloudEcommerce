@@ -1,19 +1,33 @@
 import { Router } from 'express';
 import {
+  applyTemplateToPageHandler,
   createAdminPageHandler,
   createAdminPostHandler,
+  createAdminTemplateHandler,
+  deleteAdminFormSubmissionHandler,
   deleteAdminPageHandler,
   deleteAdminPostHandler,
+  deleteAdminTemplateHandler,
+  getAdminGlobalKitHandler,
   getPublicBootstrapHandler,
+  getPublicGlobalKitHandler,
+  getPublicHomepageHandler,
   getPublicPageHandler,
   getPublicPostHandler,
+  listAdminFormSubmissionsHandler,
   listAdminMenusHandler,
   listAdminPagesHandler,
   listAdminPostsHandler,
+  listAdminTemplatesHandler,
   listPublicPostsHandler,
+  restorePageRevisionHandler,
+  saveAdminGlobalKitHandler,
   saveAdminMenuHandler,
+  submitPublicFormHandler,
+  updateAdminFormSubmissionHandler,
   updateAdminPageHandler,
   updateAdminPostHandler,
+  updateAdminTemplateHandler,
 } from '../controllers/cms.controller.js';
 import { protect, requirePermission, requireStaff } from '../middlewares/auth.middleware.js';
 
@@ -21,9 +35,12 @@ const router = Router();
 
 // Public Storefront CMS endpoints
 router.get('/public/bootstrap', getPublicBootstrapHandler);
+router.get('/public/homepage', getPublicHomepageHandler);
+router.get('/public/global-kit', getPublicGlobalKitHandler);
 router.get('/public/pages/:slug', getPublicPageHandler);
 router.get('/public/posts', listPublicPostsHandler);
 router.get('/public/posts/:slug', getPublicPostHandler);
+router.post('/public/forms/submit', submitPublicFormHandler);
 
 // Admin CMS endpoints
 router.use(protect, requireStaff);
@@ -32,6 +49,20 @@ router.get('/admin/pages', requirePermission('settings.manage'), listAdminPagesH
 router.post('/admin/pages', requirePermission('settings.manage'), createAdminPageHandler);
 router.patch('/admin/pages/:id', requirePermission('settings.manage'), updateAdminPageHandler);
 router.delete('/admin/pages/:id', requirePermission('settings.manage'), deleteAdminPageHandler);
+router.post('/admin/pages/:id/revisions/:revId/restore', requirePermission('settings.manage'), restorePageRevisionHandler);
+router.post('/admin/pages/:id/apply-template', requirePermission('settings.manage'), applyTemplateToPageHandler);
+
+router.get('/admin/templates', requirePermission('settings.manage'), listAdminTemplatesHandler);
+router.post('/admin/templates', requirePermission('settings.manage'), createAdminTemplateHandler);
+router.patch('/admin/templates/:id', requirePermission('settings.manage'), updateAdminTemplateHandler);
+router.delete('/admin/templates/:id', requirePermission('settings.manage'), deleteAdminTemplateHandler);
+
+router.get('/admin/global-kit', requirePermission('settings.manage'), getAdminGlobalKitHandler);
+router.put('/admin/global-kit', requirePermission('settings.manage'), saveAdminGlobalKitHandler);
+
+router.get('/admin/form-submissions', requirePermission('settings.manage'), listAdminFormSubmissionsHandler);
+router.patch('/admin/form-submissions/:id', requirePermission('settings.manage'), updateAdminFormSubmissionHandler);
+router.delete('/admin/form-submissions/:id', requirePermission('settings.manage'), deleteAdminFormSubmissionHandler);
 
 router.get('/admin/posts', requirePermission('settings.manage'), listAdminPostsHandler);
 router.post('/admin/posts', requirePermission('settings.manage'), createAdminPostHandler);

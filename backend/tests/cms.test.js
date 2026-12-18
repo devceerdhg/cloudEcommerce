@@ -106,4 +106,122 @@ describe('CMS: Pages, Posts/Updates & Navigation Menus', () => {
     assert.equal(updatedMenu.items.length, 2);
     assert.equal(updatedMenu.items[1].children.length, 1);
   });
+
+  it('supports Phase 1 builder schema, template library seeder, revisions, global kit & form submissions', async () => {
+    const authHeaders = {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${adminToken}`,
+    };
+
+    // 1. Starter templates are auto-seeded
+    const tplRes = await fetch(`${baseUrl}/cms/admin/templates`, { headers: authHeaders });
+    assert.equal(tplRes.status, 200);
+    const templates = (await tplRes.json()).data.templates;
+    assert.ok(templates.length >= 10, `Expected at least 10 starter templates, got ${templates.length}`);
+    const pageTpl = templates.find((t) => t.type === 'PAGE_TEMPLATE');
+    const sectionTpl = templates.find((t) => t.type === 'SECTION_BLOCK');
+    assert.ok(pageTpl, 'Expected at least one PAGE_TEMPLATE');
+    assert.ok(sectionTpl, 'Expected at least one SECTION_BLOCK');
+
+    // 2. Create a CANVAS page set as homepage
+    const canvasPageRes = await fetch(`${baseUrl}/cms/admin/pages`, {
+      method: 'POST',
+      headers: authHeaders,
+      body: JSON.stringify({
+        title: 'Landing Hero Test',
+        slug: 'landing-hero-test',
+        layoutMode: 'CANVAS',
+        hideAnnouncementBar: true,
+        isHomepage: true,
+        status: 'PUBLISHED',
+      }),
+    });
+    assert.equal(canvasPageRes.status, 201);
+    const canvasPage = (await canvasPageRes.json()).data.page;
+    assert.equal(canvasPage.layoutMode, 'CANVAS');
+    assert.equal(canvasPage.isHomepage, true);
+
+    // 3. /public/homepage returns the published homepage
+    const homeRes = await fetch(`${baseUrl}/cms/public/homepage`);
+    assert.equal(homeRes.status, 200);
+    const homeData = (await homeRes.json()).data;
+    assert.equal(homeData.page.slug, 'landing-hero-test');
+
+    // 4. Apply full-page template (REPLACE)
+    const applyRes = await fetch(`${baseUrl}/cms/admin/pages/${canvasPage._id}/apply-template`, {
+      method: 'POST',
+      headers: authHeaders,
+      body: JSON.stringify({ templateId: pageTpl._id, mode: 'REPLACE' }),
+    });
+    assert.equal(applyRes.status, 200);
+    const afterApply = (await applyRes.json()).data.page;
+    const sectionsAfterReplace = afterApply.builderData.sections.length;
+    assert.ok(sectionsAfterReplace > 0);
+    assert.ok(afterApply.revisions.length >= 1);
+
+    // 5. Append a section block
+    const appendRes = await fetch(`${baseUrl}/cms/admin/pages/${canvasPage._id}/apply-template`, {
+      method: 'POST',
+      headers: authHeaders,
+      body: JSON.stringify({ templateId: sectionTpl._id, mode: 'APPEND' }),
+    });
+    assert.equal(appendRes.status, 200);
+    const afterAppend = (await appendRes.json()).data.page;
+    assert.ok(afterAppend.builderData.sections.length > sectionsAfterReplace);
+
+    // 6. Restore previous revision
+    const revToRestore = afterAppend.revisions[afterAppend.revisions.length - 1];
+    const restoreRes = await fetch(
+      `${baseUrl}/cms/admin/pages/${canvasPage._id}/revisions/${revToRestore._id}/restore`,
+      { method: 'POST', headers: authHeaders }
+    );
+    assert.equal(restoreRes.status, 200);
+    const afterRestore = (await restoreRes.json()).data.page;
+    assert.equal(afterRestore.builderData.sections.length, sectionsAfterReplace);
+
+    // 7. Global Kit get & update
+    const kitPutRes = await fetch(`${baseUrl}/cms/admin/global-kit`, {
+      method: 'PUT',
+      headers: authHeaders,
+      body: JSON.stringify({
+        colors: { primary: '#9E4D5C' },
+        customCss: '.hero-title { letter-spacing: -0.02em; }',
+      }),
+    });
+    assert.equal(kitPutRes.status, 200);
+    const pubKitRes = await fetch(`${baseUrl}/cms/public/global-kit`);
+    assert.equal(pubKitRes.status, 200);
+    const pubKit = (await pubKitRes.json()).data.globalKit;
+    assert.equal(pubKit.colors.primary, '#9E4D5C');
+
+    // 8. Public form submission & admin triage
+    const subRes = await fetch(`${baseUrl}/cms/public/forms/submit`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        pageId: canvasPage._id,
+        pageSlug: 'landing-hero-test',
+        formId: 'hero-lead',
+        formName: 'Hero Lead Form',
+        fields: { name: 'Rahim', phone: '01711223344', message: 'Interested' },
+      }),
+    });
+    assert.equal(subRes.status, 201);
+    const submission = (await subRes.json()).data.submission;
+    assert.equal(submission.status, 'NEW');
+
+    const patchSubRes = await fetch(`${baseUrl}/cms/admin/form-submissions/${submission._id}`, {
+      method: 'PATCH',
+      headers: authHeaders,
+      body: JSON.stringify({ status: 'CONTACTED', notes: 'Called customer' }),
+    });
+    assert.equal(patchSubRes.status, 200);
+    assert.equal((await patchSubRes.json()).data.submission.status, 'CONTACTED');
+
+    const delSubRes = await fetch(`${baseUrl}/cms/admin/form-submissions/${submission._id}`, {
+      method: 'DELETE',
+      headers: authHeaders,
+    });
+    assert.equal(delSubRes.status, 200);
+  });
 });

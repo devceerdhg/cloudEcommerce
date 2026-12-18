@@ -1,18 +1,31 @@
 import {
+  applyTemplateToPage,
   createAdminPage,
   createAdminPost,
+  createAdminTemplate,
+  deleteAdminFormSubmission,
   deleteAdminPage,
   deleteAdminPost,
+  deleteAdminTemplate,
+  getGlobalKit,
   getPublicCmsBootstrap,
+  getPublicHomepage,
   getPublicPageBySlug,
   getPublicPostBySlug,
+  listAdminFormSubmissions,
   listAdminMenus,
   listAdminPages,
   listAdminPosts,
+  listAdminTemplates,
   listPublicPosts,
+  restorePageRevision,
   saveAdminMenu,
+  saveGlobalKit,
+  submitPublicForm,
+  updateAdminFormSubmission,
   updateAdminPage,
   updateAdminPost,
+  updateAdminTemplate,
 } from '../services/cms.service.js';
 import { ApiResponse } from '../utils/ApiResponse.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
@@ -21,6 +34,16 @@ import { asyncHandler } from '../utils/asyncHandler.js';
 export const getPublicBootstrapHandler = asyncHandler(async (_req, res) => {
   const data = await getPublicCmsBootstrap();
   return res.status(200).json(new ApiResponse(200, data, 'CMS bootstrap fetched'));
+});
+
+export const getPublicHomepageHandler = asyncHandler(async (_req, res) => {
+  const page = await getPublicHomepage();
+  return res.status(200).json(new ApiResponse(200, { page }, 'Homepage fetched'));
+});
+
+export const getPublicGlobalKitHandler = asyncHandler(async (_req, res) => {
+  const globalKit = await getGlobalKit();
+  return res.status(200).json(new ApiResponse(200, { globalKit }, 'Global kit fetched'));
 });
 
 export const getPublicPageHandler = asyncHandler(async (req, res) => {
@@ -38,6 +61,11 @@ export const getPublicPostHandler = asyncHandler(async (req, res) => {
   return res.status(200).json(new ApiResponse(200, { post }, 'Post fetched'));
 });
 
+export const submitPublicFormHandler = asyncHandler(async (req, res) => {
+  const submission = await submitPublicForm(req.body);
+  return res.status(201).json(new ApiResponse(201, { submission }, 'Form submitted'));
+});
+
 // Admin Pages
 export const listAdminPagesHandler = asyncHandler(async (req, res) => {
   const pages = await listAdminPages(req.query);
@@ -50,13 +78,71 @@ export const createAdminPageHandler = asyncHandler(async (req, res) => {
 });
 
 export const updateAdminPageHandler = asyncHandler(async (req, res) => {
-  const page = await updateAdminPage(req.params.id, req.body);
+  const page = await updateAdminPage(req.params.id, req.body, req.user);
   return res.status(200).json(new ApiResponse(200, { page }, 'Page updated'));
+});
+
+export const restorePageRevisionHandler = asyncHandler(async (req, res) => {
+  const page = await restorePageRevision(req.params.id, req.params.revId, req.user);
+  return res.status(200).json(new ApiResponse(200, { page }, 'Page revision restored'));
+});
+
+export const applyTemplateToPageHandler = asyncHandler(async (req, res) => {
+  const page = await applyTemplateToPage(req.params.id, req.body, req.user);
+  return res.status(200).json(new ApiResponse(200, { page }, 'Template applied'));
 });
 
 export const deleteAdminPageHandler = asyncHandler(async (req, res) => {
   const result = await deleteAdminPage(req.params.id);
   return res.status(200).json(new ApiResponse(200, result, 'Page deleted'));
+});
+
+// Admin Templates
+export const listAdminTemplatesHandler = asyncHandler(async (req, res) => {
+  const templates = await listAdminTemplates(req.query);
+  return res.status(200).json(new ApiResponse(200, { templates }, 'Templates fetched'));
+});
+
+export const createAdminTemplateHandler = asyncHandler(async (req, res) => {
+  const template = await createAdminTemplate(req.body, req.user);
+  return res.status(201).json(new ApiResponse(201, { template }, 'Template created'));
+});
+
+export const updateAdminTemplateHandler = asyncHandler(async (req, res) => {
+  const template = await updateAdminTemplate(req.params.id, req.body);
+  return res.status(200).json(new ApiResponse(200, { template }, 'Template updated'));
+});
+
+export const deleteAdminTemplateHandler = asyncHandler(async (req, res) => {
+  const result = await deleteAdminTemplate(req.params.id);
+  return res.status(200).json(new ApiResponse(200, result, 'Template deleted'));
+});
+
+// Admin Global Kit
+export const getAdminGlobalKitHandler = asyncHandler(async (_req, res) => {
+  const globalKit = await getGlobalKit();
+  return res.status(200).json(new ApiResponse(200, { globalKit }, 'Global kit fetched'));
+});
+
+export const saveAdminGlobalKitHandler = asyncHandler(async (req, res) => {
+  const globalKit = await saveGlobalKit(req.body);
+  return res.status(200).json(new ApiResponse(200, { globalKit }, 'Global kit saved'));
+});
+
+// Admin Form Submissions
+export const listAdminFormSubmissionsHandler = asyncHandler(async (req, res) => {
+  const submissions = await listAdminFormSubmissions(req.query);
+  return res.status(200).json(new ApiResponse(200, { submissions }, 'Form submissions fetched'));
+});
+
+export const updateAdminFormSubmissionHandler = asyncHandler(async (req, res) => {
+  const submission = await updateAdminFormSubmission(req.params.id, req.body);
+  return res.status(200).json(new ApiResponse(200, { submission }, 'Form submission updated'));
+});
+
+export const deleteAdminFormSubmissionHandler = asyncHandler(async (req, res) => {
+  const result = await deleteAdminFormSubmission(req.params.id);
+  return res.status(200).json(new ApiResponse(200, result, 'Form submission deleted'));
 });
 
 // Admin Posts

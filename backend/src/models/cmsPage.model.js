@@ -1,5 +1,19 @@
 import mongoose from 'mongoose';
 
+const pageRevisionSchema = new mongoose.Schema(
+  {
+    savedAt: { type: Date, default: Date.now },
+    savedBy: { type: String, trim: true, default: 'Admin' },
+    layoutMode: {
+      type: String,
+      enum: ['DEFAULT', 'CANVAS', 'HEADER_ONLY', 'FOOTER_ONLY'],
+      default: 'DEFAULT',
+    },
+    builderData: { type: mongoose.Schema.Types.Mixed, default: null },
+  },
+  { _id: true }
+);
+
 const cmsPageSchema = new mongoose.Schema(
   {
     title: {
@@ -34,6 +48,37 @@ const cmsPageSchema = new mongoose.Schema(
       type: String,
       enum: ['DEFAULT', 'FULL_WIDTH', 'POLICY'],
       default: 'DEFAULT',
+    },
+    layoutMode: {
+      type: String,
+      enum: ['DEFAULT', 'CANVAS', 'HEADER_ONLY', 'FOOTER_ONLY'],
+      default: 'DEFAULT',
+      index: true,
+    },
+    hideAnnouncementBar: {
+      type: Boolean,
+      default: false,
+    },
+    transparentHeader: {
+      type: Boolean,
+      default: false,
+    },
+    isHomepage: {
+      type: Boolean,
+      default: false,
+      index: true,
+    },
+    builderVersion: {
+      type: Number,
+      default: 2,
+    },
+    builderData: {
+      type: mongoose.Schema.Types.Mixed,
+      default: null,
+    },
+    revisions: {
+      type: [pageRevisionSchema],
+      default: [],
     },
     status: {
       type: String,
