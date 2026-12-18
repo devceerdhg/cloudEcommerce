@@ -184,6 +184,16 @@ const AdminPageBuilderPage = lazyWithRetry(() =>
     default: m.AdminPageBuilderPage,
   }))
 );
+const AdminThemeBuilderPage = lazyWithRetry(() =>
+  import('./features/admin/AdminThemeBuilderPage').then((m) => ({
+    default: m.AdminThemeBuilderPage,
+  }))
+);
+const AdminFormSubmissionsPage = lazyWithRetry(() =>
+  import('./features/admin/AdminFormSubmissionsPage').then((m) => ({
+    default: m.AdminFormSubmissionsPage,
+  }))
+);
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -311,6 +321,8 @@ export default function App() {
               <Route path="pages" element={permRoute(<AdminCmsPage defaultTab="pages" />, 'settings.manage')} />
               <Route path="posts" element={permRoute(<AdminCmsPage defaultTab="posts" />, 'settings.manage')} />
               <Route path="menus" element={permRoute(<AdminCmsPage defaultTab="menus" />, 'settings.manage')} />
+              <Route path="theme-builder" element={permRoute(<AdminThemeBuilderPage />, 'settings.manage')} />
+              <Route path="form-submissions" element={permRoute(<AdminFormSubmissionsPage />, 'settings.manage')} />
               <Route path="appearance" element={permRoute(<AdminAppearancePage />, 'settings.manage')} />
               <Route path="warehouses" element={permRoute(<AdminWarehousesPage />, 'products.view')} />
               <Route path="returns" element={permRoute(<AdminReturnsPage />, 'orders.view')} />
