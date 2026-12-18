@@ -4,10 +4,8 @@ import {
   ArrowDown,
   ArrowUp,
   Check,
-  ChevronDown,
   Copy,
   GripVertical,
-  LayoutGrid,
   Plus,
   ShieldCheck,
   Sparkles,
@@ -17,6 +15,16 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { adminApi } from '../../../api/admin.api';
+import {
+  CategoryGridWidget,
+  CountdownWidget,
+  FaqWidget,
+  HeroSliderWidget,
+  MarqueeWidget,
+  ProductGridWidget,
+  ProductSpotlightWidget,
+  TabsWidget,
+} from './LiveWidgets';
 
 function pickResponsive(val, mode = 'desktop') {
   if (val && typeof val === 'object' && !Array.isArray(val)) {
@@ -25,38 +33,6 @@ function pickResponsive(val, mode = 'desktop') {
     return val.desktop ?? val.tablet ?? val.mobile ?? '';
   }
   return val ?? '';
-}
-
-function FaqWidget({ items = [] }) {
-  const [openIdx, setOpenIdx] = useState(0);
-  return (
-    <div className="divide-y divide-[#EAE2E4] overflow-hidden rounded-2xl border border-[#EAE2E4] bg-white">
-      {items.map((item, idx) => {
-        const isOpen = openIdx === idx;
-        return (
-          <div key={idx}>
-            <button
-              type="button"
-              onClick={() => setOpenIdx(isOpen ? -1 : idx)}
-              className="flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left text-sm font-semibold text-[#1F171A] hover:bg-[#FAF7F5]"
-            >
-              <span>{item.q || 'Question'}</span>
-              <ChevronDown
-                className={`h-4 w-4 shrink-0 text-[#6B5E62] transition-transform ${
-                  isOpen ? 'rotate-180' : ''
-                }`}
-              />
-            </button>
-            {isOpen && (
-              <div className="px-4 pb-4 text-sm leading-relaxed text-[#6B5E62]">
-                {item.a || ''}
-              </div>
-            )}
-          </div>
-        );
-      })}
-    </div>
-  );
 }
 
 function FormWidget({ content, pageId, pageSlug, isEditing }) {
@@ -329,30 +305,24 @@ function WidgetRenderer({ widget, previewMode, pageId, pageSlug, isEditing }) {
         </div>
       );
 
+    case 'HERO_SLIDER':
+      return (
+        <div style={{ margin }}>
+          <HeroSliderWidget content={c} isEditing={isEditing} />
+        </div>
+      );
+
+    case 'TABS':
+      return (
+        <div style={{ margin }}>
+          <TabsWidget content={c} />
+        </div>
+      );
+
     case 'COUNTDOWN':
       return (
-        <div
-          style={{
-            margin,
-            backgroundColor: s.backgroundColor || '#1F171A',
-            color: s.color || '#FFFFFF',
-            borderRadius: s.borderRadius || '16px',
-          }}
-          className="p-5 text-center"
-        >
-          <p className="text-[11px] font-bold uppercase tracking-widest opacity-80">
-            {c.title || 'Limited Offer Ends In'}
-          </p>
-          <div className="mt-3 flex justify-center gap-3">
-            {['02', '14', '36', '48'].map((n, i) => (
-              <div key={i} className="min-w-[54px] rounded-xl bg-white/10 px-2.5 py-2">
-                <p className="text-xl font-bold">{n}</p>
-                <p className="text-[9px] uppercase opacity-70">
-                  {['Days', 'Hrs', 'Min', 'Sec'][i]}
-                </p>
-              </div>
-            ))}
-          </div>
+        <div style={{ margin }}>
+          <CountdownWidget content={c} style={s} />
         </div>
       );
 
@@ -415,69 +385,29 @@ function WidgetRenderer({ widget, previewMode, pageId, pageSlug, isEditing }) {
 
     case 'MARQUEE':
       return (
-        <div
-          style={{
-            margin,
-            backgroundColor: s.backgroundColor || '#B76E79',
-            color: s.color || '#FFFFFF',
-          }}
-          className="overflow-hidden rounded-xl px-4 py-2.5 text-center text-[11px] font-bold tracking-wider"
-        >
-          {c.text || 'FREE DELIVERY • CASH ON DELIVERY • EASY RETURNS'}
+        <div style={{ margin }}>
+          <MarqueeWidget content={c} style={s} />
         </div>
       );
 
     case 'PRODUCT_GRID':
       return (
-        <div
-          style={{ margin }}
-          className="rounded-2xl border border-dashed border-[#D8CDD0] bg-[#FAF7F5] p-5"
-        >
-          <div className="mb-3 flex items-center justify-between">
-            <h4 className="text-sm font-bold text-[#1F171A]">
-              {c.title || 'Featured Products'}
-            </h4>
-            <span className="rounded-full bg-white px-2.5 py-0.5 text-[10px] font-semibold text-[#6B5E62]">
-              {c.filter || 'FEATURED'} • {c.limit || 4} items
-            </span>
-          </div>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            {Array.from({ length: Math.min(Number(c.limit) || 4, 4) }).map((_, i) => (
-              <div key={i} className="rounded-xl border border-[#EAE2E4] bg-white p-2.5">
-                <div className="aspect-square rounded-lg bg-[#F1EAE8]" />
-                <div className="mt-2 h-2.5 w-3/4 rounded bg-[#EAE2E4]" />
-                <div className="mt-1.5 h-2 w-1/3 rounded bg-[#EAE2E4]" />
-              </div>
-            ))}
-          </div>
+        <div style={{ margin }}>
+          <ProductGridWidget content={c} isEditing={isEditing} />
         </div>
       );
 
     case 'CATEGORY_GRID':
       return (
-        <div
-          style={{ margin }}
-          className="rounded-2xl border border-dashed border-[#D8CDD0] bg-[#FAF7F5] p-5"
-        >
-          <div className="mb-3 flex items-center gap-2">
-            <LayoutGrid className="h-4 w-4 text-[#B76E79]" />
-            <h4 className="text-sm font-bold text-[#1F171A]">
-              {c.title || 'Shop by Category'}
-            </h4>
-          </div>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            {Array.from({ length: Math.min(Number(c.limit) || 4, 4) }).map((_, i) => (
-              <div
-                key={i}
-                className="flex flex-col items-center rounded-xl border border-[#EAE2E4] bg-white p-4"
-              >
-                <div className="h-10 w-10 rounded-full bg-[#F5ECEE]" />
-                <span className="mt-2 text-xs font-medium text-[#6B5E62]">
-                  Category {i + 1}
-                </span>
-              </div>
-            ))}
-          </div>
+        <div style={{ margin }}>
+          <CategoryGridWidget content={c} isEditing={isEditing} />
+        </div>
+      );
+
+    case 'PRODUCT_SPOTLIGHT':
+      return (
+        <div style={{ margin }}>
+          <ProductSpotlightWidget content={c} isEditing={isEditing} />
         </div>
       );
 

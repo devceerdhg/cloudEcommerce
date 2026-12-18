@@ -1,0 +1,512 @@
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import {
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  LayoutGrid,
+  ShoppingCart,
+} from 'lucide-react';
+import toast from 'react-hot-toast';
+import { productApi } from '../../../api/product.api';
+import { categoryApi } from '../../../api/category.api';
+import { ProductCard } from '../../../components/shop/ProductCard';
+import { useCartStore } from '../../../store/cartStore';
+import { formatPrice } from '../../../utils/formatPrice';
+import { DEFAULT_PRODUCT_IMAGE } from '../../../utils/defaultImages';
+
+// --- 1. Live Product Grid ---
+export function ProductGridWidget({ content = {}, isEditing = false }) {
+  const limit = Math.max(1, Math.min(24, Number(content.limit) || 4));
+  const cols = Math.max(1, Math.min(5, Number(content.columns) || 4));
+  const filter = content.filter || 'FEATURED';
+
+  const queryParams = { limit };
+  if (content.category) queryParams.category = content.category;
+  if (filter === 'FEATURED') queryParams.isFeatured = 'true';
+  if (filter === 'NEWEST') queryParams.sort = 'newest';
+  if (filter === 'PRICE_LOW') queryParams.sort = 'price_asc';
+  if (filter === 'PRICE_HIGH') queryParams.sort = 'price_desc';
+  if (filter === 'TOP_RATED') queryParams.sort = 'rating';
+
+  const { data, isLoading } = useQuery({
+    queryKey: ['cms-widget-products', queryParams],
+    queryFn: () => productApi.getProducts(queryParams),
+    staleTime: 60 * 1000,
+  });
+
+  const products = Array.isArray(data?.products)
+    ? data.products
+    : Array.isArray(data)
+    ? data
+    : [];
+
+  const gridColsClass =
+    cols === 1
+      ? 'grid-cols-1'
+      : cols === 2
+      ? 'grid-cols-2'
+      : cols === 3
+      ? 'grid-cols-2 md:grid-cols-3'
+      : cols === 5
+      ? 'grid-cols-2 md:grid-cols-3 lg:grid-cols-5'
+      : 'grid-cols-2 md:grid-cols-4';
+
+  return (
+    <div className="space-y-4">
+      {(content.title || content.showViewAll) && (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          {content.title && (
+            <h3 className="font-serif text-xl font-bold text-[#1F171A] sm:text-2xl">
+              {content.title}
+            </h3>
+          )}
+          {!isEditing && (
+            <Link
+              to={content.category ? `/category/${content.category}` : '/shop'}
+              className="text-xs font-semibold text-[#B76E79] hover:underline"
+            >
+              View All →
+            </Link>
+          )}
+        </div>
+      )}
+
+      {isLoading ? (
+        <div className={`grid gap-3 sm:gap-4 ${gridColsClass}`}>
+          {Array.from({ length: Math.min(limit, 4) }).map((_, i) => (
+            <div key={i} className="animate-pulse rounded-2xl border border-[#EAE2E4] bg-white p-3">
+              <div className="aspect-square rounded-xl bg-[#F1EAE8]" />
+              <div className="mt-3 h-3 w-3/4 rounded bg-[#EAE2E4]" />
+              <div className="mt-2 h-2.5 w-1/3 rounded bg-[#EAE2E4]" />
+            </div>
+          ))}
+        </div>
+      ) : products.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-[#D8CDD0] bg-[#FAF7F5] px-6 py-10 text-center text-xs text-[#6B5E62]">
+          No products matched this filter ({filter}).
+        </div>
+      ) : (
+        <div className={`grid gap-3 sm:gap-4 ${gridColsClass} ${isEditing ? 'pointer-events-none' : ''}`}>
+          {products.slice(0, limit).map((product) => (
+            <ProductCard key={product._id} product={product} />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// --- 2. Live Category Grid ---
+export function CategoryGridWidget({ content = {}, isEditing = false }) {
+  const limit = Math.max(1, Math.min(16, Number(content.limit) || 4));
+  const cols = Math.max(2, Math.min(6, Number(content.columns) || 4));
+
+  const { data: categories = [], isLoading } = useQuery({
+    queryKey: ['cms-widget-categories'],
+    queryFn: () => categoryApi.getCategories({ tree: false }),
+    staleTime: 2 * 60 * 1000,
+  });
+
+  const gridColsClass =
+    cols === 2
+      ? 'grid-cols-2'
+      : cols === 3
+      ? 'grid-cols-2 sm:grid-cols-3'
+      : cols === 5
+      ? 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-5'
+      : cols === 6
+      ? 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-6'
+      : 'grid-cols-2 sm:grid-cols-4';
+
+  const visible = categories.slice(0, limit);
+
+  return (
+    <div className="space-y-4">
+      {content.title && (
+        <div className="flex items-center gap-2">
+          <LayoutGrid className="h-4 w-4 text-[#B76E79]" />
+          <h3 className="font-serif text-xl font-bold text-[#1F171A] sm:text-2xl">
+            {content.title}
+          </h3>
+        </div>
+      )}
+
+      {isLoading ? (
+        <div className={`grid gap-3 ${gridColsClass}`}>
+          {Array.from({ length: Math.min(limit, 4) }).map((_, i) => (
+            <div key={i} className="h-28 animate-pulse rounded-2xl bg-[#F1EAE8]" />
+          ))}
+        </div>
+      ) : visible.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-[#D8CDD0] bg-[#FAF7F5] px-6 py-8 text-center text-xs text-[#6B5E62]">
+          No categories available yet.
+        </div>
+      ) : (
+        <div className={`grid gap-3 ${gridColsClass}`}>
+          {visible.map((cat) => {
+            const img = cat.image || cat.coverImage || DEFAULT_PRODUCT_IMAGE;
+            const inner = (
+              <div className="group flex flex-col items-center rounded-2xl border border-[#EAE2E4] bg-white p-3.5 text-center transition hover:border-[#B76E79] hover:shadow-sm">
+                <div className="h-16 w-16 overflow-hidden rounded-full bg-[#FAF7F5] ring-2 ring-[#F5ECEE]">
+                  <img
+                    src={img}
+                    alt={cat.name}
+                    className="h-full w-full object-cover transition group-hover:scale-105"
+                  />
+                </div>
+                <p className="mt-2.5 line-clamp-1 text-xs font-semibold text-[#1F171A]">
+                  {cat.name}
+                </p>
+              </div>
+            );
+            return isEditing ? (
+              <div key={cat._id}>{inner}</div>
+            ) : (
+              <Link key={cat._id} to={`/category/${cat.slug}`}>
+                {inner}
+              </Link>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// --- 3. Single Product Spotlight ---
+export function ProductSpotlightWidget({ content = {}, isEditing = false }) {
+  const addItem = useCartStore((s) => s.addItem);
+  const slug = String(content.productSlug || '').trim();
+
+  const { data, isLoading } = useQuery({
+    queryKey: ['cms-widget-spotlight', slug],
+    queryFn: () => productApi.getProductBySlug(slug),
+    enabled: Boolean(slug),
+    staleTime: 60 * 1000,
+  });
+
+  const product = data?.product || data;
+
+  if (!slug) {
+    return (
+      <div className="rounded-2xl border border-dashed border-[#D8CDD0] bg-[#FAF7F5] p-6 text-center text-xs text-[#6B5E62]">
+        Set a <strong>Product Slug</strong> in the Inspector to display a live product spotlight.
+      </div>
+    );
+  }
+
+  if (isLoading) {
+    return <div className="h-48 animate-pulse rounded-2xl bg-[#F1EAE8]" />;
+  }
+
+  if (!product?._id) {
+    return (
+      <div className="rounded-2xl border border-dashed border-[#D8CDD0] bg-[#FAF7F5] p-6 text-center text-xs text-[#6B5E62]">
+        Product not found: <span className="font-mono">{slug}</span>
+      </div>
+    );
+  }
+
+  const price = product.discountPrice ?? product.basePrice;
+  const img = product.images?.[0]?.url || DEFAULT_PRODUCT_IMAGE;
+
+  const handleAdd = async () => {
+    if (isEditing) return;
+    try {
+      await addItem(product, 1);
+      toast.success(`${product.name} added to cart`);
+    } catch {
+      toast.error('Could not add to cart');
+    }
+  };
+
+  return (
+    <div className="grid items-center gap-5 overflow-hidden rounded-3xl border border-[#EAE2E4] bg-white p-4 shadow-2xs sm:grid-cols-2 sm:p-6">
+      <div className="overflow-hidden rounded-2xl bg-[#FAF7F5]">
+        <img src={img} alt={product.name} className="aspect-square w-full object-cover" />
+      </div>
+      <div className="space-y-3">
+        {content.badge && (
+          <span className="inline-block rounded-full bg-[#F5ECEE] px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-[#B76E79]">
+            {content.badge}
+          </span>
+        )}
+        <h3 className="font-serif text-2xl font-bold text-[#1F171A]">{product.name}</h3>
+        <div className="flex items-baseline gap-2.5">
+          <span className="text-xl font-bold text-[#1F171A]">{formatPrice(price)}</span>
+          {product.discountPrice && product.basePrice > product.discountPrice && (
+            <span className="text-sm text-[#6B5E62] line-through">
+              {formatPrice(product.basePrice)}
+            </span>
+          )}
+        </div>
+        {product.shortDescription && (
+          <p className="line-clamp-3 text-xs leading-relaxed text-[#6B5E62]">
+            {product.shortDescription}
+          </p>
+        )}
+        <div className="flex flex-wrap gap-2 pt-1">
+          <button
+            type="button"
+            onClick={handleAdd}
+            className="inline-flex items-center gap-1.5 rounded-full bg-[#1F171A] px-6 py-2.5 text-xs font-semibold text-white hover:bg-[#B76E79]"
+          >
+            <ShoppingCart className="h-3.5 w-3.5" />
+            {content.ctaLabel || 'Add to Cart'}
+          </button>
+          {!isEditing && (
+            <Link
+              to={`/product/${product.slug}`}
+              className="inline-flex items-center rounded-full border border-[#EAE2E4] px-5 py-2.5 text-xs font-semibold text-[#1F171A] hover:border-[#1F171A]"
+            >
+              View Details
+            </Link>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// --- 4. Live Ticking Countdown ---
+export function CountdownWidget({ content = {}, style = {} }) {
+  const targetMs = content.targetDate ? new Date(content.targetDate).getTime() : 0;
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, []);
+
+  const diff = Math.max(0, (Number.isFinite(targetMs) ? targetMs : 0) - now);
+  const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+  const hrs = Math.floor((diff / (1000 * 60 * 60)) % 24);
+  const mins = Math.floor((diff / (1000 * 60)) % 60);
+  const secs = Math.floor((diff / 1000) % 60);
+
+  const units = [
+    { val: String(days).padStart(2, '0'), label: 'Days' },
+    { val: String(hrs).padStart(2, '0'), label: 'Hrs' },
+    { val: String(mins).padStart(2, '0'), label: 'Min' },
+    { val: String(secs).padStart(2, '0'), label: 'Sec' },
+  ];
+
+  return (
+    <div
+      style={{
+        backgroundColor: style.backgroundColor || '#1F171A',
+        color: style.color || '#FFFFFF',
+        borderRadius: style.borderRadius || '16px',
+      }}
+      className="p-5 text-center"
+    >
+      <p className="text-[11px] font-bold uppercase tracking-widest opacity-80">
+        {content.title || 'Limited Offer Ends In'}
+      </p>
+      <div className="mt-3 flex justify-center gap-2.5 sm:gap-3">
+        {units.map((u) => (
+          <div key={u.label} className="min-w-[54px] rounded-xl bg-white/10 px-2.5 py-2">
+            <p className="font-mono text-xl font-bold">{u.val}</p>
+            <p className="text-[9px] uppercase tracking-wider opacity-70">{u.label}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// --- 5. Hero Slider / Carousel ---
+export function HeroSliderWidget({ content = {}, isEditing = false }) {
+  const slides = Array.isArray(content.slides) && content.slides.length
+    ? content.slides
+    : [
+        {
+          heading: 'New Season Collection',
+          subtitle: 'Hand-picked pieces crafted for everyday elegance.',
+          buttonLabel: 'Shop Now',
+          buttonUrl: '/shop',
+          image: 'https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=1400&q=80',
+        },
+      ];
+  const [idx, setIdx] = useState(0);
+  const safeIdx = idx >= slides.length ? 0 : idx;
+
+  useEffect(() => {
+    if (isEditing || slides.length < 2) return undefined;
+    const timer = setInterval(() => {
+      setIdx((cur) => (cur + 1) % slides.length);
+    }, 5000);
+    return () => clearInterval(timer);
+  }, [isEditing, slides.length]);
+
+  const slide = slides[safeIdx];
+
+  return (
+    <div className="relative overflow-hidden rounded-3xl bg-[#1F171A] text-white">
+      <div
+        className="relative flex min-h-[280px] flex-col items-center justify-center bg-cover bg-center px-6 py-16 text-center sm:min-h-[380px]"
+        style={{ backgroundImage: slide.image ? `url(${slide.image})` : undefined }}
+      >
+        <div className="absolute inset-0 bg-gradient-to-t from-[#1F171A]/80 via-[#1F171A]/45 to-[#1F171A]/30" />
+        <div className="relative z-10 max-w-2xl space-y-3">
+          <h2 className="font-serif text-3xl font-bold leading-tight sm:text-5xl">
+            {slide.heading || 'Slide Headline'}
+          </h2>
+          {slide.subtitle && (
+            <p className="text-xs text-white/85 sm:text-sm">{slide.subtitle}</p>
+          )}
+          {slide.buttonLabel &&
+            (isEditing ? (
+              <span className="mt-2 inline-flex rounded-full bg-white px-6 py-2.5 text-xs font-bold text-[#1F171A]">
+                {slide.buttonLabel}
+              </span>
+            ) : (
+              <Link
+                to={slide.buttonUrl || '/shop'}
+                className="mt-2 inline-flex rounded-full bg-white px-6 py-2.5 text-xs font-bold text-[#1F171A] transition hover:bg-[#D4A5A5]"
+              >
+                {slide.buttonLabel}
+              </Link>
+            ))}
+        </div>
+      </div>
+
+      {slides.length > 1 && (
+        <>
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              setIdx((safeIdx - 1 + slides.length) % slides.length);
+            }}
+            className="absolute top-1/2 left-3 z-20 -translate-y-1/2 rounded-full bg-white/85 p-1.5 text-[#1F171A] hover:bg-white"
+          >
+            <ChevronLeft className="h-4 w-4" />
+          </button>
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              setIdx((safeIdx + 1) % slides.length);
+            }}
+            className="absolute top-1/2 right-3 z-20 -translate-y-1/2 rounded-full bg-white/85 p-1.5 text-[#1F171A] hover:bg-white"
+          >
+            <ChevronRight className="h-4 w-4" />
+          </button>
+          <div className="absolute bottom-3 left-1/2 z-20 flex -translate-x-1/2 gap-1.5">
+            {slides.map((_, i) => (
+              <button
+                key={i}
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setIdx(i);
+                }}
+                className={`h-1.5 rounded-full transition-all ${
+                  i === safeIdx ? 'w-5 bg-white' : 'w-1.5 bg-white/50'
+                }`}
+              />
+            ))}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+// --- 6. Interactive Tabs ---
+export function TabsWidget({ content = {} }) {
+  const tabs = Array.isArray(content.tabs) && content.tabs.length
+    ? content.tabs
+    : [
+        { label: 'Details', content: 'Add product or story details here.' },
+        { label: 'Shipping', content: 'Inside Dhaka 24–48h, Outside Dhaka 2–4 working days.' },
+      ];
+  const [active, setActive] = useState(0);
+  const safeActive = active >= tabs.length ? 0 : active;
+
+  return (
+    <div className="overflow-hidden rounded-2xl border border-[#EAE2E4] bg-white">
+      <div className="flex overflow-x-auto border-b border-[#EAE2E4] bg-[#FAF7F5]">
+        {tabs.map((tab, i) => (
+          <button
+            key={i}
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              setActive(i);
+            }}
+            className={`shrink-0 px-4 py-2.5 text-xs font-semibold transition ${
+              i === safeActive
+                ? 'border-b-2 border-[#B76E79] bg-white text-[#1F171A]'
+                : 'text-[#6B5E62] hover:text-[#1F171A]'
+            }`}
+          >
+            {tab.label || `Tab ${i + 1}`}
+          </button>
+        ))}
+      </div>
+      <div className="p-5 text-sm leading-relaxed text-[#4A3F43]">
+        {tabs[safeActive]?.content || ''}
+      </div>
+    </div>
+  );
+}
+
+// --- 7. Animated Marquee Ticker ---
+export function MarqueeWidget({ content = {}, style = {} }) {
+  const text = content.text || 'FREE DELIVERY • CASH ON DELIVERY • 7-DAY EASY RETURNS';
+  return (
+    <div
+      style={{
+        backgroundColor: style.backgroundColor || '#B76E79',
+        color: style.color || '#FFFFFF',
+      }}
+      className="overflow-hidden rounded-xl py-2.5 text-[11px] font-bold tracking-wider"
+    >
+      <div className="flex animate-[marquee_18s_linear_infinite] whitespace-nowrap">
+        <span className="mx-8">{text}</span>
+        <span className="mx-8">{text}</span>
+        <span className="mx-8">{text}</span>
+      </div>
+    </div>
+  );
+}
+
+// --- 8. Accordion / FAQ ---
+export function FaqWidget({ items = [] }) {
+  const [openIdx, setOpenIdx] = useState(0);
+  return (
+    <div className="divide-y divide-[#EAE2E4] overflow-hidden rounded-2xl border border-[#EAE2E4] bg-white">
+      {items.map((item, idx) => {
+        const isOpen = openIdx === idx;
+        return (
+          <div key={idx}>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setOpenIdx(isOpen ? -1 : idx);
+              }}
+              className="flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left text-sm font-semibold text-[#1F171A] hover:bg-[#FAF7F5]"
+            >
+              <span>{item.q || 'Question'}</span>
+              <ChevronDown
+                className={`h-4 w-4 shrink-0 text-[#6B5E62] transition-transform ${
+                  isOpen ? 'rotate-180' : ''
+                }`}
+              />
+            </button>
+            {isOpen && (
+              <div className="px-4 pb-4 text-sm leading-relaxed text-[#6B5E62]">
+                {item.a || ''}
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}

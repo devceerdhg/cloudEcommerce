@@ -33,13 +33,16 @@ export const WIDGET_CATALOG = [
   { type: 'VIDEO', group: 'BASIC', label: 'Video Embed', desc: 'YouTube / Vimeo / MP4 embed' },
   { type: 'SPACER', group: 'LAYOUT', label: 'Spacer', desc: 'Adjustable vertical spacing' },
   { type: 'DIVIDER', group: 'LAYOUT', label: 'Divider', desc: 'Horizontal rule / line' },
+  { type: 'HERO_SLIDER', group: 'MARKETING', label: 'Hero Slider', desc: 'Multi-slide carousel banner' },
   { type: 'COUNTDOWN', group: 'MARKETING', label: 'Countdown Timer', desc: 'Offer deadline countdown' },
   { type: 'FAQ', group: 'MARKETING', label: 'Accordion / FAQ', desc: 'Collapsible Q&A list' },
+  { type: 'TABS', group: 'MARKETING', label: 'Content Tabs', desc: 'Interactive tabbed content' },
   { type: 'TESTIMONIAL', group: 'MARKETING', label: 'Testimonial', desc: 'Customer quote & rating' },
   { type: 'PRICING', group: 'MARKETING', label: 'Pricing Card', desc: 'Plan, price & features' },
   { type: 'MARQUEE', group: 'MARKETING', label: 'Marquee Ticker', desc: 'Scrolling promo strip' },
   { type: 'PRODUCT_GRID', group: 'ECOMMERCE', label: 'Product Grid', desc: 'Live store products block' },
   { type: 'CATEGORY_GRID', group: 'ECOMMERCE', label: 'Category Grid', desc: 'Shop categories showcase' },
+  { type: 'PRODUCT_SPOTLIGHT', group: 'ECOMMERCE', label: 'Product Spotlight', desc: 'Single product quick-buy' },
   { type: 'FORM', group: 'THEME', label: 'Form Builder', desc: 'Lead / contact capture form' },
   { type: 'TRUST_STRIP', group: 'THEME', label: 'Trust Badges', desc: 'Delivery, COD & warranty strip' },
 ];
@@ -193,6 +196,48 @@ export function createWidget(widgetType) {
       return {
         ...base,
         content: { style: 'solid', thickness: 1, color: '#EAE2E4', widthPct: 100 },
+      };
+    case 'HERO_SLIDER':
+      return {
+        ...base,
+        content: {
+          slides: [
+            {
+              heading: 'New Season Collection',
+              subtitle: 'Hand-picked pieces crafted for everyday elegance.',
+              buttonLabel: 'Shop Collection',
+              buttonUrl: '/shop',
+              image: 'https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=1400&q=80',
+            },
+            {
+              heading: 'Festive Offers Live Now',
+              subtitle: 'Up to 30% off across selected categories with Cash on Delivery.',
+              buttonLabel: 'Explore Deals',
+              buttonUrl: '/campaigns',
+              image: 'https://images.unsplash.com/photo-1483985988355-763728e1935b?w=1400&q=80',
+            },
+          ],
+        },
+      };
+    case 'TABS':
+      return {
+        ...base,
+        content: {
+          tabs: [
+            { label: 'Overview', content: 'Share key highlights and quality standards for your customers.' },
+            { label: 'Delivery', content: 'Inside Dhaka 24–48 hours. Outside Dhaka 2–4 working days.' },
+            { label: 'Returns', content: 'Easy 7-day return & replacement guarantee on unused items.' },
+          ],
+        },
+      };
+    case 'PRODUCT_SPOTLIGHT':
+      return {
+        ...base,
+        content: {
+          productSlug: '',
+          badge: 'Best Seller',
+          ctaLabel: 'Add to Cart',
+        },
       };
     case 'COUNTDOWN':
       return {
