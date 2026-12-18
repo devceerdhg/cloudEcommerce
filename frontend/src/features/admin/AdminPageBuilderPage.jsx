@@ -29,6 +29,29 @@ import { PageBuilderRenderer } from '../cms/builder/PageBuilderRenderer';
 import { TemplateLibraryModal } from '../cms/builder/TemplateLibraryModal';
 import { RevisionsDrawer } from '../cms/builder/RevisionsDrawer';
 import { getWidgetIcon } from '../cms/builder/widgetIcons';
+import { DynamicWidgetInspector } from '../cms/builder/DynamicWidgetInspector';
+
+const INLINE_INSPECTED_TYPES = new Set([
+  'HEADING',
+  'RICH_TEXT',
+  'IMAGE',
+  'BUTTON',
+  'SPACER',
+  'ICON_BOX',
+  'MARQUEE',
+  'VIDEO',
+  'PRODUCT_GRID',
+  'CATEGORY_GRID',
+  'PRODUCT_SPOTLIGHT',
+  'COUNTDOWN',
+  'TESTIMONIAL',
+  'PRICING',
+  'DIVIDER',
+  'FAQ',
+  'TABS',
+  'HERO_SLIDER',
+  'FORM',
+]);
 import {
   COLUMN_PRESETS,
   LAYOUT_MODES,
@@ -1825,6 +1848,17 @@ export function AdminPageBuilderPage() {
                               />
                             </Field>
                           </>
+                        )}
+
+                        {!INLINE_INSPECTED_TYPES.has(selected.widget.widgetType) && (
+                          <DynamicWidgetInspector
+                            widget={selected.widget}
+                            onPatch={(patch) =>
+                              updateSelected((w) => {
+                                w.content = { ...(w.content || {}), ...patch };
+                              })
+                            }
+                          />
                         )}
                       </>
                     )}
