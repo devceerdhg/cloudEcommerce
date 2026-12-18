@@ -25,6 +25,7 @@ import {
 import toast from 'react-hot-toast';
 import { adminApi } from '../../api/admin.api';
 import { CustomSelect } from '../../components/common/FormControls';
+import { useConfirm } from '../../components/common/ConfirmDialog';
 import { PageBuilderRenderer } from '../cms/builder/PageBuilderRenderer';
 import { TemplateLibraryModal } from '../cms/builder/TemplateLibraryModal';
 import { RevisionsDrawer } from '../cms/builder/RevisionsDrawer';
@@ -85,6 +86,8 @@ export function AdminPageBuilderPage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const { confirm } = useConfirm();
+  const draftStorageKey = id ? `cms_builder_draft_${id}` : null;
 
   const { data: pages = [], isLoading } = useQuery({
     queryKey: ['cms', 'admin', 'pages'],
@@ -109,6 +112,7 @@ export function AdminPageBuilderPage() {
   const [showSectionPicker, setShowSectionPicker] = useState(false);
   const [showTemplatesModal, setShowTemplatesModal] = useState(false);
   const [showRevisionsDrawer, setShowRevisionsDrawer] = useState(false);
+  const [recoverableDraft, setRecoverableDraft] = useState(null);
 
   useEffect(() => {
     if (!serverPage || meta?._id === serverPage._id) return;
@@ -129,7 +133,52 @@ export function AdminPageBuilderPage() {
     setHistoryPast([]);
     setHistoryFuture([]);
     setDirty(false);
-  }, [serverPage, meta?._id]);
+
+    if (draftStorageKey) {
+      try {
+        const raw = localStorage.getItem(draftStorageKey);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed?.builderData?.sections) {
+            setRecoverableDraft(parsed);
+          }
+        }
+      } catch {
+        // ignore corrupt draft
+      }
+    }
+  }, [serverPage, meta?._id, draftStorageKey]);
+
+  // Warn before browser reload / tab close when there are unsaved changes
+  useEffect(() => {
+    if (!dirty) return undefined;
+    const onBeforeUnload = (e) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => window.removeEventListener('beforeunload', onBeforeUnload);
+  }, [dirty]);
+
+  // Auto-save unsaved edits to localStorage so crashes/reloads never lose work
+  useEffect(() => {
+    if (!dirty || !draftStorageKey || !builderData || !meta) return;
+    const timer = setTimeout(() => {
+      try {
+        localStorage.setItem(
+          draftStorageKey,
+          JSON.stringify({
+            savedAt: Date.now(),
+            meta,
+            builderData,
+          })
+        );
+      } catch {
+        // ignore storage quota errors
+      }
+    }, 500);
+    return () => clearTimeout(timer);
+  }, [dirty, draftStorageKey, builderData, meta]);
 
   const commitBuilderData = useCallback(
     (updater) => {
@@ -206,6 +255,14 @@ export function AdminPageBuilderPage() {
       });
       setMeta((m) => ({ ...m, status: updated.status, slug: updated.slug }));
       setDirty(false);
+      setRecoverableDraft(null);
+      if (draftStorageKey) {
+        try {
+          localStorage.removeItem(draftStorageKey);
+        } catch {
+          // ignore
+        }
+      }
       queryClient.invalidateQueries({ queryKey: ['cms'] });
       toast.success(status === 'PUBLISHED' ? 'Page published live!' : 'Draft saved');
     } catch (err) {
@@ -452,7 +509,18 @@ export function AdminPageBuilderPage() {
         <div className="flex min-w-0 items-center gap-2.5">
           <button
             type="button"
-            onClick={() => navigate('/admin/pages')}
+            onClick={async () => {
+              if (dirty) {
+                const ok = await confirm({
+                  title: 'Unsaved Changes',
+                  message: 'You have unsaved changes. Leave the builder without saving?',
+                  confirmLabel: 'Leave Anyway',
+                  danger: true,
+                });
+                if (!ok) return;
+              }
+              navigate('/admin/pages');
+            }}
             className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100"
             title="Back to Pages"
           >
@@ -583,6 +651,47 @@ export function AdminPageBuilderPage() {
           </button>
         </div>
       </header>
+
+      {/* AUTO-DRAFT RECOVERY BANNER */}
+      {recoverableDraft && (
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-200 bg-amber-50 px-4 py-2 text-xs text-amber-900">
+          <span>
+            Unsaved auto-backup found from{' '}
+            <strong>{new Date(recoverableDraft.savedAt).toLocaleString()}</strong>. Restore it?
+          </span>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                if (recoverableDraft.meta) setMeta(recoverableDraft.meta);
+                setBuilderData(normalizeBuilderData(recoverableDraft.builderData, meta?.layoutMode));
+                setDirty(true);
+                setRecoverableDraft(null);
+                toast.success('Unsaved draft restored');
+              }}
+              className="rounded-lg bg-amber-600 px-3 py-1 text-[11px] font-semibold text-white hover:bg-amber-700"
+            >
+              Restore Draft
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setRecoverableDraft(null);
+                if (draftStorageKey) {
+                  try {
+                    localStorage.removeItem(draftStorageKey);
+                  } catch {
+                    // ignore
+                  }
+                }
+              }}
+              className="rounded-lg border border-amber-300 bg-white px-3 py-1 text-[11px] font-semibold text-amber-900 hover:bg-amber-100"
+            >
+              Discard
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* 3-PANEL STUDIO BODY */}
       <div className="flex min-h-0 flex-1 overflow-hidden">

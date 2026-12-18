@@ -739,15 +739,25 @@ export function PageBuilderRenderer({
   useEffect(() => {
     if (!ctxMenu) return undefined;
     const close = () => setCtxMenu(null);
+    const onPointerDown = (e) => {
+      if (e.target.closest?.('[data-builder-ctx-menu="true"]')) return;
+      close();
+    };
     const onKey = (e) => {
       if (e.key === 'Escape') close();
     };
-    window.addEventListener('click', close);
+    window.addEventListener('pointerdown', onPointerDown, true);
     window.addEventListener('scroll', close, true);
+    window.addEventListener('resize', close);
+    window.addEventListener('blur', close);
+    window.addEventListener('dragstart', close, true);
     window.addEventListener('keydown', onKey);
     return () => {
-      window.removeEventListener('click', close);
+      window.removeEventListener('pointerdown', onPointerDown, true);
       window.removeEventListener('scroll', close, true);
+      window.removeEventListener('resize', close);
+      window.removeEventListener('blur', close);
+      window.removeEventListener('dragstart', close, true);
       window.removeEventListener('keydown', onKey);
     };
   }, [ctxMenu]);
@@ -1197,8 +1207,13 @@ export function PageBuilderRenderer({
       {/* RIGHT-CLICK CONTEXT MENU */}
       {isEditing && ctxMenu && (
         <div
-          style={{ top: ctxMenu.y, left: ctxMenu.x }}
+          data-builder-ctx-menu="true"
+          style={{
+            top: Math.max(8, Math.min(ctxMenu.y, window.innerHeight - 250)),
+            left: Math.max(8, Math.min(ctxMenu.x, window.innerWidth - 205)),
+          }}
           onClick={(e) => e.stopPropagation()}
+          onContextMenu={(e) => e.preventDefault()}
           className="fixed z-50 w-48 overflow-hidden rounded-xl border border-slate-200 bg-white py-1 text-xs shadow-xl"
         >
           <div className="border-b border-slate-100 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-[#B76E79]">
