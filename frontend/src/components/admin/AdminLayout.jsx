@@ -110,6 +110,15 @@ const NAV_GROUPS = [
     ],
   },
   {
+    group: 'CMS & Content',
+    items: [
+      { to: '/admin/pages', label: 'Pages', icon: FileText, perm: 'settings.manage' },
+      { to: '/admin/posts', label: 'Posts & Updates', icon: Newspaper, perm: 'settings.manage' },
+      { to: '/admin/menus', label: 'Navigation Menus', icon: ListTree, perm: 'settings.manage' },
+      { to: '/admin/appearance', label: 'Themes & Appearance', icon: Palette, perm: 'settings.manage' },
+    ],
+  },
+  {
     group: 'Finance & System',
     items: [
       { to: '/admin/finance', label: 'Finance & Payouts', icon: Landmark, perm: 'finance.view' },
@@ -117,10 +126,6 @@ const NAV_GROUPS = [
       { to: '/admin/activity', label: 'Activity Log', icon: History, perm: 'activity.view' },
       { to: '/admin/shipping', label: 'Shipping Zones', icon: Truck, perm: 'settings.manage' },
       { to: '/admin/payments', label: 'Payment Gateways', icon: CreditCard, perm: 'settings.manage' },
-      { to: '/admin/pages', label: 'Pages', icon: FileText, perm: 'settings.manage' },
-      { to: '/admin/posts', label: 'Posts & Updates', icon: Newspaper, perm: 'settings.manage' },
-      { to: '/admin/menus', label: 'Navigation Menus', icon: ListTree, perm: 'settings.manage' },
-      { to: '/admin/appearance', label: 'Themes & Appearance', icon: Palette, perm: 'settings.manage' },
       { to: '/admin/security', label: 'Security & Automation', icon: ShieldCheck, perm: 'settings.manage' },
       { to: '/admin/settings', label: 'Settings', icon: Settings, perm: 'settings.manage' },
     ],

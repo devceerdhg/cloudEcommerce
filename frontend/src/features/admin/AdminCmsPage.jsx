@@ -23,7 +23,7 @@ export function AdminCmsPage({ defaultTab = 'pages' }) {
         <h1 className="text-2xl font-bold tracking-tight text-slate-900">{meta.title}</h1>
         <p className="text-xs text-slate-500">{meta.subtitle}</p>
       </div>
-      <AdminCmsPanel key={defaultTab} initialTab={defaultTab} />
+      <AdminCmsPanel key={defaultTab} mode={defaultTab} />
     </div>
   );
 }

@@ -4,9 +4,6 @@ import {
   ArrowDown,
   ArrowUp,
   ExternalLink,
-  FileText,
-  Menu as MenuIcon,
-  Newspaper,
   Pencil,
   Plus,
   Save,
@@ -26,10 +23,10 @@ const MENU_LOCATIONS = [
   { id: 'MOBILE', label: 'Mobile Drawer Menu' },
 ];
 
-export function AdminCmsPanel({ initialTab = 'pages' }) {
+export function AdminCmsPanel({ mode = 'pages' }) {
   const queryClient = useQueryClient();
   const { confirm } = useConfirm();
-  const [subTab, setSubTab] = useState(initialTab);
+  const subTab = mode;
 
   // --- PAGES STATE ---
   const [pageModal, setPageModal] = useState(null);
@@ -219,78 +216,60 @@ export function AdminCmsPanel({ initialTab = 'pages' }) {
 
   return (
     <div className="space-y-5">
-      {/* Sub-tabs */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-3">
-        <div className="flex flex-wrap gap-2">
-          {[
-            { id: 'pages', label: `Pages (${pages.length})`, icon: FileText },
-            { id: 'posts', label: `Posts & Updates (${posts.length})`, icon: Newspaper },
-            { id: 'menus', label: 'Navigation Menus', icon: MenuIcon },
-          ].map((t) => {
-            const Icon = t.icon;
-            const active = subTab === t.id;
-            return (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => setSubTab(t.id)}
-                className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold transition ${
-                  active ? 'bg-slate-900 text-white' : 'bg-slate-50 text-slate-600 hover:bg-slate-100'
-                }`}
-              >
-                <Icon className="h-3.5 w-3.5" />
-                {t.label}
-              </button>
-            );
-          })}
+      {/* Action Bar */}
+      {(subTab === 'pages' || subTab === 'posts') && (
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-xs font-medium text-slate-500">
+            {subTab === 'pages'
+              ? `Total Pages: ${pages.length}`
+              : `Total Posts & Updates: ${posts.length}`}
+          </p>
+          {subTab === 'pages' && (
+            <button
+              type="button"
+              onClick={() =>
+                setPageModal({
+                  title: '',
+                  slug: '',
+                  excerpt: '',
+                  content: '',
+                  featuredImage: '',
+                  template: 'DEFAULT',
+                  status: 'PUBLISHED',
+                  seoTitle: '',
+                  seoDescription: '',
+                })
+              }
+              className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-600"
+            >
+              <Plus className="h-3.5 w-3.5" /> Create Page
+            </button>
+          )}
+          {subTab === 'posts' && (
+            <button
+              type="button"
+              onClick={() =>
+                setPostModal({
+                  title: '',
+                  slug: '',
+                  category: 'Updates',
+                  tags: '',
+                  excerpt: '',
+                  content: '',
+                  coverImage: '',
+                  status: 'PUBLISHED',
+                  isFeatured: false,
+                  seoTitle: '',
+                  seoDescription: '',
+                })
+              }
+              className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-600"
+            >
+              <Plus className="h-3.5 w-3.5" /> Create Post / Update
+            </button>
+          )}
         </div>
-
-        {subTab === 'pages' && (
-          <button
-            type="button"
-            onClick={() =>
-              setPageModal({
-                title: '',
-                slug: '',
-                excerpt: '',
-                content: '',
-                featuredImage: '',
-                template: 'DEFAULT',
-                status: 'PUBLISHED',
-                seoTitle: '',
-                seoDescription: '',
-              })
-            }
-            className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-600"
-          >
-            <Plus className="h-3.5 w-3.5" /> Create Page
-          </button>
-        )}
-
-        {subTab === 'posts' && (
-          <button
-            type="button"
-            onClick={() =>
-              setPostModal({
-                title: '',
-                slug: '',
-                category: 'Updates',
-                tags: '',
-                excerpt: '',
-                content: '',
-                coverImage: '',
-                status: 'PUBLISHED',
-                isFeatured: false,
-                seoTitle: '',
-                seoDescription: '',
-              })
-            }
-            className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-600"
-          >
-            <Plus className="h-3.5 w-3.5" /> Create Post / Update
-          </button>
-        )}
-      </div>
+      )}
 
       {/* TAB 1: PAGES */}
       {subTab === 'pages' && (
