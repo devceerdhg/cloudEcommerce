@@ -25,6 +25,48 @@ import {
   ProductSpotlightWidget,
   TabsWidget,
 } from './LiveWidgets';
+import {
+  AlertNoticeWidget,
+  AnimatedHeadlineWidget,
+  CounterWidget,
+  CouponBoxWidget,
+  CtaWidget,
+  FacebookEmbedWidget,
+  HtmlWidget,
+  IconListWidget,
+  IconWidget,
+  MapWidget,
+  ProgressBarWidget,
+  ShareButtonsWidget,
+  SocialIconsWidget,
+} from './BasicProWidgets';
+import {
+  AddToCartWidget,
+  CartIconWidget,
+  ChartsWidget,
+  LoginBoxWidget,
+  NavMenuWidget,
+  OrderTrackingWidget,
+  PostsGridWidget,
+  ProductCarouselWidget,
+  ProductGalleryWidget,
+  ReviewsDisplayWidget,
+  SearchBarWidget,
+  TestimonialCarouselWidget,
+} from './DynamicStoreWidgets';
+import {
+  BeforeAfterWidget,
+  BreadcrumbWidget,
+  ComparisonTableWidget,
+  HotspotImageWidget,
+  ImageGalleryWidget,
+  OffCanvasWidget,
+  QuickOrderWidget,
+  SidebarWidget,
+  StickyMobileBarWidget,
+  TocWidget,
+  WhatsAppChatWidget,
+} from './InteractiveProWidgets';
 
 function pickResponsive(val, mode = 'desktop') {
   if (val && typeof val === 'object' && !Array.isArray(val)) {
@@ -580,6 +622,83 @@ function WidgetRenderer({ widget, previewMode, pageId, pageSlug, isEditing, onUp
         </div>
       );
     }
+
+    case 'ICON':
+      return <div style={{ margin }}><IconWidget content={c} style={s} /></div>;
+    case 'ICON_LIST':
+      return <div style={{ margin }}><IconListWidget content={c} style={s} /></div>;
+    case 'COUNTER':
+      return <div style={{ margin }}><CounterWidget content={c} style={s} /></div>;
+    case 'PROGRESS_BAR':
+      return <div style={{ margin }}><ProgressBarWidget content={c} style={s} /></div>;
+    case 'CTA':
+      return <div style={{ margin }}><CtaWidget content={c} style={s} isEditing={isEditing} /></div>;
+    case 'ANIMATED_HEADLINE':
+      return <div style={{ margin }}><AnimatedHeadlineWidget content={c} style={s} /></div>;
+    case 'SOCIAL_ICONS':
+      return <div style={{ margin }}><SocialIconsWidget content={c} /></div>;
+    case 'SHARE_BUTTONS':
+      return <div style={{ margin }}><ShareButtonsWidget content={c} /></div>;
+    case 'MAP':
+      return <div style={{ margin }}><MapWidget content={c} /></div>;
+    case 'HTML':
+      return <div style={{ margin }}><HtmlWidget content={c} /></div>;
+    case 'FACEBOOK_EMBED':
+      return <div style={{ margin }}><FacebookEmbedWidget content={c} /></div>;
+    case 'ALERT_NOTICE':
+      return <div style={{ margin }}><AlertNoticeWidget content={c} /></div>;
+    case 'COUPON_BOX':
+      return <div style={{ margin }}><CouponBoxWidget content={c} /></div>;
+    case 'POSTS_GRID':
+      return <div style={{ margin }}><PostsGridWidget content={c} isEditing={isEditing} /></div>;
+    case 'PRODUCT_CAROUSEL':
+      return <div style={{ margin }}><ProductCarouselWidget content={c} isEditing={isEditing} /></div>;
+    case 'ADD_TO_CART':
+      return <div style={{ margin }}><AddToCartWidget content={c} isEditing={isEditing} /></div>;
+    case 'PRODUCT_GALLERY':
+      return <div style={{ margin }}><ProductGalleryWidget content={c} /></div>;
+    case 'CART_ICON':
+      return <div style={{ margin }}><CartIconWidget isEditing={isEditing} /></div>;
+    case 'SEARCH_BAR':
+      return <div style={{ margin }}><SearchBarWidget content={c} isEditing={isEditing} /></div>;
+    case 'NAV_MENU':
+      return <div style={{ margin }}><NavMenuWidget content={c} isEditing={isEditing} /></div>;
+    case 'LOGIN_BOX':
+      return <div style={{ margin }}><LoginBoxWidget isEditing={isEditing} /></div>;
+    case 'TESTIMONIAL_CAROUSEL':
+      return <div style={{ margin }}><TestimonialCarouselWidget content={c} /></div>;
+    case 'REVIEWS_DISPLAY':
+      return <div style={{ margin }}><ReviewsDisplayWidget content={c} /></div>;
+    case 'CHARTS':
+      return <div style={{ margin }}><ChartsWidget content={c} /></div>;
+    case 'ORDER_TRACKING':
+      return <div style={{ margin }}><OrderTrackingWidget content={c} isEditing={isEditing} /></div>;
+    case 'BEFORE_AFTER':
+      return <div style={{ margin }}><BeforeAfterWidget content={c} /></div>;
+    case 'HOTSPOT_IMAGE':
+      return <div style={{ margin }}><HotspotImageWidget content={c} /></div>;
+    case 'COMPARISON_TABLE':
+      return <div style={{ margin }}><ComparisonTableWidget content={c} /></div>;
+    case 'OFF_CANVAS':
+      return <div style={{ margin }}><OffCanvasWidget content={c} /></div>;
+    case 'WHATSAPP_CHAT':
+      return <div style={{ margin }}><WhatsAppChatWidget content={c} /></div>;
+    case 'IMAGE_GALLERY':
+      return <div style={{ margin }}><ImageGalleryWidget content={c} /></div>;
+    case 'BREADCRUMB':
+      return <div style={{ margin }}><BreadcrumbWidget content={c} /></div>;
+    case 'SIDEBAR':
+      return <div style={{ margin }}><SidebarWidget content={c} /></div>;
+    case 'TOC':
+      return <div style={{ margin }}><TocWidget content={c} /></div>;
+    case 'QUICK_ORDER':
+      return (
+        <div style={{ margin }}>
+          <QuickOrderWidget content={c} pageId={pageId} pageSlug={pageSlug} isEditing={isEditing} />
+        </div>
+      );
+    case 'STICKY_MOBILE_BAR':
+      return <div style={{ margin }}><StickyMobileBarWidget content={c} isEditing={isEditing} /></div>;
 
     default:
       return (
