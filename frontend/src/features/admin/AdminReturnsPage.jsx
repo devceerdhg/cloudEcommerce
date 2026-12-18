@@ -103,6 +103,7 @@ export function AdminReturnsPage() {
   // Fraud Rules Form
   const [fraudRulesForm, setFraudRulesForm] = useState({
     enabled: true,
+    otpEnabled: false,
     otpThreshold: 70,
     highValueCodLimit: 10000,
     velocityWindowMinutes: 60,
@@ -117,6 +118,7 @@ export function AdminReturnsPage() {
     if (!serverFraudConfig) return;
     setFraudRulesForm({
       enabled: serverFraudConfig.enabled !== false,
+      otpEnabled: Boolean(serverFraudConfig.otpEnabled),
       otpThreshold: serverFraudConfig.otpThreshold ?? 70,
       highValueCodLimit: serverFraudConfig.highValueCodLimit ?? 10000,
       velocityWindowMinutes: serverFraudConfig.velocityWindowMinutes ?? 60,
@@ -465,24 +467,36 @@ export function AdminReturnsPage() {
                 tracking.
               </p>
             </div>
-            <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-700">
-              <input
-                type="checkbox"
-                checked={fraudRulesForm.enabled}
-                onChange={(e) => {
-                  const checked = e.target.checked;
-                  setFraudRulesForm((f) => ({ ...f, enabled: checked }));
-                  if (checked && smsStatus && !isSmsGatewayActive) {
-                    toast.error('Warning: SMS Gateway is not active! High-risk OTP SMS will not be delivered.');
-                  }
-                }}
-                className="h-4 w-4 rounded border-slate-300"
-              />
-              Fraud Shield Enabled
-            </label>
+            <div className="flex flex-wrap items-center gap-4">
+              <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-700">
+                <input
+                  type="checkbox"
+                  checked={fraudRulesForm.enabled}
+                  onChange={(e) => setFraudRulesForm((f) => ({ ...f, enabled: e.target.checked }))}
+                  className="h-4 w-4 rounded border-slate-300"
+                />
+                Fraud Shield Enabled
+              </label>
+
+              <label className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700">
+                <input
+                  type="checkbox"
+                  checked={fraudRulesForm.otpEnabled}
+                  onChange={(e) => {
+                    const checked = e.target.checked;
+                    setFraudRulesForm((f) => ({ ...f, otpEnabled: checked }));
+                    if (checked && smsStatus && !isSmsGatewayActive) {
+                      toast.error('Warning: SMS Gateway is not active! High-risk OTP SMS will not be delivered.');
+                    }
+                  }}
+                  className="h-4 w-4 rounded border-slate-300"
+                />
+                SMS OTP Verification (Hold Ad Tracking)
+              </label>
+            </div>
           </div>
 
-          {fraudRulesForm.enabled && smsStatus && !isSmsGatewayActive && (
+          {fraudRulesForm.otpEnabled && smsStatus && !isSmsGatewayActive && (
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-900">
               <div className="flex items-start gap-2.5">
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
@@ -615,6 +629,7 @@ export function AdminReturnsPage() {
               onClick={() =>
                 saveFraudConfigMutation.mutate({
                   enabled: fraudRulesForm.enabled,
+                  otpEnabled: fraudRulesForm.otpEnabled,
                   otpThreshold: fraudRulesForm.otpThreshold,
                   highValueCodLimit: fraudRulesForm.highValueCodLimit,
                   velocityWindowMinutes: fraudRulesForm.velocityWindowMinutes,
@@ -831,7 +846,7 @@ export function AdminReturnsPage() {
           </div>
         </div>
 
-        {serverFraudConfig?.enabled && smsStatus && !isSmsGatewayActive && (
+        {serverFraudConfig?.enabled && serverFraudConfig?.otpEnabled && smsStatus && !isSmsGatewayActive && (
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-amber-200 bg-amber-50 px-6 py-3 text-xs text-amber-900">
             <div className="flex items-center gap-2">
               <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" />

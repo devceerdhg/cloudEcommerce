@@ -6,6 +6,7 @@ import { getOmnichannelConfig, sendSmsViaGateway } from './omnichannel.service.j
 
 export const DEFAULT_FRAUD_CONFIG = {
   enabled: true,
+  otpEnabled: false,
   otpThreshold: 70,
   highValueCodLimit: 10000,
   velocityWindowMinutes: 60,
@@ -24,6 +25,7 @@ function sanitizeStringArray(arr) {
 export function normalizeFraudConfig(raw = {}) {
   return {
     enabled: raw.enabled !== undefined ? Boolean(raw.enabled) : DEFAULT_FRAUD_CONFIG.enabled,
+    otpEnabled: raw.otpEnabled !== undefined ? Boolean(raw.otpEnabled) : DEFAULT_FRAUD_CONFIG.otpEnabled,
     otpThreshold: Math.min(100, Math.max(10, Number(raw.otpThreshold ?? DEFAULT_FRAUD_CONFIG.otpThreshold) || 70)),
     highValueCodLimit: Math.max(500, Number(raw.highValueCodLimit ?? DEFAULT_FRAUD_CONFIG.highValueCodLimit) || 10000),
     velocityWindowMinutes: Math.max(5, Number(raw.velocityWindowMinutes ?? DEFAULT_FRAUD_CONFIG.velocityWindowMinutes) || 60),
@@ -206,12 +208,13 @@ export async function evaluateOrderFraud({
 
   const finalScore = Math.min(100, score);
   const level = finalScore >= 70 ? 'HIGH' : finalScore >= 40 ? 'MEDIUM' : 'LOW';
-  const otpRequired = finalScore >= config.otpThreshold;
+  const isFlagged = finalScore >= config.otpThreshold;
+  const otpRequired = Boolean(config.otpEnabled && isFlagged);
 
   return {
     score: finalScore,
     level,
-    status: otpRequired ? 'FLAGGED' : 'CLEARED',
+    status: isFlagged ? 'FLAGGED' : 'CLEARED',
     reasons,
     signals: cleanSignals,
     otpRequired,
