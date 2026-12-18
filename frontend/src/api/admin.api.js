@@ -416,6 +416,18 @@ export const adminApi = {
     const { data } = await apiClient.get('/cms/public/bootstrap');
     return data.data;
   },
+  getPublicCmsHomepage: async () => {
+    const { data } = await apiClient.get('/cms/public/homepage');
+    return data.data.page;
+  },
+  getPublicCmsGlobalKit: async () => {
+    const { data } = await apiClient.get('/cms/public/global-kit');
+    return data.data.globalKit;
+  },
+  submitPublicCmsForm: async (payload) => {
+    const { data } = await apiClient.post('/cms/public/forms/submit', payload);
+    return data.data.submission;
+  },
   getPublicCmsPage: async (slug) => {
     const { data } = await apiClient.get(`/cms/public/pages/${slug}`);
     return data.data.page;
@@ -443,8 +455,52 @@ export const adminApi = {
     const { data } = await apiClient.patch(`/cms/admin/pages/${id}`, payload);
     return data.data.page;
   },
+  restoreCmsPageRevision: async (id, revId) => {
+    const { data } = await apiClient.post(`/cms/admin/pages/${id}/revisions/${revId}/restore`);
+    return data.data.page;
+  },
+  applyCmsTemplateToPage: async (id, payload) => {
+    const { data } = await apiClient.post(`/cms/admin/pages/${id}/apply-template`, payload);
+    return data.data.page;
+  },
   deleteAdminCmsPage: async (id) => {
     const { data } = await apiClient.delete(`/cms/admin/pages/${id}`);
+    return data.data;
+  },
+  getAdminCmsTemplates: async (params = {}) => {
+    const { data } = await apiClient.get('/cms/admin/templates', { params });
+    return data.data.templates;
+  },
+  createAdminCmsTemplate: async (payload) => {
+    const { data } = await apiClient.post('/cms/admin/templates', payload);
+    return data.data.template;
+  },
+  updateAdminCmsTemplate: async (id, payload) => {
+    const { data } = await apiClient.patch(`/cms/admin/templates/${id}`, payload);
+    return data.data.template;
+  },
+  deleteAdminCmsTemplate: async (id) => {
+    const { data } = await apiClient.delete(`/cms/admin/templates/${id}`);
+    return data.data;
+  },
+  getAdminCmsGlobalKit: async () => {
+    const { data } = await apiClient.get('/cms/admin/global-kit');
+    return data.data.globalKit;
+  },
+  saveAdminCmsGlobalKit: async (payload) => {
+    const { data } = await apiClient.put('/cms/admin/global-kit', payload);
+    return data.data.globalKit;
+  },
+  getAdminCmsFormSubmissions: async (params = {}) => {
+    const { data } = await apiClient.get('/cms/admin/form-submissions', { params });
+    return data.data.submissions;
+  },
+  updateAdminCmsFormSubmission: async (id, payload) => {
+    const { data } = await apiClient.patch(`/cms/admin/form-submissions/${id}`, payload);
+    return data.data.submission;
+  },
+  deleteAdminCmsFormSubmission: async (id) => {
+    const { data } = await apiClient.delete(`/cms/admin/form-submissions/${id}`);
     return data.data;
   },
   getAdminCmsPosts: async (params = {}) => {

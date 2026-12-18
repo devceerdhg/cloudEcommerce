@@ -179,6 +179,11 @@ const AdminActivityLogPage = lazyWithRetry(() =>
 const AdminCmsPage = lazyWithRetry(() =>
   import('./features/admin/AdminCmsPage').then((m) => ({ default: m.AdminCmsPage }))
 );
+const AdminPageBuilderPage = lazyWithRetry(() =>
+  import('./features/admin/AdminPageBuilderPage').then((m) => ({
+    default: m.AdminPageBuilderPage,
+  }))
+);
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -238,6 +243,7 @@ export default function App() {
         <RouteProgressBar />
         <Routes>
           <Route path="/lp/:slug" element={<PageSuspense><FunnelLandingPage /></PageSuspense>} />
+          <Route path="/page/:slug" element={<PageSuspense><CmsPageView /></PageSuspense>} />
           {/* Storefront */}
           <Route element={<MainLayout />}>
             <Route path="/" element={<HomePage />} />
@@ -246,7 +252,6 @@ export default function App() {
             <Route path="/product/:slug" element={<PageSuspense><ProductDetailsPage /></PageSuspense>} />
             <Route path="/campaigns" element={<PageSuspense><CampaignsListPage /></PageSuspense>} />
             <Route path="/campaign/:slug" element={<PageSuspense><CampaignPage /></PageSuspense>} />
-            <Route path="/page/:slug" element={<PageSuspense><CmsPageView /></PageSuspense>} />
             <Route path="/updates" element={<PageSuspense><CmsUpdatesPage /></PageSuspense>} />
             <Route path="/updates/:slug" element={<PageSuspense><CmsUpdatesPage /></PageSuspense>} />
             <Route path="/cart" element={<PageSuspense><CartPage /></PageSuspense>} />
@@ -266,6 +271,15 @@ export default function App() {
 
           {/* Code-split Admin Console */}
           <Route element={<ProtectedRoute allowedRoles={['ADMIN', 'STAFF']} />}>
+            <Route
+              path="/admin/pages/builder/:id"
+              element={permRoute(
+                <Suspense fallback={<AdminFallback />}>
+                  <AdminPageBuilderPage />
+                </Suspense>,
+                'settings.manage'
+              )}
+            />
             <Route
               path="/admin"
               element={

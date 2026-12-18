@@ -1,9 +1,11 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowDown,
   ArrowUp,
   ExternalLink,
+  LayoutTemplate,
   Pencil,
   Plus,
   Save,
@@ -24,6 +26,7 @@ const MENU_LOCATIONS = [
 ];
 
 export function AdminCmsPanel({ mode = 'pages' }) {
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { confirm } = useConfirm();
   const subTab = mode;
@@ -91,23 +94,27 @@ export function AdminCmsPanel({ mode = 'pages' }) {
   };
 
   // --- PAGE HANDLERS ---
-  const handleSavePage = async (e) => {
-    e.preventDefault();
+  const handleSavePage = async (e, openBuilderAfter = false) => {
+    e?.preventDefault?.();
     if (!pageModal?.title?.trim()) {
       toast.error('Page title is required');
       return;
     }
     setSavingPage(true);
     try {
+      let saved;
       if (pageModal._id) {
-        await adminApi.updateAdminCmsPage(pageModal._id, pageModal);
-        toast.success('Page updated');
+        saved = await adminApi.updateAdminCmsPage(pageModal._id, pageModal);
+        toast.success('Page settings updated');
       } else {
-        await adminApi.createAdminCmsPage(pageModal);
+        saved = await adminApi.createAdminCmsPage(pageModal);
         toast.success('Page created');
       }
       setPageModal(null);
       invalidateCms();
+      if (openBuilderAfter && saved?._id) {
+        navigate(`/admin/pages/builder/${saved._id}`);
+      }
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to save page');
     } finally {
@@ -232,10 +239,11 @@ export function AdminCmsPanel({ mode = 'pages' }) {
                   title: '',
                   slug: '',
                   excerpt: '',
-                  content: '',
-                  featuredImage: '',
+                  layoutMode: 'DEFAULT',
+                  isHomepage: false,
+                  hideAnnouncementBar: false,
                   template: 'DEFAULT',
-                  status: 'PUBLISHED',
+                  status: 'DRAFT',
                   seoTitle: '',
                   seoDescription: '',
                 })
@@ -280,7 +288,7 @@ export function AdminCmsPanel({ mode = 'pages' }) {
                 <tr>
                   <th className="px-5 py-3">Page Title</th>
                   <th className="px-5 py-3">URL Path</th>
-                  <th className="px-5 py-3">Template</th>
+                  <th className="px-5 py-3">Layout Mode</th>
                   <th className="px-5 py-3">Status</th>
                   <th className="px-5 py-3 text-right">Actions</th>
                 </tr>
@@ -301,13 +309,26 @@ export function AdminCmsPanel({ mode = 'pages' }) {
                 ) : (
                   pages.map((p) => (
                     <tr key={p._id} className="hover:bg-slate-50/70">
-                      <td className="px-5 py-3 font-semibold text-slate-900">{p.title}</td>
+                      <td className="px-5 py-3 font-semibold text-slate-900">
+                        <div className="flex items-center gap-2">
+                          <span>{p.title}</span>
+                          {p.isHomepage && (
+                            <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[9px] font-bold uppercase text-amber-800">
+                              Home
+                            </span>
+                          )}
+                        </div>
+                      </td>
                       <td className="px-5 py-3 font-mono text-[11px] text-indigo-600">
                         <a href={`/page/${p.slug}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 hover:underline">
                           /page/{p.slug} <ExternalLink className="h-3 w-3" />
                         </a>
                       </td>
-                      <td className="px-5 py-3 text-slate-500">{p.template}</td>
+                      <td className="px-5 py-3">
+                        <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-semibold text-slate-700">
+                          {p.layoutMode || 'DEFAULT'}
+                        </span>
+                      </td>
                       <td className="px-5 py-3">
                         <span
                           className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
@@ -323,10 +344,17 @@ export function AdminCmsPanel({ mode = 'pages' }) {
                         <div className="inline-flex items-center gap-1.5">
                           <button
                             type="button"
+                            onClick={() => navigate(`/admin/pages/builder/${p._id}`)}
+                            className="inline-flex items-center gap-1 rounded-lg bg-[#1F171A] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#B76E79]"
+                          >
+                            <LayoutTemplate className="h-3 w-3" /> Builder
+                          </button>
+                          <button
+                            type="button"
                             onClick={() => setPageModal({ ...p })}
                             className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100"
                           >
-                            <Pencil className="h-3 w-3" /> Edit
+                            <Pencil className="h-3 w-3" /> Settings
                           </button>
                           <button
                             type="button"
@@ -706,14 +734,42 @@ export function AdminCmsPanel({ mode = 'pages' }) {
               </div>
 
               <div>
-                <label className="mb-1 block font-semibold text-slate-700">Page Content</label>
-                <textarea
-                  rows={8}
-                  value={pageModal.content || ''}
-                  onChange={(e) => setPageModal((p) => ({ ...p, content: e.target.value }))}
-                  placeholder="Write your page content here..."
-                  className="w-full rounded-xl border border-slate-200 p-3 font-sans leading-relaxed"
+                <label className="mb-1 block font-semibold text-slate-700">Layout Mode</label>
+                <CustomSelect
+                  value={pageModal.layoutMode || 'DEFAULT'}
+                  onChange={(v) => setPageModal((p) => ({ ...p, layoutMode: v }))}
+                  options={[
+                    { value: 'DEFAULT', label: 'Default (Header + Footer)' },
+                    { value: 'CANVAS', label: 'Canvas (No Header / Footer)' },
+                    { value: 'HEADER_ONLY', label: 'Header Only' },
+                    { value: 'FOOTER_ONLY', label: 'Footer Only' },
+                  ]}
                 />
+              </div>
+
+              <div className="flex flex-wrap gap-4 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5">
+                <label className="flex items-center gap-2 font-medium text-slate-700">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(pageModal.isHomepage)}
+                    onChange={(e) => setPageModal((p) => ({ ...p, isHomepage: e.target.checked }))}
+                  />
+                  Set as Store Homepage (/)
+                </label>
+                <label className="flex items-center gap-2 font-medium text-slate-700">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(pageModal.hideAnnouncementBar)}
+                    onChange={(e) =>
+                      setPageModal((p) => ({ ...p, hideAnnouncementBar: e.target.checked }))
+                    }
+                  />
+                  Hide Announcement Bar
+                </label>
+              </div>
+
+              <div className="rounded-xl border border-dashed border-[#B76E79]/50 bg-[#FAF7F5] p-3 text-[11px] text-[#4A3F43]">
+                Page content is designed visually inside the <strong>Drag &amp; Drop Page Builder</strong> — no plain text box needed.
               </div>
 
               <div className="grid gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3 sm:grid-cols-2">
@@ -739,8 +795,17 @@ export function AdminCmsPanel({ mode = 'pages' }) {
               <button type="button" onClick={() => setPageModal(null)} className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold">
                 Cancel
               </button>
-              <button type="submit" disabled={savingPage} className="rounded-xl bg-slate-900 px-5 py-2 text-xs font-semibold text-white hover:bg-indigo-600">
-                {savingPage ? 'Saving...' : 'Save Page'}
+              <button type="submit" disabled={savingPage} className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-900 hover:bg-slate-50">
+                {savingPage ? 'Saving...' : 'Save Settings'}
+              </button>
+              <button
+                type="button"
+                disabled={savingPage}
+                onClick={(e) => handleSavePage(e, true)}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#1F171A] px-5 py-2 text-xs font-semibold text-white hover:bg-[#B76E79]"
+              >
+                <LayoutTemplate className="h-3.5 w-3.5" />
+                {pageModal._id ? 'Save & Open Builder' : 'Create & Open Builder'}
               </button>
             </div>
           </form>

@@ -1,0 +1,1347 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  ArrowLeft,
+  ChevronRight,
+  Columns2,
+  ExternalLink,
+  Layers,
+  LayoutGrid,
+  Monitor,
+  Plus,
+  Redo2,
+  Save,
+  Search,
+  Settings,
+  Smartphone,
+  Tablet,
+  Trash2,
+  Undo2,
+  Upload,
+} from 'lucide-react';
+import toast from 'react-hot-toast';
+import { adminApi } from '../../api/admin.api';
+import { CustomSelect } from '../../components/common/FormControls';
+import { PageBuilderRenderer } from '../cms/builder/PageBuilderRenderer';
+import {
+  COLUMN_PRESETS,
+  LAYOUT_MODES,
+  WIDGET_CATALOG,
+  WIDGET_GROUPS,
+  applySectionColumnPreset,
+  cloneDeep,
+  createSection,
+  createWidget,
+  duplicateWithNewIds,
+  findElementBySelection,
+  moveArrayItem,
+  normalizeBuilderData,
+} from '../cms/builder/builderSchema';
+
+const MAX_HISTORY = 30;
+
+function Field({ label, children }) {
+  return (
+    <div>
+      <label className="mb-1 block text-[11px] font-semibold text-slate-600">{label}</label>
+      {children}
+    </div>
+  );
+}
+
+const inputCls =
+  'min-h-[34px] w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs text-slate-900 outline-none focus:border-[#B76E79]';
+
+export function AdminPageBuilderPage() {
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+
+  const { data: pages = [], isLoading } = useQuery({
+    queryKey: ['cms', 'admin', 'pages'],
+    queryFn: () => adminApi.getAdminCmsPages(),
+  });
+
+  const serverPage = useMemo(() => pages.find((p) => String(p._id) === String(id)), [pages, id]);
+
+  const [meta, setMeta] = useState(null);
+  const [builderData, setBuilderData] = useState(null);
+  const [historyPast, setHistoryPast] = useState([]);
+  const [historyFuture, setHistoryFuture] = useState([]);
+  const [dirty, setDirty] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
+
+  const [leftTab, setLeftTab] = useState('WIDGETS'); // WIDGETS | NAVIGATOR
+  const [inspectorTab, setInspectorTab] = useState('CONTENT'); // CONTENT | STYLE | ADVANCED
+  const [widgetQuery, setWidgetQuery] = useState('');
+  const [previewMode, setPreviewMode] = useState('desktop'); // desktop | tablet | mobile
+  const [selection, setSelection] = useState(null);
+  const [showSectionPicker, setShowSectionPicker] = useState(false);
+
+  useEffect(() => {
+    if (!serverPage || meta?._id === serverPage._id) return;
+    setMeta({
+      _id: serverPage._id,
+      title: serverPage.title || 'Untitled Page',
+      slug: serverPage.slug || '',
+      excerpt: serverPage.excerpt || '',
+      status: serverPage.status || 'DRAFT',
+      layoutMode: serverPage.layoutMode || 'DEFAULT',
+      hideAnnouncementBar: Boolean(serverPage.hideAnnouncementBar),
+      transparentHeader: Boolean(serverPage.transparentHeader),
+      isHomepage: Boolean(serverPage.isHomepage),
+      seoTitle: serverPage.seoTitle || '',
+      seoDescription: serverPage.seoDescription || '',
+    });
+    setBuilderData(normalizeBuilderData(serverPage.builderData, serverPage.layoutMode || 'DEFAULT'));
+    setHistoryPast([]);
+    setHistoryFuture([]);
+    setDirty(false);
+  }, [serverPage, meta?._id]);
+
+  const commitBuilderData = useCallback(
+    (updater) => {
+      setBuilderData((prev) => {
+        if (!prev) return prev;
+        const next = typeof updater === 'function' ? updater(cloneDeep(prev)) : cloneDeep(updater);
+        setHistoryPast((p) => [...p.slice(-(MAX_HISTORY - 1)), cloneDeep(prev)]);
+        setHistoryFuture([]);
+        setDirty(true);
+        return next;
+      });
+    },
+    []
+  );
+
+  const handleUndo = useCallback(() => {
+    setHistoryPast((past) => {
+      if (!past.length) return past;
+      const previous = past[past.length - 1];
+      setBuilderData((cur) => {
+        if (cur) setHistoryFuture((f) => [cloneDeep(cur), ...f.slice(0, MAX_HISTORY - 1)]);
+        return previous;
+      });
+      setDirty(true);
+      return past.slice(0, -1);
+    });
+  }, []);
+
+  const handleRedo = useCallback(() => {
+    setHistoryFuture((future) => {
+      if (!future.length) return future;
+      const next = future[0];
+      setBuilderData((cur) => {
+        if (cur) setHistoryPast((p) => [...p.slice(-(MAX_HISTORY - 1)), cloneDeep(cur)]);
+        return next;
+      });
+      setDirty(true);
+      return future.slice(1);
+    });
+  }, []);
+
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      const mod = e.metaKey || e.ctrlKey;
+      if (!mod) return;
+      if (e.key.toLowerCase() === 'z' && !e.shiftKey) {
+        e.preventDefault();
+        handleUndo();
+      } else if ((e.key.toLowerCase() === 'z' && e.shiftKey) || e.key.toLowerCase() === 'y') {
+        e.preventDefault();
+        handleRedo();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [handleUndo, handleRedo]);
+
+  const handleSave = async (overrideStatus) => {
+    if (!meta || !builderData) return;
+    setSaving(true);
+    try {
+      const status = overrideStatus || meta.status;
+      const updated = await adminApi.updateAdminCmsPage(meta._id, {
+        ...meta,
+        status,
+        builderData: {
+          ...builderData,
+          pageSettings: {
+            ...(builderData.pageSettings || {}),
+            layoutMode: meta.layoutMode,
+          },
+        },
+        revisionLabel: status === 'PUBLISHED' ? 'Published snapshot' : 'Draft snapshot',
+      });
+      setMeta((m) => ({ ...m, status: updated.status, slug: updated.slug }));
+      setDirty(false);
+      queryClient.invalidateQueries({ queryKey: ['cms'] });
+      toast.success(status === 'PUBLISHED' ? 'Page published live!' : 'Draft saved');
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to save page');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // --- Layout Operations ---
+  const addSection = (presetId = '100') => {
+    const sec = createSection(presetId);
+    commitBuilderData((draft) => {
+      draft.sections.push(sec);
+      return draft;
+    });
+    setSelection({ kind: 'SECTION', id: sec.id });
+    setShowSectionPicker(false);
+  };
+
+  const addWidgetToTarget = (widgetType, targetSecId, targetColId) => {
+    const w = createWidget(widgetType);
+    commitBuilderData((draft) => {
+      if (!draft.sections.length) {
+        const sec = createSection('100');
+        sec.columns[0].widgets.push(w);
+        draft.sections.push(sec);
+        return draft;
+      }
+      const sec =
+        draft.sections.find((s) => s.id === targetSecId) ||
+        draft.sections.find((s) => s.id === selection?.sectionId || s.id === selection?.id) ||
+        draft.sections[draft.sections.length - 1];
+      const col =
+        sec.columns.find((c) => c.id === targetColId) ||
+        sec.columns.find((c) => c.id === selection?.columnId || c.id === selection?.id) ||
+        sec.columns[0];
+      col.widgets.push(w);
+      return draft;
+    });
+    setSelection({ kind: 'WIDGET', id: w.id });
+    setInspectorTab('CONTENT');
+  };
+
+  const handleDropWidget = (payload, toSecId, toColId) => {
+    if (payload.source === 'DRAWER' && payload.widgetType) {
+      addWidgetToTarget(payload.widgetType, toSecId, toColId);
+      return;
+    }
+    if (payload.source === 'CANVAS' && payload.widgetId) {
+      commitBuilderData((draft) => {
+        let moved = null;
+        const fromSec = draft.sections.find((s) => s.id === payload.fromSectionId);
+        const fromCol = fromSec?.columns?.find((c) => c.id === payload.fromColumnId);
+        if (fromCol) {
+          const idx = fromCol.widgets.findIndex((w) => w.id === payload.widgetId);
+          if (idx >= 0) [moved] = fromCol.widgets.splice(idx, 1);
+        }
+        if (!moved) return draft;
+        const toSec = draft.sections.find((s) => s.id === toSecId);
+        const toCol = toSec?.columns?.find((c) => c.id === toColId);
+        if (toCol) toCol.widgets.push(moved);
+        return draft;
+      });
+    }
+  };
+
+  const moveSection = (secId, dir) => {
+    commitBuilderData((draft) => {
+      const idx = draft.sections.findIndex((s) => s.id === secId);
+      draft.sections = moveArrayItem(draft.sections, idx, idx + dir);
+      return draft;
+    });
+  };
+
+  const duplicateSection = (secId) => {
+    commitBuilderData((draft) => {
+      const idx = draft.sections.findIndex((s) => s.id === secId);
+      if (idx >= 0) {
+        draft.sections.splice(idx + 1, 0, duplicateWithNewIds(draft.sections[idx]));
+      }
+      return draft;
+    });
+  };
+
+  const deleteSection = (secId) => {
+    commitBuilderData((draft) => {
+      draft.sections = draft.sections.filter((s) => s.id !== secId);
+      return draft;
+    });
+    if (selection?.id === secId) setSelection(null);
+  };
+
+  const moveWidget = (secId, colId, wIdx, dir) => {
+    commitBuilderData((draft) => {
+      const col = draft.sections.find((s) => s.id === secId)?.columns?.find((c) => c.id === colId);
+      if (col) col.widgets = moveArrayItem(col.widgets, wIdx, wIdx + dir);
+      return draft;
+    });
+  };
+
+  const duplicateWidget = (secId, colId, wId) => {
+    commitBuilderData((draft) => {
+      const col = draft.sections.find((s) => s.id === secId)?.columns?.find((c) => c.id === colId);
+      if (!col) return draft;
+      const idx = col.widgets.findIndex((w) => w.id === wId);
+      if (idx >= 0) col.widgets.splice(idx + 1, 0, duplicateWithNewIds(col.widgets[idx]));
+      return draft;
+    });
+  };
+
+  const deleteWidget = (secId, colId, wId) => {
+    commitBuilderData((draft) => {
+      const col = draft.sections.find((s) => s.id === secId)?.columns?.find((c) => c.id === colId);
+      if (col) col.widgets = col.widgets.filter((w) => w.id !== wId);
+      return draft;
+    });
+    if (selection?.id === wId) setSelection(null);
+  };
+
+  const updateSelected = (updater) => {
+    if (!selection) return;
+    commitBuilderData((draft) => {
+      for (const sec of draft.sections) {
+        if (selection.kind === 'SECTION' && sec.id === selection.id) {
+          updater(sec);
+          return draft;
+        }
+        for (const col of sec.columns || []) {
+          if (selection.kind === 'COLUMN' && col.id === selection.id) {
+            updater(col, sec);
+            return draft;
+          }
+          for (const w of col.widgets || []) {
+            if (selection.kind === 'WIDGET' && w.id === selection.id) {
+              updater(w, col, sec);
+              return draft;
+            }
+          }
+        }
+      }
+      return draft;
+    });
+  };
+
+  const handleUploadImage = async (e, onUrl) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploading(true);
+    try {
+      const files = await adminApi.uploadImages([file], { preset: 'banner' });
+      const url = files?.[0]?.url;
+      if (url) {
+        onUrl(url);
+        toast.success('Image uploaded');
+      }
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Upload failed');
+    } finally {
+      setUploading(false);
+      e.target.value = '';
+    }
+  };
+
+  const selected = useMemo(
+    () => findElementBySelection(builderData, selection),
+    [builderData, selection]
+  );
+
+  const filteredWidgets = useMemo(() => {
+    const q = widgetQuery.trim().toLowerCase();
+    if (!q) return WIDGET_CATALOG;
+    return WIDGET_CATALOG.filter(
+      (w) => w.label.toLowerCase().includes(q) || w.desc.toLowerCase().includes(q)
+    );
+  }, [widgetQuery]);
+
+  if (isLoading) {
+    return (
+      <div className="flex h-screen items-center justify-center bg-[#F8F9FB] text-sm text-slate-500">
+        Loading Visual Builder Studio...
+      </div>
+    );
+  }
+
+  if (!serverPage || !meta || !builderData) {
+    return (
+      <div className="flex h-screen flex-col items-center justify-center bg-[#F8F9FB] p-6 text-center">
+        <h1 className="text-lg font-bold text-slate-900">Page not found</h1>
+        <p className="mt-1 text-xs text-slate-500">Return to Website Pages to select or create a page.</p>
+        <Link
+          to="/admin/pages"
+          className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" /> Back to Pages
+        </Link>
+      </div>
+    );
+  }
+
+  const canvasMaxWidth =
+    previewMode === 'mobile' ? '390px' : previewMode === 'tablet' ? '768px' : '100%';
+
+  return (
+    <div className="flex h-screen w-screen flex-col overflow-hidden bg-[#EFECE9]">
+      {/* TOP BAR */}
+      <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-slate-200 bg-white px-3 sm:px-4">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => navigate('/admin/pages')}
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100"
+            title="Back to Pages"
+          >
+            <ArrowLeft className="h-4 w-4" />
+          </button>
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <h1 className="truncate text-sm font-bold text-slate-900">{meta.title}</h1>
+              {dirty && (
+                <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-700">
+                  Unsaved
+                </span>
+              )}
+            </div>
+            <p className="truncate font-mono text-[10px] text-slate-400">/page/{meta.slug}</p>
+          </div>
+        </div>
+
+        {/* Center Controls: Layout Mode + Viewport Toggle */}
+        <div className="hidden items-center gap-2 md:flex">
+          <div className="w-44">
+            <CustomSelect
+              value={meta.layoutMode}
+              onChange={(v) => {
+                setMeta((m) => ({ ...m, layoutMode: v }));
+                commitBuilderData((d) => {
+                  d.pageSettings.layoutMode = v;
+                  return d;
+                });
+              }}
+              options={LAYOUT_MODES.map((m) => ({ value: m.value, label: m.short }))}
+            />
+          </div>
+
+          <div className="flex items-center rounded-lg border border-slate-200 bg-slate-50 p-0.5">
+            {[
+              { id: 'desktop', icon: Monitor, title: 'Desktop' },
+              { id: 'tablet', icon: Tablet, title: 'Tablet (768px)' },
+              { id: 'mobile', icon: Smartphone, title: 'Mobile (390px)' },
+            ].map(({ id: mId, icon: Icon, title }) => (
+              <button
+                key={mId}
+                type="button"
+                title={title}
+                onClick={() => setPreviewMode(mId)}
+                className={`rounded-md p-1.5 transition ${
+                  previewMode === mId
+                    ? 'bg-white text-slate-900 shadow-xs'
+                    : 'text-slate-500 hover:text-slate-900'
+                }`}
+              >
+                <Icon className="h-3.5 w-3.5" />
+              </button>
+            ))}
+          </div>
+
+          <div className="flex items-center gap-0.5 border-l border-slate-200 pl-2">
+            <button
+              type="button"
+              onClick={handleUndo}
+              disabled={!historyPast.length}
+              title="Undo (Ctrl+Z)"
+              className="rounded-lg p-1.5 text-slate-600 hover:bg-slate-100 disabled:opacity-30"
+            >
+              <Undo2 className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={handleRedo}
+              disabled={!historyFuture.length}
+              title="Redo (Ctrl+Shift+Z)"
+              className="rounded-lg p-1.5 text-slate-600 hover:bg-slate-100 disabled:opacity-30"
+            >
+              <Redo2 className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+
+        {/* Right Actions */}
+        <div className="flex shrink-0 items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setSelection(null)}
+            className="hidden items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 sm:inline-flex"
+            title="Page Settings"
+          >
+            <Settings className="h-3.5 w-3.5" />
+          </button>
+          <a
+            href={`/page/${meta.slug}`}
+            target="_blank"
+            rel="noreferrer"
+            className="hidden items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 sm:inline-flex"
+          >
+            <ExternalLink className="h-3.5 w-3.5" /> Preview
+          </a>
+          <button
+            type="button"
+            disabled={saving}
+            onClick={() => handleSave('DRAFT')}
+            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-50 disabled:opacity-50"
+          >
+            <Save className="h-3.5 w-3.5" /> Draft
+          </button>
+          <button
+            type="button"
+            disabled={saving}
+            onClick={() => handleSave('PUBLISHED')}
+            className="inline-flex items-center gap-1 rounded-lg bg-[#1F171A] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#B76E79] disabled:opacity-50"
+          >
+            {saving ? 'Saving...' : 'Publish'}
+          </button>
+        </div>
+      </header>
+
+      {/* 3-PANEL STUDIO BODY */}
+      <div className="flex min-h-0 flex-1 overflow-hidden">
+        {/* LEFT PANEL: WIDGETS / NAVIGATOR */}
+        <aside className="hidden w-64 shrink-0 flex-col border-r border-slate-200 bg-white lg:flex">
+          <div className="grid grid-cols-2 border-b border-slate-200 text-xs font-semibold">
+            <button
+              type="button"
+              onClick={() => setLeftTab('WIDGETS')}
+              className={`flex items-center justify-center gap-1.5 py-2.5 ${
+                leftTab === 'WIDGETS'
+                  ? 'border-b-2 border-[#B76E79] text-[#1F171A]'
+                  : 'text-slate-500 hover:text-slate-800'
+              }`}
+            >
+              <LayoutGrid className="h-3.5 w-3.5" /> Widgets
+            </button>
+            <button
+              type="button"
+              onClick={() => setLeftTab('NAVIGATOR')}
+              className={`flex items-center justify-center gap-1.5 py-2.5 ${
+                leftTab === 'NAVIGATOR'
+                  ? 'border-b-2 border-[#B76E79] text-[#1F171A]'
+                  : 'text-slate-500 hover:text-slate-800'
+              }`}
+            >
+              <Layers className="h-3.5 w-3.5" /> Navigator
+            </button>
+          </div>
+
+          {leftTab === 'WIDGETS' ? (
+            <div className="flex min-h-0 flex-1 flex-col">
+              <div className="p-2.5">
+                <div className="relative">
+                  <Search className="pointer-events-none absolute top-2.5 left-2.5 h-3.5 w-3.5 text-slate-400" />
+                  <input
+                    value={widgetQuery}
+                    onChange={(e) => setWidgetQuery(e.target.value)}
+                    placeholder="Search widgets..."
+                    className="min-h-[34px] w-full rounded-lg border border-slate-200 bg-slate-50 pl-8 pr-2.5 text-xs outline-none focus:border-[#B76E79] focus:bg-white"
+                  />
+                </div>
+              </div>
+              <div className="flex-1 space-y-4 overflow-y-auto px-2.5 pb-4">
+                {WIDGET_GROUPS.map((grp) => {
+                  const items = filteredWidgets.filter((w) => w.group === grp.id);
+                  if (!items.length) return null;
+                  return (
+                    <div key={grp.id}>
+                      <p className="mb-1.5 px-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                        {grp.label}
+                      </p>
+                      <div className="grid grid-cols-2 gap-1.5">
+                        {items.map((w) => (
+                          <button
+                            key={w.type}
+                            type="button"
+                            draggable
+                            onDragStart={(e) => {
+                              e.dataTransfer.setData(
+                                'application/json',
+                                JSON.stringify({ source: 'DRAWER', widgetType: w.type })
+                              );
+                            }}
+                            onClick={() => addWidgetToTarget(w.type)}
+                            title={w.desc}
+                            className="flex flex-col items-center justify-center rounded-xl border border-slate-200 bg-[#FAF9F8] px-2 py-2.5 text-center transition hover:border-[#B76E79] hover:bg-white active:scale-95"
+                          >
+                            <span className="text-[11px] font-semibold text-slate-800">
+                              {w.label}
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          ) : (
+            <div className="flex-1 space-y-1.5 overflow-y-auto p-2.5 text-xs">
+              {builderData.sections.length === 0 && (
+                <p className="py-6 text-center text-slate-400">No sections yet.</p>
+              )}
+              {builderData.sections.map((sec, sIdx) => (
+                <div key={sec.id} className="rounded-xl border border-slate-200 bg-slate-50/60 p-1.5">
+                  <div
+                    onClick={() => setSelection({ kind: 'SECTION', id: sec.id })}
+                    className={`flex cursor-pointer items-center justify-between rounded-lg px-2 py-1.5 font-semibold ${
+                      selection?.id === sec.id
+                        ? 'bg-[#1F171A] text-white'
+                        : 'text-slate-800 hover:bg-slate-200/70'
+                    }`}
+                  >
+                    <span className="flex items-center gap-1">
+                      <ChevronRight className="h-3 w-3" /> Section {sIdx + 1}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        deleteSection(sec.id);
+                      }}
+                      className="opacity-70 hover:opacity-100"
+                    >
+                      <Trash2 className="h-3 w-3" />
+                    </button>
+                  </div>
+                  <div className="mt-1 space-y-1 pl-3">
+                    {(sec.columns || []).map((col, cIdx) => (
+                      <div key={col.id}>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setSelection({ kind: 'COLUMN', id: col.id, sectionId: sec.id })
+                          }
+                          className={`flex w-full items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-medium ${
+                            selection?.id === col.id
+                              ? 'bg-[#B76E79]/20 text-[#1F171A]'
+                              : 'text-slate-500 hover:bg-slate-200/50'
+                          }`}
+                        >
+                          <Columns2 className="h-2.5 w-2.5" /> Col {cIdx + 1} ({Math.round(col.widthPct)}%)
+                        </button>
+                        <div className="space-y-0.5 pl-3">
+                          {(col.widgets || []).map((w) => (
+                            <button
+                              key={w.id}
+                              type="button"
+                              onClick={() =>
+                                setSelection({
+                                  kind: 'WIDGET',
+                                  id: w.id,
+                                  sectionId: sec.id,
+                                  columnId: col.id,
+                                })
+                              }
+                              className={`flex w-full items-center justify-between rounded px-1.5 py-1 text-[11px] ${
+                                selection?.id === w.id
+                                  ? 'bg-[#B76E79] text-white'
+                                  : 'text-slate-700 hover:bg-slate-200/60'
+                              }`}
+                            >
+                              <span className="truncate">{w.widgetType}</span>
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </aside>
+
+        {/* CENTER CANVAS */}
+        <main className="flex min-w-0 flex-1 flex-col items-center overflow-y-auto p-3 sm:p-5">
+          <div
+            className="w-full overflow-hidden rounded-2xl border border-slate-300/70 bg-white shadow-sm transition-all duration-200"
+            style={{ maxWidth: canvasMaxWidth }}
+          >
+            <PageBuilderRenderer
+              builderData={builderData}
+              pageId={meta._id}
+              pageSlug={meta.slug}
+              previewMode={previewMode}
+              isEditing
+              selection={selection}
+              onSelect={setSelection}
+              onDropWidget={handleDropWidget}
+              onMoveSection={moveSection}
+              onDuplicateSection={duplicateSection}
+              onDeleteSection={deleteSection}
+              onMoveWidget={moveWidget}
+              onDuplicateWidget={duplicateWidget}
+              onDeleteWidget={deleteWidget}
+              onAddSection={addSection}
+            />
+
+            {/* + ADD SECTION BAR */}
+            <div className="border-t border-dashed border-slate-200 bg-slate-50/70 p-4 text-center">
+              {!showSectionPicker ? (
+                <button
+                  type="button"
+                  onClick={() => setShowSectionPicker(true)}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[#1F171A] px-5 py-2 text-xs font-semibold text-white hover:bg-[#B76E79]"
+                >
+                  <Plus className="h-3.5 w-3.5" /> Add Section
+                </button>
+              ) : (
+                <div className="mx-auto max-w-lg space-y-2.5">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                    Choose Column Structure
+                  </p>
+                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                    {COLUMN_PRESETS.map((preset) => (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        onClick={() => addSection(preset.id)}
+                        className="rounded-xl border border-slate-200 bg-white p-2.5 text-xs font-semibold text-slate-700 hover:border-[#B76E79] hover:text-[#1F171A]"
+                      >
+                        <div className="mb-1.5 flex h-5 gap-1">
+                          {preset.widths.map((w, i) => (
+                            <div
+                              key={i}
+                              style={{ width: `${w}%` }}
+                              className="rounded bg-[#EAE2E4]"
+                            />
+                          ))}
+                        </div>
+                        {preset.label}
+                      </button>
+                    ))}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowSectionPicker(false)}
+                    className="text-[11px] font-medium text-slate-500 hover:underline"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        </main>
+
+        {/* RIGHT INSPECTOR PANEL */}
+        <aside className="hidden w-72 shrink-0 flex-col border-l border-slate-200 bg-white xl:flex">
+          <div className="border-b border-slate-200 px-3.5 py-2.5">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-[#B76E79]">
+              {selected ? `${selected.kind} Inspector` : 'Page Settings'}
+            </p>
+            <p className="truncate text-xs font-bold text-slate-900">
+              {selected?.kind === 'WIDGET'
+                ? selected.widget.widgetType
+                : selected?.kind === 'SECTION'
+                ? 'Section Container'
+                : selected?.kind === 'COLUMN'
+                ? 'Column'
+                : meta.title}
+            </p>
+          </div>
+
+          {!selected ? (
+            <div className="flex-1 space-y-3 overflow-y-auto p-3.5 text-xs">
+              <Field label="Page Title">
+                <input
+                  value={meta.title}
+                  onChange={(e) => {
+                    setMeta((m) => ({ ...m, title: e.target.value }));
+                    setDirty(true);
+                  }}
+                  className={inputCls}
+                />
+              </Field>
+              <Field label="URL Slug">
+                <input
+                  value={meta.slug}
+                  onChange={(e) => {
+                    setMeta((m) => ({ ...m, slug: e.target.value }));
+                    setDirty(true);
+                  }}
+                  className={`${inputCls} font-mono`}
+                />
+              </Field>
+              <Field label="Layout Mode (Header / Footer)">
+                <CustomSelect
+                  value={meta.layoutMode}
+                  onChange={(v) => {
+                    setMeta((m) => ({ ...m, layoutMode: v }));
+                    commitBuilderData((d) => {
+                      d.pageSettings.layoutMode = v;
+                      return d;
+                    });
+                  }}
+                  options={LAYOUT_MODES.map((m) => ({ value: m.value, label: m.label }))}
+                />
+              </Field>
+              <label className="flex items-center justify-between rounded-lg border border-slate-200 px-2.5 py-2">
+                <span className="font-medium text-slate-700">Set as Homepage (/)</span>
+                <input
+                  type="checkbox"
+                  checked={meta.isHomepage}
+                  onChange={(e) => {
+                    setMeta((m) => ({ ...m, isHomepage: e.target.checked }));
+                    setDirty(true);
+                  }}
+                />
+              </label>
+              <label className="flex items-center justify-between rounded-lg border border-slate-200 px-2.5 py-2">
+                <span className="font-medium text-slate-700">Hide Announcement Bar</span>
+                <input
+                  type="checkbox"
+                  checked={meta.hideAnnouncementBar}
+                  onChange={(e) => {
+                    setMeta((m) => ({ ...m, hideAnnouncementBar: e.target.checked }));
+                    setDirty(true);
+                  }}
+                />
+              </label>
+              <Field label="Page Background">
+                <div className="flex gap-2">
+                  <input
+                    type="color"
+                    value={builderData.pageSettings?.background || '#FAF7F5'}
+                    onChange={(e) =>
+                      commitBuilderData((d) => {
+                        d.pageSettings.background = e.target.value;
+                        return d;
+                      })
+                    }
+                    className="h-8 w-10 cursor-pointer rounded border border-slate-200"
+                  />
+                  <input
+                    value={builderData.pageSettings?.background || '#FAF7F5'}
+                    onChange={(e) =>
+                      commitBuilderData((d) => {
+                        d.pageSettings.background = e.target.value;
+                        return d;
+                      })
+                    }
+                    className={`${inputCls} font-mono`}
+                  />
+                </div>
+              </Field>
+              <Field label="SEO Title">
+                <input
+                  value={meta.seoTitle}
+                  onChange={(e) => {
+                    setMeta((m) => ({ ...m, seoTitle: e.target.value }));
+                    setDirty(true);
+                  }}
+                  className={inputCls}
+                />
+              </Field>
+              <Field label="SEO Description">
+                <textarea
+                  rows={2}
+                  value={meta.seoDescription}
+                  onChange={(e) => {
+                    setMeta((m) => ({ ...m, seoDescription: e.target.value }));
+                    setDirty(true);
+                  }}
+                  className="w-full rounded-lg border border-slate-200 p-2 text-xs outline-none focus:border-[#B76E79]"
+                />
+              </Field>
+              <Field label="Custom Page CSS">
+                <textarea
+                  rows={4}
+                  value={builderData.pageSettings?.customCss || ''}
+                  onChange={(e) =>
+                    commitBuilderData((d) => {
+                      d.pageSettings.customCss = e.target.value;
+                      return d;
+                    })
+                  }
+                  placeholder=".my-hero { letter-spacing: -0.02em; }"
+                  className="w-full rounded-lg border border-slate-200 p-2 font-mono text-[11px] outline-none focus:border-[#B76E79]"
+                />
+              </Field>
+            </div>
+          ) : (
+            <div className="flex min-h-0 flex-1 flex-col">
+              <div className="grid grid-cols-3 border-b border-slate-200 text-[11px] font-semibold">
+                {['CONTENT', 'STYLE', 'ADVANCED'].map((t) => (
+                  <button
+                    key={t}
+                    type="button"
+                    onClick={() => setInspectorTab(t)}
+                    className={`py-2 capitalize ${
+                      inspectorTab === t
+                        ? 'border-b-2 border-[#B76E79] text-[#1F171A]'
+                        : 'text-slate-500'
+                    }`}
+                  >
+                    {t.toLowerCase()}
+                  </button>
+                ))}
+              </div>
+
+              <div className="flex-1 space-y-3 overflow-y-auto p-3.5 text-xs">
+                {/* SECTION INSPECTOR */}
+                {selected.kind === 'SECTION' && (
+                  <>
+                    {inspectorTab === 'CONTENT' && (
+                      <Field label="Columns Layout">
+                        <CustomSelect
+                          value={selected.section.settings?.columnsLayout || '100'}
+                          onChange={(presetId) =>
+                            commitBuilderData((draft) => {
+                              const idx = draft.sections.findIndex((s) => s.id === selected.section.id);
+                              if (idx >= 0) {
+                                draft.sections[idx] = applySectionColumnPreset(
+                                  draft.sections[idx],
+                                  presetId
+                                );
+                              }
+                              return draft;
+                            })
+                          }
+                          options={COLUMN_PRESETS.map((p) => ({ value: p.id, label: p.label }))}
+                        />
+                      </Field>
+                    )}
+                    {inspectorTab === 'STYLE' && (
+                      <>
+                        <Field label="Background Color">
+                          <div className="flex gap-2">
+                            <input
+                              type="color"
+                              value={selected.section.settings?.background?.color || '#FFFFFF'}
+                              onChange={(e) =>
+                                updateSelected((sec) => {
+                                  sec.settings.background = {
+                                    ...(sec.settings.background || {}),
+                                    type: 'color',
+                                    color: e.target.value,
+                                  };
+                                })
+                              }
+                              className="h-8 w-10 rounded border border-slate-200"
+                            />
+                            <input
+                              value={selected.section.settings?.background?.color || '#FFFFFF'}
+                              onChange={(e) =>
+                                updateSelected((sec) => {
+                                  sec.settings.background = {
+                                    ...(sec.settings.background || {}),
+                                    type: 'color',
+                                    color: e.target.value,
+                                  };
+                                })
+                              }
+                              className={`${inputCls} font-mono`}
+                            />
+                          </div>
+                        </Field>
+                        <Field label="Border Radius">
+                          <input
+                            value={selected.section.settings?.borderRadius || '0px'}
+                            onChange={(e) =>
+                              updateSelected((sec) => {
+                                sec.settings.borderRadius = e.target.value;
+                              })
+                            }
+                            className={inputCls}
+                          />
+                        </Field>
+                      </>
+                    )}
+                    {inspectorTab === 'ADVANCED' && (
+                      <>
+                        <Field label="Padding (Desktop)">
+                          <input
+                            value={selected.section.settings?.padding?.desktop || '48px 24px'}
+                            onChange={(e) =>
+                              updateSelected((sec) => {
+                                sec.settings.padding = {
+                                  ...(sec.settings.padding || {}),
+                                  desktop: e.target.value,
+                                };
+                              })
+                            }
+                            className={inputCls}
+                          />
+                        </Field>
+                        <Field label="Column Gap">
+                          <input
+                            value={selected.section.settings?.gap || '24px'}
+                            onChange={(e) =>
+                              updateSelected((sec) => {
+                                sec.settings.gap = e.target.value;
+                              })
+                            }
+                            className={inputCls}
+                          />
+                        </Field>
+                      </>
+                    )}
+                  </>
+                )}
+
+                {/* WIDGET INSPECTOR */}
+                {selected.kind === 'WIDGET' && (
+                  <>
+                    {inspectorTab === 'CONTENT' && (
+                      <>
+                        {selected.widget.widgetType === 'HEADING' && (
+                          <>
+                            <Field label="Heading Text">
+                              <input
+                                value={selected.widget.content?.text || ''}
+                                onChange={(e) =>
+                                  updateSelected((w) => {
+                                    w.content.text = e.target.value;
+                                  })
+                                }
+                                className={inputCls}
+                              />
+                            </Field>
+                            <Field label="HTML Tag">
+                              <CustomSelect
+                                value={selected.widget.content?.tag || 'h2'}
+                                onChange={(v) =>
+                                  updateSelected((w) => {
+                                    w.content.tag = v;
+                                  })
+                                }
+                                options={['h1', 'h2', 'h3', 'h4', 'h5', 'h6'].map((t) => ({
+                                  value: t,
+                                  label: t.toUpperCase(),
+                                }))}
+                              />
+                            </Field>
+                          </>
+                        )}
+
+                        {selected.widget.widgetType === 'RICH_TEXT' && (
+                          <Field label="Content (HTML)">
+                            <textarea
+                              rows={6}
+                              value={selected.widget.content?.html || ''}
+                              onChange={(e) =>
+                                updateSelected((w) => {
+                                  w.content.html = e.target.value;
+                                })
+                              }
+                              className="w-full rounded-lg border border-slate-200 p-2 text-xs outline-none focus:border-[#B76E79]"
+                            />
+                          </Field>
+                        )}
+
+                        {selected.widget.widgetType === 'IMAGE' && (
+                          <>
+                            <Field label="Image URL">
+                              <input
+                                value={selected.widget.content?.src || ''}
+                                onChange={(e) =>
+                                  updateSelected((w) => {
+                                    w.content.src = e.target.value;
+                                  })
+                                }
+                                className={inputCls}
+                              />
+                            </Field>
+                            <label className="flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-dashed border-slate-300 py-2 text-[11px] font-semibold text-slate-700 hover:border-[#B76E79]">
+                              <Upload className="h-3.5 w-3.5" />
+                              {uploading ? 'Uploading...' : 'Upload Image'}
+                              <input
+                                type="file"
+                                accept="image/*"
+                                className="hidden"
+                                onChange={(e) =>
+                                  handleUploadImage(e, (url) =>
+                                    updateSelected((w) => {
+                                      w.content.src = url;
+                                    })
+                                  )
+                                }
+                              />
+                            </label>
+                            <Field label="Alt Text">
+                              <input
+                                value={selected.widget.content?.alt || ''}
+                                onChange={(e) =>
+                                  updateSelected((w) => {
+                                    w.content.alt = e.target.value;
+                                  })
+                                }
+                                className={inputCls}
+                              />
+                            </Field>
+                            <Field label="Caption">
+                              <input
+                                value={selected.widget.content?.caption || ''}
+                                onChange={(e) =>
+                                  updateSelected((w) => {
+                                    w.content.caption = e.target.value;
+                                  })
+                                }
+                                className={inputCls}
+                              />
+                            </Field>
+                          </>
+                        )}
+
+                        {selected.widget.widgetType === 'BUTTON' && (
+                          <>
+                            <Field label="Button Label">
+                              <input
+                                value={selected.widget.content?.label || ''}
+                                onChange={(e) =>
+                                  updateSelected((w) => {
+                                    w.content.label = e.target.value;
+                                  })
+                                }
+                                className={inputCls}
+                              />
+                            </Field>
+                            <Field label="Link URL">
+                              <input
+                                value={selected.widget.content?.url || ''}
+                                onChange={(e) =>
+                                  updateSelected((w) => {
+                                    w.content.url = e.target.value;
+                                  })
+                                }
+                                className={inputCls}
+                              />
+                            </Field>
+                            <Field label="Variant">
+                              <CustomSelect
+                                value={selected.widget.content?.variant || 'SOLID'}
+                                onChange={(v) =>
+                                  updateSelected((w) => {
+                                    w.content.variant = v;
+                                  })
+                                }
+                                options={[
+                                  { value: 'SOLID', label: 'Solid' },
+                                  { value: 'OUTLINE', label: 'Outline' },
+                                  { value: 'GHOST', label: 'Ghost Link' },
+                                ]}
+                              />
+                            </Field>
+                          </>
+                        )}
+
+                        {selected.widget.widgetType === 'SPACER' && (
+                          <Field label="Height (px)">
+                            <input
+                              type="number"
+                              value={selected.widget.content?.height || 32}
+                              onChange={(e) =>
+                                updateSelected((w) => {
+                                  w.content.height = Number(e.target.value);
+                                })
+                              }
+                              className={inputCls}
+                            />
+                          </Field>
+                        )}
+
+                        {selected.widget.widgetType === 'ICON_BOX' && (
+                          <>
+                            <Field label="Title">
+                              <input
+                                value={selected.widget.content?.title || ''}
+                                onChange={(e) =>
+                                  updateSelected((w) => {
+                                    w.content.title = e.target.value;
+                                  })
+                                }
+                                className={inputCls}
+                              />
+                            </Field>
+                            <Field label="Description">
+                              <textarea
+                                rows={3}
+                                value={selected.widget.content?.description || ''}
+                                onChange={(e) =>
+                                  updateSelected((w) => {
+                                    w.content.description = e.target.value;
+                                  })
+                                }
+                                className="w-full rounded-lg border border-slate-200 p-2 text-xs"
+                              />
+                            </Field>
+                          </>
+                        )}
+
+                        {selected.widget.widgetType === 'MARQUEE' && (
+                          <Field label="Ticker Text">
+                            <input
+                              value={selected.widget.content?.text || ''}
+                              onChange={(e) =>
+                                updateSelected((w) => {
+                                  w.content.text = e.target.value;
+                                })
+                              }
+                              className={inputCls}
+                            />
+                          </Field>
+                        )}
+
+                        {selected.widget.widgetType === 'VIDEO' && (
+                          <Field label="Embed URL (YouTube/Vimeo)">
+                            <input
+                              value={selected.widget.content?.url || ''}
+                              onChange={(e) =>
+                                updateSelected((w) => {
+                                  w.content.url = e.target.value;
+                                })
+                              }
+                              className={inputCls}
+                            />
+                          </Field>
+                        )}
+
+                        {selected.widget.widgetType === 'PRODUCT_GRID' && (
+                          <>
+                            <Field label="Section Title">
+                              <input
+                                value={selected.widget.content?.title || ''}
+                                onChange={(e) =>
+                                  updateSelected((w) => {
+                                    w.content.title = e.target.value;
+                                  })
+                                }
+                                className={inputCls}
+                              />
+                            </Field>
+                            <Field label="Products Limit">
+                              <input
+                                type="number"
+                                min={1}
+                                max={12}
+                                value={selected.widget.content?.limit || 4}
+                                onChange={(e) =>
+                                  updateSelected((w) => {
+                                    w.content.limit = Number(e.target.value);
+                                  })
+                                }
+                                className={inputCls}
+                              />
+                            </Field>
+                          </>
+                        )}
+                      </>
+                    )}
+
+                    {inspectorTab === 'STYLE' && (
+                      <>
+                        <Field label="Alignment (Desktop)">
+                          <CustomSelect
+                            value={selected.widget.style?.align?.desktop || 'left'}
+                            onChange={(v) =>
+                              updateSelected((w) => {
+                                w.style.align = { ...(w.style.align || {}), desktop: v };
+                              })
+                            }
+                            options={[
+                              { value: 'left', label: 'Left' },
+                              { value: 'center', label: 'Center' },
+                              { value: 'right', label: 'Right' },
+                            ]}
+                          />
+                        </Field>
+                        <Field label="Text Color">
+                          <div className="flex gap-2">
+                            <input
+                              type="color"
+                              value={selected.widget.style?.color || '#1F171A'}
+                              onChange={(e) =>
+                                updateSelected((w) => {
+                                  w.style.color = e.target.value;
+                                })
+                              }
+                              className="h-8 w-10 rounded border border-slate-200"
+                            />
+                            <input
+                              value={selected.widget.style?.color || '#1F171A'}
+                              onChange={(e) =>
+                                updateSelected((w) => {
+                                  w.style.color = e.target.value;
+                                })
+                              }
+                              className={`${inputCls} font-mono`}
+                            />
+                          </div>
+                        </Field>
+                        <Field label="Background Color">
+                          <div className="flex gap-2">
+                            <input
+                              type="color"
+                              value={selected.widget.style?.backgroundColor || '#FFFFFF'}
+                              onChange={(e) =>
+                                updateSelected((w) => {
+                                  w.style.backgroundColor = e.target.value;
+                                })
+                              }
+                              className="h-8 w-10 rounded border border-slate-200"
+                            />
+                            <input
+                              value={selected.widget.style?.backgroundColor || ''}
+                              placeholder="transparent"
+                              onChange={(e) =>
+                                updateSelected((w) => {
+                                  w.style.backgroundColor = e.target.value;
+                                })
+                              }
+                              className={`${inputCls} font-mono`}
+                            />
+                          </div>
+                        </Field>
+                      </>
+                    )}
+
+                    {inspectorTab === 'ADVANCED' && (
+                      <>
+                        <Field label="Margin">
+                          <input
+                            value={selected.widget.advanced?.margin || '0 0 12px 0'}
+                            onChange={(e) =>
+                              updateSelected((w) => {
+                                w.advanced = { ...(w.advanced || {}), margin: e.target.value };
+                              })
+                            }
+                            className={`${inputCls} font-mono`}
+                          />
+                        </Field>
+                        <Field label="CSS Class">
+                          <input
+                            value={selected.widget.advanced?.cssClass || ''}
+                            onChange={(e) =>
+                              updateSelected((w) => {
+                                w.advanced = { ...(w.advanced || {}), cssClass: e.target.value };
+                              })
+                            }
+                            className={`${inputCls} font-mono`}
+                          />
+                        </Field>
+                      </>
+                    )}
+                  </>
+                )}
+
+                {selected.kind === 'COLUMN' && (
+                  <p className="text-slate-500">
+                    Width: <strong>{Math.round(selected.column.widthPct)}%</strong>. Drag any widget
+                    from the left panel directly into this column.
+                  </p>
+                )}
+              </div>
+            </div>
+          )}
+        </aside>
+      </div>
+    </div>
+  );
+}
