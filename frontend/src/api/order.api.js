@@ -19,4 +19,12 @@ export const orderApi = {
     const { data } = await apiClient.patch(`/orders/${orderId}/cancel`);
     return data.data;
   },
+  verifyFraudOtp: async (orderNumber, otp) => {
+    const { data } = await apiClient.post(`/orders/${orderNumber}/verify-fraud-otp`, { otp });
+    return data.data;
+  },
+  resendFraudOtp: async (orderNumber) => {
+    const { data } = await apiClient.post(`/orders/${orderNumber}/resend-fraud-otp`);
+    return data.data;
+  },
 };

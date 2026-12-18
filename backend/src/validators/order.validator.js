@@ -65,6 +65,16 @@ export const createOrderSchema = z.object({
         purchaseEventId: z.string().trim().max(120).optional(),
       })
       .optional(),
+    fraudSignals: z
+      .object({
+        deviceFingerprint: z.string().trim().max(120).optional(),
+        timezone: z.string().trim().max(80).optional(),
+        language: z.string().trim().max(40).optional(),
+        screen: z.string().trim().max(40).optional(),
+        webdriver: z.boolean().optional(),
+        checkoutDurationSec: z.number().min(0).max(86400).nullable().optional(),
+      })
+      .optional(),
   }),
 });
 
@@ -144,5 +154,14 @@ export const editOrderSchema = z.object({
     notes: z.string().trim().max(500).optional(),
     adminNotes: z.string().trim().max(1000).optional(),
     editReason: z.string().trim().max(300).optional(),
+  }),
+});
+
+export const verifyFraudOtpSchema = z.object({
+  body: z.object({
+    otp: z
+      .string()
+      .trim()
+      .regex(/^\d{6}$/, 'OTP must be a 6-digit code'),
   }),
 });

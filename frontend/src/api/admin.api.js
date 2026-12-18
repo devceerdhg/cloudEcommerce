@@ -502,4 +502,22 @@ export const adminApi = {
     const { data } = await apiClient.post(`/admin/orders/${orderId}/notes`, payload);
     return data.data;
   },
+
+  // Fraud Shield & OTP Verification
+  getFraudAlerts: async (params = {}) => {
+    const { data } = await apiClient.get('/admin/fraud/alerts', { params });
+    return data.data;
+  },
+  resolveFraudAlert: async (orderId, payload) => {
+    const { data } = await apiClient.patch(`/admin/fraud/alerts/${orderId}`, payload);
+    return data.data;
+  },
+  getFraudConfig: async () => {
+    const { data } = await apiClient.get('/admin/fraud/config');
+    return data.data.config;
+  },
+  updateFraudConfig: async (payload) => {
+    const { data } = await apiClient.put('/admin/fraud/config', payload);
+    return data.data.config;
+  },
 };

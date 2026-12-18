@@ -3,9 +3,13 @@ import {
   bulkUpdateProducts,
   duplicateProduct,
   getAdminCategories,
+  getAdminFraudConfig,
   getAdminProducts,
   getAdminReviews,
   getAdminUsers,
+  getFraudAlerts,
+  resolveFraudAlert,
+  updateAdminFraudConfig,
   updateAdminUser,
 } from '../controllers/admin.controller.js';
 import {
@@ -31,6 +35,11 @@ router.get('/reviews', requirePermission('reviews.manage'), getAdminReviews);
 router.post('/wp-sync/preview', requirePermission('products.edit'), previewWpSync);
 router.post('/wp-sync/all-product-ids', requirePermission('products.edit'), getAllWpProductIds);
 router.post('/wp-sync/import', requirePermission('products.edit'), importWpSelected);
+
+router.get('/fraud/alerts', requirePermission('orders.view'), getFraudAlerts);
+router.patch('/fraud/alerts/:orderId', requirePermission('orders.status'), resolveFraudAlert);
+router.get('/fraud/config', requirePermission('orders.view'), getAdminFraudConfig);
+router.put('/fraud/config', requirePermission('settings.manage'), updateAdminFraudConfig);
 
 export default router;
 

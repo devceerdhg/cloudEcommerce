@@ -21,9 +21,12 @@ export function OrderSuccessPage() {
   });
 
   const order = data?.order;
+  const isUnverifiedFraud = Boolean(order?.fraudCheck?.otpRequired && !order?.fraudCheck?.otpVerified);
+  const isBlockedFraud = order?.fraudCheck?.status === 'BLOCKED';
 
   useEffect(() => {
     if (!order?.orderNumber) return;
+    if (isUnverifiedFraud || isBlockedFraud) return;
     const guardKey = `maison_tracked_purchase_${order.orderNumber}`;
     try {
       if (sessionStorage.getItem(guardKey) === '1') return;
@@ -49,10 +52,36 @@ export function OrderSuccessPage() {
         quantity: item.quantity,
       })),
     });
-  }, [order]);
+  }, [order, isUnverifiedFraud, isBlockedFraud]);
 
   if (isLoading) {
     return <div className="mx-auto h-64 max-w-2xl animate-pulse rounded-3xl bg-line/60" />;
+  }
+
+  if (isUnverifiedFraud || isBlockedFraud) {
+    return (
+      <div className="mx-auto max-w-xl rounded-3xl border border-line bg-white p-8 text-center sm:p-10">
+        <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-rose-brand">
+          {isBlockedFraud ? 'Order Blocked' : 'Verification Pending'}
+        </p>
+        <h1 className="mt-2 text-2xl font-bold text-ink">
+          {isBlockedFraud ? 'Order Could Not Be Confirmed' : 'Mobile OTP Verification Required'}
+        </h1>
+        <p className="mt-3 text-sm text-ink-muted">
+          {isBlockedFraud
+            ? `Order ${order?.orderNumber} was flagged by our security system and cannot be processed.`
+            : `Order ${order?.orderNumber} is awaiting mobile OTP verification before it can be confirmed.`}
+        </p>
+        <div className="mt-6 flex justify-center gap-3">
+          <Link
+            to="/checkout"
+            className="inline-flex h-10 items-center justify-center rounded-full bg-ink px-6 text-xs font-semibold uppercase tracking-wider text-canvas hover:bg-rose-brand"
+          >
+            Return to Checkout
+          </Link>
+        </div>
+      </div>
+    );
   }
 
   return (

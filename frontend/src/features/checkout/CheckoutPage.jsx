@@ -40,6 +40,7 @@ import {
   OrderBumpsSection,
 } from '../../components/campaign/CartCampaignWidgets';
 import { getAttributionSnapshot, trackEvent } from '../../utils/tracker';
+import { collectFraudSignals } from '../../utils/fraudSignals';
 
 const checkoutSchema = z.object({
   fullName: z.string().min(2, 'Full name is required'),
@@ -65,6 +66,11 @@ export function CheckoutPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams] = useSearchParams();
+  const checkoutStartedAtRef = useRef(Date.now());
+  const [otpOrder, setOtpOrder] = useState(null);
+  const [otpCode, setOtpCode] = useState('');
+  const [otpVerifying, setOtpVerifying] = useState(false);
+  const [otpResending, setOtpResending] = useState(false);
   const queryClient = useQueryClient();
   const user = useAuthStore((s) => s.user);
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
@@ -405,8 +411,9 @@ export function CheckoutPage() {
         })),
       });
 
-      const { order, requiresPayment } = await orderApi.createOrder({
+      const { order, requiresPayment, otpRequired } = await orderApi.createOrder({
         attribution,
+        fraudSignals: collectFraudSignals(checkoutStartedAtRef.current),
         ...(attribution.utmCampaign ? { campaignSlug: attribution.utmCampaign } : {}),
         shippingAddress: {
           fullName: values.fullName,
@@ -440,6 +447,18 @@ export function CheckoutPage() {
               }
             : {}),
       });
+
+      if (otpRequired) {
+        setOtpCode('');
+        setOtpOrder({
+          orderNumber: order.orderNumber,
+          phone: values.phone,
+          paymentMethod,
+          deliveryStatus: order.fraudCheck?.otpDeliveryStatus || '',
+        });
+        toast('Please verify the OTP sent to your mobile number to confirm your order.');
+        return;
+      }
 
       if (quickOrderItem) {
         sessionStorage.removeItem('maison-rose-quick-order');
@@ -1014,6 +1033,116 @@ export function CheckoutPage() {
           </div>
         </div>
       </form>
+
+      {otpOrder && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-md rounded-3xl border border-line bg-white p-6 shadow-2xl sm:p-8">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-rose-tint text-rose-brand">
+                  <ShieldCheck className="h-5 w-5" />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold text-ink">Mobile Verification Required</h3>
+                  <p className="text-xs text-ink-muted">Order {otpOrder.orderNumber}</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setOtpOrder(null)}
+                className="rounded-full p-1 text-ink-muted hover:bg-canvas hover:text-ink"
+                aria-label="Close"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <p className="mt-4 text-xs leading-relaxed text-ink-muted">
+              To protect against fraudulent orders, please enter the 6-digit OTP sent to{' '}
+              <span className="font-semibold text-ink">{otpOrder.phone}</span>. Your order will only be confirmed after
+              verification.
+            </p>
+
+            {otpOrder.deliveryStatus && otpOrder.deliveryStatus !== 'SENT' && (
+              <p className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-[11px] font-medium text-amber-800">
+                SMS delivery status: {otpOrder.deliveryStatus}. If you did not receive the code, click Resend OTP or
+                contact support.
+              </p>
+            )}
+
+            <div className="mt-5 space-y-3">
+              <input
+                type="text"
+                inputMode="numeric"
+                maxLength={6}
+                value={otpCode}
+                onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                placeholder="Enter 6-digit OTP"
+                className="h-12 w-full rounded-2xl border border-line bg-canvas px-4 text-center font-mono text-lg font-bold tracking-[0.35em] text-ink outline-none focus:border-rose-brand"
+              />
+
+              <button
+                type="button"
+                disabled={otpVerifying || otpCode.length !== 6}
+                onClick={async () => {
+                  try {
+                    setOtpVerifying(true);
+                    const res = await orderApi.verifyFraudOtp(otpOrder.orderNumber, otpCode);
+                    if (quickOrderItem) {
+                      sessionStorage.removeItem('maison-rose-quick-order');
+                    } else {
+                      resetLocalCart();
+                    }
+                    if (res.requiresPayment) {
+                      const paymentInit = await paymentApi.initSSLCommerz(otpOrder.orderNumber);
+                      window.location.href = paymentInit.gatewayUrl;
+                      return;
+                    }
+                    toast.success('OTP verified! Order confirmed.');
+                    navigate(`/order-success/${otpOrder.orderNumber}`, { replace: true });
+                  } catch (err) {
+                    toast.error(err.response?.data?.message || err.message || 'Invalid OTP');
+                  } finally {
+                    setOtpVerifying(false);
+                  }
+                }}
+                className="flex h-11 w-full items-center justify-center rounded-full bg-ink text-xs font-semibold uppercase tracking-[0.14em] text-canvas transition hover:bg-rose-brand disabled:opacity-50"
+              >
+                {otpVerifying ? 'Verifying...' : 'Verify & Confirm Order'}
+              </button>
+
+              <div className="flex items-center justify-between pt-1 text-xs">
+                <button
+                  type="button"
+                  disabled={otpResending}
+                  onClick={async () => {
+                    try {
+                      setOtpResending(true);
+                      const res = await orderApi.resendFraudOtp(otpOrder.orderNumber);
+                      setOtpOrder((prev) =>
+                        prev ? { ...prev, deliveryStatus: res.otpDeliveryStatus || '' } : prev
+                      );
+                      if (res.sent) {
+                        toast.success('New OTP sent to your mobile');
+                      } else {
+                        toast.error('SMS gateway could not send OTP');
+                      }
+                    } catch (err) {
+                      toast.error(err.response?.data?.message || 'Please wait before resending');
+                    } finally {
+                      setOtpResending(false);
+                    }
+                  }}
+                  className="font-semibold text-rose-brand hover:underline disabled:opacity-50"
+                >
+                  {otpResending ? 'Sending...' : 'Resend OTP'}
+                </button>
+                <span className="text-[11px] text-ink-muted">6-digit SMS code</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

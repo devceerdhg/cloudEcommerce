@@ -20,6 +20,7 @@ const ALLOWED_KEYS = [
   'flashSales',
   'automationRules',
   'auditLogs',
+  'fraudConfig',
 ];
 
 export const getStoreConfig = asyncHandler(async (_req, res) => {

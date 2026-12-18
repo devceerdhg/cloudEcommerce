@@ -20,6 +20,13 @@ import {
 } from '../services/order.service.js';
 import { publishOrderCreated, subscribeToOrderEvents } from '../services/orderEvents.service.js';
 import { dispatchAutomatedOrderNotifications } from '../services/omnichannel.service.js';
+import {
+  evaluateOrderFraud,
+  generateOtpCode,
+  getFraudConfig,
+  hashOtpCode,
+  sendFraudOtpSms,
+} from '../services/fraud.service.js';
 import { ApiError } from '../utils/ApiError.js';
 import { ApiResponse } from '../utils/ApiResponse.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
@@ -40,6 +47,7 @@ export const createOrder = asyncHandler(async (req, res) => {
     couponCode: bodyCouponCode = null,
     campaignSlug = null,
     attribution: bodyAttribution = null,
+    fraudSignals = null,
   } = req.body;
 
   let sourceItems = [];
@@ -195,6 +203,21 @@ export const createOrder = asyncHandler(async (req, res) => {
   const ttpCookie = req.cookies?._ttp || '';
   const rawAttribution = bodyAttribution && typeof bodyAttribution === 'object' ? bodyAttribution : {};
 
+  const fraudEval = await evaluateOrderFraud({
+    shippingAddress,
+    paymentMethod,
+    totalAmount,
+    clientIp,
+    userAgent,
+    fraudSignals: fraudSignals && typeof fraudSignals === 'object' ? fraudSignals : {},
+  });
+
+  const otpCode = fraudEval.otpRequired ? generateOtpCode() : '';
+  const otpNow = new Date();
+  const otpExpiresAt = fraudEval.otpRequired
+    ? new Date(otpNow.getTime() + fraudEval.config.otpExpiryMinutes * 60 * 1000)
+    : null;
+
   try {
     order = await Order.create({
       orderNumber,
@@ -248,6 +271,20 @@ export const createOrder = asyncHandler(async (req, res) => {
         userAgent,
         purchaseEventId: rawAttribution.purchaseEventId || `purchase_${orderNumber}`,
       },
+      fraudCheck: {
+        score: fraudEval.score,
+        level: fraudEval.level,
+        status: fraudEval.status,
+        reasons: fraudEval.reasons,
+        signals: fraudEval.signals,
+        otpRequired: fraudEval.otpRequired,
+        otpVerified: false,
+        otpCodeHash: otpCode ? hashOtpCode(otpCode) : '',
+        otpExpiresAt,
+        otpAttempts: 0,
+        otpSentAt: fraudEval.otpRequired ? otpNow : null,
+        otpDeliveryStatus: '',
+      },
     });
 
     if (couponCode) {
@@ -288,10 +325,22 @@ export const createOrder = asyncHandler(async (req, res) => {
       await cart.save();
     }
 
-    // Non-blocking Server-Side CAPI / GA4 MP / TikTok Events API Purchase dispatch
-    dispatchOrderPurchaseTracking(order, { baseClientUrl: env.clientUrl }).catch(() => {});
+    if (fraudEval.otpRequired && otpCode) {
+      const smsResult = await sendFraudOtpSms(order, otpCode, fraudEval.config.otpExpiryMinutes).catch((e) => ({
+        status: 'FAILED',
+        errorMessage: e?.message || 'SMS failed',
+      }));
+      order.fraudCheck.otpDeliveryStatus = smsResult?.status || 'FAILED';
+      await Order.updateOne(
+        { _id: order._id },
+        { $set: { 'fraudCheck.otpDeliveryStatus': order.fraudCheck.otpDeliveryStatus } }
+      );
+    } else {
+      // Non-blocking Server-Side CAPI / GA4 MP / TikTok Events API Purchase dispatch
+      dispatchOrderPurchaseTracking(order, { baseClientUrl: env.clientUrl }).catch(() => {});
+      dispatchAutomatedOrderNotifications(order, 'ORDER_PLACED').catch(() => {});
+    }
     publishOrderCreated(order);
-    dispatchAutomatedOrderNotifications(order, 'ORDER_PLACED').catch(() => {});
 
     logActivity(req, {
       action: 'order.created',
@@ -299,11 +348,15 @@ export const createOrder = asyncHandler(async (req, res) => {
       entityType: 'order',
       entityId: order._id,
       entityLabel: order.orderNumber,
-      summary: `Order ${order.orderNumber} placed (${order.paymentMethod}, ৳${order.totalAmount})`,
+      summary: `Order ${order.orderNumber} placed (${order.paymentMethod}, ৳${order.totalAmount})${
+        fraudEval.otpRequired ? ` [Fraud Score ${fraudEval.score} - OTP Required]` : ''
+      }`,
       meta: {
         itemCount: order.items.length,
         totalAmount: order.totalAmount,
         paymentMethod: order.paymentMethod,
+        fraudScore: fraudEval.score,
+        otpRequired: fraudEval.otpRequired,
       },
     });
   } catch (err) {
@@ -311,14 +364,151 @@ export const createOrder = asyncHandler(async (req, res) => {
     throw err;
   }
 
+  const safeOrder = order.toObject ? order.toObject() : { ...order };
+  if (safeOrder.fraudCheck) {
+    delete safeOrder.fraudCheck.otpCodeHash;
+  }
+
   return res.status(201).json(
     new ApiResponse(
       201,
       {
-        order,
-        requiresPayment: paymentMethod === 'SSLCOMMERZ',
+        order: safeOrder,
+        requiresPayment: !fraudEval.otpRequired && paymentMethod === 'SSLCOMMERZ',
+        otpRequired: Boolean(fraudEval.otpRequired),
       },
-      'Order placed successfully'
+      fraudEval.otpRequired ? 'OTP verification required to confirm order' : 'Order placed successfully'
+    )
+  );
+});
+
+export const verifyOrderFraudOtp = asyncHandler(async (req, res) => {
+  const { orderNumber } = req.params;
+  const { otp } = req.body;
+
+  const order = await Order.findOne({ orderNumber }).select('+fraudCheck.otpCodeHash');
+  if (!order) {
+    throw new ApiError(404, 'Order not found');
+  }
+
+  if (!order.fraudCheck?.otpRequired) {
+    return res.status(200).json(
+      new ApiResponse(200, { order, verified: true, requiresPayment: order.paymentMethod === 'SSLCOMMERZ' }, 'Order already cleared')
+    );
+  }
+
+  if (order.fraudCheck.status === 'BLOCKED') {
+    throw new ApiError(403, 'This order has been blocked due to high fraud risk');
+  }
+
+  if (order.fraudCheck.otpVerified) {
+    const safeOrder = order.toObject();
+    delete safeOrder.fraudCheck?.otpCodeHash;
+    return res.status(200).json(
+      new ApiResponse(200, { order: safeOrder, verified: true, requiresPayment: order.paymentMethod === 'SSLCOMMERZ' }, 'OTP already verified')
+    );
+  }
+
+  if ((order.fraudCheck.otpAttempts || 0) >= 5) {
+    throw new ApiError(429, 'Too many failed OTP attempts. Please request a new OTP.');
+  }
+
+  if (!order.fraudCheck.otpExpiresAt || new Date(order.fraudCheck.otpExpiresAt) < new Date()) {
+    throw new ApiError(400, 'OTP has expired. Please request a new OTP.');
+  }
+
+  const submittedHash = hashOtpCode(otp);
+  if (submittedHash !== order.fraudCheck.otpCodeHash) {
+    order.fraudCheck.otpAttempts = (order.fraudCheck.otpAttempts || 0) + 1;
+    await order.save();
+    throw new ApiError(400, 'Invalid OTP code. Please check and try again.');
+  }
+
+  order.fraudCheck.otpVerified = true;
+  order.fraudCheck.status = 'CLEARED';
+  order.fraudCheck.otpVerifiedAt = new Date();
+  order.fraudCheck.otpCodeHash = '';
+  order.statusHistory.push({
+    status: order.orderStatus,
+    note: 'Customer verified mobile number via Fraud OTP',
+    by: actorSnapshot(req),
+  });
+  await order.save();
+
+  // Dispatch Server-Side CAPI / GA4 MP / TikTok Events API Purchase ONLY after OTP verification
+  dispatchOrderPurchaseTracking(order, { baseClientUrl: env.clientUrl }).catch(() => {});
+  dispatchAutomatedOrderNotifications(order, 'ORDER_PLACED').catch(() => {});
+
+  logActivity(req, {
+    action: 'order.fraud_otp_verified',
+    category: 'order',
+    entityType: 'order',
+    entityId: order._id,
+    entityLabel: order.orderNumber,
+    summary: `Customer verified Fraud OTP for ${order.orderNumber} (Score ${order.fraudCheck.score})`,
+  });
+
+  const safeOrder = order.toObject();
+  delete safeOrder.fraudCheck?.otpCodeHash;
+
+  return res.status(200).json(
+    new ApiResponse(
+      200,
+      {
+        order: safeOrder,
+        verified: true,
+        requiresPayment: order.paymentMethod === 'SSLCOMMERZ',
+      },
+      'OTP verified and order confirmed'
+    )
+  );
+});
+
+export const resendOrderFraudOtp = asyncHandler(async (req, res) => {
+  const { orderNumber } = req.params;
+  const order = await Order.findOne({ orderNumber }).select('+fraudCheck.otpCodeHash');
+  if (!order) {
+    throw new ApiError(404, 'Order not found');
+  }
+  if (!order.fraudCheck?.otpRequired || order.fraudCheck.otpVerified) {
+    throw new ApiError(400, 'OTP verification is not pending for this order');
+  }
+  if (order.fraudCheck.status === 'BLOCKED') {
+    throw new ApiError(403, 'This order has been blocked');
+  }
+
+  const lastSent = order.fraudCheck.otpSentAt ? new Date(order.fraudCheck.otpSentAt).getTime() : 0;
+  const cooldownMs = 45 * 1000;
+  if (Date.now() - lastSent < cooldownMs) {
+    const waitSec = Math.ceil((cooldownMs - (Date.now() - lastSent)) / 1000);
+    throw new ApiError(429, `Please wait ${waitSec}s before requesting another OTP`);
+  }
+
+  const config = await getFraudConfig();
+  const otpCode = generateOtpCode();
+  const now = new Date();
+  order.fraudCheck.otpCodeHash = hashOtpCode(otpCode);
+  order.fraudCheck.otpExpiresAt = new Date(now.getTime() + config.otpExpiryMinutes * 60 * 1000);
+  order.fraudCheck.otpAttempts = 0;
+  order.fraudCheck.otpSentAt = now;
+
+  const smsResult = await sendFraudOtpSms(order, otpCode, config.otpExpiryMinutes).catch((e) => ({
+    status: 'FAILED',
+    errorMessage: e?.message || 'SMS failed',
+  }));
+  order.fraudCheck.otpDeliveryStatus = smsResult?.status || 'FAILED';
+  await order.save();
+
+  return res.status(200).json(
+    new ApiResponse(
+      200,
+      {
+        otpDeliveryStatus: order.fraudCheck.otpDeliveryStatus,
+        sent: order.fraudCheck.otpDeliveryStatus === 'SENT',
+      },
+      order.fraudCheck.otpDeliveryStatus === 'SENT'
+        ? 'A new OTP has been sent to your mobile number'
+        : smsResult?.errorMessage || 'Could not send SMS OTP'
     )
   );
 });

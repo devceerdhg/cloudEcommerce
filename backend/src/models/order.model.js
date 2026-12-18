@@ -156,6 +156,30 @@ const orderSchema = new mongoose.Schema(
       packageName: { type: String, trim: true, default: '' },
       bumpCount: { type: Number, default: 0 },
     },
+    fraudCheck: {
+      score: { type: Number, default: 0, min: 0, max: 100 },
+      level: { type: String, enum: ['LOW', 'MEDIUM', 'HIGH'], default: 'LOW' },
+      status: { type: String, enum: ['CLEARED', 'FLAGGED', 'BLOCKED'], default: 'CLEARED' },
+      reasons: { type: [String], default: [] },
+      signals: {
+        deviceFingerprint: { type: String, trim: true, default: '' },
+        timezone: { type: String, trim: true, default: '' },
+        language: { type: String, trim: true, default: '' },
+        screen: { type: String, trim: true, default: '' },
+        webdriver: { type: Boolean, default: false },
+        checkoutDurationSec: { type: Number, default: null },
+      },
+      otpRequired: { type: Boolean, default: false },
+      otpVerified: { type: Boolean, default: false },
+      otpCodeHash: { type: String, default: '', select: false },
+      otpExpiresAt: { type: Date, default: null },
+      otpAttempts: { type: Number, default: 0 },
+      otpSentAt: { type: Date, default: null },
+      otpVerifiedAt: { type: Date, default: null },
+      otpDeliveryStatus: { type: String, trim: true, default: '' },
+      reviewedBy: { type: String, trim: true, default: '' },
+      reviewedAt: { type: Date, default: null },
+    },
   },
   { timestamps: true }
 );
@@ -165,6 +189,10 @@ orderSchema.index({ user: 1, createdAt: -1 });
 orderSchema.index({ paymentStatus: 1, createdAt: -1 });
 orderSchema.index({ 'attribution.utmSource': 1, createdAt: -1 });
 orderSchema.index({ 'tracking.courierId': 1, 'tracking.settlementStatus': 1 });
+orderSchema.index({ 'fraudCheck.status': 1, createdAt: -1 });
+orderSchema.index({ 'shippingAddress.phone': 1, createdAt: -1 });
+orderSchema.index({ 'attribution.clientIp': 1, createdAt: -1 });
+orderSchema.index({ 'fraudCheck.signals.deviceFingerprint': 1, createdAt: -1 });
 
 [
   'save',

@@ -1,10 +1,15 @@
-﻿import { Order } from '../models/order.model.js';
+import { env } from '../config/env.js';
+import { Order } from '../models/order.model.js';
 import { Product } from '../models/product.model.js';
 import { Category } from '../models/category.model.js';
 import { User } from '../models/user.model.js';
 import { Review } from '../models/review.model.js';
 import { cleanupUnusedUploadedImages } from '../utils/imageOptimizer.js';
 import { logActivity } from '../services/audit.service.js';
+import { addToFraudBlocklist, getFraudConfig, saveFraudConfig } from '../services/fraud.service.js';
+import { restoreStock } from '../services/order.service.js';
+import { dispatchOrderPurchaseTracking } from '../services/tracking.service.js';
+import { dispatchAutomatedOrderNotifications } from '../services/omnichannel.service.js';
 import { ApiError } from '../utils/ApiError.js';
 import { ApiResponse } from '../utils/ApiResponse.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
@@ -279,4 +284,154 @@ export const getAdminReviews = asyncHandler(async (_req, res) => {
     .lean();
 
   return res.status(200).json(new ApiResponse(200, { reviews }, 'Reviews fetched'));
+});
+
+export const getFraudAlerts = asyncHandler(async (req, res) => {
+  const { status = 'ALL', limit = 50 } = req.query;
+  const filter = {
+    $or: [
+      { 'fraudCheck.score': { $gt: 0 } },
+      { 'fraudCheck.status': { $in: ['FLAGGED', 'BLOCKED'] } },
+      { 'fraudCheck.otpRequired': true },
+    ],
+  };
+
+  if (['FLAGGED', 'BLOCKED', 'CLEARED'].includes(status)) {
+    filter['fraudCheck.status'] = status;
+  }
+
+  const [orders, config, flaggedCount, blockedCount, unverifiedOtpCount] = await Promise.all([
+    Order.find(filter)
+      .select(
+        'orderNumber shippingAddress totalAmount paymentMethod orderStatus paymentStatus attribution.clientIp attribution.userAgent fraudCheck createdAt'
+      )
+      .sort({ createdAt: -1 })
+      .limit(Math.min(100, Math.max(1, Number(limit) || 50)))
+      .lean(),
+    getFraudConfig(),
+    Order.countDocuments({ 'fraudCheck.status': 'FLAGGED' }),
+    Order.countDocuments({ 'fraudCheck.status': 'BLOCKED' }),
+    Order.countDocuments({
+      'fraudCheck.otpRequired': true,
+      'fraudCheck.otpVerified': false,
+      'fraudCheck.status': { $ne: 'BLOCKED' },
+    }),
+  ]);
+
+  const alerts = orders.map((o) => ({
+    id: String(o._id),
+    orderNumber: o.orderNumber,
+    customer: o.shippingAddress?.fullName || 'Guest',
+    phone: o.shippingAddress?.phone || '',
+    city: o.shippingAddress?.city || '',
+    amount: o.totalAmount,
+    paymentMethod: o.paymentMethod,
+    orderStatus: o.orderStatus,
+    score: o.fraudCheck?.score ?? 0,
+    level: o.fraudCheck?.level || 'LOW',
+    status: o.fraudCheck?.status || 'CLEARED',
+    reasons: o.fraudCheck?.reasons || [],
+    signals: o.fraudCheck?.signals || {},
+    clientIp: o.attribution?.clientIp || '',
+    userAgent: o.attribution?.userAgent || '',
+    otpRequired: Boolean(o.fraudCheck?.otpRequired),
+    otpVerified: Boolean(o.fraudCheck?.otpVerified),
+    otpDeliveryStatus: o.fraudCheck?.otpDeliveryStatus || '',
+    reviewedBy: o.fraudCheck?.reviewedBy || '',
+    reviewedAt: o.fraudCheck?.reviewedAt || null,
+    createdAt: o.createdAt,
+  }));
+
+  return res.status(200).json(
+    new ApiResponse(
+      200,
+      {
+        alerts,
+        stats: { flaggedCount, blockedCount, unverifiedOtpCount },
+        config,
+      },
+      'Fraud alerts fetched'
+    )
+  );
+});
+
+export const resolveFraudAlert = asyncHandler(async (req, res) => {
+  const { orderId } = req.params;
+  const { action, addToBlacklist = false } = req.body;
+
+  if (!['CLEARED', 'BLOCKED'].includes(action)) {
+    throw new ApiError(400, 'Action must be CLEARED or BLOCKED');
+  }
+
+  const order = await Order.findById(orderId);
+  if (!order) {
+    throw new ApiError(404, 'Order not found');
+  }
+
+  const prevStatus = order.fraudCheck?.status || 'CLEARED';
+  order.fraudCheck = {
+    ...(order.fraudCheck?.toObject?.() || order.fraudCheck || {}),
+    status: action,
+    reviewedBy: req.user?.email || req.user?.name || 'Admin',
+    reviewedAt: new Date(),
+  };
+
+  if (action === 'BLOCKED' && !['CANCELLED', 'DELIVERED'].includes(order.orderStatus)) {
+    order.orderStatus = 'CANCELLED';
+    order.statusHistory.push({
+      status: 'CANCELLED',
+      note: 'Order cancelled & blocked by Fraud Shield review',
+      by: { id: req.user?._id || null, name: req.user?.name || 'Admin', role: req.user?.role || 'ADMIN' },
+    });
+    await restoreStock(order.items || []);
+  }
+
+  await order.save();
+
+  if (action === 'BLOCKED' && addToBlacklist) {
+    await addToFraudBlocklist({
+      phone: order.shippingAddress?.phone || '',
+      ip: order.attribution?.clientIp || '',
+      deviceFingerprint: order.fraudCheck?.signals?.deviceFingerprint || '',
+    });
+  }
+
+  if (
+    action === 'CLEARED' &&
+    order.fraudCheck?.otpRequired &&
+    !order.fraudCheck?.otpVerified &&
+    !order.attribution?.capiPurchaseSentAt
+  ) {
+    dispatchOrderPurchaseTracking(order, { baseClientUrl: env.clientUrl }).catch(() => {});
+    dispatchAutomatedOrderNotifications(order, 'ORDER_PLACED').catch(() => {});
+  }
+
+  await logActivity(req, {
+    action: action === 'BLOCKED' ? 'fraud.order_blocked' : 'fraud.order_cleared',
+    category: 'order',
+    entityType: 'order',
+    entityId: order._id,
+    entityLabel: order.orderNumber,
+    summary: `Fraud alert for ${order.orderNumber} marked ${action} (from ${prevStatus})${
+      addToBlacklist ? ' + added to blocklist' : ''
+    }`,
+  });
+
+  return res.status(200).json(new ApiResponse(200, { order }, `Order marked ${action}`));
+});
+
+export const getAdminFraudConfig = asyncHandler(async (_req, res) => {
+  const config = await getFraudConfig();
+  return res.status(200).json(new ApiResponse(200, { config }, 'Fraud config fetched'));
+});
+
+export const updateAdminFraudConfig = asyncHandler(async (req, res) => {
+  const config = await saveFraudConfig(req.body || {});
+  await logActivity(req, {
+    action: 'fraud.config_updated',
+    category: 'settings',
+    entityType: 'settings',
+    summary: 'Updated Fraud Shield & OTP rules',
+  });
+  return res.status(200).json(new ApiResponse(200, { config }, 'Fraud config updated'));
 });
