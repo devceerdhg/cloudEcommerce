@@ -203,7 +203,7 @@ export function AdminPageBuilderPage() {
     setShowSectionPicker(false);
   };
 
-  const addWidgetToTarget = (widgetType, targetSecId, targetColId) => {
+  const addWidgetToTarget = (widgetType, targetSecId, targetColId, insertIndex) => {
     const w = createWidget(widgetType);
     commitBuilderData((draft) => {
       if (!draft.sections.length) {
@@ -220,34 +220,59 @@ export function AdminPageBuilderPage() {
         sec.columns.find((c) => c.id === targetColId) ||
         sec.columns.find((c) => c.id === selection?.columnId || c.id === selection?.id) ||
         sec.columns[0];
-      col.widgets.push(w);
+      if (typeof insertIndex === 'number' && insertIndex >= 0 && insertIndex <= col.widgets.length) {
+        col.widgets.splice(insertIndex, 0, w);
+      } else {
+        col.widgets.push(w);
+      }
       return draft;
     });
     setSelection({ kind: 'WIDGET', id: w.id });
     setInspectorTab('CONTENT');
   };
 
-  const handleDropWidget = (payload, toSecId, toColId) => {
+  const handleDropWidget = (payload, toSecId, toColId, insertIndex) => {
     if (payload.source === 'DRAWER' && payload.widgetType) {
-      addWidgetToTarget(payload.widgetType, toSecId, toColId);
+      addWidgetToTarget(payload.widgetType, toSecId, toColId, insertIndex);
       return;
     }
     if (payload.source === 'CANVAS' && payload.widgetId) {
       commitBuilderData((draft) => {
         let moved = null;
+        let fromIdx = -1;
+        const sameCol =
+          payload.fromSectionId === toSecId && payload.fromColumnId === toColId;
         const fromSec = draft.sections.find((s) => s.id === payload.fromSectionId);
         const fromCol = fromSec?.columns?.find((c) => c.id === payload.fromColumnId);
         if (fromCol) {
-          const idx = fromCol.widgets.findIndex((w) => w.id === payload.widgetId);
-          if (idx >= 0) [moved] = fromCol.widgets.splice(idx, 1);
+          fromIdx = fromCol.widgets.findIndex((w) => w.id === payload.widgetId);
+          if (fromIdx >= 0) [moved] = fromCol.widgets.splice(fromIdx, 1);
         }
         if (!moved) return draft;
         const toSec = draft.sections.find((s) => s.id === toSecId);
         const toCol = toSec?.columns?.find((c) => c.id === toColId);
-        if (toCol) toCol.widgets.push(moved);
+        if (!toCol) return draft;
+        if (typeof insertIndex === 'number') {
+          const adjusted =
+            sameCol && fromIdx >= 0 && fromIdx < insertIndex ? insertIndex - 1 : insertIndex;
+          toCol.widgets.splice(Math.max(0, Math.min(adjusted, toCol.widgets.length)), 0, moved);
+        } else {
+          toCol.widgets.push(moved);
+        }
         return draft;
       });
     }
+  };
+
+  const reorderSection = (fromSectionId, insertIndex) => {
+    commitBuilderData((draft) => {
+      const fromIdx = draft.sections.findIndex((s) => s.id === fromSectionId);
+      if (fromIdx < 0) return draft;
+      const [moved] = draft.sections.splice(fromIdx, 1);
+      const adjusted = fromIdx < insertIndex ? insertIndex - 1 : insertIndex;
+      draft.sections.splice(Math.max(0, Math.min(adjusted, draft.sections.length)), 0, moved);
+      return draft;
+    });
   };
 
   const moveSection = (secId, dir) => {
@@ -713,6 +738,7 @@ export function AdminPageBuilderPage() {
               onSelect={setSelection}
               onDropWidget={handleDropWidget}
               onMoveSection={moveSection}
+              onReorderSection={reorderSection}
               onDuplicateSection={duplicateSection}
               onDeleteSection={deleteSection}
               onMoveWidget={moveWidget}

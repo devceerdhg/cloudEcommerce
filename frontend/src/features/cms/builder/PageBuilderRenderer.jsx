@@ -719,6 +719,7 @@ export function PageBuilderRenderer({
   onSelect,
   onDropWidget,
   onMoveSection,
+  onReorderSection,
   onDuplicateSection,
   onDeleteSection,
   onMoveWidget,
@@ -728,6 +729,8 @@ export function PageBuilderRenderer({
   onAddSection,
 }) {
   const [dragOverColId, setDragOverColId] = useState(null);
+  const [dropTarget, setDropTarget] = useState(null); // { kind: 'WIDGET', colId, index } | { kind: 'SECTION', index }
+  const [draggingId, setDraggingId] = useState(null);
   const [ctxMenu, setCtxMenu] = useState(null); // { x, y, kind: 'SECTION' | 'WIDGET', secId, colId, widgetId, wIdx, label }
   const sections = Array.isArray(builderData?.sections) ? builderData.sections : [];
   const bg = builderData?.pageSettings?.background || '#FAF7F5';
@@ -749,23 +752,76 @@ export function PageBuilderRenderer({
     };
   }, [ctxMenu]);
 
-  const handleColDragOver = (e, colId) => {
+  const clearDragState = () => {
+    setDragOverColId(null);
+    setDropTarget(null);
+    setDraggingId(null);
+  };
+
+  const handleColDragOver = (e, colId, widgetsCount) => {
     if (!isEditing) return;
     e.preventDefault();
     e.dataTransfer.dropEffect = 'move';
     if (dragOverColId !== colId) setDragOverColId(colId);
+    if (!dropTarget || dropTarget.kind !== 'WIDGET' || dropTarget.colId !== colId) {
+      setDropTarget({ kind: 'WIDGET', colId, index: widgetsCount });
+    }
   };
 
-  const handleColDrop = (e, secId, colId) => {
+  const handleColDrop = (e, secId, colId, explicitIndex) => {
     if (!isEditing) return;
     e.preventDefault();
     e.stopPropagation();
-    setDragOverColId(null);
+    const targetIndex =
+      explicitIndex !== undefined
+        ? explicitIndex
+        : dropTarget?.kind === 'WIDGET' && dropTarget.colId === colId
+        ? dropTarget.index
+        : undefined;
+    clearDragState();
     const raw = e.dataTransfer.getData('application/json');
     if (!raw) return;
     try {
       const payload = JSON.parse(raw);
-      onDropWidget?.(payload, secId, colId);
+      if (payload.source === 'SECTION' && payload.sectionId) {
+        return;
+      }
+      onDropWidget?.(payload, secId, colId, targetIndex);
+    } catch {
+      // ignore invalid drag data
+    }
+  };
+
+  const handleSectionDragOver = (e, sIdx) => {
+    if (!isEditing) return;
+    if (!e.dataTransfer.types.includes('application/x-builder-section')) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const rect = e.currentTarget.getBoundingClientRect();
+    const before = e.clientY < rect.top + rect.height / 2;
+    const nextIdx = before ? sIdx : sIdx + 1;
+    if (dropTarget?.kind !== 'SECTION' || dropTarget.index !== nextIdx) {
+      setDropTarget({ kind: 'SECTION', index: nextIdx });
+    }
+  };
+
+  const handleSectionDrop = (e, sIdx) => {
+    if (!isEditing) return;
+    if (!e.dataTransfer.types.includes('application/x-builder-section')) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const rect = e.currentTarget.getBoundingClientRect();
+    const before = e.clientY < rect.top + rect.height / 2;
+    const targetIdx =
+      dropTarget?.kind === 'SECTION' ? dropTarget.index : before ? sIdx : sIdx + 1;
+    const raw = e.dataTransfer.getData('application/json');
+    clearDragState();
+    if (!raw) return;
+    try {
+      const payload = JSON.parse(raw);
+      if (payload.source === 'SECTION' && payload.sectionId) {
+        onReorderSection?.(payload.sectionId, targetIdx);
+      }
     } catch {
       // ignore invalid drag data
     }
@@ -823,6 +879,9 @@ export function PageBuilderRenderer({
         return (
           <section
             key={sec.id}
+            onDragOver={(e) => handleSectionDragOver(e, sIdx)}
+            onDrop={(e) => handleSectionDrop(e, sIdx)}
+            onDragEnd={clearDragState}
             onClick={(e) => {
               if (!isEditing) return;
               e.stopPropagation();
@@ -843,6 +902,8 @@ export function PageBuilderRenderer({
             }}
             style={secStyle}
             className={`group/sec relative mx-auto w-full transition ${
+              draggingId === sec.id ? 'opacity-40 scale-[0.99]' : ''
+            } ${
               isEditing
                 ? isSecSelected
                   ? 'ring-2 ring-[#B76E79]'
@@ -850,8 +911,25 @@ export function PageBuilderRenderer({
                 : ''
             }`}
           >
+            {isEditing && dropTarget?.kind === 'SECTION' && dropTarget.index === sIdx && (
+              <div className="pointer-events-none absolute -top-2 right-0 left-0 z-40 h-1 rounded-full bg-[#B76E79] shadow-[0_0_8px_rgba(183,110,121,0.75)]" />
+            )}
+            {isEditing && dropTarget?.kind === 'SECTION' && dropTarget.index === sIdx + 1 && (
+              <div className="pointer-events-none absolute right-0 -bottom-2 left-0 z-40 h-1 rounded-full bg-[#B76E79] shadow-[0_0_8px_rgba(183,110,121,0.75)]" />
+            )}
             {isEditing && (
               <div
+                draggable
+                onDragStart={(e) => {
+                  e.stopPropagation();
+                  setDraggingId(sec.id);
+                  e.dataTransfer.setData('application/x-builder-section', sec.id);
+                  e.dataTransfer.setData(
+                    'application/json',
+                    JSON.stringify({ source: 'SECTION', sectionId: sec.id })
+                  );
+                  e.dataTransfer.effectAllowed = 'move';
+                }}
                 className={`absolute -top-3 left-3 z-20 flex items-center gap-0.5 rounded-lg bg-[#1F171A] px-1.5 py-0.5 text-[10px] font-semibold text-white shadow transition ${
                   isSecSelected
                     ? 'opacity-100'
@@ -859,6 +937,9 @@ export function PageBuilderRenderer({
                 }`}
                 onClick={(e) => e.stopPropagation()}
               >
+                <span className="cursor-grab text-[#D4A5A5]" title="Drag to reorder section">
+                  <GripVertical className="h-3 w-3" />
+                </span>
                 <span className="px-1 text-[#D4A5A5]">Section {sIdx + 1}</span>
                 <button
                   type="button"
@@ -919,8 +1000,12 @@ export function PageBuilderRenderer({
                       e.stopPropagation();
                       onSelect?.({ kind: 'COLUMN', id: col.id, sectionId: sec.id });
                     }}
-                    onDragOver={(e) => handleColDragOver(e, col.id)}
-                    onDragLeave={() => setDragOverColId((cur) => (cur === col.id ? null : cur))}
+                    onDragOver={(e) => handleColDragOver(e, col.id, widgets.length)}
+                    onDragLeave={(e) => {
+                      if (!e.currentTarget.contains(e.relatedTarget)) {
+                        setDragOverColId((cur) => (cur === col.id ? null : cur));
+                      }
+                    }}
                     onDrop={(e) => handleColDrop(e, sec.id, col.id)}
                     className={`min-w-0 transition ${
                       isEditing
@@ -943,6 +1028,17 @@ export function PageBuilderRenderer({
                     {widgets.map((w, wIdx) => {
                       const isWSelected =
                         isEditing && selection?.kind === 'WIDGET' && selection.id === w.id;
+                      const showBeforeLine =
+                        isEditing &&
+                        dropTarget?.kind === 'WIDGET' &&
+                        dropTarget.colId === col.id &&
+                        dropTarget.index === wIdx;
+                      const showAfterLine =
+                        isEditing &&
+                        wIdx === widgets.length - 1 &&
+                        dropTarget?.kind === 'WIDGET' &&
+                        dropTarget.colId === col.id &&
+                        dropTarget.index === widgets.length;
                       return (
                         <div
                           key={w.id}
@@ -950,6 +1046,7 @@ export function PageBuilderRenderer({
                           onDragStart={(e) => {
                             if (!isEditing) return;
                             e.stopPropagation();
+                            setDraggingId(w.id);
                             e.dataTransfer.setData(
                               'application/json',
                               JSON.stringify({
@@ -960,6 +1057,31 @@ export function PageBuilderRenderer({
                               })
                             );
                             e.dataTransfer.effectAllowed = 'move';
+                          }}
+                          onDragEnd={clearDragState}
+                          onDragOver={(e) => {
+                            if (!isEditing) return;
+                            if (e.dataTransfer.types.includes('application/x-builder-section')) return;
+                            e.preventDefault();
+                            e.stopPropagation();
+                            const rect = e.currentTarget.getBoundingClientRect();
+                            const before = e.clientY < rect.top + rect.height / 2;
+                            const nextIdx = before ? wIdx : wIdx + 1;
+                            if (dragOverColId !== col.id) setDragOverColId(col.id);
+                            if (
+                              dropTarget?.kind !== 'WIDGET' ||
+                              dropTarget.colId !== col.id ||
+                              dropTarget.index !== nextIdx
+                            ) {
+                              setDropTarget({ kind: 'WIDGET', colId: col.id, index: nextIdx });
+                            }
+                          }}
+                          onDrop={(e) => {
+                            if (!isEditing) return;
+                            if (e.dataTransfer.types.includes('application/x-builder-section')) return;
+                            const rect = e.currentTarget.getBoundingClientRect();
+                            const before = e.clientY < rect.top + rect.height / 2;
+                            handleColDrop(e, sec.id, col.id, before ? wIdx : wIdx + 1);
                           }}
                           onClick={(e) => {
                             if (!isEditing) return;
@@ -993,6 +1115,8 @@ export function PageBuilderRenderer({
                             });
                           }}
                           className={`group/w relative transition ${
+                            draggingId === w.id ? 'opacity-35 scale-[0.98]' : ''
+                          } ${
                             isEditing
                               ? isWSelected
                                 ? 'rounded-lg ring-2 ring-[#1F171A]'
@@ -1000,6 +1124,12 @@ export function PageBuilderRenderer({
                               : ''
                           }`}
                         >
+                          {showBeforeLine && (
+                            <div className="pointer-events-none absolute -top-1.5 right-0 left-0 z-40 h-1 rounded-full bg-[#B76E79] shadow-[0_0_8px_rgba(183,110,121,0.75)]" />
+                          )}
+                          {showAfterLine && (
+                            <div className="pointer-events-none absolute right-0 -bottom-1.5 left-0 z-40 h-1 rounded-full bg-[#B76E79] shadow-[0_0_8px_rgba(183,110,121,0.75)]" />
+                          )}
                           {isEditing && (
                             <div
                               className={`absolute -top-2.5 right-1 z-30 flex items-center gap-0.5 rounded-md bg-[#1F171A] px-1 py-0.5 text-white shadow transition ${
