@@ -53,21 +53,37 @@ export function ProductGridWidget({ content = {}, isEditing = false }) {
       ? 'grid-cols-2 md:grid-cols-3 lg:grid-cols-5'
       : 'grid-cols-2 md:grid-cols-4';
 
+  const isCentered = content.headerAlign === 'center';
+
   return (
-    <div className="space-y-4">
-      {(content.title || content.showViewAll) && (
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          {content.title && (
-            <h3 className="font-serif text-xl font-bold text-[#1F171A] sm:text-2xl">
-              {content.title}
-            </h3>
-          )}
-          {!isEditing && (
+    <div className="space-y-5">
+      {(content.title || content.eyebrow || content.subtitle) && (
+        <div
+          className={`flex flex-wrap gap-2 ${
+            isCentered ? 'flex-col items-center text-center' : 'items-end justify-between'
+          }`}
+        >
+          <div>
+            {content.eyebrow && (
+              <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#C25972]">
+                {content.eyebrow}
+              </p>
+            )}
+            {content.title && (
+              <h3 className="font-serif text-2xl font-bold text-[#1F171A] sm:text-3xl">
+                {content.title}
+              </h3>
+            )}
+            {content.subtitle && (
+              <p className="mt-1 text-xs text-[#6B5B61]">{content.subtitle}</p>
+            )}
+          </div>
+          {content.showViewAll !== false && !isEditing && (
             <Link
               to={content.category ? `/category/${content.category}` : '/shop'}
-              className="text-xs font-semibold text-[#B76E79] hover:underline"
+              className="text-xs font-semibold text-[#C25972] hover:underline"
             >
-              View All →
+              {content.viewAllLabel || 'View All Collection →'}
             </Link>
           )}
         </div>
@@ -76,15 +92,15 @@ export function ProductGridWidget({ content = {}, isEditing = false }) {
       {isLoading ? (
         <div className={`grid gap-3 sm:gap-4 ${gridColsClass}`}>
           {Array.from({ length: Math.min(limit, 4) }).map((_, i) => (
-            <div key={i} className="animate-pulse rounded-2xl border border-[#EAE2E4] bg-white p-3">
-              <div className="aspect-square rounded-xl bg-[#F1EAE8]" />
-              <div className="mt-3 h-3 w-3/4 rounded bg-[#EAE2E4]" />
-              <div className="mt-2 h-2.5 w-1/3 rounded bg-[#EAE2E4]" />
+            <div key={i} className="animate-pulse rounded-2xl border border-[#E6DCDF] bg-white p-3">
+              <div className="aspect-[4/5] rounded-xl bg-[#F1EAE8]" />
+              <div className="mt-3 h-3 w-3/4 rounded bg-[#E6DCDF]" />
+              <div className="mt-2 h-2.5 w-1/3 rounded bg-[#E6DCDF]" />
             </div>
           ))}
         </div>
       ) : products.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-[#D8CDD0] bg-[#FAF7F5] px-6 py-10 text-center text-xs text-[#6B5E62]">
+        <div className="rounded-2xl border border-dashed border-[#D8CDD0] bg-[#FAF7F5] px-6 py-10 text-center text-xs text-[#6B5B61]">
           No products matched this filter ({filter}).
         </div>
       ) : (
@@ -102,6 +118,7 @@ export function ProductGridWidget({ content = {}, isEditing = false }) {
 export function CategoryGridWidget({ content = {}, isEditing = false }) {
   const limit = Math.max(1, Math.min(16, Number(content.limit) || 4));
   const cols = Math.max(2, Math.min(6, Number(content.columns) || 4));
+  const skin = content.skin || 'circle';
 
   const { data: categories = [], isLoading } = useQuery({
     queryKey: ['cms-widget-categories'],
@@ -124,12 +141,19 @@ export function CategoryGridWidget({ content = {}, isEditing = false }) {
 
   return (
     <div className="space-y-4">
-      {content.title && (
-        <div className="flex items-center gap-2">
-          <LayoutGrid className="h-4 w-4 text-[#B76E79]" />
-          <h3 className="font-serif text-xl font-bold text-[#1F171A] sm:text-2xl">
-            {content.title}
-          </h3>
+      {(content.title || content.eyebrow) && (
+        <div>
+          {content.eyebrow && (
+            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#C25972]">
+              {content.eyebrow}
+            </p>
+          )}
+          <div className="flex items-center gap-2">
+            <LayoutGrid className="h-4 w-4 text-[#C25972]" />
+            <h3 className="font-serif text-xl font-bold text-[#1F171A] sm:text-2xl">
+              {content.title || 'Shop by Category'}
+            </h3>
+          </div>
         </div>
       )}
 
@@ -140,27 +164,40 @@ export function CategoryGridWidget({ content = {}, isEditing = false }) {
           ))}
         </div>
       ) : visible.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-[#D8CDD0] bg-[#FAF7F5] px-6 py-8 text-center text-xs text-[#6B5E62]">
+        <div className="rounded-2xl border border-dashed border-[#D8CDD0] bg-[#FAF7F5] px-6 py-8 text-center text-xs text-[#6B5B61]">
           No categories available yet.
         </div>
       ) : (
         <div className={`grid gap-3 ${gridColsClass}`}>
           {visible.map((cat) => {
             const img = cat.image || cat.coverImage || DEFAULT_PRODUCT_IMAGE;
-            const inner = (
-              <div className="group flex flex-col items-center rounded-2xl border border-[#EAE2E4] bg-white p-3.5 text-center transition hover:border-[#B76E79] hover:shadow-sm">
-                <div className="h-16 w-16 overflow-hidden rounded-full bg-[#FAF7F5] ring-2 ring-[#F5ECEE]">
+            const inner =
+              skin === 'overlay' ? (
+                <div className="group relative aspect-[4/3] overflow-hidden rounded-2xl border border-[#E6DCDF]">
                   <img
                     src={img}
                     alt={cat.name}
-                    className="h-full w-full object-cover transition group-hover:scale-105"
+                    className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
                   />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#1F171A]/80 via-transparent to-transparent" />
+                  <p className="absolute bottom-3 left-3.5 right-3.5 font-serif text-base font-bold text-white">
+                    {cat.name}
+                  </p>
                 </div>
-                <p className="mt-2.5 line-clamp-1 text-xs font-semibold text-[#1F171A]">
-                  {cat.name}
-                </p>
-              </div>
-            );
+              ) : (
+                <div className="group flex flex-col items-center rounded-2xl border border-[#E6DCDF] bg-white p-4 text-center transition hover:border-[#C25972] hover:shadow-sm">
+                  <div className="h-16 w-16 overflow-hidden rounded-full bg-[#FAF7F5] ring-2 ring-[#F9EEF1]">
+                    <img
+                      src={img}
+                      alt={cat.name}
+                      className="h-full w-full object-cover transition group-hover:scale-105"
+                    />
+                  </div>
+                  <p className="mt-2.5 line-clamp-1 text-xs font-bold text-[#1F171A]">
+                    {cat.name}
+                  </p>
+                </div>
+              );
             return isEditing ? (
               <div key={cat._id}>{inner}</div>
             ) : (
@@ -191,7 +228,7 @@ export function ProductSpotlightWidget({ content = {}, isEditing = false }) {
 
   if (!slug) {
     return (
-      <div className="rounded-2xl border border-dashed border-[#D8CDD0] bg-[#FAF7F5] p-6 text-center text-xs text-[#6B5E62]">
+      <div className="rounded-2xl border border-dashed border-[#D8CDD0] bg-[#FAF7F5] p-6 text-center text-xs text-[#6B5B61]">
         Set a <strong>Product Slug</strong> in the Inspector to display a live product spotlight.
       </div>
     );
@@ -203,7 +240,7 @@ export function ProductSpotlightWidget({ content = {}, isEditing = false }) {
 
   if (!product?._id) {
     return (
-      <div className="rounded-2xl border border-dashed border-[#D8CDD0] bg-[#FAF7F5] p-6 text-center text-xs text-[#6B5E62]">
+      <div className="rounded-2xl border border-dashed border-[#D8CDD0] bg-[#FAF7F5] p-6 text-center text-xs text-[#6B5B61]">
         Product not found: <span className="font-mono">{slug}</span>
       </div>
     );
@@ -223,35 +260,35 @@ export function ProductSpotlightWidget({ content = {}, isEditing = false }) {
   };
 
   return (
-    <div className="grid items-center gap-5 overflow-hidden rounded-3xl border border-[#EAE2E4] bg-white p-4 shadow-2xs sm:grid-cols-2 sm:p-6">
+    <div className="grid items-center gap-6 overflow-hidden rounded-3xl border border-[#E6DCDF] bg-white p-4 shadow-2xs sm:grid-cols-2 sm:p-7">
       <div className="overflow-hidden rounded-2xl bg-[#FAF7F5]">
-        <img src={img} alt={product.name} className="aspect-square w-full object-cover" />
+        <img src={img} alt={product.name} className="aspect-[4/5] w-full object-cover" />
       </div>
       <div className="space-y-3">
         {content.badge && (
-          <span className="inline-block rounded-full bg-[#F5ECEE] px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-[#B76E79]">
+          <span className="inline-block rounded-full bg-[#F9EEF1] px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-[#C25972]">
             {content.badge}
           </span>
         )}
-        <h3 className="font-serif text-2xl font-bold text-[#1F171A]">{product.name}</h3>
+        <h3 className="font-serif text-2xl font-bold text-[#1F171A] sm:text-3xl">{product.name}</h3>
         <div className="flex items-baseline gap-2.5">
           <span className="text-xl font-bold text-[#1F171A]">{formatPrice(price)}</span>
           {product.discountPrice && product.basePrice > product.discountPrice && (
-            <span className="text-sm text-[#6B5E62] line-through">
+            <span className="text-sm text-[#6B5B61] line-through">
               {formatPrice(product.basePrice)}
             </span>
           )}
         </div>
         {product.shortDescription && (
-          <p className="line-clamp-3 text-xs leading-relaxed text-[#6B5E62]">
+          <p className="line-clamp-3 text-xs leading-relaxed text-[#6B5B61]">
             {product.shortDescription}
           </p>
         )}
-        <div className="flex flex-wrap gap-2 pt-1">
+        <div className="flex flex-wrap gap-2 pt-2">
           <button
             type="button"
             onClick={handleAdd}
-            className="inline-flex items-center gap-1.5 rounded-full bg-[#1F171A] px-6 py-2.5 text-xs font-semibold text-white hover:bg-[#B76E79]"
+            className="inline-flex items-center gap-1.5 rounded-full bg-[#1F171A] px-6 py-2.5 text-xs font-semibold text-white hover:bg-[#C25972]"
           >
             <ShoppingCart className="h-3.5 w-3.5" />
             {content.ctaLabel || 'Add to Cart'}
@@ -259,7 +296,7 @@ export function ProductSpotlightWidget({ content = {}, isEditing = false }) {
           {!isEditing && (
             <Link
               to={`/product/${product.slug}`}
-              className="inline-flex items-center rounded-full border border-[#EAE2E4] px-5 py-2.5 text-xs font-semibold text-[#1F171A] hover:border-[#1F171A]"
+              className="inline-flex items-center rounded-full border border-[#E6DCDF] px-5 py-2.5 text-xs font-semibold text-[#1F171A] hover:border-[#1F171A]"
             >
               View Details
             </Link>
@@ -274,6 +311,7 @@ export function ProductSpotlightWidget({ content = {}, isEditing = false }) {
 export function CountdownWidget({ content = {}, style = {} }) {
   const targetMs = content.targetDate ? new Date(content.targetDate).getTime() : 0;
   const [now, setNow] = useState(() => Date.now());
+  const skin = content.skin || 'tiles';
 
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 1000);
@@ -293,21 +331,34 @@ export function CountdownWidget({ content = {}, style = {} }) {
     { val: String(secs).padStart(2, '0'), label: 'Sec' },
   ];
 
+  const isLight = skin === 'light';
+  const isInline = skin === 'inline';
+
   return (
     <div
       style={{
-        backgroundColor: style.backgroundColor || '#1F171A',
-        color: style.color || '#FFFFFF',
-        borderRadius: style.borderRadius || '16px',
+        backgroundColor:
+          style.backgroundColor || (isLight ? '#F9EEF1' : isInline ? '#C25972' : '#1F171A'),
+        color: style.color || (isLight ? '#1F171A' : '#FFFFFF'),
+        borderRadius: style.borderRadius || '20px',
       }}
-      className="p-5 text-center"
+      className={`p-5 ${
+        isInline
+          ? 'flex flex-wrap items-center justify-between gap-4 px-6 py-4'
+          : 'text-center'
+      }`}
     >
-      <p className="text-[11px] font-bold uppercase tracking-widest opacity-80">
+      <p className="text-[11px] font-bold uppercase tracking-[0.2em] opacity-85">
         {content.title || 'Limited Offer Ends In'}
       </p>
-      <div className="mt-3 flex justify-center gap-2.5 sm:gap-3">
+      <div className={`flex justify-center gap-2.5 ${isInline ? '' : 'mt-3'}`}>
         {units.map((u) => (
-          <div key={u.label} className="min-w-[54px] rounded-xl bg-white/10 px-2.5 py-2">
+          <div
+            key={u.label}
+            className={`min-w-[54px] rounded-xl px-2.5 py-2 text-center ${
+              isLight ? 'border border-[#E8CBD3] bg-white' : 'bg-white/15'
+            }`}
+          >
             <p className="font-mono text-xl font-bold">{u.val}</p>
             <p className="text-[9px] uppercase tracking-wider opacity-70">{u.label}</p>
           </div>
@@ -323,6 +374,7 @@ export function HeroSliderWidget({ content = {}, isEditing = false }) {
     ? content.slides
     : [
         {
+          eyebrow: 'NEW EDITION',
           heading: 'New Season Collection',
           subtitle: 'Hand-picked pieces crafted for everyday elegance.',
           buttonLabel: 'Shop Now',
@@ -332,6 +384,8 @@ export function HeroSliderWidget({ content = {}, isEditing = false }) {
       ];
   const [idx, setIdx] = useState(0);
   const safeIdx = idx >= slides.length ? 0 : idx;
+  const isLeft = content.skin === 'left';
+  const minHeight = content.height || '400px';
 
   useEffect(() => {
     if (isEditing || slides.length < 2) return undefined;
@@ -346,11 +400,21 @@ export function HeroSliderWidget({ content = {}, isEditing = false }) {
   return (
     <div className="relative overflow-hidden rounded-3xl bg-[#1F171A] text-white">
       <div
-        className="relative flex min-h-[280px] flex-col items-center justify-center bg-cover bg-center px-6 py-16 text-center sm:min-h-[380px]"
-        style={{ backgroundImage: slide.image ? `url(${slide.image})` : undefined }}
+        className={`relative flex flex-col justify-center bg-cover bg-center px-6 py-16 sm:px-12 ${
+          isLeft ? 'items-start text-left' : 'items-center text-center'
+        }`}
+        style={{
+          minHeight,
+          backgroundImage: slide.image ? `url(${slide.image})` : undefined,
+        }}
       >
-        <div className="absolute inset-0 bg-gradient-to-t from-[#1F171A]/80 via-[#1F171A]/45 to-[#1F171A]/30" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#1F171A]/85 via-[#1F171A]/45 to-[#1F171A]/25" />
         <div className="relative z-10 max-w-2xl space-y-3">
+          {slide.eyebrow && (
+            <p className="text-[11px] font-bold uppercase tracking-[0.25em] text-[#F9EEF1]">
+              {slide.eyebrow}
+            </p>
+          )}
           <h2 className="font-serif text-3xl font-bold leading-tight sm:text-5xl">
             {slide.heading || 'Slide Headline'}
           </h2>
@@ -359,13 +423,13 @@ export function HeroSliderWidget({ content = {}, isEditing = false }) {
           )}
           {slide.buttonLabel &&
             (isEditing ? (
-              <span className="mt-2 inline-flex rounded-full bg-white px-6 py-2.5 text-xs font-bold text-[#1F171A]">
+              <span className="mt-2 inline-flex rounded-full bg-white px-7 py-3 text-xs font-bold text-[#1F171A]">
                 {slide.buttonLabel}
               </span>
             ) : (
               <Link
                 to={slide.buttonUrl || '/shop'}
-                className="mt-2 inline-flex rounded-full bg-white px-6 py-2.5 text-xs font-bold text-[#1F171A] transition hover:bg-[#D4A5A5]"
+                className="mt-2 inline-flex rounded-full bg-white px-7 py-3 text-xs font-bold text-[#1F171A] transition hover:bg-[#C25972] hover:text-white"
               >
                 {slide.buttonLabel}
               </Link>
@@ -381,7 +445,7 @@ export function HeroSliderWidget({ content = {}, isEditing = false }) {
               e.stopPropagation();
               setIdx((safeIdx - 1 + slides.length) % slides.length);
             }}
-            className="absolute top-1/2 left-3 z-20 -translate-y-1/2 rounded-full bg-white/85 p-1.5 text-[#1F171A] hover:bg-white"
+            className="absolute top-1/2 left-3 z-20 -translate-y-1/2 rounded-full bg-white/85 p-2 text-[#1F171A] hover:bg-white"
           >
             <ChevronLeft className="h-4 w-4" />
           </button>
@@ -391,11 +455,11 @@ export function HeroSliderWidget({ content = {}, isEditing = false }) {
               e.stopPropagation();
               setIdx((safeIdx + 1) % slides.length);
             }}
-            className="absolute top-1/2 right-3 z-20 -translate-y-1/2 rounded-full bg-white/85 p-1.5 text-[#1F171A] hover:bg-white"
+            className="absolute top-1/2 right-3 z-20 -translate-y-1/2 rounded-full bg-white/85 p-2 text-[#1F171A] hover:bg-white"
           >
             <ChevronRight className="h-4 w-4" />
           </button>
-          <div className="absolute bottom-3 left-1/2 z-20 flex -translate-x-1/2 gap-1.5">
+          <div className="absolute bottom-4 left-1/2 z-20 flex -translate-x-1/2 gap-1.5">
             {slides.map((_, i) => (
               <button
                 key={i}
@@ -405,7 +469,7 @@ export function HeroSliderWidget({ content = {}, isEditing = false }) {
                   setIdx(i);
                 }}
                 className={`h-1.5 rounded-full transition-all ${
-                  i === safeIdx ? 'w-5 bg-white' : 'w-1.5 bg-white/50'
+                  i === safeIdx ? 'w-6 bg-white' : 'w-1.5 bg-white/50'
                 }`}
               />
             ))}
@@ -426,10 +490,44 @@ export function TabsWidget({ content = {} }) {
       ];
   const [active, setActive] = useState(0);
   const safeActive = active >= tabs.length ? 0 : active;
+  const skin = content.skin || 'underline';
+
+  if (skin === 'vertical') {
+    return (
+      <div className="grid gap-4 rounded-2xl border border-[#E6DCDF] bg-white p-4 sm:grid-cols-12">
+        <div className="flex flex-col gap-1.5 sm:col-span-4">
+          {tabs.map((tab, i) => (
+            <button
+              key={i}
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setActive(i);
+              }}
+              className={`rounded-xl px-3.5 py-2.5 text-left text-xs font-semibold transition ${
+                i === safeActive
+                  ? 'bg-[#1F171A] text-white'
+                  : 'bg-[#FAF7F5] text-[#6B5B61] hover:text-[#1F171A]'
+              }`}
+            >
+              {tab.label || `Tab ${i + 1}`}
+            </button>
+          ))}
+        </div>
+        <div className="rounded-xl bg-[#FAF7F5] p-5 text-sm leading-relaxed text-[#4A3F43] sm:col-span-8">
+          {tabs[safeActive]?.content || ''}
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-[#EAE2E4] bg-white">
-      <div className="flex overflow-x-auto border-b border-[#EAE2E4] bg-[#FAF7F5]">
+    <div className="overflow-hidden rounded-2xl border border-[#E6DCDF] bg-white">
+      <div
+        className={`flex overflow-x-auto ${
+          skin === 'pills' ? 'gap-1.5 bg-[#FAF7F5] p-2' : 'border-b border-[#E6DCDF] bg-[#FAF7F5]'
+        }`}
+      >
         {tabs.map((tab, i) => (
           <button
             key={i}
@@ -439,9 +537,13 @@ export function TabsWidget({ content = {} }) {
               setActive(i);
             }}
             className={`shrink-0 px-4 py-2.5 text-xs font-semibold transition ${
-              i === safeActive
-                ? 'border-b-2 border-[#B76E79] bg-white text-[#1F171A]'
-                : 'text-[#6B5E62] hover:text-[#1F171A]'
+              skin === 'pills'
+                ? i === safeActive
+                  ? 'rounded-full bg-[#1F171A] text-white'
+                  : 'rounded-full text-[#6B5B61] hover:text-[#1F171A]'
+                : i === safeActive
+                ? 'border-b-2 border-[#C25972] bg-white text-[#1F171A]'
+                : 'text-[#6B5B61] hover:text-[#1F171A]'
             }`}
           >
             {tab.label || `Tab ${i + 1}`}
@@ -461,10 +563,11 @@ export function MarqueeWidget({ content = {}, style = {} }) {
   return (
     <div
       style={{
-        backgroundColor: style.backgroundColor || '#B76E79',
-        color: style.color || '#FFFFFF',
+        backgroundColor: style.backgroundColor || '#1F171A',
+        color: style.color || '#FAF7F5',
+        borderRadius: style.borderRadius || '12px',
       }}
-      className="overflow-hidden rounded-xl py-2.5 text-[11px] font-bold tracking-wider"
+      className="overflow-hidden py-2.5 text-[11px] font-bold tracking-[0.16em] uppercase"
     >
       <div className="flex animate-[marquee_18s_linear_infinite] whitespace-nowrap">
         <span className="mx-8">{text}</span>
@@ -476,10 +579,54 @@ export function MarqueeWidget({ content = {}, style = {} }) {
 }
 
 // --- 8. Accordion / FAQ ---
-export function FaqWidget({ items = [] }) {
+export function FaqWidget({ items = [], skin = 'divided' }) {
   const [openIdx, setOpenIdx] = useState(0);
+
+  if (skin === 'cards') {
+    return (
+      <div className="space-y-2.5">
+        {items.map((item, idx) => {
+          const isOpen = openIdx === idx;
+          return (
+            <div
+              key={idx}
+              className={`overflow-hidden rounded-2xl border transition ${
+                isOpen ? 'border-[#C25972] bg-[#FAF7F5]' : 'border-[#E6DCDF] bg-white'
+              }`}
+            >
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setOpenIdx(isOpen ? -1 : idx);
+                }}
+                className="flex w-full items-center justify-between gap-3 px-5 py-4 text-left text-sm font-semibold text-[#1F171A]"
+              >
+                <span>{item.q || 'Question'}</span>
+                <ChevronDown
+                  className={`h-4 w-4 shrink-0 text-[#C25972] transition-transform ${
+                    isOpen ? 'rotate-180' : ''
+                  }`}
+                />
+              </button>
+              {isOpen && (
+                <div className="px-5 pb-4 text-sm leading-relaxed text-[#6B5B61]">
+                  {item.a || ''}
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    );
+  }
+
   return (
-    <div className="divide-y divide-[#EAE2E4] overflow-hidden rounded-2xl border border-[#EAE2E4] bg-white">
+    <div
+      className={`divide-y divide-[#E6DCDF] overflow-hidden ${
+        skin === 'minimal' ? '' : 'rounded-2xl border border-[#E6DCDF] bg-white'
+      }`}
+    >
       {items.map((item, idx) => {
         const isOpen = openIdx === idx;
         return (
@@ -494,13 +641,13 @@ export function FaqWidget({ items = [] }) {
             >
               <span>{item.q || 'Question'}</span>
               <ChevronDown
-                className={`h-4 w-4 shrink-0 text-[#6B5E62] transition-transform ${
+                className={`h-4 w-4 shrink-0 text-[#6B5B61] transition-transform ${
                   isOpen ? 'rotate-180' : ''
                 }`}
               />
             </button>
             {isOpen && (
-              <div className="px-4 pb-4 text-sm leading-relaxed text-[#6B5E62]">
+              <div className="px-4 pb-4 text-sm leading-relaxed text-[#6B5B61]">
                 {item.a || ''}
               </div>
             )}

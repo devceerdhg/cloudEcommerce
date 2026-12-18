@@ -4,17 +4,31 @@ import {
   ArrowDown,
   ArrowUp,
   Check,
+  ClipboardPaste,
   Copy,
+  EyeOff,
   GripVertical,
+  Paintbrush,
   Plus,
+  RotateCcw,
   ShieldCheck,
-  Sparkles,
   Star,
   Trash2,
   Truck,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { adminApi } from '../../../api/admin.api';
+import { useAuthStore } from '../../../store/authStore';
+import { getBuilderIconComponent } from './builderPresets';
+import {
+  buildColumnInlineStyle,
+  buildSectionInlineStyle,
+  buildWidgetWrapperStyle,
+  generateBuilderScopedCss,
+  isHiddenInPreview,
+  pickResponsiveValue,
+  resolveShadowCss,
+} from './UniversalStyleEngine';
 import {
   CategoryGridWidget,
   CountdownWidget,
@@ -68,13 +82,34 @@ import {
   WhatsAppChatWidget,
 } from './InteractiveProWidgets';
 
-function pickResponsive(val, mode = 'desktop') {
-  if (val && typeof val === 'object' && !Array.isArray(val)) {
-    if (mode === 'mobile') return val.mobile ?? val.tablet ?? val.desktop ?? '';
-    if (mode === 'tablet') return val.tablet ?? val.desktop ?? val.mobile ?? '';
-    return val.desktop ?? val.tablet ?? val.mobile ?? '';
-  }
-  return val ?? '';
+function ShapeDividerSvg({ shape, flip = false, color = '#FAF7F5' }) {
+  if (!shape || shape === 'none') return null;
+  return (
+    <div
+      className={`pointer-events-none w-full overflow-hidden leading-none ${
+        flip ? 'rotate-180' : ''
+      }`}
+    >
+      {shape === 'wave' && (
+        <svg viewBox="0 0 1200 70" preserveAspectRatio="none" className="block h-7 w-full sm:h-10">
+          <path
+            d="M0,32 C320,80 480,0 780,32 C1020,58 1120,24 1200,12 L1200,70 L0,70 Z"
+            fill={color}
+          />
+        </svg>
+      )}
+      {shape === 'curve' && (
+        <svg viewBox="0 0 1200 70" preserveAspectRatio="none" className="block h-7 w-full sm:h-10">
+          <path d="M0,70 Q600,0 1200,70 L1200,70 L0,70 Z" fill={color} />
+        </svg>
+      )}
+      {shape === 'tilt' && (
+        <svg viewBox="0 0 1200 70" preserveAspectRatio="none" className="block h-6 w-full sm:h-9">
+          <polygon points="0,70 1200,12 1200,70" fill={color} />
+        </svg>
+      )}
+    </div>
+  );
 }
 
 function FormWidget({ content, pageId, pageSlug, isEditing }) {
@@ -121,32 +156,37 @@ function FormWidget({ content, pageId, pageSlug, isEditing }) {
   return (
     <form
       onSubmit={handleSubmit}
-      className="space-y-3 rounded-2xl border border-[#EAE2E4] bg-white p-5"
+      className="space-y-3 rounded-2xl border border-[#E6DCDF] bg-white p-5 sm:p-6"
     >
       {content?.formName && (
-        <h3 className="text-base font-semibold text-[#1F171A]">{content.formName}</h3>
+        <h3 className="font-serif text-lg font-bold text-[#1F171A]">{content.formName}</h3>
+      )}
+      {content?.subtitle && (
+        <p className="text-xs text-[#6B5B61]">{content.subtitle}</p>
       )}
       {fields.map((f, idx) => (
         <div key={f.name || idx}>
-          <label className="mb-1 block text-xs font-medium text-[#4A3F43]">
+          <label className="mb-1 block text-xs font-semibold text-[#4A3F43]">
             {f.label || f.name}
-            {f.required && <span className="ml-0.5 text-[#B76E79]">*</span>}
+            {f.required && <span className="ml-0.5 text-[#C25972]">*</span>}
           </label>
           {f.type === 'textarea' ? (
             <textarea
               rows={3}
               required={Boolean(f.required)}
+              placeholder={f.placeholder || ''}
               value={values[f.name] || ''}
               onChange={(e) => setValues((v) => ({ ...v, [f.name]: e.target.value }))}
-              className="w-full rounded-xl border border-[#EAE2E4] px-3 py-2 text-sm outline-none focus:border-[#B76E79]"
+              className="w-full rounded-xl border border-[#E6DCDF] px-3 py-2 text-sm outline-none focus:border-[#C25972]"
             />
           ) : (
             <input
               type={f.type || 'text'}
               required={Boolean(f.required)}
+              placeholder={f.placeholder || ''}
               value={values[f.name] || ''}
               onChange={(e) => setValues((v) => ({ ...v, [f.name]: e.target.value }))}
-              className="min-h-[40px] w-full rounded-xl border border-[#EAE2E4] px-3 text-sm outline-none focus:border-[#B76E79]"
+              className="min-h-[44px] w-full rounded-xl border border-[#E6DCDF] px-3.5 text-sm outline-none focus:border-[#C25972]"
             />
           )}
         </div>
@@ -154,7 +194,7 @@ function FormWidget({ content, pageId, pageSlug, isEditing }) {
       <button
         type="submit"
         disabled={submitting}
-        className="w-full rounded-full bg-[#1F171A] px-6 py-2.5 text-xs font-semibold text-white hover:bg-[#B76E79] disabled:opacity-60"
+        className="min-h-[44px] w-full rounded-full bg-[#1F171A] px-6 py-2.5 text-xs font-semibold text-white hover:bg-[#C25972] disabled:opacity-60"
       >
         {submitting ? 'Submitting...' : content?.submitLabel || 'Submit'}
       </button>
@@ -165,8 +205,7 @@ function FormWidget({ content, pageId, pageSlug, isEditing }) {
 function WidgetRenderer({ widget, previewMode, pageId, pageSlug, isEditing, onUpdateContent }) {
   const c = widget.content || {};
   const s = widget.style || {};
-  const align = pickResponsive(s.align, previewMode) || 'left';
-  const margin = widget.advanced?.margin || '0 0 12px 0';
+  const align = pickResponsiveValue(s.align, previewMode, 'left');
 
   const commitText = (field, nextVal) => {
     const trimmed = String(nextVal ?? '');
@@ -176,21 +215,23 @@ function WidgetRenderer({ widget, previewMode, pageId, pageSlug, isEditing, onUp
   };
 
   const inlineCls = isEditing
-    ? 'cursor-text rounded outline-none transition hover:bg-[#B76E79]/5 focus:bg-[#B76E79]/10 focus:ring-1 focus:ring-[#B76E79]'
+    ? 'cursor-text rounded outline-none transition hover:bg-[#C25972]/5 focus:bg-[#C25972]/10 focus:ring-1 focus:ring-[#C25972]'
     : '';
-
-  const wrapStyle = {
-    margin,
-    textAlign: align,
-  };
 
   switch (widget.widgetType) {
     case 'HEADING': {
       const Tag = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'].includes(c.tag) ? c.tag : 'h2';
-      const fontSize = pickResponsive(s.fontSize, previewMode) || '32px';
+      const fontSize = pickResponsiveValue(s.fontSize, previewMode, '32px');
+      const skin = c.skin || 'editorial';
+      const isGradient = skin === 'gradient';
+      const isAccentBar = skin === 'accent-bar';
       const inner = (
         <Tag
-          className={`font-serif leading-tight tracking-tight ${inlineCls}`}
+          className={`font-serif leading-tight tracking-tight ${
+            isGradient
+              ? 'bg-gradient-to-r from-[#1F171A] via-[#C25972] to-[#A44259] bg-clip-text text-transparent'
+              : ''
+          } ${inlineCls}`}
           contentEditable={isEditing}
           suppressContentEditableWarning
           onBlur={(e) => isEditing && commitText('text', e.currentTarget.textContent)}
@@ -201,16 +242,26 @@ function WidgetRenderer({ widget, previewMode, pageId, pageSlug, isEditing, onUp
             }
           }}
           style={{
-            color: s.color || '#1F171A',
+            color: isGradient ? undefined : s.color || '#1F171A',
             fontSize,
             fontWeight: s.fontWeight || '700',
+            fontFamily: s.fontFamily || undefined,
+            lineHeight: s.lineHeight || undefined,
+            letterSpacing: s.letterSpacing || undefined,
+            textTransform: s.textTransform || undefined,
+            fontStyle: s.fontStyle || undefined,
           }}
         >
           {c.text || 'Heading'}
         </Tag>
       );
       return (
-        <div style={wrapStyle}>
+        <div style={{ textAlign: align }}>
+          {c.eyebrow && (
+            <p className="mb-1 text-[10px] font-bold uppercase tracking-[0.22em] text-[#C25972]">
+              {c.eyebrow}
+            </p>
+          )}
           {c.link && !isEditing ? (
             <a href={c.link} className="hover:underline">
               {inner}
@@ -218,18 +269,27 @@ function WidgetRenderer({ widget, previewMode, pageId, pageSlug, isEditing, onUp
           ) : (
             inner
           )}
+          {isAccentBar && (
+            <div
+              className={`mt-2.5 h-1 w-14 rounded-full bg-[#C25972] ${
+                align === 'center' ? 'mx-auto' : align === 'right' ? 'ml-auto' : ''
+              }`}
+            />
+          )}
         </div>
       );
     }
 
     case 'RICH_TEXT': {
-      const fontSize = pickResponsive(s.fontSize, previewMode) || '15px';
+      const fontSize = pickResponsiveValue(s.fontSize, previewMode, '15px');
       return (
         <div
           style={{
-            ...wrapStyle,
+            textAlign: align,
             color: s.color || '#4A3F43',
             fontSize,
+            fontFamily: s.fontFamily || undefined,
+            lineHeight: s.lineHeight || undefined,
           }}
           contentEditable={isEditing}
           suppressContentEditableWarning
@@ -248,20 +308,16 @@ function WidgetRenderer({ widget, previewMode, pageId, pageSlug, isEditing, onUp
           className="w-full"
           style={{
             borderRadius: s.borderRadius || '16px',
-            aspectRatio: s.aspectRatio || 'auto',
-            objectFit: s.objectFit || 'cover',
+            aspectRatio: c.aspectRatio || s.aspectRatio || 'auto',
+            objectFit: c.objectFit || s.objectFit || 'cover',
           }}
         />
       );
       return (
-        <figure style={wrapStyle}>
-          {c.link && !isEditing ? (
-            <a href={c.link}>{img}</a>
-          ) : (
-            img
-          )}
+        <figure style={{ textAlign: align }}>
+          {c.link && !isEditing ? <a href={c.link}>{img}</a> : img}
           {c.caption && (
-            <figcaption className="mt-2 text-xs text-[#6B5E62]">{c.caption}</figcaption>
+            <figcaption className="mt-2 text-xs text-[#6B5B61]">{c.caption}</figcaption>
           )}
         </figure>
       );
@@ -270,91 +326,128 @@ function WidgetRenderer({ widget, previewMode, pageId, pageSlug, isEditing, onUp
     case 'BUTTON': {
       const isOutline = c.variant === 'OUTLINE';
       const isGhost = c.variant === 'GHOST';
+      const BtnIcon = c.icon ? getBuilderIconComponent(c.icon) : null;
       const sizeCls =
         c.size === 'LG'
-          ? 'px-8 py-3.5 text-sm'
+          ? 'min-h-[48px] px-8 py-3.5 text-sm'
           : c.size === 'SM'
-          ? 'px-4 py-1.5 text-xs'
-          : 'px-6 py-2.5 text-xs';
+          ? 'min-h-[36px] px-4 py-1.5 text-xs'
+          : 'min-h-[44px] px-6 py-2.5 text-xs';
       const btnStyle = isOutline
         ? {
             borderColor: s.backgroundColor || '#1F171A',
-            color: s.backgroundColor || '#1F171A',
+            color: s.color || s.backgroundColor || '#1F171A',
             borderRadius: s.borderRadius || '9999px',
+            letterSpacing: s.letterSpacing || undefined,
+            textTransform: s.textTransform || undefined,
           }
         : isGhost
-        ? { color: s.color || '#1F171A' }
+        ? {
+            color: s.color || '#1F171A',
+            letterSpacing: s.letterSpacing || undefined,
+            textTransform: s.textTransform || undefined,
+          }
         : {
             backgroundColor: s.backgroundColor || '#1F171A',
             color: s.color || '#FFFFFF',
             borderRadius: s.borderRadius || '9999px',
+            boxShadow: resolveShadowCss(s.boxShadow),
+            letterSpacing: s.letterSpacing || undefined,
+            textTransform: s.textTransform || undefined,
           };
-      const cls = `inline-flex items-center justify-center font-semibold transition hover:opacity-90 ${sizeCls} ${
-        isOutline ? 'border bg-transparent' : isGhost ? 'underline underline-offset-4' : ''
-      }`;
+      const cls = `inline-flex items-center justify-center gap-2 font-semibold transition hover:opacity-90 ${sizeCls} ${
+        c.fullWidth ? 'w-full' : ''
+      } ${isOutline ? 'border-2 bg-transparent' : isGhost ? 'underline underline-offset-4' : ''}`;
+
       return (
-        <div style={wrapStyle}>
+        <div style={{ textAlign: align }}>
           {isEditing ? (
-            <span
-              className={`${cls} cursor-text outline-none focus:ring-2 focus:ring-[#B76E79]`}
-              style={btnStyle}
-              contentEditable
-              suppressContentEditableWarning
-              onBlur={(e) => commitText('label', e.currentTarget.textContent)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') {
-                  e.preventDefault();
-                  e.currentTarget.blur();
-                }
-              }}
-            >
-              {c.label || 'Button'}
+            <span className={cls} style={btnStyle}>
+              {BtnIcon && <BtnIcon className="h-3.5 w-3.5 shrink-0" />}
+              <span
+                className="cursor-text outline-none focus:ring-1 focus:ring-[#C25972]"
+                contentEditable
+                suppressContentEditableWarning
+                onBlur={(e) => commitText('label', e.currentTarget.textContent)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    e.currentTarget.blur();
+                  }
+                }}
+              >
+                {c.label || 'Button'}
+              </span>
             </span>
           ) : (
             <Link to={c.url || '/shop'} className={cls} style={btnStyle}>
-              {c.label || 'Button'}
+              {BtnIcon && <BtnIcon className="h-3.5 w-3.5 shrink-0" />}
+              <span>{c.label || 'Button'}</span>
             </Link>
           )}
         </div>
       );
     }
 
-    case 'ICON_BOX':
+    case 'ICON_BOX': {
+      const BoxIcon = getBuilderIconComponent(c.icon || 'Sparkles');
+      const skin = c.skin || 'top';
+      const bgHex = s.backgroundColor || '#FAF7F5';
+      const isDarkBg = bgHex.toLowerCase() === '#1f171a' || bgHex.toLowerCase() === '#0f172a';
       return (
         <div
           style={{
-            margin,
-            backgroundColor: s.backgroundColor || '#FAF7F5',
-            color: s.color || '#1F171A',
-            borderRadius: s.borderRadius || '16px',
+            backgroundColor: bgHex,
+            color: s.color || (isDarkBg ? '#FAF7F5' : '#1F171A'),
+            borderRadius: s.borderRadius || '20px',
           }}
-          className="border border-[#EAE2E4] p-5"
+          className={`border border-[#E6DCDF]/80 p-5 ${
+            skin === 'left'
+              ? 'flex items-start gap-4 text-left'
+              : skin === 'center'
+              ? 'text-center'
+              : ''
+          }`}
         >
-          <div className="mb-3 inline-flex h-10 w-10 items-center justify-center rounded-xl bg-white text-[#B76E79] shadow-xs">
-            <Sparkles className="h-5 w-5" />
+          <div
+            className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl shadow-2xs ${
+              isDarkBg ? 'bg-white/10 text-[#F9EEF1]' : 'bg-white text-[#C25972]'
+            } ${skin === 'left' ? '' : 'mb-3.5'} ${skin === 'center' ? 'mx-auto' : ''}`}
+          >
+            <BoxIcon className="h-5 w-5" />
           </div>
-          <h4
-            className={`text-sm font-bold ${inlineCls}`}
-            contentEditable={isEditing}
-            suppressContentEditableWarning
-            onBlur={(e) => isEditing && commitText('title', e.currentTarget.textContent)}
-          >
-            {c.title || 'Feature Title'}
-          </h4>
-          <p
-            className={`mt-1 text-xs leading-relaxed text-[#6B5E62] ${inlineCls}`}
-            contentEditable={isEditing}
-            suppressContentEditableWarning
-            onBlur={(e) => isEditing && commitText('description', e.currentTarget.textContent)}
-          >
-            {c.description || ''}
-          </p>
+          <div className="min-w-0 flex-1">
+            {c.badge && (
+              <span className="mb-1.5 inline-block rounded-full bg-[#C25972]/15 px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-[#C25972]">
+                {c.badge}
+              </span>
+            )}
+            <h4
+              className={`text-sm font-bold ${inlineCls}`}
+              contentEditable={isEditing}
+              suppressContentEditableWarning
+              onBlur={(e) => isEditing && commitText('title', e.currentTarget.textContent)}
+            >
+              {c.title || 'Feature Title'}
+            </h4>
+            <p
+              className={`mt-1 text-xs leading-relaxed ${
+                isDarkBg ? 'text-white/75' : 'text-[#6B5B61]'
+              } ${inlineCls}`}
+              contentEditable={isEditing}
+              suppressContentEditableWarning
+              onBlur={(e) => isEditing && commitText('description', e.currentTarget.textContent)}
+            >
+              {c.description || ''}
+            </p>
+          </div>
         </div>
       );
+    }
 
     case 'VIDEO':
       return (
-        <div style={wrapStyle}>
+        <div>
           <div
             className="overflow-hidden bg-slate-900"
             style={{
@@ -383,12 +476,12 @@ function WidgetRenderer({ widget, previewMode, pageId, pageSlug, isEditing, onUp
 
     case 'DIVIDER':
       return (
-        <div style={{ margin, textAlign: align }}>
+        <div style={{ textAlign: align }}>
           <hr
             style={{
               borderStyle: c.style || 'solid',
               borderTopWidth: `${Number(c.thickness) || 1}px`,
-              borderColor: c.color || '#EAE2E4',
+              borderColor: c.color || '#E6DCDF',
               width: `${Number(c.widthPct) || 100}%`,
               display: 'inline-block',
             }}
@@ -397,46 +490,39 @@ function WidgetRenderer({ widget, previewMode, pageId, pageSlug, isEditing, onUp
       );
 
     case 'HERO_SLIDER':
-      return (
-        <div style={{ margin }}>
-          <HeroSliderWidget content={c} isEditing={isEditing} />
-        </div>
-      );
+      return <HeroSliderWidget content={c} isEditing={isEditing} />;
 
     case 'TABS':
-      return (
-        <div style={{ margin }}>
-          <TabsWidget content={c} />
-        </div>
-      );
+      return <TabsWidget content={c} />;
 
     case 'COUNTDOWN':
-      return (
-        <div style={{ margin }}>
-          <CountdownWidget content={c} style={s} />
-        </div>
-      );
+      return <CountdownWidget content={c} style={s} />;
 
     case 'FAQ':
-      return (
-        <div style={{ margin }}>
-          <FaqWidget items={c.items || []} />
-        </div>
-      );
+      return <FaqWidget items={c.items || []} skin={c.skin || 'divided'} />;
 
-    case 'TESTIMONIAL':
+    case 'TESTIMONIAL': {
+      const skin = c.skin || 'classic';
+      const isDark = skin === 'dark';
+      const isBlush = skin === 'blush';
+      const isCentered = skin === 'centered';
       return (
         <div
-          style={{ margin }}
-          className="rounded-2xl border border-[#EAE2E4] bg-white p-5 shadow-2xs"
+          className={`rounded-2xl border p-6 ${
+            isDark
+              ? 'border-[#36292E] bg-[#1F171A] text-[#FAF7F5]'
+              : isBlush
+              ? 'border-[#E8CBD3] bg-[#F9EEF1] text-[#1F171A]'
+              : 'border-[#E6DCDF] bg-white text-[#1F171A] shadow-2xs'
+          } ${isCentered ? 'text-center' : ''}`}
         >
-          <div className="flex gap-0.5 text-amber-500">
+          <div className={`flex gap-0.5 text-amber-500 ${isCentered ? 'justify-center' : ''}`}>
             {Array.from({ length: Number(c.rating) || 5 }).map((_, i) => (
               <Star key={i} className="h-3.5 w-3.5 fill-current" />
             ))}
           </div>
           <p
-            className={`mt-3 text-sm italic leading-relaxed text-[#1F171A] ${inlineCls}`}
+            className={`mt-3 font-serif text-base italic leading-relaxed ${inlineCls}`}
             contentEditable={isEditing}
             suppressContentEditableWarning
             onBlur={(e) => isEditing && commitText('quote', e.currentTarget.textContent)}
@@ -444,7 +530,7 @@ function WidgetRenderer({ widget, previewMode, pageId, pageSlug, isEditing, onUp
             {c.quote || 'Great experience!'}
           </p>
           <p
-            className={`mt-3 text-xs font-bold text-[#1F171A] ${inlineCls}`}
+            className={`mt-3.5 text-xs font-bold ${inlineCls}`}
             contentEditable={isEditing}
             suppressContentEditableWarning
             onBlur={(e) => isEditing && commitText('author', e.currentTarget.textContent)}
@@ -452,7 +538,7 @@ function WidgetRenderer({ widget, previewMode, pageId, pageSlug, isEditing, onUp
             {c.author || 'Customer'}
           </p>
           <p
-            className={`text-[11px] text-[#6B5E62] ${inlineCls}`}
+            className={`text-[11px] opacity-70 ${inlineCls}`}
             contentEditable={isEditing}
             suppressContentEditableWarning
             onBlur={(e) => isEditing && commitText('role', e.currentTarget.textContent)}
@@ -461,20 +547,28 @@ function WidgetRenderer({ widget, previewMode, pageId, pageSlug, isEditing, onUp
           </p>
         </div>
       );
+    }
 
     case 'PRICING': {
       const features = Array.isArray(c.features) ? c.features : [];
+      const isDark = c.skin === 'dark';
       return (
         <div
-          style={{ margin }}
-          className={`rounded-2xl border p-6 ${
-            c.featured
-              ? 'border-[#B76E79] bg-[#FAF7F5] shadow-sm'
-              : 'border-[#EAE2E4] bg-white'
+          className={`relative rounded-3xl border p-6 ${
+            isDark
+              ? 'border-[#36292E] bg-[#1F171A] text-[#FAF7F5] shadow-md'
+              : c.featured
+              ? 'border-[#C25972] bg-[#FAF7F5] text-[#1F171A] shadow-sm'
+              : 'border-[#E6DCDF] bg-white text-[#1F171A]'
           }`}
         >
+          {c.featured && (
+            <span className="mb-2 inline-block rounded-full bg-[#C25972] px-3 py-0.5 text-[9px] font-bold uppercase tracking-wider text-white">
+              {c.badge || 'Most Popular'}
+            </span>
+          )}
           <h4
-            className={`text-sm font-bold text-[#1F171A] ${inlineCls}`}
+            className={`text-sm font-bold ${inlineCls}`}
             contentEditable={isEditing}
             suppressContentEditableWarning
             onBlur={(e) => isEditing && commitText('title', e.currentTarget.textContent)}
@@ -482,7 +576,7 @@ function WidgetRenderer({ widget, previewMode, pageId, pageSlug, isEditing, onUp
             {c.title || 'Plan'}
           </h4>
           <p
-            className={`mt-2 font-serif text-3xl font-bold text-[#1F171A] ${inlineCls}`}
+            className={`mt-2 font-serif text-3xl font-bold ${inlineCls}`}
             contentEditable={isEditing}
             suppressContentEditableWarning
             onBlur={(e) => isEditing && commitText('price', e.currentTarget.textContent)}
@@ -490,17 +584,17 @@ function WidgetRenderer({ widget, previewMode, pageId, pageSlug, isEditing, onUp
             {c.price || '৳990'}
           </p>
           <p
-            className={`text-[11px] text-[#6B5E62] ${inlineCls}`}
+            className={`text-[11px] opacity-70 ${inlineCls}`}
             contentEditable={isEditing}
             suppressContentEditableWarning
             onBlur={(e) => isEditing && commitText('period', e.currentTarget.textContent)}
           >
             {c.period || (isEditing ? 'Add period...' : '')}
           </p>
-          <ul className="mt-4 space-y-2 text-xs text-[#4A3F43]">
+          <ul className="mt-4 space-y-2 text-xs opacity-90">
             {features.map((f, i) => (
               <li key={i} className="group/feat flex items-center gap-2">
-                <Check className="h-3.5 w-3.5 shrink-0 text-[#B76E79]" />
+                <Check className="h-3.5 w-3.5 shrink-0 text-[#C25972]" />
                 <span
                   className={`flex-1 ${inlineCls}`}
                   contentEditable={isEditing}
@@ -538,75 +632,91 @@ function WidgetRenderer({ widget, previewMode, pageId, pageSlug, isEditing, onUp
                 e.stopPropagation();
                 onUpdateContent?.({ features: [...features, 'New feature item'] });
               }}
-              className="mt-2 inline-flex items-center gap-1 rounded-lg border border-dashed border-[#D8CDD0] px-2.5 py-1 text-[10px] font-semibold text-[#6B5E62] hover:border-[#B76E79] hover:text-[#1F171A]"
+              className="mt-2 inline-flex items-center gap-1 rounded-lg border border-dashed border-[#D8CDD0] px-2.5 py-1 text-[10px] font-semibold opacity-75 hover:border-[#C25972]"
             >
               <Plus className="h-3 w-3" /> Add Feature
             </button>
           )}
           <div className="mt-5">
-            <span
-              className="inline-flex w-full cursor-text items-center justify-center rounded-full bg-[#1F171A] px-4 py-2 text-xs font-semibold text-white outline-none"
-              contentEditable={isEditing}
-              suppressContentEditableWarning
-              onBlur={(e) => isEditing && commitText('buttonLabel', e.currentTarget.textContent)}
-            >
-              {c.buttonLabel || 'Choose Plan'}
-            </span>
+            {isEditing ? (
+              <span
+                className={`inline-flex min-h-[42px] w-full cursor-text items-center justify-center rounded-full px-4 py-2 text-xs font-semibold outline-none ${
+                  isDark ? 'bg-[#C25972] text-white' : 'bg-[#1F171A] text-white'
+                }`}
+                contentEditable
+                suppressContentEditableWarning
+                onBlur={(e) => commitText('buttonLabel', e.currentTarget.textContent)}
+              >
+                {c.buttonLabel || 'Choose Plan'}
+              </span>
+            ) : (
+              <Link
+                to={c.buttonUrl || '/shop'}
+                className={`inline-flex min-h-[42px] w-full items-center justify-center rounded-full px-4 py-2 text-xs font-semibold ${
+                  isDark
+                    ? 'bg-[#C25972] text-white hover:bg-[#A44259]'
+                    : 'bg-[#1F171A] text-white hover:bg-[#C25972]'
+                }`}
+              >
+                {c.buttonLabel || 'Choose Plan'}
+              </Link>
+            )}
           </div>
         </div>
       );
     }
 
     case 'MARQUEE':
-      return (
-        <div style={{ margin }}>
-          <MarqueeWidget content={c} style={s} />
-        </div>
-      );
+      return <MarqueeWidget content={c} style={s} />;
 
     case 'PRODUCT_GRID':
-      return (
-        <div style={{ margin }}>
-          <ProductGridWidget content={c} isEditing={isEditing} />
-        </div>
-      );
+      return <ProductGridWidget content={c} isEditing={isEditing} />;
 
     case 'CATEGORY_GRID':
-      return (
-        <div style={{ margin }}>
-          <CategoryGridWidget content={c} isEditing={isEditing} />
-        </div>
-      );
+      return <CategoryGridWidget content={c} isEditing={isEditing} />;
 
     case 'PRODUCT_SPOTLIGHT':
-      return (
-        <div style={{ margin }}>
-          <ProductSpotlightWidget content={c} isEditing={isEditing} />
-        </div>
-      );
+      return <ProductSpotlightWidget content={c} isEditing={isEditing} />;
 
     case 'FORM':
       return (
-        <div style={{ margin }}>
-          <FormWidget
-            content={c}
-            pageId={pageId}
-            pageSlug={pageSlug}
-            isEditing={isEditing}
-          />
-        </div>
+        <FormWidget
+          content={c}
+          pageId={pageId}
+          pageSlug={pageSlug}
+          isEditing={isEditing}
+        />
       );
 
     case 'TRUST_STRIP': {
       const items = c.items || [];
+      const skin = c.skin || 'bar';
+      const isDark = skin === 'dark';
+      const isTiles = skin === 'tiles';
       return (
         <div
-          style={{ margin }}
-          className="grid gap-3 rounded-2xl border border-[#EAE2E4] bg-white p-4 sm:grid-cols-2 lg:grid-cols-4"
+          className={`grid gap-3 sm:grid-cols-2 lg:grid-cols-4 ${
+            isTiles
+              ? ''
+              : isDark
+              ? 'rounded-2xl border border-[#36292E] bg-[#1F171A] p-5 text-[#FAF7F5]'
+              : 'rounded-2xl border border-[#E6DCDF] bg-white p-4 text-[#1F171A]'
+          }`}
         >
           {items.map((it, i) => (
-            <div key={i} className="flex items-center gap-3">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#FAF7F5] text-[#B76E79]">
+            <div
+              key={i}
+              className={`flex items-center gap-3 ${
+                isTiles
+                  ? 'rounded-2xl border border-[#E6DCDF] bg-white p-4 text-[#1F171A] shadow-2xs'
+                  : ''
+              }`}
+            >
+              <div
+                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
+                  isDark ? 'bg-white/10 text-[#F9EEF1]' : 'bg-[#F9EEF1] text-[#C25972]'
+                }`}
+              >
                 {i % 2 === 0 ? (
                   <Truck className="h-4 w-4" />
                 ) : (
@@ -614,8 +724,8 @@ function WidgetRenderer({ widget, previewMode, pageId, pageSlug, isEditing, onUp
                 )}
               </div>
               <div>
-                <p className="text-xs font-bold text-[#1F171A]">{it.title}</p>
-                <p className="text-[11px] text-[#6B5E62]">{it.desc}</p>
+                <p className="text-xs font-bold">{it.title}</p>
+                <p className="text-[11px] opacity-70">{it.desc}</p>
               </div>
             </div>
           ))}
@@ -624,85 +734,83 @@ function WidgetRenderer({ widget, previewMode, pageId, pageSlug, isEditing, onUp
     }
 
     case 'ICON':
-      return <div style={{ margin }}><IconWidget content={c} style={s} /></div>;
+      return <IconWidget content={c} style={s} isEditing={isEditing} />;
     case 'ICON_LIST':
-      return <div style={{ margin }}><IconListWidget content={c} style={s} /></div>;
+      return <IconListWidget content={c} style={s} />;
     case 'COUNTER':
-      return <div style={{ margin }}><CounterWidget content={c} style={s} /></div>;
+      return <CounterWidget content={c} style={s} />;
     case 'PROGRESS_BAR':
-      return <div style={{ margin }}><ProgressBarWidget content={c} style={s} /></div>;
+      return <ProgressBarWidget content={c} style={s} />;
     case 'CTA':
-      return <div style={{ margin }}><CtaWidget content={c} style={s} isEditing={isEditing} /></div>;
+      return <CtaWidget content={c} style={s} isEditing={isEditing} />;
     case 'ANIMATED_HEADLINE':
-      return <div style={{ margin }}><AnimatedHeadlineWidget content={c} style={s} /></div>;
+      return <AnimatedHeadlineWidget content={c} style={s} />;
     case 'SOCIAL_ICONS':
-      return <div style={{ margin }}><SocialIconsWidget content={c} /></div>;
+      return <SocialIconsWidget content={c} style={s} />;
     case 'SHARE_BUTTONS':
-      return <div style={{ margin }}><ShareButtonsWidget content={c} /></div>;
+      return <ShareButtonsWidget content={c} />;
     case 'MAP':
-      return <div style={{ margin }}><MapWidget content={c} /></div>;
+      return <MapWidget content={c} />;
     case 'HTML':
-      return <div style={{ margin }}><HtmlWidget content={c} /></div>;
+      return <HtmlWidget content={c} />;
     case 'FACEBOOK_EMBED':
-      return <div style={{ margin }}><FacebookEmbedWidget content={c} /></div>;
+      return <FacebookEmbedWidget content={c} />;
     case 'ALERT_NOTICE':
-      return <div style={{ margin }}><AlertNoticeWidget content={c} /></div>;
+      return <AlertNoticeWidget content={c} />;
     case 'COUPON_BOX':
-      return <div style={{ margin }}><CouponBoxWidget content={c} /></div>;
+      return <CouponBoxWidget content={c} />;
     case 'POSTS_GRID':
-      return <div style={{ margin }}><PostsGridWidget content={c} isEditing={isEditing} /></div>;
+      return <PostsGridWidget content={c} isEditing={isEditing} />;
     case 'PRODUCT_CAROUSEL':
-      return <div style={{ margin }}><ProductCarouselWidget content={c} isEditing={isEditing} /></div>;
+      return <ProductCarouselWidget content={c} isEditing={isEditing} />;
     case 'ADD_TO_CART':
-      return <div style={{ margin }}><AddToCartWidget content={c} isEditing={isEditing} /></div>;
+      return <AddToCartWidget content={c} isEditing={isEditing} />;
     case 'PRODUCT_GALLERY':
-      return <div style={{ margin }}><ProductGalleryWidget content={c} /></div>;
+      return <ProductGalleryWidget content={c} />;
     case 'CART_ICON':
-      return <div style={{ margin }}><CartIconWidget isEditing={isEditing} /></div>;
+      return <CartIconWidget isEditing={isEditing} />;
     case 'SEARCH_BAR':
-      return <div style={{ margin }}><SearchBarWidget content={c} isEditing={isEditing} /></div>;
+      return <SearchBarWidget content={c} isEditing={isEditing} />;
     case 'NAV_MENU':
-      return <div style={{ margin }}><NavMenuWidget content={c} isEditing={isEditing} /></div>;
+      return <NavMenuWidget content={c} isEditing={isEditing} />;
     case 'LOGIN_BOX':
-      return <div style={{ margin }}><LoginBoxWidget isEditing={isEditing} /></div>;
+      return <LoginBoxWidget isEditing={isEditing} />;
     case 'TESTIMONIAL_CAROUSEL':
-      return <div style={{ margin }}><TestimonialCarouselWidget content={c} /></div>;
+      return <TestimonialCarouselWidget content={c} />;
     case 'REVIEWS_DISPLAY':
-      return <div style={{ margin }}><ReviewsDisplayWidget content={c} /></div>;
+      return <ReviewsDisplayWidget content={c} />;
     case 'CHARTS':
-      return <div style={{ margin }}><ChartsWidget content={c} /></div>;
+      return <ChartsWidget content={c} />;
     case 'ORDER_TRACKING':
-      return <div style={{ margin }}><OrderTrackingWidget content={c} isEditing={isEditing} /></div>;
+      return <OrderTrackingWidget content={c} isEditing={isEditing} />;
     case 'BEFORE_AFTER':
-      return <div style={{ margin }}><BeforeAfterWidget content={c} /></div>;
+      return <BeforeAfterWidget content={c} />;
     case 'HOTSPOT_IMAGE':
-      return <div style={{ margin }}><HotspotImageWidget content={c} /></div>;
+      return <HotspotImageWidget content={c} />;
     case 'COMPARISON_TABLE':
-      return <div style={{ margin }}><ComparisonTableWidget content={c} /></div>;
+      return <ComparisonTableWidget content={c} />;
     case 'OFF_CANVAS':
-      return <div style={{ margin }}><OffCanvasWidget content={c} /></div>;
+      return <OffCanvasWidget content={c} />;
     case 'WHATSAPP_CHAT':
-      return <div style={{ margin }}><WhatsAppChatWidget content={c} /></div>;
+      return <WhatsAppChatWidget content={c} />;
     case 'IMAGE_GALLERY':
-      return <div style={{ margin }}><ImageGalleryWidget content={c} /></div>;
+      return <ImageGalleryWidget content={c} />;
     case 'BREADCRUMB':
-      return <div style={{ margin }}><BreadcrumbWidget content={c} /></div>;
+      return <BreadcrumbWidget content={c} />;
     case 'SIDEBAR':
-      return <div style={{ margin }}><SidebarWidget content={c} /></div>;
+      return <SidebarWidget content={c} />;
     case 'TOC':
-      return <div style={{ margin }}><TocWidget content={c} /></div>;
+      return <TocWidget content={c} />;
     case 'QUICK_ORDER':
       return (
-        <div style={{ margin }}>
-          <QuickOrderWidget content={c} pageId={pageId} pageSlug={pageSlug} isEditing={isEditing} />
-        </div>
+        <QuickOrderWidget content={c} pageId={pageId} pageSlug={pageSlug} isEditing={isEditing} />
       );
     case 'STICKY_MOBILE_BAR':
-      return <div style={{ margin }}><StickyMobileBarWidget content={c} isEditing={isEditing} /></div>;
+      return <StickyMobileBarWidget content={c} isEditing={isEditing} />;
 
     default:
       return (
-        <div style={wrapStyle} className="rounded-xl border border-[#EAE2E4] bg-white p-4 text-xs">
+        <div className="rounded-xl border border-[#E6DCDF] bg-white p-4 text-xs">
           {widget.widgetType}
         </div>
       );
@@ -716,6 +824,7 @@ export function PageBuilderRenderer({
   previewMode = 'desktop',
   isEditing = false,
   selection = null,
+  copiedStyle = null,
   onSelect,
   onDropWidget,
   onMoveSection,
@@ -726,12 +835,16 @@ export function PageBuilderRenderer({
   onDuplicateWidget,
   onDeleteWidget,
   onUpdateWidgetContent,
+  onCopyWidgetStyle,
+  onPasteWidgetStyle,
+  onResetWidgetStyle,
   onAddSection,
 }) {
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const [dragOverColId, setDragOverColId] = useState(null);
-  const [dropTarget, setDropTarget] = useState(null); // { kind: 'WIDGET', colId, index } | { kind: 'SECTION', index }
+  const [dropTarget, setDropTarget] = useState(null);
   const [draggingId, setDraggingId] = useState(null);
-  const [ctxMenu, setCtxMenu] = useState(null); // { x, y, kind: 'SECTION' | 'WIDGET', secId, colId, widgetId, wIdx, label }
+  const [ctxMenu, setCtxMenu] = useState(null);
   const sections = Array.isArray(builderData?.sections) ? builderData.sections : [];
   const bg = builderData?.pageSettings?.background || '#FAF7F5';
   const isStacked = previewMode === 'mobile';
@@ -837,15 +950,15 @@ export function PageBuilderRenderer({
     }
   };
 
+  const scopedCss = generateBuilderScopedCss(builderData, isEditing);
+
   return (
     <div
       className={isEditing ? 'min-h-full space-y-4 p-4 transition-all' : 'w-full space-y-6'}
       style={{ backgroundColor: bg }}
       onClick={() => isEditing && onSelect?.(null)}
     >
-      {builderData?.pageSettings?.customCss && (
-        <style>{builderData.pageSettings.customCss}</style>
-      )}
+      {scopedCss && <style>{scopedCss}</style>}
 
       {sections.length === 0 && isEditing && (
         <div
@@ -853,42 +966,41 @@ export function PageBuilderRenderer({
             e.stopPropagation();
             onAddSection?.('100');
           }}
-          className="flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-[#D8CDD0] bg-white/70 px-6 py-16 text-center transition hover:border-[#B76E79] hover:bg-white"
+          className="flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-[#D8CDD0] bg-white/70 px-6 py-16 text-center transition hover:border-[#C25972] hover:bg-white"
         >
-          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#FAF7F5] text-[#B76E79]">
+          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#F9EEF1] text-[#C25972]">
             <Plus className="h-5 w-5" />
           </div>
           <p className="mt-3 text-sm font-bold text-[#1F171A]">
             Start building your page
           </p>
-          <p className="mt-1 text-xs text-[#6B5E62]">
-            Click here to add your first section, then drag widgets from the left panel.
+          <p className="mt-1 text-xs text-[#6B5B61]">
+            Click here or pick a Ready Section Starter below, then customize every detail.
           </p>
         </div>
       )}
 
       {sections.map((sec, sIdx) => {
+        const secHidden = isHiddenInPreview(
+          sec.settings?.visibility,
+          previewMode,
+          isAuthenticated,
+          isEditing
+        );
+        if (secHidden && !isEditing) return null;
+
         const isSecSelected =
           isEditing && selection?.kind === 'SECTION' && selection.id === sec.id;
-        const secBg = sec.settings?.background || {};
-        const padding = pickResponsive(sec.settings?.padding, previewMode) || '36px 24px';
-        const maxWidth = sec.settings?.boxed ? sec.settings?.maxWidth || '1280px' : '100%';
         const gap = sec.settings?.gap || '24px';
-
-        const secStyle = {
-          backgroundColor: secBg.type === 'color' ? secBg.color || '#FFFFFF' : 'transparent',
-          backgroundImage:
-            secBg.type === 'image' && secBg.image ? `url(${secBg.image})` : undefined,
-          backgroundSize: 'cover',
-          backgroundPosition: 'center',
-          padding,
-          borderRadius: sec.settings?.borderRadius || '0px',
-          maxWidth,
-        };
+        const secStyle = buildSectionInlineStyle(sec, previewMode);
+        const reverseMobile = Boolean(sec.settings?.reverseMobile);
+        const vAlign = sec.settings?.verticalAlign || 'stretch';
 
         return (
           <section
             key={sec.id}
+            id={sec.settings?.anchorId || undefined}
+            data-bid={sec.id}
             onDragOver={(e) => handleSectionDragOver(e, sIdx)}
             onDrop={(e) => handleSectionDrop(e, sIdx)}
             onDragEnd={clearDragState}
@@ -904,7 +1016,7 @@ export function PageBuilderRenderer({
               onSelect?.({ kind: 'SECTION', id: sec.id });
               setCtxMenu({
                 x: Math.min(e.clientX, window.innerWidth - 210),
-                y: Math.min(e.clientY, window.innerHeight - 240),
+                y: Math.min(e.clientY, window.innerHeight - 260),
                 kind: 'SECTION',
                 secId: sec.id,
                 label: `Section ${sIdx + 1}`,
@@ -912,20 +1024,32 @@ export function PageBuilderRenderer({
             }}
             style={secStyle}
             className={`group/sec relative mx-auto w-full transition ${
+              sec.settings?.cssClass || ''
+            } ${secHidden && isEditing ? 'opacity-40' : ''} ${
               draggingId === sec.id ? 'opacity-40 scale-[0.99]' : ''
             } ${
               isEditing
                 ? isSecSelected
-                  ? 'ring-2 ring-[#B76E79]'
-                  : 'hover:ring-1 hover:ring-[#B76E79]/60'
+                  ? 'ring-2 ring-[#C25972]'
+                  : 'hover:ring-1 hover:ring-[#C25972]/60'
                 : ''
             }`}
           >
+            {sec.settings?.topDivider && sec.settings.topDivider !== 'none' && (
+              <div className="absolute top-0 right-0 left-0 overflow-hidden">
+                <ShapeDividerSvg
+                  shape={sec.settings.topDivider}
+                  flip
+                  color={sec.settings.dividerColor || '#FAF7F5'}
+                />
+              </div>
+            )}
+
             {isEditing && dropTarget?.kind === 'SECTION' && dropTarget.index === sIdx && (
-              <div className="pointer-events-none absolute -top-2 right-0 left-0 z-40 h-1 rounded-full bg-[#B76E79] shadow-[0_0_8px_rgba(183,110,121,0.75)]" />
+              <div className="pointer-events-none absolute -top-2 right-0 left-0 z-40 h-1 rounded-full bg-[#C25972] shadow-[0_0_8px_rgba(194,89,114,0.75)]" />
             )}
             {isEditing && dropTarget?.kind === 'SECTION' && dropTarget.index === sIdx + 1 && (
-              <div className="pointer-events-none absolute right-0 -bottom-2 left-0 z-40 h-1 rounded-full bg-[#B76E79] shadow-[0_0_8px_rgba(183,110,121,0.75)]" />
+              <div className="pointer-events-none absolute right-0 -bottom-2 left-0 z-40 h-1 rounded-full bg-[#C25972] shadow-[0_0_8px_rgba(194,89,114,0.75)]" />
             )}
             {isEditing && (
               <div
@@ -947,10 +1071,11 @@ export function PageBuilderRenderer({
                 }`}
                 onClick={(e) => e.stopPropagation()}
               >
-                <span className="cursor-grab text-[#D4A5A5]" title="Drag to reorder section">
+                <span className="cursor-grab text-[#F9EEF1]" title="Drag to reorder section">
                   <GripVertical className="h-3 w-3" />
                 </span>
-                <span className="px-1 text-[#D4A5A5]">Section {sIdx + 1}</span>
+                <span className="px-1 text-[#F9EEF1]">Section {sIdx + 1}</span>
+                {secHidden && <EyeOff className="h-3 w-3 text-amber-300" title="Hidden on this device" />}
                 <button
                   type="button"
                   title="Move Section Up"
@@ -987,24 +1112,27 @@ export function PageBuilderRenderer({
             )}
 
             <div
-              className={`flex w-full ${isStacked ? 'flex-col' : 'flex-row flex-wrap md:flex-nowrap'}`}
-              style={{ gap }}
+              className={`flex w-full ${
+                isStacked
+                  ? reverseMobile
+                    ? 'flex-col-reverse'
+                    : 'flex-col'
+                  : 'flex-row flex-wrap md:flex-nowrap'
+              }`}
+              style={{ gap, alignItems: vAlign }}
             >
               {(sec.columns || []).map((col) => {
                 const isColSelected =
                   isEditing && selection?.kind === 'COLUMN' && selection.id === col.id;
                 const isDropTarget = dragOverColId === col.id;
                 const widgets = col.widgets || [];
+                const colStyle = buildColumnInlineStyle(col, sec, previewMode);
 
                 return (
                   <div
                     key={col.id}
-                    style={{
-                      width: isStacked ? '100%' : `${col.widthPct || 100}%`,
-                      flex: isStacked ? 'none' : `0 0 calc(${col.widthPct || 100}% - ${
-                        (sec.columns?.length || 1) > 1 ? '12px' : '0px'
-                      })`,
-                    }}
+                    data-bid={col.id}
+                    style={colStyle}
                     onClick={(e) => {
                       if (!isEditing) return;
                       e.stopPropagation();
@@ -1021,10 +1149,10 @@ export function PageBuilderRenderer({
                       isEditing
                         ? `min-h-[64px] rounded-xl border border-dashed p-2 ${
                             isDropTarget
-                              ? 'border-[#B76E79] bg-[#B76E79]/10'
+                              ? 'border-[#C25972] bg-[#C25972]/10'
                               : isColSelected
-                              ? 'border-[#B76E79] bg-[#B76E79]/5'
-                              : 'border-[#D8CDD0]/70 hover:border-[#B76E79]/60'
+                              ? 'border-[#C25972] bg-[#C25972]/5'
+                              : 'border-[#D8CDD0]/70 hover:border-[#C25972]/60'
                           }`
                         : ''
                     }`}
@@ -1036,6 +1164,14 @@ export function PageBuilderRenderer({
                     )}
 
                     {widgets.map((w, wIdx) => {
+                      const wHidden = isHiddenInPreview(
+                        w.advanced?.visibility,
+                        previewMode,
+                        isAuthenticated,
+                        isEditing
+                      );
+                      if (wHidden && !isEditing) return null;
+
                       const isWSelected =
                         isEditing && selection?.kind === 'WIDGET' && selection.id === w.id;
                       const showBeforeLine =
@@ -1049,9 +1185,15 @@ export function PageBuilderRenderer({
                         dropTarget?.kind === 'WIDGET' &&
                         dropTarget.colId === col.id &&
                         dropTarget.index === widgets.length;
+
+                      const wrapperStyle = buildWidgetWrapperStyle(w, previewMode);
+
                       return (
                         <div
                           key={w.id}
+                          id={w.advanced?.anchorId || undefined}
+                          data-bid={w.id}
+                          style={wrapperStyle}
                           draggable={isEditing && !isWSelected}
                           onDragStart={(e) => {
                             if (!isEditing) return;
@@ -1115,18 +1257,19 @@ export function PageBuilderRenderer({
                             });
                             setCtxMenu({
                               x: Math.min(e.clientX, window.innerWidth - 210),
-                              y: Math.min(e.clientY, window.innerHeight - 240),
+                              y: Math.min(e.clientY, window.innerHeight - 300),
                               kind: 'WIDGET',
                               secId: sec.id,
                               colId: col.id,
                               widgetId: w.id,
+                              widget: w,
                               wIdx,
                               label: w.widgetType,
                             });
                           }}
-                          className={`group/w relative transition ${
-                            draggingId === w.id ? 'opacity-35 scale-[0.98]' : ''
-                          } ${
+                          className={`group/w relative ${w.advanced?.cssClass || ''} ${
+                            wHidden && isEditing ? 'opacity-40' : ''
+                          } ${draggingId === w.id ? 'opacity-35 scale-[0.98]' : ''} ${
                             isEditing
                               ? isWSelected
                                 ? 'rounded-lg ring-2 ring-[#1F171A]'
@@ -1135,10 +1278,10 @@ export function PageBuilderRenderer({
                           }`}
                         >
                           {showBeforeLine && (
-                            <div className="pointer-events-none absolute -top-1.5 right-0 left-0 z-40 h-1 rounded-full bg-[#B76E79] shadow-[0_0_8px_rgba(183,110,121,0.75)]" />
+                            <div className="pointer-events-none absolute -top-1.5 right-0 left-0 z-40 h-1 rounded-full bg-[#C25972] shadow-[0_0_8px_rgba(194,89,114,0.75)]" />
                           )}
                           {showAfterLine && (
-                            <div className="pointer-events-none absolute right-0 -bottom-1.5 left-0 z-40 h-1 rounded-full bg-[#B76E79] shadow-[0_0_8px_rgba(183,110,121,0.75)]" />
+                            <div className="pointer-events-none absolute right-0 -bottom-1.5 left-0 z-40 h-1 rounded-full bg-[#C25972] shadow-[0_0_8px_rgba(194,89,114,0.75)]" />
                           )}
                           {isEditing && (
                             <div
@@ -1149,7 +1292,7 @@ export function PageBuilderRenderer({
                               }`}
                               onClick={(e) => e.stopPropagation()}
                             >
-                              <span className="cursor-grab px-0.5 text-[#D4A5A5]">
+                              <span className="cursor-grab px-0.5 text-[#F9EEF1]">
                                 <GripVertical className="h-3 w-3" />
                               </span>
                               <button
@@ -1200,6 +1343,15 @@ export function PageBuilderRenderer({
                 );
               })}
             </div>
+
+            {sec.settings?.bottomDivider && sec.settings.bottomDivider !== 'none' && (
+              <div className="absolute right-0 bottom-0 left-0 overflow-hidden">
+                <ShapeDividerSvg
+                  shape={sec.settings.bottomDivider}
+                  color={sec.settings.dividerColor || '#FAF7F5'}
+                />
+              </div>
+            )}
           </section>
         );
       })}
@@ -1209,14 +1361,14 @@ export function PageBuilderRenderer({
         <div
           data-builder-ctx-menu="true"
           style={{
-            top: Math.max(8, Math.min(ctxMenu.y, window.innerHeight - 250)),
-            left: Math.max(8, Math.min(ctxMenu.x, window.innerWidth - 205)),
+            top: Math.max(8, Math.min(ctxMenu.y, window.innerHeight - 310)),
+            left: Math.max(8, Math.min(ctxMenu.x, window.innerWidth - 215)),
           }}
           onClick={(e) => e.stopPropagation()}
           onContextMenu={(e) => e.preventDefault()}
-          className="fixed z-50 w-48 overflow-hidden rounded-xl border border-slate-200 bg-white py-1 text-xs shadow-xl"
+          className="fixed z-50 w-52 overflow-hidden rounded-xl border border-slate-200 bg-white py-1 text-xs shadow-xl"
         >
-          <div className="border-b border-slate-100 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-[#B76E79]">
+          <div className="border-b border-slate-100 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-[#C25972]">
             {ctxMenu.label}
           </div>
           {ctxMenu.kind === 'WIDGET' ? (
@@ -1246,6 +1398,38 @@ export function PageBuilderRenderer({
               >
                 <Copy className="h-3.5 w-3.5 text-slate-400" /> Duplicate
               </button>
+              <button
+                type="button"
+                onClick={() => {
+                  onCopyWidgetStyle?.(ctxMenu.widget);
+                  setCtxMenu(null);
+                }}
+                className="flex w-full items-center gap-2 px-3 py-2 text-left text-slate-700 hover:bg-[#FAF7F5]"
+              >
+                <Paintbrush className="h-3.5 w-3.5 text-slate-400" /> Copy Style
+              </button>
+              <button
+                type="button"
+                disabled={!copiedStyle}
+                onClick={() => {
+                  onPasteWidgetStyle?.(ctxMenu.secId, ctxMenu.colId, ctxMenu.widgetId);
+                  setCtxMenu(null);
+                }}
+                className="flex w-full items-center gap-2 px-3 py-2 text-left text-slate-700 hover:bg-[#FAF7F5] disabled:opacity-40"
+              >
+                <ClipboardPaste className="h-3.5 w-3.5 text-slate-400" /> Paste Style
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  onResetWidgetStyle?.(ctxMenu.secId, ctxMenu.colId, ctxMenu.widgetId);
+                  setCtxMenu(null);
+                }}
+                className="flex w-full items-center gap-2 px-3 py-2 text-left text-slate-700 hover:bg-[#FAF7F5]"
+              >
+                <RotateCcw className="h-3.5 w-3.5 text-slate-400" /> Reset Style
+              </button>
+              <div className="my-1 border-t border-slate-100" />
               <button
                 type="button"
                 onClick={() => {

@@ -1,0 +1,1734 @@
+import { useState } from 'react';
+import {
+  AlignCenter,
+  AlignLeft,
+  AlignRight,
+  ChevronDown,
+  Monitor,
+  RotateCcw,
+  Smartphone,
+  Sparkles,
+  Tablet,
+  Upload,
+  X,
+} from 'lucide-react';
+import { CustomSelect } from '../../../components/common/FormControls';
+import {
+  BRAND_SWATCHES,
+  BUILDER_ICON_NAMES,
+  ENTRANCE_ANIMATIONS,
+  FONT_FAMILIES,
+  HOVER_EFFECTS,
+  SECTION_DESIGN_PRESETS,
+  SHADOW_PRESETS,
+  SHAPE_DIVIDERS,
+  UNIVERSAL_WIDGET_STYLES,
+  WIDGET_DESIGN_PRESETS,
+  getBuilderIconComponent,
+} from './builderPresets';
+import { COLUMN_PRESETS } from './builderSchema';
+
+export const inspectorInputCls =
+  'min-h-[34px] w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs text-slate-900 outline-none focus:border-[#C25972]';
+export const inspectorAreaCls =
+  'w-full rounded-lg border border-slate-200 bg-white p-2 text-xs text-slate-900 outline-none focus:border-[#C25972]';
+
+export function InspectorGroup({ title, defaultOpen = true, badge, children }) {
+  const [open, setOpen] = useState(defaultOpen);
+  return (
+    <div className="overflow-hidden rounded-xl border border-slate-200/90 bg-white">
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        className="flex w-full items-center justify-between bg-[#FAF7F5]/70 px-3 py-2 text-left"
+      >
+        <span className="flex items-center gap-1.5 text-[11px] font-bold tracking-wide text-[#1F171A]">
+          {title}
+          {badge && (
+            <span className="rounded-full bg-[#F9EEF1] px-1.5 py-0.5 text-[9px] font-bold text-[#C25972]">
+              {badge}
+            </span>
+          )}
+        </span>
+        <ChevronDown
+          className={`h-3.5 w-3.5 text-slate-400 transition-transform ${open ? 'rotate-180' : ''}`}
+        />
+      </button>
+      {open && <div className="space-y-2.5 border-t border-slate-100 p-3">{children}</div>}
+    </div>
+  );
+}
+
+export function Field({ label, previewMode, onPreviewModeChange, children }) {
+  const NextIcon =
+    previewMode === 'mobile' ? Smartphone : previewMode === 'tablet' ? Tablet : Monitor;
+  const cycleMode = () => {
+    if (!onPreviewModeChange) return;
+    const order = ['desktop', 'tablet', 'mobile'];
+    const next = order[(order.indexOf(previewMode || 'desktop') + 1) % order.length];
+    onPreviewModeChange(next);
+  };
+  return (
+    <div>
+      <div className="mb-1 flex items-center justify-between gap-1">
+        <label className="text-[11px] font-semibold text-slate-600">{label}</label>
+        {previewMode && onPreviewModeChange && (
+          <button
+            type="button"
+            onClick={cycleMode}
+            title={`Editing ${previewMode} breakpoint (click to switch)`}
+            className="inline-flex items-center gap-1 rounded bg-slate-100 px-1.5 py-0.5 text-[9px] font-bold uppercase text-slate-600 hover:bg-[#F9EEF1] hover:text-[#C25972]"
+          >
+            <NextIcon className="h-2.5 w-2.5" />
+            {previewMode}
+          </button>
+        )}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+export function ColorSwatchField({ label, value = '', onChange, placeholder = 'Default' }) {
+  const safeHex = /^#[0-9a-fA-F]{6}$/.test(value) ? value : '#1F171A';
+  return (
+    <div>
+      <div className="mb-1 flex items-center justify-between">
+        <label className="text-[11px] font-semibold text-slate-600">{label}</label>
+        {value && (
+          <button
+            type="button"
+            onClick={() => onChange('')}
+            className="inline-flex items-center gap-0.5 text-[10px] text-slate-400 hover:text-rose-600"
+            title="Reset color"
+          >
+            <X className="h-2.5 w-2.5" /> Reset
+          </button>
+        )}
+      </div>
+      <div className="flex items-center gap-1.5">
+        <input
+          type="color"
+          value={safeHex}
+          onChange={(e) => onChange(e.target.value)}
+          className="h-8 w-9 shrink-0 cursor-pointer rounded-lg border border-slate-200 bg-white p-0.5"
+        />
+        <input
+          value={value || ''}
+          placeholder={placeholder}
+          onChange={(e) => onChange(e.target.value)}
+          className={`${inspectorInputCls} font-mono`}
+        />
+      </div>
+      <div className="mt-1.5 flex flex-wrap gap-1">
+        {BRAND_SWATCHES.map((sw) => (
+          <button
+            key={sw.hex}
+            type="button"
+            title={`${sw.label} (${sw.hex})`}
+            onClick={() => onChange(sw.hex)}
+            style={{ backgroundColor: sw.hex }}
+            className={`h-4 w-4 rounded-full border transition hover:scale-110 ${
+              value?.toLowerCase() === sw.hex.toLowerCase()
+                ? 'ring-2 ring-[#C25972] ring-offset-1 border-white'
+                : 'border-slate-300'
+            }`}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function MediaUploadField({ label, value = '', onChange, onUploadFile, uploading = false }) {
+  return (
+    <div className="space-y-1.5">
+      {label && <label className="block text-[11px] font-semibold text-slate-600">{label}</label>}
+      <div className="flex gap-1.5">
+        <input
+          value={value || ''}
+          placeholder="https://... or upload"
+          onChange={(e) => onChange(e.target.value)}
+          className={inspectorInputCls}
+        />
+        {onUploadFile && (
+          <label className="inline-flex shrink-0 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-[#FAF7F5] px-2.5 text-[11px] font-semibold text-[#1F171A] hover:border-[#C25972]">
+            <Upload className="h-3.5 w-3.5" />
+            <input
+              type="file"
+              accept="image/*"
+              className="hidden"
+              disabled={uploading}
+              onChange={(e) => onUploadFile(e, onChange)}
+            />
+          </label>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export function IconPickerField({ label = 'Icon', value = 'Sparkles', onChange }) {
+  const [open, setOpen] = useState(false);
+  const [q, setQ] = useState('');
+  const ActiveIcon = getBuilderIconComponent(value);
+  const list = q.trim()
+    ? BUILDER_ICON_NAMES.filter((n) => n.toLowerCase().includes(q.trim().toLowerCase()))
+    : BUILDER_ICON_NAMES;
+
+  return (
+    <div>
+      <label className="mb-1 block text-[11px] font-semibold text-slate-600">{label}</label>
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        className="flex min-h-[36px] w-full items-center justify-between rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-800 hover:border-[#C25972]"
+      >
+        <span className="flex items-center gap-2">
+          <span className="flex h-6 w-6 items-center justify-center rounded-md bg-[#F9EEF1] text-[#C25972]">
+            <ActiveIcon className="h-3.5 w-3.5" />
+          </span>
+          {value || 'Sparkles'}
+        </span>
+        <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
+      </button>
+      {open && (
+        <div className="mt-1.5 rounded-xl border border-slate-200 bg-white p-2 shadow-sm">
+          <input
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Filter icons..."
+            className="mb-2 min-h-[30px] w-full rounded-md border border-slate-200 px-2 text-[11px] outline-none focus:border-[#C25972]"
+          />
+          <div className="grid max-h-40 grid-cols-6 gap-1 overflow-y-auto">
+            {list.map((name) => {
+              const Icon = getBuilderIconComponent(name);
+              const active = name === value;
+              return (
+                <button
+                  key={name}
+                  type="button"
+                  title={name}
+                  onClick={() => {
+                    onChange(name);
+                    setOpen(false);
+                  }}
+                  className={`flex h-8 items-center justify-center rounded-lg border transition ${
+                    active
+                      ? 'border-[#C25972] bg-[#F9EEF1] text-[#C25972]'
+                      : 'border-transparent text-slate-700 hover:bg-slate-100'
+                  }`}
+                >
+                  <Icon className="h-4 w-4" />
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function getResp(obj, mode, fallback = '') {
+  if (!obj) return fallback;
+  if (typeof obj === 'string') return obj;
+  return obj[mode] ?? obj.desktop ?? fallback;
+}
+
+function setResp(obj, mode, val, defaultDesktop = '') {
+  const base =
+    obj && typeof obj === 'object' && !Array.isArray(obj)
+      ? { ...obj }
+      : { desktop: typeof obj === 'string' ? obj : defaultDesktop };
+  base[mode] = val;
+  return base;
+}
+
+// ============================================================================
+// 1. SECTION INSPECTOR
+// ============================================================================
+export function SectionInspectorPanel({
+  section,
+  tab,
+  previewMode,
+  onPreviewModeChange,
+  onUpdate,
+  onChangeColumnsPreset,
+  onUploadImage,
+  uploading,
+}) {
+  const st = section.settings || {};
+  const bg = st.background || { type: 'color', color: '#FFFFFF' };
+  const vis = st.visibility || { desktop: true, tablet: true, mobile: true, auth: 'ALL' };
+  const anim = st.animation || { entrance: 'none', durationMs: 450, delayMs: 0 };
+
+  if (tab === 'CONTENT') {
+    return (
+      <div className="space-y-3">
+        <InspectorGroup title="Ready Section Designs" badge="1-Click">
+          <div className="grid grid-cols-2 gap-1.5">
+            {SECTION_DESIGN_PRESETS.map((preset) => (
+              <button
+                key={preset.id}
+                type="button"
+                onClick={() =>
+                  onUpdate((sec) => {
+                    sec.settings = {
+                      ...sec.settings,
+                      ...JSON.parse(JSON.stringify(preset.settings)),
+                      columnsLayout: sec.settings?.columnsLayout || '100',
+                    };
+                  })
+                }
+                className="rounded-lg border border-slate-200 bg-[#FAF7F5]/60 px-2.5 py-2 text-left text-[11px] font-semibold text-slate-800 transition hover:border-[#C25972] hover:bg-white"
+              >
+                {preset.label}
+              </button>
+            ))}
+          </div>
+        </InspectorGroup>
+
+        <InspectorGroup title="Layout & Columns">
+          <Field label="Column Structure">
+            <CustomSelect
+              value={st.columnsLayout || '100'}
+              onChange={onChangeColumnsPreset}
+              options={COLUMN_PRESETS.map((p) => ({ value: p.id, label: p.label }))}
+            />
+          </Field>
+          <div className="grid grid-cols-2 gap-2">
+            <Field label="Content Width">
+              <CustomSelect
+                value={st.boxed === false ? 'FULL' : 'BOXED'}
+                onChange={(v) =>
+                  onUpdate((sec) => {
+                    sec.settings.boxed = v === 'BOXED';
+                  })
+                }
+                options={[
+                  { value: 'BOXED', label: 'Boxed' },
+                  { value: 'FULL', label: 'Full Width' },
+                ]}
+              />
+            </Field>
+            <Field label="Max Width">
+              <input
+                value={st.maxWidth || '1280px'}
+                disabled={st.boxed === false}
+                onChange={(e) =>
+                  onUpdate((sec) => {
+                    sec.settings.maxWidth = e.target.value;
+                  })
+                }
+                className={`${inspectorInputCls} font-mono disabled:opacity-40`}
+              />
+            </Field>
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <Field label="Column Gap">
+              <input
+                value={st.gap || '24px'}
+                onChange={(e) =>
+                  onUpdate((sec) => {
+                    sec.settings.gap = e.target.value;
+                  })
+                }
+                className={`${inspectorInputCls} font-mono`}
+              />
+            </Field>
+            <Field label="Min Height">
+              <input
+                value={st.minHeight || ''}
+                placeholder="auto (e.g. 420px)"
+                onChange={(e) =>
+                  onUpdate((sec) => {
+                    sec.settings.minHeight = e.target.value;
+                  })
+                }
+                className={`${inspectorInputCls} font-mono`}
+              />
+            </Field>
+          </div>
+          <Field label="Vertical Alignment">
+            <CustomSelect
+              value={st.verticalAlign || 'stretch'}
+              onChange={(v) =>
+                onUpdate((sec) => {
+                  sec.settings.verticalAlign = v;
+                })
+              }
+              options={[
+                { value: 'stretch', label: 'Stretch (Default)' },
+                { value: 'flex-start', label: 'Top' },
+                { value: 'center', label: 'Middle / Center' },
+                { value: 'flex-end', label: 'Bottom' },
+              ]}
+            />
+          </Field>
+          <label className="flex items-center justify-between rounded-lg border border-slate-200 px-2.5 py-2">
+            <span className="text-[11px] font-medium text-slate-700">Reverse Columns on Mobile</span>
+            <input
+              type="checkbox"
+              checked={Boolean(st.reverseMobile)}
+              onChange={(e) =>
+                onUpdate((sec) => {
+                  sec.settings.reverseMobile = e.target.checked;
+                })
+              }
+            />
+          </label>
+        </InspectorGroup>
+      </div>
+    );
+  }
+
+  if (tab === 'STYLE') {
+    return (
+      <div className="space-y-3">
+        <InspectorGroup title="Background">
+          <Field label="Background Type">
+            <CustomSelect
+              value={bg.type || 'color'}
+              onChange={(v) =>
+                onUpdate((sec) => {
+                  sec.settings.background = { ...(sec.settings.background || {}), type: v };
+                })
+              }
+              options={[
+                { value: 'none', label: 'Transparent' },
+                { value: 'color', label: 'Solid Color' },
+                { value: 'gradient', label: 'Linear Gradient' },
+                { value: 'image', label: 'Background Image' },
+              ]}
+            />
+          </Field>
+          {(bg.type === 'color' || !bg.type) && (
+            <ColorSwatchField
+              label="Color"
+              value={bg.color || '#FFFFFF'}
+              onChange={(val) =>
+                onUpdate((sec) => {
+                  sec.settings.background = { ...(sec.settings.background || {}), type: 'color', color: val };
+                })
+              }
+            />
+          )}
+          {bg.type === 'gradient' && (
+            <>
+              <ColorSwatchField
+                label="From Color"
+                value={bg.gradientFrom || '#1F171A'}
+                onChange={(val) =>
+                  onUpdate((sec) => {
+                    sec.settings.background = { ...(sec.settings.background || {}), gradientFrom: val };
+                  })
+                }
+              />
+              <ColorSwatchField
+                label="To Color"
+                value={bg.gradientTo || '#C25972'}
+                onChange={(val) =>
+                  onUpdate((sec) => {
+                    sec.settings.background = { ...(sec.settings.background || {}), gradientTo: val };
+                  })
+                }
+              />
+              <Field label={`Angle (${bg.gradientAngle ?? 135}°)`}>
+                <input
+                  type="range"
+                  min={0}
+                  max={360}
+                  value={bg.gradientAngle ?? 135}
+                  onChange={(e) =>
+                    onUpdate((sec) => {
+                      sec.settings.background = {
+                        ...(sec.settings.background || {}),
+                        gradientAngle: Number(e.target.value),
+                      };
+                    })
+                  }
+                  className="w-full accent-[#C25972]"
+                />
+              </Field>
+            </>
+          )}
+          {bg.type === 'image' && (
+            <>
+              <MediaUploadField
+                label="Background Image"
+                value={bg.image || ''}
+                uploading={uploading}
+                onUploadFile={onUploadImage}
+                onChange={(val) =>
+                  onUpdate((sec) => {
+                    sec.settings.background = { ...(sec.settings.background || {}), image: val };
+                  })
+                }
+              />
+              <Field label="Dark / Color Overlay (CSS rgba)">
+                <input
+                  value={bg.overlay || ''}
+                  placeholder="rgba(31, 23, 26, 0.45)"
+                  onChange={(e) =>
+                    onUpdate((sec) => {
+                      sec.settings.background = { ...(sec.settings.background || {}), overlay: e.target.value };
+                    })
+                  }
+                  className={`${inspectorInputCls} font-mono`}
+                />
+              </Field>
+            </>
+          )}
+        </InspectorGroup>
+
+        <InspectorGroup title="Border, Radius & Shadow">
+          <div className="grid grid-cols-2 gap-2">
+            <Field label="Border Style">
+              <CustomSelect
+                value={st.borderStyle || 'none'}
+                onChange={(v) =>
+                  onUpdate((sec) => {
+                    sec.settings.borderStyle = v;
+                  })
+                }
+                options={[
+                  { value: 'none', label: 'None' },
+                  { value: 'solid', label: 'Solid' },
+                  { value: 'dashed', label: 'Dashed' },
+                  { value: 'double', label: 'Double' },
+                ]}
+              />
+            </Field>
+            <Field label="Border Width">
+              <input
+                value={st.borderWidth || '1px'}
+                onChange={(e) =>
+                  onUpdate((sec) => {
+                    sec.settings.borderWidth = e.target.value;
+                  })
+                }
+                className={`${inspectorInputCls} font-mono`}
+              />
+            </Field>
+          </div>
+          {st.borderStyle && st.borderStyle !== 'none' && (
+            <ColorSwatchField
+              label="Border Color"
+              value={st.borderColor || '#E6DCDF'}
+              onChange={(val) =>
+                onUpdate((sec) => {
+                  sec.settings.borderColor = val;
+                })
+              }
+            />
+          )}
+          <div className="grid grid-cols-2 gap-2">
+            <Field label="Border Radius">
+              <input
+                value={st.borderRadius || '20px'}
+                onChange={(e) =>
+                  onUpdate((sec) => {
+                    sec.settings.borderRadius = e.target.value;
+                  })
+                }
+                className={`${inspectorInputCls} font-mono`}
+              />
+            </Field>
+            <Field label="Box Shadow">
+              <CustomSelect
+                value={st.boxShadow || 'none'}
+                onChange={(v) =>
+                  onUpdate((sec) => {
+                    sec.settings.boxShadow = v;
+                  })
+                }
+                options={SHADOW_PRESETS.map((s) => ({ value: s.value, label: s.label }))}
+              />
+            </Field>
+          </div>
+        </InspectorGroup>
+
+        <InspectorGroup title="Shape Dividers" defaultOpen={false}>
+          <div className="grid grid-cols-2 gap-2">
+            <Field label="Top Shape">
+              <CustomSelect
+                value={st.topDivider || 'none'}
+                onChange={(v) =>
+                  onUpdate((sec) => {
+                    sec.settings.topDivider = v;
+                  })
+                }
+                options={SHAPE_DIVIDERS}
+              />
+            </Field>
+            <Field label="Bottom Shape">
+              <CustomSelect
+                value={st.bottomDivider || 'none'}
+                onChange={(v) =>
+                  onUpdate((sec) => {
+                    sec.settings.bottomDivider = v;
+                  })
+                }
+                options={SHAPE_DIVIDERS}
+              />
+            </Field>
+          </div>
+          {(st.topDivider && st.topDivider !== 'none') ||
+          (st.bottomDivider && st.bottomDivider !== 'none') ? (
+            <ColorSwatchField
+              label="Divider Fill Color"
+              value={st.dividerColor || '#FAF7F5'}
+              onChange={(val) =>
+                onUpdate((sec) => {
+                  sec.settings.dividerColor = val;
+                })
+              }
+            />
+          ) : null}
+        </InspectorGroup>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-3">
+      <InspectorGroup title="Responsive Spacing">
+        <Field
+          label="Padding"
+          previewMode={previewMode}
+          onPreviewModeChange={onPreviewModeChange}
+        >
+          <input
+            value={getResp(st.padding, previewMode, '48px 24px')}
+            onChange={(e) =>
+              onUpdate((sec) => {
+                sec.settings.padding = setResp(sec.settings.padding, previewMode, e.target.value, '48px 24px');
+              })
+            }
+            placeholder="48px 24px"
+            className={`${inspectorInputCls} font-mono`}
+          />
+          <div className="mt-1 flex flex-wrap gap-1">
+            {['0px', '24px 16px', '48px 24px', '72px 32px', '96px 40px'].map((p) => (
+              <button
+                key={p}
+                type="button"
+                onClick={() =>
+                  onUpdate((sec) => {
+                    sec.settings.padding = setResp(sec.settings.padding, previewMode, p, '48px 24px');
+                  })
+                }
+                className="rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-mono text-[10px] text-slate-600 hover:border-[#C25972]"
+              >
+                {p}
+              </button>
+            ))}
+          </div>
+        </Field>
+        <Field
+          label="Margin"
+          previewMode={previewMode}
+          onPreviewModeChange={onPreviewModeChange}
+        >
+          <input
+            value={getResp(st.margin, previewMode, '')}
+            placeholder="0 auto 24px auto"
+            onChange={(e) =>
+              onUpdate((sec) => {
+                sec.settings.margin = setResp(sec.settings.margin, previewMode, e.target.value, '');
+              })
+            }
+            className={`${inspectorInputCls} font-mono`}
+          />
+        </Field>
+      </InspectorGroup>
+
+      <InspectorGroup title="Motion & Entrance">
+        <Field label="Entrance Animation">
+          <CustomSelect
+            value={anim.entrance || 'none'}
+            onChange={(v) =>
+              onUpdate((sec) => {
+                sec.settings.animation = { ...(sec.settings.animation || {}), entrance: v };
+              })
+            }
+            options={ENTRANCE_ANIMATIONS}
+          />
+        </Field>
+        <div className="grid grid-cols-2 gap-2">
+          <Field label="Duration (ms)">
+            <input
+              type="number"
+              step={50}
+              value={anim.durationMs ?? 450}
+              onChange={(e) =>
+                onUpdate((sec) => {
+                  sec.settings.animation = {
+                    ...(sec.settings.animation || {}),
+                    durationMs: Number(e.target.value),
+                  };
+                })
+              }
+              className={inspectorInputCls}
+            />
+          </Field>
+          <Field label="Delay (ms)">
+            <input
+              type="number"
+              step={50}
+              value={anim.delayMs ?? 0}
+              onChange={(e) =>
+                onUpdate((sec) => {
+                  sec.settings.animation = {
+                    ...(sec.settings.animation || {}),
+                    delayMs: Number(e.target.value),
+                  };
+                })
+              }
+              className={inspectorInputCls}
+            />
+          </Field>
+        </div>
+      </InspectorGroup>
+
+      <InspectorGroup title="Visibility & Attributes" defaultOpen={false}>
+        <div className="space-y-1.5">
+          {[
+            ['desktop', 'Show on Desktop'],
+            ['tablet', 'Show on Tablet'],
+            ['mobile', 'Show on Mobile'],
+          ].map(([k, lbl]) => (
+            <label key={k} className="flex items-center justify-between rounded-lg border border-slate-200 px-2.5 py-1.5">
+              <span className="text-[11px] text-slate-700">{lbl}</span>
+              <input
+                type="checkbox"
+                checked={vis[k] !== false}
+                onChange={(e) =>
+                  onUpdate((sec) => {
+                    sec.settings.visibility = { ...vis, [k]: e.target.checked };
+                  })
+                }
+              />
+            </label>
+          ))}
+        </div>
+        <Field label="User Visibility">
+          <CustomSelect
+            value={vis.auth || 'ALL'}
+            onChange={(v) =>
+              onUpdate((sec) => {
+                sec.settings.visibility = { ...vis, auth: v };
+              })
+            }
+            options={[
+              { value: 'ALL', label: 'Everyone' },
+              { value: 'LOGGED_IN', label: 'Logged-in Customers Only' },
+              { value: 'GUEST', label: 'Logged-out Guests Only' },
+            ]}
+          />
+        </Field>
+        <div className="grid grid-cols-2 gap-2">
+          <Field label="HTML Anchor ID">
+            <input
+              value={st.anchorId || ''}
+              placeholder="e.g. faq"
+              onChange={(e) =>
+                onUpdate((sec) => {
+                  sec.settings.anchorId = e.target.value.replace(/^#/, '');
+                })
+              }
+              className={`${inspectorInputCls} font-mono`}
+            />
+          </Field>
+          <Field label="CSS Class">
+            <input
+              value={st.cssClass || ''}
+              onChange={(e) =>
+                onUpdate((sec) => {
+                  sec.settings.cssClass = e.target.value;
+                })
+              }
+              className={`${inspectorInputCls} font-mono`}
+            />
+          </Field>
+        </div>
+        <Field label="Scoped Custom CSS (use `selector`)">
+          <textarea
+            rows={3}
+            value={st.customCss || ''}
+            placeholder="selector { backdrop-filter: blur(8px); }"
+            onChange={(e) =>
+              onUpdate((sec) => {
+                sec.settings.customCss = e.target.value;
+              })
+            }
+            className={`${inspectorAreaCls} font-mono text-[11px]`}
+          />
+        </Field>
+      </InspectorGroup>
+    </div>
+  );
+}
+
+// ============================================================================
+// 2. COLUMN INSPECTOR
+// ============================================================================
+export function ColumnInspectorPanel({
+  column,
+  tab,
+  previewMode,
+  onPreviewModeChange,
+  onUpdate,
+  onUploadImage,
+  uploading,
+}) {
+  const st = column.settings || {};
+  const bg = st.background || { type: 'none', color: '' };
+
+  if (tab === 'CONTENT') {
+    return (
+      <div className="space-y-3">
+        <InspectorGroup title="Column Layout">
+          <Field label={`Column Width (${Math.round(column.widthPct || 100)}%)`}>
+            <div className="flex items-center gap-2">
+              <input
+                type="range"
+                min={10}
+                max={100}
+                value={Math.round(column.widthPct || 100)}
+                onChange={(e) =>
+                  onUpdate((col) => {
+                    col.widthPct = Number(e.target.value);
+                  })
+                }
+                className="flex-1 accent-[#C25972]"
+              />
+              <input
+                type="number"
+                min={10}
+                max={100}
+                value={Math.round(column.widthPct || 100)}
+                onChange={(e) =>
+                  onUpdate((col) => {
+                    col.widthPct = Number(e.target.value);
+                  })
+                }
+                className="h-8 w-16 rounded-lg border border-slate-200 px-2 font-mono text-xs"
+              />
+            </div>
+          </Field>
+          <Field label="Vertical Align">
+            <CustomSelect
+              value={st.verticalAlign || 'flex-start'}
+              onChange={(v) =>
+                onUpdate((col) => {
+                  col.settings = { ...(col.settings || {}), verticalAlign: v };
+                })
+              }
+              options={[
+                { value: 'flex-start', label: 'Top' },
+                { value: 'center', label: 'Middle' },
+                { value: 'flex-end', label: 'Bottom' },
+                { value: 'space-between', label: 'Space Between' },
+              ]}
+            />
+          </Field>
+          <Field label="Widget Gap">
+            <input
+              value={st.widgetGap || ''}
+              placeholder="12px"
+              onChange={(e) =>
+                onUpdate((col) => {
+                  col.settings = { ...(col.settings || {}), widgetGap: e.target.value };
+                })
+              }
+              className={`${inspectorInputCls} font-mono`}
+            />
+          </Field>
+          <label className="flex items-center justify-between rounded-lg border border-slate-200 px-2.5 py-2">
+            <span className="text-[11px] font-medium text-slate-700">Sticky Column on Scroll</span>
+            <input
+              type="checkbox"
+              checked={Boolean(st.sticky)}
+              onChange={(e) =>
+                onUpdate((col) => {
+                  col.settings = { ...(col.settings || {}), sticky: e.target.checked };
+                })
+              }
+            />
+          </label>
+        </InspectorGroup>
+      </div>
+    );
+  }
+
+  if (tab === 'STYLE') {
+    return (
+      <div className="space-y-3">
+        <InspectorGroup title="Column Background">
+          <Field label="Type">
+            <CustomSelect
+              value={bg.type || 'none'}
+              onChange={(v) =>
+                onUpdate((col) => {
+                  col.settings = {
+                    ...(col.settings || {}),
+                    background: { ...(col.settings?.background || {}), type: v },
+                  };
+                })
+              }
+              options={[
+                { value: 'none', label: 'Transparent' },
+                { value: 'color', label: 'Solid Color' },
+                { value: 'gradient', label: 'Linear Gradient' },
+                { value: 'image', label: 'Image' },
+              ]}
+            />
+          </Field>
+          {bg.type === 'color' && (
+            <ColorSwatchField
+              label="Background Color"
+              value={bg.color || '#FFFFFF'}
+              onChange={(val) =>
+                onUpdate((col) => {
+                  col.settings = {
+                    ...(col.settings || {}),
+                    background: { ...(col.settings?.background || {}), type: 'color', color: val },
+                  };
+                })
+              }
+            />
+          )}
+          {bg.type === 'gradient' && (
+            <>
+              <ColorSwatchField
+                label="From"
+                value={bg.gradientFrom || '#FAF7F5'}
+                onChange={(val) =>
+                  onUpdate((col) => {
+                    col.settings = {
+                      ...(col.settings || {}),
+                      background: { ...(col.settings?.background || {}), gradientFrom: val },
+                    };
+                  })
+                }
+              />
+              <ColorSwatchField
+                label="To"
+                value={bg.gradientTo || '#F9EEF1'}
+                onChange={(val) =>
+                  onUpdate((col) => {
+                    col.settings = {
+                      ...(col.settings || {}),
+                      background: { ...(col.settings?.background || {}), gradientTo: val },
+                    };
+                  })
+                }
+              />
+            </>
+          )}
+          {bg.type === 'image' && (
+            <MediaUploadField
+              label="Column Image"
+              value={bg.image || ''}
+              uploading={uploading}
+              onUploadFile={onUploadImage}
+              onChange={(val) =>
+                onUpdate((col) => {
+                  col.settings = {
+                    ...(col.settings || {}),
+                    background: { ...(col.settings?.background || {}), image: val },
+                  };
+                })
+              }
+            />
+          )}
+        </InspectorGroup>
+
+        <InspectorGroup title="Border & Shadow">
+          <div className="grid grid-cols-2 gap-2">
+            <Field label="Border">
+              <CustomSelect
+                value={st.borderStyle || 'none'}
+                onChange={(v) =>
+                  onUpdate((col) => {
+                    col.settings = { ...(col.settings || {}), borderStyle: v };
+                  })
+                }
+                options={[
+                  { value: 'none', label: 'None' },
+                  { value: 'solid', label: 'Solid' },
+                  { value: 'dashed', label: 'Dashed' },
+                ]}
+              />
+            </Field>
+            <Field label="Radius">
+              <input
+                value={st.borderRadius || '16px'}
+                onChange={(e) =>
+                  onUpdate((col) => {
+                    col.settings = { ...(col.settings || {}), borderRadius: e.target.value };
+                  })
+                }
+                className={`${inspectorInputCls} font-mono`}
+              />
+            </Field>
+          </div>
+          {st.borderStyle && st.borderStyle !== 'none' && (
+            <ColorSwatchField
+              label="Border Color"
+              value={st.borderColor || '#E6DCDF'}
+              onChange={(val) =>
+                onUpdate((col) => {
+                  col.settings = { ...(col.settings || {}), borderColor: val };
+                })
+              }
+            />
+          )}
+          <Field label="Box Shadow">
+            <CustomSelect
+              value={st.boxShadow || 'none'}
+              onChange={(v) =>
+                onUpdate((col) => {
+                  col.settings = { ...(col.settings || {}), boxShadow: v };
+                })
+              }
+              options={SHADOW_PRESETS.map((s) => ({ value: s.value, label: s.label }))}
+            />
+          </Field>
+        </InspectorGroup>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-3">
+      <InspectorGroup title="Column Spacing">
+        <Field label="Padding" previewMode={previewMode} onPreviewModeChange={onPreviewModeChange}>
+          <input
+            value={getResp(st.padding, previewMode, '')}
+            placeholder="20px"
+            onChange={(e) =>
+              onUpdate((col) => {
+                col.settings = {
+                  ...(col.settings || {}),
+                  padding: setResp(col.settings?.padding, previewMode, e.target.value, ''),
+                };
+              })
+            }
+            className={`${inspectorInputCls} font-mono`}
+          />
+        </Field>
+        <Field label="Scoped Custom CSS">
+          <textarea
+            rows={3}
+            value={st.customCss || ''}
+            placeholder="selector { ... }"
+            onChange={(e) =>
+              onUpdate((col) => {
+                col.settings = { ...(col.settings || {}), customCss: e.target.value };
+              })
+            }
+            className={`${inspectorAreaCls} font-mono text-[11px]`}
+          />
+        </Field>
+      </InspectorGroup>
+    </div>
+  );
+}
+
+// ============================================================================
+// 3. WIDGET STYLE INSPECTOR (Presets + Skins + Typography + Colors + Frame + Hover)
+// ============================================================================
+export function WidgetStylePanel({
+  widget,
+  previewMode,
+  onPreviewModeChange,
+  onUpdate,
+  onUploadImage,
+  uploading,
+}) {
+  const s = widget.style || {};
+  const specificPresets = WIDGET_DESIGN_PRESETS[widget.widgetType] || [];
+  const currentAlign = getResp(s.align, previewMode, 'left');
+
+  const applyUniversalFrame = (preset) => {
+    onUpdate((w) => {
+      const ps = preset.style;
+      w.style = {
+        ...(w.style || {}),
+        backgroundType: ps.backgroundType,
+        wrapperBg: ps.backgroundColor || '',
+        gradientAngle: ps.gradientAngle,
+        gradientFrom: ps.gradientFrom,
+        gradientTo: ps.gradientTo,
+        padding: ps.padding ? JSON.parse(JSON.stringify(ps.padding)) : w.style?.padding,
+        borderStyle: ps.borderStyle,
+        borderWidth: ps.borderWidth,
+        borderColor: ps.borderColor,
+        wrapperRadius: ps.borderRadius,
+        boxShadow: ps.boxShadow,
+        ...(ps.color ? { color: ps.color } : {}),
+        ...(ps.hoverEffect ? { hoverEffect: ps.hoverEffect } : {}),
+      };
+    });
+  };
+
+  return (
+    <div className="space-y-3">
+      {specificPresets.length > 0 && (
+        <InspectorGroup title="Built-in Widget Designs" badge={`${specificPresets.length} Skins`}>
+          <div className="grid grid-cols-2 gap-1.5">
+            {specificPresets.map((preset) => {
+              const isActive =
+                preset.content?.skin && widget.content?.skin === preset.content.skin;
+              return (
+                <button
+                  key={preset.id}
+                  type="button"
+                  onClick={() =>
+                    onUpdate((w) => {
+                      if (preset.content) {
+                        w.content = { ...(w.content || {}), ...JSON.parse(JSON.stringify(preset.content)) };
+                      }
+                      if (preset.style) {
+                        w.style = { ...(w.style || {}), ...JSON.parse(JSON.stringify(preset.style)) };
+                      }
+                    })
+                  }
+                  className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-2 text-left text-[11px] font-semibold transition ${
+                    isActive
+                      ? 'border-[#C25972] bg-[#F9EEF1] text-[#1F171A]'
+                      : 'border-slate-200 bg-white text-slate-700 hover:border-[#C25972]'
+                  }`}
+                >
+                  <Sparkles className="h-3 w-3 shrink-0 text-[#C25972]" />
+                  <span className="truncate">{preset.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </InspectorGroup>
+      )}
+
+      <InspectorGroup title="Card & Surface Presets" badge="1-Click" defaultOpen={specificPresets.length === 0}>
+        <div className="grid grid-cols-2 gap-1.5">
+          {UNIVERSAL_WIDGET_STYLES.map((preset) => (
+            <button
+              key={preset.id}
+              type="button"
+              onClick={() => applyUniversalFrame(preset)}
+              className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-left text-[11px] font-semibold text-slate-700 transition hover:border-[#C25972]"
+            >
+              <span
+                className="h-4 w-4 shrink-0 rounded-full border border-slate-300"
+                style={{ background: preset.previewBg }}
+              />
+              <span className="truncate">{preset.label}</span>
+            </button>
+          ))}
+        </div>
+      </InspectorGroup>
+
+      <InspectorGroup title="Alignment & Colors">
+        <Field label="Alignment" previewMode={previewMode} onPreviewModeChange={onPreviewModeChange}>
+          <div className="grid grid-cols-3 gap-1 rounded-lg border border-slate-200 bg-slate-50 p-0.5">
+            {[
+              { val: 'left', icon: AlignLeft, label: 'Left' },
+              { val: 'center', icon: AlignCenter, label: 'Center' },
+              { val: 'right', icon: AlignRight, label: 'Right' },
+            ].map(({ val, icon: Icon, label }) => (
+              <button
+                key={val}
+                type="button"
+                onClick={() =>
+                  onUpdate((w) => {
+                    w.style.align = setResp(w.style?.align, previewMode, val, 'left');
+                  })
+                }
+                className={`flex items-center justify-center gap-1 rounded-md py-1.5 text-[11px] font-semibold transition ${
+                  currentAlign === val
+                    ? 'bg-white text-[#1F171A] shadow-2xs'
+                    : 'text-slate-500 hover:text-slate-800'
+                }`}
+              >
+                <Icon className="h-3.5 w-3.5" /> {label}
+              </button>
+            ))}
+          </div>
+        </Field>
+
+        <ColorSwatchField
+          label="Primary / Text Color"
+          value={s.color || ''}
+          onChange={(val) =>
+            onUpdate((w) => {
+              w.style.color = val;
+            })
+          }
+        />
+
+        <ColorSwatchField
+          label="Element / Accent Color"
+          value={s.backgroundColor || ''}
+          placeholder="Widget fill / accent"
+          onChange={(val) =>
+            onUpdate((w) => {
+              w.style.backgroundColor = val;
+            })
+          }
+        />
+      </InspectorGroup>
+
+      <InspectorGroup title="Typography" defaultOpen={widget.widgetType === 'HEADING' || widget.widgetType === 'RICH_TEXT'}>
+        <Field label="Font Family">
+          <CustomSelect
+            value={s.fontFamily || ''}
+            onChange={(v) =>
+              onUpdate((w) => {
+                w.style.fontFamily = v;
+              })
+            }
+            options={FONT_FAMILIES}
+          />
+        </Field>
+        <div className="grid grid-cols-2 gap-2">
+          <Field label="Font Size" previewMode={previewMode} onPreviewModeChange={onPreviewModeChange}>
+            <input
+              value={getResp(s.fontSize, previewMode, '')}
+              placeholder="e.g. 28px"
+              onChange={(e) =>
+                onUpdate((w) => {
+                  w.style.fontSize = setResp(w.style?.fontSize, previewMode, e.target.value, '');
+                })
+              }
+              className={`${inspectorInputCls} font-mono`}
+            />
+          </Field>
+          <Field label="Font Weight">
+            <CustomSelect
+              value={s.fontWeight || '700'}
+              onChange={(v) =>
+                onUpdate((w) => {
+                  w.style.fontWeight = v;
+                })
+              }
+              options={[
+                { value: '400', label: '400 Regular' },
+                { value: '500', label: '500 Medium' },
+                { value: '600', label: '600 SemiBold' },
+                { value: '700', label: '700 Bold' },
+                { value: '800', label: '800 ExtraBold' },
+              ]}
+            />
+          </Field>
+        </div>
+        <div className="grid grid-cols-2 gap-2">
+          <Field label="Line Height">
+            <input
+              value={s.lineHeight || ''}
+              placeholder="1.4"
+              onChange={(e) =>
+                onUpdate((w) => {
+                  w.style.lineHeight = e.target.value;
+                })
+              }
+              className={`${inspectorInputCls} font-mono`}
+            />
+          </Field>
+          <Field label="Letter Spacing">
+            <input
+              value={s.letterSpacing || ''}
+              placeholder="0.02em"
+              onChange={(e) =>
+                onUpdate((w) => {
+                  w.style.letterSpacing = e.target.value;
+                })
+              }
+              className={`${inspectorInputCls} font-mono`}
+            />
+          </Field>
+        </div>
+        <div className="grid grid-cols-2 gap-2">
+          <Field label="Transform">
+            <CustomSelect
+              value={s.textTransform || ''}
+              onChange={(v) =>
+                onUpdate((w) => {
+                  w.style.textTransform = v;
+                })
+              }
+              options={[
+                { value: '', label: 'Normal' },
+                { value: 'uppercase', label: 'UPPERCASE' },
+                { value: 'capitalize', label: 'Capitalize' },
+                { value: 'lowercase', label: 'lowercase' },
+              ]}
+            />
+          </Field>
+          <Field label="Font Style">
+            <CustomSelect
+              value={s.fontStyle || 'normal'}
+              onChange={(v) =>
+                onUpdate((w) => {
+                  w.style.fontStyle = v;
+                })
+              }
+              options={[
+                { value: 'normal', label: 'Normal' },
+                { value: 'italic', label: 'Italic' },
+              ]}
+            />
+          </Field>
+        </div>
+      </InspectorGroup>
+
+      <InspectorGroup title="Container Frame & Border" defaultOpen={false}>
+        <Field label="Container Background">
+          <CustomSelect
+            value={s.backgroundType || 'none'}
+            onChange={(v) =>
+              onUpdate((w) => {
+                w.style.backgroundType = v;
+              })
+            }
+            options={[
+              { value: 'none', label: 'None' },
+              { value: 'color', label: 'Solid Color' },
+              { value: 'gradient', label: 'Gradient' },
+              { value: 'image', label: 'Background Image' },
+            ]}
+          />
+        </Field>
+        {s.backgroundType === 'color' && (
+          <ColorSwatchField
+            label="Container Fill"
+            value={s.wrapperBg || '#FFFFFF'}
+            onChange={(val) =>
+              onUpdate((w) => {
+                w.style.wrapperBg = val;
+              })
+            }
+          />
+        )}
+        {s.backgroundType === 'gradient' && (
+          <>
+            <ColorSwatchField
+              label="Gradient Start"
+              value={s.gradientFrom || '#1F171A'}
+              onChange={(val) =>
+                onUpdate((w) => {
+                  w.style.gradientFrom = val;
+                })
+              }
+            />
+            <ColorSwatchField
+              label="Gradient End"
+              value={s.gradientTo || '#C25972'}
+              onChange={(val) =>
+                onUpdate((w) => {
+                  w.style.gradientTo = val;
+                })
+              }
+            />
+          </>
+        )}
+        {s.backgroundType === 'image' && (
+          <MediaUploadField
+            label="Background Image"
+            value={s.backgroundImage || ''}
+            uploading={uploading}
+            onUploadFile={onUploadImage}
+            onChange={(val) =>
+              onUpdate((w) => {
+                w.style.backgroundImage = val;
+              })
+            }
+          />
+        )}
+
+        <Field label="Inner Padding" previewMode={previewMode} onPreviewModeChange={onPreviewModeChange}>
+          <input
+            value={getResp(s.padding, previewMode, '')}
+            placeholder="e.g. 24px"
+            onChange={(e) =>
+              onUpdate((w) => {
+                w.style.padding = setResp(w.style?.padding, previewMode, e.target.value, '');
+              })
+            }
+            className={`${inspectorInputCls} font-mono`}
+          />
+        </Field>
+
+        <div className="grid grid-cols-2 gap-2">
+          <Field label="Border Style">
+            <CustomSelect
+              value={s.borderStyle || 'none'}
+              onChange={(v) =>
+                onUpdate((w) => {
+                  w.style.borderStyle = v;
+                })
+              }
+              options={[
+                { value: 'none', label: 'None' },
+                { value: 'solid', label: 'Solid' },
+                { value: 'dashed', label: 'Dashed' },
+                { value: 'dotted', label: 'Dotted' },
+              ]}
+            />
+          </Field>
+          <Field label="Border Width">
+            <input
+              value={s.borderWidth || '1px'}
+              onChange={(e) =>
+                onUpdate((w) => {
+                  w.style.borderWidth = e.target.value;
+                })
+              }
+              className={`${inspectorInputCls} font-mono`}
+            />
+          </Field>
+        </div>
+        {s.borderStyle && s.borderStyle !== 'none' && (
+          <ColorSwatchField
+            label="Border Color"
+            value={s.borderColor || '#E6DCDF'}
+            onChange={(val) =>
+              onUpdate((w) => {
+                w.style.borderColor = val;
+              })
+            }
+          />
+        )}
+        <div className="grid grid-cols-2 gap-2">
+          <Field label="Corner Radius">
+            <input
+              value={s.wrapperRadius || s.borderRadius || ''}
+              placeholder="16px"
+              onChange={(e) =>
+                onUpdate((w) => {
+                  w.style.wrapperRadius = e.target.value;
+                  w.style.borderRadius = e.target.value;
+                })
+              }
+              className={`${inspectorInputCls} font-mono`}
+            />
+          </Field>
+          <Field label="Box Shadow">
+            <CustomSelect
+              value={s.boxShadow || 'none'}
+              onChange={(v) =>
+                onUpdate((w) => {
+                  w.style.boxShadow = v;
+                })
+              }
+              options={SHADOW_PRESETS.map((sh) => ({ value: sh.value, label: sh.label }))}
+            />
+          </Field>
+        </div>
+        <Field label={`Opacity (${s.opacity ?? 100}%)`}>
+          <input
+            type="range"
+            min={10}
+            max={100}
+            value={s.opacity ?? 100}
+            onChange={(e) =>
+              onUpdate((w) => {
+                w.style.opacity = Number(e.target.value);
+              })
+            }
+            className="w-full accent-[#C25972]"
+          />
+        </Field>
+      </InspectorGroup>
+
+      <InspectorGroup title="Hover State & Interaction" defaultOpen={false}>
+        <Field label="Hover Motion">
+          <CustomSelect
+            value={s.hoverEffect || 'none'}
+            onChange={(v) =>
+              onUpdate((w) => {
+                w.style.hoverEffect = v;
+              })
+            }
+            options={HOVER_EFFECTS}
+          />
+        </Field>
+        <ColorSwatchField
+          label="Hover Text Color"
+          value={s.hoverColor || ''}
+          onChange={(val) =>
+            onUpdate((w) => {
+              w.style.hoverColor = val;
+            })
+          }
+        />
+        <ColorSwatchField
+          label="Hover Background"
+          value={s.hoverBg || ''}
+          onChange={(val) =>
+            onUpdate((w) => {
+              w.style.hoverBg = val;
+            })
+          }
+        />
+      </InspectorGroup>
+
+      <button
+        type="button"
+        onClick={() =>
+          onUpdate((w) => {
+            w.style = { align: { desktop: 'left', mobile: 'left' }, color: '#1F171A' };
+          })
+        }
+        className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-slate-200 py-1.5 text-[11px] font-semibold text-slate-600 hover:bg-slate-50"
+      >
+        <RotateCcw className="h-3 w-3" /> Reset Widget Style
+      </button>
+    </div>
+  );
+}
+
+// ============================================================================
+// 4. WIDGET ADVANCED INSPECTOR
+// ============================================================================
+export function WidgetAdvancedPanel({
+  widget,
+  previewMode,
+  onPreviewModeChange,
+  onUpdate,
+}) {
+  const adv = widget.advanced || {};
+  const vis = adv.visibility || { desktop: true, tablet: true, mobile: true, auth: 'ALL' };
+  const anim = adv.animation || { entrance: 'none', durationMs: 450, delayMs: 0 };
+
+  return (
+    <div className="space-y-3">
+      <InspectorGroup title="Spacing & Dimensions">
+        <Field label="Outer Margin" previewMode={previewMode} onPreviewModeChange={onPreviewModeChange}>
+          <input
+            value={getResp(adv.margin, previewMode, '0 0 12px 0')}
+            placeholder="0 0 16px 0"
+            onChange={(e) =>
+              onUpdate((w) => {
+                w.advanced = {
+                  ...(w.advanced || {}),
+                  margin: setResp(w.advanced?.margin, previewMode, e.target.value, '0 0 12px 0'),
+                };
+              })
+            }
+            className={`${inspectorInputCls} font-mono`}
+          />
+          <div className="mt-1 flex flex-wrap gap-1">
+            {['0', '0 0 12px 0', '0 0 24px 0', '16px 0', '0 auto 20px auto'].map((m) => (
+              <button
+                key={m}
+                type="button"
+                onClick={() =>
+                  onUpdate((w) => {
+                    w.advanced = {
+                      ...(w.advanced || {}),
+                      margin: setResp(w.advanced?.margin, previewMode, m, '0 0 12px 0'),
+                    };
+                  })
+                }
+                className="rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-mono text-[10px] text-slate-600 hover:border-[#C25972]"
+              >
+                {m}
+              </button>
+            ))}
+          </div>
+        </Field>
+        <div className="grid grid-cols-2 gap-2">
+          <Field label="Width">
+            <input
+              value={adv.width || ''}
+              placeholder="auto / 100%"
+              onChange={(e) =>
+                onUpdate((w) => {
+                  w.advanced = { ...(w.advanced || {}), width: e.target.value };
+                })
+              }
+              className={`${inspectorInputCls} font-mono`}
+            />
+          </Field>
+          <Field label="Max Width">
+            <input
+              value={adv.maxWidth || ''}
+              placeholder="e.g. 680px"
+              onChange={(e) =>
+                onUpdate((w) => {
+                  w.advanced = { ...(w.advanced || {}), maxWidth: e.target.value };
+                })
+              }
+              className={`${inspectorInputCls} font-mono`}
+            />
+          </Field>
+        </div>
+        <Field label="Z-Index">
+          <input
+            type="number"
+            value={adv.zIndex ?? ''}
+            placeholder="auto"
+            onChange={(e) =>
+              onUpdate((w) => {
+                w.advanced = {
+                  ...(w.advanced || {}),
+                  zIndex: e.target.value === '' ? '' : Number(e.target.value),
+                };
+              })
+            }
+            className={inspectorInputCls}
+          />
+        </Field>
+      </InspectorGroup>
+
+      <InspectorGroup title="Entrance Animation">
+        <Field label="Effect">
+          <CustomSelect
+            value={anim.entrance || 'none'}
+            onChange={(v) =>
+              onUpdate((w) => {
+                w.advanced = {
+                  ...(w.advanced || {}),
+                  animation: { ...(w.advanced?.animation || {}), entrance: v },
+                };
+              })
+            }
+            options={ENTRANCE_ANIMATIONS}
+          />
+        </Field>
+        <div className="grid grid-cols-2 gap-2">
+          <Field label="Duration (ms)">
+            <input
+              type="number"
+              step={50}
+              value={anim.durationMs ?? 450}
+              onChange={(e) =>
+                onUpdate((w) => {
+                  w.advanced = {
+                    ...(w.advanced || {}),
+                    animation: {
+                      ...(w.advanced?.animation || {}),
+                      durationMs: Number(e.target.value),
+                    },
+                  };
+                })
+              }
+              className={inspectorInputCls}
+            />
+          </Field>
+          <Field label="Delay (ms)">
+            <input
+              type="number"
+              step={50}
+              value={anim.delayMs ?? 0}
+              onChange={(e) =>
+                onUpdate((w) => {
+                  w.advanced = {
+                    ...(w.advanced || {}),
+                    animation: {
+                      ...(w.advanced?.animation || {}),
+                      delayMs: Number(e.target.value),
+                    },
+                  };
+                })
+              }
+              className={inspectorInputCls}
+            />
+          </Field>
+        </div>
+      </InspectorGroup>
+
+      <InspectorGroup title="Responsive & Auth Visibility">
+        <div className="space-y-1.5">
+          {[
+            ['desktop', 'Visible on Desktop'],
+            ['tablet', 'Visible on Tablet'],
+            ['mobile', 'Visible on Mobile'],
+          ].map(([k, lbl]) => (
+            <label key={k} className="flex items-center justify-between rounded-lg border border-slate-200 px-2.5 py-1.5">
+              <span className="text-[11px] text-slate-700">{lbl}</span>
+              <input
+                type="checkbox"
+                checked={vis[k] !== false}
+                onChange={(e) =>
+                  onUpdate((w) => {
+                    w.advanced = {
+                      ...(w.advanced || {}),
+                      visibility: { ...vis, [k]: e.target.checked },
+                    };
+                  })
+                }
+              />
+            </label>
+          ))}
+        </div>
+        <Field label="Audience Rule">
+          <CustomSelect
+            value={vis.auth || 'ALL'}
+            onChange={(v) =>
+              onUpdate((w) => {
+                w.advanced = {
+                  ...(w.advanced || {}),
+                  visibility: { ...vis, auth: v },
+                };
+              })
+            }
+            options={[
+              { value: 'ALL', label: 'Everyone' },
+              { value: 'LOGGED_IN', label: 'Logged-in Customers Only' },
+              { value: 'GUEST', label: 'Guests Only' },
+            ]}
+          />
+        </Field>
+      </InspectorGroup>
+
+      <InspectorGroup title="HTML Anchor & Custom CSS" defaultOpen={false}>
+        <div className="grid grid-cols-2 gap-2">
+          <Field label="HTML ID (#anchor)">
+            <input
+              value={adv.anchorId || ''}
+              placeholder="pricing"
+              onChange={(e) =>
+                onUpdate((w) => {
+                  w.advanced = {
+                    ...(w.advanced || {}),
+                    anchorId: e.target.value.replace(/^#/, ''),
+                  };
+                })
+              }
+              className={`${inspectorInputCls} font-mono`}
+            />
+          </Field>
+          <Field label="CSS Classes">
+            <input
+              value={adv.cssClass || ''}
+              placeholder="my-card"
+              onChange={(e) =>
+                onUpdate((w) => {
+                  w.advanced = { ...(w.advanced || {}), cssClass: e.target.value };
+                })
+              }
+              className={`${inspectorInputCls} font-mono`}
+            />
+          </Field>
+        </div>
+        <Field label="Scoped Custom CSS (`selector { ... }`)">
+          <textarea
+            rows={4}
+            value={adv.customCss || ''}
+            placeholder={'selector {\n  letter-spacing: -0.01em;\n}'}
+            onChange={(e) =>
+              onUpdate((w) => {
+                w.advanced = { ...(w.advanced || {}), customCss: e.target.value };
+              })
+            }
+            className={`${inspectorAreaCls} font-mono text-[11px]`}
+          />
+        </Field>
+      </InspectorGroup>
+    </div>
+  );
+}

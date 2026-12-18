@@ -362,6 +362,7 @@ export function createWidget(widgetType) {
       return {
         ...base,
         content: {
+          skin: 'bar',
           items: [
             { title: 'Fast Delivery', desc: '24–48h in Dhaka' },
             { title: 'Cash on Delivery', desc: 'Pay at your doorstep' },
@@ -370,8 +371,374 @@ export function createWidget(widgetType) {
           ],
         },
       };
+    case 'CTA':
+      return {
+        ...base,
+        content: {
+          skin: 'centered',
+          eyebrow: 'SIGNATURE COLLECTION',
+          title: 'Crafted For Everyday Elegance',
+          subtitle: 'Order today with Cash on Delivery and 24–48h dispatch across Dhaka.',
+          primaryLabel: 'Explore Collection',
+          primaryUrl: '/shop',
+          secondaryLabel: 'View Offers',
+          secondaryUrl: '/campaigns',
+        },
+        style: { backgroundColor: '#1F171A', color: '#FAF7F5' },
+      };
+    case 'COUNTER':
+      return {
+        ...base,
+        content: {
+          skin: 'card',
+          icon: 'Heart',
+          target: 15000,
+          prefix: '',
+          suffix: '+',
+          label: 'Happy Customers',
+          subtitle: 'Delivered nationwide',
+        },
+        style: { color: '#C25972' },
+      };
+    case 'PROGRESS_BAR':
+      return {
+        ...base,
+        content: {
+          label: 'Festive Edition Claimed',
+          percent: 82,
+          barHeight: 12,
+          note: 'Only a few pieces left at this price.',
+        },
+        style: { backgroundColor: '#C25972' },
+      };
+    case 'ANIMATED_HEADLINE':
+      return {
+        ...base,
+        content: {
+          skin: 'underline',
+          prefix: 'Pieces That Feel',
+          words: ['Timeless', 'Refined', 'Unforgettable'],
+          suffix: '',
+        },
+        style: { align: { desktop: 'center', mobile: 'center' }, color: '#1F171A' },
+      };
+    case 'ICON':
+      return {
+        ...base,
+        content: { icon: 'Gem', skin: 'rounded', size: 36, caption: '', link: '' },
+        style: { align: { desktop: 'center', mobile: 'center' }, color: '#C25972', backgroundColor: '#F9EEF1' },
+      };
+    case 'ICON_LIST':
+      return {
+        ...base,
+        content: {
+          icon: 'Check',
+          skin: 'classic',
+          items: [
+            '100% authentic curated pieces',
+            'Inside Dhaka 24–48 hours delivery',
+            'Cash on Delivery across Bangladesh',
+            '7-day easy exchange policy',
+          ],
+        },
+      };
+    case 'COUPON_BOX':
+      return {
+        ...base,
+        content: {
+          skin: 'dashed',
+          label: 'Exclusive Voucher',
+          title: 'Enjoy 10% Off Your Order',
+          code: 'WELCOME10',
+          expiry: 'Tap to copy & apply at checkout',
+        },
+      };
+    case 'ALERT_NOTICE':
+      return {
+        ...base,
+        content: {
+          tone: 'INFO',
+          title: 'Complimentary Shipping',
+          message: 'Enjoy free nationwide delivery on orders above ৳2,000.',
+          actionLabel: 'Shop Now',
+          actionUrl: '/shop',
+        },
+      };
+    case 'MAP':
+      return {
+        ...base,
+        content: { address: 'Banani, Dhaka, Bangladesh', height: 300, embedUrl: '' },
+      };
+    case 'HTML':
+      return {
+        ...base,
+        content: {
+          html: '<div style="padding:20px;border:1px solid #E6DCDF;border-radius:16px;background:#FAF7F5;text-align:center;font-size:13px;color:#1F171A;">Custom HTML / Embed Block</div>',
+        },
+      };
+    case 'FACEBOOK_EMBED':
+      return { ...base, content: { pageUrl: 'https://www.facebook.com/facebook' } };
+    case 'SOCIAL_ICONS':
+      return {
+        ...base,
+        content: {
+          skin: 'circle',
+          links: {
+            facebook: 'https://facebook.com',
+            instagram: 'https://instagram.com',
+            youtube: 'https://youtube.com',
+            whatsapp: 'https://wa.me/',
+            email: 'mailto:support@example.com',
+          },
+        },
+      };
+    case 'SHARE_BUTTONS':
+      return { ...base, content: { label: 'Share this page:' } };
+    case 'POSTS_GRID':
+      return { ...base, content: { title: 'From Our Journal', limit: 3 } };
+    case 'PRODUCT_CAROUSEL':
+      return { ...base, content: { title: 'Trending Right Now', category: '', limit: 8 } };
+    case 'ADD_TO_CART':
+      return { ...base, content: { productSlug: '', label: 'Add to Cart' } };
+    case 'PRODUCT_GALLERY':
+      return { ...base, content: { productSlug: '' } };
+    case 'CART_ICON':
+      return { ...base, content: {} };
+    case 'SEARCH_BAR':
+      return { ...base, content: { placeholder: 'Search jewelry, collections, gifts...' } };
+    case 'NAV_MENU':
+      return { ...base, content: { location: 'HEADER' } };
+    case 'LOGIN_BOX':
+      return { ...base, content: {} };
+    case 'TESTIMONIAL_CAROUSEL':
+      return {
+        ...base,
+        content: {
+          items: [
+            { quote: 'Loved the packaging and super fast delivery!', author: 'Farhana Akter', role: 'Dhaka' },
+            { quote: 'Elegant craftsmanship at honest prices.', author: 'Sadia Islam', role: 'Chattogram' },
+            { quote: 'My third order already — always reliable.', author: 'Nusrat Jahan', role: 'Sylhet' },
+          ],
+        },
+      };
+    case 'REVIEWS_DISPLAY':
+      return { ...base, content: { rating: 4.9, totalReviews: 328 } };
+    case 'CHARTS':
+      return {
+        ...base,
+        content: {
+          title: 'Customer Satisfaction (%)',
+          data: [
+            { label: 'Quality', value: 98 },
+            { label: 'Packaging', value: 96 },
+            { label: 'Delivery', value: 94 },
+            { label: 'Support', value: 97 },
+          ],
+        },
+      };
+    case 'ORDER_TRACKING':
+      return { ...base, content: { title: 'Track Your Order' } };
+    case 'BEFORE_AFTER':
+      return {
+        ...base,
+        content: {
+          beforeImage: 'https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?w=1000&q=80',
+          afterImage: 'https://images.unsplash.com/photo-1487412947147-5cebf100ffc2?w=1000&q=80',
+          beforeLabel: 'Day Look',
+          afterLabel: 'Evening Glow',
+          aspectRatio: '16/10',
+        },
+      };
+    case 'HOTSPOT_IMAGE':
+      return {
+        ...base,
+        content: {
+          image: 'https://images.unsplash.com/photo-1483985988355-763728e1935b?w=1200&q=80',
+          pins: [
+            { x: 35, y: 42, title: 'Rose Gold Pin', price: '৳490', url: '/shop' },
+            { x: 64, y: 60, title: 'Pearl Drop Earrings', price: '৳890', url: '/shop' },
+          ],
+        },
+      };
+    case 'COMPARISON_TABLE':
+      return {
+        ...base,
+        content: {
+          colA: 'Signature Edition',
+          colB: 'Standard',
+          rows: [
+            { feature: 'Delivery Inside Dhaka', a: '24 Hours', b: '48 Hours' },
+            { feature: 'Velvet Gift Box', a: 'Included Free', b: 'Optional' },
+            { feature: 'Exchange Guarantee', a: '7 Days', b: '3 Days' },
+          ],
+        },
+      };
+    case 'OFF_CANVAS':
+      return {
+        ...base,
+        content: {
+          buttonLabel: 'Open Size & Care Guide',
+          title: 'Jewelry Care & Sizing',
+          body: 'Keep away from direct perfume sprays and store inside the complimentary pouch after wear.',
+        },
+      };
+    case 'WHATSAPP_CHAT':
+      return {
+        ...base,
+        content: {
+          phone: '8801700000000',
+          label: 'Order / Ask on WhatsApp',
+          message: 'Hello! I would like to know more about your collection.',
+        },
+      };
+    case 'IMAGE_GALLERY':
+      return {
+        ...base,
+        content: {
+          columns: 4,
+          aspectRatio: '1/1',
+          images: [
+            'https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?w=600&q=80',
+            'https://images.unsplash.com/photo-1535632066927-ab7c9ab60908?w=600&q=80',
+            'https://images.unsplash.com/photo-1573408301185-9146fe634ad0?w=600&q=80',
+            'https://images.unsplash.com/photo-1611591437281-460bfbe1220a?w=600&q=80',
+          ],
+        },
+      };
+    case 'BREADCRUMB':
+      return {
+        ...base,
+        content: {
+          items: [
+            { label: 'Home', url: '/' },
+            { label: 'Shop', url: '/shop' },
+            { label: 'Featured', url: '' },
+          ],
+        },
+      };
+    case 'SIDEBAR':
+      return {
+        ...base,
+        content: {
+          title: 'Quick Links',
+          links: [
+            { label: 'Shop All', url: '/shop' },
+            { label: 'Festive Offers', url: '/campaigns' },
+            { label: 'Shipping Policy', url: '/page/shipping-policy' },
+            { label: '7-Day Returns', url: '/page/returns' },
+          ],
+        },
+      };
+    case 'TOC':
+      return {
+        ...base,
+        content: {
+          title: 'On This Page',
+          items: ['1. Our Craft', '2. Material & Care', '3. Nationwide Delivery', '4. Easy Exchange'],
+        },
+      };
+    case 'QUICK_ORDER':
+      return {
+        ...base,
+        content: {
+          eyebrow: 'Cash on Delivery',
+          title: 'Place Your Quick Order',
+          priceTag: 'Fast 24–48h Dispatch',
+          offerSummary: 'Pay in cash when your parcel arrives at your doorstep.',
+          buttonLabel: 'Confirm Cash on Delivery Order',
+        },
+      };
+    case 'STICKY_MOBILE_BAR':
+      return {
+        ...base,
+        content: {
+          label: 'Limited Offer',
+          price: '৳1,290',
+          buttonLabel: 'Order Now',
+          url: '/shop',
+        },
+      };
     default:
-      return { ...base, content: { text: widgetType } };
+      return { ...base, content: {} };
+  }
+}
+
+export const SECTION_STARTERS = [
+  { id: 'hero-editorial', label: 'Editorial Hero Slider', desc: 'Full hero carousel + marquee strip' },
+  { id: 'feature-trio', label: '3 Feature Highlights', desc: '3-column luxury icon boxes' },
+  { id: 'product-showcase', label: 'Featured Products', desc: 'Curated live product grid' },
+  { id: 'promo-cta', label: 'Countdown + Offer CTA', desc: 'Urgency timer + voucher + CTA' },
+  { id: 'faq-quick-order', label: 'FAQ + Quick COD Order', desc: '2-column FAQ & 1-page order form' },
+  { id: 'social-proof', label: 'Reviews & Testimonials', desc: 'Rating breakdown + quote slider' },
+];
+
+export function createStarterSection(starterId) {
+  switch (starterId) {
+    case 'hero-editorial': {
+      const sec = createSection('100');
+      sec.settings.padding = { desktop: '24px 20px', tablet: '20px 16px', mobile: '16px 12px' };
+      sec.settings.background = { type: 'color', color: '#FAF7F5' };
+      sec.columns[0].widgets = [createWidget('MARQUEE'), createWidget('HERO_SLIDER'), createWidget('TRUST_STRIP')];
+      return sec;
+    }
+    case 'feature-trio': {
+      const sec = createSection('33-33-33');
+      sec.settings.background = { type: 'color', color: '#FFFFFF' };
+      sec.settings.boxShadow = 'sm';
+      const items = [
+        { icon: 'Gem', title: 'Artisan Quality', description: 'Every piece is hand-inspected for finish and comfort.' },
+        { icon: 'Truck', title: 'Express Dispatch', description: '24–48h inside Dhaka & 2–4 days nationwide.' },
+        { icon: 'ShieldCheck', title: '7-Day Exchange', description: 'Easy replacement guarantee on unused items.' },
+      ];
+      items.forEach((it, idx) => {
+        const w = createWidget('ICON_BOX');
+        w.content = { ...w.content, ...it, skin: 'center' };
+        w.style = { ...w.style, backgroundColor: '#F9EEF1', borderRadius: '22px' };
+        sec.columns[idx].widgets.push(w);
+      });
+      return sec;
+    }
+    case 'product-showcase': {
+      const sec = createSection('100');
+      const pg = createWidget('PRODUCT_GRID');
+      pg.content = {
+        eyebrow: 'CURATED PICKS',
+        title: 'Most Loved Pieces',
+        subtitle: 'Explore customer favorites available for immediate dispatch.',
+        filter: 'FEATURED',
+        limit: 4,
+        columns: 4,
+        showViewAll: true,
+      };
+      sec.columns[0].widgets.push(pg);
+      return sec;
+    }
+    case 'promo-cta': {
+      const sec = createSection('100');
+      sec.settings.background = { type: 'color', color: '#F9EEF1' };
+      sec.settings.borderStyle = 'solid';
+      sec.settings.borderWidth = '1px';
+      sec.settings.borderColor = '#E8CBD3';
+      sec.columns[0].widgets = [createWidget('COUNTDOWN'), createWidget('COUPON_BOX'), createWidget('CTA')];
+      return sec;
+    }
+    case 'faq-quick-order': {
+      const sec = createSection('50-50');
+      const h = createWidget('HEADING');
+      h.content = { text: 'Frequently Asked Questions', tag: 'h2', skin: 'accent-bar' };
+      sec.columns[0].widgets = [h, createWidget('FAQ')];
+      sec.columns[1].widgets = [createWidget('QUICK_ORDER')];
+      return sec;
+    }
+    case 'social-proof': {
+      const sec = createSection('50-50');
+      sec.settings.background = { type: 'color', color: '#FAF7F5' };
+      sec.columns[0].widgets = [createWidget('REVIEWS_DISPLAY')];
+      sec.columns[1].widgets = [createWidget('TESTIMONIAL_CAROUSEL')];
+      return sec;
+    }
+    default:
+      return createSection('100');
   }
 }
 

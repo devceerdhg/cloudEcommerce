@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+﻿import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -31,29 +31,15 @@ import { TemplateLibraryModal } from '../cms/builder/TemplateLibraryModal';
 import { RevisionsDrawer } from '../cms/builder/RevisionsDrawer';
 import { getWidgetIcon } from '../cms/builder/widgetIcons';
 import { DynamicWidgetInspector } from '../cms/builder/DynamicWidgetInspector';
-
-const INLINE_INSPECTED_TYPES = new Set([
-  'HEADING',
-  'RICH_TEXT',
-  'IMAGE',
-  'BUTTON',
-  'SPACER',
-  'ICON_BOX',
-  'MARQUEE',
-  'VIDEO',
-  'PRODUCT_GRID',
-  'CATEGORY_GRID',
-  'PRODUCT_SPOTLIGHT',
-  'COUNTDOWN',
-  'TESTIMONIAL',
-  'PRICING',
-  'DIVIDER',
-  'FAQ',
-  'TABS',
-  'HERO_SLIDER',
-  'FORM',
-]);
 import {
+  ColumnInspectorPanel,
+  SectionInspectorPanel,
+  WidgetAdvancedPanel,
+  WidgetStylePanel,
+} from '../cms/builder/InspectorControls';
+import {
+  SECTION_STARTERS,
+  createStarterSection,
   COLUMN_PRESETS,
   LAYOUT_MODES,
   WIDGET_CATALOG,
@@ -113,6 +99,7 @@ export function AdminPageBuilderPage() {
   const [showTemplatesModal, setShowTemplatesModal] = useState(false);
   const [showRevisionsDrawer, setShowRevisionsDrawer] = useState(false);
   const [recoverableDraft, setRecoverableDraft] = useState(null);
+  const [copiedStyle, setCopiedStyle] = useState(null);
   const [exitPromptAction, setExitPromptAction] = useState(null); // 'BACK' | 'RELOAD' | null
 
   useEffect(() => {
@@ -288,6 +275,42 @@ export function AdminPageBuilderPage() {
   };
 
   // --- Layout Operations ---
+  const addStarterSection = (starterId) => {
+    const sec = createStarterSection(starterId);
+    commitBuilderData((draft) => {
+      draft.sections.push(sec);
+      return draft;
+    });
+    setSelection({ kind: 'SECTION', id: sec.id });
+    setShowSectionPicker(false);
+    toast.success('Starter section added');
+  };
+
+  const copyWidgetStyle = (widget) => {
+    if (!widget) return;
+    setCopiedStyle(cloneDeep(widget.style || {}));
+    toast.success('Style copied');
+  };
+
+  const pasteWidgetStyle = (secId, colId, wId) => {
+    if (!copiedStyle) return;
+    commitBuilderData((draft) => {
+      const col = draft.sections.find((s) => s.id === secId)?.columns?.find((c) => c.id === colId);
+      const w = col?.widgets?.find((x) => x.id === wId);
+      if (w) w.style = { ...(w.style || {}), ...cloneDeep(copiedStyle) };
+      return draft;
+    });
+    toast.success('Style pasted');
+  };
+
+  const resetWidgetStyle = (secId, colId, wId) => {
+    commitBuilderData((draft) => {
+      const col = draft.sections.find((s) => s.id === secId)?.columns?.find((c) => c.id === colId);
+      const w = col?.widgets?.find((x) => x.id === wId);
+      if (w) w.style = { align: { desktop: 'left', mobile: 'left' }, color: '#1F171A' };
+      return draft;
+    });
+  };
   const addSection = (presetId = '100') => {
     const sec = createSection(presetId);
     commitBuilderData((draft) => {
@@ -887,6 +910,10 @@ export function AdminPageBuilderPage() {
               onDuplicateWidget={duplicateWidget}
               onDeleteWidget={deleteWidget}
               onUpdateWidgetContent={updateWidgetContent}
+              copiedStyle={copiedStyle}
+              onCopyWidgetStyle={copyWidgetStyle}
+              onPasteWidgetStyle={pasteWidgetStyle}
+              onResetWidgetStyle={resetWidgetStyle}
               onAddSection={addSection}
             />
 
@@ -901,9 +928,25 @@ export function AdminPageBuilderPage() {
                   <Plus className="h-3.5 w-3.5" /> Add Section
                 </button>
               ) : (
-                <div className="mx-auto max-w-lg space-y-2.5">
+                <div className="mx-auto max-w-2xl space-y-3">
                   <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                    Choose Column Structure
+                    Ready Section Starters
+                  </p>
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    {SECTION_STARTERS.map((st) => (
+                      <button
+                        key={st.id}
+                        type="button"
+                        onClick={() => addStarterSection(st.id)}
+                        className="rounded-xl border border-slate-200 bg-white p-3 text-left transition hover:border-[#C25972]"
+                      >
+                        <p className="text-xs font-bold text-[#1F171A]">{st.label}</p>
+                        <p className="mt-0.5 text-[11px] text-slate-500">{st.desc}</p>
+                      </button>
+                    ))}
+                  </div>
+                  <p className="pt-1 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                    Or Blank Column Structure
                   </p>
                   <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                     {COLUMN_PRESETS.map((preset) => (
@@ -1096,993 +1139,73 @@ export function AdminPageBuilderPage() {
               <div className="flex-1 space-y-3 overflow-y-auto p-3.5 text-xs">
                 {/* SECTION INSPECTOR */}
                 {selected.kind === 'SECTION' && (
-                  <>
-                    {inspectorTab === 'CONTENT' && (
-                      <Field label="Columns Layout">
-                        <CustomSelect
-                          value={selected.section.settings?.columnsLayout || '100'}
-                          onChange={(presetId) =>
-                            commitBuilderData((draft) => {
-                              const idx = draft.sections.findIndex((s) => s.id === selected.section.id);
-                              if (idx >= 0) {
-                                draft.sections[idx] = applySectionColumnPreset(
-                                  draft.sections[idx],
-                                  presetId
-                                );
-                              }
-                              return draft;
-                            })
-                          }
-                          options={COLUMN_PRESETS.map((p) => ({ value: p.id, label: p.label }))}
-                        />
-                      </Field>
-                    )}
-                    {inspectorTab === 'STYLE' && (
-                      <>
-                        <Field label="Background Color">
-                          <div className="flex gap-2">
-                            <input
-                              type="color"
-                              value={selected.section.settings?.background?.color || '#FFFFFF'}
-                              onChange={(e) =>
-                                updateSelected((sec) => {
-                                  sec.settings.background = {
-                                    ...(sec.settings.background || {}),
-                                    type: 'color',
-                                    color: e.target.value,
-                                  };
-                                })
-                              }
-                              className="h-8 w-10 rounded border border-slate-200"
-                            />
-                            <input
-                              value={selected.section.settings?.background?.color || '#FFFFFF'}
-                              onChange={(e) =>
-                                updateSelected((sec) => {
-                                  sec.settings.background = {
-                                    ...(sec.settings.background || {}),
-                                    type: 'color',
-                                    color: e.target.value,
-                                  };
-                                })
-                              }
-                              className={`${inputCls} font-mono`}
-                            />
-                          </div>
-                        </Field>
-                        <Field label="Border Radius">
-                          <input
-                            value={selected.section.settings?.borderRadius || '0px'}
-                            onChange={(e) =>
-                              updateSelected((sec) => {
-                                sec.settings.borderRadius = e.target.value;
-                              })
-                            }
-                            className={inputCls}
-                          />
-                        </Field>
-                      </>
-                    )}
-                    {inspectorTab === 'ADVANCED' && (
-                      <>
-                        <Field label="Padding (Desktop)">
-                          <input
-                            value={selected.section.settings?.padding?.desktop || '48px 24px'}
-                            onChange={(e) =>
-                              updateSelected((sec) => {
-                                sec.settings.padding = {
-                                  ...(sec.settings.padding || {}),
-                                  desktop: e.target.value,
-                                };
-                              })
-                            }
-                            className={inputCls}
-                          />
-                        </Field>
-                        <Field label="Column Gap">
-                          <input
-                            value={selected.section.settings?.gap || '24px'}
-                            onChange={(e) =>
-                              updateSelected((sec) => {
-                                sec.settings.gap = e.target.value;
-                              })
-                            }
-                            className={inputCls}
-                          />
-                        </Field>
-                      </>
-                    )}
-                  </>
+                  <SectionInspectorPanel
+                    section={selected.section}
+                    tab={inspectorTab}
+                    previewMode={previewMode}
+                    onPreviewModeChange={setPreviewMode}
+                    onUpdate={updateSelected}
+                    onUploadImage={handleUploadImage}
+                    uploading={uploading}
+                    onChangeColumnsPreset={(presetId) =>
+                      commitBuilderData((draft) => {
+                        const idx = draft.sections.findIndex((s) => s.id === selected.section.id);
+                        if (idx >= 0) {
+                          draft.sections[idx] = applySectionColumnPreset(draft.sections[idx], presetId);
+                        }
+                        return draft;
+                      })
+                    }
+                  />
+                )}
+
+                {/* COLUMN INSPECTOR */}
+                {selected.kind === 'COLUMN' && (
+                  <ColumnInspectorPanel
+                    column={selected.column}
+                    tab={inspectorTab}
+                    previewMode={previewMode}
+                    onPreviewModeChange={setPreviewMode}
+                    onUpdate={updateSelected}
+                    onUploadImage={handleUploadImage}
+                    uploading={uploading}
+                  />
                 )}
 
                 {/* WIDGET INSPECTOR */}
                 {selected.kind === 'WIDGET' && (
                   <>
                     {inspectorTab === 'CONTENT' && (
-                      <>
-                        {selected.widget.widgetType === 'HEADING' && (
-                          <>
-                            <Field label="Heading Text">
-                              <input
-                                value={selected.widget.content?.text || ''}
-                                onChange={(e) =>
-                                  updateSelected((w) => {
-                                    w.content.text = e.target.value;
-                                  })
-                                }
-                                className={inputCls}
-                              />
-                            </Field>
-                            <Field label="HTML Tag">
-                              <CustomSelect
-                                value={selected.widget.content?.tag || 'h2'}
-                                onChange={(v) =>
-                                  updateSelected((w) => {
-                                    w.content.tag = v;
-                                  })
-                                }
-                                options={['h1', 'h2', 'h3', 'h4', 'h5', 'h6'].map((t) => ({
-                                  value: t,
-                                  label: t.toUpperCase(),
-                                }))}
-                              />
-                            </Field>
-                          </>
-                        )}
-
-                        {selected.widget.widgetType === 'RICH_TEXT' && (
-                          <Field label="Content (HTML)">
-                            <textarea
-                              rows={6}
-                              value={selected.widget.content?.html || ''}
-                              onChange={(e) =>
-                                updateSelected((w) => {
-                                  w.content.html = e.target.value;
-                                })
-                              }
-                              className="w-full rounded-lg border border-slate-200 p-2 text-xs outline-none focus:border-[#B76E79]"
-                            />
-                          </Field>
-                        )}
-
-                        {selected.widget.widgetType === 'IMAGE' && (
-                          <>
-                            <Field label="Image URL">
-                              <input
-                                value={selected.widget.content?.src || ''}
-                                onChange={(e) =>
-                                  updateSelected((w) => {
-                                    w.content.src = e.target.value;
-                                  })
-                                }
-                                className={inputCls}
-                              />
-                            </Field>
-                            <label className="flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-dashed border-slate-300 py-2 text-[11px] font-semibold text-slate-700 hover:border-[#B76E79]">
-                              <Upload className="h-3.5 w-3.5" />
-                              {uploading ? 'Uploading...' : 'Upload Image'}
-                              <input
-                                type="file"
-                                accept="image/*"
-                                className="hidden"
-                                onChange={(e) =>
-                                  handleUploadImage(e, (url) =>
-                                    updateSelected((w) => {
-                                      w.content.src = url;
-                                    })
-                                  )
-                                }
-                              />
-                            </label>
-                            <Field label="Alt Text">
-                              <input
-                                value={selected.widget.content?.alt || ''}
-                                onChange={(e) =>
-                                  updateSelected((w) => {
-                                    w.content.alt = e.target.value;
-                                  })
-                                }
-                                className={inputCls}
-                              />
-                            </Field>
-                            <Field label="Caption">
-                              <input
-                                value={selected.widget.content?.caption || ''}
-                                onChange={(e) =>
-                                  updateSelected((w) => {
-                                    w.content.caption = e.target.value;
-                                  })
-                                }
-                                className={inputCls}
-                              />
-                            </Field>
-                          </>
-                        )}
-
-                        {selected.widget.widgetType === 'BUTTON' && (
-                          <>
-                            <Field label="Button Label">
-                              <input
-                                value={selected.widget.content?.label || ''}
-                                onChange={(e) =>
-                                  updateSelected((w) => {
-                                    w.content.label = e.target.value;
-                                  })
-                                }
-                                className={inputCls}
-                              />
-                            </Field>
-                            <Field label="Link URL">
-                              <input
-                                value={selected.widget.content?.url || ''}
-                                onChange={(e) =>
-                                  updateSelected((w) => {
-                                    w.content.url = e.target.value;
-                                  })
-                                }
-                                className={inputCls}
-                              />
-                            </Field>
-                            <Field label="Variant">
-                              <CustomSelect
-                                value={selected.widget.content?.variant || 'SOLID'}
-                                onChange={(v) =>
-                                  updateSelected((w) => {
-                                    w.content.variant = v;
-                                  })
-                                }
-                                options={[
-                                  { value: 'SOLID', label: 'Solid' },
-                                  { value: 'OUTLINE', label: 'Outline' },
-                                  { value: 'GHOST', label: 'Ghost Link' },
-                                ]}
-                              />
-                            </Field>
-                          </>
-                        )}
-
-                        {selected.widget.widgetType === 'SPACER' && (
-                          <Field label="Height (px)">
-                            <input
-                              type="number"
-                              value={selected.widget.content?.height || 32}
-                              onChange={(e) =>
-                                updateSelected((w) => {
-                                  w.content.height = Number(e.target.value);
-                                })
-                              }
-                              className={inputCls}
-                            />
-                          </Field>
-                        )}
-
-                        {selected.widget.widgetType === 'ICON_BOX' && (
-                          <>
-                            <Field label="Title">
-                              <input
-                                value={selected.widget.content?.title || ''}
-                                onChange={(e) =>
-                                  updateSelected((w) => {
-                                    w.content.title = e.target.value;
-                                  })
-                                }
-                                className={inputCls}
-                              />
-                            </Field>
-                            <Field label="Description">
-                              <textarea
-                                rows={3}
-                                value={selected.widget.content?.description || ''}
-                                onChange={(e) =>
-                                  updateSelected((w) => {
-                                    w.content.description = e.target.value;
-                                  })
-                                }
-                                className="w-full rounded-lg border border-slate-200 p-2 text-xs"
-                              />
-                            </Field>
-                          </>
-                        )}
-
-                        {selected.widget.widgetType === 'MARQUEE' && (
-                          <Field label="Ticker Text">
-                            <input
-                              value={selected.widget.content?.text || ''}
-                              onChange={(e) =>
-                                updateSelected((w) => {
-                                  w.content.text = e.target.value;
-                                })
-                              }
-                              className={inputCls}
-                            />
-                          </Field>
-                        )}
-
-                        {selected.widget.widgetType === 'VIDEO' && (
-                          <Field label="Embed URL (YouTube/Vimeo)">
-                            <input
-                              value={selected.widget.content?.url || ''}
-                              onChange={(e) =>
-                                updateSelected((w) => {
-                                  w.content.url = e.target.value;
-                                })
-                              }
-                              className={inputCls}
-                            />
-                          </Field>
-                        )}
-
-                        {selected.widget.widgetType === 'PRODUCT_GRID' && (
-                          <>
-                            <Field label="Section Title">
-                              <input
-                                value={selected.widget.content?.title || ''}
-                                onChange={(e) =>
-                                  updateSelected((w) => {
-                                    w.content.title = e.target.value;
-                                  })
-                                }
-                                className={inputCls}
-                              />
-                            </Field>
-                            <Field label="Filter / Sort">
-                              <CustomSelect
-                                value={selected.widget.content?.filter || 'FEATURED'}
-                                onChange={(v) =>
-                                  updateSelected((w) => {
-                                    w.content.filter = v;
-                                  })
-                                }
-                                options={[
-                                  { value: 'FEATURED', label: 'Featured' },
-                                  { value: 'NEWEST', label: 'Newest Arrivals' },
-                                  { value: 'PRICE_LOW', label: 'Price: Low to High' },
-                                  { value: 'PRICE_HIGH', label: 'Price: High to Low' },
-                                  { value: 'TOP_RATED', label: 'Top Rated' },
-                                ]}
-                              />
-                            </Field>
-                            <Field label="Category Slug (optional)">
-                              <input
-                                value={selected.widget.content?.category || ''}
-                                placeholder="e.g. jewelry"
-                                onChange={(e) =>
-                                  updateSelected((w) => {
-                                    w.content.category = e.target.value;
-                                  })
-                                }
-                                className={`${inputCls} font-mono`}
-                              />
-                            </Field>
-                            <div className="grid grid-cols-2 gap-2">
-                              <Field label="Limit">
-                                <input
-                                  type="number"
-                                  min={1}
-                                  max={24}
-                                  value={selected.widget.content?.limit || 4}
-                                  onChange={(e) =>
-                                    updateSelected((w) => {
-                                      w.content.limit = Number(e.target.value);
-                                    })
-                                  }
-                                  className={inputCls}
-                                />
-                              </Field>
-                              <Field label="Columns">
-                                <input
-                                  type="number"
-                                  min={1}
-                                  max={5}
-                                  value={selected.widget.content?.columns || 4}
-                                  onChange={(e) =>
-                                    updateSelected((w) => {
-                                      w.content.columns = Number(e.target.value);
-                                    })
-                                  }
-                                  className={inputCls}
-                                />
-                              </Field>
-                            </div>
-                          </>
-                        )}
-
-                        {selected.widget.widgetType === 'CATEGORY_GRID' && (
-                          <>
-                            <Field label="Section Title">
-                              <input
-                                value={selected.widget.content?.title || ''}
-                                onChange={(e) =>
-                                  updateSelected((w) => {
-                                    w.content.title = e.target.value;
-                                  })
-                                }
-                                className={inputCls}
-                              />
-                            </Field>
-                            <div className="grid grid-cols-2 gap-2">
-                              <Field label="Limit">
-                                <input
-                                  type="number"
-                                  min={1}
-                                  max={16}
-                                  value={selected.widget.content?.limit || 4}
-                                  onChange={(e) =>
-                                    updateSelected((w) => {
-                                      w.content.limit = Number(e.target.value);
-                                    })
-                                  }
-                                  className={inputCls}
-                                />
-                              </Field>
-                              <Field label="Columns">
-                                <input
-                                  type="number"
-                                  min={2}
-                                  max={6}
-                                  value={selected.widget.content?.columns || 4}
-                                  onChange={(e) =>
-                                    updateSelected((w) => {
-                                      w.content.columns = Number(e.target.value);
-                                    })
-                                  }
-                                  className={inputCls}
-                                />
-                              </Field>
-                            </div>
-                          </>
-                        )}
-
-                        {selected.widget.widgetType === 'PRODUCT_SPOTLIGHT' && (
-                          <>
-                            <Field label="Product Slug">
-                              <input
-                                value={selected.widget.content?.productSlug || ''}
-                                placeholder="e.g. rose-gold-nose-pin"
-                                onChange={(e) =>
-                                  updateSelected((w) => {
-                                    w.content.productSlug = e.target.value;
-                                  })
-                                }
-                                className={`${inputCls} font-mono`}
-                              />
-                            </Field>
-                            <Field label="Badge Label">
-                              <input
-                                value={selected.widget.content?.badge || ''}
-                                onChange={(e) =>
-                                  updateSelected((w) => {
-                                    w.content.badge = e.target.value;
-                                  })
-                                }
-                                className={inputCls}
-                              />
-                            </Field>
-                            <Field label="CTA Button Label">
-                              <input
-                                value={selected.widget.content?.ctaLabel || ''}
-                                onChange={(e) =>
-                                  updateSelected((w) => {
-                                    w.content.ctaLabel = e.target.value;
-                                  })
-                                }
-                                className={inputCls}
-                              />
-                            </Field>
-                          </>
-                        )}
-
-                        {selected.widget.widgetType === 'COUNTDOWN' && (
-                          <>
-                            <Field label="Heading">
-                              <input
-                                value={selected.widget.content?.title || ''}
-                                onChange={(e) =>
-                                  updateSelected((w) => {
-                                    w.content.title = e.target.value;
-                                  })
-                                }
-                                className={inputCls}
-                              />
-                            </Field>
-                            <Field label="Target Date & Time">
-                              <input
-                                type="datetime-local"
-                                value={selected.widget.content?.targetDate || ''}
-                                onChange={(e) =>
-                                  updateSelected((w) => {
-                                    w.content.targetDate = e.target.value;
-                                  })
-                                }
-                                className={inputCls}
-                              />
-                            </Field>
-                          </>
-                        )}
-
-                        {selected.widget.widgetType === 'TESTIMONIAL' && (
-                          <>
-                            <Field label="Quote">
-                              <textarea
-                                rows={3}
-                                value={selected.widget.content?.quote || ''}
-                                onChange={(e) =>
-                                  updateSelected((w) => {
-                                    w.content.quote = e.target.value;
-                                  })
-                                }
-                                className="w-full rounded-lg border border-slate-200 p-2 text-xs"
-                              />
-                            </Field>
-                            <Field label="Author Name">
-                              <input
-                                value={selected.widget.content?.author || ''}
-                                onChange={(e) =>
-                                  updateSelected((w) => {
-                                    w.content.author = e.target.value;
-                                  })
-                                }
-                                className={inputCls}
-                              />
-                            </Field>
-                            <Field label="Role / Label">
-                              <input
-                                value={selected.widget.content?.role || ''}
-                                onChange={(e) =>
-                                  updateSelected((w) => {
-                                    w.content.role = e.target.value;
-                                  })
-                                }
-                                className={inputCls}
-                              />
-                            </Field>
-                          </>
-                        )}
-
-                        {selected.widget.widgetType === 'PRICING' && (
-                          <>
-                            <Field label="Plan Title">
-                              <input
-                                value={selected.widget.content?.title || ''}
-                                onChange={(e) =>
-                                  updateSelected((w) => {
-                                    w.content.title = e.target.value;
-                                  })
-                                }
-                                className={inputCls}
-                              />
-                            </Field>
-                            <div className="grid grid-cols-2 gap-2">
-                              <Field label="Price">
-                                <input
-                                  value={selected.widget.content?.price || ''}
-                                  onChange={(e) =>
-                                    updateSelected((w) => {
-                                      w.content.price = e.target.value;
-                                    })
-                                  }
-                                  className={inputCls}
-                                />
-                              </Field>
-                              <Field label="Period">
-                                <input
-                                  value={selected.widget.content?.period || ''}
-                                  onChange={(e) =>
-                                    updateSelected((w) => {
-                                      w.content.period = e.target.value;
-                                    })
-                                  }
-                                  className={inputCls}
-                                />
-                              </Field>
-                            </div>
-                            <Field label="Features (one per line)">
-                              <textarea
-                                rows={4}
-                                value={(selected.widget.content?.features || []).join('\n')}
-                                onChange={(e) =>
-                                  updateSelected((w) => {
-                                    w.content.features = e.target.value
-                                      .split('\n')
-                                      .filter((l) => l.trim().length > 0);
-                                  })
-                                }
-                                className="w-full rounded-lg border border-slate-200 p-2 text-xs"
-                              />
-                            </Field>
-                            <Field label="Button Label">
-                              <input
-                                value={selected.widget.content?.buttonLabel || ''}
-                                onChange={(e) =>
-                                  updateSelected((w) => {
-                                    w.content.buttonLabel = e.target.value;
-                                  })
-                                }
-                                className={inputCls}
-                              />
-                            </Field>
-                          </>
-                        )}
-
-                        {selected.widget.widgetType === 'DIVIDER' && (
-                          <div className="grid grid-cols-2 gap-2">
-                            <Field label="Thickness (px)">
-                              <input
-                                type="number"
-                                min={1}
-                                max={10}
-                                value={selected.widget.content?.thickness || 1}
-                                onChange={(e) =>
-                                  updateSelected((w) => {
-                                    w.content.thickness = Number(e.target.value);
-                                  })
-                                }
-                                className={inputCls}
-                              />
-                            </Field>
-                            <Field label="Width (%)">
-                              <input
-                                type="number"
-                                min={10}
-                                max={100}
-                                value={selected.widget.content?.widthPct || 100}
-                                onChange={(e) =>
-                                  updateSelected((w) => {
-                                    w.content.widthPct = Number(e.target.value);
-                                  })
-                                }
-                                className={inputCls}
-                              />
-                            </Field>
-                          </div>
-                        )}
-
-                        {selected.widget.widgetType === 'FAQ' && (
-                          <div className="space-y-2">
-                            {(selected.widget.content?.items || []).map((item, idx) => (
-                              <div key={idx} className="space-y-1.5 rounded-lg border border-slate-200 p-2">
-                                <input
-                                  value={item.q || ''}
-                                  placeholder="Question"
-                                  onChange={(e) =>
-                                    updateSelected((w) => {
-                                      w.content.items[idx].q = e.target.value;
-                                    })
-                                  }
-                                  className={inputCls}
-                                />
-                                <textarea
-                                  rows={2}
-                                  value={item.a || ''}
-                                  placeholder="Answer"
-                                  onChange={(e) =>
-                                    updateSelected((w) => {
-                                      w.content.items[idx].a = e.target.value;
-                                    })
-                                  }
-                                  className="w-full rounded-lg border border-slate-200 p-2 text-xs"
-                                />
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    updateSelected((w) => {
-                                      w.content.items.splice(idx, 1);
-                                    })
-                                  }
-                                  className="text-[10px] font-semibold text-rose-600 hover:underline"
-                                >
-                                  Remove
-                                </button>
-                              </div>
-                            ))}
-                            <button
-                              type="button"
-                              onClick={() =>
-                                updateSelected((w) => {
-                                  w.content.items = [
-                                    ...(w.content.items || []),
-                                    { q: 'New question?', a: 'Answer here.' },
-                                  ];
-                                })
-                              }
-                              className="w-full rounded-lg border border-dashed border-slate-300 py-1.5 text-[11px] font-semibold text-slate-700 hover:border-[#B76E79]"
-                            >
-                              + Add FAQ Item
-                            </button>
-                          </div>
-                        )}
-
-                        {selected.widget.widgetType === 'TABS' && (
-                          <div className="space-y-2">
-                            {(selected.widget.content?.tabs || []).map((tab, idx) => (
-                              <div key={idx} className="space-y-1.5 rounded-lg border border-slate-200 p-2">
-                                <input
-                                  value={tab.label || ''}
-                                  placeholder="Tab Label"
-                                  onChange={(e) =>
-                                    updateSelected((w) => {
-                                      w.content.tabs[idx].label = e.target.value;
-                                    })
-                                  }
-                                  className={inputCls}
-                                />
-                                <textarea
-                                  rows={2}
-                                  value={tab.content || ''}
-                                  placeholder="Tab Content"
-                                  onChange={(e) =>
-                                    updateSelected((w) => {
-                                      w.content.tabs[idx].content = e.target.value;
-                                    })
-                                  }
-                                  className="w-full rounded-lg border border-slate-200 p-2 text-xs"
-                                />
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    updateSelected((w) => {
-                                      w.content.tabs.splice(idx, 1);
-                                    })
-                                  }
-                                  className="text-[10px] font-semibold text-rose-600 hover:underline"
-                                >
-                                  Remove
-                                </button>
-                              </div>
-                            ))}
-                            <button
-                              type="button"
-                              onClick={() =>
-                                updateSelected((w) => {
-                                  w.content.tabs = [
-                                    ...(w.content.tabs || []),
-                                    { label: 'New Tab', content: 'Content here.' },
-                                  ];
-                                })
-                              }
-                              className="w-full rounded-lg border border-dashed border-slate-300 py-1.5 text-[11px] font-semibold text-slate-700 hover:border-[#B76E79]"
-                            >
-                              + Add Tab
-                            </button>
-                          </div>
-                        )}
-
-                        {selected.widget.widgetType === 'HERO_SLIDER' && (
-                          <div className="space-y-2">
-                            {(selected.widget.content?.slides || []).map((slide, idx) => (
-                              <div key={idx} className="space-y-1.5 rounded-lg border border-slate-200 p-2">
-                                <p className="text-[10px] font-bold uppercase text-slate-400">
-                                  Slide {idx + 1}
-                                </p>
-                                <input
-                                  value={slide.heading || ''}
-                                  placeholder="Heading"
-                                  onChange={(e) =>
-                                    updateSelected((w) => {
-                                      w.content.slides[idx].heading = e.target.value;
-                                    })
-                                  }
-                                  className={inputCls}
-                                />
-                                <input
-                                  value={slide.subtitle || ''}
-                                  placeholder="Subtitle"
-                                  onChange={(e) =>
-                                    updateSelected((w) => {
-                                      w.content.slides[idx].subtitle = e.target.value;
-                                    })
-                                  }
-                                  className={inputCls}
-                                />
-                                <input
-                                  value={slide.image || ''}
-                                  placeholder="Background Image URL"
-                                  onChange={(e) =>
-                                    updateSelected((w) => {
-                                      w.content.slides[idx].image = e.target.value;
-                                    })
-                                  }
-                                  className={inputCls}
-                                />
-                                <div className="grid grid-cols-2 gap-1.5">
-                                  <input
-                                    value={slide.buttonLabel || ''}
-                                    placeholder="Button Text"
-                                    onChange={(e) =>
-                                      updateSelected((w) => {
-                                        w.content.slides[idx].buttonLabel = e.target.value;
-                                      })
-                                    }
-                                    className={inputCls}
-                                  />
-                                  <input
-                                    value={slide.buttonUrl || ''}
-                                    placeholder="/shop"
-                                    onChange={(e) =>
-                                      updateSelected((w) => {
-                                        w.content.slides[idx].buttonUrl = e.target.value;
-                                      })
-                                    }
-                                    className={inputCls}
-                                  />
-                                </div>
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    updateSelected((w) => {
-                                      w.content.slides.splice(idx, 1);
-                                    })
-                                  }
-                                  className="text-[10px] font-semibold text-rose-600 hover:underline"
-                                >
-                                  Remove Slide
-                                </button>
-                              </div>
-                            ))}
-                            <button
-                              type="button"
-                              onClick={() =>
-                                updateSelected((w) => {
-                                  w.content.slides = [
-                                    ...(w.content.slides || []),
-                                    {
-                                      heading: 'New Slide',
-                                      subtitle: 'Subtitle text',
-                                      buttonLabel: 'Shop Now',
-                                      buttonUrl: '/shop',
-                                      image: '',
-                                    },
-                                  ];
-                                })
-                              }
-                              className="w-full rounded-lg border border-dashed border-slate-300 py-1.5 text-[11px] font-semibold text-slate-700 hover:border-[#B76E79]"
-                            >
-                              + Add Slide
-                            </button>
-                          </div>
-                        )}
-
-                        {selected.widget.widgetType === 'FORM' && (
-                          <>
-                            <Field label="Form Title">
-                              <input
-                                value={selected.widget.content?.formName || ''}
-                                onChange={(e) =>
-                                  updateSelected((w) => {
-                                    w.content.formName = e.target.value;
-                                  })
-                                }
-                                className={inputCls}
-                              />
-                            </Field>
-                            <Field label="Submit Button Label">
-                              <input
-                                value={selected.widget.content?.submitLabel || ''}
-                                onChange={(e) =>
-                                  updateSelected((w) => {
-                                    w.content.submitLabel = e.target.value;
-                                  })
-                                }
-                                className={inputCls}
-                              />
-                            </Field>
-                          </>
-                        )}
-
-                        {!INLINE_INSPECTED_TYPES.has(selected.widget.widgetType) && (
-                          <DynamicWidgetInspector
-                            widget={selected.widget}
-                            onPatch={(patch) =>
-                              updateSelected((w) => {
-                                w.content = { ...(w.content || {}), ...patch };
-                              })
-                            }
-                          />
-                        )}
-                      </>
+                      <DynamicWidgetInspector
+                        widget={selected.widget}
+                        onUploadImage={handleUploadImage}
+                        uploading={uploading}
+                        onPatch={(patch) =>
+                          updateSelected((w) => {
+                            w.content = { ...(w.content || {}), ...patch };
+                          })
+                        }
+                      />
                     )}
-
                     {inspectorTab === 'STYLE' && (
-                      <>
-                        <Field label="Alignment (Desktop)">
-                          <CustomSelect
-                            value={selected.widget.style?.align?.desktop || 'left'}
-                            onChange={(v) =>
-                              updateSelected((w) => {
-                                w.style.align = { ...(w.style.align || {}), desktop: v };
-                              })
-                            }
-                            options={[
-                              { value: 'left', label: 'Left' },
-                              { value: 'center', label: 'Center' },
-                              { value: 'right', label: 'Right' },
-                            ]}
-                          />
-                        </Field>
-                        <Field label="Text Color">
-                          <div className="flex gap-2">
-                            <input
-                              type="color"
-                              value={selected.widget.style?.color || '#1F171A'}
-                              onChange={(e) =>
-                                updateSelected((w) => {
-                                  w.style.color = e.target.value;
-                                })
-                              }
-                              className="h-8 w-10 rounded border border-slate-200"
-                            />
-                            <input
-                              value={selected.widget.style?.color || '#1F171A'}
-                              onChange={(e) =>
-                                updateSelected((w) => {
-                                  w.style.color = e.target.value;
-                                })
-                              }
-                              className={`${inputCls} font-mono`}
-                            />
-                          </div>
-                        </Field>
-                        <Field label="Background Color">
-                          <div className="flex gap-2">
-                            <input
-                              type="color"
-                              value={selected.widget.style?.backgroundColor || '#FFFFFF'}
-                              onChange={(e) =>
-                                updateSelected((w) => {
-                                  w.style.backgroundColor = e.target.value;
-                                })
-                              }
-                              className="h-8 w-10 rounded border border-slate-200"
-                            />
-                            <input
-                              value={selected.widget.style?.backgroundColor || ''}
-                              placeholder="transparent"
-                              onChange={(e) =>
-                                updateSelected((w) => {
-                                  w.style.backgroundColor = e.target.value;
-                                })
-                              }
-                              className={`${inputCls} font-mono`}
-                            />
-                          </div>
-                        </Field>
-                      </>
+                      <WidgetStylePanel
+                        widget={selected.widget}
+                        previewMode={previewMode}
+                        onPreviewModeChange={setPreviewMode}
+                        onUpdate={updateSelected}
+                        onUploadImage={handleUploadImage}
+                        uploading={uploading}
+                      />
                     )}
-
                     {inspectorTab === 'ADVANCED' && (
-                      <>
-                        <Field label="Margin">
-                          <input
-                            value={selected.widget.advanced?.margin || '0 0 12px 0'}
-                            onChange={(e) =>
-                              updateSelected((w) => {
-                                w.advanced = { ...(w.advanced || {}), margin: e.target.value };
-                              })
-                            }
-                            className={`${inputCls} font-mono`}
-                          />
-                        </Field>
-                        <Field label="CSS Class">
-                          <input
-                            value={selected.widget.advanced?.cssClass || ''}
-                            onChange={(e) =>
-                              updateSelected((w) => {
-                                w.advanced = { ...(w.advanced || {}), cssClass: e.target.value };
-                              })
-                            }
-                            className={`${inputCls} font-mono`}
-                          />
-                        </Field>
-                      </>
+                      <WidgetAdvancedPanel
+                        widget={selected.widget}
+                        previewMode={previewMode}
+                        onPreviewModeChange={setPreviewMode}
+                        onUpdate={updateSelected}
+                      />
                     )}
                   </>
-                )}
-
-                {selected.kind === 'COLUMN' && (
-                  <p className="text-slate-500">
-                    Width: <strong>{Math.round(selected.column.widthPct)}%</strong>. Drag any widget
-                    from the left panel directly into this column.
-                  </p>
                 )}
               </div>
             </div>

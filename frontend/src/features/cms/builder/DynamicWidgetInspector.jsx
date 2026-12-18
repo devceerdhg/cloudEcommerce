@@ -1,51 +1,74 @@
 import { CustomSelect } from '../../../components/common/FormControls';
+import {
+  Field,
+  IconPickerField,
+  MediaUploadField,
+  inspectorAreaCls,
+  inspectorInputCls,
+} from './InspectorControls';
+import { CORE_INSPECTED_TYPES, CoreWidgetInspector } from './CoreWidgetInspector';
 
-function Field({ label, children }) {
-  return (
-    <div>
-      <label className="mb-1 block text-[11px] font-semibold text-slate-600">{label}</label>
-      {children}
-    </div>
-  );
-}
-
-const inputCls =
-  'min-h-[34px] w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs text-slate-900 outline-none focus:border-[#B76E79]';
-const areaCls =
-  'w-full rounded-lg border border-slate-200 bg-white p-2 text-xs text-slate-900 outline-none focus:border-[#B76E79]';
-
-export function DynamicWidgetInspector({ widget, onPatch }) {
+export function DynamicWidgetInspector({ widget, onPatch, onUploadImage, uploading }) {
   const c = widget?.content || {};
   const t = widget?.widgetType;
   const set = (field, value) => onPatch({ [field]: value });
+
+  if (CORE_INSPECTED_TYPES.has(t)) {
+    return (
+      <CoreWidgetInspector
+        widget={widget}
+        onPatch={onPatch}
+        onUploadImage={onUploadImage}
+        uploading={uploading}
+      />
+    );
+  }
 
   switch (t) {
     case 'CTA':
       return (
         <div className="space-y-2.5">
+          <Field label="Design Layout">
+            <CustomSelect
+              value={c.skin || 'centered'}
+              onChange={(v) => set('skin', v)}
+              options={[
+                { value: 'centered', label: 'Centered Editorial' },
+                { value: 'split', label: 'Side-by-Side Split' },
+                { value: 'framed', label: 'Framed Border Box' },
+              ]}
+            />
+          </Field>
           <Field label="Eyebrow / Tag">
-            <input value={c.eyebrow || ''} onChange={(e) => set('eyebrow', e.target.value)} placeholder="Limited Offer" className={inputCls} />
+            <input value={c.eyebrow || ''} onChange={(e) => set('eyebrow', e.target.value)} placeholder="LIMITED EDITION" className={inspectorInputCls} />
           </Field>
           <Field label="Heading">
-            <input value={c.title || ''} onChange={(e) => set('title', e.target.value)} placeholder="Upgrade Your Everyday Style" className={inputCls} />
+            <input value={c.title || ''} onChange={(e) => set('title', e.target.value)} placeholder="Upgrade Your Everyday Style" className={inspectorInputCls} />
           </Field>
           <Field label="Subtitle">
-            <textarea rows={2} value={c.subtitle || ''} onChange={(e) => set('subtitle', e.target.value)} className={areaCls} />
+            <textarea rows={2} value={c.subtitle || ''} onChange={(e) => set('subtitle', e.target.value)} className={inspectorAreaCls} />
           </Field>
+          <MediaUploadField
+            label="Background Image (optional)"
+            value={c.bgImage || ''}
+            uploading={uploading}
+            onUploadFile={onUploadImage}
+            onChange={(val) => set('bgImage', val)}
+          />
           <div className="grid grid-cols-2 gap-2">
             <Field label="Primary Label">
-              <input value={c.primaryLabel || ''} onChange={(e) => set('primaryLabel', e.target.value)} placeholder="Shop Now" className={inputCls} />
+              <input value={c.primaryLabel || ''} onChange={(e) => set('primaryLabel', e.target.value)} placeholder="Shop Now" className={inspectorInputCls} />
             </Field>
             <Field label="Primary URL">
-              <input value={c.primaryUrl || ''} onChange={(e) => set('primaryUrl', e.target.value)} placeholder="/shop" className={`${inputCls} font-mono`} />
+              <input value={c.primaryUrl || ''} onChange={(e) => set('primaryUrl', e.target.value)} placeholder="/shop" className={`${inspectorInputCls} font-mono`} />
             </Field>
           </div>
           <div className="grid grid-cols-2 gap-2">
             <Field label="Secondary Label">
-              <input value={c.secondaryLabel || ''} onChange={(e) => set('secondaryLabel', e.target.value)} placeholder="View Deals" className={inputCls} />
+              <input value={c.secondaryLabel || ''} onChange={(e) => set('secondaryLabel', e.target.value)} placeholder="View Deals" className={inspectorInputCls} />
             </Field>
             <Field label="Secondary URL">
-              <input value={c.secondaryUrl || ''} onChange={(e) => set('secondaryUrl', e.target.value)} placeholder="/campaigns" className={`${inputCls} font-mono`} />
+              <input value={c.secondaryUrl || ''} onChange={(e) => set('secondaryUrl', e.target.value)} placeholder="/campaigns" className={`${inspectorInputCls} font-mono`} />
             </Field>
           </div>
         </div>
@@ -54,19 +77,34 @@ export function DynamicWidgetInspector({ widget, onPatch }) {
     case 'COUNTER':
       return (
         <div className="space-y-2.5">
+          <Field label="Card Style">
+            <CustomSelect
+              value={c.skin || 'card'}
+              onChange={(v) => set('skin', v)}
+              options={[
+                { value: 'card', label: 'White Editorial Card' },
+                { value: 'blush', label: 'Rose Blush Card' },
+                { value: 'dark', label: 'Espresso Dark Card' },
+              ]}
+            />
+          </Field>
+          <IconPickerField label="Optional Icon" value={c.icon || 'Sparkles'} onChange={(v) => set('icon', v)} />
           <Field label="Target Number">
-            <input type="number" value={c.target ?? 12500} onChange={(e) => set('target', Number(e.target.value))} className={inputCls} />
+            <input type="number" value={c.target ?? 12500} onChange={(e) => set('target', Number(e.target.value))} className={inspectorInputCls} />
           </Field>
           <div className="grid grid-cols-2 gap-2">
             <Field label="Prefix">
-              <input value={c.prefix || ''} onChange={(e) => set('prefix', e.target.value)} placeholder="৳" className={inputCls} />
+              <input value={c.prefix || ''} onChange={(e) => set('prefix', e.target.value)} placeholder="৳" className={inspectorInputCls} />
             </Field>
             <Field label="Suffix">
-              <input value={c.suffix ?? '+'} onChange={(e) => set('suffix', e.target.value)} placeholder="+" className={inputCls} />
+              <input value={c.suffix ?? '+'} onChange={(e) => set('suffix', e.target.value)} placeholder="+" className={inspectorInputCls} />
             </Field>
           </div>
-          <Field label="Label">
-            <input value={c.label || ''} onChange={(e) => set('label', e.target.value)} placeholder="Happy Customers" className={inputCls} />
+          <Field label="Title Label">
+            <input value={c.label || ''} onChange={(e) => set('label', e.target.value)} placeholder="Happy Customers" className={inspectorInputCls} />
+          </Field>
+          <Field label="Subtitle (optional)">
+            <input value={c.subtitle || ''} onChange={(e) => set('subtitle', e.target.value)} placeholder="Across 64 districts" className={inspectorInputCls} />
           </Field>
         </div>
       );
@@ -75,13 +113,18 @@ export function DynamicWidgetInspector({ widget, onPatch }) {
       return (
         <div className="space-y-2.5">
           <Field label="Label">
-            <input value={c.label || ''} onChange={(e) => set('label', e.target.value)} placeholder="Stock Remaining" className={inputCls} />
+            <input value={c.label || ''} onChange={(e) => set('label', e.target.value)} placeholder="Limited Stock Claimed" className={inspectorInputCls} />
           </Field>
-          <Field label="Percentage (0–100)">
-            <input type="number" min={0} max={100} value={c.percent ?? 78} onChange={(e) => set('percent', Number(e.target.value))} className={inputCls} />
-          </Field>
+          <div className="grid grid-cols-2 gap-2">
+            <Field label="Percent (0–100)">
+              <input type="number" min={0} max={100} value={c.percent ?? 78} onChange={(e) => set('percent', Number(e.target.value))} className={inspectorInputCls} />
+            </Field>
+            <Field label="Bar Height (px)">
+              <input type="number" min={4} max={28} value={c.barHeight ?? 12} onChange={(e) => set('barHeight', Number(e.target.value))} className={inspectorInputCls} />
+            </Field>
+          </div>
           <Field label="Note (optional)">
-            <input value={c.note || ''} onChange={(e) => set('note', e.target.value)} placeholder="Hurry, almost sold out!" className={inputCls} />
+            <input value={c.note || ''} onChange={(e) => set('note', e.target.value)} placeholder="Hurry, almost sold out!" className={inspectorInputCls} />
           </Field>
         </div>
       );
@@ -89,58 +132,120 @@ export function DynamicWidgetInspector({ widget, onPatch }) {
     case 'ANIMATED_HEADLINE':
       return (
         <div className="space-y-2.5">
+          <Field label="Highlight Style">
+            <CustomSelect
+              value={c.skin || 'underline'}
+              onChange={(v) => set('skin', v)}
+              options={[
+                { value: 'underline', label: 'Rose Underline' },
+                { value: 'pill', label: 'Blush Pill Badge' },
+                { value: 'gradient', label: 'Rosewood Gradient Text' },
+              ]}
+            />
+          </Field>
           <Field label="Prefix Text">
-            <input value={c.prefix || ''} onChange={(e) => set('prefix', e.target.value)} placeholder="Jewelry That Feels" className={inputCls} />
+            <input value={c.prefix || ''} onChange={(e) => set('prefix', e.target.value)} placeholder="Jewelry That Feels" className={inspectorInputCls} />
           </Field>
           <Field label="Rotating Words (one per line)">
             <textarea
               rows={3}
               value={(Array.isArray(c.words) ? c.words : ['Timeless', 'Elegant', 'Handcrafted']).join('\n')}
               onChange={(e) => set('words', e.target.value.split('\n').filter((w) => w.trim()))}
-              className={areaCls}
+              className={inspectorAreaCls}
             />
           </Field>
           <Field label="Suffix Text">
-            <input value={c.suffix || ''} onChange={(e) => set('suffix', e.target.value)} className={inputCls} />
+            <input value={c.suffix || ''} onChange={(e) => set('suffix', e.target.value)} className={inspectorInputCls} />
           </Field>
         </div>
       );
 
     case 'ICON':
       return (
-        <Field label="Icon Size (px)">
-          <input type="number" min={16} max={96} value={c.size ?? 40} onChange={(e) => set('size', Number(e.target.value))} className={inputCls} />
-        </Field>
+        <div className="space-y-2.5">
+          <IconPickerField value={c.icon || 'Sparkles'} onChange={(v) => set('icon', v)} />
+          <Field label="Frame Shape">
+            <CustomSelect
+              value={c.skin || 'rounded'}
+              onChange={(v) => set('skin', v)}
+              options={[
+                { value: 'rounded', label: 'Rounded Square' },
+                { value: 'circle', label: 'Circle Badge' },
+                { value: 'outline', label: 'Outlined Ring' },
+                { value: 'plain', label: 'Bare Icon Only' },
+              ]}
+            />
+          </Field>
+          <Field label="Icon Size (px)">
+            <input type="number" min={16} max={96} value={c.size ?? 36} onChange={(e) => set('size', Number(e.target.value))} className={inspectorInputCls} />
+          </Field>
+          <Field label="Caption (optional)">
+            <input value={c.caption || ''} onChange={(e) => set('caption', e.target.value)} className={inspectorInputCls} />
+          </Field>
+          <Field label="Link URL (optional)">
+            <input value={c.link || ''} onChange={(e) => set('link', e.target.value)} placeholder="/shop" className={`${inspectorInputCls} font-mono`} />
+          </Field>
+        </div>
       );
 
     case 'ICON_LIST':
       return (
-        <Field label="List Items (one per line)">
-          <textarea
-            rows={5}
-            value={(Array.isArray(c.items) ? c.items.map((i) => (typeof i === 'string' ? i : i.text)) : [
-              '100% authentic curated products',
-              'Inside Dhaka 24–48 hours delivery',
-              'Cash on Delivery nationwide',
-              '7-day hassle-free exchange',
-            ]).join('\n')}
-            onChange={(e) => set('items', e.target.value.split('\n').filter((l) => l.trim()))}
-            className={areaCls}
-          />
-        </Field>
+        <div className="space-y-2.5">
+          <IconPickerField label="Bullet Icon" value={c.icon || 'Check'} onChange={(v) => set('icon', v)} />
+          <Field label="Layout Style">
+            <CustomSelect
+              value={c.skin || 'classic'}
+              onChange={(v) => set('skin', v)}
+              options={[
+                { value: 'classic', label: 'Clean Vertical List' },
+                { value: 'cards', label: '2-Column Feature Cards' },
+                { value: 'divided', label: 'Divided Border Box' },
+              ]}
+            />
+          </Field>
+          <Field label="List Items (one per line)">
+            <textarea
+              rows={5}
+              value={(Array.isArray(c.items)
+                ? c.items.map((i) => (typeof i === 'string' ? i : i.text))
+                : [
+                    '100% authentic curated products',
+                    'Inside Dhaka 24–48 hours delivery',
+                    'Cash on Delivery nationwide',
+                    '7-day hassle-free exchange',
+                  ]
+              ).join('\n')}
+              onChange={(e) => set('items', e.target.value.split('\n').filter((l) => l.trim()))}
+              className={inspectorAreaCls}
+            />
+          </Field>
+        </div>
       );
 
     case 'COUPON_BOX':
       return (
         <div className="space-y-2.5">
+          <Field label="Ticket Design">
+            <CustomSelect
+              value={c.skin || 'dashed'}
+              onChange={(v) => set('skin', v)}
+              options={[
+                { value: 'dashed', label: 'Rose Dashed Ticket' },
+                { value: 'dark', label: 'Espresso VIP Ticket' },
+              ]}
+            />
+          </Field>
           <Field label="Small Label">
-            <input value={c.label || ''} onChange={(e) => set('label', e.target.value)} placeholder="Exclusive Coupon" className={inputCls} />
+            <input value={c.label || ''} onChange={(e) => set('label', e.target.value)} placeholder="Exclusive Voucher" className={inspectorInputCls} />
           </Field>
           <Field label="Headline">
-            <input value={c.title || ''} onChange={(e) => set('title', e.target.value)} placeholder="Get 10% Off Your First Order" className={inputCls} />
+            <input value={c.title || ''} onChange={(e) => set('title', e.target.value)} placeholder="Get 10% Off Your First Order" className={inspectorInputCls} />
           </Field>
           <Field label="Coupon Code">
-            <input value={c.code || ''} onChange={(e) => set('code', e.target.value.toUpperCase())} placeholder="WELCOME10" className={`${inputCls} font-mono font-bold`} />
+            <input value={c.code || ''} onChange={(e) => set('code', e.target.value.toUpperCase())} placeholder="WELCOME10" className={`${inspectorInputCls} font-mono font-bold`} />
+          </Field>
+          <Field label="Expiry / Terms Note">
+            <input value={c.expiry || ''} onChange={(e) => set('expiry', e.target.value)} placeholder="Valid on orders above ৳1,500" className={inspectorInputCls} />
           </Field>
         </div>
       );
@@ -153,18 +258,27 @@ export function DynamicWidgetInspector({ widget, onPatch }) {
               value={c.tone || 'INFO'}
               onChange={(v) => set('tone', v)}
               options={[
-                { value: 'INFO', label: 'Info (Rose)' },
-                { value: 'SUCCESS', label: 'Success (Green)' },
-                { value: 'WARNING', label: 'Warning (Amber)' },
+                { value: 'INFO', label: 'Rose Blush Info' },
+                { value: 'DARK', label: 'Espresso Announcement' },
+                { value: 'SUCCESS', label: 'Emerald Success' },
+                { value: 'WARNING', label: 'Amber Notice' },
               ]}
             />
           </Field>
           <Field label="Title">
-            <input value={c.title || ''} onChange={(e) => set('title', e.target.value)} placeholder="Notice" className={inputCls} />
+            <input value={c.title || ''} onChange={(e) => set('title', e.target.value)} placeholder="Festive Dispatch Notice" className={inspectorInputCls} />
           </Field>
           <Field label="Message">
-            <textarea rows={3} value={c.message || ''} onChange={(e) => set('message', e.target.value)} placeholder="Free delivery inside Dhaka on orders over ৳2,000." className={areaCls} />
+            <textarea rows={3} value={c.message || ''} onChange={(e) => set('message', e.target.value)} className={inspectorAreaCls} />
           </Field>
+          <div className="grid grid-cols-2 gap-2">
+            <Field label="Action Label">
+              <input value={c.actionLabel || ''} onChange={(e) => set('actionLabel', e.target.value)} placeholder="Shop Now" className={inspectorInputCls} />
+            </Field>
+            <Field label="Action URL">
+              <input value={c.actionUrl || ''} onChange={(e) => set('actionUrl', e.target.value)} placeholder="/shop" className={`${inspectorInputCls} font-mono`} />
+            </Field>
+          </div>
         </div>
       );
 
@@ -172,10 +286,13 @@ export function DynamicWidgetInspector({ widget, onPatch }) {
       return (
         <div className="space-y-2.5">
           <Field label="Address / Place">
-            <input value={c.address || ''} onChange={(e) => set('address', e.target.value)} placeholder="Dhaka, Bangladesh" className={inputCls} />
+            <input value={c.address || ''} onChange={(e) => set('address', e.target.value)} placeholder="Banani, Dhaka, Bangladesh" className={inspectorInputCls} />
+          </Field>
+          <Field label="Map Height (px)">
+            <input type="number" min={180} max={640} value={c.height ?? 300} onChange={(e) => set('height', Number(e.target.value))} className={inspectorInputCls} />
           </Field>
           <Field label="Custom Embed URL (optional)">
-            <input value={c.embedUrl || ''} onChange={(e) => set('embedUrl', e.target.value)} placeholder="https://maps.google.com/..." className={`${inputCls} font-mono`} />
+            <input value={c.embedUrl || ''} onChange={(e) => set('embedUrl', e.target.value)} placeholder="https://maps.google.com/..." className={`${inspectorInputCls} font-mono`} />
           </Field>
         </div>
       );
@@ -183,14 +300,14 @@ export function DynamicWidgetInspector({ widget, onPatch }) {
     case 'HTML':
       return (
         <Field label="Custom HTML / Embed Code">
-          <textarea rows={8} value={c.html || ''} onChange={(e) => set('html', e.target.value)} placeholder="<div>Your HTML here</div>" className={`${areaCls} font-mono text-[11px]`} />
+          <textarea rows={8} value={c.html || ''} onChange={(e) => set('html', e.target.value)} placeholder="<div>Your HTML here</div>" className={`${inspectorAreaCls} font-mono text-[11px]`} />
         </Field>
       );
 
     case 'FACEBOOK_EMBED':
       return (
         <Field label="Facebook Page URL">
-          <input value={c.pageUrl || ''} onChange={(e) => set('pageUrl', e.target.value)} placeholder="https://www.facebook.com/yourpage" className={inputCls} />
+          <input value={c.pageUrl || ''} onChange={(e) => set('pageUrl', e.target.value)} placeholder="https://www.facebook.com/yourpage" className={inspectorInputCls} />
         </Field>
       );
 
@@ -199,9 +316,20 @@ export function DynamicWidgetInspector({ widget, onPatch }) {
       const setLink = (k, v) => set('links', { ...links, [k]: v });
       return (
         <div className="space-y-2">
+          <Field label="Button Style">
+            <CustomSelect
+              value={c.skin || 'circle'}
+              onChange={(v) => set('skin', v)}
+              options={[
+                { value: 'circle', label: 'Clean White Circles' },
+                { value: 'dark', label: 'Espresso Circles' },
+                { value: 'pills', label: 'Labeled Pills' },
+              ]}
+            />
+          </Field>
           {['facebook', 'instagram', 'youtube', 'whatsapp', 'email'].map((k) => (
             <Field key={k} label={k.charAt(0).toUpperCase() + k.slice(1)}>
-              <input value={links[k] || ''} onChange={(e) => setLink(k, e.target.value)} placeholder={`https://${k}.com/...`} className={inputCls} />
+              <input value={links[k] || ''} onChange={(e) => setLink(k, e.target.value)} placeholder={`https://${k}.com/...`} className={inspectorInputCls} />
             </Field>
           ))}
         </div>
@@ -211,7 +339,7 @@ export function DynamicWidgetInspector({ widget, onPatch }) {
     case 'SHARE_BUTTONS':
       return (
         <Field label="Label">
-          <input value={c.label || ''} onChange={(e) => set('label', e.target.value)} placeholder="Share:" className={inputCls} />
+          <input value={c.label || ''} onChange={(e) => set('label', e.target.value)} placeholder="Share:" className={inspectorInputCls} />
         </Field>
       );
 
@@ -219,10 +347,10 @@ export function DynamicWidgetInspector({ widget, onPatch }) {
       return (
         <div className="space-y-2.5">
           <Field label="Section Title">
-            <input value={c.title || ''} onChange={(e) => set('title', e.target.value)} placeholder="Latest Updates" className={inputCls} />
+            <input value={c.title || ''} onChange={(e) => set('title', e.target.value)} placeholder="Editorial Journal" className={inspectorInputCls} />
           </Field>
           <Field label="Posts Limit">
-            <input type="number" min={1} max={12} value={c.limit ?? 3} onChange={(e) => set('limit', Number(e.target.value))} className={inputCls} />
+            <input type="number" min={1} max={12} value={c.limit ?? 3} onChange={(e) => set('limit', Number(e.target.value))} className={inspectorInputCls} />
           </Field>
         </div>
       );
@@ -231,13 +359,13 @@ export function DynamicWidgetInspector({ widget, onPatch }) {
       return (
         <div className="space-y-2.5">
           <Field label="Section Title">
-            <input value={c.title || ''} onChange={(e) => set('title', e.target.value)} placeholder="Trending Products" className={inputCls} />
+            <input value={c.title || ''} onChange={(e) => set('title', e.target.value)} placeholder="Trending Right Now" className={inspectorInputCls} />
           </Field>
           <Field label="Category Slug (optional)">
-            <input value={c.category || ''} onChange={(e) => set('category', e.target.value)} className={`${inputCls} font-mono`} />
+            <input value={c.category || ''} onChange={(e) => set('category', e.target.value)} className={`${inspectorInputCls} font-mono`} />
           </Field>
           <Field label="Limit">
-            <input type="number" min={2} max={24} value={c.limit ?? 8} onChange={(e) => set('limit', Number(e.target.value))} className={inputCls} />
+            <input type="number" min={2} max={24} value={c.limit ?? 8} onChange={(e) => set('limit', Number(e.target.value))} className={inspectorInputCls} />
           </Field>
         </div>
       );
@@ -246,10 +374,10 @@ export function DynamicWidgetInspector({ widget, onPatch }) {
       return (
         <div className="space-y-2.5">
           <Field label="Product Slug *">
-            <input value={c.productSlug || ''} onChange={(e) => set('productSlug', e.target.value)} placeholder="e.g. rose-gold-pin" className={`${inputCls} font-mono`} />
+            <input value={c.productSlug || ''} onChange={(e) => set('productSlug', e.target.value)} placeholder="e.g. rose-gold-pin" className={`${inspectorInputCls} font-mono`} />
           </Field>
           <Field label="Button Label">
-            <input value={c.label || ''} onChange={(e) => set('label', e.target.value)} placeholder="Add to Cart" className={inputCls} />
+            <input value={c.label || ''} onChange={(e) => set('label', e.target.value)} placeholder="Add to Cart" className={inspectorInputCls} />
           </Field>
         </div>
       );
@@ -257,14 +385,14 @@ export function DynamicWidgetInspector({ widget, onPatch }) {
     case 'PRODUCT_GALLERY':
       return (
         <Field label="Product Slug *">
-          <input value={c.productSlug || ''} onChange={(e) => set('productSlug', e.target.value)} placeholder="e.g. rose-gold-pin" className={`${inputCls} font-mono`} />
+          <input value={c.productSlug || ''} onChange={(e) => set('productSlug', e.target.value)} placeholder="e.g. rose-gold-pin" className={`${inspectorInputCls} font-mono`} />
         </Field>
       );
 
     case 'SEARCH_BAR':
       return (
         <Field label="Placeholder Text">
-          <input value={c.placeholder || ''} onChange={(e) => set('placeholder', e.target.value)} placeholder="Search products, categories..." className={inputCls} />
+          <input value={c.placeholder || ''} onChange={(e) => set('placeholder', e.target.value)} placeholder="Search products, categories..." className={inspectorInputCls} />
         </Field>
       );
 
@@ -288,10 +416,10 @@ export function DynamicWidgetInspector({ widget, onPatch }) {
       return (
         <div className="grid grid-cols-2 gap-2">
           <Field label="Avg Rating">
-            <input type="number" step="0.1" min={1} max={5} value={c.rating ?? 4.9} onChange={(e) => set('rating', Number(e.target.value))} className={inputCls} />
+            <input type="number" step="0.1" min={1} max={5} value={c.rating ?? 4.9} onChange={(e) => set('rating', Number(e.target.value))} className={inspectorInputCls} />
           </Field>
           <Field label="Total Reviews">
-            <input type="number" min={0} value={c.totalReviews ?? 328} onChange={(e) => set('totalReviews', Number(e.target.value))} className={inputCls} />
+            <input type="number" min={0} value={c.totalReviews ?? 328} onChange={(e) => set('totalReviews', Number(e.target.value))} className={inspectorInputCls} />
           </Field>
         </div>
       );
@@ -299,18 +427,45 @@ export function DynamicWidgetInspector({ widget, onPatch }) {
     case 'ORDER_TRACKING':
       return (
         <Field label="Heading">
-          <input value={c.title || ''} onChange={(e) => set('title', e.target.value)} placeholder="Track Your Order" className={inputCls} />
+          <input value={c.title || ''} onChange={(e) => set('title', e.target.value)} placeholder="Track Your Order" className={inspectorInputCls} />
         </Field>
       );
 
     case 'BEFORE_AFTER':
       return (
         <div className="space-y-2.5">
-          <Field label="Before Image URL">
-            <input value={c.beforeImage || ''} onChange={(e) => set('beforeImage', e.target.value)} className={inputCls} />
-          </Field>
-          <Field label="After Image URL">
-            <input value={c.afterImage || ''} onChange={(e) => set('afterImage', e.target.value)} className={inputCls} />
+          <MediaUploadField
+            label="Before Image"
+            value={c.beforeImage || ''}
+            uploading={uploading}
+            onUploadFile={onUploadImage}
+            onChange={(val) => set('beforeImage', val)}
+          />
+          <MediaUploadField
+            label="After Image"
+            value={c.afterImage || ''}
+            uploading={uploading}
+            onUploadFile={onUploadImage}
+            onChange={(val) => set('afterImage', val)}
+          />
+          <div className="grid grid-cols-2 gap-2">
+            <Field label="Before Label">
+              <input value={c.beforeLabel || 'Before'} onChange={(e) => set('beforeLabel', e.target.value)} className={inspectorInputCls} />
+            </Field>
+            <Field label="After Label">
+              <input value={c.afterLabel || 'After'} onChange={(e) => set('afterLabel', e.target.value)} className={inspectorInputCls} />
+            </Field>
+          </div>
+          <Field label="Aspect Ratio">
+            <CustomSelect
+              value={c.aspectRatio || '16/10'}
+              onChange={(v) => set('aspectRatio', v)}
+              options={[
+                { value: '16/10', label: 'Wide (16:10)' },
+                { value: '4/3', label: 'Classic (4:3)' },
+                { value: '1/1', label: 'Square (1:1)' },
+              ]}
+            />
           </Field>
         </div>
       );
@@ -319,13 +474,13 @@ export function DynamicWidgetInspector({ widget, onPatch }) {
       return (
         <div className="space-y-2.5">
           <Field label="WhatsApp Number (8801...)">
-            <input value={c.phone || ''} onChange={(e) => set('phone', e.target.value)} placeholder="8801700000000" className={`${inputCls} font-mono`} />
+            <input value={c.phone || ''} onChange={(e) => set('phone', e.target.value)} placeholder="8801700000000" className={`${inspectorInputCls} font-mono`} />
           </Field>
           <Field label="Button Label">
-            <input value={c.label || ''} onChange={(e) => set('label', e.target.value)} placeholder="Chat on WhatsApp" className={inputCls} />
+            <input value={c.label || ''} onChange={(e) => set('label', e.target.value)} placeholder="Chat on WhatsApp" className={inspectorInputCls} />
           </Field>
           <Field label="Pre-filled Message">
-            <textarea rows={2} value={c.message || ''} onChange={(e) => set('message', e.target.value)} className={areaCls} />
+            <textarea rows={2} value={c.message || ''} onChange={(e) => set('message', e.target.value)} className={inspectorAreaCls} />
           </Field>
         </div>
       );
@@ -334,42 +489,81 @@ export function DynamicWidgetInspector({ widget, onPatch }) {
       return (
         <div className="space-y-2.5">
           <Field label="Trigger Button Label">
-            <input value={c.buttonLabel || ''} onChange={(e) => set('buttonLabel', e.target.value)} placeholder="Open Quick Panel" className={inputCls} />
+            <input value={c.buttonLabel || ''} onChange={(e) => set('buttonLabel', e.target.value)} placeholder="Open Size & Care Guide" className={inspectorInputCls} />
           </Field>
           <Field label="Drawer Title">
-            <input value={c.title || ''} onChange={(e) => set('title', e.target.value)} placeholder="Quick Info Drawer" className={inputCls} />
+            <input value={c.title || ''} onChange={(e) => set('title', e.target.value)} placeholder="Quick Info Drawer" className={inspectorInputCls} />
           </Field>
           <Field label="Drawer Content">
-            <textarea rows={4} value={c.body || ''} onChange={(e) => set('body', e.target.value)} className={areaCls} />
+            <textarea rows={4} value={c.body || ''} onChange={(e) => set('body', e.target.value)} className={inspectorAreaCls} />
           </Field>
         </div>
       );
 
-    case 'IMAGE_GALLERY':
+    case 'IMAGE_GALLERY': {
+      const imgs = Array.isArray(c.images) ? c.images : [];
       return (
-        <Field label="Image URLs (one per line)">
-          <textarea
-            rows={5}
-            value={(Array.isArray(c.images) ? c.images : []).join('\n')}
-            onChange={(e) => set('images', e.target.value.split('\n').map((s) => s.trim()).filter(Boolean))}
-            placeholder="https://..."
-            className={`${areaCls} font-mono text-[11px]`}
-          />
-        </Field>
+        <div className="space-y-2.5">
+          <div className="grid grid-cols-2 gap-2">
+            <Field label="Columns">
+              <CustomSelect
+                value={String(c.columns || 4)}
+                onChange={(v) => set('columns', Number(v))}
+                options={[
+                  { value: '2', label: '2 Columns' },
+                  { value: '3', label: '3 Columns' },
+                  { value: '4', label: '4 Columns' },
+                ]}
+              />
+            </Field>
+            <Field label="Aspect Ratio">
+              <CustomSelect
+                value={c.aspectRatio || '1/1'}
+                onChange={(v) => set('aspectRatio', v)}
+                options={[
+                  { value: '1/1', label: '1:1 Square' },
+                  { value: '4/5', label: '4:5 Portrait' },
+                  { value: '16/9', label: '16:9 Landscape' },
+                ]}
+              />
+            </Field>
+          </div>
+          <Field label="Image URLs (one per line)">
+            <textarea
+              rows={4}
+              value={imgs.join('\n')}
+              onChange={(e) => set('images', e.target.value.split('\n').map((s) => s.trim()).filter(Boolean))}
+              placeholder="https://..."
+              className={`${inspectorAreaCls} font-mono text-[11px]`}
+            />
+          </Field>
+          {onUploadImage && (
+            <MediaUploadField
+              label="Upload & Append Photo"
+              value=""
+              uploading={uploading}
+              onUploadFile={onUploadImage}
+              onChange={(url) => {
+                if (url) set('images', [...imgs, url]);
+              }}
+            />
+          )}
+        </div>
       );
+    }
 
     case 'TOC':
       return (
         <div className="space-y-2.5">
           <Field label="Heading">
-            <input value={c.title || ''} onChange={(e) => set('title', e.target.value)} placeholder="Table of Contents" className={inputCls} />
+            <input value={c.title || ''} onChange={(e) => set('title', e.target.value)} placeholder="Table of Contents" className={inspectorInputCls} />
           </Field>
           <Field label="Items (one per line)">
             <textarea
               rows={4}
               value={(Array.isArray(c.items) ? c.items : ['1. Overview', '2. Key Features', '3. Delivery & Returns', '4. FAQ']).join('\n')}
               onChange={(e) => set('items', e.target.value.split('\n').filter((l) => l.trim()))}
-              className={areaCls}
+              className={inspectorAreaCls}
             />
           </Field>
         </div>
@@ -378,11 +572,20 @@ export function DynamicWidgetInspector({ widget, onPatch }) {
     case 'QUICK_ORDER':
       return (
         <div className="space-y-2.5">
+          <Field label="Eyebrow Badge">
+            <input value={c.eyebrow || ''} onChange={(e) => set('eyebrow', e.target.value)} placeholder="Cash on Delivery" className={inspectorInputCls} />
+          </Field>
           <Field label="Heading">
-            <input value={c.title || ''} onChange={(e) => set('title', e.target.value)} placeholder="Quick Order Now" className={inputCls} />
+            <input value={c.title || ''} onChange={(e) => set('title', e.target.value)} placeholder="Quick Order Now" className={inspectorInputCls} />
+          </Field>
+          <Field label="Price Pill (optional)">
+            <input value={c.priceTag || ''} onChange={(e) => set('priceTag', e.target.value)} placeholder="৳1,490 • Free Delivery" className={inspectorInputCls} />
+          </Field>
+          <Field label="Offer Summary Note (optional)">
+            <input value={c.offerSummary || ''} onChange={(e) => set('offerSummary', e.target.value)} placeholder="Includes gift box + 7-day replacement" className={inspectorInputCls} />
           </Field>
           <Field label="Submit Button Label">
-            <input value={c.buttonLabel || ''} onChange={(e) => set('buttonLabel', e.target.value)} placeholder="Confirm Cash on Delivery Order" className={inputCls} />
+            <input value={c.buttonLabel || ''} onChange={(e) => set('buttonLabel', e.target.value)} placeholder="Confirm Cash on Delivery Order" className={inspectorInputCls} />
           </Field>
         </div>
       );
@@ -391,16 +594,16 @@ export function DynamicWidgetInspector({ widget, onPatch }) {
       return (
         <div className="space-y-2.5">
           <Field label="Small Label">
-            <input value={c.label || ''} onChange={(e) => set('label', e.target.value)} placeholder="Special Offer" className={inputCls} />
+            <input value={c.label || ''} onChange={(e) => set('label', e.target.value)} placeholder="Special Offer" className={inspectorInputCls} />
           </Field>
           <Field label="Price Text">
-            <input value={c.price || ''} onChange={(e) => set('price', e.target.value)} placeholder="৳1,290" className={inputCls} />
+            <input value={c.price || ''} onChange={(e) => set('price', e.target.value)} placeholder="৳1,290" className={inspectorInputCls} />
           </Field>
           <Field label="Button Label">
-            <input value={c.buttonLabel || ''} onChange={(e) => set('buttonLabel', e.target.value)} placeholder="Order Now" className={inputCls} />
+            <input value={c.buttonLabel || ''} onChange={(e) => set('buttonLabel', e.target.value)} placeholder="Order Now" className={inspectorInputCls} />
           </Field>
           <Field label="Button URL">
-            <input value={c.url || ''} onChange={(e) => set('url', e.target.value)} placeholder="/shop" className={`${inputCls} font-mono`} />
+            <input value={c.url || ''} onChange={(e) => set('url', e.target.value)} placeholder="/shop" className={`${inspectorInputCls} font-mono`} />
           </Field>
         </div>
       );
@@ -409,7 +612,7 @@ export function DynamicWidgetInspector({ widget, onPatch }) {
       return (
         <div className="space-y-2.5">
           <Field label="Chart Title">
-            <input value={c.title || ''} onChange={(e) => set('title', e.target.value)} placeholder="Sales Growth" className={inputCls} />
+            <input value={c.title || ''} onChange={(e) => set('title', e.target.value)} placeholder="Customer Satisfaction" className={inspectorInputCls} />
           </Field>
           <Field label="Data (label:value per line)">
             <textarea
@@ -427,7 +630,7 @@ export function DynamicWidgetInspector({ widget, onPatch }) {
                     .map(([label, val]) => ({ label: label.trim(), value: Number(val) || 0 }))
                 )
               }
-              className={`${areaCls} font-mono`}
+              className={`${inspectorAreaCls} font-mono`}
             />
           </Field>
         </div>
@@ -437,11 +640,11 @@ export function DynamicWidgetInspector({ widget, onPatch }) {
       return (
         <div className="space-y-2.5">
           <div className="grid grid-cols-2 gap-2">
-            <Field label="Column A Title">
-              <input value={c.colA || ''} onChange={(e) => set('colA', e.target.value)} placeholder="Premium Pack" className={inputCls} />
+            <Field label="Highlighted Col A">
+              <input value={c.colA || ''} onChange={(e) => set('colA', e.target.value)} placeholder="Signature Edition" className={inspectorInputCls} />
             </Field>
-            <Field label="Column B Title">
-              <input value={c.colB || ''} onChange={(e) => set('colB', e.target.value)} placeholder="Standard Pack" className={inputCls} />
+            <Field label="Standard Col B">
+              <input value={c.colB || ''} onChange={(e) => set('colB', e.target.value)} placeholder="Standard" className={inspectorInputCls} />
             </Field>
           </div>
           <Field label="Rows (Feature|A|B per line)">
@@ -460,24 +663,104 @@ export function DynamicWidgetInspector({ widget, onPatch }) {
                     .map(([feature, a, b]) => ({ feature: feature.trim(), a: (a || '').trim(), b: (b || '').trim() }))
                 )
               }
-              className={`${areaCls} font-mono text-[11px]`}
+              className={`${inspectorAreaCls} font-mono text-[11px]`}
             />
           </Field>
         </div>
       );
 
-    case 'HOTSPOT_IMAGE':
+    case 'HOTSPOT_IMAGE': {
+      const pins = Array.isArray(c.pins) && c.pins.length
+        ? c.pins
+        : [
+            { x: 35, y: 42, title: 'Rose Gold Pin', price: '৳490', url: '/shop' },
+            { x: 64, y: 60, title: 'Pearl Earrings', price: '৳890', url: '/shop' },
+          ];
+      const updatePin = (idx, key, val) => {
+        const next = pins.map((p, i) => (i === idx ? { ...p, [key]: val } : p));
+        set('pins', next);
+      };
       return (
-        <Field label="Background Image URL">
-          <input value={c.image || ''} onChange={(e) => set('image', e.target.value)} placeholder="https://..." className={inputCls} />
-        </Field>
+        <div className="space-y-2.5">
+          <MediaUploadField
+            label="Lookbook Image"
+            value={c.image || ''}
+            uploading={uploading}
+            onUploadFile={onUploadImage}
+            onChange={(val) => set('image', val)}
+          />
+          <div className="space-y-2">
+            <p className="text-[11px] font-bold text-slate-700">Interactive Pins</p>
+            {pins.map((pin, idx) => (
+              <div key={idx} className="space-y-1.5 rounded-lg border border-slate-200 bg-slate-50/70 p-2">
+                <div className="grid grid-cols-2 gap-1.5">
+                  <input
+                    value={pin.title || ''}
+                    placeholder="Product Name"
+                    onChange={(e) => updatePin(idx, 'title', e.target.value)}
+                    className={inspectorInputCls}
+                  />
+                  <input
+                    value={pin.price || ''}
+                    placeholder="৳490"
+                    onChange={(e) => updatePin(idx, 'price', e.target.value)}
+                    className={inspectorInputCls}
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-1.5">
+                  <input
+                    type="number"
+                    min={5}
+                    max={95}
+                    value={pin.x ?? 50}
+                    onChange={(e) => updatePin(idx, 'x', Number(e.target.value))}
+                    placeholder="X %"
+                    className={inspectorInputCls}
+                  />
+                  <input
+                    type="number"
+                    min={5}
+                    max={95}
+                    value={pin.y ?? 50}
+                    onChange={(e) => updatePin(idx, 'y', Number(e.target.value))}
+                    placeholder="Y %"
+                    className={inspectorInputCls}
+                  />
+                </div>
+                <input
+                  value={pin.url || ''}
+                  placeholder="/product/slug"
+                  onChange={(e) => updatePin(idx, 'url', e.target.value)}
+                  className={`${inspectorInputCls} font-mono`}
+                />
+                <button
+                  type="button"
+                  onClick={() => set('pins', pins.filter((_, i) => i !== idx))}
+                  className="text-[10px] font-semibold text-rose-600 hover:underline"
+                >
+                  Remove Pin
+                </button>
+              </div>
+            ))}
+            <button
+              type="button"
+              onClick={() =>
+                set('pins', [...pins, { x: 50, y: 50, title: 'New Item', price: '৳990', url: '/shop' }])
+              }
+              className="w-full rounded-lg border border-dashed border-slate-300 py-1.5 text-[11px] font-semibold text-slate-700 hover:border-[#C25972]"
+            >
+              + Add Hotspot Pin
+            </button>
+          </div>
+        </div>
       );
+    }
 
     case 'SIDEBAR':
       return (
         <div className="space-y-2.5">
           <Field label="Heading">
-            <input value={c.title || ''} onChange={(e) => set('title', e.target.value)} placeholder="Quick Navigation" className={inputCls} />
+            <input value={c.title || ''} onChange={(e) => set('title', e.target.value)} placeholder="Quick Navigation" className={inspectorInputCls} />
           </Field>
           <Field label="Links (Label|/url per line)">
             <textarea
@@ -495,7 +778,7 @@ export function DynamicWidgetInspector({ widget, onPatch }) {
                     .map(([label, url]) => ({ label: label.trim(), url: (url || '/').trim() }))
                 )
               }
-              className={`${areaCls} font-mono text-[11px]`}
+              className={`${inspectorAreaCls} font-mono text-[11px]`}
             />
           </Field>
         </div>
@@ -519,7 +802,7 @@ export function DynamicWidgetInspector({ widget, onPatch }) {
                   .map(([label, url]) => ({ label: label.trim(), url: (url || '').trim() }))
               )
             }
-            className={`${areaCls} font-mono text-[11px]`}
+            className={`${inspectorAreaCls} font-mono text-[11px]`}
           />
         </Field>
       );
@@ -546,39 +829,52 @@ export function DynamicWidgetInspector({ widget, onPatch }) {
                   }))
               )
             }
-            className={`${areaCls} text-[11px]`}
+            className={`${inspectorAreaCls} text-[11px]`}
           />
         </Field>
       );
 
     case 'TRUST_STRIP':
       return (
-        <Field label="Badges (Title|Description per line)">
-          <textarea
-            rows={4}
-            value={(Array.isArray(c.items) ? c.items : [])
-              .map((it) => `${it.title}|${it.desc}`)
-              .join('\n')}
-            onChange={(e) =>
-              set(
-                'items',
-                e.target.value
-                  .split('\n')
-                  .map((l) => l.split('|'))
-                  .filter(([title]) => title?.trim())
-                  .map(([title, desc]) => ({ title: title.trim(), desc: (desc || '').trim() }))
-              )
-            }
-            className={`${areaCls} text-[11px]`}
-          />
-        </Field>
+        <div className="space-y-2.5">
+          <Field label="Visual Layout">
+            <CustomSelect
+              value={c.skin || 'bar'}
+              onChange={(v) => set('skin', v)}
+              options={[
+                { value: 'bar', label: 'Unified White Bar' },
+                { value: 'tiles', label: '4 Individual Tiles' },
+                { value: 'dark', label: 'Espresso Luxe Strip' },
+              ]}
+            />
+          </Field>
+          <Field label="Badges (Title|Description per line)">
+            <textarea
+              rows={4}
+              value={(Array.isArray(c.items) ? c.items : [])
+                .map((it) => `${it.title}|${it.desc}`)
+                .join('\n')}
+              onChange={(e) =>
+                set(
+                  'items',
+                  e.target.value
+                    .split('\n')
+                    .map((l) => l.split('|'))
+                    .filter(([title]) => title?.trim())
+                    .map(([title, desc]) => ({ title: title.trim(), desc: (desc || '').trim() }))
+                )
+              }
+              className={`${inspectorAreaCls} text-[11px]`}
+            />
+          </Field>
+        </div>
       );
 
     case 'CART_ICON':
     case 'LOGIN_BOX':
       return (
         <p className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-[11px] text-slate-600">
-          This widget automatically reflects live storefront state. Customize its spacing and colors in the <strong>Style</strong> &amp; <strong>Advanced</strong> tabs.
+          This widget automatically reflects live storefront state. Customize its frame, colors, and hover effects in the <strong>Style</strong> &amp; <strong>Advanced</strong> tabs.
         </p>
       );
 
@@ -587,7 +883,7 @@ export function DynamicWidgetInspector({ widget, onPatch }) {
       if (!entries.length) {
         return (
           <p className="rounded-lg border border-dashed border-slate-300 bg-slate-50 p-3 text-[11px] text-slate-500">
-            Configure this widget&rsquo;s appearance in the <strong>Style</strong> and <strong>Advanced</strong> tabs.
+            Customize colors, surface cards, borders, typography, and motion in the <strong>Style</strong> and <strong>Advanced</strong> tabs.
           </p>
         );
       }
@@ -598,7 +894,7 @@ export function DynamicWidgetInspector({ widget, onPatch }) {
               <input
                 value={String(val ?? '')}
                 onChange={(e) => set(key, typeof val === 'number' ? Number(e.target.value) : e.target.value)}
-                className={inputCls}
+                className={inspectorInputCls}
               />
             </Field>
           ))}

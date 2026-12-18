@@ -1,0 +1,253 @@
+import { SHADOW_PRESETS } from './builderPresets';
+
+export function pickResponsiveValue(val, mode = 'desktop', fallback = '') {
+  if (val && typeof val === 'object' && !Array.isArray(val)) {
+    if (mode === 'mobile') return val.mobile || val.tablet || val.desktop || fallback;
+    if (mode === 'tablet') return val.tablet || val.desktop || val.mobile || fallback;
+    return val.desktop || val.tablet || val.mobile || fallback;
+  }
+  return val !== undefined && val !== null && val !== '' ? val : fallback;
+}
+
+export function resolveShadowCss(token) {
+  if (!token || token === 'none') return undefined;
+  const preset = SHADOW_PRESETS.find((p) => p.value === token);
+  return preset ? preset.css : token;
+}
+
+export function buildBackgroundStyles(bg = {}) {
+  if (!bg || bg.type === 'none') return {};
+  if (bg.type === 'gradient') {
+    const angle = Number.isFinite(Number(bg.gradientAngle)) ? Number(bg.gradientAngle) : 135;
+    const from = bg.gradientFrom || '#1F171A';
+    const to = bg.gradientTo || '#C25972';
+    return { backgroundImage: `linear-gradient(${angle}deg, ${from} 0%, ${to} 100%)` };
+  }
+  if (bg.type === 'image' && bg.image) {
+    const overlay = bg.overlay || '';
+    const bgImg = overlay
+      ? `linear-gradient(${overlay}, ${overlay}), url(${bg.image})`
+      : `url(${bg.image})`;
+    return {
+      backgroundImage: bgImg,
+      backgroundSize: bg.size || 'cover',
+      backgroundPosition: bg.position || 'center',
+      backgroundRepeat: 'no-repeat',
+    };
+  }
+  if ((bg.type === 'color' || !bg.type) && bg.color) {
+    return { backgroundColor: bg.color };
+  }
+  return {};
+}
+
+export function isHiddenInPreview(visibility = {}, previewMode = 'desktop', isAuthenticated = false, isEditing = false) {
+  if (!visibility) return false;
+  if (!isEditing) {
+    if (visibility.auth === 'LOGGED_IN' && !isAuthenticated) return true;
+    if (visibility.auth === 'GUEST' && isAuthenticated) return true;
+  }
+  if (previewMode === 'desktop' && visibility.desktop === false) return true;
+  if (previewMode === 'tablet' && visibility.tablet === false) return true;
+  if (previewMode === 'mobile' && visibility.mobile === false) return true;
+  return false;
+}
+
+export function buildSectionInlineStyle(section, previewMode = 'desktop') {
+  const st = section?.settings || {};
+  const padding = pickResponsiveValue(st.padding, previewMode, '48px 24px');
+  const margin = pickResponsiveValue(st.margin, previewMode, '');
+  const maxWidth = st.boxed === false ? '100%' : st.maxWidth || '1280px';
+
+  return {
+    ...buildBackgroundStyles(st.background || {}),
+    padding,
+    ...(margin ? { margin } : {}),
+    maxWidth,
+    minHeight: st.minHeight || undefined,
+    borderRadius: st.borderRadius || '0px',
+    borderStyle: st.borderStyle && st.borderStyle !== 'none' ? st.borderStyle : undefined,
+    borderWidth: st.borderStyle && st.borderStyle !== 'none' ? st.borderWidth || '1px' : undefined,
+    borderColor: st.borderStyle && st.borderStyle !== 'none' ? st.borderColor || '#E6DCDF' : undefined,
+    boxShadow: resolveShadowCss(st.boxShadow),
+    position: st.position || undefined,
+    zIndex: st.zIndex || undefined,
+    overflow: st.overflow || undefined,
+  };
+}
+
+export function buildColumnInlineStyle(col, sec, previewMode = 'desktop') {
+  const st = col?.settings || {};
+  const isStacked = previewMode === 'mobile';
+  const padding = pickResponsiveValue(st.padding, previewMode, '');
+  const colCount = sec?.columns?.length || 1;
+  const gapPx = parseInt(sec?.settings?.gap || '24', 10) || 24;
+  const gapShare = colCount > 1 ? `${Math.round(((colCount - 1) * gapPx) / colCount)}px` : '0px';
+
+  return {
+    width: isStacked ? '100%' : `${col.widthPct || 100}%`,
+    flex: isStacked ? 'none' : `0 0 calc(${col.widthPct || 100}% - ${gapShare})`,
+    display: 'flex',
+    flexDirection: 'column',
+    justifyContent: st.verticalAlign || undefined,
+    gap: st.widgetGap || undefined,
+    ...buildBackgroundStyles(st.background || {}),
+    ...(padding ? { padding } : {}),
+    borderRadius: st.borderRadius || undefined,
+    borderStyle: st.borderStyle && st.borderStyle !== 'none' ? st.borderStyle : undefined,
+    borderWidth: st.borderStyle && st.borderStyle !== 'none' ? st.borderWidth || '1px' : undefined,
+    borderColor: st.borderStyle && st.borderStyle !== 'none' ? st.borderColor || '#E6DCDF' : undefined,
+    boxShadow: resolveShadowCss(st.boxShadow),
+    ...(st.sticky && !isStacked ? { position: 'sticky', top: st.stickyTop || '88px', alignSelf: 'flex-start' } : {}),
+  };
+}
+
+export function buildWidgetWrapperStyle(widget, previewMode = 'desktop') {
+  const s = widget?.style || {};
+  const adv = widget?.advanced || {};
+  const margin = pickResponsiveValue(adv.margin, previewMode, '0 0 12px 0');
+  const padding = pickResponsiveValue(s.padding, previewMode, pickResponsiveValue(adv.padding, previewMode, ''));
+  const align = pickResponsiveValue(s.align, previewMode, '');
+
+  const bgObj =
+    s.backgroundType === 'gradient'
+      ? {
+          type: 'gradient',
+          gradientAngle: s.gradientAngle,
+          gradientFrom: s.gradientFrom,
+          gradientTo: s.gradientTo,
+        }
+      : s.backgroundType === 'image'
+      ? { type: 'image', image: s.backgroundImage, overlay: s.backgroundOverlay }
+      : s.backgroundType === 'none'
+      ? { type: 'none' }
+      : s.wrapperBg
+      ? { type: 'color', color: s.wrapperBg }
+      : { type: 'none' };
+
+  return {
+    margin,
+    ...(padding ? { padding } : {}),
+    ...(align ? { textAlign: align } : {}),
+    ...buildBackgroundStyles(bgObj),
+    ...(s.fontFamily ? { fontFamily: s.fontFamily } : {}),
+    ...(s.letterSpacing ? { letterSpacing: s.letterSpacing } : {}),
+    ...(s.lineHeight ? { lineHeight: s.lineHeight } : {}),
+    ...(s.textTransform ? { textTransform: s.textTransform } : {}),
+    ...(s.fontStyle ? { fontStyle: s.fontStyle } : {}),
+    borderRadius: s.wrapperRadius || undefined,
+    borderStyle: s.borderStyle && s.borderStyle !== 'none' ? s.borderStyle : undefined,
+    borderWidth: s.borderStyle && s.borderStyle !== 'none' ? s.borderWidth || '1px' : undefined,
+    borderColor: s.borderStyle && s.borderStyle !== 'none' ? s.borderColor || '#E6DCDF' : undefined,
+    boxShadow: resolveShadowCss(s.boxShadow),
+    opacity: s.opacity !== undefined && s.opacity !== '' && Number(s.opacity) < 100 ? Number(s.opacity) / 100 : undefined,
+    width: adv.width || undefined,
+    maxWidth: adv.maxWidth || undefined,
+    zIndex: adv.zIndex || undefined,
+    position: adv.position || undefined,
+    transition: 'all 240ms cubic-bezier(0.22, 1, 0.36, 1)',
+  };
+}
+
+// Generates scoped CSS for hover effects, entrance animations, device media queries & `selector` custom CSS
+export function generateBuilderScopedCss(builderData, isEditing = false) {
+  const rules = [
+    `@keyframes cmsFadeIn { from { opacity: 0; } to { opacity: 1; } }`,
+    `@keyframes cmsFadeUp { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: translateY(0); } }`,
+    `@keyframes cmsFadeDown { from { opacity: 0; transform: translateY(-18px); } to { opacity: 1; transform: translateY(0); } }`,
+    `@keyframes cmsSlideLeft { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: translateX(0); } }`,
+    `@keyframes cmsSlideRight { from { opacity: 0; transform: translateX(-24px); } to { opacity: 1; transform: translateX(0); } }`,
+    `@keyframes cmsZoomIn { from { opacity: 0; transform: scale(0.94); } to { opacity: 1; transform: scale(1); } }`,
+  ];
+
+  const animMap = {
+    'fade-in': 'cmsFadeIn',
+    'fade-up': 'cmsFadeUp',
+    'fade-down': 'cmsFadeDown',
+    'slide-left': 'cmsSlideLeft',
+    'slide-right': 'cmsSlideRight',
+    'zoom-in': 'cmsZoomIn',
+  };
+
+  const hoverTransformMap = {
+    lift: 'translateY(-4px)',
+    'lift-lg': 'translateY(-8px)',
+    scale: 'scale(1.02)',
+  };
+
+  const scopeRule = (id, rawCss) => {
+    if (!rawCss || !String(rawCss).trim()) return;
+    const text = String(rawCss).trim();
+    if (text.includes('selector')) {
+      rules.push(text.replace(/selector/g, `[data-bid="${id}"]`));
+    } else if (text.includes('{')) {
+      rules.push(text);
+    } else {
+      rules.push(`[data-bid="${id}"] { ${text} }`);
+    }
+  };
+
+  const pushVisibilityMedia = (id, vis) => {
+    if (isEditing || !vis) return;
+    if (vis.desktop === false) {
+      rules.push(`@media (min-width: 1024px) { [data-bid="${id}"] { display: none !important; } }`);
+    }
+    if (vis.tablet === false) {
+      rules.push(`@media (min-width: 640px) and (max-width: 1023px) { [data-bid="${id}"] { display: none !important; } }`);
+    }
+    if (vis.mobile === false) {
+      rules.push(`@media (max-width: 639px) { [data-bid="${id}"] { display: none !important; } }`);
+    }
+  };
+
+  const pushAnimation = (id, anim) => {
+    if (!anim || !anim.entrance || anim.entrance === 'none') return;
+    const kf = animMap[anim.entrance];
+    if (!kf) return;
+    const dur = Number(anim.durationMs) || 500;
+    const delay = Number(anim.delayMs) || 0;
+    rules.push(
+      `[data-bid="${id}"] { animation: ${kf} ${dur}ms cubic-bezier(0.22,1,0.36,1) ${delay}ms both; }`
+    );
+  };
+
+  for (const sec of builderData?.sections || []) {
+    pushVisibilityMedia(sec.id, sec.settings?.visibility);
+    pushAnimation(sec.id, sec.settings?.animation);
+    scopeRule(sec.id, sec.settings?.customCss);
+
+    for (const col of sec.columns || []) {
+      scopeRule(col.id, col.settings?.customCss);
+      for (const w of col.widgets || []) {
+        const s = w.style || {};
+        const adv = w.advanced || {};
+        pushVisibilityMedia(w.id, adv.visibility);
+        pushAnimation(w.id, adv.animation);
+        scopeRule(w.id, adv.customCss);
+
+        const hoverDecls = [];
+        if (s.hoverEffect && hoverTransformMap[s.hoverEffect]) {
+          hoverDecls.push(`transform: ${hoverTransformMap[s.hoverEffect]};`);
+        }
+        if (s.hoverEffect === 'glow') {
+          hoverDecls.push(`box-shadow: 0 12px 28px -6px rgba(194, 89, 114, 0.3); border-color: #C25972 !important;`);
+        }
+        if (s.hoverEffect === 'dim') {
+          hoverDecls.push(`opacity: 0.88;`);
+        }
+        if (s.hoverBg) hoverDecls.push(`background-color: ${s.hoverBg} !important;`);
+        if (s.hoverColor) hoverDecls.push(`color: ${s.hoverColor} !important;`);
+        if (s.hoverBorderColor) hoverDecls.push(`border-color: ${s.hoverBorderColor} !important;`);
+        if (hoverDecls.length) {
+          rules.push(`[data-bid="${w.id}"]:hover { ${hoverDecls.join(' ')} }`);
+        }
+      }
+    }
+  }
+
+  if (builderData?.pageSettings?.customCss) {
+    rules.push(builderData.pageSettings.customCss);
+  }
+
+  return rules.join('\n');
+}
