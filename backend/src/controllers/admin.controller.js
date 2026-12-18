@@ -9,7 +9,7 @@ import { logActivity } from '../services/audit.service.js';
 import { addToFraudBlocklist, getFraudConfig, saveFraudConfig } from '../services/fraud.service.js';
 import { restoreStock } from '../services/order.service.js';
 import { dispatchOrderPurchaseTracking } from '../services/tracking.service.js';
-import { dispatchAutomatedOrderNotifications } from '../services/omnichannel.service.js';
+import { dispatchAutomatedOrderNotifications, getOmnichannelConfig } from '../services/omnichannel.service.js';
 import { ApiError } from '../utils/ApiError.js';
 import { ApiResponse } from '../utils/ApiResponse.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
@@ -300,7 +300,7 @@ export const getFraudAlerts = asyncHandler(async (req, res) => {
     filter['fraudCheck.status'] = status;
   }
 
-  const [orders, config, flaggedCount, blockedCount, unverifiedOtpCount] = await Promise.all([
+  const [orders, config, omniConfig, flaggedCount, blockedCount, unverifiedOtpCount] = await Promise.all([
     Order.find(filter)
       .select(
         'orderNumber shippingAddress totalAmount paymentMethod orderStatus paymentStatus attribution.clientIp attribution.userAgent fraudCheck createdAt'
@@ -309,6 +309,7 @@ export const getFraudAlerts = asyncHandler(async (req, res) => {
       .limit(Math.min(100, Math.max(1, Number(limit) || 50)))
       .lean(),
     getFraudConfig(),
+    getOmnichannelConfig({ includeSecrets: false }),
     Order.countDocuments({ 'fraudCheck.status': 'FLAGGED' }),
     Order.countDocuments({ 'fraudCheck.status': 'BLOCKED' }),
     Order.countDocuments({
@@ -349,6 +350,11 @@ export const getFraudAlerts = asyncHandler(async (req, res) => {
         alerts,
         stats: { flaggedCount, blockedCount, unverifiedOtpCount },
         config,
+        smsStatus: {
+          smsEnabled: Boolean(omniConfig?.smsEnabled),
+          smsHasApiKey: Boolean(omniConfig?.smsHasApiKey || omniConfig?.smsProvider === 'custom'),
+          smsProvider: omniConfig?.smsProvider || '',
+        },
       },
       'Fraud alerts fetched'
     )

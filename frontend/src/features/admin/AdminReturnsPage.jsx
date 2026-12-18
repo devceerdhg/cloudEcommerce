@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   RotateCcw,
@@ -15,6 +16,7 @@ import {
   ClipboardCheck,
   PackageCheck,
   Settings2,
+  AlertTriangle,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { StatusBadge } from '../../components/admin/StatusBadge';
@@ -86,6 +88,8 @@ export function AdminReturnsPage() {
   const alerts = fraudData?.alerts || [];
   const fraudStats = fraudData?.stats || { flaggedCount: 0, blockedCount: 0, unverifiedOtpCount: 0 };
   const serverFraudConfig = fraudData?.config;
+  const smsStatus = fraudData?.smsStatus;
+  const isSmsGatewayActive = Boolean(smsStatus?.smsEnabled && smsStatus?.smsHasApiKey);
 
   const rmaRequests = rmaData?.requests || [];
   const rmaStats = rmaData?.stats || {
@@ -465,12 +469,40 @@ export function AdminReturnsPage() {
               <input
                 type="checkbox"
                 checked={fraudRulesForm.enabled}
-                onChange={(e) => setFraudRulesForm((f) => ({ ...f, enabled: e.target.checked }))}
+                onChange={(e) => {
+                  const checked = e.target.checked;
+                  setFraudRulesForm((f) => ({ ...f, enabled: checked }));
+                  if (checked && smsStatus && !isSmsGatewayActive) {
+                    toast.error('Warning: SMS Gateway is not active! High-risk OTP SMS will not be delivered.');
+                  }
+                }}
                 className="h-4 w-4 rounded border-slate-300"
               />
               Fraud Shield Enabled
             </label>
           </div>
+
+          {fraudRulesForm.enabled && smsStatus && !isSmsGatewayActive && (
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-900">
+              <div className="flex items-start gap-2.5">
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+                <div>
+                  <p className="font-bold">SMS Gateway is not active!</p>
+                  <p className="text-[11px] text-amber-800">
+                    {!smsStatus.smsEnabled
+                      ? 'SMS Gateway is currently disabled. Customers flagged for OTP verification will not receive SMS codes.'
+                      : 'SMS API Key / Token is missing. Please configure your SMS Gateway credentials.'}
+                  </p>
+                </div>
+              </div>
+              <Link
+                to="/admin/inbox/settings"
+                className="rounded-lg bg-amber-700 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-amber-800"
+              >
+                Configure SMS Gateway
+              </Link>
+            </div>
+          )}
 
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
             <div>
@@ -674,6 +706,24 @@ export function AdminReturnsPage() {
           </div>
         </div>
 
+        {serverFraudConfig?.enabled && smsStatus && !isSmsGatewayActive && (
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-amber-200 bg-amber-50 px-6 py-3 text-xs text-amber-900">
+            <div className="flex items-center gap-2">
+              <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" />
+              <span>
+                <strong>Warning:</strong> Fraud Shield is enabled, but <strong>SMS Gateway is not active</strong> —
+                OTP verification SMS will not be sent until enabled.
+              </span>
+            </div>
+            <Link
+              to="/admin/inbox/settings"
+              className="rounded-lg bg-amber-700 px-3 py-1 text-[11px] font-semibold text-white hover:bg-amber-800"
+            >
+              Enable SMS Gateway
+            </Link>
+          </div>
+        )}
+
         <div className="divide-y divide-slate-100">
           {loadingRma ? (
             <div className="p-6 text-xs text-slate-500">Loading RMA requests...</div>
@@ -798,6 +848,24 @@ export function AdminReturnsPage() {
             ))}
           </div>
         </div>
+
+        {serverFraudConfig?.enabled && smsStatus && !isSmsGatewayActive && (
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-amber-200 bg-amber-50 px-6 py-3 text-xs text-amber-900">
+            <div className="flex items-center gap-2">
+              <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" />
+              <span>
+                <strong>Warning:</strong> Fraud Shield is enabled, but <strong>SMS Gateway is not active</strong> —
+                OTP verification SMS will not be sent until enabled.
+              </span>
+            </div>
+            <Link
+              to="/admin/inbox/settings"
+              className="rounded-lg bg-amber-700 px-3 py-1 text-[11px] font-semibold text-white hover:bg-amber-800"
+            >
+              Enable SMS Gateway
+            </Link>
+          </div>
+        )}
 
         <div className="divide-y divide-slate-100">
           {loadingFraud ? (
