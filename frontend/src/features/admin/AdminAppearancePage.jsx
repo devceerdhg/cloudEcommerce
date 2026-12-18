@@ -21,7 +21,6 @@ import { StatusBadge } from '../../components/admin/StatusBadge';
 import { CustomSelect } from '../../components/common/FormControls';
 import { useConfirm } from '../../components/common/ConfirmDialog';
 import { SiteThemeCustomizerPanel } from './components/SiteThemeCustomizerPanel';
-import { AdminCmsPanel } from './components/AdminCmsPanel';
 
 const EMPTY_SLIDE = {
   imageUrl: '',
@@ -259,8 +258,6 @@ export function AdminAppearancePage() {
     updateCustomerReviewImage,
     deleteCustomerReviewImage,
     resetCustomerReviewImages,
-    addCmsPage,
-    toggleCmsPageStatus,
   } = useAdminMockStore();
 
   const [announcementText, setAnnouncementText] = useState(storefrontCms.announcementText);
@@ -396,20 +393,6 @@ export function AdminAppearancePage() {
     setReviewForm({ imageUrl: '', author: '', caption: '' });
   };
 
-  const handleAddPage = async () => {
-    const title = await prompt({
-      title: 'Create New CMS Page',
-      message: 'Enter the title for the new storefront page (it will be created as Draft).',
-      placeholder: 'e.g. Size Guide',
-      confirmText: 'Create Page',
-      tone: 'primary',
-    });
-    if (!title || !title.trim()) return;
-    const slug = `/${title.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
-    addCmsPage({ title: title.trim(), slug, status: 'DRAFT' });
-    toast.success(`Page "${title.trim()}" created as Draft`);
-  };
-
   return (
     <div className="space-y-6">
       <div>
@@ -445,22 +428,9 @@ export function AdminAppearancePage() {
         >
           Hero Slider &amp; Product Layouts
         </button>
-        <button
-          type="button"
-          onClick={() => setAppearanceTab('pages_menus')}
-          className={`flex-1 rounded-xl px-4 py-2.5 text-xs font-bold transition sm:flex-none ${
-            appearanceTab === 'pages_menus'
-              ? 'bg-slate-900 text-white shadow-2xs'
-              : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-          }`}
-        >
-          Pages, Posts &amp; Menus
-        </button>
       </div>
 
       {appearanceTab === 'themes' && <SiteThemeCustomizerPanel />}
-
-      {appearanceTab === 'pages_menus' && <AdminCmsPanel />}
 
       {appearanceTab === 'cms' && (
         <div className="space-y-6">
@@ -869,41 +839,35 @@ export function AdminAppearancePage() {
           </button>
         </form>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 lg:col-span-7">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div className="flex flex-col justify-between rounded-2xl border border-indigo-100 bg-indigo-50/40 p-6 lg:col-span-7">
+          <div>
             <div className="flex items-center gap-2">
               <FileText className="h-4 w-4 text-indigo-600" />
-              <h2 className="text-sm font-bold text-slate-900">Store Pages</h2>
+              <h2 className="text-sm font-bold text-slate-900">Pages, Posts &amp; Navigation Menus</h2>
             </div>
-            <button
-              type="button"
-              onClick={handleAddPage}
-              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-            >
-              <Plus className="h-3.5 w-3.5" /> New Page
-            </button>
+            <p className="mt-1.5 text-xs text-slate-600">
+              Store pages, blog/updates posts, and header/footer navigation menus now have their own dedicated sections in the Admin sidebar.
+            </p>
           </div>
-
-          <div className="mt-3 divide-y divide-slate-100">
-            {storefrontCms.pages.map((p) => (
-              <div key={p.id} className="flex items-center justify-between gap-3 py-3 text-xs">
-                <div>
-                  <p className="font-semibold text-slate-900">{p.title}</p>
-                  <p className="font-mono text-[11px] text-slate-400">
-                    {p.slug} · Updated {p.updatedAt}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    toggleCmsPageStatus(p.id);
-                    toast.success('Page visibility updated');
-                  }}
-                >
-                  <StatusBadge status={p.status === 'PUBLISHED' ? 'ACTIVE' : 'INACTIVE'} />
-                </button>
-              </div>
-            ))}
+          <div className="mt-4 flex flex-wrap gap-2">
+            <a
+              href="/admin/pages"
+              className="rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-600"
+            >
+              Manage Pages
+            </a>
+            <a
+              href="/admin/posts"
+              className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            >
+              Manage Posts
+            </a>
+            <a
+              href="/admin/menus"
+              className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            >
+              Edit Menus
+            </a>
           </div>
         </div>
       </div>
