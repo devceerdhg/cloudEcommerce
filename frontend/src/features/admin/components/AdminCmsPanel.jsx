@@ -1,0 +1,892 @@
+import { useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  ArrowDown,
+  ArrowUp,
+  ExternalLink,
+  FileText,
+  Menu as MenuIcon,
+  Newspaper,
+  Pencil,
+  Plus,
+  Save,
+  Trash2,
+  Upload,
+  X,
+} from 'lucide-react';
+import toast from 'react-hot-toast';
+import { adminApi } from '../../../api/admin.api';
+import { CustomSelect } from '../../../components/common/FormControls';
+import { useConfirm } from '../../../components/common/ConfirmDialog';
+
+const MENU_LOCATIONS = [
+  { id: 'HEADER', label: 'Main Header Menu' },
+  { id: 'FOOTER_QUICK', label: 'Footer Quick Links' },
+  { id: 'FOOTER_POLICY', label: 'Footer Policies' },
+  { id: 'MOBILE', label: 'Mobile Drawer Menu' },
+];
+
+export function AdminCmsPanel() {
+  const queryClient = useQueryClient();
+  const { confirm } = useConfirm();
+  const [subTab, setSubTab] = useState('pages');
+
+  // --- PAGES STATE ---
+  const [pageModal, setPageModal] = useState(null);
+  const [savingPage, setSavingPage] = useState(false);
+
+  // --- POSTS STATE ---
+  const [postModal, setPostModal] = useState(null);
+  const [savingPost, setSavingPost] = useState(false);
+  const [uploadingImg, setUploadingImg] = useState(false);
+
+  // --- MENUS STATE ---
+  const [menuLoc, setMenuLoc] = useState('HEADER');
+  const [menuDraft, setMenuDraft] = useState(null);
+  const [savingMenu, setSavingMenu] = useState(false);
+  const [quickLinkType, setQuickLinkType] = useState('PAGE');
+  const [quickCustomLabel, setQuickCustomLabel] = useState('');
+  const [quickCustomUrl, setQuickCustomUrl] = useState('');
+
+  const { data: pages = [], isLoading: loadingPages } = useQuery({
+    queryKey: ['cms', 'admin', 'pages'],
+    queryFn: () => adminApi.getAdminCmsPages(),
+  });
+
+  const { data: posts = [], isLoading: loadingPosts } = useQuery({
+    queryKey: ['cms', 'admin', 'posts'],
+    queryFn: () => adminApi.getAdminCmsPosts(),
+  });
+
+  const { data: menus = [] } = useQuery({
+    queryKey: ['cms', 'admin', 'menus'],
+    queryFn: () => adminApi.getAdminCmsMenus(),
+  });
+
+  const invalidateCms = () => {
+    queryClient.invalidateQueries({ queryKey: ['cms'] });
+  };
+
+  const activeMenuFromServer = menus.find((m) => m.location === menuLoc) || {
+    location: menuLoc,
+    name: MENU_LOCATIONS.find((l) => l.id === menuLoc)?.label || menuLoc,
+    items: [],
+  };
+  const currentMenu = menuDraft?.location === menuLoc ? menuDraft : activeMenuFromServer;
+
+  const handleImageUpload = async (setter, field, e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingImg(true);
+    try {
+      const files = await adminApi.uploadImages([file], { preset: 'banner' });
+      const url = files?.[0]?.url;
+      if (url) {
+        setter((prev) => ({ ...prev, [field]: url }));
+        toast.success('Image uploaded');
+      }
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Upload failed');
+    } finally {
+      setUploadingImg(false);
+      e.target.value = '';
+    }
+  };
+
+  // --- PAGE HANDLERS ---
+  const handleSavePage = async (e) => {
+    e.preventDefault();
+    if (!pageModal?.title?.trim()) {
+      toast.error('Page title is required');
+      return;
+    }
+    setSavingPage(true);
+    try {
+      if (pageModal._id) {
+        await adminApi.updateAdminCmsPage(pageModal._id, pageModal);
+        toast.success('Page updated');
+      } else {
+        await adminApi.createAdminCmsPage(pageModal);
+        toast.success('Page created');
+      }
+      setPageModal(null);
+      invalidateCms();
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to save page');
+    } finally {
+      setSavingPage(false);
+    }
+  };
+
+  const handleDeletePage = async (page) => {
+    const ok = await confirm({
+      title: 'Delete Page?',
+      message: `Delete "${page.title}" (/page/${page.slug})?`,
+      confirmLabel: 'Delete',
+      danger: true,
+    });
+    if (!ok) return;
+    try {
+      await adminApi.deleteAdminCmsPage(page._id);
+      toast.success('Page deleted');
+      invalidateCms();
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to delete page');
+    }
+  };
+
+  // --- POST HANDLERS ---
+  const handleSavePost = async (e) => {
+    e.preventDefault();
+    if (!postModal?.title?.trim()) {
+      toast.error('Post title is required');
+      return;
+    }
+    setSavingPost(true);
+    try {
+      if (postModal._id) {
+        await adminApi.updateAdminCmsPost(postModal._id, postModal);
+        toast.success('Post updated');
+      } else {
+        await adminApi.createAdminCmsPost(postModal);
+        toast.success('Post published / saved');
+      }
+      setPostModal(null);
+      invalidateCms();
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to save post');
+    } finally {
+      setSavingPost(false);
+    }
+  };
+
+  const handleDeletePost = async (post) => {
+    const ok = await confirm({
+      title: 'Delete Post?',
+      message: `Delete "${post.title}"?`,
+      confirmLabel: 'Delete',
+      danger: true,
+    });
+    if (!ok) return;
+    try {
+      await adminApi.deleteAdminCmsPost(post._id);
+      toast.success('Post deleted');
+      invalidateCms();
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to delete post');
+    }
+  };
+
+  // --- MENU HANDLERS ---
+  const updateMenuItems = (updater) => {
+    setMenuDraft((prev) => {
+      const base = prev?.location === menuLoc ? prev : activeMenuFromServer;
+      return { ...base, items: updater(base.items || []) };
+    });
+  };
+
+  const addMenuItem = (label, url, type = 'CUSTOM') => {
+    if (!label || !url) return;
+    updateMenuItems((items) => [
+      ...items,
+      { id: `mi-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`, label, url, type, badge: '', openInNewTab: false, children: [] },
+    ]);
+  };
+
+  const moveMenuItem = (idx, dir) => {
+    updateMenuItems((items) => {
+      const next = [...items];
+      const target = idx + dir;
+      if (target < 0 || target >= next.length) return items;
+      [next[idx], next[target]] = [next[target], next[idx]];
+      return next;
+    });
+  };
+
+  const handleSaveMenu = async () => {
+    setSavingMenu(true);
+    try {
+      await adminApi.saveAdminCmsMenu(menuLoc, currentMenu);
+      toast.success('Navigation menu saved & live!');
+      setMenuDraft(null);
+      invalidateCms();
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to save menu');
+    } finally {
+      setSavingMenu(false);
+    }
+  };
+
+  return (
+    <div className="space-y-5">
+      {/* Sub-tabs */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-3">
+        <div className="flex flex-wrap gap-2">
+          {[
+            { id: 'pages', label: `Pages (${pages.length})`, icon: FileText },
+            { id: 'posts', label: `Posts & Updates (${posts.length})`, icon: Newspaper },
+            { id: 'menus', label: 'Navigation Menus', icon: MenuIcon },
+          ].map((t) => {
+            const Icon = t.icon;
+            const active = subTab === t.id;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setSubTab(t.id)}
+                className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold transition ${
+                  active ? 'bg-slate-900 text-white' : 'bg-slate-50 text-slate-600 hover:bg-slate-100'
+                }`}
+              >
+                <Icon className="h-3.5 w-3.5" />
+                {t.label}
+              </button>
+            );
+          })}
+        </div>
+
+        {subTab === 'pages' && (
+          <button
+            type="button"
+            onClick={() =>
+              setPageModal({
+                title: '',
+                slug: '',
+                excerpt: '',
+                content: '',
+                featuredImage: '',
+                template: 'DEFAULT',
+                status: 'PUBLISHED',
+                seoTitle: '',
+                seoDescription: '',
+              })
+            }
+            className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-600"
+          >
+            <Plus className="h-3.5 w-3.5" /> Create Page
+          </button>
+        )}
+
+        {subTab === 'posts' && (
+          <button
+            type="button"
+            onClick={() =>
+              setPostModal({
+                title: '',
+                slug: '',
+                category: 'Updates',
+                tags: '',
+                excerpt: '',
+                content: '',
+                coverImage: '',
+                status: 'PUBLISHED',
+                isFeatured: false,
+                seoTitle: '',
+                seoDescription: '',
+              })
+            }
+            className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-600"
+          >
+            <Plus className="h-3.5 w-3.5" /> Create Post / Update
+          </button>
+        )}
+      </div>
+
+      {/* TAB 1: PAGES */}
+      {subTab === 'pages' && (
+        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="border-b border-slate-100 bg-slate-50 text-[11px] font-semibold uppercase text-slate-500">
+                <tr>
+                  <th className="px-5 py-3">Page Title</th>
+                  <th className="px-5 py-3">URL Path</th>
+                  <th className="px-5 py-3">Template</th>
+                  <th className="px-5 py-3">Status</th>
+                  <th className="px-5 py-3 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {loadingPages ? (
+                  <tr>
+                    <td colSpan={5} className="px-5 py-8 text-center text-slate-400">
+                      Loading pages...
+                    </td>
+                  </tr>
+                ) : pages.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="px-5 py-10 text-center text-slate-400">
+                      No pages created yet.
+                    </td>
+                  </tr>
+                ) : (
+                  pages.map((p) => (
+                    <tr key={p._id} className="hover:bg-slate-50/70">
+                      <td className="px-5 py-3 font-semibold text-slate-900">{p.title}</td>
+                      <td className="px-5 py-3 font-mono text-[11px] text-indigo-600">
+                        <a href={`/page/${p.slug}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 hover:underline">
+                          /page/{p.slug} <ExternalLink className="h-3 w-3" />
+                        </a>
+                      </td>
+                      <td className="px-5 py-3 text-slate-500">{p.template}</td>
+                      <td className="px-5 py-3">
+                        <span
+                          className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                            p.status === 'PUBLISHED'
+                              ? 'bg-emerald-50 text-emerald-700'
+                              : 'bg-slate-100 text-slate-600'
+                          }`}
+                        >
+                          {p.status}
+                        </span>
+                      </td>
+                      <td className="px-5 py-3 text-right">
+                        <div className="inline-flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => setPageModal({ ...p })}
+                            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100"
+                          >
+                            <Pencil className="h-3 w-3" /> Edit
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeletePage(p)}
+                            className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 2: POSTS & UPDATES */}
+      {subTab === 'posts' && (
+        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="border-b border-slate-100 bg-slate-50 text-[11px] font-semibold uppercase text-slate-500">
+                <tr>
+                  <th className="px-5 py-3">Post / Update Title</th>
+                  <th className="px-5 py-3">Category</th>
+                  <th className="px-5 py-3">Views</th>
+                  <th className="px-5 py-3">Status</th>
+                  <th className="px-5 py-3 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {loadingPosts ? (
+                  <tr>
+                    <td colSpan={5} className="px-5 py-8 text-center text-slate-400">
+                      Loading posts...
+                    </td>
+                  </tr>
+                ) : posts.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="px-5 py-10 text-center text-slate-400">
+                      No posts or updates published yet. Click &ldquo;Create Post / Update&rdquo; to publish news, offers, or guides.
+                    </td>
+                  </tr>
+                ) : (
+                  posts.map((post) => (
+                    <tr key={post._id} className="hover:bg-slate-50/70">
+                      <td className="px-5 py-3">
+                        <p className="font-semibold text-slate-900">{post.title}</p>
+                        <a
+                          href={`/updates/${post.slug}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1 font-mono text-[10px] text-indigo-600 hover:underline"
+                        >
+                          /updates/{post.slug} <ExternalLink className="h-2.5 w-2.5" />
+                        </a>
+                      </td>
+                      <td className="px-5 py-3 text-slate-600">{post.category}</td>
+                      <td className="px-5 py-3 tabular-nums text-slate-600">{post.views || 0}</td>
+                      <td className="px-5 py-3">
+                        <span
+                          className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                            post.status === 'PUBLISHED'
+                              ? 'bg-emerald-50 text-emerald-700'
+                              : 'bg-slate-100 text-slate-600'
+                          }`}
+                        >
+                          {post.status}
+                        </span>
+                      </td>
+                      <td className="px-5 py-3 text-right">
+                        <div className="inline-flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setPostModal({
+                                ...post,
+                                tags: Array.isArray(post.tags) ? post.tags.join(', ') : post.tags || '',
+                              })
+                            }
+                            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100"
+                          >
+                            <Pencil className="h-3 w-3" /> Edit
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeletePost(post)}
+                            className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 3: NAVIGATION MENU BUILDER */}
+      {subTab === 'menus' && (
+        <div className="grid gap-6 lg:grid-cols-12">
+          {/* Left: Add Menu Items */}
+          <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 text-xs lg:col-span-5">
+            <div>
+              <label className="mb-1.5 block font-bold text-slate-800">Select Menu Location</label>
+              <CustomSelect
+                value={menuLoc}
+                onChange={(val) => {
+                  setMenuLoc(val);
+                  setMenuDraft(null);
+                }}
+                options={MENU_LOCATIONS.map((l) => ({ value: l.id, label: l.label }))}
+              />
+            </div>
+
+            <div className="border-t border-slate-100 pt-4">
+              <div className="mb-3 flex gap-1.5">
+                {[
+                  { id: 'PAGE', label: 'Pages' },
+                  { id: 'POST', label: 'Posts' },
+                  { id: 'CUSTOM', label: 'Custom Link' },
+                ].map((q) => (
+                  <button
+                    key={q.id}
+                    type="button"
+                    onClick={() => setQuickLinkType(q.id)}
+                    className={`rounded-lg px-3 py-1.5 text-[11px] font-semibold ${
+                      quickLinkType === q.id
+                        ? 'bg-slate-900 text-white'
+                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                    }`}
+                  >
+                    {q.label}
+                  </button>
+                ))}
+              </div>
+
+              {quickLinkType === 'PAGE' && (
+                <div className="max-h-56 space-y-1.5 overflow-y-auto">
+                  {pages.map((p) => (
+                    <div key={p._id} className="flex items-center justify-between rounded-xl border border-slate-100 bg-slate-50 px-3 py-2">
+                      <span className="truncate font-medium text-slate-800">{p.title}</span>
+                      <button
+                        type="button"
+                        onClick={() => addMenuItem(p.title, `/page/${p.slug}`, 'PAGE')}
+                        className="rounded-lg bg-white px-2.5 py-1 text-[10px] font-bold text-indigo-600 shadow-2xs hover:bg-indigo-50"
+                      >
+                        + Add
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {quickLinkType === 'POST' && (
+                <div className="max-h-56 space-y-1.5 overflow-y-auto">
+                  <div className="flex items-center justify-between rounded-xl border border-indigo-100 bg-indigo-50/50 px-3 py-2">
+                    <span className="font-semibold text-indigo-900">All Updates &amp; Blog</span>
+                    <button
+                      type="button"
+                      onClick={() => addMenuItem('Updates & Blog', '/updates', 'POST')}
+                      className="rounded-lg bg-white px-2.5 py-1 text-[10px] font-bold text-indigo-600 shadow-2xs"
+                    >
+                      + Add
+                    </button>
+                  </div>
+                  {posts.map((p) => (
+                    <div key={p._id} className="flex items-center justify-between rounded-xl border border-slate-100 bg-slate-50 px-3 py-2">
+                      <span className="truncate font-medium text-slate-800">{p.title}</span>
+                      <button
+                        type="button"
+                        onClick={() => addMenuItem(p.title, `/updates/${p.slug}`, 'POST')}
+                        className="rounded-lg bg-white px-2.5 py-1 text-[10px] font-bold text-indigo-600 shadow-2xs"
+                      >
+                        + Add
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {quickLinkType === 'CUSTOM' && (
+                <div className="space-y-2.5">
+                  <input
+                    value={quickCustomLabel}
+                    onChange={(e) => setQuickCustomLabel(e.target.value)}
+                    placeholder="Menu Label (e.g. Track Order)"
+                    className="min-h-[36px] w-full rounded-xl border border-slate-200 px-3"
+                  />
+                  <input
+                    value={quickCustomUrl}
+                    onChange={(e) => setQuickCustomUrl(e.target.value)}
+                    placeholder="URL (e.g. /shop or https://...)"
+                    className="min-h-[36px] w-full rounded-xl border border-slate-200 px-3 font-mono"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!quickCustomLabel.trim() || !quickCustomUrl.trim()) {
+                        toast.error('Label and URL are required');
+                        return;
+                      }
+                      addMenuItem(quickCustomLabel.trim(), quickCustomUrl.trim(), 'CUSTOM');
+                      setQuickCustomLabel('');
+                      setQuickCustomUrl('');
+                    }}
+                    className="w-full rounded-xl bg-slate-900 py-2 text-xs font-semibold text-white hover:bg-indigo-600"
+                  >
+                    + Add to Menu
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Right: Menu Structure Editor */}
+          <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 text-xs lg:col-span-7">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+              <div>
+                <h3 className="text-sm font-bold text-slate-900">{currentMenu.name}</h3>
+                <p className="text-[11px] text-slate-500">
+                  Reorder, rename, add badges or sub-items, then save.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={handleSaveMenu}
+                disabled={savingMenu}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-700 disabled:opacity-50"
+              >
+                <Save className="h-3.5 w-3.5" />
+                {savingMenu ? 'Saving...' : 'Save Menu'}
+              </button>
+            </div>
+
+            {!(currentMenu.items || []).length ? (
+              <p className="py-8 text-center text-slate-400">
+                No items in this menu yet. Add links from the left panel.
+              </p>
+            ) : (
+              <div className="space-y-2.5">
+                {currentMenu.items.map((item, idx) => (
+                  <div key={item.id} className="space-y-2 rounded-xl border border-slate-200 bg-slate-50/70 p-3">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <input
+                        value={item.label}
+                        onChange={(e) =>
+                          updateMenuItems((items) =>
+                            items.map((it, i) => (i === idx ? { ...it, label: e.target.value } : it))
+                          )
+                        }
+                        className="min-h-[34px] min-w-[140px] flex-1 rounded-lg border border-slate-200 bg-white px-2.5 font-semibold"
+                      />
+                      <input
+                        value={item.url}
+                        onChange={(e) =>
+                          updateMenuItems((items) =>
+                            items.map((it, i) => (i === idx ? { ...it, url: e.target.value } : it))
+                          )
+                        }
+                        className="min-h-[34px] min-w-[140px] flex-1 rounded-lg border border-slate-200 bg-white px-2.5 font-mono text-[11px]"
+                      />
+                      <input
+                        value={item.badge || ''}
+                        onChange={(e) =>
+                          updateMenuItems((items) =>
+                            items.map((it, i) => (i === idx ? { ...it, badge: e.target.value } : it))
+                          )
+                        }
+                        placeholder="Badge (Hot)"
+                        className="min-h-[34px] w-20 rounded-lg border border-slate-200 bg-white px-2 text-[10px]"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => moveMenuItem(idx, -1)}
+                        className="rounded-lg border border-slate-200 bg-white p-1.5 hover:bg-slate-100"
+                      >
+                        <ArrowUp className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => moveMenuItem(idx, 1)}
+                        className="rounded-lg border border-slate-200 bg-white p-1.5 hover:bg-slate-100"
+                      >
+                        <ArrowDown className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          updateMenuItems((items) => items.filter((_, i) => i !== idx))
+                        }
+                        className="rounded-lg bg-rose-50 p-1.5 text-rose-600 hover:bg-rose-100"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* MODAL: PAGE EDITOR */}
+      {pageModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3">
+          <div className="fixed inset-0 bg-slate-900/50" onClick={() => setPageModal(null)} />
+          <form onSubmit={handleSavePage} className="relative flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
+            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3.5">
+              <h3 className="text-sm font-bold text-slate-900">
+                {pageModal._id ? `Edit Page: ${pageModal.title}` : 'Create New Page'}
+              </h3>
+              <button type="button" onClick={() => setPageModal(null)}>
+                <X className="h-4 w-4 text-slate-400" />
+              </button>
+            </div>
+            <div className="flex-1 space-y-3 overflow-y-auto p-5 text-xs">
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1 block font-semibold text-slate-700">Page Title *</label>
+                  <input
+                    required
+                    value={pageModal.title}
+                    onChange={(e) => setPageModal((p) => ({ ...p, title: e.target.value }))}
+                    className="min-h-[38px] w-full rounded-xl border border-slate-200 px-3"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block font-semibold text-slate-700">URL Slug</label>
+                  <input
+                    value={pageModal.slug}
+                    onChange={(e) => setPageModal((p) => ({ ...p, slug: e.target.value }))}
+                    placeholder="auto-generated-from-title"
+                    className="min-h-[38px] w-full rounded-xl border border-slate-200 px-3 font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block font-semibold text-slate-700">Status</label>
+                  <CustomSelect
+                    value={pageModal.status}
+                    onChange={(v) => setPageModal((p) => ({ ...p, status: v }))}
+                    options={[
+                      { value: 'PUBLISHED', label: 'Published (Live)' },
+                      { value: 'DRAFT', label: 'Draft (Hidden)' },
+                    ]}
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block font-semibold text-slate-700">Template</label>
+                  <CustomSelect
+                    value={pageModal.template}
+                    onChange={(v) => setPageModal((p) => ({ ...p, template: v }))}
+                    options={[
+                      { value: 'DEFAULT', label: 'Default Page' },
+                      { value: 'POLICY', label: 'Policy / Legal Document' },
+                      { value: 'FULL_WIDTH', label: 'Full Width Showcase' },
+                    ]}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="mb-1 block font-semibold text-slate-700">Short Summary / Subtitle</label>
+                <input
+                  value={pageModal.excerpt || ''}
+                  onChange={(e) => setPageModal((p) => ({ ...p, excerpt: e.target.value }))}
+                  className="min-h-[38px] w-full rounded-xl border border-slate-200 px-3"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block font-semibold text-slate-700">Page Content</label>
+                <textarea
+                  rows={8}
+                  value={pageModal.content || ''}
+                  onChange={(e) => setPageModal((p) => ({ ...p, content: e.target.value }))}
+                  placeholder="Write your page content here..."
+                  className="w-full rounded-xl border border-slate-200 p-3 font-sans leading-relaxed"
+                />
+              </div>
+
+              <div className="grid gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1 block font-semibold text-slate-700">SEO Title</label>
+                  <input
+                    value={pageModal.seoTitle || ''}
+                    onChange={(e) => setPageModal((p) => ({ ...p, seoTitle: e.target.value }))}
+                    className="min-h-[36px] w-full rounded-xl border border-slate-200 bg-white px-3"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block font-semibold text-slate-700">SEO Description</label>
+                  <input
+                    value={pageModal.seoDescription || ''}
+                    onChange={(e) => setPageModal((p) => ({ ...p, seoDescription: e.target.value }))}
+                    className="min-h-[36px] w-full rounded-xl border border-slate-200 bg-white px-3"
+                  />
+                </div>
+              </div>
+            </div>
+            <div className="flex justify-end gap-2 border-t border-slate-200 px-5 py-3">
+              <button type="button" onClick={() => setPageModal(null)} className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold">
+                Cancel
+              </button>
+              <button type="submit" disabled={savingPage} className="rounded-xl bg-slate-900 px-5 py-2 text-xs font-semibold text-white hover:bg-indigo-600">
+                {savingPage ? 'Saving...' : 'Save Page'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* MODAL: POST / UPDATE EDITOR */}
+      {postModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3">
+          <div className="fixed inset-0 bg-slate-900/50" onClick={() => setPostModal(null)} />
+          <form onSubmit={handleSavePost} className="relative flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
+            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3.5">
+              <h3 className="text-sm font-bold text-slate-900">
+                {postModal._id ? `Edit Post: ${postModal.title}` : 'Create Post / Store Update'}
+              </h3>
+              <button type="button" onClick={() => setPostModal(null)}>
+                <X className="h-4 w-4 text-slate-400" />
+              </button>
+            </div>
+            <div className="flex-1 space-y-3 overflow-y-auto p-5 text-xs">
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="sm:col-span-2">
+                  <label className="mb-1 block font-semibold text-slate-700">Post Title *</label>
+                  <input
+                    required
+                    value={postModal.title}
+                    onChange={(e) => setPostModal((p) => ({ ...p, title: e.target.value }))}
+                    className="min-h-[38px] w-full rounded-xl border border-slate-200 px-3"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block font-semibold text-slate-700">Category</label>
+                  <CustomSelect
+                    value={postModal.category || 'Updates'}
+                    onChange={(v) => setPostModal((p) => ({ ...p, category: v }))}
+                    options={[
+                      { value: 'Updates', label: 'Updates & Announcements' },
+                      { value: 'Style Guide', label: 'Style & Buying Guide' },
+                      { value: 'Offers', label: 'Offers & Deals' },
+                      { value: 'News', label: 'Company News' },
+                    ]}
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block font-semibold text-slate-700">Status</label>
+                  <CustomSelect
+                    value={postModal.status}
+                    onChange={(v) => setPostModal((p) => ({ ...p, status: v }))}
+                    options={[
+                      { value: 'PUBLISHED', label: 'Published (Live)' },
+                      { value: 'DRAFT', label: 'Draft' },
+                    ]}
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block font-semibold text-slate-700">Tags (comma-separated)</label>
+                  <input
+                    value={postModal.tags || ''}
+                    onChange={(e) => setPostModal((p) => ({ ...p, tags: e.target.value }))}
+                    placeholder="eid, new-arrival, guide"
+                    className="min-h-[38px] w-full rounded-xl border border-slate-200 px-3"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block font-semibold text-slate-700">Cover Image</label>
+                  <div className="flex gap-2">
+                    <input
+                      value={postModal.coverImage || ''}
+                      onChange={(e) => setPostModal((p) => ({ ...p, coverImage: e.target.value }))}
+                      placeholder="https://..."
+                      className="min-h-[38px] flex-1 rounded-xl border border-slate-200 px-3"
+                    />
+                    <label className="inline-flex cursor-pointer items-center gap-1 rounded-xl bg-slate-900 px-3 text-[11px] font-semibold text-white">
+                      <Upload className="h-3.5 w-3.5" />
+                      {uploadingImg ? '...' : 'Upload'}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(e) => handleImageUpload(setPostModal, 'coverImage', e)}
+                      />
+                    </label>
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <label className="mb-1 block font-semibold text-slate-700">Short Excerpt</label>
+                <input
+                  value={postModal.excerpt || ''}
+                  onChange={(e) => setPostModal((p) => ({ ...p, excerpt: e.target.value }))}
+                  className="min-h-[38px] w-full rounded-xl border border-slate-200 px-3"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block font-semibold text-slate-700">Article / Update Content</label>
+                <textarea
+                  rows={7}
+                  value={postModal.content || ''}
+                  onChange={(e) => setPostModal((p) => ({ ...p, content: e.target.value }))}
+                  className="w-full rounded-xl border border-slate-200 p-3 leading-relaxed"
+                />
+              </div>
+
+              <label className="flex items-center gap-2 font-semibold text-slate-700">
+                <input
+                  type="checkbox"
+                  checked={Boolean(postModal.isFeatured)}
+                  onChange={(e) => setPostModal((p) => ({ ...p, isFeatured: e.target.checked }))}
+                />
+                Feature this post at the top of Updates &amp; Blog
+              </label>
+            </div>
+            <div className="flex justify-end gap-2 border-t border-slate-200 px-5 py-3">
+              <button type="button" onClick={() => setPostModal(null)} className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold">
+                Cancel
+              </button>
+              <button type="submit" disabled={savingPost} className="rounded-xl bg-slate-900 px-5 py-2 text-xs font-semibold text-white hover:bg-indigo-600">
+                {savingPost ? 'Saving...' : 'Save Post'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+    </div>
+  );
+}

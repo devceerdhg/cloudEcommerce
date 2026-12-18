@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { categoryApi } from '../../api/category.api';
+import { adminApi } from '../../api/admin.api';
 import { useAuthStore } from '../../store/authStore';
 import { firstAllowedAdminRoute, isBackofficeUser } from '../../utils/permissions';
 import { useCartStore } from '../../store/cartStore';
@@ -56,6 +57,13 @@ export function MarketplaceNavbar() {
     queryKey: ['categories', 'navbar-mp'],
     queryFn: () => categoryApi.getCategories(),
   });
+
+  const { data: cmsBootstrap } = useQuery({
+    queryKey: ['cms', 'public', 'bootstrap'],
+    queryFn: () => adminApi.getPublicCmsBootstrap(),
+    staleTime: 60 * 1000,
+  });
+  const headerMenuItems = cmsBootstrap?.menus?.HEADER?.items || [];
 
   const catList = categories.length > 0 ? categories : FALLBACK_CATEGORIES;
   const keywords = (mp.popularKeywords || '')
@@ -420,35 +428,60 @@ export function MarketplaceNavbar() {
               )}
 
               <nav className="flex items-center gap-5 text-xs font-semibold">
-                <NavLink
-                  to="/"
-                  end
-                  className={({ isActive }) =>
-                    isActive ? 'font-bold text-rose-brand' : 'text-slate-700 hover:text-rose-brand'
-                  }
-                >
-                  Home
-                </NavLink>
-                <NavLink
-                  to="/shop"
-                  className={({ isActive }) =>
-                    isActive ? 'font-bold text-rose-brand' : 'text-slate-700 hover:text-rose-brand'
-                  }
-                >
-                  All Products
-                </NavLink>
-                <NavLink
-                  to="/campaigns"
-                  className={({ isActive }) =>
-                    `inline-flex items-center gap-1 ${
-                      isActive ? 'font-bold text-rose-brand' : 'text-slate-700 hover:text-rose-brand'
-                    }`
-                  }
-                >
-                  <Tag className="h-3.5 w-3.5 text-rose-brand" />
-                  <span>Campaigns &amp; Deals</span>
-                </NavLink>
-                {catList.slice(0, 4).map((cat) => (
+                {headerMenuItems.length > 0 ? (
+                  headerMenuItems.map((item) => (
+                    <NavLink
+                      key={item.id}
+                      to={item.url}
+                      end={item.url === '/'}
+                      target={item.openInNewTab ? '_blank' : undefined}
+                      className={({ isActive }) =>
+                        `inline-flex items-center gap-1 ${
+                          isActive ? 'font-bold text-rose-brand' : 'text-slate-700 hover:text-rose-brand'
+                        }`
+                      }
+                    >
+                      <span>{item.label}</span>
+                      {item.badge && (
+                        <span className="rounded bg-rose-brand px-1.5 py-0.5 text-[9px] font-bold text-white">
+                          {item.badge}
+                        </span>
+                      )}
+                    </NavLink>
+                  ))
+                ) : (
+                  <>
+                    <NavLink
+                      to="/"
+                      end
+                      className={({ isActive }) =>
+                        isActive ? 'font-bold text-rose-brand' : 'text-slate-700 hover:text-rose-brand'
+                      }
+                    >
+                      Home
+                    </NavLink>
+                    <NavLink
+                      to="/shop"
+                      className={({ isActive }) =>
+                        isActive ? 'font-bold text-rose-brand' : 'text-slate-700 hover:text-rose-brand'
+                      }
+                    >
+                      All Products
+                    </NavLink>
+                    <NavLink
+                      to="/campaigns"
+                      className={({ isActive }) =>
+                        `inline-flex items-center gap-1 ${
+                          isActive ? 'font-bold text-rose-brand' : 'text-slate-700 hover:text-rose-brand'
+                        }`
+                      }
+                    >
+                      <Tag className="h-3.5 w-3.5 text-rose-brand" />
+                      <span>Campaigns &amp; Deals</span>
+                    </NavLink>
+                  </>
+                )}
+                {catList.slice(0, 3).map((cat) => (
                   <NavLink
                     key={cat._id || cat.slug}
                     to={`/category/${cat.slug}`}

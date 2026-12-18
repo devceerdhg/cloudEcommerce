@@ -1,11 +1,20 @@
 import { Link } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import { Phone, Mail, ShieldCheck, Truck, RotateCcw, Store } from 'lucide-react';
+import { adminApi } from '../../api/admin.api';
 import { useAdminMockStore } from '../../store/adminMockStore';
 import { DEFAULT_MARKETPLACE_CONFIG } from '../../utils/siteThemeDefaults';
 
 export function MarketplaceFooter() {
   const generalSettings = useAdminMockStore((s) => s.generalSettings);
   const mp = useAdminMockStore((s) => s.siteThemeConfig?.marketplace) || DEFAULT_MARKETPLACE_CONFIG;
+  const { data: cmsBootstrap } = useQuery({
+    queryKey: ['cms', 'public', 'bootstrap'],
+    queryFn: () => adminApi.getPublicCmsBootstrap(),
+    staleTime: 60 * 1000,
+  });
+  const quickItems = cmsBootstrap?.menus?.FOOTER_QUICK?.items || [];
+  const policyItems = cmsBootstrap?.menus?.FOOTER_POLICY?.items || [];
   const containerClass = mp.containerWidth === 'wide' ? 'max-w-[1400px]' : 'max-w-7xl';
 
   return (
@@ -94,23 +103,42 @@ export function MarketplaceFooter() {
           </div>
 
           <div className="space-y-3 lg:col-span-2">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-white">Marketplace</h4>
+            <h4 className="text-xs font-bold uppercase tracking-wider text-white">Quick Links</h4>
             <ul className="space-y-2 text-xs text-slate-400">
-              <li><Link to="/shop" className="hover:text-white">All Products</Link></li>
-              <li><Link to="/campaigns" className="hover:text-white">Flash Deals &amp; Campaigns</Link></li>
-              <li><Link to="/category/electronics" className="hover:text-white">Electronics</Link></li>
-              <li><Link to="/category/fashion" className="hover:text-white">Fashion</Link></li>
-              <li><Link to="/category/accessories" className="hover:text-white">Accessories</Link></li>
+              {quickItems.length > 0 ? (
+                quickItems.map((it) => (
+                  <li key={it.id}>
+                    <Link to={it.url} className="hover:text-white">{it.label}</Link>
+                  </li>
+                ))
+              ) : (
+                <>
+                  <li><Link to="/shop" className="hover:text-white">All Products</Link></li>
+                  <li><Link to="/campaigns" className="hover:text-white">Flash Deals &amp; Campaigns</Link></li>
+                  <li><Link to="/updates" className="hover:text-white">Updates &amp; Blog</Link></li>
+                  <li><Link to="/account" className="hover:text-white">My Orders</Link></li>
+                </>
+              )}
             </ul>
           </div>
 
           <div className="space-y-3 lg:col-span-3">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-white">Customer Care</h4>
+            <h4 className="text-xs font-bold uppercase tracking-wider text-white">Policies &amp; Info</h4>
             <ul className="space-y-2 text-xs text-slate-400">
-              <li><Link to="/account" className="hover:text-white">My Account &amp; Profile</Link></li>
-              <li><Link to="/cart" className="hover:text-white">Shopping Cart</Link></li>
-              <li><Link to="/wishlist" className="hover:text-white">Saved Wishlist</Link></li>
-              <li><Link to="/login" className="hover:text-white">Customer Sign In</Link></li>
+              {policyItems.length > 0 ? (
+                policyItems.map((it) => (
+                  <li key={it.id}>
+                    <Link to={it.url} className="hover:text-white">{it.label}</Link>
+                  </li>
+                ))
+              ) : (
+                <>
+                  <li><Link to="/page/about" className="hover:text-white">About Us</Link></li>
+                  <li><Link to="/page/shipping-policy" className="hover:text-white">Shipping &amp; Delivery</Link></li>
+                  <li><Link to="/page/returns" className="hover:text-white">7-Day Return Policy</Link></li>
+                  <li><Link to="/page/privacy" className="hover:text-white">Privacy Policy</Link></li>
+                </>
+              )}
             </ul>
           </div>
 

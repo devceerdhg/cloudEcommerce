@@ -410,6 +410,67 @@ export const adminApi = {
     const { data } = await apiClient.post(`/purchases/${id}/pay`, payload);
     return data.data.purchase;
   },
+
+  // CMS: Pages, Posts/Updates & Navigation Menus
+  getPublicCmsBootstrap: async () => {
+    const { data } = await apiClient.get('/cms/public/bootstrap');
+    return data.data;
+  },
+  getPublicCmsPage: async (slug) => {
+    const { data } = await apiClient.get(`/cms/public/pages/${slug}`);
+    return data.data.page;
+  },
+  getPublicCmsPosts: async (params = {}) => {
+    const clean = Object.fromEntries(
+      Object.entries(params).filter(([, v]) => v !== '' && v !== undefined && v !== null)
+    );
+    const { data } = await apiClient.get('/cms/public/posts', { params: clean });
+    return data.data.posts;
+  },
+  getPublicCmsPost: async (slug) => {
+    const { data } = await apiClient.get(`/cms/public/posts/${slug}`);
+    return data.data.post;
+  },
+  getAdminCmsPages: async (params = {}) => {
+    const { data } = await apiClient.get('/cms/admin/pages', { params });
+    return data.data.pages;
+  },
+  createAdminCmsPage: async (payload) => {
+    const { data } = await apiClient.post('/cms/admin/pages', payload);
+    return data.data.page;
+  },
+  updateAdminCmsPage: async (id, payload) => {
+    const { data } = await apiClient.patch(`/cms/admin/pages/${id}`, payload);
+    return data.data.page;
+  },
+  deleteAdminCmsPage: async (id) => {
+    const { data } = await apiClient.delete(`/cms/admin/pages/${id}`);
+    return data.data;
+  },
+  getAdminCmsPosts: async (params = {}) => {
+    const { data } = await apiClient.get('/cms/admin/posts', { params });
+    return data.data.posts;
+  },
+  createAdminCmsPost: async (payload) => {
+    const { data } = await apiClient.post('/cms/admin/posts', payload);
+    return data.data.post;
+  },
+  updateAdminCmsPost: async (id, payload) => {
+    const { data } = await apiClient.patch(`/cms/admin/posts/${id}`, payload);
+    return data.data.post;
+  },
+  deleteAdminCmsPost: async (id) => {
+    const { data } = await apiClient.delete(`/cms/admin/posts/${id}`);
+    return data.data;
+  },
+  getAdminCmsMenus: async () => {
+    const { data } = await apiClient.get('/cms/admin/menus');
+    return data.data.menus;
+  },
+  saveAdminCmsMenu: async (location, payload) => {
+    const { data } = await apiClient.put(`/cms/admin/menus/${location}`, payload);
+    return data.data.menu;
+  },
   getReviews: async () => {
     const { data } = await apiClient.get('/admin/reviews');
     return data.data.reviews;

@@ -21,6 +21,7 @@ import { StatusBadge } from '../../components/admin/StatusBadge';
 import { CustomSelect } from '../../components/common/FormControls';
 import { useConfirm } from '../../components/common/ConfirmDialog';
 import { SiteThemeCustomizerPanel } from './components/SiteThemeCustomizerPanel';
+import { AdminCmsPanel } from './components/AdminCmsPanel';
 
 const EMPTY_SLIDE = {
   imageUrl: '',
@@ -442,11 +443,24 @@ export function AdminAppearancePage() {
               : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
           }`}
         >
-          Hero Slider, Product Layouts &amp; CMS Pages
+          Hero Slider &amp; Product Layouts
+        </button>
+        <button
+          type="button"
+          onClick={() => setAppearanceTab('pages_menus')}
+          className={`flex-1 rounded-xl px-4 py-2.5 text-xs font-bold transition sm:flex-none ${
+            appearanceTab === 'pages_menus'
+              ? 'bg-slate-900 text-white shadow-2xs'
+              : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+          }`}
+        >
+          Pages, Posts &amp; Menus
         </button>
       </div>
 
       {appearanceTab === 'themes' && <SiteThemeCustomizerPanel />}
+
+      {appearanceTab === 'pages_menus' && <AdminCmsPanel />}
 
       {appearanceTab === 'cms' && (
         <div className="space-y-6">

@@ -63,6 +63,8 @@ const CampaignPage = lazyWithRetry(() =>
   import('./features/campaign/CampaignPage').then((m) => ({ default: m.CampaignPage }))
 );
 const FunnelLandingPage = lazyWithRetry(() => import('./features/funnel/FunnelLandingPage').then((m) => ({ default: m.FunnelLandingPage })));
+const CmsPageView = lazyWithRetry(() => import('./features/cms/CmsPageView').then((m) => ({ default: m.CmsPageView })));
+const CmsUpdatesPage = lazyWithRetry(() => import('./features/cms/CmsUpdatesPage').then((m) => ({ default: m.CmsUpdatesPage })));
 const AdminFunnelsPage = lazyWithRetry(() => import('./features/admin/AdminFunnelsPage').then((m) => ({ default: m.AdminFunnelsPage })));
 
 function PageSuspense({ children }) {
@@ -241,6 +243,9 @@ export default function App() {
             <Route path="/product/:slug" element={<PageSuspense><ProductDetailsPage /></PageSuspense>} />
             <Route path="/campaigns" element={<PageSuspense><CampaignsListPage /></PageSuspense>} />
             <Route path="/campaign/:slug" element={<PageSuspense><CampaignPage /></PageSuspense>} />
+            <Route path="/page/:slug" element={<PageSuspense><CmsPageView /></PageSuspense>} />
+            <Route path="/updates" element={<PageSuspense><CmsUpdatesPage /></PageSuspense>} />
+            <Route path="/updates/:slug" element={<PageSuspense><CmsUpdatesPage /></PageSuspense>} />
             <Route path="/cart" element={<PageSuspense><CartPage /></PageSuspense>} />
             <Route path="/wishlist" element={<PageSuspense><WishlistPage /></PageSuspense>} />
             <Route path="/login" element={<PageSuspense><LoginPage /></PageSuspense>} />
