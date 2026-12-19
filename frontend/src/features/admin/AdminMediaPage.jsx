@@ -16,6 +16,7 @@ import {
 import toast from 'react-hot-toast';
 import { adminApi } from '../../api/admin.api';
 import { CustomSelect } from '../../components/common/FormControls';
+import { useConfirm } from '../../components/common/ConfirmDialog';
 
 const PRESET_OPTIONS = [
   { id: 'product', label: 'Product Card 4:5 (1000×1250)' },
@@ -33,12 +34,15 @@ function formatBytes(bytes = 0) {
 
 export function AdminMediaPage() {
   const queryClient = useQueryClient();
+  const { confirm } = useConfirm();
   const [activeTab, setActiveTab] = useState('server');
   const [search, setSearch] = useState('');
   const [uploading, setUploading] = useState(false);
   const [copiedUrl, setCopiedUrl] = useState('');
   const [selectedServer, setSelectedServer] = useState([]);
   const [selectedCatalog, setSelectedCatalog] = useState([]);
+  const [lastServerIdx, setLastServerIdx] = useState(null);
+  const [lastCatalogIdx, setLastCatalogIdx] = useState(null);
 
   // Optimization controls
   const [preset, setPreset] = useState('product');
@@ -85,16 +89,56 @@ export function AdminMediaPage() {
     },
   });
 
-  const toggleServerSelect = (filename) => {
-    setSelectedServer((prev) =>
-      prev.includes(filename) ? prev.filter((f) => f !== filename) : [...prev, filename]
-    );
+  const handleMediaClick = (e, list, idx, keyField, selected, setSelected, lastIdx, setLastIdx) => {
+    const key = list[idx][keyField];
+    const isMulti = e.ctrlKey || e.metaKey;
+
+    if (e.shiftKey && lastIdx !== null && list[lastIdx]) {
+      const start = Math.min(lastIdx, idx);
+      const end = Math.max(lastIdx, idx);
+      const rangeKeys = list.slice(start, end + 1).map((item) => item[keyField]);
+      setSelected((prev) => Array.from(new Set([...prev, ...rangeKeys])));
+      return;
+    }
+
+    if (isMulti) {
+      setSelected((prev) =>
+        prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]
+      );
+      setLastIdx(idx);
+      return;
+    }
+
+    if (selected.length === 1 && selected[0] === key) {
+      setSelected([]);
+      setLastIdx(null);
+    } else {
+      setSelected([key]);
+      setLastIdx(idx);
+    }
   };
 
-  const toggleCatalogSelect = (id) => {
-    setSelectedCatalog((prev) =>
-      prev.includes(id) ? prev.filter((k) => k !== id) : [...prev, id]
-    );
+  const handleConfirmSingleDelete = async (filename) => {
+    const ok = await confirm({
+      title: 'Delete media file?',
+      message: `"${filename}" will be permanently removed from the server.`,
+      confirmText: 'Delete',
+      cancelText: 'Cancel',
+      tone: 'danger',
+    });
+    if (ok) deleteMutation.mutate(filename);
+  };
+
+  const handleConfirmBulkDelete = async () => {
+    if (selectedServer.length === 0) return;
+    const ok = await confirm({
+      title: `Delete ${selectedServer.length} media file(s)?`,
+      message: 'Selected files will be permanently removed from the server and cannot be recovered.',
+      confirmText: `Delete ${selectedServer.length} File(s)`,
+      cancelText: 'Cancel',
+      tone: 'danger',
+    });
+    if (ok) bulkDeleteMutation.mutate(selectedServer);
   };
 
   const copyMultipleUrls = (urls = []) => {
@@ -344,37 +388,33 @@ export function AdminMediaPage() {
           </div>
         ) : (
           <div className="space-y-3">
-            {/* Bulk Selection Bar */}
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-2.5 text-xs">
-              <div className="flex flex-wrap items-center gap-3">
-                <label className="inline-flex cursor-pointer items-center gap-2 font-semibold text-slate-700">
-                  <input
-                    type="checkbox"
-                    checked={
-                      filteredServerMedia.length > 0 &&
-                      filteredServerMedia.every((f) => selectedServer.includes(f.filename))
-                    }
-                    onChange={(e) =>
-                      setSelectedServer(
-                        e.target.checked ? filteredServerMedia.map((f) => f.filename) : []
-                      )
-                    }
-                  />
-                  Select All ({filteredServerMedia.length})
-                </label>
-                {selectedServer.length > 0 && (
-                  <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 font-semibold text-indigo-700">
-                    {selectedServer.length} selected ·{' '}
+            {/* Selection Hint / Active Bulk Action Bar */}
+            {selectedServer.length > 0 ? (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-indigo-200 bg-indigo-50/70 px-4 py-2.5 text-xs">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <span className="inline-flex items-center gap-1.5 font-semibold text-indigo-800">
+                    <CheckCircle2 className="h-4 w-4 text-indigo-600" />
+                    {selectedServer.length} selected
+                  </span>
+                  <span className="text-indigo-700/80">
+                    ·{' '}
                     {formatBytes(
                       mediaFiles
                         .filter((f) => selectedServer.includes(f.filename))
                         .reduce((s, f) => s + (f.sizeBytes || 0), 0)
                     )}
                   </span>
-                )}
-              </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setSelectedServer(filteredServerMedia.map((f) => f.filename))
+                    }
+                    className="font-semibold text-indigo-700 underline hover:no-underline"
+                  >
+                    Select all ({filteredServerMedia.length})
+                  </button>
+                </div>
 
-              {selectedServer.length > 0 && (
                 <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
@@ -385,22 +425,14 @@ export function AdminMediaPage() {
                           .map((f) => f.url)
                       )
                     }
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 font-semibold text-slate-700 hover:bg-indigo-50 hover:text-indigo-700"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-200 bg-white px-3 py-1.5 font-semibold text-slate-700 hover:bg-indigo-100 hover:text-indigo-800"
                   >
                     <Copy className="h-3.5 w-3.5" /> Copy URLs
                   </button>
                   <button
                     type="button"
                     disabled={bulkDeleteMutation.isPending}
-                    onClick={() => {
-                      if (
-                        window.confirm(
-                          `Delete ${selectedServer.length} selected media file(s) permanently?`
-                        )
-                      ) {
-                        bulkDeleteMutation.mutate(selectedServer);
-                      }
-                    }}
+                    onClick={handleConfirmBulkDelete}
                     className="inline-flex items-center gap-1.5 rounded-xl bg-rose-600 px-3 py-1.5 font-semibold text-white hover:bg-rose-700 disabled:opacity-50"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
@@ -410,49 +442,61 @@ export function AdminMediaPage() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => setSelectedServer([])}
-                    className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 font-semibold text-slate-500 hover:bg-slate-50"
+                    onClick={() => {
+                      setSelectedServer([]);
+                      setLastServerIdx(null);
+                    }}
+                    className="inline-flex items-center gap-1 rounded-xl border border-indigo-200 bg-white px-2.5 py-1.5 font-semibold text-slate-600 hover:bg-slate-50"
                   >
                     <X className="h-3.5 w-3.5" /> Clear
                   </button>
                 </div>
-              )}
-            </div>
+              </div>
+            ) : (
+              <p className="px-1 text-[11px] text-slate-500">
+                Tip: Hold <kbd className="rounded border border-slate-200 bg-slate-100 px-1 py-0.5 font-mono text-[10px]">Ctrl</kbd> (or <kbd className="rounded border border-slate-200 bg-slate-100 px-1 py-0.5 font-mono text-[10px]">Cmd</kbd>) + Click to select multiple images, or <kbd className="rounded border border-slate-200 bg-slate-100 px-1 py-0.5 font-mono text-[10px]">Shift</kbd> + Click for a range.
+              </p>
+            )}
 
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-              {filteredServerMedia.map((file) => {
+              {filteredServerMedia.map((file, idx) => {
                 const isSelected = selectedServer.includes(file.filename);
                 return (
                   <div
                     key={file.filename}
-                    className={`group overflow-hidden rounded-2xl border bg-white transition hover:shadow-md ${
+                    className={`group overflow-hidden rounded-2xl border bg-white select-none transition hover:shadow-md ${
                       isSelected ? 'border-indigo-500 ring-2 ring-indigo-200' : 'border-slate-200'
                     }`}
                   >
                     <div
-                      onClick={() => toggleServerSelect(file.filename)}
+                      onClick={(e) =>
+                        handleMediaClick(
+                          e,
+                          filteredServerMedia,
+                          idx,
+                          'filename',
+                          selectedServer,
+                          setSelectedServer,
+                          lastServerIdx,
+                          setLastServerIdx
+                        )
+                      }
                       className="relative aspect-square cursor-pointer bg-slate-100"
                     >
                       <img
                         src={file.url}
                         alt={file.filename}
+                        draggable={false}
                         className={`h-full w-full object-cover transition ${
                           isSelected ? 'opacity-90' : ''
                         }`}
                         loading="lazy"
                       />
-                      <div
-                        onClick={(e) => e.stopPropagation()}
-                        className="absolute right-2 top-2 z-10"
-                      >
-                        <input
-                          type="checkbox"
-                          checked={isSelected}
-                          onChange={() => toggleServerSelect(file.filename)}
-                          className="h-4 w-4 cursor-pointer rounded border-slate-300 accent-indigo-600 shadow-sm"
-                          aria-label={`Select ${file.filename}`}
-                        />
-                      </div>
+                      {isSelected && (
+                        <span className="absolute right-2 top-2 z-10 flex h-6 w-6 items-center justify-center rounded-full bg-indigo-600 text-white shadow-sm">
+                          <Check className="h-3.5 w-3.5" />
+                        </span>
+                      )}
                       <span className="absolute left-2 top-2 rounded-md bg-slate-900/80 px-1.5 py-0.5 text-[10px] font-bold uppercase text-white">
                         {file.format} · {formatBytes(file.sizeBytes)}
                       </span>
@@ -478,7 +522,7 @@ export function AdminMediaPage() {
                         <button
                           type="button"
                           disabled={deleteMutation.isPending}
-                          onClick={() => deleteMutation.mutate(file.filename)}
+                          onClick={() => handleConfirmSingleDelete(file.filename)}
                           className="flex items-center justify-center rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-rose-600 transition hover:bg-rose-50"
                           title="Delete file"
                         >
@@ -503,30 +547,23 @@ export function AdminMediaPage() {
           </div>
         ) : (
           <div className="space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-2.5 text-xs">
-              <div className="flex flex-wrap items-center gap-3">
-                <label className="inline-flex cursor-pointer items-center gap-2 font-semibold text-slate-700">
-                  <input
-                    type="checkbox"
-                    checked={
-                      filteredCatalogMedia.length > 0 &&
-                      filteredCatalogMedia.every((i) => selectedCatalog.includes(i.id))
-                    }
-                    onChange={(e) =>
-                      setSelectedCatalog(
-                        e.target.checked ? filteredCatalogMedia.map((i) => i.id) : []
-                      )
-                    }
-                  />
-                  Select All ({filteredCatalogMedia.length})
-                </label>
-                {selectedCatalog.length > 0 && (
-                  <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 font-semibold text-indigo-700">
+            {selectedCatalog.length > 0 ? (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-indigo-200 bg-indigo-50/70 px-4 py-2.5 text-xs">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <span className="inline-flex items-center gap-1.5 font-semibold text-indigo-800">
+                    <CheckCircle2 className="h-4 w-4 text-indigo-600" />
                     {selectedCatalog.length} selected
                   </span>
-                )}
-              </div>
-              {selectedCatalog.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setSelectedCatalog(filteredCatalogMedia.map((i) => i.id))
+                    }
+                    className="font-semibold text-indigo-700 underline hover:no-underline"
+                  >
+                    Select all ({filteredCatalogMedia.length})
+                  </button>
+                </div>
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
@@ -537,48 +574,64 @@ export function AdminMediaPage() {
                           .map((i) => i.url)
                       )
                     }
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 font-semibold text-slate-700 hover:bg-indigo-50 hover:text-indigo-700"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-200 bg-white px-3 py-1.5 font-semibold text-slate-700 hover:bg-indigo-100 hover:text-indigo-800"
                   >
                     <Copy className="h-3.5 w-3.5" /> Copy URLs
                   </button>
                   <button
                     type="button"
-                    onClick={() => setSelectedCatalog([])}
-                    className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 font-semibold text-slate-500 hover:bg-slate-50"
+                    onClick={() => {
+                      setSelectedCatalog([]);
+                      setLastCatalogIdx(null);
+                    }}
+                    className="inline-flex items-center gap-1 rounded-xl border border-indigo-200 bg-white px-2.5 py-1.5 font-semibold text-slate-600 hover:bg-slate-50"
                   >
                     <X className="h-3.5 w-3.5" /> Clear
                   </button>
                 </div>
-              )}
-            </div>
+              </div>
+            ) : (
+              <p className="px-1 text-[11px] text-slate-500">
+                Tip: Hold <kbd className="rounded border border-slate-200 bg-slate-100 px-1 py-0.5 font-mono text-[10px]">Ctrl</kbd> (or <kbd className="rounded border border-slate-200 bg-slate-100 px-1 py-0.5 font-mono text-[10px]">Cmd</kbd>) + Click to select multiple images, or <kbd className="rounded border border-slate-200 bg-slate-100 px-1 py-0.5 font-mono text-[10px]">Shift</kbd> + Click for a range.
+              </p>
+            )}
 
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-              {filteredCatalogMedia.map((item) => {
+              {filteredCatalogMedia.map((item, idx) => {
                 const isSelected = selectedCatalog.includes(item.id);
                 return (
                   <div
                     key={item.id}
-                    className={`overflow-hidden rounded-2xl border bg-white transition hover:shadow-md ${
+                    className={`overflow-hidden rounded-2xl border bg-white select-none transition hover:shadow-md ${
                       isSelected ? 'border-indigo-500 ring-2 ring-indigo-200' : 'border-slate-200'
                     }`}
                   >
                     <div
-                      onClick={() => toggleCatalogSelect(item.id)}
+                      onClick={(e) =>
+                        handleMediaClick(
+                          e,
+                          filteredCatalogMedia,
+                          idx,
+                          'id',
+                          selectedCatalog,
+                          setSelectedCatalog,
+                          lastCatalogIdx,
+                          setLastCatalogIdx
+                        )
+                      }
                       className="relative aspect-square cursor-pointer bg-slate-100"
                     >
-                      <img src={item.url} alt={item.title} className="h-full w-full object-cover" />
-                      <div
-                        onClick={(e) => e.stopPropagation()}
-                        className="absolute right-2 top-2 z-10"
-                      >
-                        <input
-                          type="checkbox"
-                          checked={isSelected}
-                          onChange={() => toggleCatalogSelect(item.id)}
-                          className="h-4 w-4 cursor-pointer rounded border-slate-300 accent-indigo-600 shadow-sm"
-                          aria-label={`Select ${item.title}`}
-                        />
-                      </div>
+                      <img
+                        src={item.url}
+                        alt={item.title}
+                        draggable={false}
+                        className="h-full w-full object-cover"
+                      />
+                      {isSelected && (
+                        <span className="absolute right-2 top-2 z-10 flex h-6 w-6 items-center justify-center rounded-full bg-indigo-600 text-white shadow-sm">
+                          <Check className="h-3.5 w-3.5" />
+                        </span>
+                      )}
                       <span className="absolute left-2 top-2 rounded-md bg-slate-900/75 px-1.5 py-0.5 text-[10px] font-semibold text-white">
                         {item.source}
                       </span>
