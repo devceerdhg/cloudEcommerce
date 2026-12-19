@@ -193,6 +193,16 @@ const AdminStaffCommissionPage = lazyWithRetry(() =>
     default: m.AdminStaffCommissionPage,
   }))
 );
+const AdminSizeChartsPage = lazyWithRetry(() =>
+  import('./features/admin/AdminSizeChartsPage').then((m) => ({
+    default: m.AdminSizeChartsPage,
+  }))
+);
+const AdminBillsTasksPage = lazyWithRetry(() =>
+  import('./features/admin/AdminBillsTasksPage').then((m) => ({
+    default: m.AdminBillsTasksPage,
+  }))
+);
 const AdminActivityLogPage = lazyWithRetry(() =>
   import('./features/admin/AdminActivityLogPage').then((m) => ({ default: m.AdminActivityLogPage }))
 );
@@ -400,6 +410,14 @@ export default function App() {
               <Route
                 path="staff-commissions"
                 element={permRoute(<AdminStaffCommissionPage />, null, ['users.manage', 'analytics.view', 'orders.view'])}
+              />
+              <Route
+                path="size-charts"
+                element={permRoute(<AdminSizeChartsPage />, null, ['products.view', 'products.edit', 'settings.manage'])}
+              />
+              <Route
+                path="bills-tasks"
+                element={permRoute(<AdminBillsTasksPage />, null, ['finance.view', 'users.manage', 'orders.view'])}
               />
               <Route path="activity" element={permRoute(<AdminActivityLogPage />, 'activity.view')} />
               <Route path="security" element={permRoute(<AdminSecurityPage />, 'settings.manage')} />

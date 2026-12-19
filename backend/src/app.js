@@ -39,6 +39,8 @@ import abandonedCartRoutes from './routes/abandonedCart.routes.js';
 import upsellRoutes from './routes/upsell.routes.js';
 import catalogRoutes from './routes/catalog.routes.js';
 import staffAssignmentRoutes from './routes/staffAssignment.routes.js';
+import sizeChartRoutes from './routes/sizeChart.routes.js';
+import operationsRoutes from './routes/operations.routes.js';
 import { auditTrail } from './middlewares/auditTrail.middleware.js';
 import { errorHandler, notFoundHandler } from './middlewares/error.middleware.js';
 
@@ -150,6 +152,8 @@ app.use('/api/v1/abandoned-carts', abandonedCartRoutes);
 app.use('/api/v1/upsells', upsellRoutes);
 app.use('/api/v1/catalog', catalogRoutes);
 app.use('/api/v1/admin/staff-assignment', staffAssignmentRoutes);
+app.use('/api/v1/size-charts', sizeChartRoutes);
+app.use('/api/v1/admin/operations', operationsRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

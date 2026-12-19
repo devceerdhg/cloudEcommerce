@@ -52,6 +52,8 @@ import {
   Sparkles,
   MessageSquareText,
   Award,
+  Ruler,
+  Receipt,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import {
@@ -96,6 +98,7 @@ const NAV_GROUPS = [
       { to: '/admin/products', label: 'Products', icon: Package, perm: 'products.view' },
       { to: '/admin/warehouses', label: 'Warehouses', icon: Warehouse, perm: 'products.view' },
       { to: '/admin/categories', label: 'Categories', icon: FolderTree, anyPerm: ['products.view', 'categories.manage'] },
+      { to: '/admin/size-charts', label: 'Size Charts', icon: Ruler, anyPerm: ['products.view', 'products.edit', 'settings.manage'] },
       { to: '/admin/media', label: 'Media & WebP', icon: ImageIcon, anyPerm: ['media.manage', 'products.edit'] },
       { to: '/admin/wp-sync', label: 'WordPress Sync', icon: CloudDownload, perm: 'products.edit' },
     ],
@@ -133,6 +136,7 @@ const NAV_GROUPS = [
       { to: '/admin/finance', label: 'Finance & Payouts', icon: Landmark, perm: 'finance.view' },
       { to: '/admin/staff', label: 'Team & Staff', icon: UserCog, perm: 'users.manage' },
       { to: '/admin/staff-commissions', label: 'Assign & Commission', icon: Award, anyPerm: ['users.manage', 'analytics.view', 'orders.view'] },
+      { to: '/admin/bills-tasks', label: 'Due Bills & Tasks', icon: Receipt, anyPerm: ['finance.view', 'users.manage', 'orders.view'] },
       { to: '/admin/activity', label: 'Activity Log', icon: History, perm: 'activity.view' },
       { to: '/admin/shipping', label: 'Shipping Zones', icon: Truck, perm: 'settings.manage' },
       { to: '/admin/payments', label: 'Payment Gateways', icon: CreditCard, perm: 'settings.manage' },

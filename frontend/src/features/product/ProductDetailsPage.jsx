@@ -16,6 +16,7 @@ import { trackEvent } from '../../utils/tracker';
 import { DefaultProductLayout } from './layouts/DefaultProductLayout';
 import { TrustShowcaseLayout } from './layouts/TrustShowcaseLayout';
 import { MinimalBoutiqueLayout } from './layouts/MinimalBoutiqueLayout';
+import { SizeGuideButton } from './SizeGuideButton';
 
 export function ProductDetailsPage() {
   const { slug } = useParams();
@@ -277,6 +278,10 @@ export function ProductDetailsPage() {
         primaryImage={images[selectedImageIdx]?.url || images[0]?.url}
       />
       <LayoutComponent {...layoutProps} />
+      <SizeGuideButton
+        productId={product._id}
+        categoryId={product.category?._id || product.category}
+      />
     </>
   );
 }
