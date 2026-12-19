@@ -2319,6 +2319,10 @@ export async function generateFunnelFromReference({
     let workingHtml = '';
     let usedProvider = preferredProvider;
     let usedModel = preferredModel;
+    let usedKeyLabel = '';
+    let usedFallbacks = [];
+    let continuationCount = 0;
+    let sectionsClonedCount = 0;
 
     const sectionSnapshots = Array.isArray(digest?.sectionSnapshots)
       ? digest.sectionSnapshots
@@ -2379,6 +2383,10 @@ export async function generateFunnelFromReference({
             });
             usedProvider = secRes.provider || usedProvider;
             usedModel = secRes.model || usedModel;
+            usedKeyLabel = secRes.keyLabel || usedKeyLabel;
+            if (Array.isArray(secRes.fallbacksUsed) && secRes.fallbacksUsed.length) {
+              usedFallbacks = [...new Set([...usedFallbacks, ...secRes.fallbacksUsed])];
+            }
             const parsed = extractStyleAndMarkup(secRes.rawText, secNum);
             if (parsed.html && parsed.html.length >= 60) {
               chunk = parsed;
@@ -2406,6 +2414,7 @@ export async function generateFunnelFromReference({
 
         sectionChunks.push(chunk);
       }
+      sectionsClonedCount = sectionChunks.length;
 
       workingHtml = assembleSectionedDocument({
         title: storeProductTitle || digest?.title || (isFunnelTarget ? 'AI Cloned Funnel' : 'AI Cloned Page'),
@@ -2460,6 +2469,10 @@ export async function generateFunnelFromReference({
           });
           usedProvider = bandRes.provider || usedProvider;
           usedModel = bandRes.model || usedModel;
+          usedKeyLabel = bandRes.keyLabel || usedKeyLabel;
+          if (Array.isArray(bandRes.fallbacksUsed) && bandRes.fallbacksUsed.length) {
+            usedFallbacks = [...new Set([...usedFallbacks, ...bandRes.fallbacksUsed])];
+          }
           const parsed = extractStyleAndMarkup(bandRes.rawText, secNum);
           sectionChunks.push(parsed);
         } catch (err) {
@@ -2538,10 +2551,11 @@ export async function generateFunnelFromReference({
       });
       usedProvider = aiRes.provider;
       usedModel = aiRes.model;
+      usedKeyLabel = aiRes.keyLabel || usedKeyLabel;
+      usedFallbacks = aiRes.fallbacksUsed || usedFallbacks;
 
       // If output was truncated before </html>, seamlessly request up to 2 continuations
       let combinedRaw = String(aiRes.rawText || '');
-      let continuationCount = 0;
       while (
         !/<\/html>/i.test(combinedRaw) &&
         combinedRaw.length >= 400 &&
@@ -2651,6 +2665,7 @@ export async function generateFunnelFromReference({
         mirroredImagesCount: mirrorRes.mirroredCount,
         failedImagesCount: mirrorRes.failedCount,
         continuationsUsed: continuationCount,
+        sectionsClonedCount,
         usedBrowser: Boolean(digest?.usedBrowser),
         replacedLinksCount: 0,
         fallbackWidgetsCount: 0,
@@ -2659,10 +2674,10 @@ export async function generateFunnelFromReference({
       sourceMode: mode,
       sourceUrl: digest?.sourceUrl || '',
       aiMeta: {
-        provider: aiRes.provider,
-        model: aiRes.model,
-        keyLabel: aiRes.keyLabel,
-        fallbacksUsed: aiRes.fallbacksUsed || [],
+        provider: usedProvider,
+        model: usedModel,
+        keyLabel: usedKeyLabel,
+        fallbacksUsed: usedFallbacks,
       },
     };
   }
