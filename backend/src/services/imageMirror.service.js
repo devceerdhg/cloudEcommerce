@@ -176,3 +176,55 @@ export async function mirrorExternalImagesInHtml(html = '', baseUrl = '') {
     failedCount,
   };
 }
+
+/**
+ * Mirrors an explicit list of external raster image URLs (e.g. for Visual Builder JSON)
+ * into backend/uploads/cloned-*.webp and returns a Map of rawUrl -> /uploads/cloned-*.webp.
+ */
+export async function mirrorImageUrlsBatch(rawUrls = [], baseUrl = '') {
+  const unique = new Map(); // raw -> abs
+  for (const raw of Array.isArray(rawUrls) ? rawUrls : []) {
+    const trimmed = String(raw || '').trim();
+    if (!trimmed || /^data:/i.test(trimmed) || /^\/uploads\//i.test(trimmed)) continue;
+    let abs = trimmed;
+    if (!/^https?:\/\//i.test(trimmed)) {
+      if (!baseUrl) continue;
+      try {
+        abs = new URL(trimmed, baseUrl).toString();
+      } catch {
+        continue;
+      }
+    }
+    if (shouldMirrorUrl(abs) && !unique.has(trimmed)) {
+      unique.set(trimmed, abs);
+    }
+  }
+
+  const targets = Array.from(unique.entries()).slice(0, MAX_MIRROR_COUNT);
+  const urlMap = new Map();
+  let failedCount = 0;
+
+  for (let i = 0; i < targets.length; i += CONCURRENCY) {
+    const batch = targets.slice(i, i + CONCURRENCY);
+    await Promise.all(
+      batch.map(async ([rawUrl, absUrl]) => {
+        try {
+          const localPath = await downloadAndSaveAsWebp(absUrl);
+          if (localPath) {
+            urlMap.set(rawUrl, localPath);
+          } else {
+            failedCount += 1;
+          }
+        } catch {
+          failedCount += 1;
+        }
+      })
+    );
+  }
+
+  return {
+    urlMap,
+    mirroredCount: urlMap.size,
+    failedCount,
+  };
+}

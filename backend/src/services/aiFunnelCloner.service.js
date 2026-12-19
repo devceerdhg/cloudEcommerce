@@ -17,7 +17,17 @@ import {
   buildSectionUserPrompt,
   extractStyleAndMarkup,
 } from './sectionHtmlCloner.service.js';
-import { mirrorExternalImagesInHtml } from './imageMirror.service.js';
+import { mirrorExternalImagesInHtml, mirrorImageUrlsBatch } from './imageMirror.service.js';
+import {
+  BUILDER_SECTION_REFINE_SYSTEM_PROMPT,
+  BUILDER_SECTION_SYSTEM_PROMPT,
+  buildBuilderSectionRefinePrompt,
+  buildBuilderSectionUserPrompt,
+  buildDeterministicBuilderSectionFallback,
+  collectSnapshotImageUrls,
+  extractGoogleFontNames,
+  remapSectionSnapshotUrls,
+} from './sectionBuilderCloner.service.js';
 
 const rrCursor = { gemini: 0, groq: 0 };
 
@@ -41,6 +51,7 @@ const ALLOWED_WIDGET_TYPES = new Set([
   'HTML',
   'SPACER',
   'DIVIDER',
+  'INNER_ROW',
   'SIDEBAR',
   'OFF_CANVAS',
   'BREADCRUMB',
@@ -1631,6 +1642,9 @@ function sanitizeVideoUrl(rawUrl = '', embedVideos = []) {
   return 'https://www.youtube.com/embed/dQw4w9WgXcQ';
 }
 
+const isLocalMirroredUrl = (url = '') =>
+  /^\/uploads\/[A-Za-z0-9._-]+$/i.test(String(url || '').trim());
+
 function sanitizeBuilderOutput(
   rawResult,
   {
@@ -1673,14 +1687,15 @@ function sanitizeBuilderOutput(
       const rawBg = sec?.settings?.background || {};
       let normalizedBg;
       if (rawBg.type === 'image') {
-        stats.replacedImagesCount += 1;
+        const keepLocalBg = isLocalMirroredUrl(rawBg.image);
+        if (!keepLocalBg) stats.replacedImagesCount += 1;
         normalizedBg = {
           type: 'image',
           color: rawBg.color || '#1F171A',
-          image: pickImage(rawBg.imageKeyword || category, true),
-          overlay: rawBg.overlay || 'rgba(255,255,255,0.80)',
-          size: 'cover',
-          position: 'center',
+          image: keepLocalBg ? rawBg.image : pickImage(rawBg.imageKeyword || category, true),
+          overlay: rawBg.overlay !== undefined ? rawBg.overlay : 'rgba(255,255,255,0.22)',
+          size: rawBg.size || 'cover',
+          position: rawBg.position || 'center',
         };
       } else if (rawBg.type === 'gradient') {
         normalizedBg = {
@@ -1738,9 +1753,51 @@ function sanitizeBuilderOutput(
           delete content.imageKeyword;
 
           if (type === 'IMAGE') {
-            content.src = pickImage(kw, true);
-            stats.replacedImagesCount += 1;
+            if (!isLocalMirroredUrl(content.src)) {
+              content.src = pickImage(kw, true);
+              stats.replacedImagesCount += 1;
+            }
             if (content.link) content.link = sanitizeLink(content.link, stats, isFunnelTarget);
+          } else if (type === 'TESTIMONIAL') {
+            if (content.avatar && !isLocalMirroredUrl(content.avatar)) {
+              delete content.avatar;
+            }
+          } else if (type === 'ICON_BOX') {
+            if (content.customIconUrl && !isLocalMirroredUrl(content.customIconUrl)) {
+              delete content.customIconUrl;
+            }
+          } else if (type === 'INNER_ROW') {
+            const rawInnerCols = Array.isArray(content.columns) ? content.columns : [];
+            content.columns = rawInnerCols.slice(0, 4).map((icol) => ({
+              id: icol?.id || makeId('icol'),
+              widthPct: Number(icol?.widthPct) || Number((100 / Math.max(1, rawInnerCols.length)).toFixed(2)),
+              widgets: (Array.isArray(icol?.widgets) ? icol.widgets : []).slice(0, 8).map((cw) => {
+                const cType = String(cw?.widgetType || 'RICH_TEXT').toUpperCase();
+                const cContent = { ...(cw?.content && typeof cw.content === 'object' ? cw.content : {}) };
+                delete cContent.imageKeyword;
+                if (cType === 'IMAGE' && !isLocalMirroredUrl(cContent.src)) {
+                  cContent.src = pickImage(category, true);
+                  stats.replacedImagesCount += 1;
+                }
+                if (cType === 'BUTTON') {
+                  cContent.url = sanitizeLink(
+                    cContent.url || (isFunnelTarget ? '#funnel-checkout' : '/shop'),
+                    stats,
+                    isFunnelTarget
+                  );
+                }
+                if (cType === 'IMAGE' && cContent.link) {
+                  cContent.link = sanitizeLink(cContent.link, stats, isFunnelTarget);
+                }
+                return {
+                  id: cw?.id || makeId('iw'),
+                  widgetType: ALLOWED_WIDGET_TYPES.has(cType) && cType !== 'INNER_ROW' ? cType : 'RICH_TEXT',
+                  content: cContent,
+                  style: cw?.style && typeof cw.style === 'object' ? cw.style : {},
+                  advanced: cw?.advanced && typeof cw.advanced === 'object' ? cw.advanced : { margin: '0 0 8px 0' },
+                };
+              }),
+            }));
           } else if (type === 'IMAGE_GALLERY') {
             const count = Math.min(4, Math.max(2, Number(content.columns) || 4));
             content.columns = count;
@@ -1950,6 +2007,17 @@ function sanitizeBuilderOutput(
                 dividerColor: sec?.settings?.dividerColor || '#FFFFFF',
               }
             : {}),
+          ...(sec?.settings?.watermark?.enabled
+            ? {
+                watermark: {
+                  ...sec.settings.watermark,
+                  image: isLocalMirroredUrl(sec.settings.watermark.image)
+                    ? sec.settings.watermark.image
+                    : '',
+                },
+              }
+            : {}),
+          ...(sec?.settings?.overflow ? { overflow: sec.settings.overflow } : {}),
           visibility: { desktop: true, tablet: true, mobile: true, auth: 'ALL' },
           animation: { entrance: 'fade-up', durationMs: 450, delayMs: 0 },
         },
@@ -2059,6 +2127,12 @@ function sanitizeBuilderOutput(
         background: pageBg,
         flushSections: true,
         customCss: '',
+        googleFonts: Array.isArray(rawResult?.builderData?.pageSettings?.googleFonts)
+          ? rawResult.builderData.pageSettings.googleFonts
+              .map((f) => String(f || '').trim())
+              .filter(Boolean)
+              .slice(0, 8)
+          : [],
       },
       sections,
     },
@@ -2705,6 +2779,181 @@ export async function generateFunnelFromReference({
         replacedLinksCount: 0,
         fallbackWidgetsCount: 0,
         htmlBytes: Buffer.byteLength(rawHtml, 'utf8'),
+      },
+      sourceMode: mode,
+      sourceUrl: digest?.sourceUrl || '',
+      aiMeta: {
+        provider: usedProvider,
+        model: usedModel,
+        keyLabel: usedKeyLabel,
+        fallbacksUsed: usedFallbacks,
+      },
+    };
+  }
+
+  // ── Builder Mode: Exact Section-by-Section Cloning with Real Mirrored Images & 2-Pass Refine ──
+  const builderSnapshots = Array.isArray(digest?.sectionSnapshots)
+    ? digest.sectionSnapshots
+    : [];
+  if (builderSnapshots.length >= 2) {
+    const total = builderSnapshots.length;
+    await onProgress?.({
+      progressPct: 28,
+      stage: `Mirroring real images across ${total} sections...`,
+      logLine: `Builder section-by-section mode active: mirroring real assets from ${total} section(s)...`,
+    });
+
+    const rawUrls = collectSnapshotImageUrls(builderSnapshots);
+    const mirrorBatch = await mirrorImageUrlsBatch(rawUrls, digest?.sourceUrl || '');
+    const remappedSnapshots = builderSnapshots.map((s) =>
+      remapSectionSnapshotUrls(s, mirrorBatch.urlMap)
+    );
+
+    const clonedSections = [];
+    const builderWarnings = [];
+    let usedProvider = preferredProvider;
+    let usedModel = preferredModel;
+    let usedKeyLabel = '';
+    let usedFallbacks = [];
+
+    for (let i = 0; i < total; i += 1) {
+      const sec = remappedSnapshots[i];
+      const secNum = i + 1;
+      const pct = Math.round(32 + (i / total) * 52);
+      const label = String(sec.label || `Section ${secNum}`).slice(0, 46);
+
+      await onProgress?.({
+        progressPct: pct,
+        stage: `Building section ${secNum}/${total}: ${label}...`,
+        logLine: `[${secNum}/${total}] Converting "${label}" to native Builder widgets (${sec.images?.length || 0} real images)...`,
+      });
+
+      const secImages = [];
+      if (builderSnapshots[i]?.screenshotBuffer && preferredProvider !== 'groq') {
+        secImages.push({
+          label: `EXACT SCREENSHOT CROP OF SECTION ${secNum} OF ${total}:`,
+          mimeType: 'image/jpeg',
+          data: builderSnapshots[i].screenshotBuffer.toString('base64'),
+        });
+      }
+
+      let secJson = null;
+      let lastErr = '';
+      for (let attempt = 1; attempt <= 2; attempt += 1) {
+        try {
+          const secRes = await invokeBuilderAi({
+            systemPrompt: BUILDER_SECTION_SYSTEM_PROMPT,
+            userPrompt: buildBuilderSectionUserPrompt({
+              sec,
+              index: i,
+              total,
+              digest,
+              hasSectionImage: secImages.length > 0,
+              notes,
+            }),
+            images: secImages,
+            preferredProvider,
+            preferredModel,
+            expectJson: true,
+          });
+          usedProvider = secRes.provider || usedProvider;
+          usedModel = secRes.model || usedModel;
+          usedKeyLabel = secRes.keyLabel || usedKeyLabel;
+          if (Array.isArray(secRes.fallbacksUsed) && secRes.fallbacksUsed.length) {
+            usedFallbacks = [...new Set([...usedFallbacks, ...secRes.fallbacksUsed])];
+          }
+          if (secRes.parsed && Array.isArray(secRes.parsed.columns) && secRes.parsed.columns.length > 0) {
+            secJson = secRes.parsed;
+            break;
+          }
+          lastErr = 'AI returned empty section JSON';
+        } catch (err) {
+          lastErr = err?.message || 'AI request failed';
+        }
+      }
+
+      if (!secJson) {
+        secJson = buildDeterministicBuilderSectionFallback(sec, i);
+        builderWarnings.push({
+          feature: `Section ${secNum} (${label}) fallback used`,
+          reason: lastErr || 'AI failed to generate valid JSON for this section.',
+          workaround: 'Exact headings, mirrored images, background, and buttons were preserved as native widgets.',
+        });
+      } else {
+        // Pass 2: Audit drafted Builder section JSON for missed images, overlaps, watermarks & colors
+        await onProgress?.({
+          progressPct: Math.min(86, Math.round(32 + ((i + 0.55) / total) * 52)),
+          stage: `Refining section ${secNum}/${total} (images, watermarks & overlaps)...`,
+          logLine: `[${secNum}/${total}] Pass 2 Builder JSON audit...`,
+        });
+        try {
+          const refRes = await invokeBuilderAi({
+            systemPrompt: BUILDER_SECTION_REFINE_SYSTEM_PROMPT,
+            userPrompt: buildBuilderSectionRefinePrompt({
+              sec,
+              index: i,
+              total,
+              draftSection: secJson,
+              hasSectionImage: secImages.length > 0,
+            }),
+            images: secImages,
+            preferredProvider: usedProvider || preferredProvider,
+            preferredModel: usedModel || preferredModel,
+            expectJson: true,
+          });
+          if (refRes.parsed && Array.isArray(refRes.parsed.columns) && refRes.parsed.columns.length > 0) {
+            secJson = refRes.parsed;
+          }
+        } catch {
+          // Keep Pass 1 section safely
+        }
+      }
+
+      clonedSections.push(secJson);
+    }
+
+    const googleFonts = extractGoogleFontNames(digest);
+    const assembled = {
+      title: storeProductTitle || digest?.title || (isFunnelTarget ? 'AI Cloned Funnel' : 'AI Cloned Page'),
+      niche: 'COMBO',
+      style: {
+        primaryColor: digest?.buttonColors?.[0] || digest?.topColors?.[0] || '#1F171A',
+        accentColor: digest?.buttonColors?.[1] || digest?.topColors?.[1] || '#C25972',
+        bgColor: '#FFFFFF',
+        surfaceColor: '#FAF7F5',
+        textColor: '#1F171A',
+        buttonRadius: 'rounded',
+      },
+      builderData: {
+        version: 2,
+        pageSettings: {
+          layoutMode: isFunnelTarget ? 'CANVAS' : 'DEFAULT',
+          maxWidth: '1240px',
+          background: '#FFFFFF',
+          flushSections: true,
+          googleFonts,
+        },
+        sections: clonedSections,
+      },
+      warnings: builderWarnings,
+    };
+
+    const sanitized = sanitizeBuilderOutput(assembled, {
+      detectedTech: digest?.detectedTech || [],
+      embedVideos: digest?.embedVideos || [],
+      storeImages,
+      fallbackTitle: assembled.title,
+      isFunnelTarget,
+    });
+
+    return {
+      ...sanitized,
+      stats: {
+        ...sanitized.stats,
+        mirroredImagesCount: mirrorBatch.mirroredCount,
+        failedImagesCount: mirrorBatch.failedCount,
+        sectionsClonedCount: clonedSections.length,
+        usedBrowser: true,
       },
       sourceMode: mode,
       sourceUrl: digest?.sourceUrl || '',
