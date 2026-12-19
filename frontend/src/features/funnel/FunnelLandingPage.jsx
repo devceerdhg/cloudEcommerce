@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import {
   ArrowLeft,
   CheckCircle2,
+  Code2,
   Eye,
   LayoutTemplate,
   MessageCircle,
@@ -15,6 +16,7 @@ import { funnelApi } from '../../api/funnel.api';
 import { paymentApi } from '../../api/payment.api';
 import { FunnelRenderer } from '../../components/funnel/FunnelRenderer';
 import { PageBuilderRenderer } from '../cms/builder/PageBuilderRenderer';
+import { FunnelCheckoutWidget } from '../cms/builder/FunnelCheckoutWidget';
 import { formatPrice } from '../../utils/formatPrice';
 import {
   captureAttributionFromUrl,
@@ -194,8 +196,26 @@ export function FunnelLandingPage() {
   }
 
   if (funnel.renderMode === 'raw_html' && funnel.rawHtml) {
+    const attachLiveCheckout = funnel.content?.attachLiveCheckout !== false;
     return (
       <div className="min-h-screen w-full bg-white">
+        {(isPreviewParam || funnel.status !== 'ACTIVE') && (
+          <div className="sticky top-0 z-40 flex flex-wrap items-center justify-between gap-2 border-b border-amber-300 bg-amber-50 px-4 py-2 text-xs text-amber-950">
+            <div className="flex items-center gap-2">
+              <Eye className="h-3.5 w-3.5 text-amber-700" />
+              <span>
+                Preview Mode — Status: <strong>{funnel.status}</strong>
+              </span>
+            </div>
+            <Link
+              to={`/admin/funnels/html-editor/${funnel._id}`}
+              className="inline-flex items-center gap-1 rounded-full bg-[#1F171A] px-3 py-1 text-[11px] font-semibold text-white hover:bg-[#C25972]"
+            >
+              <Code2 className="h-3 w-3" /> Edit in HTML Studio
+            </Link>
+          </div>
+        )}
+
         <iframe
           title={funnel.title || 'Landing Page'}
           srcDoc={funnel.rawHtml}
@@ -208,6 +228,18 @@ export function FunnelLandingPage() {
                   window.innerHeight,
                   doc.documentElement.scrollHeight + 24
                 )}px`;
+                // Smooth-scroll #funnel-checkout CTAs inside iframe to live order form
+                if (attachLiveCheckout) {
+                  doc.addEventListener('click', (ev) => {
+                    const anchor = ev.target?.closest?.('a[href="#funnel-checkout"]');
+                    if (anchor) {
+                      ev.preventDefault();
+                      document
+                        .getElementById('live-funnel-checkout')
+                        ?.scrollIntoView({ behavior: 'smooth' });
+                    }
+                  });
+                }
               }
             } catch {
               // ignore cross-origin measure errors
@@ -215,6 +247,28 @@ export function FunnelLandingPage() {
           }}
           className="block min-h-screen w-full border-0 bg-white"
         />
+
+        {attachLiveCheckout && (
+          <section
+            id="live-funnel-checkout"
+            className="border-t border-[#E6DCDF] bg-[#FAF7F5] px-4 py-12 sm:px-6"
+          >
+            <div className="mx-auto max-w-5xl">
+              <FunnelCheckoutWidget
+                content={{
+                  heading: 'Complete Your Order',
+                  subheading: 'Select your package and confirm delivery details below.',
+                  ctaText: 'Confirm Order Now',
+                }}
+                funnel={funnel}
+                isPreview={isPreviewParam && funnel.status !== 'ACTIVE'}
+                submittingOrder={submitting}
+                onSubmitOrder={handleSubmitOrder}
+                onFormInteract={handleFormInteract}
+              />
+            </div>
+          </section>
+        )}
       </div>
     );
   }

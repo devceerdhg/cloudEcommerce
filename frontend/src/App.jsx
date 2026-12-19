@@ -184,6 +184,11 @@ const AdminPageBuilderPage = lazyWithRetry(() =>
     default: m.AdminPageBuilderPage,
   }))
 );
+const AdminHtmlEditorPage = lazyWithRetry(() =>
+  import('./features/admin/AdminHtmlEditorPage').then((m) => ({
+    default: m.AdminHtmlEditorPage,
+  }))
+);
 const AdminThemeBuilderPage = lazyWithRetry(() =>
   import('./features/admin/AdminThemeBuilderPage').then((m) => ({
     default: m.AdminThemeBuilderPage,
@@ -295,6 +300,24 @@ export default function App() {
               element={permRoute(
                 <Suspense fallback={<AdminFallback />}>
                   <AdminPageBuilderPage mode="FUNNEL" />
+                </Suspense>,
+                'campaigns.manage'
+              )}
+            />
+            <Route
+              path="/admin/pages/html-editor/:id"
+              element={permRoute(
+                <Suspense fallback={<AdminFallback />}>
+                  <AdminHtmlEditorPage mode="PAGE" />
+                </Suspense>,
+                'settings.manage'
+              )}
+            />
+            <Route
+              path="/admin/funnels/html-editor/:id"
+              element={permRoute(
+                <Suspense fallback={<AdminFallback />}>
+                  <AdminHtmlEditorPage mode="FUNNEL" />
                 </Suspense>,
                 'campaigns.manage'
               )}

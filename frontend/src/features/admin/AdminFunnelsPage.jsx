@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   AlertCircle,
   ArrowUpRight,
+  Code2,
   Copy,
   CopyPlus,
   ExternalLink,
@@ -417,14 +418,13 @@ export function AdminFunnelsPage() {
                           <div className="min-w-0">
                             <div className="flex flex-wrap items-center gap-2">
                               {f.renderMode === 'raw_html' ? (
-                                <a
-                                  href={`/lp/${f.slug}${f.status !== 'ACTIVE' ? '?preview=1' : ''}`}
-                                  target="_blank"
-                                  rel="noreferrer"
+                                <button
+                                  type="button"
+                                  onClick={() => navigate(`/admin/funnels/html-editor/${f._id}`)}
                                   className="truncate text-sm font-semibold text-slate-900 hover:text-[#C25972]"
                                 >
                                   {f.title}
-                                </a>
+                                </button>
                               ) : (
                                 <button
                                   type="button"
@@ -481,7 +481,16 @@ export function AdminFunnelsPage() {
 
                       <td className="px-5 py-3.5">
                         <div className="flex items-center justify-end gap-1.5">
-                          {f.renderMode !== 'raw_html' && (
+                          {f.renderMode === 'raw_html' ? (
+                            <button
+                              type="button"
+                              onClick={() => navigate(`/admin/funnels/html-editor/${f._id}`)}
+                              title="Edit in HTML Page Studio"
+                              className="inline-flex h-8 items-center gap-1 rounded-lg bg-[#1F171A] px-3 text-xs font-semibold text-white transition hover:bg-[#C25972]"
+                            >
+                              <Code2 className="h-3.5 w-3.5" /> HTML Editor
+                            </button>
+                          ) : (
                             <button
                               type="button"
                               onClick={() => navigate(`/admin/funnels/builder/${f._id}`)}
@@ -592,8 +601,8 @@ export function AdminFunnelsPage() {
           setShowAiCloner(false);
           queryClient.invalidateQueries({ queryKey: ['admin', 'funnels'] });
           if (created?.renderMode === 'raw_html') {
-            if (created.slug) {
-              window.open(`/lp/${created.slug}?preview=1`, '_blank', 'noopener,noreferrer');
+            if (created._id) {
+              navigate(`/admin/funnels/html-editor/${created._id}`);
             }
             return;
           }

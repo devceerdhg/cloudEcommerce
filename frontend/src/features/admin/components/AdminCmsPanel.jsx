@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowDown,
   ArrowUp,
+  Code2,
   ExternalLink,
   LayoutTemplate,
   Pencil,
@@ -354,7 +355,15 @@ export function AdminCmsPanel({ mode = 'pages' }) {
                       </td>
                       <td className="px-5 py-3 text-right">
                         <div className="inline-flex items-center gap-1.5">
-                          {p.renderMode !== 'raw_html' && (
+                          {p.renderMode === 'raw_html' ? (
+                            <button
+                              type="button"
+                              onClick={() => navigate(`/admin/pages/html-editor/${p._id}`)}
+                              className="inline-flex items-center gap-1 rounded-lg bg-[#1F171A] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#B76E79]"
+                            >
+                              <Code2 className="h-3 w-3" /> HTML Editor
+                            </button>
+                          ) : (
                             <button
                               type="button"
                               onClick={() => navigate(`/admin/pages/builder/${p._id}`)}
@@ -362,11 +371,6 @@ export function AdminCmsPanel({ mode = 'pages' }) {
                             >
                               <LayoutTemplate className="h-3 w-3" /> Builder
                             </button>
-                          )}
-                          {p.renderMode === 'raw_html' && (
-                            <span className="inline-flex items-center rounded-lg bg-indigo-50 px-2 py-1 text-[10px] font-semibold text-indigo-700">
-                              Standalone HTML
-                            </span>
                           )}
                           <button
                             type="button"
