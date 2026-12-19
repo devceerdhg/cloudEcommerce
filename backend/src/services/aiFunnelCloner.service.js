@@ -372,6 +372,7 @@ function parseJsonFromAiText(raw = '') {
 async function callGeminiJson({
   apiKey,
   model,
+  fallbackModels = [],
   systemPrompt,
   userPrompt,
   images = [],
@@ -420,20 +421,45 @@ async function callGeminiJson({
     return { resp, data, targetModel };
   };
 
-  let chosenModel = model || 'gemini-2.5-flash';
-  let { resp, data } = await send(chosenModel);
+  const candidateModels = Array.from(
+    new Set(
+      [
+        model || 'gemini-3.8-flash',
+        ...(Array.isArray(fallbackModels) ? fallbackModels : []),
+        'gemini-2.5-flash',
+        'gemini-2.5-flash-lite',
+      ].filter(Boolean)
+    )
+  );
 
-  if (resp.status === 404 && chosenModel !== 'gemini-2.0-flash') {
-    chosenModel = 'gemini-2.0-flash';
-    ({ resp, data } = await send(chosenModel));
-  }
-  if (resp.status === 404 && chosenModel !== 'gemini-1.5-flash') {
-    chosenModel = 'gemini-1.5-flash';
-    ({ resp, data } = await send(chosenModel));
+  let resp;
+  let data;
+  let chosenModel = candidateModels[0];
+  let lastErrMsg = '';
+
+  for (const targetModel of candidateModels) {
+    try {
+      chosenModel = targetModel;
+      ({ resp, data } = await send(targetModel));
+      if (resp.ok && !data?.error) break;
+
+      lastErrMsg = data?.error?.message || `Gemini HTTP ${resp.status}`;
+      const isRetryable = [404, 429, 500, 502, 503, 504].includes(resp.status);
+      if (!isRetryable) {
+        throw new Error(lastErrMsg);
+      }
+    } catch (err) {
+      lastErrMsg = err.message;
+      // Retry next fallback model on timeout / network / retryable status
+      const isNonRetryable = /API key not valid|PERMISSION_DENIED/i.test(lastErrMsg);
+      if (isNonRetryable) throw err;
+      resp = null;
+      data = null;
+    }
   }
 
-  if (!resp.ok || data?.error) {
-    throw new Error(data?.error?.message || `Gemini HTTP ${resp.status}`);
+  if (!resp?.ok || data?.error) {
+    throw new Error(lastErrMsg || 'All Gemini fallback models failed');
   }
 
   const text = data?.candidates?.[0]?.content?.parts
@@ -492,7 +518,10 @@ async function invokeBuilderAi({
     try {
       const res = await callGeminiJson({
         apiKey: keyItem.key,
-        model: cfg.aiGeminiModel || 'gemini-2.5-flash',
+        model: cfg.aiFunnelGeminiModel || cfg.aiGeminiModel || 'gemini-3.8-flash',
+        fallbackModels: Array.isArray(cfg.aiFunnelFallbackModels)
+          ? cfg.aiFunnelFallbackModels
+          : ['gemini-2.5-flash', 'gemini-2.5-flash-lite'],
         systemPrompt,
         userPrompt,
         images,

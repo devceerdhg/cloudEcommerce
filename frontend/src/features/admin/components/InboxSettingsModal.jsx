@@ -152,10 +152,13 @@ export function InboxSettingsForm({
     aiChatEnabled: Boolean(initialConfig?.aiChatEnabled),
     aiStrictBoundaryMode: Boolean(initialConfig?.aiStrictBoundaryMode),
     aiPrimaryProvider: initialConfig?.aiPrimaryProvider || 'gemini',
-    aiGeminiModel:
-      initialConfig?.aiGeminiModel && initialConfig.aiGeminiModel !== 'gemini-2.5-flash'
-        ? initialConfig.aiGeminiModel
-        : 'gemini-3.5-flash-lite',
+    aiGeminiModel: initialConfig?.aiGeminiModel || 'gemini-2.5-flash-lite',
+    aiFunnelGeminiModel: initialConfig?.aiFunnelGeminiModel || 'gemini-3.8-flash',
+    aiFunnelFallbackModels:
+      Array.isArray(initialConfig?.aiFunnelFallbackModels) &&
+      initialConfig.aiFunnelFallbackModels.length > 0
+        ? initialConfig.aiFunnelFallbackModels
+        : ['gemini-2.5-flash', 'gemini-2.5-flash-lite'],
     aiGroqModel: initialConfig?.aiGroqModel || 'llama-3.3-70b-versatile',
     aiGeminiKeys: Array.isArray(initialConfig?.aiGeminiKeys) ? initialConfig.aiGeminiKeys : [],
     aiGroqKeys: Array.isArray(initialConfig?.aiGroqKeys) ? initialConfig.aiGroqKeys : [],
@@ -1502,18 +1505,119 @@ export function InboxSettingsForm({
                     </div>
                   </div>
 
-                  <div>
-                    <label className="mb-1 block text-[11px] font-semibold text-slate-600">
-                      Model Name
-                    </label>
-                    <input
-                      value={form[section.modelField]}
-                      onChange={(e) =>
-                        setForm((p) => ({ ...p, [section.modelField]: e.target.value }))
-                      }
-                      placeholder={section.modelPlaceholder}
-                      className="min-h-[34px] w-full max-w-sm rounded-xl border border-slate-200 px-3 font-mono text-[11px]"
-                    />
+                  <div className="space-y-3">
+                    <div>
+                      <label className="mb-1 block text-[11px] font-semibold text-slate-600">
+                        {section.provider === 'gemini'
+                          ? 'Support Chat Model'
+                          : 'Model Name'}
+                      </label>
+                      {section.provider === 'gemini' ? (
+                        <div className="flex flex-wrap items-center gap-2">
+                          <CustomSelect
+                            value={form.aiGeminiModel || 'gemini-2.5-flash-lite'}
+                            onChange={(v) => setForm((p) => ({ ...p, aiGeminiModel: v }))}
+                            options={[
+                              { value: 'gemini-2.5-flash-lite', label: 'Gemini 2.5 Flash-Lite (Fast)' },
+                              { value: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash (Balanced)' },
+                              { value: 'gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash-Lite' },
+                              { value: 'gemini-3.5-flash', label: 'Gemini 3.5 Flash' },
+                              { value: 'gemini-3.8-flash', label: 'Gemini 3.8 Flash (Latest)' },
+                            ]}
+                            className="min-w-[240px]"
+                          />
+                          <input
+                            value={form.aiGeminiModel}
+                            onChange={(e) =>
+                              setForm((p) => ({ ...p, aiGeminiModel: e.target.value }))
+                            }
+                            placeholder="Custom model ID..."
+                            className="min-h-[38px] w-48 rounded-xl border border-slate-200 px-3 font-mono text-[11px]"
+                          />
+                        </div>
+                      ) : (
+                        <input
+                          value={form[section.modelField]}
+                          onChange={(e) =>
+                            setForm((p) => ({ ...p, [section.modelField]: e.target.value }))
+                          }
+                          placeholder={section.modelPlaceholder}
+                          className="min-h-[34px] w-full max-w-sm rounded-xl border border-slate-200 px-3 font-mono text-[11px]"
+                        />
+                      )}
+                    </div>
+
+                    {section.provider === 'gemini' && (
+                      <div className="rounded-xl border border-sky-100 bg-sky-50/50 p-3">
+                        <p className="mb-2 text-[11px] font-bold text-slate-800">
+                          AI Funnel Cloner Model &amp; Auto-Fallback Chain
+                        </p>
+                        <p className="mb-2.5 text-[10px] text-slate-500">
+                          If the primary model experiences high demand (503) or rate limit (429), the cloner automatically switches to Fallback 1, then Fallback 2.
+                        </p>
+                        <div className="grid gap-2.5 sm:grid-cols-3">
+                          <div>
+                            <label className="mb-1 block text-[10px] font-semibold text-slate-600">
+                              Primary Model
+                            </label>
+                            <CustomSelect
+                              value={form.aiFunnelGeminiModel || 'gemini-3.8-flash'}
+                              onChange={(v) =>
+                                setForm((p) => ({ ...p, aiFunnelGeminiModel: v }))
+                              }
+                              options={[
+                                { value: 'gemini-3.8-flash', label: 'Gemini 3.8 Flash' },
+                                { value: 'gemini-3.5-flash', label: 'Gemini 3.5 Flash' },
+                                { value: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash' },
+                                { value: 'gemini-2.5-flash-lite', label: 'Gemini 2.5 Flash-Lite' },
+                              ]}
+                            />
+                          </div>
+                          <div>
+                            <label className="mb-1 block text-[10px] font-semibold text-slate-600">
+                              Fallback 1
+                            </label>
+                            <CustomSelect
+                              value={form.aiFunnelFallbackModels?.[0] || 'gemini-2.5-flash'}
+                              onChange={(v) =>
+                                setForm((p) => {
+                                  const next = [...(p.aiFunnelFallbackModels || ['gemini-2.5-flash', 'gemini-2.5-flash-lite'])];
+                                  next[0] = v;
+                                  return { ...p, aiFunnelFallbackModels: next };
+                                })
+                              }
+                              options={[
+                                { value: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash' },
+                                { value: 'gemini-2.5-flash-lite', label: 'Gemini 2.5 Flash-Lite' },
+                                { value: 'gemini-3.5-flash', label: 'Gemini 3.5 Flash' },
+                                { value: 'gemini-3.8-flash', label: 'Gemini 3.8 Flash' },
+                              ]}
+                            />
+                          </div>
+                          <div>
+                            <label className="mb-1 block text-[10px] font-semibold text-slate-600">
+                              Fallback 2
+                            </label>
+                            <CustomSelect
+                              value={form.aiFunnelFallbackModels?.[1] || 'gemini-2.5-flash-lite'}
+                              onChange={(v) =>
+                                setForm((p) => {
+                                  const next = [...(p.aiFunnelFallbackModels || ['gemini-2.5-flash', 'gemini-2.5-flash-lite'])];
+                                  next[1] = v;
+                                  return { ...p, aiFunnelFallbackModels: next };
+                                })
+                              }
+                              options={[
+                                { value: 'gemini-2.5-flash-lite', label: 'Gemini 2.5 Flash-Lite' },
+                                { value: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash' },
+                                { value: 'gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash-Lite' },
+                                { value: 'gemini-3.5-flash', label: 'Gemini 3.5 Flash' },
+                              ]}
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    )}
                   </div>
 
                   {keyList.length === 0 ? (
