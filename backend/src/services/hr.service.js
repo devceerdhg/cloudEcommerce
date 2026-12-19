@@ -2,8 +2,10 @@ import { HrAttendance } from '../models/hrAttendance.model.js';
 import { HrLeave } from '../models/hrLeave.model.js';
 import { HrPayroll } from '../models/hrPayroll.model.js';
 import { HrSalaryProfile } from '../models/hrSalaryProfile.model.js';
+import { Order } from '../models/order.model.js';
 import { User } from '../models/user.model.js';
 import { createExpense } from './finance.service.js';
+import { getStaffAssignmentConfig } from './staffAssignment.service.js';
 import { ApiError } from '../utils/ApiError.js';
 
 function getTodayDateKey() {
@@ -244,13 +246,49 @@ export async function listStaffWithSalaryProfiles() {
     salaryProfile: profMap.get(String(u._id)) || {
       staffId: u._id,
       designation: u.role === 'ADMIN' ? 'Manager / Admin' : 'Staff',
+      employeeCode: '',
+      department: 'Operations',
+      employmentType: 'FULL_TIME',
+      joiningDate: '',
+      probationEndDate: '',
+      dateOfBirth: '',
+      gender: '',
+      bloodGroup: '',
+      nidNumber: '',
+      presentAddress: '',
+      emergencyContactName: '',
+      emergencyContactPhone: '',
+      emergencyContactRelation: '',
+      payFrequency: 'MONTHLY',
       baseSalary: 0,
       allowances: 0,
+      houseRentAllowance: 0,
+      medicalAllowance: 0,
+      transportAllowance: 0,
+      foodAllowance: 0,
+      festivalBonusRate: 0,
       overtimeHourlyRate: 0,
       perOrderBonus: 0,
+      autoPullOrderCommission: true,
+      taxDeductionMonthly: 0,
+      absentDeductionPerDay: 0,
+      autoDeductAbsent: false,
+      lateDaysPerDeduction: 3,
+      autoDeductLate: false,
+      casualLeaveQuota: 10,
+      sickLeaveQuota: 14,
+      annualLeaveQuota: 15,
       shiftStart: '10:00',
+      shiftEnd: '18:00',
       shiftHours: 8,
+      weeklyOffDay: 'Friday',
+      preferredPaymentMethod: 'BANK',
+      bankName: '',
+      bankAccountNumber: '',
+      mfsProvider: 'bKash',
+      mfsNumber: '',
       payoutAccountInfo: '',
+      hrNotes: '',
     },
   }));
 }
@@ -259,18 +297,70 @@ export async function upsertSalaryProfile(staffId, payload = {}) {
   const staff = await User.findById(staffId).select('_id').lean();
   if (!staff) throw new ApiError(404, 'Staff member not found');
 
+  const str = (v, fb = '') => String(v ?? fb).trim();
+  const num = (v, min = 0) => Math.max(min, Number(v || 0) || 0);
+
   const profile = await HrSalaryProfile.findOneAndUpdate(
     { staffId },
     {
       $set: {
-        designation: String(payload.designation || 'Staff').trim(),
-        baseSalary: Math.max(0, Number(payload.baseSalary || 0)),
-        allowances: Math.max(0, Number(payload.allowances || 0)),
-        overtimeHourlyRate: Math.max(0, Number(payload.overtimeHourlyRate || 0)),
-        perOrderBonus: Math.max(0, Number(payload.perOrderBonus || 0)),
-        shiftStart: String(payload.shiftStart || '10:00').trim(),
-        shiftHours: Math.max(1, Number(payload.shiftHours || 8)),
-        payoutAccountInfo: String(payload.payoutAccountInfo || '').trim(),
+        designation: str(payload.designation, 'Staff'),
+        employeeCode: str(payload.employeeCode),
+        department: str(payload.department, 'Operations'),
+        employmentType: ['FULL_TIME', 'PART_TIME', 'CONTRACT', 'INTERN', 'FREELANCE'].includes(
+          payload.employmentType
+        )
+          ? payload.employmentType
+          : 'FULL_TIME',
+        joiningDate: str(payload.joiningDate),
+        probationEndDate: str(payload.probationEndDate),
+        dateOfBirth: str(payload.dateOfBirth),
+        gender: str(payload.gender),
+        bloodGroup: str(payload.bloodGroup),
+        nidNumber: str(payload.nidNumber),
+        presentAddress: str(payload.presentAddress),
+        emergencyContactName: str(payload.emergencyContactName),
+        emergencyContactPhone: str(payload.emergencyContactPhone),
+        emergencyContactRelation: str(payload.emergencyContactRelation),
+        payFrequency: ['MONTHLY', 'DAILY', 'HOURLY'].includes(payload.payFrequency)
+          ? payload.payFrequency
+          : 'MONTHLY',
+        baseSalary: num(payload.baseSalary),
+        allowances: num(payload.allowances),
+        houseRentAllowance: num(payload.houseRentAllowance),
+        medicalAllowance: num(payload.medicalAllowance),
+        transportAllowance: num(payload.transportAllowance),
+        foodAllowance: num(payload.foodAllowance),
+        festivalBonusRate: num(payload.festivalBonusRate),
+        overtimeHourlyRate: num(payload.overtimeHourlyRate),
+        perOrderBonus: num(payload.perOrderBonus),
+        autoPullOrderCommission:
+          payload.autoPullOrderCommission !== undefined
+            ? Boolean(payload.autoPullOrderCommission)
+            : true,
+        taxDeductionMonthly: num(payload.taxDeductionMonthly),
+        absentDeductionPerDay: num(payload.absentDeductionPerDay),
+        autoDeductAbsent: Boolean(payload.autoDeductAbsent),
+        lateDaysPerDeduction: num(payload.lateDaysPerDeduction, 0),
+        autoDeductLate: Boolean(payload.autoDeductLate),
+        casualLeaveQuota: num(payload.casualLeaveQuota),
+        sickLeaveQuota: num(payload.sickLeaveQuota),
+        annualLeaveQuota: num(payload.annualLeaveQuota),
+        shiftStart: str(payload.shiftStart, '10:00'),
+        shiftEnd: str(payload.shiftEnd, '18:00'),
+        shiftHours: Math.max(1, Math.min(24, Number(payload.shiftHours || 8) || 8)),
+        weeklyOffDay: str(payload.weeklyOffDay, 'Friday'),
+        preferredPaymentMethod: ['BANK', 'MFS', 'CASH', 'OTHER'].includes(
+          payload.preferredPaymentMethod
+        )
+          ? payload.preferredPaymentMethod
+          : 'BANK',
+        bankName: str(payload.bankName),
+        bankAccountNumber: str(payload.bankAccountNumber),
+        mfsProvider: str(payload.mfsProvider, 'bKash'),
+        mfsNumber: str(payload.mfsNumber),
+        payoutAccountInfo: str(payload.payoutAccountInfo),
+        hrNotes: str(payload.hrNotes),
       },
     },
     { upsert: true, returnDocument: 'after' }
@@ -281,13 +371,30 @@ export async function upsertSalaryProfile(staffId, payload = {}) {
 
 export async function generateMonthlyPayroll({ monthKey, staffId }, actor = null) {
   const mKey = monthKey || getCurrentMonthKey();
+  const [yy, mm] = mKey.split('-').map((n) => Number(n) || 0);
+  const monthStart = new Date(Date.UTC(yy, (mm || 1) - 1, 1));
+  const monthEnd = new Date(Date.UTC(yy, mm || 1, 1));
+
   const staffFilter = { role: { $in: ['ADMIN', 'STAFF'] }, isActive: true };
   if (staffId) staffFilter._id = staffId;
 
-  const [staffList, profiles, attendanceRecords] = await Promise.all([
+  const [staffList, profiles, attendanceRecords, monthOrders, assignCfg] = await Promise.all([
     User.find(staffFilter).select('_id name role').lean(),
     HrSalaryProfile.find().lean(),
     HrAttendance.find({ dateKey: { $regex: `^${mKey}` } }).lean(),
+    Order.find({
+      assignedTo: { $ne: null },
+      createdAt: { $gte: monthStart, $lt: monthEnd },
+    })
+      .select('assignedTo orderStatus totalAmount')
+      .lean(),
+    getStaffAssignmentConfig().catch(() => ({
+      commissionEnabled: false,
+      commissionTriggerStatus: 'DELIVERED',
+      commissionType: 'PERCENTAGE',
+      defaultCommissionValue: 0,
+      staffOverrides: {},
+    })),
   ]);
 
   const profMap = new Map(profiles.map((p) => [String(p.staffId), p]));
@@ -304,20 +411,94 @@ export async function generateMonthlyPayroll({ monthKey, staffId }, actor = null
     const myAtt = attendanceRecords.filter((a) => String(a.staffId) === String(s._id));
     const presentDays = myAtt.filter((a) => a.status === 'PRESENT').length;
     const lateDays = myAtt.filter((a) => a.status === 'LATE').length;
+    const halfDays = myAtt.filter((a) => a.status === 'HALF_DAY').length;
     const leaveDays = myAtt.filter((a) => a.status === 'LEAVE').length;
     const absentDays = myAtt.filter((a) => a.status === 'ABSENT').length;
+    const totalWorkedMins = myAtt.reduce((sum, a) => sum + Number(a.workedMinutes || 0), 0);
     const totalOtMins = myAtt.reduce((sum, a) => sum + Number(a.overtimeMinutes || 0), 0);
     const overtimeHours = Number((totalOtMins / 60).toFixed(1));
+    const workedHours = Number((totalWorkedMins / 60).toFixed(1));
+    const payableDays = presentDays + lateDays + leaveDays + halfDays * 0.5;
 
-    const baseSalary = Number(prof?.baseSalary || 0);
-    const allowances = Number(prof?.allowances || 0);
+    const payFrequency = prof?.payFrequency || 'MONTHLY';
+    const rawBase = Number(prof?.baseSalary || 0);
+    let baseSalary = rawBase;
+    if (payFrequency === 'DAILY') {
+      baseSalary = Math.round(rawBase * payableDays);
+    } else if (payFrequency === 'HOURLY') {
+      baseSalary = Math.round(rawBase * workedHours);
+    }
+
+    const houseRentAllowance = Number(prof?.houseRentAllowance || 0);
+    const medicalAllowance = Number(prof?.medicalAllowance || 0);
+    const transportAllowance = Number(prof?.transportAllowance || 0);
+    const foodAllowance = Number(prof?.foodAllowance || 0);
+    const otherAllowance = Number(prof?.allowances || 0);
+    const allowances =
+      otherAllowance + houseRentAllowance + medicalAllowance + transportAllowance + foodAllowance;
+
     const overtimePay = Math.round(overtimeHours * Number(prof?.overtimeHourlyRate || 0));
-    const commissionBonus = existing ? Number(existing.commissionBonus || 0) : 0;
+
+    // Auto-calculate order commission bonus from Order table when enabled
+    let autoCommission = 0;
+    if (prof?.autoPullOrderCommission !== false && assignCfg?.commissionEnabled) {
+      const myOrders = monthOrders.filter((o) => {
+        if (String(o.assignedTo) !== String(s._id)) return false;
+        return assignCfg.commissionTriggerStatus === 'CONFIRMED'
+          ? ['CONFIRMED', 'PROCESSING', 'SHIPPED', 'DELIVERED'].includes(o.orderStatus)
+          : o.orderStatus === 'DELIVERED';
+      });
+      if (myOrders.length > 0) {
+        const ov = assignCfg.staffOverrides?.[String(s._id)];
+        const cType = ov?.type || assignCfg.commissionType || 'PERCENTAGE';
+        const cVal = Number(ov?.value ?? assignCfg.defaultCommissionValue ?? 0);
+        const totalRev = myOrders.reduce((sum, o) => sum + Number(o.totalAmount || 0), 0);
+        autoCommission =
+          cType === 'FIXED_PER_ORDER'
+            ? Math.round(myOrders.length * cVal)
+            : Math.round((totalRev * cVal) / 100);
+      }
+      if (Number(prof?.perOrderBonus || 0) > 0 && myOrders.length > 0) {
+        autoCommission += Math.round(myOrders.length * Number(prof.perOrderBonus));
+      }
+    }
+
+    const commissionBonus = existing
+      ? Number(existing.commissionBonus || 0) || autoCommission
+      : autoCommission;
+
+    // Auto-deductions (absent, late, tax)
+    const dailyRate =
+      Number(prof?.absentDeductionPerDay || 0) > 0
+        ? Number(prof.absentDeductionPerDay)
+        : payFrequency === 'MONTHLY'
+        ? rawBase / 30
+        : 0;
+    const absentDeduction =
+      prof?.autoDeductAbsent && absentDays > 0 ? Math.round(absentDays * dailyRate) : 0;
+
+    const lateUnit = Number(prof?.lateDaysPerDeduction || 3);
+    const latePenaltyDays =
+      prof?.autoDeductLate && lateUnit > 0 ? Math.floor(lateDays / lateUnit) : 0;
+    const lateDeduction = latePenaltyDays > 0 ? Math.round(latePenaltyDays * dailyRate) : 0;
+    const taxDeduction = Number(prof?.taxDeductionMonthly || 0);
+
+    const festivalBonus = existing ? Number(existing.festivalBonus || 0) : 0;
     const deductions = existing ? Number(existing.deductions || 0) : 0;
     const advanceAdjusted = existing ? Number(existing.advanceAdjusted || 0) : 0;
+
     const netPayable = Math.max(
       0,
-      baseSalary + allowances + overtimePay + commissionBonus - deductions - advanceAdjusted
+      baseSalary +
+        allowances +
+        overtimePay +
+        commissionBonus +
+        festivalBonus -
+        absentDeduction -
+        lateDeduction -
+        taxDeduction -
+        deductions -
+        advanceAdjusted
     );
 
     const doc = await HrPayroll.findOneAndUpdate(
@@ -325,14 +506,25 @@ export async function generateMonthlyPayroll({ monthKey, staffId }, actor = null
       {
         $set: {
           designation: prof?.designation || (s.role === 'ADMIN' ? 'Manager / Admin' : 'Staff'),
+          department: prof?.department || 'Operations',
+          payFrequency,
           baseSalary,
           allowances,
+          houseRentAllowance,
+          medicalAllowance,
+          transportAllowance,
+          foodAllowance,
+          festivalBonus,
           overtimePay,
           commissionBonus,
+          absentDeduction,
+          lateDeduction,
+          taxDeduction,
           deductions,
           advanceAdjusted,
           netPayable,
           presentDays,
+          halfDays,
           lateDays,
           leaveDays,
           absentDays,
@@ -371,7 +563,22 @@ export async function updatePayroll(id, patch = {}) {
     throw new ApiError(400, 'Paid payroll cannot be edited');
   }
 
-  const numFields = ['baseSalary', 'allowances', 'overtimePay', 'commissionBonus', 'deductions', 'advanceAdjusted'];
+  const numFields = [
+    'baseSalary',
+    'allowances',
+    'houseRentAllowance',
+    'medicalAllowance',
+    'transportAllowance',
+    'foodAllowance',
+    'festivalBonus',
+    'overtimePay',
+    'commissionBonus',
+    'absentDeduction',
+    'lateDeduction',
+    'taxDeduction',
+    'deductions',
+    'advanceAdjusted',
+  ];
   numFields.forEach((f) => {
     if (patch[f] !== undefined) payroll[f] = Math.max(0, Number(patch[f] || 0));
   });
@@ -382,8 +589,12 @@ export async function updatePayroll(id, patch = {}) {
     0,
     payroll.baseSalary +
       payroll.allowances +
+      Number(payroll.festivalBonus || 0) +
       payroll.overtimePay +
       payroll.commissionBonus -
+      Number(payroll.absentDeduction || 0) -
+      Number(payroll.lateDeduction || 0) -
+      Number(payroll.taxDeduction || 0) -
       payroll.deductions -
       payroll.advanceAdjusted
   );

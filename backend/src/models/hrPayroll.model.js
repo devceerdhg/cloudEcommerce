@@ -19,6 +19,8 @@ const hrPayrollSchema = new mongoose.Schema(
       trim: true,
       default: 'Staff',
     },
+    department: { type: String, trim: true, default: '' },
+    payFrequency: { type: String, trim: true, default: 'MONTHLY' },
     baseSalary: {
       type: Number,
       default: 0,
@@ -29,6 +31,11 @@ const hrPayrollSchema = new mongoose.Schema(
       default: 0,
       min: 0,
     },
+    houseRentAllowance: { type: Number, default: 0, min: 0 },
+    medicalAllowance: { type: Number, default: 0, min: 0 },
+    transportAllowance: { type: Number, default: 0, min: 0 },
+    foodAllowance: { type: Number, default: 0, min: 0 },
+    festivalBonus: { type: Number, default: 0, min: 0 },
     overtimePay: {
       type: Number,
       default: 0,
@@ -39,6 +46,9 @@ const hrPayrollSchema = new mongoose.Schema(
       default: 0,
       min: 0,
     },
+    absentDeduction: { type: Number, default: 0, min: 0 },
+    lateDeduction: { type: Number, default: 0, min: 0 },
+    taxDeduction: { type: Number, default: 0, min: 0 },
     deductions: {
       type: Number,
       default: 0,
@@ -54,6 +64,10 @@ const hrPayrollSchema = new mongoose.Schema(
       default: 0,
     },
     presentDays: {
+      type: Number,
+      default: 0,
+    },
+    halfDays: {
       type: Number,
       default: 0,
     },

@@ -55,15 +55,52 @@ export function StaffHrPanel({ mode }) {
 
   // Salary Profile modal
   const [profileModalStaff, setProfileModalStaff] = useState(null);
+  const [profileTab, setProfileTab] = useState('job'); // 'job' | 'salary' | 'schedule' | 'payout'
   const [profileForm, setProfileForm] = useState({
     designation: 'Staff',
+    employeeCode: '',
+    department: 'Operations',
+    employmentType: 'FULL_TIME',
+    joiningDate: '',
+    probationEndDate: '',
+    dateOfBirth: '',
+    gender: '',
+    bloodGroup: '',
+    nidNumber: '',
+    presentAddress: '',
+    emergencyContactName: '',
+    emergencyContactPhone: '',
+    emergencyContactRelation: '',
+    payFrequency: 'MONTHLY',
     baseSalary: 0,
     allowances: 0,
+    houseRentAllowance: 0,
+    medicalAllowance: 0,
+    transportAllowance: 0,
+    foodAllowance: 0,
+    festivalBonusRate: 0,
     overtimeHourlyRate: 0,
     perOrderBonus: 0,
+    autoPullOrderCommission: true,
+    taxDeductionMonthly: 0,
+    absentDeductionPerDay: 0,
+    autoDeductAbsent: false,
+    lateDaysPerDeduction: 3,
+    autoDeductLate: false,
+    casualLeaveQuota: 10,
+    sickLeaveQuota: 14,
+    annualLeaveQuota: 15,
     shiftStart: '10:00',
+    shiftEnd: '18:00',
     shiftHours: 8,
+    weeklyOffDay: 'Friday',
+    preferredPaymentMethod: 'BANK',
+    bankName: '',
+    bankAccountNumber: '',
+    mfsProvider: 'bKash',
+    mfsNumber: '',
     payoutAccountInfo: '',
+    hrNotes: '',
   });
   const [savingProfile, setSavingProfile] = useState(false);
 
@@ -74,7 +111,16 @@ export function StaffHrPanel({ mode }) {
 
   // Edit Payroll bonus/deduction modal
   const [editPayroll, setEditPayroll] = useState(null);
-  const [editForm, setEditForm] = useState({ commissionBonus: 0, deductions: 0, advanceAdjusted: 0, notes: '' });
+  const [editForm, setEditForm] = useState({
+    festivalBonus: 0,
+    commissionBonus: 0,
+    absentDeduction: 0,
+    lateDeduction: 0,
+    taxDeduction: 0,
+    deductions: 0,
+    advanceAdjusted: 0,
+    notes: '',
+  });
   const [savingEdit, setSavingEdit] = useState(false);
 
   const { data: myToday } = useQuery({
@@ -562,51 +608,112 @@ export function StaffHrPanel({ mode }) {
               <table className="w-full text-left text-xs">
                 <thead className="border-b border-slate-100 bg-slate-50 text-[11px] font-semibold uppercase text-slate-500">
                   <tr>
-                    <th className="px-5 py-3">Staff</th>
-                    <th className="px-5 py-3">Designation</th>
+                    <th className="px-5 py-3">Staff / ID</th>
+                    <th className="px-5 py-3">Role / Dept</th>
                     <th className="px-5 py-3">Base Salary</th>
-                    <th className="px-5 py-3">Allowances</th>
-                    <th className="px-5 py-3">Shift</th>
+                    <th className="px-5 py-3">Total Allowances</th>
+                    <th className="px-5 py-3">Shift &amp; Off</th>
                     <th className="px-5 py-3 text-right">Configure</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {staffProfiles.map((s) => (
+                  {staffProfiles.map((s) => {
+                    const sp = s.salaryProfile || {};
+                    const totalAllow =
+                      Number(sp.allowances || 0) +
+                      Number(sp.houseRentAllowance || 0) +
+                      Number(sp.medicalAllowance || 0) +
+                      Number(sp.transportAllowance || 0) +
+                      Number(sp.foodAllowance || 0);
+                    return (
                     <tr key={s._id} className="hover:bg-slate-50/70">
-                      <td className="px-5 py-3 font-semibold text-slate-900">{s.name}</td>
-                      <td className="px-5 py-3 text-slate-600">{s.salaryProfile?.designation}</td>
-                      <td className="px-5 py-3 font-bold text-slate-900 tabular-nums">
-                        {formatPrice(s.salaryProfile?.baseSalary || 0)}
+                      <td className="px-5 py-3">
+                        <p className="font-semibold text-slate-900">{s.name}</p>
+                        <p className="text-[10px] text-slate-400 font-mono">
+                          {sp.employeeCode || s.email}
+                        </p>
+                      </td>
+                      <td className="px-5 py-3">
+                        <p className="font-medium text-slate-700">{sp.designation || 'Staff'}</p>
+                        <p className="text-[10px] text-slate-400">
+                          {sp.department || 'Operations'} · {(sp.employmentType || 'FULL_TIME').replace('_', ' ')}
+                        </p>
+                      </td>
+                      <td className="px-5 py-3">
+                        <p className="font-bold text-slate-900 tabular-nums">
+                          {formatPrice(sp.baseSalary || 0)}
+                        </p>
+                        <p className="text-[10px] text-slate-400 uppercase">
+                          {sp.payFrequency || 'MONTHLY'}
+                        </p>
                       </td>
                       <td className="px-5 py-3 text-slate-600 tabular-nums">
-                        {formatPrice(s.salaryProfile?.allowances || 0)}
+                        {formatPrice(totalAllow)}
                       </td>
                       <td className="px-5 py-3 font-mono text-[11px] text-slate-500">
-                        {s.salaryProfile?.shiftStart || '10:00'} ({s.salaryProfile?.shiftHours || 8}h)
+                        {sp.shiftStart || '10:00'}–{sp.shiftEnd || '18:00'} · {sp.weeklyOffDay || 'Fri'}
                       </td>
                       <td className="px-5 py-3 text-right">
                         <button
                           type="button"
                           onClick={() => {
                             setProfileModalStaff(s);
+                            setProfileTab('job');
                             setProfileForm({
-                              designation: s.salaryProfile?.designation || 'Staff',
-                              baseSalary: s.salaryProfile?.baseSalary || 0,
-                              allowances: s.salaryProfile?.allowances || 0,
-                              overtimeHourlyRate: s.salaryProfile?.overtimeHourlyRate || 0,
-                              perOrderBonus: s.salaryProfile?.perOrderBonus || 0,
-                              shiftStart: s.salaryProfile?.shiftStart || '10:00',
-                              shiftHours: s.salaryProfile?.shiftHours || 8,
-                              payoutAccountInfo: s.salaryProfile?.payoutAccountInfo || '',
+                              designation: sp.designation || 'Staff',
+                              employeeCode: sp.employeeCode || '',
+                              department: sp.department || 'Operations',
+                              employmentType: sp.employmentType || 'FULL_TIME',
+                              joiningDate: sp.joiningDate || '',
+                              probationEndDate: sp.probationEndDate || '',
+                              dateOfBirth: sp.dateOfBirth || '',
+                              gender: sp.gender || '',
+                              bloodGroup: sp.bloodGroup || '',
+                              nidNumber: sp.nidNumber || '',
+                              presentAddress: sp.presentAddress || '',
+                              emergencyContactName: sp.emergencyContactName || '',
+                              emergencyContactPhone: sp.emergencyContactPhone || '',
+                              emergencyContactRelation: sp.emergencyContactRelation || '',
+                              payFrequency: sp.payFrequency || 'MONTHLY',
+                              baseSalary: sp.baseSalary || 0,
+                              allowances: sp.allowances || 0,
+                              houseRentAllowance: sp.houseRentAllowance || 0,
+                              medicalAllowance: sp.medicalAllowance || 0,
+                              transportAllowance: sp.transportAllowance || 0,
+                              foodAllowance: sp.foodAllowance || 0,
+                              festivalBonusRate: sp.festivalBonusRate || 0,
+                              overtimeHourlyRate: sp.overtimeHourlyRate || 0,
+                              perOrderBonus: sp.perOrderBonus || 0,
+                              autoPullOrderCommission: sp.autoPullOrderCommission !== false,
+                              taxDeductionMonthly: sp.taxDeductionMonthly || 0,
+                              absentDeductionPerDay: sp.absentDeductionPerDay || 0,
+                              autoDeductAbsent: Boolean(sp.autoDeductAbsent),
+                              lateDaysPerDeduction: sp.lateDaysPerDeduction ?? 3,
+                              autoDeductLate: Boolean(sp.autoDeductLate),
+                              casualLeaveQuota: sp.casualLeaveQuota ?? 10,
+                              sickLeaveQuota: sp.sickLeaveQuota ?? 14,
+                              annualLeaveQuota: sp.annualLeaveQuota ?? 15,
+                              shiftStart: sp.shiftStart || '10:00',
+                              shiftEnd: sp.shiftEnd || '18:00',
+                              shiftHours: sp.shiftHours || 8,
+                              weeklyOffDay: sp.weeklyOffDay || 'Friday',
+                              preferredPaymentMethod: sp.preferredPaymentMethod || 'BANK',
+                              bankName: sp.bankName || '',
+                              bankAccountNumber: sp.bankAccountNumber || '',
+                              mfsProvider: sp.mfsProvider || 'bKash',
+                              mfsNumber: sp.mfsNumber || '',
+                              payoutAccountInfo: sp.payoutAccountInfo || '',
+                              hrNotes: sp.hrNotes || '',
                             });
                           }}
                           className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100"
                         >
-                          <Settings2 className="h-3 w-3" /> Set Salary
+                          <Settings2 className="h-3 w-3" /> Edit Profile
                         </button>
                       </td>
                     </tr>
-                  ))}
+                  );
+                  })}
                 </tbody>
               </table>
             </div>
@@ -858,64 +965,443 @@ export function StaffHrPanel({ mode }) {
         </div>
       )}
 
-      {/* MODAL: SALARY PROFILE */}
+      {/* MODAL: FULL STAFF HR & SALARY PROFILE */}
       {profileModalStaff && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-3">
           <div className="fixed inset-0 bg-slate-900/50" onClick={() => setProfileModalStaff(null)} />
-          <form onSubmit={handleSaveProfile} className="relative w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl">
-            <div className="mb-3 flex items-center justify-between">
-              <h3 className="text-sm font-bold text-slate-900">Salary Profile · {profileModalStaff.name}</h3>
+          <form onSubmit={handleSaveProfile} className="relative flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
+            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3.5">
+              <div>
+                <h3 className="text-sm font-bold text-slate-900">
+                  HR &amp; Salary Profile · {profileModalStaff.name}
+                </h3>
+                <p className="text-[11px] text-slate-500">{profileModalStaff.email}</p>
+              </div>
               <button type="button" onClick={() => setProfileModalStaff(null)}>
                 <X className="h-4 w-4 text-slate-400" />
               </button>
             </div>
-            <div className="grid grid-cols-2 gap-3 text-xs">
-              <div className="col-span-2">
-                <label className="mb-1 block font-semibold text-slate-700">Designation</label>
-                <input
-                  value={profileForm.designation}
-                  onChange={(e) => setProfileForm((p) => ({ ...p, designation: e.target.value }))}
-                  className="min-h-[36px] w-full rounded-xl border border-slate-200 px-3"
-                />
-              </div>
-              <div>
-                <label className="mb-1 block font-semibold text-slate-700">Base Salary (BDT)</label>
-                <input
-                  type="number"
-                  value={profileForm.baseSalary}
-                  onChange={(e) => setProfileForm((p) => ({ ...p, baseSalary: Number(e.target.value) }))}
-                  className="min-h-[36px] w-full rounded-xl border border-slate-200 px-3 font-mono"
-                />
-              </div>
-              <div>
-                <label className="mb-1 block font-semibold text-slate-700">Allowances (BDT)</label>
-                <input
-                  type="number"
-                  value={profileForm.allowances}
-                  onChange={(e) => setProfileForm((p) => ({ ...p, allowances: Number(e.target.value) }))}
-                  className="min-h-[36px] w-full rounded-xl border border-slate-200 px-3 font-mono"
-                />
-              </div>
-              <div>
-                <label className="mb-1 block font-semibold text-slate-700">OT Hourly Rate</label>
-                <input
-                  type="number"
-                  value={profileForm.overtimeHourlyRate}
-                  onChange={(e) => setProfileForm((p) => ({ ...p, overtimeHourlyRate: Number(e.target.value) }))}
-                  className="min-h-[36px] w-full rounded-xl border border-slate-200 px-3 font-mono"
-                />
-              </div>
-              <div>
-                <label className="mb-1 block font-semibold text-slate-700">Shift Start (HH:mm)</label>
-                <input
-                  value={profileForm.shiftStart}
-                  onChange={(e) => setProfileForm((p) => ({ ...p, shiftStart: e.target.value }))}
-                  className="min-h-[36px] w-full rounded-xl border border-slate-200 px-3 font-mono"
-                />
-              </div>
+
+            {/* Profile Tabs */}
+            <div className="flex flex-wrap gap-1.5 border-b border-slate-100 bg-slate-50 px-5 py-2">
+              {[
+                { id: 'job', label: 'Identity & Job' },
+                { id: 'salary', label: 'Salary & Deductions' },
+                { id: 'schedule', label: 'Shift & Leave Quota' },
+                { id: 'payout', label: 'Bank / MFS Payout' },
+              ].map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => setProfileTab(t.id)}
+                  className={`rounded-lg px-3 py-1.5 text-[11px] font-semibold transition ${
+                    profileTab === t.id
+                      ? 'bg-indigo-600 text-white shadow-sm'
+                      : 'text-slate-600 hover:bg-white'
+                  }`}
+                >
+                  {t.label}
+                </button>
+              ))}
             </div>
-            <div className="mt-4 flex justify-end gap-2">
-              <button type="button" onClick={() => setProfileModalStaff(null)} className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold">
+
+            <div className="flex-1 overflow-y-auto p-5 text-xs">
+              {profileTab === 'job' && (
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-1 block font-semibold text-slate-700">Employee ID / Code</label>
+                    <input
+                      value={profileForm.employeeCode}
+                      onChange={(e) => setProfileForm((p) => ({ ...p, employeeCode: e.target.value }))}
+                      placeholder="e.g. EMP-001"
+                      className="min-h-[36px] w-full rounded-xl border border-slate-200 px-3 font-mono"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block font-semibold text-slate-700">Designation</label>
+                    <input
+                      value={profileForm.designation}
+                      onChange={(e) => setProfileForm((p) => ({ ...p, designation: e.target.value }))}
+                      className="min-h-[36px] w-full rounded-xl border border-slate-200 px-3"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block font-semibold text-slate-700">Department</label>
+                    <input
+                      value={profileForm.department}
+                      onChange={(e) => setProfileForm((p) => ({ ...p, department: e.target.value }))}
+                      placeholder="Operations, Sales, Support..."
+                      className="min-h-[36px] w-full rounded-xl border border-slate-200 px-3"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block font-semibold text-slate-700">Employment Type</label>
+                    <select
+                      value={profileForm.employmentType}
+                      onChange={(e) => setProfileForm((p) => ({ ...p, employmentType: e.target.value }))}
+                      className="min-h-[36px] w-full rounded-xl border border-slate-200 bg-white px-3"
+                    >
+                      <option value="FULL_TIME">Full Time</option>
+                      <option value="PART_TIME">Part Time</option>
+                      <option value="CONTRACT">Contract</option>
+                      <option value="INTERN">Intern</option>
+                      <option value="FREELANCE">Freelance</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="mb-1 block font-semibold text-slate-700">Joining Date</label>
+                    <input
+                      type="date"
+                      value={profileForm.joiningDate}
+                      onChange={(e) => setProfileForm((p) => ({ ...p, joiningDate: e.target.value }))}
+                      className="min-h-[36px] w-full rounded-xl border border-slate-200 px-3"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block font-semibold text-slate-700">Blood Group</label>
+                    <select
+                      value={profileForm.bloodGroup}
+                      onChange={(e) => setProfileForm((p) => ({ ...p, bloodGroup: e.target.value }))}
+                      className="min-h-[36px] w-full rounded-xl border border-slate-200 bg-white px-3"
+                    >
+                      <option value="">Select</option>
+                      {['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'].map((bg) => (
+                        <option key={bg} value={bg}>{bg}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="mb-1 block font-semibold text-slate-700">NID / National ID</label>
+                    <input
+                      value={profileForm.nidNumber}
+                      onChange={(e) => setProfileForm((p) => ({ ...p, nidNumber: e.target.value }))}
+                      className="min-h-[36px] w-full rounded-xl border border-slate-200 px-3 font-mono"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block font-semibold text-slate-700">Date of Birth</label>
+                    <input
+                      type="date"
+                      value={profileForm.dateOfBirth}
+                      onChange={(e) => setProfileForm((p) => ({ ...p, dateOfBirth: e.target.value }))}
+                      className="min-h-[36px] w-full rounded-xl border border-slate-200 px-3"
+                    />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label className="mb-1 block font-semibold text-slate-700">Present Address</label>
+                    <input
+                      value={profileForm.presentAddress}
+                      onChange={(e) => setProfileForm((p) => ({ ...p, presentAddress: e.target.value }))}
+                      className="min-h-[36px] w-full rounded-xl border border-slate-200 px-3"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block font-semibold text-slate-700">Emergency Contact Name</label>
+                    <input
+                      value={profileForm.emergencyContactName}
+                      onChange={(e) => setProfileForm((p) => ({ ...p, emergencyContactName: e.target.value }))}
+                      className="min-h-[36px] w-full rounded-xl border border-slate-200 px-3"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block font-semibold text-slate-700">Emergency Phone</label>
+                    <input
+                      value={profileForm.emergencyContactPhone}
+                      onChange={(e) => setProfileForm((p) => ({ ...p, emergencyContactPhone: e.target.value }))}
+                      className="min-h-[36px] w-full rounded-xl border border-slate-200 px-3 font-mono"
+                    />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label className="mb-1 block font-semibold text-slate-700">HR Notes</label>
+                    <textarea
+                      rows={2}
+                      value={profileForm.hrNotes}
+                      onChange={(e) => setProfileForm((p) => ({ ...p, hrNotes: e.target.value }))}
+                      className="w-full rounded-xl border border-slate-200 p-2.5"
+                    />
+                  </div>
+                </div>
+              )}
+
+              {profileTab === 'salary' && (
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-1 block font-semibold text-slate-700">Pay Frequency</label>
+                    <select
+                      value={profileForm.payFrequency}
+                      onChange={(e) => setProfileForm((p) => ({ ...p, payFrequency: e.target.value }))}
+                      className="min-h-[36px] w-full rounded-xl border border-slate-200 bg-white px-3"
+                    >
+                      <option value="MONTHLY">Monthly Fixed Salary</option>
+                      <option value="DAILY">Daily Wage (× Payable Days)</option>
+                      <option value="HOURLY">Hourly Rate (× Worked Hours)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="mb-1 block font-semibold text-slate-700">
+                      Base {profileForm.payFrequency === 'DAILY' ? 'Daily Rate' : profileForm.payFrequency === 'HOURLY' ? 'Hourly Rate' : 'Salary'} (BDT)
+                    </label>
+                    <input
+                      type="number"
+                      value={profileForm.baseSalary}
+                      onChange={(e) => setProfileForm((p) => ({ ...p, baseSalary: Number(e.target.value) }))}
+                      className="min-h-[36px] w-full rounded-xl border border-slate-200 px-3 font-mono"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block font-semibold text-slate-700">House Rent Allowance</label>
+                    <input
+                      type="number"
+                      value={profileForm.houseRentAllowance}
+                      onChange={(e) => setProfileForm((p) => ({ ...p, houseRentAllowance: Number(e.target.value) }))}
+                      className="min-h-[36px] w-full rounded-xl border border-slate-200 px-3 font-mono"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block font-semibold text-slate-700">Medical Allowance</label>
+                    <input
+                      type="number"
+                      value={profileForm.medicalAllowance}
+                      onChange={(e) => setProfileForm((p) => ({ ...p, medicalAllowance: Number(e.target.value) }))}
+                      className="min-h-[36px] w-full rounded-xl border border-slate-200 px-3 font-mono"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block font-semibold text-slate-700">Transport / Conveyance</label>
+                    <input
+                      type="number"
+                      value={profileForm.transportAllowance}
+                      onChange={(e) => setProfileForm((p) => ({ ...p, transportAllowance: Number(e.target.value) }))}
+                      className="min-h-[36px] w-full rounded-xl border border-slate-200 px-3 font-mono"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block font-semibold text-slate-700">Food Allowance</label>
+                    <input
+                      type="number"
+                      value={profileForm.foodAllowance}
+                      onChange={(e) => setProfileForm((p) => ({ ...p, foodAllowance: Number(e.target.value) }))}
+                      className="min-h-[36px] w-full rounded-xl border border-slate-200 px-3 font-mono"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block font-semibold text-slate-700">Other Allowance</label>
+                    <input
+                      type="number"
+                      value={profileForm.allowances}
+                      onChange={(e) => setProfileForm((p) => ({ ...p, allowances: Number(e.target.value) }))}
+                      className="min-h-[36px] w-full rounded-xl border border-slate-200 px-3 font-mono"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block font-semibold text-slate-700">OT Hourly Rate</label>
+                    <input
+                      type="number"
+                      value={profileForm.overtimeHourlyRate}
+                      onChange={(e) => setProfileForm((p) => ({ ...p, overtimeHourlyRate: Number(e.target.value) }))}
+                      className="min-h-[36px] w-full rounded-xl border border-slate-200 px-3 font-mono"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block font-semibold text-slate-700">Per-Order Bonus (BDT)</label>
+                    <input
+                      type="number"
+                      value={profileForm.perOrderBonus}
+                      onChange={(e) => setProfileForm((p) => ({ ...p, perOrderBonus: Number(e.target.value) }))}
+                      className="min-h-[36px] w-full rounded-xl border border-slate-200 px-3 font-mono"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block font-semibold text-slate-700">Monthly Tax Deduction</label>
+                    <input
+                      type="number"
+                      value={profileForm.taxDeductionMonthly}
+                      onChange={(e) => setProfileForm((p) => ({ ...p, taxDeductionMonthly: Number(e.target.value) }))}
+                      className="min-h-[36px] w-full rounded-xl border border-slate-200 px-3 font-mono"
+                    />
+                  </div>
+                  <div className="sm:col-span-2 grid gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3 sm:grid-cols-2">
+                    <label className="flex cursor-pointer items-center gap-2 font-semibold text-slate-700">
+                      <input
+                        type="checkbox"
+                        checked={Boolean(profileForm.autoPullOrderCommission)}
+                        onChange={(e) => setProfileForm((p) => ({ ...p, autoPullOrderCommission: e.target.checked }))}
+                        className="h-4 w-4 rounded border-slate-300 text-indigo-600"
+                      />
+                      Auto-include Order Commissions
+                    </label>
+                    <label className="flex cursor-pointer items-center gap-2 font-semibold text-slate-700">
+                      <input
+                        type="checkbox"
+                        checked={Boolean(profileForm.autoDeductAbsent)}
+                        onChange={(e) => setProfileForm((p) => ({ ...p, autoDeductAbsent: e.target.checked }))}
+                        className="h-4 w-4 rounded border-slate-300 text-indigo-600"
+                      />
+                      Auto-deduct Absent Days
+                    </label>
+                    <label className="flex cursor-pointer items-center gap-2 font-semibold text-slate-700">
+                      <input
+                        type="checkbox"
+                        checked={Boolean(profileForm.autoDeductLate)}
+                        onChange={(e) => setProfileForm((p) => ({ ...p, autoDeductLate: e.target.checked }))}
+                        className="h-4 w-4 rounded border-slate-300 text-indigo-600"
+                      />
+                      Auto-deduct Late Penalty
+                    </label>
+                    <div className="flex items-center gap-2">
+                      <span className="text-[11px] text-slate-600">Lates = 1 day:</span>
+                      <input
+                        type="number"
+                        min={1}
+                        value={profileForm.lateDaysPerDeduction}
+                        onChange={(e) => setProfileForm((p) => ({ ...p, lateDaysPerDeduction: Number(e.target.value) || 3 }))}
+                        className="w-16 rounded-lg border border-slate-200 bg-white px-2 py-1 font-mono"
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {profileTab === 'schedule' && (
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-1 block font-semibold text-slate-700">Shift Start (HH:mm)</label>
+                    <input
+                      value={profileForm.shiftStart}
+                      onChange={(e) => setProfileForm((p) => ({ ...p, shiftStart: e.target.value }))}
+                      className="min-h-[36px] w-full rounded-xl border border-slate-200 px-3 font-mono"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block font-semibold text-slate-700">Shift End (HH:mm)</label>
+                    <input
+                      value={profileForm.shiftEnd}
+                      onChange={(e) => setProfileForm((p) => ({ ...p, shiftEnd: e.target.value }))}
+                      className="min-h-[36px] w-full rounded-xl border border-slate-200 px-3 font-mono"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block font-semibold text-slate-700">Daily Working Hours</label>
+                    <input
+                      type="number"
+                      min={1}
+                      max={24}
+                      value={profileForm.shiftHours}
+                      onChange={(e) => setProfileForm((p) => ({ ...p, shiftHours: Number(e.target.value) }))}
+                      className="min-h-[36px] w-full rounded-xl border border-slate-200 px-3 font-mono"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block font-semibold text-slate-700">Weekly Off Day</label>
+                    <select
+                      value={profileForm.weeklyOffDay}
+                      onChange={(e) => setProfileForm((p) => ({ ...p, weeklyOffDay: e.target.value }))}
+                      className="min-h-[36px] w-full rounded-xl border border-slate-200 bg-white px-3"
+                    >
+                      {['Friday', 'Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday'].map((d) => (
+                        <option key={d} value={d}>{d}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="mb-1 block font-semibold text-slate-700">Casual Leave Quota / Yr</label>
+                    <input
+                      type="number"
+                      value={profileForm.casualLeaveQuota}
+                      onChange={(e) => setProfileForm((p) => ({ ...p, casualLeaveQuota: Number(e.target.value) }))}
+                      className="min-h-[36px] w-full rounded-xl border border-slate-200 px-3 font-mono"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block font-semibold text-slate-700">Sick Leave Quota / Yr</label>
+                    <input
+                      type="number"
+                      value={profileForm.sickLeaveQuota}
+                      onChange={(e) => setProfileForm((p) => ({ ...p, sickLeaveQuota: Number(e.target.value) }))}
+                      className="min-h-[36px] w-full rounded-xl border border-slate-200 px-3 font-mono"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block font-semibold text-slate-700">Annual Leave Quota / Yr</label>
+                    <input
+                      type="number"
+                      value={profileForm.annualLeaveQuota}
+                      onChange={(e) => setProfileForm((p) => ({ ...p, annualLeaveQuota: Number(e.target.value) }))}
+                      className="min-h-[36px] w-full rounded-xl border border-slate-200 px-3 font-mono"
+                    />
+                  </div>
+                </div>
+              )}
+
+              {profileTab === 'payout' && (
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-1 block font-semibold text-slate-700">Preferred Payout Method</label>
+                    <select
+                      value={profileForm.preferredPaymentMethod}
+                      onChange={(e) => setProfileForm((p) => ({ ...p, preferredPaymentMethod: e.target.value }))}
+                      className="min-h-[36px] w-full rounded-xl border border-slate-200 bg-white px-3"
+                    >
+                      <option value="BANK">Bank Transfer</option>
+                      <option value="MFS">Mobile Banking (bKash/Nagad)</option>
+                      <option value="CASH">Cash</option>
+                      <option value="OTHER">Other</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="mb-1 block font-semibold text-slate-700">Bank Name</label>
+                    <input
+                      value={profileForm.bankName}
+                      onChange={(e) => setProfileForm((p) => ({ ...p, bankName: e.target.value }))}
+                      placeholder="e.g. City Bank / DBBL"
+                      className="min-h-[36px] w-full rounded-xl border border-slate-200 px-3"
+                    />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label className="mb-1 block font-semibold text-slate-700">Bank Account Number</label>
+                    <input
+                      value={profileForm.bankAccountNumber}
+                      onChange={(e) => setProfileForm((p) => ({ ...p, bankAccountNumber: e.target.value }))}
+                      className="min-h-[36px] w-full rounded-xl border border-slate-200 px-3 font-mono"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block font-semibold text-slate-700">MFS Provider</label>
+                    <select
+                      value={profileForm.mfsProvider}
+                      onChange={(e) => setProfileForm((p) => ({ ...p, mfsProvider: e.target.value }))}
+                      className="min-h-[36px] w-full rounded-xl border border-slate-200 bg-white px-3"
+                    >
+                      <option value="bKash">bKash</option>
+                      <option value="Nagad">Nagad</option>
+                      <option value="Rocket">Rocket</option>
+                      <option value="Upay">Upay</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="mb-1 block font-semibold text-slate-700">MFS Number</label>
+                    <input
+                      value={profileForm.mfsNumber}
+                      onChange={(e) => setProfileForm((p) => ({ ...p, mfsNumber: e.target.value }))}
+                      placeholder="017XXXXXXXX"
+                      className="min-h-[36px] w-full rounded-xl border border-slate-200 px-3 font-mono"
+                    />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label className="mb-1 block font-semibold text-slate-700">Additional Payout Info</label>
+                    <input
+                      value={profileForm.payoutAccountInfo}
+                      onChange={(e) => setProfileForm((p) => ({ ...p, payoutAccountInfo: e.target.value }))}
+                      placeholder="Branch name, routing number, etc."
+                      className="min-h-[36px] w-full rounded-xl border border-slate-200 px-3"
+                    />
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="flex justify-end gap-2 border-t border-slate-200 bg-slate-50 px-5 py-3">
+              <button type="button" onClick={() => setProfileModalStaff(null)} className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold">
                 Cancel
               </button>
               <button type="submit" disabled={savingProfile} className="rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white">
