@@ -16,14 +16,17 @@ import {
   buildSectionRefinePrompt,
   buildSectionUserPrompt,
   extractStyleAndMarkup,
+  normalizeOrderLinks,
 } from './sectionHtmlCloner.service.js';
 import { mirrorExternalImagesInHtml, mirrorImageUrlsBatch } from './imageMirror.service.js';
 import {
   BUILDER_SECTION_REFINE_SYSTEM_PROMPT,
   BUILDER_SECTION_SYSTEM_PROMPT,
+  assessSectionComplexity,
   buildBuilderSectionRefinePrompt,
   buildBuilderSectionUserPrompt,
   buildDeterministicBuilderSectionFallback,
+  buildHybridHtmlBuilderSection,
   collectSnapshotImageUrls,
   extractGoogleFontNames,
   remapSectionSnapshotUrls,
@@ -1752,7 +1755,9 @@ function sanitizeBuilderOutput(
           const kw = content.imageKeyword || category;
           delete content.imageKeyword;
 
-          if (type === 'IMAGE') {
+          if (type === 'HTML') {
+            content.html = sanitizeRawHtmlFragment(String(content.html || ''));
+          } else if (type === 'IMAGE') {
             if (!isLocalMirroredUrl(content.src)) {
               content.src = pickImage(kw, true);
               stats.replacedImagesCount += 1;
@@ -2018,6 +2023,7 @@ function sanitizeBuilderOutput(
               }
             : {}),
           ...(sec?.settings?.overflow ? { overflow: sec.settings.overflow } : {}),
+          ...(sec?.settings?.fullWidthContent ? { fullWidthContent: true } : {}),
           visibility: { desktop: true, tablet: true, mobile: true, auth: 'ALL' },
           animation: { entrance: 'fade-up', durationMs: 450, delayMs: 0 },
         },
@@ -2811,16 +2817,114 @@ export async function generateFunnelFromReference({
 
     const clonedSections = [];
     const builderWarnings = [];
+    let hybridSectionsCount = 0;
     let usedProvider = preferredProvider;
     let usedModel = preferredModel;
     let usedKeyLabel = '';
     let usedFallbacks = [];
+
+    const buildHybridSectionFor = async (sec, i, pct, label, reasonNote) => {
+      const secNum = i + 1;
+      const secImages = [];
+      if (builderSnapshots[i]?.screenshotBuffer && preferredProvider !== 'groq') {
+        secImages.push({
+          label: `EXACT SCREENSHOT CROP OF SECTION ${secNum} OF ${total}:`,
+          mimeType: 'image/jpeg',
+          data: builderSnapshots[i].screenshotBuffer.toString('base64'),
+        });
+      }
+      await onProgress?.({
+        progressPct: pct,
+        stage: `Hybrid HTML block for section ${secNum}/${total}: ${label}...`,
+        logLine: `[${secNum}/${total}] High-complexity section (${reasonNote}) — preserving exact visuals as a scoped HTML widget.`,
+      });
+      const hRes = await invokeBuilderAi({
+        systemPrompt: SECTION_SYSTEM_PROMPT,
+        userPrompt: buildSectionUserPrompt({
+          sec,
+          index: i,
+          total,
+          digest,
+          hasSectionImage: secImages.length > 0,
+          notes,
+        }),
+        images: secImages,
+        preferredProvider,
+        preferredModel,
+        expectJson: false,
+      });
+      usedProvider = hRes.provider || usedProvider;
+      usedModel = hRes.model || usedModel;
+      usedKeyLabel = hRes.keyLabel || usedKeyLabel;
+      if (Array.isArray(hRes.fallbacksUsed) && hRes.fallbacksUsed.length) {
+        usedFallbacks = [...new Set([...usedFallbacks, ...hRes.fallbacksUsed])];
+      }
+      let parsed = extractStyleAndMarkup(hRes.rawText, secNum);
+      if (parsed.html && parsed.html.length >= 60) {
+        try {
+          const refH = await invokeBuilderAi({
+            systemPrompt: SECTION_REFINE_SYSTEM_PROMPT,
+            userPrompt: buildSectionRefinePrompt({
+              sec,
+              index: i,
+              total,
+              draftCss: parsed.css,
+              draftHtml: parsed.html,
+              hasSectionImage: secImages.length > 0,
+            }),
+            images: secImages,
+            preferredProvider: usedProvider || preferredProvider,
+            preferredModel: usedModel || preferredModel,
+            expectJson: false,
+          });
+          const refined = extractStyleAndMarkup(refH.rawText, secNum);
+          if (refined.html && refined.html.length >= Math.max(80, parsed.html.length * 0.55)) {
+            parsed = refined;
+          }
+        } catch {
+          // keep Pass 1
+        }
+        hybridSectionsCount += 1;
+        builderWarnings.push({
+          feature: `Section ${secNum} (${label}) → Hybrid HTML Block`,
+          reason: `Preserved intricate layout (${reasonNote}) as a scoped HTML widget inside the Builder.`,
+          workaround: 'You can edit this block directly in the HTML widget Content tab while all other sections remain native drag-and-drop widgets.',
+        });
+        return buildHybridHtmlBuilderSection({
+          sec,
+          index: i,
+          css: parsed.css,
+          html: normalizeOrderLinks(parsed.html),
+        });
+      }
+      return null;
+    };
 
     for (let i = 0; i < total; i += 1) {
       const sec = remappedSnapshots[i];
       const secNum = i + 1;
       const pct = Math.round(32 + (i / total) * 52);
       const label = String(sec.label || `Section ${secNum}`).slice(0, 46);
+      const complexity = assessSectionComplexity(sec);
+
+      // High-complexity section → go straight to scoped Hybrid HTML widget for pixel perfection!
+      if (complexity.isComplex) {
+        try {
+          const hybridSec = await buildHybridSectionFor(
+            sec,
+            i,
+            pct,
+            label,
+            complexity.reasons.join(', ') || 'complex layered layout'
+          );
+          if (hybridSec) {
+            clonedSections.push(hybridSec);
+            continue;
+          }
+        } catch {
+          // fall through to native Builder attempt
+        }
+      }
 
       await onProgress?.({
         progressPct: pct,
@@ -2873,6 +2977,22 @@ export async function generateFunnelFromReference({
       }
 
       if (!secJson) {
+        // Try Hybrid HTML widget before dropping to deterministic basic fallback!
+        try {
+          const hybridFallback = await buildHybridSectionFor(
+            sec,
+            i,
+            pct,
+            label,
+            'native widget JSON failed'
+          );
+          if (hybridFallback) {
+            clonedSections.push(hybridFallback);
+            continue;
+          }
+        } catch {
+          // fall through to deterministic native fallback
+        }
         secJson = buildDeterministicBuilderSectionFallback(sec, i);
         builderWarnings.push({
           feature: `Section ${secNum} (${label}) fallback used`,
@@ -2953,6 +3073,7 @@ export async function generateFunnelFromReference({
         mirroredImagesCount: mirrorBatch.mirroredCount,
         failedImagesCount: mirrorBatch.failedCount,
         sectionsClonedCount: clonedSections.length,
+        hybridSectionsCount,
         usedBrowser: true,
       },
       sourceMode: mode,

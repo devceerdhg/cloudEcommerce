@@ -259,3 +259,100 @@ export function buildDeterministicBuilderSectionFallback(sec = {}, index = 0) {
     columns: [{ widthPct: 100, widgets }],
   };
 }
+
+/**
+ * Scores a captured section snapshot to determine whether it is better cloned
+ * as a scoped Hybrid HTML widget (preserving intricate overlaps, SVGs, or layered bgs)
+ * rather than being flattened into standard Builder widgets.
+ */
+export function assessSectionComplexity(sec = {}) {
+  let score = 0;
+  const reasons = [];
+
+  const innerBgCount = Array.isArray(sec.innerBackgrounds) ? sec.innerBackgrounds.length : 0;
+  if (innerBgCount >= 2) {
+    score += 2;
+    reasons.push(`${innerBgCount} nested background layers`);
+  }
+
+  const overlapCount = Array.isArray(sec.overlapsAndPositions) ? sec.overlapsAndPositions.length : 0;
+  if (overlapCount >= 4) {
+    score += 2;
+    reasons.push(`${overlapCount} positioned/overlapping elements`);
+  } else if (overlapCount >= 2) {
+    score += 1;
+    reasons.push(`${overlapCount} positioned/overlapping elements`);
+  }
+
+  const snippet = String(sec.htmlSnippet || '');
+  const svgMatches = snippet.match(/<svg\b/gi) || [];
+  if (svgMatches.length >= 2) {
+    score += 2;
+    reasons.push(`${svgMatches.length} inline SVG graphics`);
+  }
+
+  const imgCount = Array.isArray(sec.images) ? sec.images.length : 0;
+  if (imgCount >= 6 && overlapCount >= 1) {
+    score += 2;
+    reasons.push(`${imgCount} layered images`);
+  }
+
+  const hasNegativeMargin = (sec.overlapsAndPositions || []).some(
+    (o) => typeof o?.margin === 'string' && /-\d+px/.test(o.margin)
+  );
+  const headingCount = Array.isArray(sec.headings) ? sec.headings.length : 0;
+  if (headingCount >= 7 && hasNegativeMargin) {
+    score += 1;
+    reasons.push(`multi-heading grid with negative margins`);
+  }
+
+  return {
+    isComplex: score >= 4,
+    score,
+    reasons,
+  };
+}
+
+/**
+ * Wraps a scoped HTML+CSS section fragment inside a full-bleed Visual Builder
+ * SECTION containing a single HTML widget (Hybrid HTML-to-Builder Fallback).
+ */
+export function buildHybridHtmlBuilderSection({
+  sec = {},
+  index = 0,
+  css = '',
+  html = '',
+}) {
+  const num = index + 1;
+  const combined = `${css ? `<style>\n${css.trim()}\n</style>\n` : ''}${html.trim()}`;
+  return {
+    label: `${String(sec.label || `Section ${num}`).slice(0, 40)} (HTML Block)`,
+    settings: {
+      boxed: false,
+      maxWidth: '100%',
+      fullWidthContent: true,
+      gap: '0px',
+      columnsLayout: '100',
+      background: { type: 'color', color: 'transparent', image: '', overlay: '' },
+      padding: { desktop: '0px', tablet: '0px', mobile: '0px' },
+      borderRadius: '0px',
+      overflow: 'visible',
+    },
+    columns: [
+      {
+        widthPct: 100,
+        widgets: [
+          {
+            widgetType: 'HTML',
+            content: {
+              html: combined,
+              isHybridFallback: true,
+            },
+            style: {},
+            advanced: { margin: '0', cssClass: `hybrid-sec-${num}`, customCss: '' },
+          },
+        ],
+      },
+    ],
+  };
+}

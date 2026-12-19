@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  assessSectionComplexity,
   buildDeterministicBuilderSectionFallback,
+  buildHybridHtmlBuilderSection,
   collectSnapshotImageUrls,
   extractGoogleFontNames,
   remapSectionSnapshotUrls,
@@ -59,4 +61,42 @@ test('buildDeterministicBuilderSectionFallback keeps mirrored background, headin
   assert.equal(widgets[1].content.src, '/uploads/cloned-bottle.webp');
   assert.equal(widgets[2].widgetType, 'BUTTON');
   assert.equal(widgets[2].content.url, '#funnel-checkout');
+});
+
+test('assessSectionComplexity detects multi-layer overlapping sections for Hybrid HTML fallback', () => {
+  const simple = assessSectionComplexity({
+    innerBackgrounds: [],
+    overlapsAndPositions: [],
+    images: [{ src: '/uploads/a.webp' }],
+    headings: [{ text: 'FAQ' }],
+  });
+  assert.equal(simple.isComplex, false);
+
+  const complex = assessSectionComplexity({
+    innerBackgrounds: [{ backgroundImages: ['/uploads/bg1.webp'] }, { backgroundImages: ['/uploads/bg2.webp'] }],
+    overlapsAndPositions: [
+      { margin: '-120px 0 0 0' },
+      { position: 'absolute', top: '0px' },
+      { position: 'absolute', left: '50%' },
+      { opacity: '0.2' },
+    ],
+    htmlSnippet: '<svg></svg><svg></svg>',
+  });
+  assert.equal(complex.isComplex, true);
+  assert.ok(complex.reasons.length >= 2);
+});
+
+test('buildHybridHtmlBuilderSection wraps scoped CSS + markup inside a full-bleed HTML widget', () => {
+  const sec = buildHybridHtmlBuilderSection({
+    sec: { label: 'Feature Grid' },
+    index: 1,
+    css: '.s2-wrap { color: #363636; }',
+    html: '<section class="sec-2"><div class="s2-wrap">Hello</div></section>',
+  });
+  assert.equal(sec.settings.boxed, false);
+  assert.equal(sec.settings.fullWidthContent, true);
+  assert.equal(sec.columns[0].widgets[0].widgetType, 'HTML');
+  assert.equal(sec.columns[0].widgets[0].content.isHybridFallback, true);
+  assert.match(sec.columns[0].widgets[0].content.html, /<style>/);
+  assert.match(sec.columns[0].widgets[0].content.html, /\.s2-wrap/);
 });

@@ -447,14 +447,33 @@ export function MapWidget({ content = {} }) {
 }
 
 export function HtmlWidget({ content = {} }) {
+  const safeHtml = String(
+    content.html ||
+      '<div style="padding:18px;border:1px dashed #E6DCDF;border-radius:16px;background:#FAF7F5;font-size:12px;text-align:center;color:#6B5B61;">Custom HTML / Embed Block</div>'
+  )
+    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '')
+    .replace(/\s+on[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '');
+
+  const handleClick = (e) => {
+    const anchor = e.target?.closest?.('a[href^="#"]');
+    if (!anchor) return;
+    const href = anchor.getAttribute('href') || '';
+    const targetId = href.slice(1);
+    if (!targetId) return;
+    const targetEl =
+      document.getElementById(targetId) ||
+      (targetId === 'funnel-checkout' ? document.querySelector('[data-funnel-checkout]') : null);
+    if (targetEl) {
+      e.preventDefault();
+      targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
+
   return (
     <div
       className="w-full"
-      dangerouslySetInnerHTML={{
-        __html:
-          content.html ||
-          '<div style="padding:18px;border:1px dashed #E6DCDF;border-radius:16px;background:#FAF7F5;font-size:12px;text-align:center;color:#6B5B61;">Custom HTML / Embed Block</div>',
-      }}
+      onClick={handleClick}
+      dangerouslySetInnerHTML={{ __html: safeHtml }}
     />
   );
 }
