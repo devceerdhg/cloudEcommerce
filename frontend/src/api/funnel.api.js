@@ -49,9 +49,25 @@ export const funnelApi = {
   aiCloneFunnel: async (formDataOrPayload) => {
     const isFormData = formDataOrPayload instanceof FormData;
     const { data } = await apiClient.post('/funnels/admin/ai-clone', formDataOrPayload, {
-      timeout: 65000,
+      timeout: 120000,
       ...(isFormData ? { headers: { 'Content-Type': 'multipart/form-data' } } : {}),
     });
     return data.data;
+  },
+
+  startAiCloneJob: async (formDataOrPayload) => {
+    const isFormData = formDataOrPayload instanceof FormData;
+    const { data } = await apiClient.post('/funnels/admin/ai-clone/start', formDataOrPayload, {
+      timeout: 30000,
+      ...(isFormData ? { headers: { 'Content-Type': 'multipart/form-data' } } : {}),
+    });
+    return data.data;
+  },
+
+  getAiCloneJob: async (jobId) => {
+    const { data } = await apiClient.get(`/funnels/admin/ai-clone/jobs/${jobId}`, {
+      timeout: 15000,
+    });
+    return data.data.job;
   },
 };

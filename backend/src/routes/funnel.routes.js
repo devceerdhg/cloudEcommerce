@@ -6,12 +6,19 @@ import {
   duplicateFunnel,
   getAdminFunnelById,
   getAdminFunnels,
+  getAiCloneFunnelJobStatus,
   getFunnelBySlug,
   placeFunnelOrder,
+  startAiCloneFunnelJob,
   updateFunnel,
   updateFunnelStatus,
 } from '../controllers/funnel.controller.js';
-import { requirePermission, requireStaff, optionalProtect, protect } from '../middlewares/auth.middleware.js';
+import {
+  optionalProtect,
+  protect,
+  requireAnyPermission,
+  requirePermission,
+} from '../middlewares/auth.middleware.js';
 import { uploadMemory } from '../middlewares/upload.middleware.js';
 import { validate } from '../middlewares/validate.middleware.js';
 import {
@@ -23,14 +30,40 @@ import {
 
 const router = Router();
 
+const aiCloneUpload = uploadMemory.fields([
+  { name: 'screenshot', maxCount: 1 },
+  { name: 'screenshots', maxCount: 4 },
+]);
+
 // Public standalone funnel endpoints
 router.get('/slug/:slug', optionalProtect, getFunnelBySlug);
 router.post('/slug/:slug/order', optionalProtect, validate(createFunnelOrderSchema), placeFunnelOrder);
 
+// Shared AI Page & Funnel Cloner endpoints (accessible to both Funnel & CMS Page managers)
+router.post(
+  '/admin/ai-clone/start',
+  protect,
+  requireAnyPermission('campaigns.manage', 'settings.manage'),
+  aiCloneUpload,
+  startAiCloneFunnelJob
+);
+router.get(
+  '/admin/ai-clone/jobs/:jobId',
+  protect,
+  requireAnyPermission('campaigns.manage', 'settings.manage'),
+  getAiCloneFunnelJobStatus
+);
+router.post(
+  '/admin/ai-clone',
+  protect,
+  requireAnyPermission('campaigns.manage', 'settings.manage'),
+  aiCloneUpload,
+  aiCloneFunnel
+);
+
 // Admin funnel builder endpoints
 router.use(protect, requirePermission('campaigns.manage'));
 router.get('/admin', getAdminFunnels);
-router.post('/admin/ai-clone', uploadMemory.single('screenshot'), aiCloneFunnel);
 router.post('/admin', validate(createFunnelSchema), createFunnel);
 router.get('/admin/:id', getAdminFunnelById);
 router.patch('/admin/:id', validate(updateFunnelSchema), updateFunnel);

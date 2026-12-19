@@ -11,12 +11,14 @@ import {
   Save,
   Trash2,
   Upload,
+  Wand2,
   X,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { adminApi } from '../../../api/admin.api';
 import { CustomSelect } from '../../../components/common/FormControls';
 import { useConfirm } from '../../../components/common/ConfirmDialog';
+import { AiFunnelClonerModal } from './AiFunnelClonerModal';
 
 const MENU_LOCATIONS = [
   { id: 'HEADER', label: 'Main Header Menu' },
@@ -34,6 +36,7 @@ export function AdminCmsPanel({ mode = 'pages' }) {
   // --- PAGES STATE ---
   const [pageModal, setPageModal] = useState(null);
   const [savingPage, setSavingPage] = useState(false);
+  const [showAiPageCloner, setShowAiPageCloner] = useState(false);
 
   // --- POSTS STATE ---
   const [postModal, setPostModal] = useState(null);
@@ -232,26 +235,35 @@ export function AdminCmsPanel({ mode = 'pages' }) {
               : `Total Posts & Updates: ${posts.length}`}
           </p>
           {subTab === 'pages' && (
-            <button
-              type="button"
-              onClick={() =>
-                setPageModal({
-                  title: '',
-                  slug: '',
-                  excerpt: '',
-                  layoutMode: 'DEFAULT',
-                  isHomepage: false,
-                  hideAnnouncementBar: false,
-                  template: 'DEFAULT',
-                  status: 'DRAFT',
-                  seoTitle: '',
-                  seoDescription: '',
-                })
-              }
-              className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-600"
-            >
-              <Plus className="h-3.5 w-3.5" /> Create Page
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setShowAiPageCloner(true)}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#E8CBD3] bg-[#F9EEF1] px-3.5 py-2 text-xs font-semibold text-[#1F171A] hover:border-[#C25972]"
+              >
+                <Wand2 className="h-3.5 w-3.5 text-[#C25972]" /> AI Clone Page
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  setPageModal({
+                    title: '',
+                    slug: '',
+                    excerpt: '',
+                    layoutMode: 'DEFAULT',
+                    isHomepage: false,
+                    hideAnnouncementBar: false,
+                    template: 'DEFAULT',
+                    status: 'DRAFT',
+                    seoTitle: '',
+                    seoDescription: '',
+                  })
+                }
+                className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-[#C25972]"
+              >
+                <Plus className="h-3.5 w-3.5" /> Create Page
+              </button>
+            </div>
           )}
           {subTab === 'posts' && (
             <button
@@ -931,6 +943,20 @@ export function AdminCmsPanel({ mode = 'pages' }) {
           </form>
         </div>
       )}
+      <AiFunnelClonerModal
+        open={showAiPageCloner}
+        onClose={() => setShowAiPageCloner(false)}
+        targetContext="PAGE"
+        onCreatePage={(createdPage, warnings) => {
+          setShowAiPageCloner(false);
+          invalidateCms();
+          if (createdPage?._id) {
+            navigate(`/admin/pages/builder/${createdPage._id}`, {
+              state: { aiWarnings: warnings || [] },
+            });
+          }
+        }}
+      />
     </div>
   );
 }

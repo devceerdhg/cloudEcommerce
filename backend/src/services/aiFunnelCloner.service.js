@@ -1,5 +1,6 @@
 import dns from 'dns/promises';
 import net from 'net';
+import mongoose from 'mongoose';
 import sharp from 'sharp';
 import { Product } from '../models/product.model.js';
 import { ApiError } from '../utils/ApiError.js';
@@ -7,6 +8,12 @@ import { getOmnichannelConfig } from './omnichannel.service.js';
 import { recordAiUsage } from './aiUsage.service.js';
 
 const rrCursor = { gemini: 0, groq: 0 };
+
+// In-memory 90s circuit breaker for overloaded/rate-limited models (per worker)
+const modelCooldownUntil = new Map();
+const MODEL_COOLDOWN_MS = 90_000;
+
+let jobTtlIndexEnsured = false;
 
 const ALLOWED_WIDGET_TYPES = new Set([
   'HEADING',
@@ -136,6 +143,138 @@ function makeId(prefix = 'id') {
   return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
 }
 
+/* ─────────────────────────── ASYNC JOB STORE (PM2 CLUSTER SAFE) ─────────────────────────── */
+
+async function getJobsCollection() {
+  if (mongoose.connection.readyState !== 1) {
+    throw new ApiError(503, 'Database connection is not ready');
+  }
+  const col = mongoose.connection.db.collection('ai_clone_jobs');
+  if (!jobTtlIndexEnsured) {
+    jobTtlIndexEnsured = true;
+    col.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }).catch(() => {});
+  }
+  return col;
+}
+
+async function updateJobProgress(jobId, { progressPct, stage, logLine }) {
+  if (!jobId || mongoose.connection.readyState !== 1) return;
+  try {
+    const col = await getJobsCollection();
+    const update = {
+      $set: {
+        ...(typeof progressPct === 'number' ? { progressPct } : {}),
+        ...(stage ? { stage } : {}),
+        updatedAt: new Date(),
+      },
+    };
+    if (logLine) {
+      update.$push = {
+        logs: {
+          at: new Date().toISOString(),
+          text: String(logLine).slice(0, 240),
+        },
+      };
+    }
+    await col.updateOne({ jobId }, update);
+  } catch {
+    // Non-fatal
+  }
+}
+
+export async function startAiCloneJob(params) {
+  const col = await getJobsCollection();
+  const jobId = makeId('aiclone');
+  const now = new Date();
+  const initialStage =
+    params.mode === 'screenshot'
+      ? 'Preparing high-resolution screenshot slices...'
+      : params.mode === 'html'
+      ? 'Parsing pasted HTML structure & palette...'
+      : 'Connecting to reference URL & extracting layout...';
+
+  await col.insertOne({
+    jobId,
+    status: 'RUNNING',
+    progressPct: 8,
+    stage: initialStage,
+    logs: [{ at: now.toISOString(), text: initialStage }],
+    result: null,
+    error: null,
+    statusCode: null,
+    createdBy: params.userId ? String(params.userId) : null,
+    createdAt: now,
+    updatedAt: now,
+    expiresAt: new Date(Date.now() + 60 * 60 * 1000),
+  });
+
+  // Execute asynchronously in background so HTTP never times out!
+  setImmediate(async () => {
+    try {
+      const result = await generateFunnelFromReference({
+        ...params,
+        onProgress: (patch) => updateJobProgress(jobId, patch),
+      });
+      await col.updateOne(
+        { jobId },
+        {
+          $set: {
+            status: 'COMPLETED',
+            progressPct: 100,
+            stage: `Generated ${result.builderData?.sections?.length || 0} sections via ${result.aiMeta?.model || 'AI'}`,
+            result,
+            updatedAt: new Date(),
+          },
+          $push: {
+            logs: {
+              at: new Date().toISOString(),
+              text: `Completed: ${result.builderData?.sections?.length || 0} Visual Builder sections ready.`,
+            },
+          },
+        }
+      );
+    } catch (err) {
+      await col.updateOne(
+        { jobId },
+        {
+          $set: {
+            status: 'FAILED',
+            stage: 'Generation failed',
+            error: err.message || 'AI failed to generate design',
+            statusCode: err.statusCode || 500,
+            updatedAt: new Date(),
+          },
+          $push: {
+            logs: {
+              at: new Date().toISOString(),
+              text: `Error: ${err.message || 'Unknown failure'}`,
+            },
+          },
+        }
+      );
+    }
+  });
+
+  return {
+    jobId,
+    status: 'RUNNING',
+    progressPct: 8,
+    stage: initialStage,
+  };
+}
+
+export async function getAiCloneJob(jobId) {
+  const col = await getJobsCollection();
+  const doc = await col.findOne(
+    { jobId: String(jobId || '').trim() },
+    { projection: { _id: 0, expiresAt: 0 } }
+  );
+  if (!doc) {
+    throw new ApiError(404, 'AI clone job not found or expired');
+  }
+  return doc;
+}
+
 /* ─────────────────────────── SSRF PROTECTION ─────────────────────────── */
 
 function isPrivateIp(ip) {
@@ -206,9 +345,42 @@ function decodeHtmlEntities(str = '') {
     .replace(/&gt;/gi, '>')
     .replace(/&quot;/gi, '"')
     .replace(/&#39;/gi, "'")
-    .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n) || 32))
+    .replace(/&#x([0-9a-f]+);/gi, (_, hex) => String.fromCodePoint(parseInt(hex, 16) || 32))
+    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n) || 32))
     .replace(/\s+/g, ' ')
     .trim();
+}
+
+function extractPublicEmbedVideos(html = '') {
+  const embeds = new Set();
+  const iframeRegex = /<iframe\b[^>]+src=["']([^"']+)["'][^>]*>/gi;
+  let m;
+  while ((m = iframeRegex.exec(html)) !== null && embeds.size < 4) {
+    const src = m[1];
+    if (/youtube\.com\/embed\/|player\.vimeo\.com\/video\//i.test(src)) {
+      embeds.add(src.startsWith('//') ? `https:${src}` : src);
+    }
+  }
+  const ytWatchRegex = /https?:\/\/(?:www\.)?(?:youtube\.com\/watch\?v=|youtu\.be\/)([A-Za-z0-9_-]{11})/gi;
+  while ((m = ytWatchRegex.exec(html)) !== null && embeds.size < 4) {
+    embeds.add(`https://www.youtube.com/embed/${m[1]}`);
+  }
+  return [...embeds];
+}
+
+function extractNavLinksSummary(html = '') {
+  const navMatch = html.match(/<(?:nav|header)\b[^>]*>([\s\S]*?)<\/(?:nav|header)>/i);
+  if (!navMatch) return [];
+  const aRegex = /<a\b[^>]*>([\s\S]*?)<\/a>/gi;
+  const labels = [];
+  let m;
+  while ((m = aRegex.exec(navMatch[1])) !== null && labels.length < 14) {
+    const txt = decodeHtmlEntities(m[1].replace(/<[^>]+>/g, ' '));
+    if (txt && txt.length >= 2 && txt.length <= 32 && !labels.includes(txt)) {
+      labels.push(txt);
+    }
+  }
+  return labels;
 }
 
 function extractPageDigest(html = '', sourceUrl = '') {
@@ -227,25 +399,20 @@ function extractPageDigest(html = '', sourceUrl = '') {
   }
   const topColors = [...colorFreq.entries()]
     .sort((a, b) => b[1] - a[1])
-    .slice(0, 8)
+    .slice(0, 10)
     .map(([c]) => c);
 
-  // Detect technical features that may produce builder warnings
+  // Detect technical features that genuinely exceed static Visual Builder widgets
   const detectedTech = [];
-  if (/<video\b/i.test(html)) detectedTech.push('Native HTML5 <video> background/player');
-  if (/<canvas\b/i.test(html)) detectedTech.push('Interactive <canvas> graphics/animation');
+  if (/<canvas\b/i.test(html)) detectedTech.push('Interactive <canvas> / WebGL graphics');
   if (/lottie|bodymovin/i.test(html)) detectedTech.push('Lottie JSON vector animations');
-  if (/@keyframes\b/i.test(html)) detectedTech.push('Custom CSS @keyframes animations');
-  if (/<iframe\b/i.test(html)) detectedTech.push('Embedded <iframe> widget(s)');
-  if (/swiper|slick-carousel|owl-carousel|splide/i.test(html)) {
-    detectedTech.push('Custom JS carousel/slider library');
-  }
-  if (/countdown|flipclock/i.test(html)) detectedTech.push('Dynamic countdown timer');
-  if (/woocommerce|shopify|cartflows|elementor/i.test(html)) {
-    detectedTech.push('External page-builder/eCommerce widgets');
+  if (/three\.min\.js|gsap|scrolltrigger/i.test(html)) {
+    detectedTech.push('GSAP / Scroll-triggered custom JS animations');
   }
 
-  // Extract rough count of images and alt labels
+  const embedVideos = extractPublicEmbedVideos(html);
+  const navLabels = extractNavLinksSummary(html);
+
   const imgTags = html.match(/<img\b[^>]*>/gi) || [];
   const imgAlts = imgTags
     .map((tag) => {
@@ -253,27 +420,37 @@ function extractPageDigest(html = '', sourceUrl = '') {
       return m ? decodeHtmlEntities(m[1]) : '';
     })
     .filter(Boolean)
-    .slice(0, 12);
+    .slice(0, 14);
 
-  // Strip scripts, styles, svgs, comments for clean semantic text digest
   let body = html;
   const bodyMatch = html.match(/<body[^>]*>([\s\S]*?)<\/body>/i);
   if (bodyMatch) body = bodyMatch[1];
 
-  const cleaned = body
+  // Insert section boundary markers before stripping tags so AI preserves band structure!
+  const withMarkers = body
     .replace(/<!--[\s\S]*?-->/g, ' ')
-    .replace(/<(script|style|noscript|svg|head)\b[^>]*>[\s\S]*?<\/\1>/gi, ' ');
+    .replace(/<(script|style|noscript|svg|head)\b[^>]*>[\s\S]*?<\/\1>/gi, ' ')
+    .replace(/<(section|header|footer)\b([^>]*)>/gi, (_, tag, attrs) => {
+      const bgMatch = attrs.match(/#[0-9a-fA-F]{3,6}/);
+      const clsMatch = attrs.match(/class=["']([^"']{1,80})["']/i);
+      const hint = [bgMatch?.[0], clsMatch?.[1]].filter(Boolean).join(' ').slice(0, 60);
+      return `<h2>--- SECTION (${tag.toUpperCase()}${hint ? `: ${hint}` : ''}) ---</h2>`;
+    });
 
-  const blockRegex = /<(h1|h2|h3|h4|p|li|button|a|blockquote|th|td|span)\b[^>]*>([\s\S]*?)<\/\1>/gi;
+  const blockRegex =
+    /<(h1|h2|h3|h4|p|li|button|a|blockquote|summary|th|td|span)\b[^>]*>([\s\S]*?)<\/\1>/gi;
   const blocks = [];
   let match;
-  while ((match = blockRegex.exec(cleaned)) !== null && blocks.length < 180) {
+  while ((match = blockRegex.exec(withMarkers)) !== null && blocks.length < 220) {
     const tag = match[1].toLowerCase();
     const text = decodeHtmlEntities(match[2].replace(/<[^>]+>/g, ' '));
     if (!text || text.length < 2) continue;
     if (tag === 'span' && text.length < 10) continue;
     if (blocks.length > 0 && blocks[blocks.length - 1].text === text) continue;
-    blocks.push({ tag, text: text.slice(0, 260) });
+    blocks.push({
+      tag: text.startsWith('--- SECTION') ? 'SECTION' : tag,
+      text: text.slice(0, 260),
+    });
   }
 
   const outline = blocks.map((b) => `[${b.tag.toUpperCase()}] ${b.text}`).join('\n');
@@ -283,13 +460,15 @@ function extractPageDigest(html = '', sourceUrl = '') {
     title: decodeHtmlEntities(titleMatch?.[1] || ''),
     description: decodeHtmlEntities(descMatch?.[1] || ''),
     topColors,
+    navLabels,
+    embedVideos,
     imageCount: imgTags.length,
     imageAlts: imgAlts,
     detectedTech,
-    outline: outline.slice(0, 14000),
+    outline: outline.slice(0, 15000),
     isLikelyBlocked:
-      blocks.length < 3 ||
-      /just a moment|cloudflare|enable javascript|verify you are human|attention required/i.test(
+      blocks.filter((b) => b.tag !== 'SECTION').length < 3 ||
+      /just a moment|cloudflare|enable javascript and cookies to continue|verify you are human|attention required/i.test(
         `${titleMatch?.[1] || ''} ${outline.slice(0, 600)}`
       ),
   };
@@ -297,17 +476,25 @@ function extractPageDigest(html = '', sourceUrl = '') {
 
 async function fetchUrlDigest(rawUrl) {
   const safeUrl = await assertPublicHttpUrl(rawUrl);
-  const resp = await fetch(safeUrl, {
-    method: 'GET',
-    redirect: 'follow',
-    signal: AbortSignal.timeout(15000),
-    headers: {
-      'User-Agent':
-        'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
-      Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-      'Accept-Language': 'en-US,en;q=0.9,bn;q=0.8',
-    },
-  });
+  let resp;
+  try {
+    resp = await fetch(safeUrl, {
+      method: 'GET',
+      redirect: 'follow',
+      signal: AbortSignal.timeout(12000),
+      headers: {
+        'User-Agent':
+          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
+        Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+        'Accept-Language': 'en-US,en;q=0.9,bn;q=0.8',
+      },
+    });
+  } catch (err) {
+    throw new ApiError(
+      400,
+      `Could not reach "${safeUrl}" (${err.name === 'TimeoutError' ? 'site timed out after 12s' : err.message}). Try uploading a screenshot or pasting HTML code instead.`
+    );
+  }
 
   if (resp.url && resp.url !== safeUrl) {
     await assertPublicHttpUrl(resp.url);
@@ -315,7 +502,7 @@ async function fetchUrlDigest(rawUrl) {
   if (!resp.ok) {
     throw new ApiError(
       400,
-      `Target site returned HTTP ${resp.status}. Try uploading a screenshot of the page instead.`
+      `Target site returned HTTP ${resp.status}. Upload a screenshot or paste the HTML source instead.`
     );
   }
 
@@ -340,13 +527,13 @@ async function fetchUrlDigest(rawUrl) {
   if (digest.isLikelyBlocked) {
     throw new ApiError(
       422,
-      'This website uses anti-bot / JavaScript protection so its full design could not be read automatically. Please upload a screenshot of the funnel page instead!'
+      'This website uses Cloudflare / anti-bot protection so its layout cannot be fetched by URL. Switch to "From Screenshot" or "Paste HTML Code" tab!'
     );
   }
   return digest;
 }
 
-/* ─────────────────────────── MULTI-API AI CALLERS ─────────────────────────── */
+/* ─────────────────────────── MULTI-API AI CALLERS & JSON REPAIR ─────────────────────────── */
 
 function getOrderedKeys(rawKeys = [], provider) {
   const enabled = (Array.isArray(rawKeys) ? rawKeys : []).filter(
@@ -358,70 +545,106 @@ function getOrderedKeys(rawKeys = [], provider) {
   return [...enabled.slice(start), ...enabled.slice(0, start)];
 }
 
+function tryRepairTruncatedJson(jsonStr) {
+  // Trim trailing incomplete string or comma and close open brackets/braces
+  let s = jsonStr.trim();
+  const stack = [];
+  let inString = false;
+  let escaped = false;
+  let lastValidEnd = 0;
+
+  for (let i = 0; i < s.length; i += 1) {
+    const ch = s[i];
+    if (inString) {
+      if (escaped) {
+        escaped = false;
+      } else if (ch === '\\') {
+        escaped = true;
+      } else if (ch === '"') {
+        inString = false;
+      }
+      continue;
+    }
+    if (ch === '"') {
+      inString = true;
+    } else if (ch === '{' || ch === '[') {
+      stack.push(ch);
+    } else if (ch === '}' || ch === ']') {
+      stack.pop();
+      if (stack.length <= 3) {
+        lastValidEnd = i + 1;
+      }
+    }
+  }
+
+  if (lastValidEnd > 20 && (inString || stack.length > 0)) {
+    s = s.slice(0, lastValidEnd).replace(/,\s*$/, '');
+    const rebuildStack = [];
+    let str = false;
+    let esc = false;
+    for (let i = 0; i < s.length; i += 1) {
+      const ch = s[i];
+      if (str) {
+        if (esc) esc = false;
+        else if (ch === '\\') esc = true;
+        else if (ch === '"') str = false;
+        continue;
+      }
+      if (ch === '"') str = true;
+      else if (ch === '{') rebuildStack.push('}');
+      else if (ch === '[') rebuildStack.push(']');
+      else if (ch === '}' || ch === ']') rebuildStack.pop();
+    }
+    s += rebuildStack.reverse().join('');
+  }
+  return JSON.parse(s);
+}
+
 function parseJsonFromAiText(raw = '') {
   let text = String(raw || '').trim();
   const fenced = text.match(/```(?:json)?\s*([\s\S]*?)```/i);
   if (fenced) text = fenced[1].trim();
   const firstBrace = text.indexOf('{');
-  const lastBrace = text.lastIndexOf('}');
-  if (firstBrace >= 0 && lastBrace > firstBrace) {
-    text = text.slice(firstBrace, lastBrace + 1);
+  if (firstBrace >= 0) {
+    const lastBrace = text.lastIndexOf('}');
+    text = lastBrace > firstBrace ? text.slice(firstBrace, lastBrace + 1) : text.slice(firstBrace);
   }
-  return JSON.parse(text);
+  try {
+    return JSON.parse(text);
+  } catch {
+    return tryRepairTruncatedJson(text);
+  }
+}
+
+function getModelTimeoutMs(modelName = '', isLastCandidate = false) {
+  // Experimental / high-demand 3.x models fail fast (20s) so fallback kicks in smoothly!
+  if (/gemini-3|preview|exp/i.test(modelName) && !isLastCandidate) {
+    return 20_000;
+  }
+  return 36_000;
+}
+
+function isModelInCooldown(cooldownKey) {
+  const until = modelCooldownUntil.get(cooldownKey) || 0;
+  if (until > Date.now()) return true;
+  if (until) modelCooldownUntil.delete(cooldownKey);
+  return false;
+}
+
+function markModelCooldown(cooldownKey) {
+  modelCooldownUntil.set(cooldownKey, Date.now() + MODEL_COOLDOWN_MS);
 }
 
 async function callGeminiJson({
   apiKey,
+  keyItem,
   model,
   fallbackModels = [],
   systemPrompt,
   userPrompt,
   images = [],
-  imageBase64,
-  imageMime,
+  onProgress,
 }) {
-  const send = async (targetModel) => {
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
-      targetModel
-    )}:generateContent?key=${encodeURIComponent(apiKey)}`;
-
-    const parts = [{ text: userPrompt }];
-    const imageList =
-      Array.isArray(images) && images.length > 0
-        ? images
-        : imageBase64
-        ? [{ data: imageBase64, mimeType: imageMime || 'image/jpeg', label: '' }]
-        : [];
-
-    for (const img of imageList) {
-      if (img.label) parts.push({ text: img.label });
-      parts.push({
-        inlineData: {
-          mimeType: img.mimeType || 'image/jpeg',
-          data: img.data,
-        },
-      });
-    }
-
-    const resp = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      signal: AbortSignal.timeout(60000),
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: systemPrompt }] },
-        contents: [{ role: 'user', parts }],
-        generationConfig: {
-          temperature: 0.2,
-          maxOutputTokens: 16384,
-          responseMimeType: 'application/json',
-        },
-      }),
-    });
-
-    const data = await resp.json().catch(() => ({}));
-    return { resp, data, targetModel };
-  };
-
   const candidateModels = Array.from(
     new Set(
       [
@@ -433,92 +656,247 @@ async function callGeminiJson({
     )
   );
 
-  let resp;
-  let data;
-  let chosenModel = candidateModels[0];
+  // Order non-cooled-down models first, keeping cooled-down ones only as last resort
+  const keyId = String(keyItem?.id || keyItem?.label || 'gem');
+  const activeCandidates = candidateModels.filter((m) => !isModelInCooldown(`${keyId}:${m}`));
+  const cooledCandidates = candidateModels.filter((m) => isModelInCooldown(`${keyId}:${m}`));
+  const orderedModels = [...activeCandidates, ...cooledCandidates];
+
+  const fallbacksUsed = [];
   let lastErrMsg = '';
 
-  for (const targetModel of candidateModels) {
-    try {
-      chosenModel = targetModel;
-      ({ resp, data } = await send(targetModel));
-      if (resp.ok && !data?.error) break;
+  for (let idx = 0; idx < orderedModels.length; idx += 1) {
+    const targetModel = orderedModels[idx];
+    const isLast = idx === orderedModels.length - 1;
+    const timeoutMs = getModelTimeoutMs(targetModel, isLast);
+    const cooldownKey = `${keyId}:${targetModel}`;
 
-      lastErrMsg = data?.error?.message || `Gemini HTTP ${resp.status}`;
-      const isRetryable = [404, 429, 500, 502, 503, 504].includes(resp.status);
-      if (!isRetryable) {
-        throw new Error(lastErrMsg);
+    await onProgress?.({
+      progressPct: Math.min(72, 26 + idx * 16),
+      stage:
+        idx === 0
+          ? `Generating layout with ${targetModel}...`
+          : `Fallback #${idx}: Switching to ${targetModel}...`,
+      logLine:
+        idx === 0
+          ? `Calling primary model ${targetModel} (${Math.round(timeoutMs / 1000)}s budget)...`
+          : `Switched to fallback model ${targetModel} (${lastErrMsg || 'previous busy'})`,
+    });
+
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+      targetModel
+    )}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+    const parts = [{ text: userPrompt }];
+    for (const img of images) {
+      if (img.label) parts.push({ text: img.label });
+      parts.push({
+        inlineData: {
+          mimeType: img.mimeType || 'image/jpeg',
+          data: img.data,
+        },
+      });
+    }
+
+    try {
+      const resp = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        signal: AbortSignal.timeout(timeoutMs),
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: systemPrompt }] },
+          contents: [{ role: 'user', parts }],
+          generationConfig: {
+            temperature: 0.2,
+            maxOutputTokens: 12288,
+            responseMimeType: 'application/json',
+          },
+        }),
+      });
+
+      const data = await resp.json().catch(() => ({}));
+
+      if (!resp.ok || data?.error) {
+        const errMsg = data?.error?.message || `Gemini HTTP ${resp.status}`;
+        lastErrMsg = `${targetModel}: ${errMsg}`;
+        recordAiUsage({
+          provider: 'gemini',
+          keyItem,
+          model: targetModel,
+          statusCode: resp.status || 500,
+          ok: false,
+          errorMsg: errMsg,
+        });
+
+        const isNonRetryableKeyErr =
+          resp.status === 400 && /API key not valid|API_KEY_INVALID/i.test(errMsg);
+        if (isNonRetryableKeyErr || resp.status === 403) {
+          throw new Error(errMsg);
+        }
+
+        if ([429, 500, 502, 503, 504].includes(resp.status)) {
+          markModelCooldown(cooldownKey);
+        }
+        fallbacksUsed.push({ model: targetModel, reason: `HTTP ${resp.status}` });
+        continue;
       }
+
+      const text = data?.candidates?.[0]?.content?.parts
+        ?.map((p) => p?.text || '')
+        .join('')
+        .trim();
+      if (!text) {
+        lastErrMsg = `${targetModel}: returned empty output`;
+        recordAiUsage({
+          provider: 'gemini',
+          keyItem,
+          model: targetModel,
+          statusCode: 502,
+          ok: false,
+          errorMsg: 'Empty candidate output',
+        });
+        fallbacksUsed.push({ model: targetModel, reason: 'Empty output' });
+        continue;
+      }
+
+      const parsed = parseJsonFromAiText(text);
+      if (!parsed || !Array.isArray(parsed?.builderData?.sections) || parsed.builderData.sections.length === 0) {
+        lastErrMsg = `${targetModel}: returned incomplete builder sections`;
+        recordAiUsage({
+          provider: 'gemini',
+          keyItem,
+          model: targetModel,
+          statusCode: 502,
+          ok: false,
+          errorMsg: 'Incomplete JSON sections',
+        });
+        fallbacksUsed.push({ model: targetModel, reason: 'Incomplete JSON' });
+        continue;
+      }
+
+      recordAiUsage({
+        provider: 'gemini',
+        keyItem,
+        model: targetModel,
+        statusCode: 200,
+        ok: true,
+      });
+
+      return {
+        parsed,
+        provider: 'gemini',
+        model: targetModel,
+        fallbacksUsed,
+      };
     } catch (err) {
-      lastErrMsg = err.message;
-      // Retry next fallback model on timeout / network / retryable status
-      const isNonRetryable = /API key not valid|PERMISSION_DENIED/i.test(lastErrMsg);
-      if (isNonRetryable) throw err;
-      resp = null;
-      data = null;
+      const isTimeout = err.name === 'TimeoutError' || err.name === 'AbortError' || /timeout|aborted/i.test(err.message);
+      const statusCode = isTimeout ? 503 : /429/.test(err.message) ? 429 : 500;
+      const reason = isTimeout ? `Timed out (${Math.round(timeoutMs / 1000)}s)` : err.message;
+      lastErrMsg = `${targetModel}: ${reason}`;
+
+      recordAiUsage({
+        provider: 'gemini',
+        keyItem,
+        model: targetModel,
+        statusCode,
+        ok: false,
+        errorMsg: reason,
+      });
+
+      if (/API key not valid|API_KEY_INVALID|PERMISSION_DENIED/i.test(err.message)) {
+        throw err;
+      }
+
+      if (isTimeout) {
+        markModelCooldown(cooldownKey);
+      }
+      fallbacksUsed.push({ model: targetModel, reason });
     }
   }
 
-  if (!resp?.ok || data?.error) {
-    throw new Error(lastErrMsg || 'All Gemini fallback models failed');
-  }
-
-  const text = data?.candidates?.[0]?.content?.parts
-    ?.map((p) => p?.text || '')
-    .join('')
-    .trim();
-  if (!text) throw new Error('Gemini returned empty response');
-
-  return { parsed: parseJsonFromAiText(text), provider: 'gemini', model: chosenModel };
+  throw new Error(lastErrMsg || 'All Gemini fallback models failed');
 }
 
-async function callGroqJson({ apiKey, model, systemPrompt, userPrompt }) {
+async function callGroqJson({ apiKey, keyItem, model, systemPrompt, userPrompt, onProgress }) {
   const chosenModel = model || 'llama-3.3-70b-versatile';
-  const resp = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${apiKey}`,
-    },
-    signal: AbortSignal.timeout(45000),
-    body: JSON.stringify({
-      model: chosenModel,
-      messages: [
-        { role: 'system', content: systemPrompt },
-        { role: 'user', content: userPrompt },
-      ],
-      temperature: 0.3,
-      max_tokens: 4096,
-      response_format: { type: 'json_object' },
-    }),
+  await onProgress?.({
+    progressPct: 68,
+    stage: `Fallback: Generating layout with Groq (${chosenModel})...`,
+    logLine: `Calling Groq model ${chosenModel}...`,
   });
 
-  const data = await resp.json().catch(() => ({}));
-  if (!resp.ok || data?.error) {
-    throw new Error(data?.error?.message || `Groq HTTP ${resp.status}`);
+  try {
+    const resp = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${apiKey}`,
+      },
+      signal: AbortSignal.timeout(30000),
+      body: JSON.stringify({
+        model: chosenModel,
+        messages: [
+          { role: 'system', content: systemPrompt },
+          { role: 'user', content: userPrompt },
+        ],
+        temperature: 0.25,
+        max_tokens: 7500,
+        response_format: { type: 'json_object' },
+      }),
+    });
+
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok || data?.error) {
+      const msg = data?.error?.message || `Groq HTTP ${resp.status}`;
+      recordAiUsage({
+        provider: 'groq',
+        keyItem,
+        model: chosenModel,
+        statusCode: resp.status || 500,
+        ok: false,
+        errorMsg: msg,
+      });
+      throw new Error(msg);
+    }
+
+    const text = data?.choices?.[0]?.message?.content?.trim();
+    if (!text) throw new Error('Groq returned empty response');
+
+    const parsed = parseJsonFromAiText(text);
+    recordAiUsage({
+      provider: 'groq',
+      keyItem,
+      model: chosenModel,
+      statusCode: 200,
+      ok: true,
+    });
+    return { parsed, provider: 'groq', model: chosenModel, fallbacksUsed: [] };
+  } catch (err) {
+    if (!/Groq HTTP/.test(err.message)) {
+      recordAiUsage({
+        provider: 'groq',
+        keyItem,
+        model: chosenModel,
+        statusCode: err.name === 'TimeoutError' ? 503 : 500,
+        ok: false,
+        errorMsg: err.message,
+      });
+    }
+    throw err;
   }
-  const text = data?.choices?.[0]?.message?.content?.trim();
-  if (!text) throw new Error('Groq returned empty response');
-  return { parsed: parseJsonFromAiText(text), provider: 'groq', model: chosenModel };
 }
 
-async function invokeBuilderAi({
-  systemPrompt,
-  userPrompt,
-  images = [],
-  imageBase64 = null,
-  imageMime = null,
-}) {
-  const hasImages = (Array.isArray(images) && images.length > 0) || Boolean(imageBase64);
+async function invokeBuilderAi({ systemPrompt, userPrompt, images = [], onProgress }) {
+  const hasImages = Array.isArray(images) && images.length > 0;
   const cfg = await getOmnichannelConfig({ includeSecrets: true });
   const errors = [];
 
-  // Gemini first (required for screenshots/vision, preferred for large structured JSON)
   const geminiKeys = getOrderedKeys(cfg.aiGeminiKeys, 'gemini');
   for (const keyItem of geminiKeys) {
     try {
       const res = await callGeminiJson({
         apiKey: keyItem.key,
+        keyItem,
         model: cfg.aiFunnelGeminiModel || cfg.aiGeminiModel || 'gemini-3.8-flash',
         fallbackModels: Array.isArray(cfg.aiFunnelFallbackModels)
           ? cfg.aiFunnelFallbackModels
@@ -526,31 +904,10 @@ async function invokeBuilderAi({
         systemPrompt,
         userPrompt,
         images,
-        imageBase64,
-        imageMime,
-      });
-      recordAiUsage({
-        provider: 'gemini',
-        keyItem,
-        model: res.model || cfg.aiFunnelGeminiModel || 'gemini-3.8-flash',
-        statusCode: 200,
-        ok: true,
+        onProgress,
       });
       return { ...res, keyLabel: keyItem.label || 'Gemini' };
     } catch (err) {
-      const statusCode = /429/.test(err.message)
-        ? 429
-        : /503/.test(err.message)
-        ? 503
-        : 500;
-      recordAiUsage({
-        provider: 'gemini',
-        keyItem,
-        model: cfg.aiFunnelGeminiModel || 'gemini-3.8-flash',
-        statusCode,
-        ok: false,
-        errorMsg: err.message,
-      });
       errors.push(`gemini(${keyItem.label || 'key'}): ${err.message}`);
     }
   }
@@ -559,43 +916,25 @@ async function invokeBuilderAi({
     throw new ApiError(
       400,
       errors.length > 0
-        ? `Screenshot cloning requires a working Gemini Vision API key: ${errors.join(' | ')}`
-        : 'No enabled Gemini API key found. Please add a Gemini API key in Inbox & AI Settings to analyze screenshots.'
+        ? `Screenshot analysis failed across configured Gemini models: ${errors.join(' | ')}`
+        : 'No enabled Gemini API key found. Add a Gemini API key in Inbox & AI Settings to analyze screenshots.'
     );
   }
 
-  // URL mode can fall back to Groq keys
+  // URL / HTML text modes can also fall back to Groq keys!
   const groqKeys = getOrderedKeys(cfg.aiGroqKeys, 'groq');
   for (const keyItem of groqKeys) {
     try {
       const res = await callGroqJson({
         apiKey: keyItem.key,
+        keyItem,
         model: cfg.aiGroqModel || 'llama-3.3-70b-versatile',
         systemPrompt,
         userPrompt,
-      });
-      recordAiUsage({
-        provider: 'groq',
-        keyItem,
-        model: res.model || cfg.aiGroqModel || 'llama-3.3-70b-versatile',
-        statusCode: 200,
-        ok: true,
+        onProgress,
       });
       return { ...res, keyLabel: keyItem.label || 'Groq' };
     } catch (err) {
-      const statusCode = /429/.test(err.message)
-        ? 429
-        : /503/.test(err.message)
-        ? 503
-        : 500;
-      recordAiUsage({
-        provider: 'groq',
-        keyItem,
-        model: cfg.aiGroqModel || 'llama-3.3-70b-versatile',
-        statusCode,
-        ok: false,
-        errorMsg: err.message,
-      });
       errors.push(`groq(${keyItem.label || 'key'}): ${err.message}`);
     }
   }
@@ -604,56 +943,56 @@ async function invokeBuilderAi({
     502,
     errors.length > 0
       ? `All configured AI keys failed: ${errors.join(' | ')}`
-      : 'No enabled Gemini or Groq API keys configured. Please add API keys in Inbox & AI Settings.'
+      : 'No enabled Gemini or Groq API keys configured. Add API keys in Inbox & AI Settings.'
   );
 }
 
 /* ─────────────────────────── SYSTEM PROMPT ─────────────────────────── */
 
-function buildClonerSystemPrompt({ storeName }) {
-  return `You are a Pixel-Faithful Senior Landing Page & Funnel Architect for "${storeName}".
-Your job is to inspect the provided screenshot slice(s) (or HTML digest) VERY carefully and recreate EVERY SINGLE visible horizontal section in the EXACT top-to-bottom order, matching:
-- Exact background hex color of every section (light, cream, dark, green, rose, etc.)
+function buildClonerSystemPrompt({ storeName, isFunnelTarget }) {
+  const ctaRule = isFunnelTarget
+    ? 'For buy/order/checkout buttons set url to "#funnel-checkout". ALWAYS include a final section containing a "FUNNEL_CHECKOUT" widget!'
+    : 'This is a standard Storefront Page (NOT a funnel). Do NOT include "FUNNEL_CHECKOUT"; route shop/buy CTA buttons to "/shop" or "/campaigns".';
+
+  return `You are a Pixel-Faithful Senior Visual Page & Funnel Architect for "${storeName}".
+Inspect the provided screenshot slice(s) and/or HTML structure VERY carefully and recreate EVERY SINGLE visible horizontal section in EXACT top-to-bottom order, matching:
+- Exact background hex color of every section (light, ivory, dark charcoal, deep green, blush, etc.) and high-contrast text color
 - Exact boxed vs full-bleed width and column split ("100", "50-50", "33-33-33", "25-25-25-25", "25-75", "75-25")
 - Exact button colors, rounded/pill/sharp shape, text alignment, and typography sizes
-- Exact number of cards/items per row (e.g. if you see 4 benefit cards in a row, build a 25-25-25-25 4-column section!)
-- Exact navigation header (with dropdowns, logo, search, cart, CTA) using NAV_MENU!
-- Exact interactive product showcase tabs (e.g. "All", "New Arrivals", "Best Sellers", "Organic") using PRODUCT_GRID with "showTabs": true and "tabs": [...]!
-- Exact blog/post/article sections using POSTS_GRID!
-- Exact hero sliders/banners using HERO_SLIDER!
+- Exact number of cards/items per row (e.g. 4 benefit cards in a row -> "25-25-25-25" 4-column section!)
+- Top navigation header (with dropdowns, logo, search, cart, CTA) using NAV_MENU when visible
+- Interactive product showcase tabs (e.g. "All", "New Arrivals", "Best Sellers") using PRODUCT_GRID with "showTabs": true and "tabs": [...]
+- Blog/post sections using POSTS_GRID, hero sliders using HERO_SLIDER, YouTube/Vimeo videos using VIDEO
 
 CRITICAL RULES:
-1. DO NOT skip, merge, or summarize sections! If the page has 10–14 distinct bands from top to bottom, emit 10–14 corresponding sections.
-2. NEVER copy external/competitor image URLs or copyrighted logos! Put a short keyword in "imageKeyword" (e.g. "honey", "food", "fruit", "jewelry", "fashion", "beauty", "perfume", "electronics", "home", "book", "kids", "general"). Our backend replaces EVERY image slot cleanly.
-3. NEVER copy external/private links! For buy/order/checkout buttons set url to "#funnel-checkout". For navigation/category/shop links use "/shop", "/campaigns", or "/".
-4. ALWAYS match the exact language of the target page (Bangla stays Bangla, English stays English).
-5. ALWAYS include a final section containing a "FUNNEL_CHECKOUT" widget so customers can order directly!
-6. IMPORTANT: Our builder NOW natively supports:
-   - NAV_MENU with nested dropdown children[], brand logo, search, cart & CTA button!
-   - PRODUCT_GRID with interactive tab filters (showTabs: true, tabs: [{label, filter, category}], tabStyle: "pills"|"underline"|"boxed")!
-   - POSTS_GRID, CATEGORY_GRID, PRODUCT_CAROUSEL, HERO_SLIDER, SEARCH_BAR, CART_ICON!
-   So DO NOT report top navigation dropdowns, blog tabs, or interactive product tab filters as limitations!
-7. Only list genuine limitations in "warnings" (e.g. custom WebGL 3D canvases, complex Lottie animations, proprietary third-party calculators, exact custom paid webfonts).
+1. DO NOT skip, merge, or summarize sections! Emit 1 section per horizontal band in exact top-to-bottom sequence.
+2. NEVER copy external/competitor image URLs or copyrighted logos! Put a short descriptive keyword in "imageKeyword" (e.g. "honey", "food", "fruit", "jewelry", "fashion", "beauty", "perfume", "electronics", "home", "book", "kids", "general").
+3. NEVER copy external/private links! ${ctaRule}
+4. ALWAYS keep the exact language of the target page (Bangla stays Bangla, English stays English).
+5. Our builder natively supports NAV_MENU dropdowns, PRODUCT_GRID interactive filter tabs, POSTS_GRID, CATEGORY_GRID, PRODUCT_CAROUSEL, HERO_SLIDER, COMPARISON_TABLE, BEFORE_AFTER, FAQ, TABS, COUNTDOWN, COUNTER, PROGRESS_BAR, TRUST_STRIP. Do NOT list those as limitations!
+6. Only list genuine unreplicable features in "warnings" (e.g. custom 3D WebGL canvas, proprietary interactive calculator, custom paid font). Keep text concise.
 
 Widget content shapes (ONLY use listed widgetType values):
-- NAV_MENU: { brandText, brandSubtext?, showLogo: true, showSearch: true, showCart: true, ctaLabel?, ctaUrl?: "#funnel-checkout", accentColor?, items: [{ label, url, children?: [{ label, url }] }] }
+- NAV_MENU: { brandText, brandSubtext?, showLogo: true, showSearch: true, showCart: true, ctaLabel?, ctaUrl?, accentColor?, items: [{ label, url, children?: [{ label, url }] }] }
 - MARQUEE: { text }
-- HERO_SLIDER: { slides: [{ heading, subtitle, buttonLabel, buttonUrl: "#funnel-checkout", image: "" }] } (with imageKeyword)
+- HERO_SLIDER: { slides: [{ heading, subtitle, buttonLabel, buttonUrl, image: "" }], imageKeyword }
 - HEADING: { text, tag ("h1"-"h4"), eyebrow?, skin?: "editorial"|"gradient"|"accent-bar" }
 - RICH_TEXT: { html }
-- IMAGE: { src: "", alt, caption?, imageKeyword, link?: "#funnel-checkout", aspectRatio?: "16/9"|"4/3"|"1/1" }
+- IMAGE: { src: "", alt, caption?, imageKeyword, link?, aspectRatio?: "16/9"|"4/3"|"1/1" }
 - IMAGE_GALLERY: { columns: 2|3|4, aspectRatio: "4/3"|"1/1", images: [], imageKeyword }
-- BUTTON: { label, url: "#funnel-checkout", variant: "SOLID"|"OUTLINE", size: "LG"|"MD", icon?: "ShoppingBag" }
+- VIDEO: { url: "https://www.youtube.com/embed/...", title, aspectRatio: "16/9" }
+- BUTTON: { label, url, variant: "SOLID"|"OUTLINE", size: "LG"|"MD", icon?: "ShoppingBag" }
 - ICON_BOX: { icon: "ShieldCheck"|"Truck"|"Sparkles"|"Heart"|"Award"|"Check"|"Zap"|"Gift", title, description, skin?: "top"|"left"|"center" }
 - ICON_LIST: { icon: "Check"|"ShieldCheck"|"AlertTriangle", skin?: "classic"|"cards", items: ["..."] }
 - PRODUCT_GRID: { eyebrow?, title?, subtitle?, limit: 4|8, columns: 2|3|4|5, filter: "FEATURED"|"NEWEST"|"TOP_RATED"|"PRICE_LOW", showTabs: true|false, tabStyle: "pills"|"underline"|"boxed", tabs?: [{ label, filter: "NEWEST"|"FEATURED"|"TOP_RATED"|"PRICE_LOW", category: "" }] }
 - PRODUCT_CAROUSEL: { title, limit: 8 }
 - CATEGORY_GRID: { eyebrow?, title?, limit: 4|6, columns: 4|6, skin?: "circle"|"card"|"minimal" }
 - POSTS_GRID: { title, limit: 3 }
+- PRICING: { title, price, period, features: ["..."], buttonLabel, buttonUrl, featured: true }
 - COUNTDOWN: { title, targetDate: "" }
 - COUNTER: { target: number, suffix: "+", label, subtitle }
 - PROGRESS_BAR: { label, percent: number, note }
-- CTA: { eyebrow?, title, subtitle, primaryLabel, primaryUrl: "#funnel-checkout", secondaryLabel?, secondaryUrl?: "/shop", skin?: "centered"|"split"|"framed" }
+- CTA: { eyebrow?, title, subtitle, primaryLabel, primaryUrl, secondaryLabel?, secondaryUrl?, skin?: "centered"|"split"|"framed" }
 - COMPARISON_TABLE: { colA, colB, rows: [{ feature, a, b }] }
 - TESTIMONIAL: { quote, author, role, rating: 5 }
 - TESTIMONIAL_CAROUSEL: { items: [{ quote, author, role }] }
@@ -661,14 +1000,14 @@ Widget content shapes (ONLY use listed widgetType values):
 - FAQ: { items: [{ q, a }] }
 - TABS: { tabs: [{ label, content }] }
 - TRUST_STRIP: { skin: "bar"|"tiles"|"dark", items: [{ title, desc }] }
-- BEFORE_AFTER: { beforeLabel, afterLabel, aspectRatio: "16/10" }
+- BEFORE_AFTER: { beforeLabel, afterLabel, aspectRatio: "16/10", imageKeyword }
 - COUPON_BOX: { label, title, code, expiry }
 - ALERT_NOTICE: { tone: "INFO"|"WARNING"|"SUCCESS", title, message, actionLabel?, actionUrl? }
-- FUNNEL_CHECKOUT: { layoutVariant: "clean-two-column"|"cartflows-vsl-longform"|"bento-modular"|"obsidian-cyber-tech", heading, subheading, ctaText, guaranteeText }
+${isFunnelTarget ? '- FUNNEL_CHECKOUT: { layoutVariant: "clean-two-column"|"cartflows-vsl-longform"|"bento-modular"|"obsidian-cyber-tech", heading, subheading, ctaText, guaranteeText }' : ''}
 
 OUTPUT FORMAT (STRICT JSON ONLY):
 {
-  "title": "Suggested funnel title",
+  "title": "Suggested page/funnel title",
   "niche": "ORGANIC|SEASONAL_FRUITS|FOOD|ELECTRONICS|FASHION|BEAUTY|HOME|BOOKS|KIDS|COMBO",
   "imageCategory": "honey|food|fruit|jewelry|fashion|beauty|perfume|electronics|home|book|kids|general",
   "style": {
@@ -682,13 +1021,14 @@ OUTPUT FORMAT (STRICT JSON ONLY):
   "builderData": {
     "version": 2,
     "pageSettings": {
-      "layoutMode": "CANVAS",
+      "layoutMode": "${isFunnelTarget ? 'CANVAS' : 'DEFAULT'}",
       "maxWidth": "1280px",
       "background": "#FAF7F5",
       "customCss": ""
     },
     "sections": [
       {
+        "label": "Short human section name (e.g. Top Header, Hero Banner, 4-Col Benefits)",
         "settings": {
           "boxed": true,
           "maxWidth": "1280px",
@@ -717,7 +1057,24 @@ OUTPUT FORMAT (STRICT JSON ONLY):
 }`;
 }
 
-/* ─────────────────────────── SANITIZER & REPLACERS ─────────────────────────── */
+/* ─────────────────────────── SANITIZER, CONTRAST FIX & REPLACERS ─────────────────────────── */
+
+function isDarkHexColor(hex = '') {
+  const clean = String(hex || '').trim().replace('#', '');
+  if (!/^[0-9a-fA-F]{3}$|^[0-9a-fA-F]{6}$/.test(clean)) return false;
+  const full =
+    clean.length === 3
+      ? clean
+          .split('')
+          .map((c) => c + c)
+          .join('')
+      : clean;
+  const r = parseInt(full.slice(0, 2), 16) / 255;
+  const g = parseInt(full.slice(2, 4), 16) / 255;
+  const b = parseInt(full.slice(4, 6), 16) / 255;
+  const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  return luminance < 0.32;
+}
 
 function detectImagePoolKey(keyword = '', fallbackCategory = 'general') {
   const k = String(keyword || '').toLowerCase();
@@ -755,11 +1112,12 @@ function createImagePicker(fallbackCategory = 'general', storeImages = []) {
   };
 }
 
-function sanitizeLink(rawUrl, stats) {
+function sanitizeLink(rawUrl, stats, isFunnelTarget = true) {
   const u = String(rawUrl || '').trim();
+  const defaultCta = isFunnelTarget ? '#funnel-checkout' : '/shop';
   if (!u) return '/shop';
-  if (u === '#funnel-checkout') return u;
-  if (u.startsWith('#')) return '#funnel-checkout';
+  if (u === '#funnel-checkout') return isFunnelTarget ? '#funnel-checkout' : '/shop';
+  if (u.startsWith('#')) return defaultCta;
   if (['/shop', '/', '/campaigns', '/contact', '/cart', '/orders/track'].includes(u)) {
     return u;
   }
@@ -767,12 +1125,32 @@ function sanitizeLink(rawUrl, stats) {
   return '/shop';
 }
 
-function sanitizeBuilderOutput(rawResult, { detectedTech = [], storeImages = [], fallbackTitle = 'Cloned Funnel' }) {
+function sanitizeVideoUrl(rawUrl = '', embedVideos = []) {
+  const u = String(rawUrl || '').trim();
+  if (/^https:\/\/(?:www\.)?(?:youtube\.com\/embed\/|player\.vimeo\.com\/video\/)/i.test(u)) {
+    return u;
+  }
+  const ytMatch = u.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([A-Za-z0-9_-]{11})/i);
+  if (ytMatch) return `https://www.youtube.com/embed/${ytMatch[1]}`;
+  if (embedVideos.length > 0) return embedVideos[0];
+  return 'https://www.youtube.com/embed/dQw4w9WgXcQ';
+}
+
+function sanitizeBuilderOutput(
+  rawResult,
+  {
+    detectedTech = [],
+    embedVideos = [],
+    storeImages = [],
+    fallbackTitle = 'Cloned Funnel',
+    isFunnelTarget = true,
+  }
+) {
   const warnings = Array.isArray(rawResult?.warnings)
     ? rawResult.warnings
         .filter((w) => w && (w.feature || w.reason))
         .map((w) => ({
-          feature: String(w.feature || 'Layout Difference').slice(0, 120),
+          feature: String(w.feature || 'Layout Note').slice(0, 120),
           reason: String(w.reason || '').slice(0, 260),
           workaround: String(w.workaround || '').slice(0, 260),
         }))
@@ -793,13 +1171,28 @@ function sanitizeBuilderOutput(rawResult, { detectedTech = [], storeImages = [],
   let hasCheckoutWidget = false;
 
   const sections = rawSections
-    .slice(0, 20)
-    .map((sec) => {
-      const rawCols = Array.isArray(sec?.columns) && sec.columns.length > 0 ? sec.columns : [{ widthPct: 100, widgets: [] }];
+    .slice(0, 24)
+    .map((sec, secIdx) => {
+      const secBgColor = sec?.settings?.background?.color || '#FFFFFF';
+      const secIsDark = isDarkHexColor(secBgColor);
+
+      const rawCols =
+        Array.isArray(sec?.columns) && sec.columns.length > 0
+          ? sec.columns
+          : [{ widthPct: 100, widgets: [] }];
+
       const columns = rawCols.slice(0, 4).map((col) => {
         const rawWidgets = Array.isArray(col?.widgets) ? col.widgets : [];
-        const widgets = rawWidgets.slice(0, 12).map((w) => {
+        const widgets = [];
+
+        for (const w of rawWidgets.slice(0, 14)) {
           let type = String(w?.widgetType || 'RICH_TEXT').toUpperCase();
+
+          // Strip funnel-only checkout widget when cloning into a regular CMS Page!
+          if (!isFunnelTarget && type === 'FUNNEL_CHECKOUT') {
+            continue;
+          }
+
           if (!ALLOWED_WIDGET_TYPES.has(type)) {
             stats.fallbackWidgetsCount += 1;
             warnings.push({
@@ -815,11 +1208,10 @@ function sanitizeBuilderOutput(rawResult, { detectedTech = [], storeImages = [],
           const kw = content.imageKeyword || category;
           delete content.imageKeyword;
 
-          // Replace ALL images & logos with relevant safe images
           if (type === 'IMAGE') {
             content.src = pickImage(kw, true);
             stats.replacedImagesCount += 1;
-            if (content.link) content.link = sanitizeLink(content.link, stats);
+            if (content.link) content.link = sanitizeLink(content.link, stats, isFunnelTarget);
           } else if (type === 'IMAGE_GALLERY') {
             const count = Math.min(4, Math.max(2, Number(content.columns) || 3));
             content.columns = count;
@@ -829,46 +1221,85 @@ function sanitizeBuilderOutput(rawResult, { detectedTech = [], storeImages = [],
             content.beforeImage = pickImage(kw, false);
             content.afterImage = pickImage(kw, true);
             stats.replacedImagesCount += 2;
-          } else if (type === 'HERO_SLIDER' && Array.isArray(content.slides)) {
-            content.slides = content.slides.map((s) => {
+          } else if (type === 'HERO_SLIDER') {
+            const rawSlides =
+              Array.isArray(content.slides) && content.slides.length > 0
+                ? content.slides
+                : [
+                    {
+                      heading: rawResult?.title || fallbackTitle,
+                      subtitle: 'Order today with fast nationwide delivery.',
+                      buttonLabel: isFunnelTarget ? 'Order Now' : 'Shop Now',
+                    },
+                  ];
+            content.slides = rawSlides.slice(0, 5).map((s) => {
               stats.replacedImagesCount += 1;
               return {
                 ...s,
                 image: pickImage(kw, true),
-                buttonUrl: s.buttonUrl ? sanitizeLink(s.buttonUrl, stats) : '#funnel-checkout',
+                buttonUrl: s.buttonUrl
+                  ? sanitizeLink(s.buttonUrl, stats, isFunnelTarget)
+                  : isFunnelTarget
+                  ? '#funnel-checkout'
+                  : '/shop',
               };
             });
+          } else if (type === 'VIDEO') {
+            content.url = sanitizeVideoUrl(content.url, embedVideos);
           } else if (type === 'CTA') {
             if (content.bgImage) {
               content.bgImage = pickImage(kw, false);
               stats.replacedImagesCount += 1;
             }
-            content.primaryUrl = sanitizeLink(content.primaryUrl || '#funnel-checkout', stats);
+            content.primaryUrl = sanitizeLink(
+              content.primaryUrl || (isFunnelTarget ? '#funnel-checkout' : '/shop'),
+              stats,
+              isFunnelTarget
+            );
             if (content.secondaryUrl) {
-              content.secondaryUrl = sanitizeLink(content.secondaryUrl, stats);
+              content.secondaryUrl = sanitizeLink(content.secondaryUrl, stats, isFunnelTarget);
             }
           } else if (type === 'BUTTON') {
             const labelLower = String(content.label || '').toLowerCase();
             const isOrderBtn = /order|buy|checkout|shop|অর্ডার|কিনুন|সংগ্রহ/.test(labelLower);
             content.url = isOrderBtn
-              ? '#funnel-checkout'
-              : sanitizeLink(content.url, stats);
+              ? isFunnelTarget
+                ? '#funnel-checkout'
+                : '/shop'
+              : sanitizeLink(content.url, stats, isFunnelTarget);
           } else if (type === 'HEADING' && content.link) {
-            content.link = sanitizeLink(content.link, stats);
+            content.link = sanitizeLink(content.link, stats, isFunnelTarget);
           } else if (type === 'NAV_MENU' && Array.isArray(content.items)) {
             content.items = content.items.map((it) => ({
               id: makeId('nav'),
               label: String(it?.label || 'Link').slice(0, 40),
-              url: sanitizeLink(it?.url || '/', stats),
+              url: sanitizeLink(it?.url || '/', stats, isFunnelTarget),
               children: Array.isArray(it?.children)
                 ? it.children.map((ch) => ({
                     id: makeId('sub'),
                     label: String(ch?.label || 'Item').slice(0, 40),
-                    url: sanitizeLink(ch?.url || '/shop', stats),
+                    url: sanitizeLink(ch?.url || '/shop', stats, isFunnelTarget),
                   }))
                 : [],
             }));
-            if (content.ctaUrl) content.ctaUrl = sanitizeLink(content.ctaUrl, stats);
+            if (content.ctaUrl) {
+              content.ctaUrl = sanitizeLink(content.ctaUrl, stats, isFunnelTarget);
+            }
+          } else if (type === 'FAQ') {
+            content.items = (Array.isArray(content.items) ? content.items : [])
+              .map((it) => ({
+                q: String(it?.q || it?.question || 'Question').trim(),
+                a: String(it?.a || it?.answer || 'Answer details here.').trim(),
+              }))
+              .filter((it) => it.q);
+          } else if (type === 'COMPARISON_TABLE') {
+            content.colA = content.colA || 'Our Official Quality';
+            content.colB = content.colB || 'Regular Market Option';
+            content.rows = (Array.isArray(content.rows) ? content.rows : []).map((r) => ({
+              feature: String(r?.feature || 'Feature'),
+              a: String(r?.a ?? r?.ours ?? 'Yes'),
+              b: String(r?.b ?? r?.others ?? 'No'),
+            }));
           } else if (type === 'COUNTDOWN' && !content.targetDate) {
             content.targetDate = new Date(Date.now() + 2 * 24 * 60 * 60 * 1000)
               .toISOString()
@@ -884,30 +1315,44 @@ function sanitizeBuilderOutput(rawResult, { detectedTech = [], storeImages = [],
               : 'clean-two-column';
           }
 
-          // Catch any stray external URLs in content
           for (const key of Object.keys(content)) {
             if (
               /^(url|link|href|buttonUrl|primaryUrl|secondaryUrl|actionUrl)$/i.test(key) &&
               typeof content[key] === 'string' &&
-              key !== 'videoUrl'
+              type !== 'VIDEO'
             ) {
-              content[key] = sanitizeLink(content[key], stats);
+              content[key] = sanitizeLink(content[key], stats, isFunnelTarget);
             }
           }
 
-          return {
+          // Auto-fix dark-on-dark invisible text contrast!
+          const style =
+            w?.style && typeof w.style === 'object'
+              ? { ...w.style }
+              : { align: { desktop: 'left', mobile: 'left' } };
+
+          if (
+            secIsDark &&
+            ['HEADING', 'RICH_TEXT', 'ICON_LIST', 'NAV_MENU', 'COUNTER'].includes(type) &&
+            !style.backgroundColor &&
+            (!style.color || isDarkHexColor(style.color))
+          ) {
+            style.color = type === 'RICH_TEXT' ? '#E5E7EB' : '#FAF7F5';
+          }
+
+          widgets.push({
             id: makeId('w'),
             widgetType: type,
             content,
-            style: w?.style && typeof w.style === 'object' ? w.style : { align: { desktop: 'left', mobile: 'left' } },
+            style,
             advanced: {
               margin: '0 0 12px 0',
               cssClass: '',
               customCss: '',
               ...(w?.advanced && typeof w.advanced === 'object' ? w.advanced : {}),
             },
-          };
-        });
+          });
+        }
 
         return {
           id: makeId('col'),
@@ -916,28 +1361,57 @@ function sanitizeBuilderOutput(rawResult, { detectedTech = [], storeImages = [],
         };
       });
 
+      const firstWidget = columns.flatMap((c) => c.widgets)[0];
+      const sectionLabel =
+        String(sec?.label || '').trim() ||
+        (firstWidget?.widgetType === 'FUNNEL_CHECKOUT'
+          ? 'Funnel Checkout'
+          : firstWidget?.content?.text ||
+            firstWidget?.content?.title ||
+            `Section #${secIdx + 1}`);
+
       return {
         id: makeId('sec'),
+        label: String(sectionLabel).slice(0, 64),
         type: 'SECTION',
         settings: {
           boxed: sec?.settings?.boxed !== false,
           maxWidth: sec?.settings?.maxWidth || '1280px',
           gap: sec?.settings?.gap || '24px',
-          columnsLayout: sec?.settings?.columnsLayout || (columns.length === 2 ? '50-50' : columns.length === 3 ? '33-33-33' : columns.length === 4 ? '25-25-25-25' : '100'),
-          background: sec?.settings?.background || { type: 'color', color: '#FFFFFF', image: '', overlay: '' },
-          padding: sec?.settings?.padding || { desktop: '44px 24px', tablet: '32px 20px', mobile: '24px 16px' },
-          borderRadius: sec?.settings?.borderRadius || '20px',
+          columnsLayout:
+            sec?.settings?.columnsLayout ||
+            (columns.length === 2
+              ? '50-50'
+              : columns.length === 3
+              ? '33-33-33'
+              : columns.length === 4
+              ? '25-25-25-25'
+              : '100'),
+          background: sec?.settings?.background || {
+            type: 'color',
+            color: '#FFFFFF',
+            image: '',
+            overlay: '',
+          },
+          padding: sec?.settings?.padding || {
+            desktop: '44px 24px',
+            tablet: '32px 20px',
+            mobile: '24px 16px',
+          },
+          borderRadius: sec?.settings?.borderRadius ?? '20px',
           visibility: { desktop: true, tablet: true, mobile: true, auth: 'ALL' },
           animation: { entrance: 'fade-up', durationMs: 450, delayMs: 0 },
         },
         columns,
       };
-    });
+    })
+    .filter((sec) => sec.columns.some((c) => c.widgets.length > 0));
 
-  // Always guarantee Funnel Checkout section is present
-  if (!hasCheckoutWidget) {
+  // Always guarantee Funnel Checkout section is present when targetContext is FUNNEL
+  if (isFunnelTarget && !hasCheckoutWidget) {
     sections.push({
       id: makeId('sec'),
+      label: 'Funnel Order Checkout',
       type: 'SECTION',
       settings: {
         boxed: true,
@@ -977,31 +1451,14 @@ function sanitizeBuilderOutput(rawResult, { detectedTech = [], storeImages = [],
     });
   }
 
-  // Add technical warnings from HTML digest
   for (const tech of detectedTech) {
     if (!warnings.some((w) => w.feature.toLowerCase().includes(tech.split(' ')[0].toLowerCase()))) {
       warnings.push({
         feature: tech,
         reason: 'Detected on the source page; custom third-party scripts/animations cannot be copied directly.',
-        workaround: 'Recreated using closest native Visual Builder widgets. Review and fine-tune inside the canvas.',
+        workaround: 'Recreated using closest native Visual Builder widgets.',
       });
     }
-  }
-
-  if (stats.replacedImagesCount > 0) {
-    warnings.push({
-      feature: `${stats.replacedImagesCount} Logo/Image Slots Replaced`,
-      reason: 'Competitor logos and external images were replaced with relevant royalty-free/store images to avoid copyright & broken links.',
-      workaround: 'Click any image in the Visual Builder to upload your own product photos.',
-    });
-  }
-
-  if (stats.replacedLinksCount > 0) {
-    warnings.push({
-      feature: `${stats.replacedLinksCount} Internal/External Links Replaced`,
-      reason: 'Source page links were swapped with safe store routes (/shop or #funnel-checkout).',
-      workaround: 'Review button links inside the Inspector if you want custom destinations.',
-    });
   }
 
   const pageBg =
@@ -1012,6 +1469,7 @@ function sanitizeBuilderOutput(rawResult, { detectedTech = [], storeImages = [],
   return {
     title: String(rawResult?.title || fallbackTitle).slice(0, 140),
     niche: rawResult?.niche || 'COMBO',
+    targetContext: isFunnelTarget ? 'FUNNEL' : 'PAGE',
     style: {
       primaryColor: rawResult?.style?.primaryColor || '#1F171A',
       accentColor: rawResult?.style?.accentColor || '#C25972',
@@ -1025,7 +1483,7 @@ function sanitizeBuilderOutput(rawResult, { detectedTech = [], storeImages = [],
     builderData: {
       version: 2,
       pageSettings: {
-        layoutMode: 'CANVAS',
+        layoutMode: isFunnelTarget ? 'CANVAS' : 'DEFAULT',
         maxWidth: '1280px',
         background: pageBg,
         customCss: '',
@@ -1037,17 +1495,88 @@ function sanitizeBuilderOutput(rawResult, { detectedTech = [], storeImages = [],
   };
 }
 
+/* ─────────────────────────── SCREENSHOT SLICER ─────────────────────────── */
+
+async function prepareScreenshotImages(buffers = []) {
+  const validBuffers = (Array.isArray(buffers) ? buffers : []).filter(
+    (b) => Buffer.isBuffer(b) && b.length > 0
+  );
+  if (validBuffers.length === 0) return [];
+
+  // Multiple separate screenshots uploaded (e.g. Top, Middle, Bottom)
+  if (validBuffers.length > 1) {
+    const out = [];
+    for (let i = 0; i < Math.min(4, validBuffers.length); i += 1) {
+      const compressed = await sharp(validBuffers[i])
+        .resize({ width: 1180, height: 2200, fit: 'inside', withoutEnlargement: true })
+        .jpeg({ quality: 80 })
+        .toBuffer();
+      out.push({
+        label: `SCREENSHOT PART ${i + 1} OF ${Math.min(4, validBuffers.length)}:`,
+        mimeType: 'image/jpeg',
+        data: compressed.toString('base64'),
+      });
+    }
+    return out;
+  }
+
+  // Single screenshot: slice vertically into up to 3 crisp overlapping bands if very tall
+  const normalizedImg = sharp(validBuffers[0]).resize({
+    width: 1180,
+    withoutEnlargement: true,
+  });
+  const resizedBuf = await normalizedImg.jpeg({ quality: 82 }).toBuffer();
+  const resizedMeta = await sharp(resizedBuf).metadata();
+  const totalW = resizedMeta.width || 1180;
+  const totalH = resizedMeta.height || 1200;
+
+  if (totalH <= 2200) {
+    return [
+      {
+        label: 'FULL SCREENSHOT (top to bottom):',
+        mimeType: 'image/jpeg',
+        data: resizedBuf.toString('base64'),
+      },
+    ];
+  }
+
+  const maxSlices = totalH > 4200 ? 3 : 2;
+  const overlap = 140;
+  const sliceH = Math.ceil((totalH + overlap * (maxSlices - 1)) / maxSlices);
+  const images = [];
+
+  for (let i = 0; i < maxSlices; i += 1) {
+    const top = Math.max(0, Math.min(totalH - 100, i * (sliceH - overlap)));
+    const height = Math.min(sliceH, totalH - top);
+    if (height <= 80) continue;
+    const tileBuf = await sharp(resizedBuf)
+      .extract({ left: 0, top, width: totalW, height })
+      .jpeg({ quality: 80 })
+      .toBuffer();
+    images.push({
+      label: `SCREENSHOT SLICE ${i + 1} OF ${maxSlices} (vertical band ${top}px–${top + height}px):`,
+      mimeType: 'image/jpeg',
+      data: tileBuf.toString('base64'),
+    });
+  }
+  return images;
+}
+
 /* ─────────────────────────── PUBLIC EXPORT ─────────────────────────── */
 
 export async function generateFunnelFromReference({
   mode = 'url',
   url = '',
+  htmlSource = '',
   screenshotBuffer = null,
-  screenshotMime = 'image/jpeg',
+  screenshotBuffers = [],
   notes = '',
   productId = null,
+  targetContext = 'FUNNEL',
+  onProgress = null,
 }) {
-  // Fetch store product images if a product is selected (to make cloned visuals match the store!)
+  const isFunnelTarget = String(targetContext || 'FUNNEL').toUpperCase() !== 'PAGE';
+
   let storeImages = [];
   let storeProductTitle = '';
   if (productId) {
@@ -1060,105 +1589,106 @@ export async function generateFunnelFromReference({
     }
   }
 
-  const systemPrompt = buildClonerSystemPrompt({ storeName: 'Our Store' });
+  const allBuffers = [
+    ...(Array.isArray(screenshotBuffers) ? screenshotBuffers : []),
+    ...(screenshotBuffer ? [screenshotBuffer] : []),
+  ].filter((b) => Buffer.isBuffer(b) && b.length > 0);
+
+  const systemPrompt = buildClonerSystemPrompt({
+    storeName: 'Our Store',
+    isFunnelTarget,
+  });
+
   let digest = null;
-  let aiRes;
+  let images = [];
+
+  if (allBuffers.length > 0) {
+    await onProgress?.({
+      progressPct: 16,
+      stage: `Optimizing ${allBuffers.length} screenshot(s) for AI Vision...`,
+      logLine: `Prepared ${allBuffers.length} uploaded screenshot(s).`,
+    });
+    images = await prepareScreenshotImages(allBuffers);
+  }
 
   if (mode === 'screenshot') {
-    if (!screenshotBuffer || !screenshotBuffer.length) {
-      throw new ApiError(400, 'Please upload a screenshot image of the funnel page');
+    if (images.length === 0) {
+      throw new ApiError(400, 'Please upload or paste at least one screenshot image');
     }
-
-    // High-resolution vertical tiling so Gemini Vision reads EVERY band sharply!
-    const normalizedImg = sharp(screenshotBuffer).resize({
-      width: 1400,
-      withoutEnlargement: true,
-    });
-    const meta = await normalizedImg.metadata();
-    const imgWidth = Math.min(meta.width || 1400, 1400);
-    const imgHeight = meta.height || 1200;
-
-    const resizedBuf = await normalizedImg.jpeg({ quality: 88 }).toBuffer();
-    const resizedMeta = await sharp(resizedBuf).metadata();
-    const totalW = resizedMeta.width || imgWidth;
-    const totalH = resizedMeta.height || imgHeight;
-
-    const images = [];
-    if (totalH <= 2000) {
-      images.push({
-        label: 'FULL SCREENSHOT (top to bottom):',
-        mimeType: 'image/jpeg',
-        data: resizedBuf.toString('base64'),
-      });
-    } else {
-      const maxSlices = 4;
-      const overlap = 160;
-      const sliceH = Math.ceil((totalH + overlap * (maxSlices - 1)) / maxSlices);
-      for (let i = 0; i < maxSlices; i += 1) {
-        const top = Math.max(0, Math.min(totalH - 100, i * (sliceH - overlap)));
-        const height = Math.min(sliceH, totalH - top);
-        if (height <= 80) continue;
-        const tileBuf = await sharp(resizedBuf)
-          .extract({ left: 0, top, width: totalW, height })
-          .jpeg({ quality: 86 })
-          .toBuffer();
-        images.push({
-          label: `SCREENSHOT SLICE ${i + 1} OF ${maxSlices} (vertical band ${top}px–${top + height}px):`,
-          mimeType: 'image/jpeg',
-          data: tileBuf.toString('base64'),
-        });
-      }
+  } else if (mode === 'html') {
+    if (!htmlSource || String(htmlSource).trim().length < 30) {
+      throw new ApiError(400, 'Please paste the HTML source code of the target page');
     }
-
-    const userPrompt = [
-      `I am providing ${images.length} high-resolution vertical slice(s) of a target landing/funnel page screenshot in exact top-to-bottom order.`,
-      'Carefully recreate EVERY visible horizontal section in the exact same order, matching:',
-      '1) Exact background hex color of each section & card (light/dark/colored contrast)',
-      '2) Exact column counts (1, 2, 3, or 4 columns side by side)',
-      '3) Top header navigation with dropdown sub-menus (use NAV_MENU)',
-      '4) Product grids with interactive filter tabs if shown (use PRODUCT_GRID with showTabs: true and tabs[])',
-      '5) Blog/posts sections if shown (use POSTS_GRID)',
-      '6) Exact button colors, shapes (pill/rounded/sharp), headlines, spacing & hierarchy',
-      'Replace all brand logos and photos with relevant imageKeyword hints.',
-      storeProductTitle ? `Target product for our funnel: "${storeProductTitle}"` : '',
-      notes?.trim() ? `Extra admin instructions: ${notes.trim()}` : '',
-    ]
-      .filter(Boolean)
-      .join('\n');
-
-    aiRes = await invokeBuilderAi({
-      systemPrompt,
-      userPrompt,
-      images,
+    await onProgress?.({
+      progressPct: 18,
+      stage: 'Extracting sections, colors & copy from pasted HTML...',
+      logLine: 'Parsed pasted HTML source code.',
     });
+    digest = extractPageDigest(String(htmlSource), 'pasted-html');
   } else {
     if (!url?.trim()) {
-      throw new ApiError(400, 'Please enter a valid funnel page URL');
+      throw new ApiError(400, 'Please enter a valid page URL');
     }
+    await onProgress?.({
+      progressPct: 15,
+      stage: 'Fetching target URL & analyzing DOM structure...',
+      logLine: `Fetching ${url.trim()}...`,
+    });
     digest = await fetchUrlDigest(url.trim());
-    const userPrompt = [
-      `Target URL: ${digest.sourceUrl}`,
+    await onProgress?.({
+      progressPct: 24,
+      stage: `Extracted ${digest.topColors.length} palette colors & page outline...`,
+      logLine: `Extracted outline ("${digest.title || url.trim()}").`,
+    });
+  }
+
+  const promptLines = [];
+  if (images.length > 0) {
+    promptLines.push(
+      `I am providing ${images.length} high-resolution visual slice(s)/screenshot(s) in top-to-bottom order.`
+    );
+  }
+  if (digest) {
+    promptLines.push(
+      `Source: ${digest.sourceUrl}`,
       `Page Title: ${digest.title}`,
       `Meta Description: ${digest.description}`,
       `Detected Palette Hex Colors: ${digest.topColors.join(', ') || 'None detected'}`,
+      digest.navLabels?.length ? `Detected Header Menu Links: ${digest.navLabels.join(' | ')}` : '',
+      digest.embedVideos?.length ? `Detected Public Video Embeds: ${digest.embedVideos.join(', ')}` : '',
       `Detected Images Count: ${digest.imageCount} (Alt hints: ${digest.imageAlts.join(' | ') || 'none'})`,
-      `Detected Tech/Scripts: ${digest.detectedTech.join(', ') || 'Standard HTML'}`,
-      storeProductTitle ? `Target product for our funnel: "${storeProductTitle}"` : '',
-      notes?.trim() ? `Extra admin instructions: ${notes.trim()}` : '',
-      '',
-      'Structured Content Outline (in reading order):',
-      digest.outline,
-    ]
-      .filter(Boolean)
-      .join('\n');
-
-    aiRes = await invokeBuilderAi({ systemPrompt, userPrompt });
+      `Detected Tech/Scripts: ${digest.detectedTech.join(', ') || 'Standard HTML'}`
+    );
   }
+  promptLines.push(
+    'Recreate EVERY horizontal section in exact top-to-bottom order with matching section background hex colors, column counts (1, 2, 3, or 4 cols), button shapes/colors, and typography hierarchy.',
+    'Replace all competitor logos and images with descriptive imageKeyword values.',
+    storeProductTitle ? `Target product for our store: "${storeProductTitle}"` : '',
+    notes?.trim() ? `Extra admin instructions: ${notes.trim()}` : ''
+  );
+  if (digest?.outline) {
+    promptLines.push('', 'Structured Content Outline (with section boundaries):', digest.outline);
+  }
+
+  const aiRes = await invokeBuilderAi({
+    systemPrompt,
+    userPrompt: promptLines.filter(Boolean).join('\n'),
+    images,
+    onProgress,
+  });
+
+  await onProgress?.({
+    progressPct: 88,
+    stage: 'Sanitizing links, replacing images & validating widgets...',
+    logLine: `AI responded via ${aiRes.provider.toUpperCase()} (${aiRes.model}). Finalizing builder tree...`,
+  });
 
   const sanitized = sanitizeBuilderOutput(aiRes.parsed, {
     detectedTech: digest?.detectedTech || [],
+    embedVideos: digest?.embedVideos || [],
     storeImages,
-    fallbackTitle: storeProductTitle || digest?.title || 'AI Cloned Funnel',
+    fallbackTitle: storeProductTitle || digest?.title || (isFunnelTarget ? 'AI Cloned Funnel' : 'AI Cloned Page'),
+    isFunnelTarget,
   });
 
   return {
@@ -1169,6 +1699,7 @@ export async function generateFunnelFromReference({
       provider: aiRes.provider,
       model: aiRes.model,
       keyLabel: aiRes.keyLabel,
+      fallbacksUsed: aiRes.fallbacksUsed || [],
     },
   };
 }

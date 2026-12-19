@@ -725,16 +725,15 @@ export function AdminPageBuilderPage({ mode = 'PAGE' }) {
 
         {/* Right Actions */}
         <div className="flex shrink-0 items-center gap-1.5">
-          {isFunnelMode && (
-            <button
-              type="button"
-              onClick={() => setShowAiCloner(true)}
-              className="hidden items-center gap-1 rounded-lg border border-[#E8CBD3] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#C25972] hover:bg-[#F9EEF1] md:inline-flex"
-              title="AI Clone Funnel Design from URL or Screenshot"
-            >
-              <Wand2 className="h-3.5 w-3.5" /> AI Clone
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={() => setShowAiCloner(true)}
+            className="inline-flex items-center gap-1 rounded-lg border border-[#E8CBD3] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#C25972] hover:bg-[#F9EEF1]"
+            title="AI Clone Design from URL, Screenshot, or HTML"
+          >
+            <Wand2 className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">AI Clone</span>
+          </button>
           {isFunnelMode && (
             <button
               type="button"
@@ -817,7 +816,7 @@ export function AdminPageBuilderPage({ mode = 'PAGE' }) {
       </header>
 
       {/* AI CLONE WARNINGS BANNER */}
-      {isFunnelMode && aiWarnings.length > 0 && (
+      {aiWarnings.length > 0 && (
         <div className="border-b border-amber-200 bg-amber-50/90 px-4 py-2 text-xs text-amber-950">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div className="flex min-w-0 flex-1 items-start gap-2">
@@ -1467,33 +1466,32 @@ export function AdminPageBuilderPage({ mode = 'PAGE' }) {
         }}
       />
 
-      {isFunnelMode && (
-        <AiFunnelClonerModal
-          open={showAiCloner}
-          onClose={() => setShowAiCloner(false)}
-          insideBuilder
-          onApplyToCanvas={(sections, applyMode, nextPageSettings, warnings) => {
-            commitBuilderData((draft) => {
-              if (applyMode === 'APPEND') {
-                draft.sections = [...(draft.sections || []), ...sections];
-              } else {
-                draft.sections = sections;
-                if (nextPageSettings?.background) {
-                  draft.pageSettings.background = nextPageSettings.background;
-                }
+      <AiFunnelClonerModal
+        open={showAiCloner}
+        onClose={() => setShowAiCloner(false)}
+        targetContext={isFunnelMode ? 'FUNNEL' : 'PAGE'}
+        insideBuilder
+        onApplyToCanvas={(sections, applyMode, nextPageSettings, warnings) => {
+          commitBuilderData((draft) => {
+            if (applyMode === 'APPEND') {
+              draft.sections = [...(draft.sections || []), ...sections];
+            } else {
+              draft.sections = sections;
+              if (nextPageSettings?.background) {
+                draft.pageSettings.background = nextPageSettings.background;
               }
-              return draft;
-            });
-            setSelection(null);
-            setAiWarnings(Array.isArray(warnings) ? warnings : []);
-            toast.success(
-              applyMode === 'APPEND'
-                ? 'AI sections appended to canvas!'
-                : 'AI funnel design loaded onto canvas!'
-            );
-          }}
-        />
-      )}
+            }
+            return draft;
+          });
+          setSelection(null);
+          setAiWarnings(Array.isArray(warnings) ? warnings : []);
+          toast.success(
+            applyMode === 'APPEND'
+              ? 'AI sections appended to canvas!'
+              : 'AI page design loaded onto canvas!'
+          );
+        }}
+      />
 
       {isFunnelMode && (
         <FunnelCommerceModal

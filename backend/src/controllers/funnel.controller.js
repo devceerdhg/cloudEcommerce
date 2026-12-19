@@ -14,7 +14,11 @@ import {
 import { dispatchOrderPurchaseTracking } from '../services/tracking.service.js';
 import { publishOrderCreated } from '../services/orderEvents.service.js';
 import { dispatchAutomatedOrderNotifications } from '../services/omnichannel.service.js';
-import { generateFunnelFromReference } from '../services/aiFunnelCloner.service.js';
+import {
+  generateFunnelFromReference,
+  getAiCloneJob,
+  startAiCloneJob,
+} from '../services/aiFunnelCloner.service.js';
 import { ApiError } from '../utils/ApiError.js';
 import { ApiResponse } from '../utils/ApiResponse.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
@@ -541,22 +545,49 @@ export const deleteFunnel = asyncHandler(async (req, res) => {
   return res.status(200).json(new ApiResponse(200, { id: req.params.id }, 'Funnel deleted'));
 });
 
+const extractAiCloneParams = (req) => {
+  const uploadedFiles = [
+    ...(Array.isArray(req.files?.screenshots) ? req.files.screenshots : []),
+    ...(Array.isArray(req.files?.screenshot) ? req.files.screenshot : []),
+    ...(req.file ? [req.file] : []),
+  ];
+  const screenshotBuffers = uploadedFiles.map((f) => f?.buffer).filter(Boolean);
+  const rawMode = String(
+    req.body?.mode || (screenshotBuffers.length > 0 ? 'screenshot' : 'url')
+  ).toLowerCase();
+  const mode = ['url', 'screenshot', 'html'].includes(rawMode) ? rawMode : 'url';
+
+  return {
+    mode,
+    url: String(req.body?.url || '').trim(),
+    htmlSource: String(req.body?.htmlSource || '').trim(),
+    screenshotBuffers,
+    notes: String(req.body?.notes || '').trim(),
+    productId: req.body?.productId ? String(req.body.productId).trim() : null,
+    targetContext: String(req.body?.targetContext || 'FUNNEL').toUpperCase() === 'PAGE' ? 'PAGE' : 'FUNNEL',
+    userId: req.user?._id || null,
+  };
+};
+
 export const aiCloneFunnel = asyncHandler(async (req, res) => {
-  const mode = String(req.body?.mode || (req.file ? 'screenshot' : 'url')).toLowerCase();
-  const url = String(req.body?.url || '').trim();
-  const notes = String(req.body?.notes || '').trim();
-  const productId = req.body?.productId ? String(req.body.productId).trim() : null;
-
-  const result = await generateFunnelFromReference({
-    mode: mode === 'screenshot' ? 'screenshot' : 'url',
-    url,
-    screenshotBuffer: req.file?.buffer || null,
-    screenshotMime: req.file?.mimetype || 'image/jpeg',
-    notes,
-    productId: productId || null,
-  });
-
+  const params = extractAiCloneParams(req);
+  const result = await generateFunnelFromReference(params);
   return res
     .status(200)
-    .json(new ApiResponse(200, result, 'AI funnel layout generated successfully'));
+    .json(new ApiResponse(200, result, 'AI layout generated successfully'));
+});
+
+export const startAiCloneFunnelJob = asyncHandler(async (req, res) => {
+  const params = extractAiCloneParams(req);
+  const job = await startAiCloneJob(params);
+  return res
+    .status(202)
+    .json(new ApiResponse(202, job, 'AI clone job started'));
+});
+
+export const getAiCloneFunnelJobStatus = asyncHandler(async (req, res) => {
+  const job = await getAiCloneJob(req.params.jobId);
+  return res
+    .status(200)
+    .json(new ApiResponse(200, { job }, 'AI clone job status fetched'));
 });
