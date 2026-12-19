@@ -2356,7 +2356,7 @@ export async function generateFunnelFromReference({
           secImages.push({
             label: `EXACT SCREENSHOT CROP OF SECTION ${secNum} OF ${total}:`,
             mimeType: 'image/jpeg',
-            base64: sec.screenshotBuffer.toString('base64'),
+            data: sec.screenshotBuffer.toString('base64'),
           });
         }
 
@@ -2371,6 +2371,7 @@ export async function generateFunnelFromReference({
         });
 
         let chunk = null;
+        let lastSectionError = '';
         for (let attempt = 1; attempt <= 2; attempt += 1) {
           try {
             const secRes = await invokeBuilderAi({
@@ -2392,12 +2393,14 @@ export async function generateFunnelFromReference({
               chunk = parsed;
               break;
             }
+            lastSectionError = 'AI returned empty or too-short markup';
           } catch (err) {
+            lastSectionError = err?.message || 'AI request failed';
             if (attempt === 2) {
               await onProgress?.({
                 progressPct: pct + 1,
-                stage: `Section ${secNum}/${total} AI timed out — using exact DOM fallback...`,
-                logLine: `[${secNum}/${total}] AI failed (${err.message}); preserved exact section via deterministic fallback.`,
+                stage: `Section ${secNum}/${total} AI failed — using exact DOM fallback...`,
+                logLine: `[${secNum}/${total}] AI failed (${lastSectionError}); preserved exact section via deterministic fallback.`,
               });
             }
           }
@@ -2407,7 +2410,7 @@ export async function generateFunnelFromReference({
           chunk = buildSectionFallbackFragment(sec, secNum);
           rawWarnings.push({
             feature: `Section ${secNum} (${label}) fallback used`,
-            reason: 'AI response failed or returned empty markup for this section.',
+            reason: lastSectionError || 'AI response failed or returned empty markup for this section.',
             workaround: 'Exact text, background, images, and buttons were preserved deterministically.',
           });
         }
