@@ -19,6 +19,8 @@ const orderItemSchema = new mongoose.Schema(
     unitPrice: { type: Number, required: true, min: 0 },
     quantity: { type: Number, required: true, min: 1 },
     lineTotal: { type: Number, required: true, min: 0 },
+    isUpsell: { type: Boolean, default: false },
+    upsellId: { type: mongoose.Schema.Types.ObjectId, ref: 'PostPurchaseUpsell', default: null },
   },
   { _id: false }
 );
@@ -156,6 +158,21 @@ const orderSchema = new mongoose.Schema(
       packageName: { type: String, trim: true, default: '' },
       bumpCount: { type: Number, default: 0 },
     },
+    postPurchaseUpsells: [
+      {
+        upsellId: { type: mongoose.Schema.Types.ObjectId, ref: 'PostPurchaseUpsell', default: null },
+        product: { type: mongoose.Schema.Types.ObjectId, ref: 'Product', default: null },
+        titleSnapshot: { type: String, default: '' },
+        variantLabel: { type: String, default: '' },
+        quantity: { type: Number, default: 1 },
+        originalUnitPrice: { type: Number, default: 0 },
+        upsellUnitPrice: { type: Number, default: 0 },
+        discountAmount: { type: Number, default: 0 },
+        lineTotal: { type: Number, default: 0 },
+        addedAt: { type: Date, default: Date.now },
+      },
+    ],
+    declinedUpsellIds: [{ type: mongoose.Schema.Types.ObjectId, ref: 'PostPurchaseUpsell' }],
     fraudCheck: {
       score: { type: Number, default: 0, min: 0, max: 100 },
       level: { type: String, enum: ['LOW', 'MEDIUM', 'HIGH'], default: 'LOW' },

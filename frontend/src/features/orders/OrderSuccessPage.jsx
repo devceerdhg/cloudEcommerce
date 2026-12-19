@@ -6,6 +6,7 @@ import { orderApi } from '../../api/order.api';
 import { useCartStore } from '../../store/cartStore';
 import { formatPrice } from '../../utils/formatPrice';
 import { trackEvent } from '../../utils/tracker';
+import { PostPurchaseUpsellWidget } from './PostPurchaseUpsellWidget';
 
 export function OrderSuccessPage() {
   const { orderNumber } = useParams();
@@ -15,7 +16,7 @@ export function OrderSuccessPage() {
     resetLocalCart();
   }, [resetLocalCart]);
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, refetch } = useQuery({
     queryKey: ['order', orderNumber],
     queryFn: () => orderApi.getOrderByNumber(orderNumber),
   });
@@ -85,7 +86,11 @@ export function OrderSuccessPage() {
   }
 
   return (
-    <div className="mx-auto max-w-2xl rounded-3xl border border-line bg-white p-8 sm:p-10">
+    <div className="mx-auto max-w-2xl space-y-6">
+      {/* After-Confirm Post-Purchase Upsell Offer */}
+      <PostPurchaseUpsellWidget orderNumber={orderNumber} onOrderUpdated={() => refetch()} />
+
+      <div className="rounded-3xl border border-line bg-white p-8 sm:p-10">
       <div className="text-center">
         <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-rose-tint text-rose-brand">
           <CheckCircle2 className="h-8 w-8" />
@@ -119,6 +124,22 @@ export function OrderSuccessPage() {
               {order.shippingAddress.fullName}, {order.shippingAddress.city}
             </span>
           </div>
+          {Array.isArray(order.postPurchaseUpsells) && order.postPurchaseUpsells.length > 0 && (
+            <div className="space-y-1.5 border-t border-line pt-3">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-rose-brand">
+                Added Special Offers
+              </p>
+              {order.postPurchaseUpsells.map((u, idx) => (
+                <div key={idx} className="flex justify-between text-xs">
+                  <span className="text-ink-muted">
+                    {u.titleSnapshot}
+                    {u.variantLabel ? ` (${u.variantLabel})` : ''} × {u.quantity}
+                  </span>
+                  <span className="font-semibold text-ink">+{formatPrice(u.lineTotal)}</span>
+                </div>
+              ))}
+            </div>
+          )}
           <div className="flex justify-between border-t border-line pt-3 text-base font-bold text-ink">
             <span>Total Amount</span>
             <span>{formatPrice(order.totalAmount)}</span>
@@ -139,6 +160,7 @@ export function OrderSuccessPage() {
         >
           Continue Shopping <ArrowRight className="h-4 w-4" />
         </Link>
+      </div>
       </div>
     </div>
   );

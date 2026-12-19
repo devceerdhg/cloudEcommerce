@@ -110,6 +110,11 @@ const AdminAbandonedCartsPage = lazyWithRetry(() =>
     default: m.AdminAbandonedCartsPage,
   }))
 );
+const AdminUpsellsPage = lazyWithRetry(() =>
+  import('./features/admin/AdminUpsellsPage').then((m) => ({
+    default: m.AdminUpsellsPage,
+  }))
+);
 const AdminInboxSettingsPage = lazyWithRetry(() =>
   import('./features/admin/AdminInboxSettingsPage').then((m) => ({
     default: m.AdminInboxSettingsPage,
@@ -342,6 +347,10 @@ export default function App() {
               <Route
                 path="abandoned-carts"
                 element={permRoute(<AdminAbandonedCartsPage />, null, ['orders.view', 'campaigns.manage'])}
+              />
+              <Route
+                path="upsells"
+                element={permRoute(<AdminUpsellsPage />, null, ['campaigns.manage', 'orders.view', 'settings.manage'])}
               />
               <Route path="couriers" element={permRoute(<AdminCouriersPage />, 'orders.view')} />
               <Route path="print-templates" element={permRoute(<AdminPrintStudioPage />, 'orders.view')} />

@@ -36,6 +36,7 @@ import cmsRoutes from './routes/cms.routes.js';
 import metaAdsRoutes from './routes/metaAds.routes.js';
 import rmaRoutes from './routes/rma.routes.js';
 import abandonedCartRoutes from './routes/abandonedCart.routes.js';
+import upsellRoutes from './routes/upsell.routes.js';
 import { auditTrail } from './middlewares/auditTrail.middleware.js';
 import { errorHandler, notFoundHandler } from './middlewares/error.middleware.js';
 
@@ -144,6 +145,7 @@ app.use('/api/v1/cms', cmsRoutes);
 app.use('/api/v1/meta-ads', metaAdsRoutes);
 app.use('/api/v1/rma', rmaRoutes);
 app.use('/api/v1/abandoned-carts', abandonedCartRoutes);
+app.use('/api/v1/upsells', upsellRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);
