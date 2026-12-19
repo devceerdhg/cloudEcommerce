@@ -37,6 +37,7 @@ import { CustomSelect } from '../../components/common/FormControls';
 import { ROLE_PRESET_LABELS, hasPermission } from '../../utils/permissions';
 import { StaffHrPanel } from './components/StaffHrPanel';
 import { StaffProfile360Modal } from './components/StaffProfile360Modal';
+import { TeamTasksPanel } from './components/TeamTasksPanel';
 
 const ROLE_COLOR_STYLES = {
   indigo: 'border-indigo-200 bg-indigo-50 text-indigo-700',
@@ -704,6 +705,7 @@ export function AdminStaffPage() {
           { id: 'attendance', label: 'Attendance & Shifts' },
           { id: 'leaves', label: 'Leave Requests' },
           { id: 'payroll', label: 'Payroll & Salary' },
+          { id: 'tasks', label: 'Team Tasks' },
         ].map((hrTab) => (
           <button
             key={hrTab.id}
@@ -723,6 +725,8 @@ export function AdminStaffPage() {
       {(activeTab === 'attendance' || activeTab === 'leaves' || activeTab === 'payroll') && (
         <StaffHrPanel mode={activeTab} />
       )}
+
+      {activeTab === 'tasks' && <TeamTasksPanel />}
 
       {/* ===================================================================== */}
       {/* TAB 1: TEAM MEMBERS                                                   */}
