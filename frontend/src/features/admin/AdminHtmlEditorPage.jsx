@@ -139,6 +139,7 @@ export function AdminHtmlEditorPage({ mode = 'FUNNEL' }) {
   const [title, setTitle] = useState('');
   const [html, setHtml] = useState('');
   const [iframeSrcDoc, setIframeSrcDoc] = useState('');
+  const [iframeVersion, setIframeVersion] = useState(0);
   const [attachLiveCheckout, setAttachLiveCheckout] = useState(true);
   const [layoutMode, setLayoutMode] = useState('CANVAS');
   const [seoTitle, setSeoTitle] = useState('');
@@ -281,6 +282,7 @@ export function AdminHtmlEditorPage({ mode = 'FUNNEL' }) {
     pushHistory(rev.rawHtml);
     setHtml(rev.rawHtml);
     setIframeSrcDoc(rev.rawHtml);
+    setIframeVersion((v) => v + 1);
     clearSelection();
     setDirty(true);
     setShowHistory(false);
@@ -295,6 +297,7 @@ export function AdminHtmlEditorPage({ mode = 'FUNNEL' }) {
     setHistoryMeta({ index: nextIdx, length: historyRef.current.length });
     setHtml(prevHtml);
     setIframeSrcDoc(prevHtml);
+    setIframeVersion((v) => v + 1);
     clearSelection();
     setDirty(true);
   };
@@ -307,6 +310,7 @@ export function AdminHtmlEditorPage({ mode = 'FUNNEL' }) {
     setHistoryMeta({ index: nextIdx, length: historyRef.current.length });
     setHtml(nextHtml);
     setIframeSrcDoc(nextHtml);
+    setIframeVersion((v) => v + 1);
     clearSelection();
     setDirty(true);
   };
@@ -426,7 +430,7 @@ export function AdminHtmlEditorPage({ mode = 'FUNNEL' }) {
       }
 
       refreshSelectionSnapshots();
-      setAiScope('selected');
+      setAiScope('page'); // Keep top AI bar on Full Page; right panel edits the selected element!
       setInspectorTab('element');
     };
 
@@ -664,7 +668,6 @@ export function AdminHtmlEditorPage({ mode = 'FUNNEL' }) {
 
   const handleAiQuickEdit = async (e, overridePrompt = '', forceScope = null) => {
     e?.preventDefault?.();
-    const targetScope = forceScope || (selectedElsRef.current.length > 0 ? aiScope : 'page');
     const promptText = String(
       overridePrompt || (forceScope === 'selected' ? aiSectionInstruction : aiInstruction) || ''
     ).trim();
@@ -672,6 +675,13 @@ export function AdminHtmlEditorPage({ mode = 'FUNNEL' }) {
       toast.error('Please write what you want AI to change');
       return;
     }
+
+    const looksFullPage =
+      /redesign|re-design|entire\s+page|whole\s+page|full\s+page|রি\s*ডিজাইন|রিডিজাইন|পুরো\s*পেজ|পুরা\s*পেজ|সম্পূর্ণ\s*পেজ/i.test(
+        promptText
+      );
+    const targetScope =
+      forceScope || (looksFullPage ? 'page' : selectedElsRef.current.length > 0 ? aiScope : 'page');
 
     const doc = iframeRef.current?.contentDocument;
     let currentHtml = html;
@@ -757,11 +767,19 @@ export function AdminHtmlEditorPage({ mode = 'FUNNEL' }) {
         pushHistory(currentHtml);
         setHtml(res.rawHtml);
         setIframeSrcDoc(res.rawHtml);
+        setIframeVersion((v) => v + 1);
         pushHistory(res.rawHtml);
         clearSelection();
         setDirty(true);
         setAiInstruction('');
-        toast.success(`Updated via ${res.aiMeta?.model || 'AI'}! (Click Undo anytime to revert)`);
+        const switchNote = res.aiMeta?.autoSwitchedFromGroq
+          ? ' (auto-used Gemini for large HTML)'
+          : '';
+        toast.success(
+          `Page updated via ${res.aiMeta?.model || 'AI'}${switchNote}! (Click Undo to revert)`
+        );
+      } else if (!res?.isBatch && !res?.isFragment) {
+        toast.error('AI did not return updated HTML. Please try again.');
       }
     } catch (err) {
       toast.error(err.response?.data?.message || 'AI Quick Edit failed');
@@ -1239,6 +1257,7 @@ export function AdminHtmlEditorPage({ mode = 'FUNNEL' }) {
             }`}
           >
             <iframe
+              key={iframeVersion}
               ref={iframeRef}
               title="HTML Studio Preview"
               srcDoc={iframeSrcDoc}

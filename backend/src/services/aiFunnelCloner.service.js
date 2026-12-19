@@ -992,8 +992,8 @@ async function callGeminiJson({
           systemInstruction: { parts: [{ text: systemPrompt }] },
           contents: [{ role: 'user', parts }],
           generationConfig: {
-            temperature: expectJson ? 0.2 : 0.25,
-            maxOutputTokens: expectJson ? 12288 : 16384,
+            temperature: expectJson ? 0.2 : 0.35,
+            maxOutputTokens: expectJson ? 12288 : 24576,
             ...(expectJson ? { responseMimeType: 'application/json' } : {}),
           },
         }),
@@ -2553,44 +2553,129 @@ export async function editRawHtmlWithAi({
     };
   }
 
+function isRedesignInstruction(instruction = '') {
+  return /redesign|re-design|restyle|rebrand|theme|dark\s*mode|light\s*mode|new\s+design|revamp|overhaul|modernize|layout\s+change|palette|color\s+scheme|make\s+(?:the\s+)?(?:whole|entire|full)\s+page|change\s+(?:the\s+)?(?:whole|entire|full)\s+page|রি\s*ডিজাইন|রিডিজাইন|নতুন\s*ডিজাইন|থিম|ডিজাইন\s*(?:পরিবর্তন|চেঞ্জ|বদল)|স্টাইল\s*(?:পরিবর্তন|চেঞ্জ)|সম্পূর্ণ\s*(?:পরিবর্তন|বদল|রিডিজাইন)|পুরো\s*পেজ|পুরা\s*পেজ/i.test(
+    String(instruction || '')
+  );
+}
+
+function normalizeForDiff(html = '') {
+  return String(html || '').replace(/\s+/g, ' ').trim();
+}
+
+function countRoughCharDiff(a = '', b = '') {
+  const sa = normalizeForDiff(a);
+  const sb = normalizeForDiff(b);
+  if (sa === sb) return 0;
+  let diff = Math.abs(sa.length - sb.length);
+  const len = Math.min(sa.length, sb.length);
+  for (let i = 0; i < len; i += 1) {
+    if (sa.charCodeAt(i) !== sb.charCodeAt(i)) diff += 1;
+  }
+  return diff;
+}
+
   if (!cleanCurrent || cleanCurrent.length < 20) {
     throw new ApiError(400, 'Current HTML content is empty');
   }
 
-  const systemPrompt = [
-    'You are an expert frontend engineer editing an existing standalone HTML5 + CSS landing page.',
-    'STRICT RULES:',
-    '- Apply ONLY the changes requested by the user instruction.',
-    '- Preserve EVERY other section, layout, color, image URL, font, and responsive CSS intact unless the instruction asks to change them.',
-    '- Output ONLY the complete updated HTML5 document (starting with <!DOCTYPE html> and ending with </html>). Do NOT include markdown fences (```html) or explanations.',
-    '- Do NOT include <script> tags or inline JS event handlers (like onclick).',
-  ].join('\n');
+  const isRedesign = isRedesignInstruction(cleanInstruction);
+  const hadCheckoutMarker = /<!--\s*FUNNEL_CHECKOUT\s*-->|\{\{\s*FUNNEL_CHECKOUT\s*\}\}|data-funnel-checkout/i.test(
+    cleanCurrent
+  );
 
-  const userPrompt = [
-    `USER EDIT INSTRUCTION:\n${cleanInstruction}`,
-    '',
-    'CURRENT HTML DOCUMENT TO MODIFY:',
-    cleanCurrent,
-  ].join('\n');
+  // Groq free tier rejects very large (>22KB) full-HTML rewrite payloads; route straight to Gemini if auto/large
+  const effectiveProvider =
+    preferredProvider === 'groq' && cleanCurrent.length > 22000 ? 'gemini' : preferredProvider;
+  const effectiveModel =
+    preferredProvider === 'groq' && cleanCurrent.length > 22000
+      ? 'gemini-3.5-flash-lite'
+      : preferredModel;
 
-  const aiRes = await invokeBuilderAi({
-    systemPrompt,
-    userPrompt,
-    images: [],
-    preferredProvider,
-    preferredModel,
-    expectJson: false,
-  });
+  const systemPrompt = isRedesign
+    ? [
+        'You are an award-winning senior frontend designer & engineer COMPLETELY REDESIGNING an existing standalone HTML5 + CSS landing page.',
+        'CRITICAL RULES:',
+        '- You MUST apply a DRAMATIC, unmistakable visual redesign matching the user instruction! Do NOT return the original HTML or original CSS palette unchanged.',
+        '- Rewrite the <style> block thoroughly: update :root CSS variables, page & section background colors, gradients, hero styling, card layouts, borders, shadows, button colors/shapes, typography hierarchy, and spacing.',
+        '- Preserve the core business text, headings, product/service details, pricing, real image URLs (src="..."), and any <!-- FUNNEL_CHECKOUT --> marker (unless the instruction asks to change copy/images).',
+        '- Keep CSS clean, compact, and responsive (@media for mobile).',
+        '- Output ONLY the complete updated HTML5 document starting with <!DOCTYPE html> and ending with </html>. No markdown fences (```html), no commentary.',
+        '- Do NOT include <script> tags or inline JS event handlers (like onclick).',
+      ].join('\n')
+    : [
+        'You are an expert frontend engineer editing an existing standalone HTML5 + CSS landing page.',
+        'STRICT RULES:',
+        '- Apply EVERY change requested by the user instruction accurately and visibly.',
+        '- Preserve untouched sections, layout, image URLs, fonts, and responsive CSS intact unless asked to change them.',
+        '- Output ONLY the complete updated HTML5 document (starting with <!DOCTYPE html> and ending with </html>). Do NOT include markdown fences (```html) or explanations.',
+        '- Do NOT include <script> tags or inline JS event handlers (like onclick).',
+      ].join('\n');
 
-  const updatedHtml = sanitizeRawHtmlOutput(aiRes.rawText);
+  const buildFullPrompt = (extraWarning = '') =>
+    [
+      `USER INSTRUCTION (MUST APPLY FULLY):\n${cleanInstruction}`,
+      extraWarning ? `\nIMPORTANT CORRECTION:\n${extraWarning}` : '',
+      '',
+      'CURRENT HTML DOCUMENT:',
+      cleanCurrent,
+      '',
+      `REMINDER — APPLY THIS INSTRUCTION NOW:\n${cleanInstruction}`,
+      'Output ONLY the complete modified <!DOCTYPE html>...</html> document.',
+    ]
+      .filter(Boolean)
+      .join('\n');
+
+  const runAttempt = async (extraWarning = '') => {
+    const aiRes = await invokeBuilderAi({
+      systemPrompt,
+      userPrompt: buildFullPrompt(extraWarning),
+      images: [],
+      preferredProvider: effectiveProvider,
+      preferredModel: effectiveModel,
+      expectJson: false,
+    });
+    let htmlOut = sanitizeRawHtmlOutput(aiRes.rawText);
+    // Preserve checkout marker if the page originally had one and AI dropped it
+    if (
+      hadCheckoutMarker &&
+      !/<!--\s*FUNNEL_CHECKOUT\s*-->|\{\{\s*FUNNEL_CHECKOUT\s*\}\}|data-funnel-checkout/i.test(htmlOut)
+    ) {
+      htmlOut = /<\/body>/i.test(htmlOut)
+        ? htmlOut.replace(/<\/body>/i, '\n<!-- FUNNEL_CHECKOUT -->\n</body>')
+        : `${htmlOut}\n<!-- FUNNEL_CHECKOUT -->`;
+    }
+    const changedChars = countRoughCharDiff(cleanCurrent, htmlOut);
+    return { aiRes, htmlOut, changedChars };
+  };
+
+  let attempt = await runAttempt();
+  const minExpectedDiff = isRedesign ? Math.max(120, Math.floor(cleanCurrent.length * 0.015)) : 1;
+
+  if (attempt.changedChars < minExpectedDiff) {
+    attempt = await runAttempt(
+      'Your previous response returned the page virtually unchanged! You MUST visibly modify the <style> block (:root colors, backgrounds, buttons, card styles, typography) and/or requested HTML elements to fulfill the user instruction completely.'
+    );
+  }
+
+  if (attempt.changedChars === 0) {
+    throw new ApiError(
+      422,
+      'AI returned the page unchanged. Please give a more specific instruction (e.g. specify colors/sections) or select a specific section to edit.'
+    );
+  }
+
   return {
     isFragment: false,
-    rawHtml: updatedHtml,
+    isRedesign,
+    changedChars: attempt.changedChars,
+    rawHtml: attempt.htmlOut,
     aiMeta: {
-      provider: aiRes.provider,
-      model: aiRes.model,
-      keyLabel: aiRes.keyLabel,
-      fallbacksUsed: aiRes.fallbacksUsed || [],
+      provider: attempt.aiRes.provider,
+      model: attempt.aiRes.model,
+      keyLabel: attempt.aiRes.keyLabel,
+      fallbacksUsed: attempt.aiRes.fallbacksUsed || [],
+      autoSwitchedFromGroq: preferredProvider === 'groq' && cleanCurrent.length > 22000,
     },
   };
 }
