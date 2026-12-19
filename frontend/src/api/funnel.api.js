@@ -70,4 +70,11 @@ export const funnelApi = {
     });
     return data.data.job;
   },
+
+  aiEditHtml: async (payload) => {
+    const { data } = await apiClient.post('/funnels/admin/ai-edit-html', payload, {
+      timeout: 90000,
+    });
+    return data.data;
+  },
 };

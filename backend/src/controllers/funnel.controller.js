@@ -15,6 +15,7 @@ import { dispatchOrderPurchaseTracking } from '../services/tracking.service.js';
 import { publishOrderCreated } from '../services/orderEvents.service.js';
 import { dispatchAutomatedOrderNotifications } from '../services/omnichannel.service.js';
 import {
+  editRawHtmlWithAi,
   generateFunnelFromReference,
   getAiCloneJob,
   startAiCloneJob,
@@ -602,4 +603,20 @@ export const getAiCloneFunnelJobStatus = asyncHandler(async (req, res) => {
   return res
     .status(200)
     .json(new ApiResponse(200, { job }, 'AI clone job status fetched'));
+});
+
+export const aiEditRawHtml = asyncHandler(async (req, res) => {
+  const rawProvider = String(req.body?.preferredProvider || 'auto').toLowerCase();
+  const preferredProvider = ['auto', 'gemini', 'groq'].includes(rawProvider)
+    ? rawProvider
+    : 'auto';
+  const result = await editRawHtmlWithAi({
+    currentHtml: req.body?.currentHtml || '',
+    instruction: req.body?.instruction || '',
+    preferredProvider,
+    preferredModel: String(req.body?.preferredModel || '').trim(),
+  });
+  return res
+    .status(200)
+    .json(new ApiResponse(200, result, 'HTML updated with AI'));
 });

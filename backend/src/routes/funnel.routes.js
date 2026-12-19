@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import {
   aiCloneFunnel,
+  aiEditRawHtml,
   createFunnel,
   deleteFunnel,
   duplicateFunnel,
@@ -59,6 +60,12 @@ router.post(
   requireAnyPermission('campaigns.manage', 'settings.manage'),
   aiCloneUpload,
   aiCloneFunnel
+);
+router.post(
+  '/admin/ai-edit-html',
+  protect,
+  requireAnyPermission('campaigns.manage', 'settings.manage'),
+  aiEditRawHtml
 );
 
 // Admin funnel builder endpoints

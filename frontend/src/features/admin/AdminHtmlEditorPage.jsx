@@ -18,9 +18,11 @@ import {
   Redo2,
   Save,
   Smartphone,
+  Sparkles,
   Trash2,
   Undo2,
   CopyPlus,
+  X,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { adminApi } from '../../api/admin.api';
@@ -101,6 +103,11 @@ export function AdminHtmlEditorPage({ mode = 'FUNNEL' }) {
   const [dirty, setDirty] = useState(false);
   const [copied, setCopied] = useState(false);
   const [selectedInfo, setSelectedInfo] = useState(null);
+
+  const [showAiBar, setShowAiBar] = useState(true);
+  const [aiInstruction, setAiInstruction] = useState('');
+  const [aiEngine, setAiEngine] = useState('auto'); // 'auto' | 'groq-qwen' | 'gemini-lite'
+  const [aiEditing, setAiEditing] = useState(false);
 
   const [history, setHistory] = useState([]);
   const [historyIndex, setHistoryIndex] = useState(-1);
@@ -366,6 +373,52 @@ export function AdminHtmlEditorPage({ mode = 'FUNNEL' }) {
     setDirty(true);
   };
 
+  const handleAiQuickEdit = async (e, overridePrompt = '') => {
+    e?.preventDefault?.();
+    const promptText = String(overridePrompt || aiInstruction || '').trim();
+    if (!promptText) {
+      toast.error('Please write what you want AI to change');
+      return;
+    }
+
+    let currentHtml = html;
+    if (editorMode === 'visual') {
+      const doc = iframeRef.current?.contentDocument;
+      if (doc) currentHtml = serializeCleanHtml(doc) || html;
+    }
+
+    setAiEditing(true);
+    try {
+      const res = await funnelApi.aiEditHtml({
+        currentHtml,
+        instruction: promptText,
+        preferredProvider:
+          aiEngine === 'groq-qwen' ? 'groq' : aiEngine === 'gemini-lite' ? 'gemini' : 'auto',
+        preferredModel:
+          aiEngine === 'groq-qwen'
+            ? 'qwen/qwen3.8-27b'
+            : aiEngine === 'gemini-lite'
+            ? 'gemini-3.5-flash-lite'
+            : '',
+      });
+      if (res?.rawHtml) {
+        pushHistory(currentHtml);
+        setHtml(res.rawHtml);
+        setIframeSrcDoc(res.rawHtml);
+        pushHistory(res.rawHtml);
+        setSelectedInfo(null);
+        selectedElRef.current = null;
+        setDirty(true);
+        setAiInstruction('');
+        toast.success(`Updated via ${res.aiMeta?.model || 'AI'}! (Click Undo anytime to revert)`);
+      }
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'AI Quick Edit failed');
+    } finally {
+      setAiEditing(false);
+    }
+  };
+
   const handleSave = async () => {
     if (!id || !entity) return;
     let finalHtml = html;
@@ -591,6 +644,19 @@ export function AdminHtmlEditorPage({ mode = 'FUNNEL' }) {
 
           <button
             type="button"
+            onClick={() => setShowAiBar((v) => !v)}
+            className={`inline-flex h-8 items-center gap-1 rounded-lg border px-2.5 text-xs font-bold transition ${
+              showAiBar
+                ? 'border-[#C25972] bg-[#F9EEF1] text-[#C25972]'
+                : 'border-[#E6DCDF] bg-white text-[#1F171A] hover:border-[#C25972]'
+            }`}
+          >
+            <Sparkles className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">AI Edit</span>
+          </button>
+
+          <button
+            type="button"
             disabled={saving}
             onClick={handleSave}
             className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#C25972] px-3.5 text-xs font-bold text-white shadow-xs transition hover:bg-[#A44259] disabled:opacity-60"
@@ -600,6 +666,80 @@ export function AdminHtmlEditorPage({ mode = 'FUNNEL' }) {
           </button>
         </div>
       </header>
+
+      {/* AI QUICK EDIT PROMPT BAR */}
+      {showAiBar && (
+        <div className="shrink-0 border-b border-[#E8CBD3] bg-[#FDF7F8] px-3 py-2 sm:px-4">
+          <form onSubmit={handleAiQuickEdit} className="flex flex-wrap items-center gap-2">
+            <div className="flex min-w-[220px] flex-1 items-center gap-2 rounded-xl border border-[#DFC4CC] bg-white px-3 py-1.5 shadow-2xs focus-within:border-[#C25972]">
+              <Sparkles className="h-4 w-4 shrink-0 text-[#C25972]" />
+              <input
+                type="text"
+                disabled={aiEditing}
+                value={aiInstruction}
+                onChange={(e) => setAiInstruction(e.target.value)}
+                placeholder="Ask AI to edit this page (e.g. সব লেখা বাংলায় করো, বাটন সবুজ করো, প্রাইস ১,৪৯০ টাকা করো)..."
+                className="w-full bg-transparent text-xs text-[#1F171A] outline-none placeholder:text-[#8E7B82] disabled:opacity-60"
+              />
+            </div>
+
+            <select
+              value={aiEngine}
+              disabled={aiEditing}
+              onChange={(e) => setAiEngine(e.target.value)}
+              className="h-8 rounded-xl border border-[#DFC4CC] bg-white px-2.5 text-[11px] font-semibold text-[#1F171A] outline-none focus:border-[#C25972]"
+            >
+              <option value="auto">Auto AI</option>
+              <option value="groq-qwen">Groq Qwen 3.8 27B</option>
+              <option value="gemini-lite">Gemini 3.5 Flash-Lite</option>
+            </select>
+
+            <button
+              type="submit"
+              disabled={aiEditing}
+              className="inline-flex h-8 items-center gap-1.5 rounded-xl bg-[#C25972] px-3.5 text-xs font-bold text-white shadow-2xs transition hover:bg-[#A44259] disabled:opacity-60"
+            >
+              {aiEditing ? (
+                <>
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" /> Updating...
+                </>
+              ) : (
+                <>
+                  <Sparkles className="h-3.5 w-3.5" /> Apply AI Edit
+                </>
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setShowAiBar(false)}
+              title="Hide AI bar"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#6B5B61] hover:bg-white hover:text-[#1F171A]"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </form>
+
+          <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+            {[
+              'Translate all text into natural Bengali (বাংলা)',
+              'Change all CTA buttons to rich emerald green (#16a34a)',
+              'Highlight Cash on Delivery & 100% Authentic badge in Hero',
+              'Make hero section dark luxury (#111827 background, gold accent)',
+            ].map((chip) => (
+              <button
+                key={chip}
+                type="button"
+                disabled={aiEditing}
+                onClick={() => handleAiQuickEdit(null, chip)}
+                className="rounded-full border border-[#E8CBD3] bg-white px-2.5 py-0.5 text-[10px] font-semibold text-[#6B4E58] transition hover:border-[#C25972] hover:text-[#C25972] disabled:opacity-50"
+              >
+                {chip}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* MAIN WORKSPACE */}
       <div className="flex min-h-0 flex-1 overflow-hidden">

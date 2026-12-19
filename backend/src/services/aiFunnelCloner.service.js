@@ -2285,3 +2285,55 @@ export async function generateFunnelFromReference({
     },
   };
 }
+
+export async function editRawHtmlWithAi({
+  currentHtml = '',
+  instruction = '',
+  preferredProvider = 'auto',
+  preferredModel = '',
+}) {
+  const cleanCurrent = String(currentHtml || '').trim();
+  const cleanInstruction = String(instruction || '').trim();
+  if (!cleanCurrent || cleanCurrent.length < 20) {
+    throw new ApiError(400, 'Current HTML content is empty');
+  }
+  if (!cleanInstruction) {
+    throw new ApiError(400, 'Please enter an edit instruction for AI');
+  }
+
+  const systemPrompt = [
+    'You are an expert frontend engineer editing an existing standalone HTML5 + CSS landing page.',
+    'STRICT RULES:',
+    '- Apply ONLY the changes requested by the user instruction.',
+    '- Preserve EVERY other section, layout, color, image URL, font, and responsive CSS intact unless the instruction asks to change them.',
+    '- Output ONLY the complete updated HTML5 document (starting with <!DOCTYPE html> and ending with </html>). Do NOT include markdown fences (```html) or explanations.',
+    '- Do NOT include <script> tags or inline JS event handlers (like onclick).',
+  ].join('\n');
+
+  const userPrompt = [
+    `USER EDIT INSTRUCTION:\n${cleanInstruction}`,
+    '',
+    'CURRENT HTML DOCUMENT TO MODIFY:',
+    cleanCurrent,
+  ].join('\n');
+
+  const aiRes = await invokeBuilderAi({
+    systemPrompt,
+    userPrompt,
+    images: [],
+    preferredProvider,
+    preferredModel,
+    expectJson: false,
+  });
+
+  const updatedHtml = sanitizeRawHtmlOutput(aiRes.rawText);
+  return {
+    rawHtml: updatedHtml,
+    aiMeta: {
+      provider: aiRes.provider,
+      model: aiRes.model,
+      keyLabel: aiRes.keyLabel,
+      fallbacksUsed: aiRes.fallbacksUsed || [],
+    },
+  };
+}
