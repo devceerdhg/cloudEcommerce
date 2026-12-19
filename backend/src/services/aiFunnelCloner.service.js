@@ -4,6 +4,7 @@ import mongoose from 'mongoose';
 import sharp from 'sharp';
 import { Product } from '../models/product.model.js';
 import { ApiError } from '../utils/ApiError.js';
+import { sanitizeRawHtmlDocument, sanitizeRawHtmlFragment } from '../utils/htmlSanitizer.js';
 import { getOmnichannelConfig } from './omnichannel.service.js';
 import { recordAiUsage } from './aiUsage.service.js';
 
@@ -2024,6 +2025,10 @@ function buildRawHtmlSystemPrompt({ isFunnelTarget }) {
 }
 
 function sanitizeRawHtmlOutput(rawText = '') {
+  return sanitizeRawHtmlDocument(legacyExtractRawHtml(rawText));
+}
+
+function legacyExtractRawHtml(rawText = '') {
   let html = String(rawText || '').trim();
   html = html.replace(/^```(?:html)?\s*/i, '').replace(/\s*```$/i, '').trim();
   const doctypeIdx = html.search(/<!doctype\s+html/i);
@@ -2287,19 +2292,70 @@ export async function generateFunnelFromReference({
   };
 }
 
+function sanitizeHtmlFragment(rawText = '') {
+  let frag = String(rawText || '').trim();
+  frag = frag.replace(/^```(?:html)?\s*/i, '').replace(/\s*```$/i, '').trim();
+  frag = frag.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '');
+  frag = frag.replace(/\s+on[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '');
+  return frag.trim();
+}
+
 export async function editRawHtmlWithAi({
   currentHtml = '',
+  selectedHtml = '',
   instruction = '',
   preferredProvider = 'auto',
   preferredModel = '',
 }) {
+  const cleanSelected = String(selectedHtml || '').trim();
   const cleanCurrent = String(currentHtml || '').trim();
   const cleanInstruction = String(instruction || '').trim();
-  if (!cleanCurrent || cleanCurrent.length < 20) {
-    throw new ApiError(400, 'Current HTML content is empty');
-  }
   if (!cleanInstruction) {
     throw new ApiError(400, 'Please enter an edit instruction for AI');
+  }
+
+  // Fast surgical fragment mode: edit ONLY the selected element/section!
+  if (cleanSelected.length > 0) {
+    const systemPrompt = [
+      'You are an expert frontend engineer editing ONLY ONE selected HTML element/section from a landing page.',
+      'STRICT RULES:',
+      '- Apply the user edit instruction directly to the provided HTML fragment.',
+      '- Return ONLY the updated HTML fragment for that single element/section (no <!DOCTYPE html>, no <html>, no <head>, no <body>, no markdown fences ```html, no explanation).',
+      '- Keep existing class names, inline styles, and responsive structure intact unless the instruction asks to change them.',
+      '- Do NOT include <script> tags or inline JS event handlers (like onclick).',
+    ].join('\n');
+
+    const userPrompt = [
+      `USER EDIT INSTRUCTION:\n${cleanInstruction}`,
+      '',
+      'SELECTED HTML ELEMENT/SECTION TO MODIFY:',
+      cleanSelected,
+    ].join('\n');
+
+    const aiRes = await invokeBuilderAi({
+      systemPrompt,
+      userPrompt,
+      images: [],
+      preferredProvider,
+      preferredModel,
+      expectJson: false,
+    });
+
+    const fragmentHtml = sanitizeRawHtmlFragment(sanitizeHtmlFragment(aiRes.rawText));
+    return {
+      isFragment: true,
+      fragmentHtml,
+      aiMeta: {
+        provider: aiRes.provider,
+        model: aiRes.model,
+        keyLabel: aiRes.keyLabel,
+        fallbacksUsed: aiRes.fallbacksUsed || [],
+      },
+    };
+  }
+
+  if (!cleanCurrent || cleanCurrent.length < 20) {
+    throw new ApiError(400, 'Current HTML content is empty');
   }
 
   const systemPrompt = [
@@ -2329,6 +2385,7 @@ export async function editRawHtmlWithAi({
 
   const updatedHtml = sanitizeRawHtmlOutput(aiRes.rawText);
   return {
+    isFragment: false,
     rawHtml: updatedHtml,
     aiMeta: {
       provider: aiRes.provider,

@@ -10,6 +10,7 @@ import { MobileBottomNav } from '../../components/layout/MobileBottomNav';
 import { CartDrawer } from '../../components/shop/CartDrawer';
 import { lazyWithRetry } from '../../utils/lazyWithRetry';
 import { PageBuilderRenderer } from './builder/PageBuilderRenderer';
+import { RawHtmlFrame } from '../../components/common/RawHtmlFrame';
 
 const MarketplaceNavbar = lazyWithRetry(() =>
   import('../../components/layout/MarketplaceNavbar').then((m) => ({
@@ -107,25 +108,7 @@ export function CmsPageView() {
 
       <main className={isCanvas || isRawHtml ? 'w-full flex-1' : 'mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 sm:py-10 lg:px-8'}>
         {isRawHtml ? (
-          <iframe
-            title={page.title || 'Page'}
-            srcDoc={page.rawHtml}
-            sandbox="allow-same-origin allow-popups allow-forms"
-            onLoad={(e) => {
-              try {
-                const doc = e.currentTarget.contentDocument;
-                if (doc?.documentElement) {
-                  e.currentTarget.style.height = `${Math.max(
-                    window.innerHeight,
-                    doc.documentElement.scrollHeight + 24
-                  )}px`;
-                }
-              } catch {
-                // ignore
-              }
-            }}
-            className="block min-h-screen w-full border-0 bg-white"
-          />
+          <RawHtmlFrame title={page.title || 'Page'} html={page.rawHtml} />
         ) : hasBuilderSections ? (
           <PageBuilderRenderer
             builderData={page.builderData}

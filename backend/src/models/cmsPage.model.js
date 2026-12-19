@@ -10,6 +10,8 @@ const pageRevisionSchema = new mongoose.Schema(
       default: 'DEFAULT',
     },
     builderData: { type: mongoose.Schema.Types.Mixed, default: null },
+    rawHtml: { type: String, default: '' },
+    label: { type: String, default: 'Auto snapshot' },
   },
   { _id: true }
 );

@@ -6,6 +6,7 @@ import { CmsPost } from '../models/cmsPost.model.js';
 import { CmsThemeTemplate } from '../models/cmsThemeTemplate.model.js';
 import { StoreConfig } from '../models/storeConfig.model.js';
 import { ApiError } from '../utils/ApiError.js';
+import { sanitizeRawHtmlDocument } from '../utils/htmlSanitizer.js';
 import {
   DEFAULT_GLOBAL_KIT,
   STARTER_BUILDER_TEMPLATES,
@@ -281,7 +282,10 @@ export async function createAdminPage(payload = {}, actor = null) {
   }
 
   const renderMode = payload.renderMode === 'raw_html' ? 'raw_html' : 'builder';
-  const rawHtml = typeof payload.rawHtml === 'string' ? payload.rawHtml : '';
+  const rawHtml =
+    typeof payload.rawHtml === 'string' && payload.rawHtml.trim()
+      ? sanitizeRawHtmlDocument(payload.rawHtml)
+      : '';
 
   const page = await CmsPage.create({
     title,
@@ -340,7 +344,19 @@ export async function updateAdminPage(id, payload = {}, actor = null) {
     page.renderMode = payload.renderMode;
   }
   if (typeof payload.rawHtml === 'string') {
-    page.rawHtml = payload.rawHtml;
+    const nextRaw = payload.rawHtml.trim() ? sanitizeRawHtmlDocument(payload.rawHtml) : '';
+    if (page.rawHtml && nextRaw && page.rawHtml !== nextRaw) {
+      const revs = Array.isArray(page.revisions) ? page.revisions : [];
+      revs.push({
+        label: String(payload.revisionLabel || 'Auto snapshot').trim(),
+        savedBy: actor?.name || 'Admin',
+        savedAt: new Date(),
+        rawHtml: page.rawHtml,
+      });
+      page.revisions = revs.slice(-MAX_REVISIONS);
+      page.markModified('revisions');
+    }
+    page.rawHtml = nextRaw;
   }
   if (payload.builderData && typeof payload.builderData === 'object') {
     const prevSnapshot = ensurePageBuilderData(page);
@@ -418,6 +434,7 @@ export async function getPublicPageBySlug(slug) {
   if (!page) throw new ApiError(404, 'Page not found');
   return {
     ...page,
+    revisions: undefined,
     builderData: ensurePageBuilderData(page),
   };
 }
@@ -499,12 +516,6 @@ export async function updateAdminTemplate(id, payload = {}) {
   if (payload.popupConfig !== undefined) {
     tpl.popupConfig = payload.popupConfig;
     tpl.markModified('popupConfig');
-  }
-  if (payload.renderMode === 'builder' || payload.renderMode === 'raw_html') {
-    page.renderMode = payload.renderMode;
-  }
-  if (typeof payload.rawHtml === 'string') {
-    page.rawHtml = payload.rawHtml;
   }
   if (payload.builderData && typeof payload.builderData === 'object') {
     tpl.builderData = cloneJson(payload.builderData);

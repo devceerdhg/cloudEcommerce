@@ -18,6 +18,7 @@ import {
   Monitor,
   MousePointerClick,
   Redo2,
+  History,
   Save,
   Smartphone,
   Sparkles,
@@ -108,7 +109,11 @@ export function AdminHtmlEditorPage({ mode = 'FUNNEL' }) {
 
   const [showAiBar, setShowAiBar] = useState(true);
   const [aiInstruction, setAiInstruction] = useState('');
+  const [aiSectionInstruction, setAiSectionInstruction] = useState('');
+  const [aiScope, setAiScope] = useState('page'); // 'page' | 'selected'
   const [aiEngine, setAiEngine] = useState('auto'); // 'auto' | 'groq-qwen' | 'gemini-lite'
+  const [showHistory, setShowHistory] = useState(false);
+
   const [aiEditing, setAiEditing] = useState(false);
 
   const [history, setHistory] = useState([]);
@@ -173,6 +178,40 @@ export function AdminHtmlEditorPage({ mode = 'FUNNEL' }) {
     setDirty(true);
     pushHistory(clean);
   }, [pushHistory]);
+
+  // Warn before closing / reloading with unsaved edits
+  useEffect(() => {
+    if (!dirty) return undefined;
+    const onBeforeUnload = (e) => {
+      e.preventDefault();
+      e.returnValue = '';
+      return '';
+    };
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => window.removeEventListener('beforeunload', onBeforeUnload);
+  }, [dirty]);
+
+  const savedRevisions = useMemo(() => {
+    const list = isFunnelMode
+      ? entity?.htmlRevisions || []
+      : (entity?.revisions || []).filter((r) => r?.rawHtml);
+    return [...list].reverse();
+  }, [entity, isFunnelMode]);
+
+  const handleRestoreRevision = (rev) => {
+    if (!rev?.rawHtml) return;
+    if (!window.confirm('Restore this saved version? Your current unsaved edits will be replaced (you can still Undo).')) {
+      return;
+    }
+    pushHistory(rev.rawHtml);
+    setHtml(rev.rawHtml);
+    setIframeSrcDoc(rev.rawHtml);
+    setSelectedInfo(null);
+    selectedElRef.current = null;
+    setDirty(true);
+    setShowHistory(false);
+    toast.success('Version restored — click Save to keep it');
+  };
 
   const handleUndo = () => {
     if (historyIndex <= 0) return;
@@ -419,24 +458,54 @@ export function AdminHtmlEditorPage({ mode = 'FUNNEL' }) {
     setDirty(true);
   };
 
-  const handleAiQuickEdit = async (e, overridePrompt = '') => {
+  const handleSelectParent = () => {
+    const el = selectedElRef.current;
+    const win = iframeRef.current?.contentWindow;
+    if (!el || !el.parentElement || !win) return;
+    const parent = el.parentElement;
+    if (['html', 'body'].includes(parent.tagName.toLowerCase())) {
+      toast('Already at the top-level section');
+      return;
+    }
+    el.removeAttribute('data-studio-selected');
+    el.removeAttribute('contenteditable');
+    parent.setAttribute('data-studio-selected', '1');
+    selectedElRef.current = parent;
+    setSelectedInfo(buildElementSnapshot(parent, win));
+    setAiScope('selected');
+  };
+
+  const handleAiQuickEdit = async (e, overridePrompt = '', forceScope = null) => {
     e?.preventDefault?.();
-    const promptText = String(overridePrompt || aiInstruction || '').trim();
+    const targetScope = forceScope || (selectedInfo ? aiScope : 'page');
+    const promptText = String(
+      overridePrompt || (forceScope === 'selected' ? aiSectionInstruction : aiInstruction) || ''
+    ).trim();
     if (!promptText) {
       toast.error('Please write what you want AI to change');
       return;
     }
 
+    const doc = iframeRef.current?.contentDocument;
     let currentHtml = html;
-    if (editorMode === 'visual') {
-      const doc = iframeRef.current?.contentDocument;
-      if (doc) currentHtml = serializeCleanHtml(doc) || html;
+    if (editorMode === 'visual' && doc) {
+      currentHtml = serializeCleanHtml(doc) || html;
+    }
+
+    let selectedHtml = '';
+    if (targetScope === 'selected' && selectedElRef.current) {
+      const clone = selectedElRef.current.cloneNode(true);
+      clone.removeAttribute('data-studio-selected');
+      clone.removeAttribute('data-studio-hover');
+      clone.removeAttribute('contenteditable');
+      selectedHtml = clone.outerHTML;
     }
 
     setAiEditing(true);
     try {
       const res = await funnelApi.aiEditHtml({
         currentHtml,
+        selectedHtml,
         instruction: promptText,
         preferredProvider:
           aiEngine === 'groq-qwen' ? 'groq' : aiEngine === 'gemini-lite' ? 'gemini' : 'auto',
@@ -447,6 +516,35 @@ export function AdminHtmlEditorPage({ mode = 'FUNNEL' }) {
             ? 'gemini-3.5-flash-lite'
             : '',
       });
+
+      if (res?.isFragment && res?.fragmentHtml && selectedElRef.current && doc) {
+        pushHistory(currentHtml);
+        const wrapper = doc.createElement('div');
+        wrapper.innerHTML = res.fragmentHtml;
+        const replacement = wrapper.firstElementChild;
+        if (replacement) {
+          selectedElRef.current.replaceWith(replacement);
+          replacement.setAttribute('data-studio-selected', '1');
+          selectedElRef.current = replacement;
+          const win = iframeRef.current?.contentWindow;
+          setSelectedInfo(buildElementSnapshot(replacement, win));
+        } else {
+          selectedElRef.current.outerHTML = res.fragmentHtml;
+          selectedElRef.current = null;
+          setSelectedInfo(null);
+        }
+        const nextClean = serializeCleanHtml(doc);
+        if (nextClean) {
+          setHtml(nextClean);
+          pushHistory(nextClean);
+        }
+        setDirty(true);
+        setAiSectionInstruction('');
+        if (forceScope !== 'selected') setAiInstruction('');
+        toast.success(`Selected element updated via ${res.aiMeta?.model || 'AI'}!`);
+        return;
+      }
+
       if (res?.rawHtml) {
         pushHistory(currentHtml);
         setHtml(res.rawHtml);
@@ -639,6 +737,51 @@ export function AdminHtmlEditorPage({ mode = 'FUNNEL' }) {
             </button>
           </div>
 
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setShowHistory((v) => !v)}
+              title="Saved versions"
+              className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#E6DCDF] bg-white px-2 text-xs font-semibold text-[#1F171A] hover:border-[#C25972]"
+            >
+              <History className="h-3.5 w-3.5" />
+              <span className="hidden xl:inline">History ({savedRevisions.length})</span>
+            </button>
+            {showHistory && (
+              <div className="absolute right-0 top-9 z-50 w-72 rounded-xl border border-[#E6DCDF] bg-white p-2 shadow-xl">
+                <p className="px-2 pb-1 text-[11px] font-bold text-[#1F171A]">Saved versions</p>
+                {savedRevisions.length === 0 ? (
+                  <p className="px-2 py-3 text-[11px] text-[#6B5B61]">
+                    No older versions yet. A snapshot is stored automatically each time you save.
+                  </p>
+                ) : (
+                  <div className="max-h-64 space-y-1 overflow-y-auto">
+                    {savedRevisions.map((rev, i) => (
+                      <button
+                        key={rev._id || i}
+                        type="button"
+                        onClick={() => handleRestoreRevision(rev)}
+                        className="flex w-full items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left text-[11px] hover:bg-[#FAF7F5]"
+                      >
+                        <span className="min-w-0">
+                          <span className="block truncate font-semibold text-[#1F171A]">
+                            {rev.label || 'Auto snapshot'}
+                          </span>
+                          <span className="block text-[10px] text-[#6B5B61]">
+                            {rev.savedAt ? new Date(rev.savedAt).toLocaleString() : ''} · {rev.savedBy || 'Admin'}
+                          </span>
+                        </span>
+                        <span className="shrink-0 rounded bg-[#F9EEF1] px-1.5 py-0.5 text-[10px] font-bold text-[#C25972]">
+                          Restore
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
           <button
             type="button"
             onClick={handleUndo}
@@ -724,10 +867,41 @@ export function AdminHtmlEditorPage({ mode = 'FUNNEL' }) {
                 disabled={aiEditing}
                 value={aiInstruction}
                 onChange={(e) => setAiInstruction(e.target.value)}
-                placeholder="Ask AI to edit this page (e.g. সব লেখা বাংলায় করো, বাটন সবুজ করো, প্রাইস ১,৪৯০ টাকা করো)..."
+                placeholder={
+                  selectedInfo && aiScope === 'selected'
+                    ? `Ask AI to edit ONLY selected <${selectedInfo.tag}>...`
+                    : 'Ask AI to edit this page (e.g. সব লেখা বাংলায় করো, বাটন সবুজ করো)...'
+                }
                 className="w-full bg-transparent text-xs text-[#1F171A] outline-none placeholder:text-[#8E7B82] disabled:opacity-60"
               />
             </div>
+
+            {selectedInfo && (
+              <div className="flex items-center gap-0.5 rounded-xl border border-[#DFC4CC] bg-white p-0.5 text-[10px] font-bold">
+                <button
+                  type="button"
+                  onClick={() => setAiScope('selected')}
+                  className={`rounded-lg px-2 py-1 transition ${
+                    aiScope === 'selected'
+                      ? 'bg-[#C25972] text-white'
+                      : 'text-[#6B5B61] hover:bg-[#FAF7F5]'
+                  }`}
+                >
+                  Selected &lt;{selectedInfo.tag}&gt;
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAiScope('page')}
+                  className={`rounded-lg px-2 py-1 transition ${
+                    aiScope === 'page'
+                      ? 'bg-[#1F171A] text-white'
+                      : 'text-[#6B5B61] hover:bg-[#FAF7F5]'
+                  }`}
+                >
+                  Full Page
+                </button>
+              </div>
+            )}
 
             <select
               value={aiEngine}
@@ -877,10 +1051,20 @@ export function AdminHtmlEditorPage({ mode = 'FUNNEL' }) {
                 </div>
               ) : (
                 <div className="space-y-4">
-                  <div className="flex items-center justify-between">
-                    <span className="inline-flex items-center gap-1 rounded-lg bg-[#F9EEF1] px-2.5 py-1 font-mono text-[11px] font-bold text-[#C25972]">
-                      &lt;{selectedInfo.tag}&gt;
-                    </span>
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5">
+                      <span className="inline-flex items-center gap-1 rounded-lg bg-[#F9EEF1] px-2.5 py-1 font-mono text-[11px] font-bold text-[#C25972]">
+                        &lt;{selectedInfo.tag}&gt;
+                      </span>
+                      <button
+                        type="button"
+                        onClick={handleSelectParent}
+                        title="Select parent section/container"
+                        className="rounded-lg border border-[#E6DCDF] bg-[#FAF7F5] px-2 py-1 text-[10px] font-bold text-[#4A3F43] hover:border-[#C25972] hover:text-[#C25972]"
+                      >
+                        ↑ Parent
+                      </button>
+                    </div>
                     <div className="flex items-center gap-1">
                       <button
                         type="button"
@@ -1081,6 +1265,37 @@ export function AdminHtmlEditorPage({ mode = 'FUNNEL' }) {
                       </div>
                     </div>
                   )}
+
+                  {/* AI EDIT FOR SELECTED ELEMENT / SECTION */}
+                  <div className="rounded-2xl border border-[#E8CBD3] bg-[#FDF7F8] p-3 space-y-2">
+                    <p className="flex items-center gap-1.5 text-[11px] font-bold text-[#C25972]">
+                      <Sparkles className="h-3.5 w-3.5" /> Edit Selected &lt;{selectedInfo.tag}&gt; with AI
+                    </p>
+                    <textarea
+                      rows={2}
+                      disabled={aiEditing}
+                      value={aiSectionInstruction}
+                      onChange={(e) => setAiSectionInstruction(e.target.value)}
+                      placeholder={`Tell AI how to update ONLY this <${selectedInfo.tag}>...`}
+                      className="w-full rounded-xl border border-[#DFC4CC] bg-white p-2 text-[11px] outline-none focus:border-[#C25972]"
+                    />
+                    <button
+                      type="button"
+                      disabled={aiEditing}
+                      onClick={() => handleAiQuickEdit(null, aiSectionInstruction, 'selected')}
+                      className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#C25972] px-3 py-1.5 text-[11px] font-bold text-white transition hover:bg-[#A44259] disabled:opacity-60"
+                    >
+                      {aiEditing ? (
+                        <>
+                          <Loader2 className="h-3 w-3 animate-spin" /> Updating &lt;{selectedInfo.tag}&gt;...
+                        </>
+                      ) : (
+                        <>
+                          <Sparkles className="h-3 w-3" /> Apply to &lt;{selectedInfo.tag}&gt;
+                        </>
+                      )}
+                    </button>
+                  </div>
                 </div>
               )}
             </div>

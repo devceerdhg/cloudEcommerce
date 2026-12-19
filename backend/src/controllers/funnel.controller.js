@@ -21,6 +21,7 @@ import {
   startAiCloneJob,
 } from '../services/aiFunnelCloner.service.js';
 import { ApiError } from '../utils/ApiError.js';
+import { sanitizeRawHtmlDocument } from '../utils/htmlSanitizer.js';
 import { ApiResponse } from '../utils/ApiResponse.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 
@@ -76,7 +77,7 @@ export const getFunnelBySlug = asyncHandler(async (req, res) => {
   const isPreview = req.query.preview === '1' && ['ADMIN', 'STAFF'].includes(req.user?.role);
   const filter = isPreview ? { slug: rawSlug } : { slug: rawSlug, status: 'ACTIVE' };
 
-  const funnel = await populateFunnelQuery(Funnel.findOne(filter)).lean();
+  const funnel = await populateFunnelQuery(Funnel.findOne(filter).select('-htmlRevisions')).lean();
   if (!funnel) {
     throw new ApiError(404, 'Landing page not found or not active');
   }
@@ -427,7 +428,9 @@ export const getAdminFunnels = asyncHandler(async (req, res) => {
     query.$or = [{ title: rx }, { slug: rx }, { templateId: rx }];
   }
 
-  const funnels = await populateFunnelQuery(Funnel.find(query).sort({ updatedAt: -1 })).lean();
+  const funnels = await populateFunnelQuery(
+    Funnel.find(query).select('-rawHtml -htmlRevisions').sort({ updatedAt: -1 })
+  ).lean();
 
   const summary = funnels.reduce(
     (acc, f) => {
@@ -467,6 +470,9 @@ export const getAdminFunnelById = asyncHandler(async (req, res) => {
 
 export const createFunnel = asyncHandler(async (req, res) => {
   const body = { ...req.body };
+  if (typeof body.rawHtml === 'string') {
+    body.rawHtml = body.rawHtml.trim() ? sanitizeRawHtmlDocument(body.rawHtml) : '';
+  }
   body.slug = await buildUniqueSlug(body.slug || body.title);
   body.createdBy = req.user?._id || null;
 
@@ -483,6 +489,25 @@ export const updateFunnel = asyncHandler(async (req, res) => {
   }
 
   const updates = { ...req.body };
+  let htmlRevisionPush = null;
+  if (typeof updates.rawHtml === 'string') {
+    updates.rawHtml = updates.rawHtml.trim() ? sanitizeRawHtmlDocument(updates.rawHtml) : '';
+    if (existing.rawHtml && updates.rawHtml && existing.rawHtml !== updates.rawHtml) {
+      htmlRevisionPush = {
+        htmlRevisions: {
+          $each: [
+            {
+              savedAt: new Date(),
+              savedBy: req.user?.name || 'Admin',
+              label: String(req.body?.revisionLabel || 'Auto snapshot').slice(0, 80),
+              rawHtml: existing.rawHtml,
+            },
+          ],
+          $slice: -15,
+        },
+      };
+    }
+  }
   if (updates.slug !== undefined) {
     updates.slug = await buildUniqueSlug(updates.slug || existing.title, existing._id);
   }
@@ -490,7 +515,7 @@ export const updateFunnel = asyncHandler(async (req, res) => {
   const updated = await populateFunnelQuery(
     Funnel.findByIdAndUpdate(
       existing._id,
-      { $set: updates },
+      { $set: updates, ...(htmlRevisionPush ? { $push: htmlRevisionPush } : {}) },
       { returnDocument: 'after', runValidators: true }
     )
   ).lean();
@@ -612,6 +637,7 @@ export const aiEditRawHtml = asyncHandler(async (req, res) => {
     : 'auto';
   const result = await editRawHtmlWithAi({
     currentHtml: req.body?.currentHtml || '',
+    selectedHtml: req.body?.selectedHtml || '',
     instruction: req.body?.instruction || '',
     preferredProvider,
     preferredModel: String(req.body?.preferredModel || '').trim(),

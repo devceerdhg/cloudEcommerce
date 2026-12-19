@@ -17,6 +17,7 @@ import { paymentApi } from '../../api/payment.api';
 import { FunnelRenderer } from '../../components/funnel/FunnelRenderer';
 import { PageBuilderRenderer } from '../cms/builder/PageBuilderRenderer';
 import { FunnelCheckoutWidget } from '../cms/builder/FunnelCheckoutWidget';
+import { RawHtmlFrame } from '../../components/common/RawHtmlFrame';
 import { formatPrice } from '../../utils/formatPrice';
 import {
   captureAttributionFromUrl,
@@ -230,29 +231,8 @@ export function FunnelLandingPage() {
       }
     }
 
-    const bindIframeLoad = (e) => {
-      try {
-        const doc = e.currentTarget.contentDocument;
-        if (doc?.documentElement) {
-          e.currentTarget.style.height = `${Math.max(
-            60,
-            doc.documentElement.scrollHeight + 8
-          )}px`;
-          if (attachLiveCheckout) {
-            doc.addEventListener('click', (ev) => {
-              const anchor = ev.target?.closest?.('a[href="#funnel-checkout"]');
-              if (anchor) {
-                ev.preventDefault();
-                document
-                  .getElementById('live-funnel-checkout')
-                  ?.scrollIntoView({ behavior: 'smooth' });
-              }
-            });
-          }
-        }
-      } catch {
-        // ignore
-      }
+    const scrollToCheckout = () => {
+      document.getElementById('live-funnel-checkout')?.scrollIntoView({ behavior: 'smooth' });
     };
 
     const checkoutEl = attachLiveCheckout ? (
@@ -296,23 +276,19 @@ export function FunnelLandingPage() {
           </div>
         )}
 
-        <iframe
+        <RawHtmlFrame
           title={funnel.title || 'Landing Page'}
-          srcDoc={topHtml}
-          sandbox="allow-same-origin allow-popups allow-forms"
-          onLoad={bindIframeLoad}
-          className="block w-full border-0 bg-white"
+          html={topHtml}
+          onCheckoutClick={attachLiveCheckout ? scrollToCheckout : undefined}
         />
 
         {checkoutEl}
 
         {hasInlineCheckout && bottomHtml && (
-          <iframe
+          <RawHtmlFrame
             title={`${funnel.title || 'Landing Page'} Bottom`}
-            srcDoc={bottomHtml}
-            sandbox="allow-same-origin allow-popups allow-forms"
-            onLoad={bindIframeLoad}
-            className="block w-full border-0 bg-white"
+            html={bottomHtml}
+            onCheckoutClick={scrollToCheckout}
           />
         )}
       </div>

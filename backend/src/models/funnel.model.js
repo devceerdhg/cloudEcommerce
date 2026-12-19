@@ -194,6 +194,20 @@ const funnelSchema = new mongoose.Schema(
       type: String,
       default: '',
     },
+    htmlRevisions: {
+      type: [
+        new mongoose.Schema(
+          {
+            savedAt: { type: Date, default: Date.now },
+            savedBy: { type: String, default: 'Admin' },
+            label: { type: String, default: 'Auto snapshot' },
+            rawHtml: { type: String, default: '' },
+          },
+          { _id: true }
+        ),
+      ],
+      default: [],
+    },
     builderData: {
       type: mongoose.Schema.Types.Mixed,
       default: null,
