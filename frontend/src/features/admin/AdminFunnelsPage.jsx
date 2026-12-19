@@ -416,14 +416,30 @@ export function AdminFunnelsPage() {
                           )}
                           <div className="min-w-0">
                             <div className="flex flex-wrap items-center gap-2">
-                              <button
-                                type="button"
-                                onClick={() => navigate(`/admin/funnels/builder/${f._id}`)}
-                                className="truncate text-sm font-semibold text-slate-900 hover:text-[#C25972]"
-                              >
-                                {f.title}
-                              </button>
+                              {f.renderMode === 'raw_html' ? (
+                                <a
+                                  href={`/lp/${f.slug}${f.status !== 'ACTIVE' ? '?preview=1' : ''}`}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="truncate text-sm font-semibold text-slate-900 hover:text-[#C25972]"
+                                >
+                                  {f.title}
+                                </a>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={() => navigate(`/admin/funnels/builder/${f._id}`)}
+                                  className="truncate text-sm font-semibold text-slate-900 hover:text-[#C25972]"
+                                >
+                                  {f.title}
+                                </button>
+                              )}
                               <StatusBadge status={f.status} />
+                              {f.renderMode === 'raw_html' && (
+                                <span className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-semibold text-indigo-700">
+                                  Standalone HTML
+                                </span>
+                              )}
                               {pkgCount === 0 && (
                                 <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-800">
                                   <AlertCircle className="h-3 w-3" /> Add products
@@ -465,14 +481,16 @@ export function AdminFunnelsPage() {
 
                       <td className="px-5 py-3.5">
                         <div className="flex items-center justify-end gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => navigate(`/admin/funnels/builder/${f._id}`)}
-                            title="Design in Visual Page Builder"
-                            className="inline-flex h-8 items-center gap-1 rounded-lg bg-[#1F171A] px-3 text-xs font-semibold text-white transition hover:bg-[#C25972]"
-                          >
-                            <LayoutTemplate className="h-3.5 w-3.5" /> Visual Builder
-                          </button>
+                          {f.renderMode !== 'raw_html' && (
+                            <button
+                              type="button"
+                              onClick={() => navigate(`/admin/funnels/builder/${f._id}`)}
+                              title="Design in Visual Page Builder"
+                              className="inline-flex h-8 items-center gap-1 rounded-lg bg-[#1F171A] px-3 text-xs font-semibold text-white transition hover:bg-[#C25972]"
+                            >
+                              <LayoutTemplate className="h-3.5 w-3.5" /> Visual Builder
+                            </button>
+                          )}
 
                           <button
                             type="button"
