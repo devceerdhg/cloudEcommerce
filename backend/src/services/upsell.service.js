@@ -297,7 +297,7 @@ export async function getEligibleUpsellsForOrder(orderNumber) {
   const order = await Order.findOne({ orderNumber: String(orderNumber).trim() })
     .populate({ path: 'items.product', select: 'category categories' })
     .lean();
-  if (!order) throw ApiError.notFound('Order not found');
+  if (!order) throw new ApiError(404, 'Order not found');
 
   const isBlocked = order.fraudCheck?.status === 'BLOCKED';
   const isUnverified = Boolean(order.fraudCheck?.otpRequired && !order.fraudCheck?.otpVerified);
@@ -380,52 +380,52 @@ export async function getEligibleUpsellsForOrder(orderNumber) {
 
 export async function acceptUpsellForOrder(orderNumber, upsellId, { quantity = 1, variantId = null } = {}) {
   const config = await getUpsellConfig();
-  if (!config.enabled) throw ApiError.badRequest('Post-purchase upsells are currently disabled');
+  if (!config.enabled) throw new ApiError(400, 'Post-purchase upsells are currently disabled');
 
   const order = await Order.findOne({ orderNumber: String(orderNumber).trim() });
-  if (!order) throw ApiError.notFound('Order not found');
+  if (!order) throw new ApiError(404, 'Order not found');
 
   if (order.fraudCheck?.status === 'BLOCKED') {
-    throw ApiError.badRequest('This order is not eligible for upsell offers');
+    throw new ApiError(400, 'This order is not eligible for upsell offers');
   }
   if (order.fraudCheck?.otpRequired && !order.fraudCheck?.otpVerified) {
-    throw ApiError.badRequest('Please verify OTP before adding items');
+    throw new ApiError(400, 'Please verify OTP before adding items');
   }
   if (!config.eligibleOrderStatuses.includes(order.orderStatus)) {
-    throw ApiError.badRequest('Order is already being fulfilled and cannot be modified');
+    throw new ApiError(400, 'Order is already being fulfilled and cannot be modified');
   }
   if (!config.eligiblePaymentMethods.includes(order.paymentMethod)) {
-    throw ApiError.badRequest('This payment method is not eligible for post-purchase upsells');
+    throw new ApiError(400, 'This payment method is not eligible for post-purchase upsells');
   }
   if (!config.allowOnPaidOrders && order.paymentStatus === 'PAID') {
-    throw ApiError.badRequest('Paid orders cannot be modified automatically');
+    throw new ApiError(400, 'Paid orders cannot be modified automatically');
   }
   if (!config.allowMultipleAccepts && (order.postPurchaseUpsells || []).length > 0) {
-    throw ApiError.badRequest('You have already claimed a post-purchase offer on this order');
+    throw new ApiError(400, 'You have already claimed a post-purchase offer on this order');
   }
 
   const rule = await PostPurchaseUpsell.findById(upsellId);
-  if (!rule || !rule.isActive) throw ApiError.notFound('Upsell offer not found or inactive');
+  if (!rule || !rule.isActive) throw new ApiError(404, 'Upsell offer not found or inactive');
 
   if ((order.postPurchaseUpsells || []).some((u) => String(u.upsellId) === String(rule._id))) {
-    throw ApiError.badRequest('This offer has already been added to your order');
+    throw new ApiError(400, 'This offer has already been added to your order');
   }
 
   const windowMinutes = rule.timerMinutes > 0 ? rule.timerMinutes : config.defaultTimerMinutes;
   const expiresAt = new Date(new Date(order.createdAt).getTime() + windowMinutes * 60 * 1000);
   if (Date.now() > expiresAt.getTime()) {
-    throw ApiError.badRequest('This post-purchase offer window has expired');
+    throw new ApiError(400, 'This post-purchase offer window has expired');
   }
 
   if (rule.maxRedemptions > 0 && Number(rule.stats?.accepted || 0) >= rule.maxRedemptions) {
-    throw ApiError.badRequest('This offer has reached its redemption limit');
+    throw new ApiError(400, 'This offer has reached its redemption limit');
   }
 
   const qty = Math.max(1, Math.min(rule.maxQuantity || 1, Number(quantity) || 1));
 
   const product = await Product.findById(rule.product);
   if (!product || product.isActive === false) {
-    throw ApiError.notFound('Offered product is no longer available');
+    throw new ApiError(404, 'Offered product is no longer available');
   }
 
   // Resolve variant (locked by rule, or selected by customer, or first in-stock)
@@ -438,14 +438,14 @@ export async function acceptUpsellForOrder(orderNumber, upsellId, { quantity = 1
     if (!variant) {
       variant = product.variants.find((v) => Number(v.stock ?? 0) >= qty);
     }
-    if (!variant) throw ApiError.badRequest('Selected variant is out of stock');
+    if (!variant) throw new ApiError(400, 'Selected variant is out of stock');
     if (Number(variant.stock ?? 0) < qty) {
-      throw ApiError.badRequest(`Only ${variant.stock} left in stock for this variant`);
+      throw new ApiError(400, `Only ${variant.stock} left in stock for this variant`);
     }
   } else {
     const currentStock = Number(product.totalStock ?? product.stock ?? 0);
     if (currentStock < qty) {
-      throw ApiError.badRequest(`Only ${currentStock} left in stock`);
+      throw new ApiError(400, `Only ${currentStock} left in stock`);
     }
   }
 
@@ -536,7 +536,7 @@ export async function acceptUpsellForOrder(orderNumber, upsellId, { quantity = 1
 
 export async function declineUpsellForOrder(orderNumber, upsellId) {
   const order = await Order.findOne({ orderNumber: String(orderNumber).trim() });
-  if (!order) throw ApiError.notFound('Order not found');
+  if (!order) throw new ApiError(404, 'Order not found');
 
   const alreadyDeclined = (order.declinedUpsellIds || []).some(
     (id) => String(id) === String(upsellId)
@@ -580,11 +580,11 @@ export async function listUpsells() {
 }
 
 export async function createUpsell(payload = {}) {
-  if (!payload.title?.trim()) throw ApiError.badRequest('Offer title is required');
-  if (!payload.product) throw ApiError.badRequest('Please select a product for this upsell offer');
+  if (!payload.title?.trim()) throw new ApiError(400, 'Offer title is required');
+  if (!payload.product) throw new ApiError(400, 'Please select a product for this upsell offer');
 
   const prod = await Product.findById(payload.product).select('_id').lean();
-  if (!prod) throw ApiError.notFound('Selected product not found');
+  if (!prod) throw new ApiError(404, 'Selected product not found');
 
   const doc = await PostPurchaseUpsell.create({
     title: payload.title.trim(),
@@ -631,7 +631,7 @@ export async function createUpsell(payload = {}) {
 
 export async function updateUpsell(id, payload = {}) {
   const rule = await PostPurchaseUpsell.findById(id);
-  if (!rule) throw ApiError.notFound('Upsell offer not found');
+  if (!rule) throw new ApiError(404, 'Upsell offer not found');
 
   const allowedFields = [
     'title',
@@ -686,7 +686,7 @@ export async function updateUpsell(id, payload = {}) {
 
 export async function deleteUpsell(id) {
   const deleted = await PostPurchaseUpsell.findByIdAndDelete(id);
-  if (!deleted) throw ApiError.notFound('Upsell offer not found');
+  if (!deleted) throw new ApiError(404, 'Upsell offer not found');
   return { deleted: true, _id: id };
 }
 
