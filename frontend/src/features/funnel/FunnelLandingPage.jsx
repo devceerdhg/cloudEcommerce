@@ -1,19 +1,33 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, ShoppingBag } from 'lucide-react';
+import {
+  ArrowLeft,
+  CheckCircle2,
+  Eye,
+  LayoutTemplate,
+  MessageCircle,
+  Phone,
+  ShoppingBag,
+} from 'lucide-react';
 import toast from 'react-hot-toast';
 import { funnelApi } from '../../api/funnel.api';
 import { paymentApi } from '../../api/payment.api';
 import { FunnelRenderer } from '../../components/funnel/FunnelRenderer';
 import { PageBuilderRenderer } from '../cms/builder/PageBuilderRenderer';
-import { captureAttributionFromUrl, getAttributionSnapshot, trackEvent } from '../../utils/tracker';
+import { formatPrice } from '../../utils/formatPrice';
+import {
+  captureAttributionFromUrl,
+  getAttributionSnapshot,
+  trackEvent,
+} from '../../utils/tracker';
 
 export function FunnelLandingPage() {
   const { slug } = useParams();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
-  const previewParam = searchParams.get('preview') === '1' ? { preview: '1' } : {};
+  const isPreviewParam = searchParams.get('preview') === '1';
+  const previewParam = isPreviewParam ? { preview: '1' } : {};
 
   const { data, isLoading, isError } = useQuery({
     queryKey: ['funnel', 'public', slug, searchParams.get('preview') || ''],
@@ -27,6 +41,14 @@ export function FunnelLandingPage() {
   const [completedOrder, setCompletedOrder] = useState(null);
   const viewTrackedRef = useRef(false);
   const checkoutTrackedRef = useRef(false);
+
+  const defaultPkg = useMemo(
+    () =>
+      (funnel?.packages || []).find((p) => p.isDefault) ||
+      (funnel?.packages || [])[0] ||
+      null,
+    [funnel?.packages]
+  );
 
   // SEO Meta & Page Title management
   useEffect(() => {
@@ -58,10 +80,6 @@ export function FunnelLandingPage() {
     viewTrackedRef.current = true;
     captureAttributionFromUrl(funnel.slug);
 
-    const defaultPkg =
-      (funnel.packages || []).find((p) => p.isDefault) ||
-      (funnel.packages || [])[0] ||
-      null;
     const firstProd = defaultPkg?.items?.[0]?.productId;
 
     trackEvent('ViewContent', {
@@ -71,20 +89,24 @@ export function FunnelLandingPage() {
       value: Number(defaultPkg?.offerPrice || 0),
       currency: 'BDT',
     });
-  }, [funnel]);
+  }, [funnel, defaultPkg]);
 
   const handleFormInteract = () => {
     if (!funnel || checkoutTrackedRef.current) return;
     checkoutTrackedRef.current = true;
-    const defaultPkg =
-      (funnel.packages || []).find((p) => p.isDefault) ||
-      (funnel.packages || [])[0] ||
-      null;
     trackEvent('InitiateCheckout', {
       content_name: funnel.title,
       value: Number(defaultPkg?.offerPrice || 0),
       currency: 'BDT',
     });
+  };
+
+  const scrollToCheckout = () => {
+    handleFormInteract();
+    const el = document.getElementById('funnel-checkout');
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
   };
 
   const handleSubmitOrder = async (payload) => {
@@ -135,7 +157,7 @@ export function FunnelLandingPage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-[#FDFBF7] px-4 py-14">
+      <div className="min-h-screen bg-[#FAF7F5] px-4 py-14">
         <div className="mx-auto max-w-5xl animate-pulse space-y-6">
           <div className="h-8 w-3/4 rounded-xl bg-stone-200" />
           <div className="grid gap-6 md:grid-cols-2">
@@ -153,17 +175,17 @@ export function FunnelLandingPage() {
 
   if (isError || !funnel) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-[#FDFBF7] px-4 text-center text-[#261D1E]">
-        <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-rose-100 text-rose-700">
+      <div className="flex min-h-screen flex-col items-center justify-center bg-[#FAF7F5] px-4 text-center text-[#1F171A]">
+        <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[#F9EEF1] text-[#C25972]">
           <ShoppingBag className="h-8 w-8" />
         </div>
         <h1 className="mt-4 font-serif text-3xl font-semibold">Offer Page Unavailable</h1>
-        <p className="mt-2 max-w-md text-sm text-stone-600">
+        <p className="mt-2 max-w-md text-sm text-[#6B5B61]">
           This landing page may have expired or been paused. Explore our latest collections in the main store.
         </p>
         <Link
           to="/"
-          className="mt-6 inline-flex items-center gap-2 rounded-full bg-[#8E4C52] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#733B40]"
+          className="mt-6 inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#1F171A] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#C25972]"
         >
           <ArrowLeft className="h-4 w-4" /> Visit Main Store
         </Link>
@@ -178,9 +200,9 @@ export function FunnelLandingPage() {
     if (completedOrder) {
       return (
         <div className="flex min-h-screen flex-col items-center justify-center bg-[#FAF7F5] px-4 py-16 text-center text-[#1F171A]">
-          <div className="max-w-lg rounded-3xl border border-[#E6DCDF] bg-white p-8 shadow-sm">
+          <div className="w-full max-w-lg rounded-3xl border border-[#E6DCDF] bg-white p-7 shadow-sm sm:p-9">
             <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
-              <ShoppingBag className="h-7 w-7" />
+              <CheckCircle2 className="h-7 w-7" />
             </div>
             <h1 className="mt-4 font-serif text-3xl font-semibold">
               {funnel.checkout?.thankYouHeadline || 'Thank You! Your Order Is Confirmed'}
@@ -189,22 +211,93 @@ export function FunnelLandingPage() {
               {funnel.checkout?.thankYouMessage ||
                 'Our team will verify and dispatch your parcel shortly.'}
             </p>
-            <p className="mt-4 rounded-xl bg-[#FAF7F5] px-4 py-2 font-mono text-xs font-semibold text-[#1F171A]">
-              Order #{completedOrder.orderNumber}
-            </p>
-            <Link
-              to="/"
-              className="mt-6 inline-flex items-center gap-2 rounded-full bg-[#1F171A] px-6 py-2.5 text-xs font-semibold text-white hover:bg-[#C25972]"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" /> Visit Main Store
-            </Link>
+
+            <div className="mt-5 space-y-2 rounded-2xl border border-[#E6DCDF] bg-[#FAF7F5] p-4 text-left text-xs">
+              <div className="flex items-center justify-between">
+                <span className="text-[#6B5B61]">Order Number</span>
+                <span className="font-mono font-bold text-[#1F171A]">
+                  #{completedOrder.orderNumber}
+                </span>
+              </div>
+              {completedOrder.totalAmount !== undefined && (
+                <div className="flex items-center justify-between">
+                  <span className="text-[#6B5B61]">Payable Total</span>
+                  <span className="font-bold text-[#C25972]">
+                    {formatPrice(completedOrder.totalAmount)}
+                  </span>
+                </div>
+              )}
+              {completedOrder.paymentMethod && (
+                <div className="flex items-center justify-between">
+                  <span className="text-[#6B5B61]">Payment Method</span>
+                  <span className="font-semibold text-[#1F171A]">
+                    {completedOrder.paymentMethod === 'COD'
+                      ? 'Cash on Delivery'
+                      : completedOrder.paymentMethod}
+                  </span>
+                </div>
+              )}
+            </div>
+
+            <div className="mt-6 flex flex-wrap items-center justify-center gap-2.5">
+              <Link
+                to={`/order-success/${completedOrder.orderNumber}`}
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#1F171A] px-6 py-2.5 text-xs font-semibold text-white hover:bg-[#C25972]"
+              >
+                View Order Invoice
+              </Link>
+              <Link
+                to="/"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[#E6DCDF] bg-white px-5 py-2.5 text-xs font-semibold text-[#1F171A] hover:border-[#C25972]"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" /> Visit Main Store
+              </Link>
+            </div>
           </div>
         </div>
       );
     }
 
+    const rawWhatsapp = String(funnel.checkout?.whatsappNumber || '').replace(/\D/g, '');
+    const whatsappHref = rawWhatsapp
+      ? `https://wa.me/${rawWhatsapp.startsWith('88') ? rawWhatsapp : `88${rawWhatsapp.replace(/^0/, '0')}`}?text=${encodeURIComponent(
+          `Hello! I want to order "${funnel.title}".`
+        )}`
+      : '';
+    const callNumber = String(funnel.checkout?.callNumber || '').trim();
+    const showStickyBar =
+      funnel.checkout?.showStickyMobileBar !== false && (funnel.packages?.length || 0) > 0;
+    const primaryBtnColor = funnel.style?.primaryColor || '#1F171A';
+
     return (
-      <div className="min-h-screen w-full" style={{ backgroundColor: funnel.builderData?.pageSettings?.background || '#FAF7F5' }}>
+      <div
+        className={`min-h-screen w-full ${showStickyBar ? 'pb-20 md:pb-0' : ''}`}
+        style={{
+          backgroundColor: funnel.builderData?.pageSettings?.background || '#FAF7F5',
+        }}
+      >
+        {/* Admin Draft / Paused Preview Banner */}
+        {(isPreviewParam || funnel.status !== 'ACTIVE') && (
+          <div className="sticky top-0 z-40 flex flex-wrap items-center justify-between gap-2 border-b border-amber-300 bg-amber-50 px-4 py-2 text-xs text-amber-950">
+            <div className="flex items-center gap-2">
+              <Eye className="h-3.5 w-3.5 text-amber-700" />
+              <span>
+                <strong>Admin Preview Mode</strong> · Current status:{' '}
+                <span className="rounded bg-amber-200/70 px-1.5 py-0.5 font-bold">
+                  {funnel.status}
+                </span>
+                {funnel.status !== 'ACTIVE' && ' (Publish live to accept public customer orders)'}
+              </span>
+            </div>
+            <Link
+              to={`/admin/funnels/builder/${funnel._id}`}
+              className="inline-flex items-center gap-1 rounded-full bg-[#1F171A] px-3 py-1 text-[11px] font-semibold text-white hover:bg-[#C25972]"
+            >
+              <LayoutTemplate className="h-3 w-3" /> Edit in Visual Builder
+            </Link>
+          </div>
+        )}
+
         <PageBuilderRenderer
           builderData={funnel.builderData}
           pageId={funnel._id}
@@ -213,11 +306,73 @@ export function FunnelLandingPage() {
           isEditing={false}
           funnelContext={{
             funnel,
+            isPreview: isPreviewParam && funnel.status !== 'ACTIVE',
             submittingOrder: submitting,
             onSubmitOrder: handleSubmitOrder,
             onFormInteract: handleFormInteract,
           }}
         />
+
+        {/* Floating Desktop/Mobile Quick Support Pills (WhatsApp & Call) */}
+        {(whatsappHref || callNumber) && (
+          <div
+            className={`fixed right-4 z-30 flex flex-col items-end gap-2 ${
+              showStickyBar ? 'bottom-24 md:bottom-6' : 'bottom-6'
+            }`}
+          >
+            {callNumber && (
+              <a
+                href={`tel:${callNumber}`}
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[#E6DCDF] bg-white px-4 py-2.5 text-xs font-bold text-[#1F171A] shadow-lg transition hover:border-[#C25972]"
+                title={`Call ${callNumber}`}
+              >
+                <Phone className="h-4 w-4 text-[#C25972]" />
+                <span className="hidden sm:inline">{callNumber}</span>
+              </a>
+            )}
+            {whatsappHref && (
+              <a
+                href={whatsappHref}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#1F171A] px-4 py-2.5 text-xs font-bold text-white shadow-lg transition hover:bg-[#C25972]"
+              >
+                <MessageCircle className="h-4 w-4 text-emerald-400" />
+                <span>WhatsApp Order</span>
+              </a>
+            )}
+          </div>
+        )}
+
+        {/* Sticky Mobile Bottom Conversion Bar */}
+        {showStickyBar && (
+          <div className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-between gap-3 border-t border-[#E6DCDF] bg-white/95 px-4 py-2.5 shadow-[0_-6px_24px_rgba(31,23,26,0.08)] backdrop-blur-md md:hidden">
+            <div className="min-w-0">
+              <p className="truncate text-[11px] font-medium text-[#6B5B61]">
+                {defaultPkg?.name || funnel.title}
+              </p>
+              <div className="flex items-baseline gap-1.5">
+                <span className="text-base font-bold text-[#1F171A]">
+                  {formatPrice(defaultPkg?.offerPrice || 0)}
+                </span>
+                {Number(defaultPkg?.regularPrice || 0) > Number(defaultPkg?.offerPrice || 0) && (
+                  <span className="text-xs text-[#8A7980] line-through">
+                    {formatPrice(defaultPkg.regularPrice)}
+                  </span>
+                )}
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={scrollToCheckout}
+              className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full px-5 py-2.5 text-xs font-bold text-white shadow-sm transition active:scale-[0.98]"
+              style={{ backgroundColor: primaryBtnColor }}
+            >
+              <ShoppingBag className="h-3.5 w-3.5" />
+              {funnel.checkout?.ctaText || 'Order Now'}
+            </button>
+          </div>
+        )}
       </div>
     );
   }

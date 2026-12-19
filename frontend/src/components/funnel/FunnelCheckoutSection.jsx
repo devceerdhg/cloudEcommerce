@@ -10,9 +10,17 @@ import {
 import { formatPrice } from '../../utils/formatPrice';
 
 const getCheckoutVariant = (layoutEngine) => {
-  if (layoutEngine === 'cartflows-vsl-longform') return 'vsl-single-column';
-  if (layoutEngine === 'obsidian-cyber-tech') return 'obsidian-vault';
-  if (layoutEngine === 'bento-modern-saas' || layoutEngine === 'clinical-derma-lab') {
+  if (layoutEngine === 'cartflows-vsl-longform' || layoutEngine === 'vsl-single-column') {
+    return 'vsl-single-column';
+  }
+  if (layoutEngine === 'obsidian-cyber-tech' || layoutEngine === 'obsidian-vault') {
+    return 'obsidian-vault';
+  }
+  if (
+    layoutEngine === 'bento-modern-saas' ||
+    layoutEngine === 'clinical-derma-lab' ||
+    layoutEngine === 'bento-modular'
+  ) {
     return 'bento-modular';
   }
   return 'clean-two-column';

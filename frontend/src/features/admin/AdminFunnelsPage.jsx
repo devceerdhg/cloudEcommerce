@@ -2,14 +2,15 @@ import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  AlertCircle,
   ArrowUpRight,
   Copy,
   CopyPlus,
   ExternalLink,
   Eye,
   LayoutTemplate,
+  Package,
   Pause,
-  Pencil,
   Play,
   Plus,
   Search,
@@ -29,7 +30,7 @@ import { formatPrice } from '../../utils/formatPrice';
 import { StatusBadge } from '../../components/admin/StatusBadge';
 import { CustomSelect } from '../../components/common/FormControls';
 import { useConfirm } from '../../components/common/ConfirmDialog';
-import { FunnelEditorStudio } from './components/FunnelEditorStudio';
+import { FunnelCommerceModal } from './components/FunnelCommerceModal';
 
 const STATUS_FILTER_OPTIONS = [
   { value: '', label: 'All Statuses' },
@@ -38,12 +39,30 @@ const STATUS_FILTER_OPTIONS = [
   { value: 'PAUSED', label: 'Paused' },
 ];
 
+function resolveFunnelThumb(f, tpl) {
+  for (const sec of f.builderData?.sections || []) {
+    for (const col of sec.columns || []) {
+      for (const w of col.widgets || []) {
+        if (w.widgetType === 'IMAGE' && w.content?.src) return w.content.src;
+      }
+    }
+  }
+  const pkgImg = f.packages?.[0]?.imageUrl;
+  if (pkgImg) return pkgImg;
+  const prod = f.packages?.[0]?.items?.[0]?.productId;
+  if (prod && typeof prod === 'object') {
+    const firstImg = prod.images?.find((i) => i?.isPrimary)?.url || prod.images?.[0]?.url || prod.images?.[0];
+    if (typeof firstImg === 'string' && firstImg) return firstImg;
+  }
+  return f.content?.hero?.heroImageUrl || tpl?.starterContent?.hero?.heroImageUrl || '';
+}
+
 export function AdminFunnelsPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { confirm } = useConfirm();
 
-  const [editingFunnel, setEditingFunnel] = useState(null);
+  const [commerceModalFunnel, setCommerceModalFunnel] = useState(null);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [nicheFilter, setNicheFilter] = useState('');
@@ -92,14 +111,19 @@ export function AdminFunnelsPage() {
   );
 
   const handleCreateFromTemplate = (templateId) => {
-    setEditingFunnel(createStarterFunnelDraft(templateId));
+    setCommerceModalFunnel(createStarterFunnelDraft(templateId));
   };
 
   const handleToggleStatus = async (funnel) => {
     const nextStatus = funnel.status === 'ACTIVE' ? 'PAUSED' : 'ACTIVE';
+    if (nextStatus === 'ACTIVE' && (!funnel.packages || funnel.packages.length === 0)) {
+      toast.error('Please add at least 1 product package before publishing live');
+      setCommerceModalFunnel(funnel);
+      return;
+    }
     try {
       await funnelApi.updateFunnelStatus(funnel._id, nextStatus);
-      toast.success(`Funnel ${nextStatus === 'ACTIVE' ? 'activated' : 'paused'}`);
+      toast.success(`Funnel ${nextStatus === 'ACTIVE' ? 'published live' : 'paused'}`);
       queryClient.invalidateQueries({ queryKey: ['admin', 'funnels'] });
     } catch (err) {
       toast.error(err.response?.data?.message || 'Status update failed');
@@ -111,7 +135,9 @@ export function AdminFunnelsPage() {
       const res = await funnelApi.duplicateFunnel(funnel._id);
       toast.success('Funnel duplicated as Draft');
       queryClient.invalidateQueries({ queryKey: ['admin', 'funnels'] });
-      setEditingFunnel(res.funnel);
+      if (res?.funnel?._id) {
+        navigate(`/admin/funnels/builder/${res.funnel._id}`);
+      }
     } catch (err) {
       toast.error(err.response?.data?.message || 'Duplicate failed');
     }
@@ -142,41 +168,25 @@ export function AdminFunnelsPage() {
     toast.success(`Copied: ${url}`);
   };
 
-  if (editingFunnel) {
-    return (
-      <FunnelEditorStudio
-        initialFunnel={editingFunnel}
-        onBack={() => {
-          setEditingFunnel(null);
-          queryClient.invalidateQueries({ queryKey: ['admin', 'funnels'] });
-        }}
-        onSaved={(saved) => {
-          setEditingFunnel(saved);
-          queryClient.invalidateQueries({ queryKey: ['admin', 'funnels'] });
-        }}
-      />
-    );
-  }
-
   return (
     <div className="space-y-6">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-4">
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-500">
-            Sales Funnels
+          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#C25972]">
+            Visual Sales Funnels
           </p>
           <h1 className="mt-0.5 text-xl font-semibold tracking-tight text-slate-900 sm:text-2xl">
             Landing Pages &amp; Funnels
           </h1>
           <p className="mt-1 text-xs text-slate-500 sm:text-sm">
-            Create product landing pages, bundle offers, and direct checkout flows.
+            Design conversion landing pages in our Visual Page Builder with dedicated bundle tiers, order bumps, and 1-step checkout.
           </p>
         </div>
         <button
           type="button"
           onClick={() => handleCreateFromTemplate('organic-honey-pure')}
-          className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-indigo-700 sm:text-sm"
+          className="inline-flex items-center gap-2 rounded-xl bg-[#1F171A] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[#C25972] sm:text-sm"
         >
           <Plus className="h-4 w-4" /> New Funnel
         </button>
@@ -232,10 +242,10 @@ export function AdminFunnelsPage() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-sm font-semibold text-slate-900 sm:text-base">
-              Starter Templates ({FUNNEL_TEMPLATES.length})
+              Visual Builder Starter Templates ({FUNNEL_TEMPLATES.length})
             </h2>
             <p className="text-xs text-slate-500">
-              Select a starter layout to customize products, pricing, and checkout.
+              Pick a niche starter layout — every section opens inside our drag-and-drop Visual Page Builder with the Funnel Checkout widget pre-connected.
             </p>
           </div>
           <div className="flex flex-wrap gap-1.5">
@@ -246,7 +256,7 @@ export function AdminFunnelsPage() {
                 onClick={() => setGalleryNiche(n.id)}
                 className={`rounded-lg px-2.5 py-1 text-[11px] font-medium transition ${
                   galleryNiche === n.id
-                    ? 'bg-indigo-600 text-white'
+                    ? 'bg-[#1F171A] text-white'
                     : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                 }`}
               >
@@ -264,7 +274,7 @@ export function AdminFunnelsPage() {
                 key={tpl.id}
                 type="button"
                 onClick={() => handleCreateFromTemplate(tpl.id)}
-                className="group flex flex-col justify-between overflow-hidden rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 text-left transition hover:border-indigo-300 hover:bg-white"
+                className="group flex flex-col justify-between overflow-hidden rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 text-left transition hover:border-[#C25972] hover:bg-white"
               >
                 <div>
                   <div className="flex items-center justify-between gap-2">
@@ -287,8 +297,8 @@ export function AdminFunnelsPage() {
                     {tpl.description}
                   </p>
                 </div>
-                <span className="mt-3 inline-flex items-center gap-1 text-[11px] font-semibold text-indigo-600">
-                  Use template
+                <span className="mt-3 inline-flex items-center gap-1 text-[11px] font-semibold text-[#C25972]">
+                  Start in Visual Builder
                   <ArrowUpRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                 </span>
               </button>
@@ -302,7 +312,9 @@ export function AdminFunnelsPage() {
               onClick={() => setShowAllTemplates((v) => !v)}
               className="rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-900"
             >
-              {showAllTemplates ? 'Show fewer templates' : `View all ${quickTemplates.length} templates`}
+              {showAllTemplates
+                ? 'Show fewer templates'
+                : `View all ${quickTemplates.length} templates`}
             </button>
           </div>
         )}
@@ -311,14 +323,14 @@ export function AdminFunnelsPage() {
       {/* Filters & Existing Funnels Table */}
       <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 p-4 sm:px-5">
-          <div className="relative min-w-[220px] flex-1 max-w-sm">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <div className="relative min-w-[220px] max-w-sm flex-1">
+            <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search by funnel title or slug..."
-              className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-3 text-xs outline-none sm:text-sm"
+              className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-3 text-xs outline-none focus:border-[#C25972] focus:bg-white sm:text-sm"
             />
           </div>
 
@@ -349,12 +361,12 @@ export function AdminFunnelsPage() {
             <LayoutTemplate className="mx-auto h-10 w-10 text-slate-300" />
             <p className="mt-3 text-base font-semibold text-slate-800">No Landing Funnels Yet</p>
             <p className="mt-1 text-xs text-slate-500">
-              Select a template above or click “New Funnel” to create your first landing page.
+              Select any starter template above or click “New Funnel” to build your first landing page.
             </p>
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[760px] text-left text-xs">
+            <table className="w-full min-w-[780px] text-left text-xs">
               <thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                 <tr>
                   <th className="px-5 py-3">Funnel</th>
@@ -367,7 +379,9 @@ export function AdminFunnelsPage() {
               <tbody className="divide-y divide-slate-100">
                 {funnels.map((f) => {
                   const tpl = getFunnelTemplate(f.templateId);
-                  const thumb = f.content?.hero?.heroImageUrl || tpl.starterContent?.hero?.heroImageUrl;
+                  const thumb = resolveFunnelThumb(f, tpl);
+                  const pkgCount = f.packages?.length || 0;
+                  const bumpCount = f.orderBumps?.length || 0;
                   const conv =
                     f.analytics?.views > 0
                       ? ((f.analytics.ordersCount / f.analytics.views) * 100).toFixed(1)
@@ -390,26 +404,33 @@ export function AdminFunnelsPage() {
                           )}
                           <div className="min-w-0">
                             <div className="flex flex-wrap items-center gap-2">
-                              <span className="truncate text-sm font-semibold text-slate-900">
+                              <button
+                                type="button"
+                                onClick={() => navigate(`/admin/funnels/builder/${f._id}`)}
+                                className="truncate text-sm font-semibold text-slate-900 hover:text-[#C25972]"
+                              >
                                 {f.title}
-                              </span>
+                              </button>
                               <StatusBadge status={f.status} />
+                              {pkgCount === 0 && (
+                                <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-800">
+                                  <AlertCircle className="h-3 w-3" /> Add products
+                                </span>
+                              )}
                             </div>
                             <p className="mt-0.5 truncate text-[11px] text-slate-500">
                               <a
                                 href={`/lp/${f.slug}${f.status !== 'ACTIVE' ? '?preview=1' : ''}`}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="font-mono text-indigo-600 hover:underline"
+                                className="font-mono text-[#C25972] hover:underline"
                               >
                                 {siteOrigin}/lp/{f.slug}
                               </a>
                               {' · '}
-                              {tpl.name}
+                              {pkgCount} package{pkgCount === 1 ? '' : 's'}
                               {' · '}
-                              {f.packages?.length || 0} packages
-                              {' · '}
-                              {f.orderBumps?.length || 0} bumps
+                              {bumpCount} bump{bumpCount === 1 ? '' : 's'}
                             </p>
                           </div>
                         </div>
@@ -434,8 +455,30 @@ export function AdminFunnelsPage() {
                         <div className="flex items-center justify-end gap-1.5">
                           <button
                             type="button"
+                            onClick={() => navigate(`/admin/funnels/builder/${f._id}`)}
+                            title="Design in Visual Page Builder"
+                            className="inline-flex h-8 items-center gap-1 rounded-lg bg-[#1F171A] px-3 text-xs font-semibold text-white transition hover:bg-[#C25972]"
+                          >
+                            <LayoutTemplate className="h-3.5 w-3.5" /> Visual Builder
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => setCommerceModalFunnel(f)}
+                            title="Configure Packages, Order Bumps & Shipping"
+                            className={`inline-flex h-8 items-center gap-1 rounded-lg border px-2.5 text-xs font-semibold transition ${
+                              pkgCount === 0
+                                ? 'border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100'
+                                : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                            }`}
+                          >
+                            <Package className="h-3.5 w-3.5" /> Packages ({pkgCount})
+                          </button>
+
+                          <button
+                            type="button"
                             onClick={() => handleToggleStatus(f)}
-                            title={f.status === 'ACTIVE' ? 'Pause Funnel' : 'Activate Funnel'}
+                            title={f.status === 'ACTIVE' ? 'Pause Funnel' : 'Publish Funnel Live'}
                             className={`inline-flex h-8 items-center gap-1 rounded-lg border px-2.5 text-xs font-semibold transition ${
                               f.status === 'ACTIVE'
                                 ? 'border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100'
@@ -471,26 +514,8 @@ export function AdminFunnelsPage() {
 
                           <button
                             type="button"
-                            onClick={() => navigate(`/admin/funnels/builder/${f._id}`)}
-                            title="Design in Visual Page Builder"
-                            className="inline-flex h-8 items-center gap-1 rounded-lg bg-[#1F171A] px-3 text-xs font-semibold text-white transition hover:bg-[#C25972]"
-                          >
-                            <LayoutTemplate className="h-3 w-3" /> Builder
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => setEditingFunnel(f)}
-                            title="Edit Packages, Bumps & Checkout Settings"
-                            className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
-                          >
-                            <Pencil className="h-3 w-3" /> Setup
-                          </button>
-
-                          <button
-                            type="button"
                             onClick={() => handleDuplicate(f)}
-                            title="Duplicate Funnel"
+                            title="Duplicate Funnel & Open in Builder"
                             className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-600 transition hover:bg-slate-50 hover:text-slate-900"
                           >
                             <CopyPlus className="h-3.5 w-3.5" />
@@ -514,6 +539,22 @@ export function AdminFunnelsPage() {
           </div>
         )}
       </div>
+
+      {/* Unified Packages, Order Bumps & Checkout Modal */}
+      <FunnelCommerceModal
+        open={Boolean(commerceModalFunnel)}
+        onClose={() => setCommerceModalFunnel(null)}
+        initialFunnel={commerceModalFunnel}
+        onSaved={() => {
+          queryClient.invalidateQueries({ queryKey: ['admin', 'funnels'] });
+        }}
+        onOpenBuilder={(saved) => {
+          setCommerceModalFunnel(null);
+          if (saved?._id) {
+            navigate(`/admin/funnels/builder/${saved._id}`);
+          }
+        }}
+      />
     </div>
   );
 }

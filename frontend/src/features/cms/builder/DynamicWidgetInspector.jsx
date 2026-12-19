@@ -8,7 +8,13 @@ import {
 } from './InspectorControls';
 import { CORE_INSPECTED_TYPES, CoreWidgetInspector } from './CoreWidgetInspector';
 
-export function DynamicWidgetInspector({ widget, onPatch, onUploadImage, uploading }) {
+export function DynamicWidgetInspector({
+  widget,
+  onPatch,
+  onUploadImage,
+  uploading,
+  onOpenFunnelSetup,
+}) {
   const c = widget?.content || {};
   const t = widget?.widgetType;
   const set = (field, value) => onPatch({ [field]: value });
@@ -873,9 +879,20 @@ export function DynamicWidgetInspector({ widget, onPatch, onUploadImage, uploadi
     case 'FUNNEL_CHECKOUT':
       return (
         <div className="space-y-2.5">
-          <p className="rounded-lg border border-[#E8CBD3] bg-[#F9EEF1] px-2.5 py-2 text-[11px] text-[#1F171A]">
-            <strong>Funnel-only widget.</strong> Automatically connects to this funnel&rsquo;s Packages, Order Bumps, Shipping Fees &amp; Payment settings.
-          </p>
+          <div className="space-y-2 rounded-xl border border-[#E8CBD3] bg-[#F9EEF1] p-2.5 text-[11px] text-[#1F171A]">
+            <p>
+              <strong>Funnel-only widget.</strong> Automatically connects to this funnel&rsquo;s Packages, Order Bumps, Shipping Fees &amp; Payment settings.
+            </p>
+            {onOpenFunnelSetup && (
+              <button
+                type="button"
+                onClick={onOpenFunnelSetup}
+                className="w-full rounded-lg bg-[#1F171A] px-3 py-1.5 text-[11px] font-bold text-white transition hover:bg-[#C25972]"
+              >
+                Manage Packages, Bumps &amp; Shipping
+              </button>
+            )}
+          </div>
           <Field label="Checkout Layout">
             <CustomSelect
               value={c.layoutVariant || 'clean-two-column'}
@@ -888,6 +905,51 @@ export function DynamicWidgetInspector({ widget, onPatch, onUploadImage, uploadi
               ]}
             />
           </Field>
+          <Field label="Button Shape">
+            <CustomSelect
+              value={c.buttonRadius || 'rounded'}
+              onChange={(v) => set('buttonRadius', v)}
+              options={[
+                { value: 'rounded', label: 'Modern Rounded' },
+                { value: 'pill', label: 'Smooth Pill' },
+                { value: 'sharp', label: 'Sharp Editorial' },
+              ]}
+            />
+          </Field>
+          <div className="grid grid-cols-2 gap-2">
+            <Field label="Primary Button">
+              <div className="flex items-center gap-1.5">
+                <input
+                  type="color"
+                  value={c.primaryColor || '#1F171A'}
+                  onChange={(e) => set('primaryColor', e.target.value)}
+                  className="h-8 w-8 cursor-pointer rounded border border-slate-200"
+                />
+                <input
+                  value={c.primaryColor || ''}
+                  onChange={(e) => set('primaryColor', e.target.value)}
+                  placeholder="Auto"
+                  className={`${inspectorInputCls} font-mono text-[10px]`}
+                />
+              </div>
+            </Field>
+            <Field label="Accent Badge">
+              <div className="flex items-center gap-1.5">
+                <input
+                  type="color"
+                  value={c.accentColor || '#C25972'}
+                  onChange={(e) => set('accentColor', e.target.value)}
+                  className="h-8 w-8 cursor-pointer rounded border border-slate-200"
+                />
+                <input
+                  value={c.accentColor || ''}
+                  onChange={(e) => set('accentColor', e.target.value)}
+                  placeholder="Auto"
+                  className={`${inspectorInputCls} font-mono text-[10px]`}
+                />
+              </div>
+            </Field>
+          </div>
           <Field label="Heading Override">
             <input value={c.heading || ''} onChange={(e) => set('heading', e.target.value)} placeholder="Complete Your Order" className={inspectorInputCls} />
           </Field>

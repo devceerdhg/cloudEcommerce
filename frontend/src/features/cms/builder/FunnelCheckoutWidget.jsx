@@ -1,10 +1,20 @@
-import { useMemo, useState } from 'react';
-import { ShoppingBag } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { AlertCircle, Package, ShoppingBag } from 'lucide-react';
+import toast from 'react-hot-toast';
 import { FunnelCheckoutSection } from '../../../components/funnel/FunnelCheckoutSection';
+import { getBdPhoneError, normalizeBdPhone } from '../../../utils/bdPhone';
 
 function getProductImageFromItem(item) {
   const prod = item?.productId;
   if (prod && typeof prod === 'object') {
+    if (item?.variantId && Array.isArray(prod.variants)) {
+      const matchedVar = prod.variants.find((v) => String(v._id) === String(item.variantId));
+      if (matchedVar?.imageUrl) return matchedVar.imageUrl;
+    }
+    const primary = Array.isArray(prod.images)
+      ? prod.images.find((img) => img && typeof img === 'object' && img.isPrimary)
+      : null;
+    if (primary?.url) return primary.url;
     const first = prod.images?.[0];
     return typeof first === 'string' ? first : first?.url || '';
   }
@@ -16,13 +26,21 @@ export function FunnelCheckoutWidget({
   style = {},
   funnel = null,
   isEditing = false,
+  isPreview = false,
   submittingOrder = false,
   onSubmitOrder,
   onFormInteract,
+  onOpenFunnelSetup,
 }) {
-  const packages = useMemo(() => (Array.isArray(funnel?.packages) ? funnel.packages : []), [funnel]);
+  const packages = useMemo(
+    () => (Array.isArray(funnel?.packages) ? funnel.packages : []),
+    [funnel]
+  );
   const enabledBumps = useMemo(
-    () => (Array.isArray(funnel?.orderBumps) ? funnel.orderBumps.filter((b) => b.enabled !== false) : []),
+    () =>
+      Array.isArray(funnel?.orderBumps)
+        ? funnel.orderBumps.filter((b) => b.enabled !== false)
+        : [],
     [funnel]
   );
 
@@ -32,7 +50,7 @@ export function FunnelCheckoutWidget({
   const [activeBumpIds, setActiveBumpIds] = useState(() =>
     enabledBumps.filter((b) => b.preChecked).map((b) => b.id)
   );
-  const [shippingZone, setShippingZone] = useState('INSIDE_DHAKA');
+  const [shippingZone, setShippingZone] = useState('DHAKA');
   const [paymentMethod, setPaymentMethod] = useState(
     funnel?.checkout?.allowCod === false ? 'SSLCOMMERZ' : 'COD'
   );
@@ -40,12 +58,32 @@ export function FunnelCheckoutWidget({
     fullName: '',
     phone: '',
     email: '',
-    address: '',
+    street: '',
     city: 'Dhaka',
     notes: '',
     couponCode: '',
   });
   const [formErrors, setFormErrors] = useState({});
+
+  // Sync selected package & pre-checked bumps when funnel data loads or updates inside builder
+  useEffect(() => {
+    if (!packages.length) {
+      setSelectedPkgId('');
+      return;
+    }
+    setSelectedPkgId((prev) =>
+      packages.some((p) => p.id === prev) ? prev : (defaultPkg?.id || packages[0].id)
+    );
+  }, [packages, defaultPkg?.id]);
+
+  useEffect(() => {
+    const validIds = new Set(enabledBumps.map((b) => b.id));
+    setActiveBumpIds((prev) => {
+      const kept = prev.filter((id) => validIds.has(id));
+      if (kept.length > 0) return kept;
+      return enabledBumps.filter((b) => b.preChecked).map((b) => b.id);
+    });
+  }, [enabledBumps]);
 
   const effectiveSelectedPkg =
     packages.find((p) => p.id === selectedPkgId) || defaultPkg || null;
@@ -85,6 +123,16 @@ export function FunnelCheckoutWidget({
     };
   }, [funnel?.checkout, content]);
 
+  const effectivePaymentMethod = useMemo(() => {
+    if (paymentMethod === 'COD' && !checkoutCfg.allowCod && checkoutCfg.allowSslcommerz) {
+      return 'SSLCOMMERZ';
+    }
+    if (paymentMethod === 'SSLCOMMERZ' && !checkoutCfg.allowSslcommerz && checkoutCfg.allowCod) {
+      return 'COD';
+    }
+    return paymentMethod;
+  }, [paymentMethod, checkoutCfg.allowCod, checkoutCfg.allowSslcommerz]);
+
   const pkgOffer = Number(effectiveSelectedPkg?.offerPrice || 0);
   const pkgRegular = Number(effectiveSelectedPkg?.regularPrice || pkgOffer);
   const pkgSubtotal = pkgOffer * packageQuantity;
@@ -105,54 +153,98 @@ export function FunnelCheckoutWidget({
 
   const shippingFee = freeShippingUnlocked
     ? 0
-    : shippingZone === 'INSIDE_DHAKA'
+    : shippingZone === 'DHAKA'
     ? checkoutCfg.dhakaShippingFee
     : checkoutCfg.outsideDhakaShippingFee;
 
   const grandTotal = orderSubtotal + shippingFee;
 
+  const isDarkVault =
+    content.layoutVariant === 'obsidian-cyber-tech' ||
+    content.layoutVariant === 'obsidian-vault';
+
+  const radiusClass = useMemo(() => {
+    const r = content.buttonRadius || funnel?.style?.buttonRadius || 'rounded';
+    if (r === 'pill') return 'rounded-full';
+    if (r === 'sharp') return 'rounded-none';
+    return 'rounded-xl';
+  }, [content.buttonRadius, funnel?.style?.buttonRadius]);
+
   const palette = useMemo(
     () => ({
-      primaryColor: style.backgroundColor || funnel?.style?.primaryColor || '#1F171A',
-      accentColor: funnel?.style?.accentColor || '#C25972',
-      bgColor: funnel?.style?.bgColor || '#FAF7F5',
-      surfaceColor: '#FFFFFF',
-      textColor: style.color || '#1F171A',
-      mutedText: '#6B5B61',
-      borderColor: '#E6DCDF',
-      softTint: '#F9EEF1',
+      primaryColor:
+        style.backgroundColor ||
+        content.primaryColor ||
+        funnel?.style?.primaryColor ||
+        '#1F171A',
+      accentColor: content.accentColor || funnel?.style?.accentColor || '#C25972',
+      bgColor: isDarkVault ? '#0B0F17' : funnel?.style?.bgColor || '#FAF7F5',
+      surfaceColor: isDarkVault ? '#111827' : funnel?.style?.surfaceColor || '#FFFFFF',
+      textColor: style.color || (isDarkVault ? '#F9FAFB' : '#1F171A'),
+      mutedText: isDarkVault ? '#9CA3AF' : '#6B5B61',
+      subtleText: isDarkVault ? '#6B7280' : '#8A7980',
+      borderColor: isDarkVault ? '#1F2937' : '#E6DCDF',
+      softTint: isDarkVault ? 'rgba(194, 89, 114, 0.16)' : '#F9EEF1',
+      radiusClass,
+      headingFontClass: 'font-serif',
     }),
-    [style.backgroundColor, style.color, funnel?.style]
+    [
+      style.backgroundColor,
+      style.color,
+      content.primaryColor,
+      content.accentColor,
+      funnel?.style,
+      isDarkVault,
+      radiusClass,
+    ]
   );
 
   const handleCheckoutSubmit = (e) => {
     e?.preventDefault?.();
     if (isEditing) return;
+
     if (!effectiveSelectedPkg) {
       setFormErrors({ package: 'Please select a package.' });
+      toast.error('Please select a product package first');
       return;
     }
+
     const nextErrors = {};
-    if (!formValues.fullName.trim()) nextErrors.fullName = 'Full name is required';
-    const digits = formValues.phone.replace(/\D/g, '');
-    if (digits.length < 10) nextErrors.phone = 'Enter a valid mobile number';
-    if (!formValues.address.trim()) nextErrors.address = 'Delivery address is required';
+    if (!formValues.fullName || formValues.fullName.trim().length < 2) {
+      nextErrors.fullName = 'Please enter your full name';
+    }
+    const phoneErr = getBdPhoneError(formValues.phone);
+    if (phoneErr) {
+      nextErrors.phone = phoneErr;
+    }
+    if (!formValues.street || formValues.street.trim().length < 4) {
+      nextErrors.street = 'Please enter your full delivery address';
+    }
     setFormErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
+
+    if (isPreview && funnel?.status !== 'ACTIVE') {
+      toast('Preview mode: Publish funnel to ACTIVE to accept live orders.', {
+        icon: '👁️',
+      });
+      return;
+    }
+
+    const normalizedPhone = normalizeBdPhone(formValues.phone);
 
     onSubmitOrder?.({
       packageId: effectiveSelectedPkg.id,
       packageQuantity,
-      orderBumpIds: activeBumpIds,
+      bumpIds: activeBumpIds,
       shippingZone,
-      paymentMethod,
-      couponCode: formValues.couponCode?.trim() || undefined,
+      paymentMethod: effectivePaymentMethod,
+      couponCode: formValues.couponCode?.trim() || null,
       shippingAddress: {
         fullName: formValues.fullName.trim(),
-        phone: formValues.phone.trim(),
+        phone: normalizedPhone,
         email: formValues.email?.trim() || '',
-        address: formValues.address.trim(),
-        city: shippingZone === 'INSIDE_DHAKA' ? 'Dhaka' : formValues.city || 'Outside Dhaka',
+        street: formValues.street.trim(),
+        city: shippingZone === 'DHAKA' ? 'Dhaka' : formValues.city?.trim() || 'Outside Dhaka',
       },
       notes: formValues.notes?.trim() || '',
     });
@@ -173,38 +265,63 @@ export function FunnelCheckoutWidget({
   }
 
   return (
-    <div id="funnel-checkout" className={isEditing ? 'pointer-events-none' : ''}>
-      <FunnelCheckoutSection
-        layoutEngine={content.layoutVariant || 'clean-two-column'}
-        palette={palette}
-        checkoutCfg={checkoutCfg}
-        packages={packages}
-        enabledBumps={enabledBumps}
-        effectiveSelectedPkg={effectiveSelectedPkg}
-        setSelectedPkgId={setSelectedPkgId}
-        packageQuantity={packageQuantity}
-        setPackageQuantity={setPackageQuantity}
-        activeBumpIds={activeBumpIds}
-        toggleBump={toggleBump}
-        selectedBumpDocs={selectedBumpDocs}
-        shippingZone={shippingZone}
-        setShippingZone={setShippingZone}
-        effectivePaymentMethod={paymentMethod}
-        setPaymentMethod={setPaymentMethod}
-        formValues={formValues}
-        setFormValues={setFormValues}
-        formErrors={formErrors}
-        orderSubtotal={orderSubtotal}
-        pkgSubtotal={pkgSubtotal}
-        totalSavings={totalSavings}
-        freeShippingUnlocked={freeShippingUnlocked}
-        shippingFee={shippingFee}
-        grandTotal={grandTotal}
-        submittingOrder={submittingOrder}
-        handleCheckoutSubmit={handleCheckoutSubmit}
-        onFormInteract={onFormInteract}
-        getProductImageFromItem={getProductImageFromItem}
-      />
+    <div id="funnel-checkout">
+      {isEditing && packages.length === 0 && (
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-950">
+          <div className="flex items-center gap-2">
+            <AlertCircle className="h-4 w-4 shrink-0 text-amber-600" />
+            <span>
+              <strong>No product packages linked yet.</strong> Add store products, bundle tiers &amp; shipping fees so customers can place orders.
+            </span>
+          </div>
+          {onOpenFunnelSetup && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onOpenFunnelSetup();
+              }}
+              className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full bg-[#1F171A] px-3.5 py-1.5 text-[11px] font-semibold text-white hover:bg-[#C25972]"
+            >
+              <Package className="h-3.5 w-3.5" /> Configure Packages &amp; Checkout
+            </button>
+          )}
+        </div>
+      )}
+
+      <div className={isEditing ? 'pointer-events-none select-none' : ''}>
+        <FunnelCheckoutSection
+          layoutEngine={content.layoutVariant || 'clean-two-column'}
+          palette={palette}
+          checkoutCfg={checkoutCfg}
+          packages={packages}
+          enabledBumps={enabledBumps}
+          effectiveSelectedPkg={effectiveSelectedPkg}
+          setSelectedPkgId={setSelectedPkgId}
+          packageQuantity={packageQuantity}
+          setPackageQuantity={setPackageQuantity}
+          activeBumpIds={activeBumpIds}
+          toggleBump={toggleBump}
+          selectedBumpDocs={selectedBumpDocs}
+          shippingZone={shippingZone}
+          setShippingZone={setShippingZone}
+          effectivePaymentMethod={effectivePaymentMethod}
+          setPaymentMethod={setPaymentMethod}
+          formValues={formValues}
+          setFormValues={setFormValues}
+          formErrors={formErrors}
+          orderSubtotal={orderSubtotal}
+          pkgSubtotal={pkgSubtotal}
+          totalSavings={totalSavings}
+          freeShippingUnlocked={freeShippingUnlocked}
+          shippingFee={shippingFee}
+          grandTotal={grandTotal}
+          submittingOrder={submittingOrder}
+          handleCheckoutSubmit={handleCheckoutSubmit}
+          onFormInteract={onFormInteract}
+          getProductImageFromItem={getProductImageFromItem}
+        />
+      </div>
     </div>
   );
 }

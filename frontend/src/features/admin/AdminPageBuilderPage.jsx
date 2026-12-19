@@ -11,6 +11,7 @@ import {
   LayoutGrid,
   LayoutTemplate,
   Monitor,
+  Package,
   Plus,
   Redo2,
   Save,
@@ -30,6 +31,8 @@ import { useConfirm } from '../../components/common/ConfirmDialog';
 import { PageBuilderRenderer } from '../cms/builder/PageBuilderRenderer';
 import { TemplateLibraryModal } from '../cms/builder/TemplateLibraryModal';
 import { RevisionsDrawer } from '../cms/builder/RevisionsDrawer';
+import { buildFunnelBuilderData } from '../cms/builder/funnelBuilderBridge';
+import { FunnelCommerceModal } from './components/FunnelCommerceModal';
 import { getWidgetIcon } from '../cms/builder/widgetIcons';
 import { DynamicWidgetInspector } from '../cms/builder/DynamicWidgetInspector';
 import {
@@ -113,6 +116,7 @@ export function AdminPageBuilderPage({ mode = 'PAGE' }) {
   const [showSectionPicker, setShowSectionPicker] = useState(false);
   const [showTemplatesModal, setShowTemplatesModal] = useState(false);
   const [showRevisionsDrawer, setShowRevisionsDrawer] = useState(false);
+  const [showFunnelSetupModal, setShowFunnelSetupModal] = useState(false);
   const [recoverableDraft, setRecoverableDraft] = useState(null);
   const [copiedStyle, setCopiedStyle] = useState(null);
   const [exitPromptAction, setExitPromptAction] = useState(null); // 'BACK' | 'RELOAD' | null
@@ -132,17 +136,12 @@ export function AdminPageBuilderPage({ mode = 'PAGE' }) {
       seoTitle: isFunnelMode ? serverPage.seo?.metaTitle || '' : serverPage.seoTitle || '',
       seoDescription: isFunnelMode ? serverPage.seo?.metaDescription || '' : serverPage.seoDescription || '',
     });
-    const normalized = normalizeBuilderData(
+    let normalized = normalizeBuilderData(
       serverPage.builderData,
       isFunnelMode ? 'CANVAS' : serverPage.layoutMode || 'DEFAULT'
     );
     if (isFunnelMode && (!normalized.sections || normalized.sections.length === 0)) {
-      const heroSec = createSection('100');
-      heroSec.columns[0].widgets = [createWidget('HEADING'), createWidget('RICH_TEXT')];
-      heroSec.columns[0].widgets[0].content.text = serverPage.title || 'Special Offer Landing Page';
-      const checkoutSec = createSection('100');
-      checkoutSec.columns[0].widgets = [createWidget('FUNNEL_CHECKOUT')];
-      normalized.sections = [heroSec, checkoutSec];
+      normalized = buildFunnelBuilderData(serverPage);
     }
     setBuilderData(normalized);
     setHistoryPast([]);
@@ -629,8 +628,16 @@ export function AdminPageBuilderPage({ mode = 'PAGE' }) {
             <div className="flex items-center gap-2">
               <h1 className="truncate text-sm font-bold text-slate-900">{meta.title}</h1>
               {isFunnelMode && (
-                <span className="rounded-full bg-[#F9EEF1] px-2 py-0.5 text-[10px] font-bold text-[#C25972]">
-                  Funnel
+                <span
+                  className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                    meta.status === 'ACTIVE'
+                      ? 'bg-emerald-100 text-emerald-800'
+                      : meta.status === 'PAUSED'
+                      ? 'bg-amber-100 text-amber-800'
+                      : 'bg-[#F9EEF1] text-[#C25972]'
+                  }`}
+                >
+                  Funnel · {meta.status}
                 </span>
               )}
               {dirty && (
@@ -647,19 +654,21 @@ export function AdminPageBuilderPage({ mode = 'PAGE' }) {
 
         {/* Center Controls: Layout Mode + Viewport Toggle */}
         <div className="hidden items-center gap-2 md:flex">
-          <div className="w-44">
-            <CustomSelect
-              value={meta.layoutMode}
-              onChange={(v) => {
-                setMeta((m) => ({ ...m, layoutMode: v }));
-                commitBuilderData((d) => {
-                  d.pageSettings.layoutMode = v;
-                  return d;
-                });
-              }}
-              options={LAYOUT_MODES.map((m) => ({ value: m.value, label: m.short }))}
-            />
-          </div>
+          {!isFunnelMode && (
+            <div className="w-44">
+              <CustomSelect
+                value={meta.layoutMode}
+                onChange={(v) => {
+                  setMeta((m) => ({ ...m, layoutMode: v }));
+                  commitBuilderData((d) => {
+                    d.pageSettings.layoutMode = v;
+                    return d;
+                  });
+                }}
+                options={LAYOUT_MODES.map((m) => ({ value: m.value, label: m.short }))}
+              />
+            </div>
+          )}
 
           <div className="flex items-center rounded-lg border border-slate-200 bg-slate-50 p-0.5">
             {[
@@ -707,6 +716,24 @@ export function AdminPageBuilderPage({ mode = 'PAGE' }) {
 
         {/* Right Actions */}
         <div className="flex shrink-0 items-center gap-1.5">
+          {isFunnelMode && (
+            <button
+              type="button"
+              onClick={() => setShowFunnelSetupModal(true)}
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition ${
+                (serverFunnel?.packages?.length || 0) === 0
+                  ? 'border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100'
+                  : 'border-[#E8CBD3] bg-[#F9EEF1] text-[#1F171A] hover:bg-[#F3E2E7]'
+              }`}
+              title="Configure Funnel Packages, Order Bumps & Shipping"
+            >
+              <Package className="h-3.5 w-3.5 text-[#C25972]" />
+              <span className="hidden sm:inline">Packages &amp; Checkout</span>
+              <span className="rounded-full bg-white px-1.5 py-0.2 text-[10px] font-bold text-[#C25972]">
+                {serverFunnel?.packages?.length || 0}
+              </span>
+            </button>
+          )}
           <button
             type="button"
             onClick={() => setShowTemplatesModal(true)}
@@ -715,24 +742,30 @@ export function AdminPageBuilderPage({ mode = 'PAGE' }) {
           >
             <LayoutTemplate className="h-3.5 w-3.5" /> Templates
           </button>
-          <button
-            type="button"
-            onClick={() => setShowRevisionsDrawer(true)}
-            className="hidden items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 lg:inline-flex"
-            title="Revision History"
-          >
-            <History className="h-3.5 w-3.5" />
-          </button>
+          {!isFunnelMode && (
+            <button
+              type="button"
+              onClick={() => setShowRevisionsDrawer(true)}
+              className="hidden items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 lg:inline-flex"
+              title="Revision History"
+            >
+              <History className="h-3.5 w-3.5" />
+            </button>
+          )}
           <button
             type="button"
             onClick={() => setSelection(null)}
             className="hidden items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 sm:inline-flex"
-            title="Page Settings"
+            title={isFunnelMode ? 'Funnel Settings' : 'Page Settings'}
           >
             <Settings className="h-3.5 w-3.5" />
           </button>
           <a
-            href={isFunnelMode ? `/lp/${meta.slug}?preview=1` : `/page/${meta.slug}`}
+            href={
+              isFunnelMode
+                ? `/lp/${meta.slug}${meta.status !== 'ACTIVE' ? '?preview=1' : ''}`
+                : `/page/${meta.slug}`
+            }
             target="_blank"
             rel="noreferrer"
             className="hidden items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 sm:inline-flex"
@@ -751,9 +784,15 @@ export function AdminPageBuilderPage({ mode = 'PAGE' }) {
             type="button"
             disabled={saving}
             onClick={() => handleSave('PUBLISHED')}
-            className="inline-flex items-center gap-1 rounded-lg bg-[#1F171A] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#B76E79] disabled:opacity-50"
+            className="inline-flex items-center gap-1 rounded-lg bg-[#1F171A] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#C25972] disabled:opacity-50"
           >
-            {saving ? 'Saving...' : 'Publish'}
+            {saving
+              ? 'Saving...'
+              : isFunnelMode
+              ? meta.status === 'ACTIVE'
+                ? 'Update Live'
+                : 'Publish Live'
+              : 'Publish'}
           </button>
         </div>
       </header>
@@ -972,7 +1011,14 @@ export function AdminPageBuilderPage({ mode = 'PAGE' }) {
               pageSlug={meta.slug}
               previewMode={previewMode}
               isEditing
-              funnelContext={isFunnelMode ? { funnel: serverFunnel } : null}
+              funnelContext={
+                isFunnelMode
+                  ? {
+                      funnel: serverFunnel,
+                      onOpenFunnelSetup: () => setShowFunnelSetupModal(true),
+                    }
+                  : null
+              }
               selection={selection}
               onSelect={setSelection}
               onDropWidget={handleDropWidget}
@@ -1059,8 +1105,8 @@ export function AdminPageBuilderPage({ mode = 'PAGE' }) {
         {/* RIGHT INSPECTOR PANEL */}
         <aside className="hidden w-72 shrink-0 flex-col border-l border-slate-200 bg-white xl:flex">
           <div className="border-b border-slate-200 px-3.5 py-2.5">
-            <p className="text-[10px] font-bold uppercase tracking-wider text-[#B76E79]">
-              {selected ? `${selected.kind} Inspector` : 'Page Settings'}
+            <p className="text-[10px] font-bold uppercase tracking-wider text-[#C25972]">
+              {selected ? `${selected.kind} Inspector` : isFunnelMode ? 'Funnel Settings' : 'Page Settings'}
             </p>
             <p className="truncate text-xs font-bold text-slate-900">
               {selected?.kind === 'WIDGET'
@@ -1075,7 +1121,26 @@ export function AdminPageBuilderPage({ mode = 'PAGE' }) {
 
           {!selected ? (
             <div className="flex-1 space-y-3 overflow-y-auto p-3.5 text-xs">
-              <Field label="Page Title">
+              {isFunnelMode && (
+                <div className="space-y-2 rounded-xl border border-[#E8CBD3] bg-[#F9EEF1] p-3">
+                  <p className="text-[11px] font-bold text-[#1F171A]">
+                    Commerce &amp; Checkout ({serverFunnel?.packages?.length || 0} pkgs ·{' '}
+                    {serverFunnel?.orderBumps?.length || 0} bumps)
+                  </p>
+                  <p className="text-[11px] text-[#6B5B61]">
+                    Configure offer tiers, order bumps, delivery charges, and WhatsApp/Call hotlines.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setShowFunnelSetupModal(true)}
+                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-[#1F171A] px-3 py-2 text-[11px] font-bold text-white hover:bg-[#C25972]"
+                  >
+                    <Package className="h-3.5 w-3.5" /> Configure Packages &amp; Checkout
+                  </button>
+                </div>
+              )}
+
+              <Field label={isFunnelMode ? 'Funnel Title' : 'Page Title'}>
                 <input
                   value={meta.title}
                   onChange={(e) => {
@@ -1085,7 +1150,7 @@ export function AdminPageBuilderPage({ mode = 'PAGE' }) {
                   className={inputCls}
                 />
               </Field>
-              <Field label="URL Slug">
+              <Field label={isFunnelMode ? 'Funnel URL Slug (/lp/...)' : 'URL Slug'}>
                 <input
                   value={meta.slug}
                   onChange={(e) => {
@@ -1095,41 +1160,61 @@ export function AdminPageBuilderPage({ mode = 'PAGE' }) {
                   className={`${inputCls} font-mono`}
                 />
               </Field>
-              <Field label="Layout Mode (Header / Footer)">
-                <CustomSelect
-                  value={meta.layoutMode}
-                  onChange={(v) => {
-                    setMeta((m) => ({ ...m, layoutMode: v }));
-                    commitBuilderData((d) => {
-                      d.pageSettings.layoutMode = v;
-                      return d;
-                    });
-                  }}
-                  options={LAYOUT_MODES.map((m) => ({ value: m.value, label: m.label }))}
-                />
-              </Field>
-              <label className="flex items-center justify-between rounded-lg border border-slate-200 px-2.5 py-2">
-                <span className="font-medium text-slate-700">Set as Homepage (/)</span>
-                <input
-                  type="checkbox"
-                  checked={meta.isHomepage}
-                  onChange={(e) => {
-                    setMeta((m) => ({ ...m, isHomepage: e.target.checked }));
-                    setDirty(true);
-                  }}
-                />
-              </label>
-              <label className="flex items-center justify-between rounded-lg border border-slate-200 px-2.5 py-2">
-                <span className="font-medium text-slate-700">Hide Announcement Bar</span>
-                <input
-                  type="checkbox"
-                  checked={meta.hideAnnouncementBar}
-                  onChange={(e) => {
-                    setMeta((m) => ({ ...m, hideAnnouncementBar: e.target.checked }));
-                    setDirty(true);
-                  }}
-                />
-              </label>
+
+              {isFunnelMode ? (
+                <Field label="Funnel Status">
+                  <CustomSelect
+                    value={meta.status || 'DRAFT'}
+                    onChange={(v) => {
+                      setMeta((m) => ({ ...m, status: v }));
+                      setDirty(true);
+                    }}
+                    options={[
+                      { value: 'DRAFT', label: 'Draft (Preview Only)' },
+                      { value: 'ACTIVE', label: 'Active (Publicly Live)' },
+                      { value: 'PAUSED', label: 'Paused (Temporarily Closed)' },
+                    ]}
+                  />
+                </Field>
+              ) : (
+                <>
+                  <Field label="Layout Mode (Header / Footer)">
+                    <CustomSelect
+                      value={meta.layoutMode}
+                      onChange={(v) => {
+                        setMeta((m) => ({ ...m, layoutMode: v }));
+                        commitBuilderData((d) => {
+                          d.pageSettings.layoutMode = v;
+                          return d;
+                        });
+                      }}
+                      options={LAYOUT_MODES.map((m) => ({ value: m.value, label: m.label }))}
+                    />
+                  </Field>
+                  <label className="flex items-center justify-between rounded-lg border border-slate-200 px-2.5 py-2">
+                    <span className="font-medium text-slate-700">Set as Homepage (/)</span>
+                    <input
+                      type="checkbox"
+                      checked={meta.isHomepage}
+                      onChange={(e) => {
+                        setMeta((m) => ({ ...m, isHomepage: e.target.checked }));
+                        setDirty(true);
+                      }}
+                    />
+                  </label>
+                  <label className="flex items-center justify-between rounded-lg border border-slate-200 px-2.5 py-2">
+                    <span className="font-medium text-slate-700">Hide Announcement Bar</span>
+                    <input
+                      type="checkbox"
+                      checked={meta.hideAnnouncementBar}
+                      onChange={(e) => {
+                        setMeta((m) => ({ ...m, hideAnnouncementBar: e.target.checked }));
+                        setDirty(true);
+                      }}
+                    />
+                  </label>
+                </>
+              )}
               <Field label="Page Background">
                 <div className="flex gap-2">
                   <input
@@ -1254,6 +1339,9 @@ export function AdminPageBuilderPage({ mode = 'PAGE' }) {
                         widget={selected.widget}
                         onUploadImage={handleUploadImage}
                         uploading={uploading}
+                        onOpenFunnelSetup={
+                          isFunnelMode ? () => setShowFunnelSetupModal(true) : undefined
+                        }
                         onPatch={(patch) =>
                           updateSelected((w) => {
                             w.content = { ...(w.content || {}), ...patch };
@@ -1294,6 +1382,25 @@ export function AdminPageBuilderPage({ mode = 'PAGE' }) {
         pageTitle={meta.title}
         layoutMode={meta.layoutMode}
         builderData={builderData}
+        isFunnelMode={isFunnelMode}
+        onApplyLocal={
+          isFunnelMode
+            ? (sections, applyMode, nextPageSettings) => {
+                commitBuilderData((draft) => {
+                  if (applyMode === 'APPEND') {
+                    draft.sections = [...(draft.sections || []), ...sections];
+                  } else {
+                    draft.sections = sections;
+                    if (nextPageSettings?.background) {
+                      draft.pageSettings.background = nextPageSettings.background;
+                    }
+                  }
+                  return draft;
+                });
+                setSelection(null);
+              }
+            : undefined
+        }
         onApplied={(updated) => {
           setMeta((m) => ({
             ...m,
@@ -1309,18 +1416,41 @@ export function AdminPageBuilderPage({ mode = 'PAGE' }) {
         }}
       />
 
-      <RevisionsDrawer
-        open={showRevisionsDrawer}
-        onClose={() => setShowRevisionsDrawer(false)}
-        pageId={meta._id}
-        revisions={serverPage?.revisions || []}
-        onRestored={(updated) => {
-          setBuilderData(normalizeBuilderData(updated.builderData, updated.layoutMode || meta.layoutMode));
-          setSelection(null);
-          setDirty(false);
-          queryClient.invalidateQueries({ queryKey: ['cms'] });
-        }}
-      />
+      {isFunnelMode && (
+        <FunnelCommerceModal
+          open={showFunnelSetupModal}
+          onClose={() => setShowFunnelSetupModal(false)}
+          initialFunnel={serverFunnel}
+          insideBuilder
+          onSaved={(saved) => {
+            setMeta((m) => ({
+              ...m,
+              title: saved.title || m.title,
+              slug: saved.slug || m.slug,
+              seoTitle: saved.seo?.metaTitle || m.seoTitle,
+              seoDescription: saved.seo?.metaDescription || m.seoDescription,
+            }));
+            queryClient.invalidateQueries({ queryKey: ['admin', 'funnel', id] });
+            queryClient.invalidateQueries({ queryKey: ['admin', 'funnels'] });
+            queryClient.invalidateQueries({ queryKey: ['funnel', 'public'] });
+          }}
+        />
+      )}
+
+      {!isFunnelMode && (
+        <RevisionsDrawer
+          open={showRevisionsDrawer}
+          onClose={() => setShowRevisionsDrawer(false)}
+          pageId={meta._id}
+          revisions={serverPage?.revisions || []}
+          onRestored={(updated) => {
+            setBuilderData(normalizeBuilderData(updated.builderData, updated.layoutMode || meta.layoutMode));
+            setSelection(null);
+            setDirty(false);
+            queryClient.invalidateQueries({ queryKey: ['cms'] });
+          }}
+        />
+      )}
 
       {/* CUSTOM UNSAVED CHANGES PROTECTION MODAL */}
       {exitPromptAction && (

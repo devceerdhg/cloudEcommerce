@@ -239,6 +239,20 @@ export function CtaWidget({ content = {}, style = {}, isEditing = false }) {
             <span className="rounded-full bg-[#C25972] px-7 py-3 text-xs font-bold text-white shadow-sm">
               {content.primaryLabel || 'Shop Now'}
             </span>
+          ) : String(content.primaryUrl || '').startsWith('#') ? (
+            <a
+              href={content.primaryUrl}
+              onClick={(e) => {
+                const el = document.getElementById(String(content.primaryUrl).slice(1));
+                if (el) {
+                  e.preventDefault();
+                  el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+              }}
+              className="rounded-full bg-[#C25972] px-7 py-3 text-xs font-bold text-white shadow-sm transition hover:bg-[#A44259]"
+            >
+              {content.primaryLabel || 'Shop Now'}
+            </a>
           ) : (
             <Link
               to={content.primaryUrl || '/shop'}
@@ -247,14 +261,29 @@ export function CtaWidget({ content = {}, style = {}, isEditing = false }) {
               {content.primaryLabel || 'Shop Now'}
             </Link>
           )}
-          {content.secondaryLabel && (
-            <Link
-              to={isEditing ? '#' : content.secondaryUrl || '/campaigns'}
-              className="rounded-full border border-current/30 px-6 py-3 text-xs font-semibold transition hover:bg-black/5"
-            >
-              {content.secondaryLabel}
-            </Link>
-          )}
+          {content.secondaryLabel &&
+            (String(content.secondaryUrl || '').startsWith('#') && !isEditing ? (
+              <a
+                href={content.secondaryUrl}
+                onClick={(e) => {
+                  const el = document.getElementById(String(content.secondaryUrl).slice(1));
+                  if (el) {
+                    e.preventDefault();
+                    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                  }
+                }}
+                className="rounded-full border border-current/30 px-6 py-3 text-xs font-semibold transition hover:bg-black/5"
+              >
+                {content.secondaryLabel}
+              </a>
+            ) : (
+              <Link
+                to={isEditing ? '#' : content.secondaryUrl || '/campaigns'}
+                className="rounded-full border border-current/30 px-6 py-3 text-xs font-semibold transition hover:bg-black/5"
+              >
+                {content.secondaryLabel}
+              </Link>
+            ))}
         </div>
       </div>
     </div>

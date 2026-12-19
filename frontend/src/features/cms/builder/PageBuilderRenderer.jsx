@@ -388,6 +388,28 @@ function WidgetRenderer({
                 {c.label || 'Button'}
               </span>
             </span>
+          ) : String(c.url || '').startsWith('#') ? (
+            <a
+              href={c.url}
+              onClick={(e) => {
+                const targetId = String(c.url).slice(1);
+                const el = targetId ? document.getElementById(targetId) : null;
+                if (el) {
+                  e.preventDefault();
+                  el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+              }}
+              className={cls}
+              style={btnStyle}
+            >
+              {BtnIcon && <BtnIcon className="h-3.5 w-3.5 shrink-0" />}
+              <span>{c.label || 'Button'}</span>
+            </a>
+          ) : /^https?:\/\//i.test(String(c.url || '')) ? (
+            <a href={c.url} target="_blank" rel="noreferrer" className={cls} style={btnStyle}>
+              {BtnIcon && <BtnIcon className="h-3.5 w-3.5 shrink-0" />}
+              <span>{c.label || 'Button'}</span>
+            </a>
           ) : (
             <Link to={c.url || '/shop'} className={cls} style={btnStyle}>
               {BtnIcon && <BtnIcon className="h-3.5 w-3.5 shrink-0" />}
@@ -821,9 +843,11 @@ function WidgetRenderer({
           style={s}
           funnel={funnelContext?.funnel || null}
           isEditing={isEditing}
+          isPreview={Boolean(funnelContext?.isPreview)}
           submittingOrder={funnelContext?.submittingOrder || false}
           onSubmitOrder={funnelContext?.onSubmitOrder}
           onFormInteract={funnelContext?.onFormInteract}
+          onOpenFunnelSetup={funnelContext?.onOpenFunnelSetup}
         />
       );
     case 'STICKY_MOBILE_BAR':
