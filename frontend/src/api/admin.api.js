@@ -78,6 +78,10 @@ export const adminApi = {
     const { data } = await apiClient.delete(`/upload/media/${encodeURIComponent(filename)}`);
     return data;
   },
+  bulkDeleteMediaFiles: async (filenames = []) => {
+    const { data } = await apiClient.post('/upload/media/bulk-delete', { filenames });
+    return data.data;
+  },
   convertExternalImage: async (payload) => {
     const { data } = await apiClient.post('/upload/external-helper', payload);
     return data.data;

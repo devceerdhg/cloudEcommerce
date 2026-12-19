@@ -95,6 +95,44 @@ router.delete(
 );
 
 router.post(
+  '/media/bulk-delete',
+  protect,
+  requirePermission('media.manage'),
+  asyncHandler(async (req, res) => {
+    const rawNames = Array.isArray(req.body?.filenames) ? req.body.filenames : [];
+    if (rawNames.length === 0) {
+      throw new ApiError(400, 'Please select at least one media file to delete');
+    }
+
+    const uniqueNames = [...new Set(rawNames.map((n) => path.basename(String(n || '').trim())).filter(Boolean))];
+    const deleted = [];
+    const failed = [];
+
+    for (const safeName of uniqueNames) {
+      const targetPath = path.join(UPLOAD_DIR, safeName);
+      try {
+        if (!fs.existsSync(targetPath)) {
+          failed.push(safeName);
+          continue;
+        }
+        await fs.promises.unlink(targetPath);
+        deleted.push(safeName);
+      } catch {
+        failed.push(safeName);
+      }
+    }
+
+    return res.status(200).json(
+      new ApiResponse(
+        200,
+        { deletedCount: deleted.length, deleted, failed },
+        `Deleted ${deleted.length} media file(s)`
+      )
+    );
+  })
+);
+
+router.post(
   '/external-helper',
   protect,
   requireStaff,
