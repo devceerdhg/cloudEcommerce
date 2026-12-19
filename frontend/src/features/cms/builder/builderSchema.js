@@ -14,6 +14,7 @@ export const COLUMN_PRESETS = [
   { id: '25-75', label: '2 Col (25 / 75)', widths: [25, 75] },
   { id: '75-25', label: '2 Col (75 / 25)', widths: [75, 25] },
   { id: '25-25-25-25', label: '4 Col (25 × 4)', widths: [25, 25, 25, 25] },
+  { id: '20-20-20-20-20', label: '5 Col (20 × 5)', widths: [20, 20, 20, 20, 20] },
 ];
 
 export const WIDGET_GROUPS = [

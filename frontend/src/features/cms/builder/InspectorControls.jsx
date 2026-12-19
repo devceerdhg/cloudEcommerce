@@ -453,6 +453,66 @@ export function SectionInspectorPanel({
               </Field>
             </>
           )}
+          {bg.type === 'gradient' && (
+            <>
+              <Field label="Custom CSS Gradient (optional, overrides angle)">
+                <input
+                  value={bg.customGradient || ''}
+                  placeholder="linear-gradient(135deg, #dafa02 45%, #f9f9f9 45%)"
+                  onChange={(e) =>
+                    onUpdate((sec) => {
+                      sec.settings.background = { ...(sec.settings.background || {}), customGradient: e.target.value };
+                    })
+                  }
+                  className={`${inspectorInputCls} font-mono text-[10px]`}
+                />
+              </Field>
+              <MediaUploadField
+                label="Layered Texture Image (optional)"
+                value={bg.image || ''}
+                uploading={uploading}
+                onUploadFile={onUploadImage}
+                onChange={(val) =>
+                  onUpdate((sec) => {
+                    sec.settings.background = { ...(sec.settings.background || {}), image: val };
+                  })
+                }
+              />
+              {bg.image && (
+                <div className="grid grid-cols-2 gap-2">
+                  <Field label="Blend Mode">
+                    <CustomSelect
+                      value={bg.blendMode || 'normal'}
+                      onChange={(v) =>
+                        onUpdate((sec) => {
+                          sec.settings.background = { ...(sec.settings.background || {}), blendMode: v };
+                        })
+                      }
+                      options={[
+                        { value: 'normal', label: 'Normal' },
+                        { value: 'multiply', label: 'Multiply' },
+                        { value: 'overlay', label: 'Overlay' },
+                        { value: 'soft-light', label: 'Soft Light' },
+                        { value: 'screen', label: 'Screen' },
+                      ]}
+                    />
+                  </Field>
+                  <Field label="Image Position">
+                    <input
+                      value={bg.position || 'center'}
+                      placeholder="100% 50%"
+                      onChange={(e) =>
+                        onUpdate((sec) => {
+                          sec.settings.background = { ...(sec.settings.background || {}), position: e.target.value };
+                        })
+                      }
+                      className={`${inspectorInputCls} font-mono`}
+                    />
+                  </Field>
+                </div>
+              )}
+            </>
+          )}
           {bg.type === 'image' && (
             <>
               <MediaUploadField
@@ -466,13 +526,74 @@ export function SectionInspectorPanel({
                   })
                 }
               />
-              <Field label="Dark / Color Overlay (CSS rgba)">
+              <Field label="Dark / Color Overlay (CSS rgba or gradient)">
                 <input
                   value={bg.overlay || ''}
                   placeholder="rgba(31, 23, 26, 0.45)"
                   onChange={(e) =>
                     onUpdate((sec) => {
                       sec.settings.background = { ...(sec.settings.background || {}), overlay: e.target.value };
+                    })
+                  }
+                  className={`${inspectorInputCls} font-mono`}
+                />
+              </Field>
+              <label className="flex items-center justify-between rounded-lg border border-slate-200 px-2.5 py-2">
+                <span className="text-[11px] font-semibold text-slate-700">Sticky Parallax (Fixed BG)</span>
+                <input
+                  type="checkbox"
+                  checked={bg.attachment === 'fixed'}
+                  onChange={(e) =>
+                    onUpdate((sec) => {
+                      sec.settings.background = {
+                        ...(sec.settings.background || {}),
+                        attachment: e.target.checked ? 'fixed' : 'scroll',
+                      };
+                    })
+                  }
+                />
+              </label>
+              <div className="grid grid-cols-2 gap-2">
+                <Field label="BG Size">
+                  <CustomSelect
+                    value={bg.size || 'cover'}
+                    onChange={(v) =>
+                      onUpdate((sec) => {
+                        sec.settings.background = { ...(sec.settings.background || {}), size: v };
+                      })
+                    }
+                    options={[
+                      { value: 'cover', label: 'Cover' },
+                      { value: 'contain', label: 'Contain' },
+                      { value: 'auto', label: 'Auto' },
+                    ]}
+                  />
+                </Field>
+                <Field label="Blend Mode">
+                  <CustomSelect
+                    value={bg.blendMode || 'normal'}
+                    onChange={(v) =>
+                      onUpdate((sec) => {
+                        sec.settings.background = { ...(sec.settings.background || {}), blendMode: v };
+                      })
+                    }
+                    options={[
+                      { value: 'normal', label: 'Normal' },
+                      { value: 'multiply', label: 'Multiply' },
+                      { value: 'overlay', label: 'Overlay' },
+                      { value: 'soft-light', label: 'Soft Light' },
+                      { value: 'screen', label: 'Screen' },
+                    ]}
+                  />
+                </Field>
+              </div>
+              <Field label="BG Position">
+                <input
+                  value={bg.position || 'center'}
+                  placeholder="50% 0% or center"
+                  onChange={(e) =>
+                    onUpdate((sec) => {
+                      sec.settings.background = { ...(sec.settings.background || {}), position: e.target.value };
                     })
                   }
                   className={`${inspectorInputCls} font-mono`}
@@ -1740,12 +1861,15 @@ export function WidgetAdvancedPanel({
           />
         </Field>
         <div className="grid grid-cols-2 gap-2">
-          <Field label="Position">
+          <Field label="Position" previewMode={previewMode} onPreviewModeChange={onPreviewModeChange}>
             <CustomSelect
-              value={adv.position || ''}
+              value={getResp(adv.position, previewMode, '')}
               onChange={(v) =>
                 onUpdate((w) => {
-                  w.advanced = { ...(w.advanced || {}), position: v };
+                  w.advanced = {
+                    ...(w.advanced || {}),
+                    position: setResp(w.advanced?.position, previewMode, v, ''),
+                  };
                 })
               }
               options={[
@@ -1772,25 +1896,31 @@ export function WidgetAdvancedPanel({
           </Field>
         </div>
         <div className="grid grid-cols-2 gap-2">
-          <Field label="Top">
+          <Field label="Top" previewMode={previewMode} onPreviewModeChange={onPreviewModeChange}>
             <input
-              value={adv.top || ''}
+              value={getResp(adv.top, previewMode, '')}
               placeholder="-24px"
               onChange={(e) =>
                 onUpdate((w) => {
-                  w.advanced = { ...(w.advanced || {}), top: e.target.value };
+                  w.advanced = {
+                    ...(w.advanced || {}),
+                    top: setResp(w.advanced?.top, previewMode, e.target.value, ''),
+                  };
                 })
               }
               className={`${inspectorInputCls} font-mono`}
             />
           </Field>
-          <Field label="Left">
+          <Field label="Left" previewMode={previewMode} onPreviewModeChange={onPreviewModeChange}>
             <input
-              value={adv.left || ''}
+              value={getResp(adv.left, previewMode, '')}
               placeholder="0px"
               onChange={(e) =>
                 onUpdate((w) => {
-                  w.advanced = { ...(w.advanced || {}), left: e.target.value };
+                  w.advanced = {
+                    ...(w.advanced || {}),
+                    left: setResp(w.advanced?.left, previewMode, e.target.value, ''),
+                  };
                 })
               }
               className={`${inspectorInputCls} font-mono`}
@@ -1798,38 +1928,47 @@ export function WidgetAdvancedPanel({
           </Field>
         </div>
         <div className="grid grid-cols-2 gap-2">
-          <Field label="Right">
+          <Field label="Right" previewMode={previewMode} onPreviewModeChange={onPreviewModeChange}>
             <input
-              value={adv.right || ''}
+              value={getResp(adv.right, previewMode, '')}
               placeholder="auto"
               onChange={(e) =>
                 onUpdate((w) => {
-                  w.advanced = { ...(w.advanced || {}), right: e.target.value };
+                  w.advanced = {
+                    ...(w.advanced || {}),
+                    right: setResp(w.advanced?.right, previewMode, e.target.value, ''),
+                  };
                 })
               }
               className={`${inspectorInputCls} font-mono`}
             />
           </Field>
-          <Field label="Bottom">
+          <Field label="Bottom" previewMode={previewMode} onPreviewModeChange={onPreviewModeChange}>
             <input
-              value={adv.bottom || ''}
+              value={getResp(adv.bottom, previewMode, '')}
               placeholder="auto"
               onChange={(e) =>
                 onUpdate((w) => {
-                  w.advanced = { ...(w.advanced || {}), bottom: e.target.value };
+                  w.advanced = {
+                    ...(w.advanced || {}),
+                    bottom: setResp(w.advanced?.bottom, previewMode, e.target.value, ''),
+                  };
                 })
               }
               className={`${inspectorInputCls} font-mono`}
             />
           </Field>
         </div>
-        <Field label="Transform (e.g. translateY(-10px))">
+        <Field label="Transform (e.g. translateY(-10px))" previewMode={previewMode} onPreviewModeChange={onPreviewModeChange}>
           <input
-            value={adv.transform || ''}
+            value={getResp(adv.transform, previewMode, '')}
             placeholder="translateY(-10px) scale(1.02)"
             onChange={(e) =>
               onUpdate((w) => {
-                w.advanced = { ...(w.advanced || {}), transform: e.target.value };
+                w.advanced = {
+                  ...(w.advanced || {}),
+                  transform: setResp(w.advanced?.transform, previewMode, e.target.value, ''),
+                };
               })
             }
             className={`${inspectorInputCls} font-mono`}

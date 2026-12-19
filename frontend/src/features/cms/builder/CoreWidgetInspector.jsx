@@ -503,12 +503,22 @@ export function CoreWidgetInspector({ widget, onPatch, onUploadImage, uploading 
               options={[
                 { value: 'classic', label: 'Classic Bordered Card' },
                 { value: 'flat', label: 'Flat White (Borderless)' },
+                { value: 'stacked-center', label: 'Centered Stacked (Quote + Avatar + Bar)' },
                 { value: 'blush', label: 'Soft Blush' },
                 { value: 'dark', label: 'Dark Espresso' },
                 { value: 'centered', label: 'Centered Quote' },
               ]}
             />
           </Field>
+          {c.skin === 'stacked-center' && (
+            <div className="space-y-2 rounded-lg border border-slate-200 bg-slate-50/70 p-2">
+              <Text label="Quote Watermark Icon URL" value={c.quoteIconUrl} onChange={(v) => set('quoteIconUrl', v)} placeholder="/uploads/quote.webp" mono />
+              <Row>
+                <Text label="Accent Bar Color" value={c.accentBarColor} onChange={(v) => set('accentBarColor', v)} placeholder="#DAFA02" mono />
+                <Text label="Text Color" value={c.textColor} onChange={(v) => set('textColor', v)} placeholder="#232326" mono />
+              </Row>
+            </div>
+          )}
           <MediaUploadField
             label="Client Avatar (optional)"
             value={c.avatar || ''}

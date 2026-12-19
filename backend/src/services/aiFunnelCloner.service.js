@@ -1726,7 +1726,7 @@ function sanitizeBuilderOutput(
           ? sec.columns
           : [{ widthPct: 100, widgets: [] }];
 
-      const columns = rawCols.slice(0, 4).map((col) => {
+      const columns = rawCols.slice(0, 5).map((col) => {
         const colBgHex = col?.settings?.background?.color || '';
         const colIsDark = colBgHex ? isDarkHexColor(colBgHex) : secIsDark;
 
@@ -1976,7 +1976,7 @@ function sanitizeBuilderOutput(
             firstWidget?.content?.title ||
             `Section #${secIdx + 1}`);
 
-      const bottomDivider = ['wave', 'curve', 'tilt', 'triangle'].includes(
+      const bottomDivider = ['wave', 'curve', 'tilt', 'triangle', 'mountains', 'zigzag'].includes(
         sec?.settings?.bottomDivider
       )
         ? sec.settings.bottomDivider
@@ -1998,6 +1998,8 @@ function sanitizeBuilderOutput(
               ? '33-33-33'
               : columns.length === 4
               ? '25-25-25-25'
+              : columns.length === 5
+              ? '20-20-20-20-20'
               : '100'),
           background: normalizedBg,
           padding: sec?.settings?.padding || {

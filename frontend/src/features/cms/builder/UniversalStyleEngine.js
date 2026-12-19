@@ -21,18 +21,39 @@ export function buildBackgroundStyles(bg = {}) {
     const angle = Number.isFinite(Number(bg.gradientAngle)) ? Number(bg.gradientAngle) : 135;
     const from = bg.gradientFrom || '#1F171A';
     const to = bg.gradientTo || '#C25972';
-    return { backgroundImage: `linear-gradient(${angle}deg, ${from} 0%, ${to} 100%)` };
+    const customGrad = bg.customGradient ? String(bg.customGradient).trim() : '';
+    const gradExpr = customGrad || `linear-gradient(${angle}deg, ${from} 0%, ${to} 100%)`;
+    if (bg.image) {
+      return {
+        backgroundImage: `url(${bg.image}), ${gradExpr}`,
+        backgroundSize: `${bg.size || 'auto'}, cover`,
+        backgroundPosition: `${bg.position || 'center'}, center`,
+        backgroundRepeat: `${bg.repeat || 'no-repeat'}, no-repeat`,
+        ...(bg.blendMode ? { backgroundBlendMode: bg.blendMode } : {}),
+        ...(bg.attachment === 'fixed' ? { backgroundAttachment: 'fixed' } : {}),
+      };
+    }
+    return {
+      backgroundImage: gradExpr,
+      ...(bg.attachment === 'fixed' ? { backgroundAttachment: 'fixed' } : {}),
+    };
   }
   if (bg.type === 'image' && bg.image) {
     const overlay = bg.overlay || '';
-    const bgImg = overlay
-      ? `linear-gradient(${overlay}, ${overlay}), url(${bg.image})`
-      : `url(${bg.image})`;
+    const layers = [];
+    if (overlay) {
+      layers.push(
+        /gradient\(/i.test(overlay) ? overlay : `linear-gradient(${overlay}, ${overlay})`
+      );
+    }
+    layers.push(`url(${bg.image})`);
     return {
-      backgroundImage: bgImg,
+      backgroundImage: layers.join(', '),
       backgroundSize: bg.size || 'cover',
       backgroundPosition: bg.position || 'center',
-      backgroundRepeat: 'no-repeat',
+      backgroundRepeat: bg.repeat || 'no-repeat',
+      ...(bg.attachment === 'fixed' ? { backgroundAttachment: 'fixed' } : {}),
+      ...(bg.blendMode ? { backgroundBlendMode: bg.blendMode } : {}),
     };
   }
   if ((bg.type === 'color' || !bg.type) && bg.color) {
@@ -177,12 +198,12 @@ export function buildWidgetWrapperStyle(widget, previewMode = 'desktop') {
     width: adv.width || undefined,
     maxWidth: adv.maxWidth || undefined,
     zIndex: adv.zIndex || undefined,
-    position: adv.position || undefined,
-    top: adv.top || undefined,
-    right: adv.right || undefined,
-    bottom: adv.bottom || undefined,
-    left: adv.left || undefined,
-    transform: adv.transform || undefined,
+    position: pickResponsiveValue(adv.position, previewMode, '') || undefined,
+    top: pickResponsiveValue(adv.top, previewMode, '') || undefined,
+    right: pickResponsiveValue(adv.right, previewMode, '') || undefined,
+    bottom: pickResponsiveValue(adv.bottom, previewMode, '') || undefined,
+    left: pickResponsiveValue(adv.left, previewMode, '') || undefined,
+    transform: pickResponsiveValue(adv.transform, previewMode, '') || undefined,
     overflow: adv.overflow || undefined,
     transition: 'all 240ms cubic-bezier(0.22, 1, 0.36, 1)',
   };

@@ -110,6 +110,21 @@ function ShapeDividerSvg({ shape, flip = false, color = '#FAF7F5' }) {
           <polygon points="0,70 1200,12 1200,70" fill={color} />
         </svg>
       )}
+      {shape === 'triangle' && (
+        <svg viewBox="0 0 1200 70" preserveAspectRatio="none" className="block h-6 w-full sm:h-9">
+          <polygon points="0,70 600,10 1200,70" fill={color} />
+        </svg>
+      )}
+      {shape === 'mountains' && (
+        <svg viewBox="0 0 1200 80" preserveAspectRatio="none" className="block h-8 w-full sm:h-12">
+          <path d="M0,80 L0,52 L190,18 L380,58 L610,8 L840,56 L1040,22 L1200,48 L1200,80 Z" fill={color} />
+        </svg>
+      )}
+      {shape === 'zigzag' && (
+        <svg viewBox="0 0 1200 36" preserveAspectRatio="none" className="block h-5 w-full sm:h-7">
+          <path d="M0,36 L0,18 L50,0 L100,18 L150,0 L200,18 L250,0 L300,18 L350,0 L400,18 L450,0 L500,18 L550,0 L600,18 L650,0 L700,18 L750,0 L800,18 L850,0 L900,18 L950,0 L1000,18 L1050,0 L1100,18 L1150,0 L1200,18 L1200,36 Z" fill={color} />
+        </svg>
+      )}
     </div>
   );
 }
@@ -590,14 +605,18 @@ function WidgetRenderer({
 
     case 'DIVIDER':
       return (
-        <div style={{ textAlign: align }}>
+        <div className="w-full" style={{ textAlign: align, width: '100%' }}>
           <hr
             style={{
+              borderWidth: 0,
               borderStyle: c.style || 'solid',
               borderTopWidth: `${Number(c.thickness) || 1}px`,
-              borderColor: c.color || '#E6DCDF',
+              borderTopColor: c.color || '#E6DCDF',
+              borderTopStyle: c.style || 'solid',
               width: `${Number(c.widthPct) || 100}%`,
               display: 'inline-block',
+              verticalAlign: 'middle',
+              margin: 0,
             }}
           />
         </div>
@@ -700,11 +719,73 @@ function WidgetRenderer({
       const isDark = skin === 'dark';
       const isBlush = skin === 'blush';
       const isFlat = skin === 'flat';
+      const isStacked = skin === 'stacked-center';
       const isCentered = skin === 'centered';
       const starColor = c.starColor || (isFlat ? '#FF887B' : '#F59E0B');
       const cardBg =
         c.cardBg || (isDark ? '#1F171A' : isBlush ? '#F9EEF1' : '#FFFFFF');
       const avatarUrl = String(c.avatar || '').trim();
+
+      if (isStacked) {
+        const stackedDark = c.textColor === '#FFFFFF' || c.textColor === '#ffffff' || isDark;
+        return (
+          <div
+            className="flex flex-col items-center px-8 py-12 text-center"
+            style={{
+              backgroundColor: cardBg,
+              color: c.textColor || s.color || (stackedDark ? '#FFFFFF' : '#232326'),
+              borderRadius: s.borderRadius || '0px',
+              boxShadow: resolveShadowCss(s.boxShadow),
+            }}
+          >
+            {c.quoteIconUrl && (
+              <img
+                src={c.quoteIconUrl}
+                alt=""
+                className="pointer-events-none mx-auto -mb-9 h-16 w-16 object-contain opacity-20"
+                style={stackedDark ? { filter: 'brightness(0) invert(1)' } : undefined}
+              />
+            )}
+            <p
+              className={`relative z-10 mb-7 text-[15px] italic leading-relaxed ${inlineCls}`}
+              contentEditable={isEditing}
+              suppressContentEditableWarning
+              onBlur={(e) => isEditing && commitText('quote', e.currentTarget.textContent)}
+            >
+              {c.quote || 'Great experience!'}
+            </p>
+            {avatarUrl && (
+              <img
+                src={avatarUrl}
+                alt={c.author || 'Customer'}
+                className="mb-5 h-[107px] w-[107px] rounded-full object-cover"
+              />
+            )}
+            <p
+              className={`mb-1.5 text-[18px] font-medium ${inlineCls}`}
+              contentEditable={isEditing}
+              suppressContentEditableWarning
+              onBlur={(e) => isEditing && commitText('author', e.currentTarget.textContent)}
+            >
+              {c.author || 'Customer'}
+            </p>
+            <p
+              className={`mb-5 text-[12px] uppercase tracking-wider opacity-70 ${inlineCls}`}
+              contentEditable={isEditing}
+              suppressContentEditableWarning
+              onBlur={(e) => isEditing && commitText('role', e.currentTarget.textContent)}
+            >
+              {c.role || 'Verified Buyer'}
+            </p>
+            {c.accentBarColor && (
+              <div
+                className="h-[3px] w-[60px]"
+                style={{ backgroundColor: c.accentBarColor }}
+              />
+            )}
+          </div>
+        );
+      }
       return (
         <div
           className={`p-7 ${
@@ -1201,6 +1282,25 @@ export function PageBuilderRenderer({
     }
     return undefined;
   }, [googleFontsUrl]);
+
+  // Auto-load Font Awesome 6 CSS when any builder block uses fa-* icon classes
+  useEffect(() => {
+    if (typeof document === 'undefined' || !builderData) return undefined;
+    const hasFa = /\b(?:fas|far|fab|fa-solid|fa-regular|fa-brands)\s+fa-/i.test(
+      JSON.stringify(builderData.sections || [])
+    );
+    if (!hasFa) return undefined;
+    const faId = '__builder-fontawesome-css';
+    if (!document.getElementById(faId)) {
+      const faLink = document.createElement('link');
+      faLink.id = faId;
+      faLink.rel = 'stylesheet';
+      faLink.href = 'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css';
+      faLink.crossOrigin = 'anonymous';
+      document.head.appendChild(faLink);
+    }
+    return undefined;
+  }, [builderData]);
   const flushSections = Boolean(builderData?.pageSettings?.flushSections);
 
   return (

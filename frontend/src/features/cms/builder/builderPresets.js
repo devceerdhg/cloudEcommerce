@@ -144,6 +144,9 @@ export const SHAPE_DIVIDERS = [
   { value: 'wave', label: 'Soft Wave' },
   { value: 'curve', label: 'Editorial Arch' },
   { value: 'tilt', label: 'Diagonal Tilt' },
+  { value: 'triangle', label: 'Center Triangle' },
+  { value: 'mountains', label: 'Mountains' },
+  { value: 'zigzag', label: 'Zigzag' },
 ];
 
 // Universal 1-click visual card styles applicable to ANY widget

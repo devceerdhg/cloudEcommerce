@@ -624,7 +624,7 @@ export async function renderPageWithBrowser(targetUrl, { timeoutMs = 18000 } = {
             textSample: text.slice(0, 2600),
             htmlSnippet: (el.innerHTML || '').replace(/<script[\s\S]*?<\/script>/gi, '').replace(/\s{2,}/g, ' ').slice(0, 4800),
           });
-          if (results.length >= 12) break;
+          if (results.length >= 24) break;
         }
         return { docHeight, sections: results };
       })
