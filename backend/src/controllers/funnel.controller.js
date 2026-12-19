@@ -14,6 +14,7 @@ import {
 import { dispatchOrderPurchaseTracking } from '../services/tracking.service.js';
 import { publishOrderCreated } from '../services/orderEvents.service.js';
 import { dispatchAutomatedOrderNotifications } from '../services/omnichannel.service.js';
+import { generateFunnelFromReference } from '../services/aiFunnelCloner.service.js';
 import { ApiError } from '../utils/ApiError.js';
 import { ApiResponse } from '../utils/ApiResponse.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
@@ -538,4 +539,24 @@ export const deleteFunnel = asyncHandler(async (req, res) => {
     throw new ApiError(404, 'Funnel not found');
   }
   return res.status(200).json(new ApiResponse(200, { id: req.params.id }, 'Funnel deleted'));
+});
+
+export const aiCloneFunnel = asyncHandler(async (req, res) => {
+  const mode = String(req.body?.mode || (req.file ? 'screenshot' : 'url')).toLowerCase();
+  const url = String(req.body?.url || '').trim();
+  const notes = String(req.body?.notes || '').trim();
+  const productId = req.body?.productId ? String(req.body.productId).trim() : null;
+
+  const result = await generateFunnelFromReference({
+    mode: mode === 'screenshot' ? 'screenshot' : 'url',
+    url,
+    screenshotBuffer: req.file?.buffer || null,
+    screenshotMime: req.file?.mimetype || 'image/jpeg',
+    notes,
+    productId: productId || null,
+  });
+
+  return res
+    .status(200)
+    .json(new ApiResponse(200, result, 'AI funnel layout generated successfully'));
 });

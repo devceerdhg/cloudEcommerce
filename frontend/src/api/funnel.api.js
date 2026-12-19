@@ -45,4 +45,13 @@ export const funnelApi = {
     const { data } = await apiClient.delete(`/funnels/admin/${id}`);
     return data.data;
   },
+
+  aiCloneFunnel: async (formDataOrPayload) => {
+    const isFormData = formDataOrPayload instanceof FormData;
+    const { data } = await apiClient.post('/funnels/admin/ai-clone', formDataOrPayload, {
+      timeout: 65000,
+      ...(isFormData ? { headers: { 'Content-Type': 'multipart/form-data' } } : {}),
+    });
+    return data.data;
+  },
 };

@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import {
+  aiCloneFunnel,
   createFunnel,
   deleteFunnel,
   duplicateFunnel,
@@ -11,6 +12,7 @@ import {
   updateFunnelStatus,
 } from '../controllers/funnel.controller.js';
 import { requirePermission, requireStaff, optionalProtect, protect } from '../middlewares/auth.middleware.js';
+import { uploadMemory } from '../middlewares/upload.middleware.js';
 import { validate } from '../middlewares/validate.middleware.js';
 import {
   createFunnelOrderSchema,
@@ -28,6 +30,7 @@ router.post('/slug/:slug/order', optionalProtect, validate(createFunnelOrderSche
 // Admin funnel builder endpoints
 router.use(protect, requirePermission('campaigns.manage'));
 router.get('/admin', getAdminFunnels);
+router.post('/admin/ai-clone', uploadMemory.single('screenshot'), aiCloneFunnel);
 router.post('/admin', validate(createFunnelSchema), createFunnel);
 router.get('/admin/:id', getAdminFunnelById);
 router.patch('/admin/:id', validate(updateFunnelSchema), updateFunnel);

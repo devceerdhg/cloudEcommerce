@@ -17,6 +17,7 @@ import {
   ShoppingBag,
   Trash2,
   TrendingUp,
+  Wand2,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { funnelApi } from '../../api/funnel.api';
@@ -31,6 +32,7 @@ import { StatusBadge } from '../../components/admin/StatusBadge';
 import { CustomSelect } from '../../components/common/FormControls';
 import { useConfirm } from '../../components/common/ConfirmDialog';
 import { FunnelCommerceModal } from './components/FunnelCommerceModal';
+import { AiFunnelClonerModal } from './components/AiFunnelClonerModal';
 
 const STATUS_FILTER_OPTIONS = [
   { value: '', label: 'All Statuses' },
@@ -63,6 +65,7 @@ export function AdminFunnelsPage() {
   const { confirm } = useConfirm();
 
   const [commerceModalFunnel, setCommerceModalFunnel] = useState(null);
+  const [showAiCloner, setShowAiCloner] = useState(false);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [nicheFilter, setNicheFilter] = useState('');
@@ -183,13 +186,22 @@ export function AdminFunnelsPage() {
             Design conversion landing pages in our Visual Page Builder with dedicated bundle tiers, order bumps, and 1-step checkout.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => handleCreateFromTemplate('organic-honey-pure')}
-          className="inline-flex items-center gap-2 rounded-xl bg-[#1F171A] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[#C25972] sm:text-sm"
-        >
-          <Plus className="h-4 w-4" /> New Funnel
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setShowAiCloner(true)}
+            className="inline-flex items-center gap-2 rounded-xl border border-[#E8CBD3] bg-[#F9EEF1] px-4 py-2.5 text-xs font-semibold text-[#1F171A] transition hover:border-[#C25972] hover:bg-[#F3E2E7] sm:text-sm"
+          >
+            <Wand2 className="h-4 w-4 text-[#C25972]" /> AI Clone (URL / Screenshot)
+          </button>
+          <button
+            type="button"
+            onClick={() => handleCreateFromTemplate('organic-honey-pure')}
+            className="inline-flex items-center gap-2 rounded-xl bg-[#1F171A] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[#C25972] sm:text-sm"
+          >
+            <Plus className="h-4 w-4" /> New Funnel
+          </button>
+        </div>
       </div>
 
       {/* KPI Cards */}
@@ -552,6 +564,19 @@ export function AdminFunnelsPage() {
           setCommerceModalFunnel(null);
           if (saved?._id) {
             navigate(`/admin/funnels/builder/${saved._id}`);
+          }
+        }}
+      />
+      <AiFunnelClonerModal
+        open={showAiCloner}
+        onClose={() => setShowAiCloner(false)}
+        onCreateFunnel={(created, warnings) => {
+          setShowAiCloner(false);
+          queryClient.invalidateQueries({ queryKey: ['admin', 'funnels'] });
+          if (created?._id) {
+            navigate(`/admin/funnels/builder/${created._id}`, {
+              state: { aiWarnings: warnings || [] },
+            });
           }
         }}
       />
