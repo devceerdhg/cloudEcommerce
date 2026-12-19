@@ -11,6 +11,7 @@ import { CartDrawer } from '../../components/shop/CartDrawer';
 import { lazyWithRetry } from '../../utils/lazyWithRetry';
 import { PageBuilderRenderer } from './builder/PageBuilderRenderer';
 import { RawHtmlFrame } from '../../components/common/RawHtmlFrame';
+import { applySeoMeta, extractFallbackSeoFromHtml } from '../../utils/seoMeta';
 
 const MarketplaceNavbar = lazyWithRetry(() =>
   import('../../components/layout/MarketplaceNavbar').then((m) => ({
@@ -35,10 +36,15 @@ export function CmsPageView() {
   });
 
   useEffect(() => {
-    if (!page) return;
-    if (page.seoTitle || page.title) {
-      document.title = page.seoTitle || page.title;
-    }
+    if (!page) return undefined;
+    const htmlSeo =
+      page.renderMode === 'raw_html' ? extractFallbackSeoFromHtml(page.rawHtml) : {};
+    return applySeoMeta({
+      title: page.seoTitle || htmlSeo.title || page.title || '',
+      description: page.seoDescription || page.excerpt || htmlSeo.description || '',
+      image: page.featuredImage || htmlSeo.image || '',
+      type: 'website',
+    });
   }, [page]);
 
   const layoutMode = page?.layoutMode || 'DEFAULT';

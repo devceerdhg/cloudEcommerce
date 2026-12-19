@@ -18,6 +18,7 @@ import { FunnelRenderer } from '../../components/funnel/FunnelRenderer';
 import { PageBuilderRenderer } from '../cms/builder/PageBuilderRenderer';
 import { FunnelCheckoutWidget } from '../cms/builder/FunnelCheckoutWidget';
 import { RawHtmlFrame } from '../../components/common/RawHtmlFrame';
+import { applySeoMeta, extractFallbackSeoFromHtml } from '../../utils/seoMeta';
 import { formatPrice } from '../../utils/formatPrice';
 import {
   captureAttributionFromUrl,
@@ -53,29 +54,40 @@ export function FunnelLandingPage() {
     [funnel?.packages]
   );
 
-  // SEO Meta & Page Title management
+  // SEO Meta & Open Graph management (with automatic raw_html fallback)
   useEffect(() => {
     if (!funnel) return undefined;
-    const prevTitle = document.title;
-    const nextTitle = funnel.seo?.metaTitle || funnel.title || 'Special Offer';
-    document.title = nextTitle;
+    const htmlSeo =
+      funnel.renderMode === 'raw_html' ? extractFallbackSeoFromHtml(funnel.rawHtml) : {};
+    return applySeoMeta({
+      title: funnel.seo?.metaTitle || htmlSeo.title || funnel.title || 'Special Offer',
+      description: funnel.seo?.metaDescription || htmlSeo.description || '',
+      image: funnel.seo?.ogImage || defaultPkg?.imageUrl || htmlSeo.image || '',
+      type: 'product',
+    });
+  }, [funnel, defaultPkg]);
 
-    let metaDesc = document.querySelector('meta[name="description"]');
-    const prevDesc = metaDesc?.getAttribute('content') || '';
-    if (funnel.seo?.metaDescription) {
-      if (!metaDesc) {
-        metaDesc = document.createElement('meta');
-        metaDesc.setAttribute('name', 'description');
-        document.head.appendChild(metaDesc);
-      }
-      metaDesc.setAttribute('content', funnel.seo.metaDescription);
-    }
-
-    return () => {
-      document.title = prevTitle;
-      if (metaDesc && prevDesc) metaDesc.setAttribute('content', prevDesc);
+  // Track scroll depth milestones (25%, 50%, 75%, 100%)
+  useEffect(() => {
+    if (!funnel || isPreviewParam) return undefined;
+    const fired = new Set();
+    const onScroll = () => {
+      const total = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      const pct = Math.round(((window.scrollY || 0) / total) * 100);
+      [25, 50, 75, 100].forEach((mark) => {
+        if (pct >= mark && !fired.has(mark)) {
+          fired.add(mark);
+          trackEvent('ScrollDepth', {
+            funnel_slug: funnel.slug,
+            percent: mark,
+            content_name: funnel.title,
+          });
+        }
+      });
     };
-  }, [funnel]);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, [funnel, isPreviewParam]);
 
   // Capture attribution & fire ViewContent once per funnel load
   useEffect(() => {
@@ -198,63 +210,45 @@ export function FunnelLandingPage() {
 
   if (funnel.renderMode === 'raw_html' && funnel.rawHtml) {
     const attachLiveCheckout = funnel.content?.attachLiveCheckout !== false;
-    const rawHtmlStr = String(funnel.rawHtml || '');
 
-    const markerRegex =
-      /<!--\s*FUNNEL_CHECKOUT\s*-->|\{\{\s*FUNNEL_CHECKOUT\s*\}\}|<div\b[^>]*data-funnel-checkout(?:\s*=\s*["'][^"']*["'])?[^>]*>[\s\S]*?<\/div>/i;
-
-    let topHtml = rawHtmlStr;
-    let bottomHtml = '';
-    let hasInlineCheckout = false;
-
-    if (attachLiveCheckout) {
-      const match = rawHtmlStr.match(markerRegex);
-      if (match && typeof match.index === 'number') {
-        hasInlineCheckout = true;
-        const headMatch = rawHtmlStr.match(/<head\b[^>]*>([\s\S]*?)<\/head>/i);
-        const headInner = headMatch ? headMatch[1] : '';
-        const bodyOpenMatch = rawHtmlStr.match(/<body\b[^>]*>/i);
-        const bodyTag = bodyOpenMatch ? bodyOpenMatch[0] : '<body>';
-        const bodyStart = bodyOpenMatch ? bodyOpenMatch.index + bodyOpenMatch[0].length : 0;
-        const bodyCloseIdx = rawHtmlStr.toLowerCase().lastIndexOf('</body>');
-        const bodyEnd = bodyCloseIdx !== -1 ? bodyCloseIdx : rawHtmlStr.length;
-
-        const markerStart = match.index;
-        const markerEnd = match.index + match[0].length;
-        const beforePart = rawHtmlStr.slice(bodyStart, Math.max(bodyStart, markerStart));
-        const afterPart = rawHtmlStr.slice(Math.min(bodyEnd, markerEnd), bodyEnd);
-
-        topHtml = `<!DOCTYPE html><html lang="en"><head>${headInner}</head>${bodyTag}${beforePart}</body></html>`;
-        bottomHtml = afterPart.trim()
-          ? `<!DOCTYPE html><html lang="en"><head>${headInner}</head>${bodyTag}${afterPart}</body></html>`
-          : '';
+    const handleRawCheckoutClick = (label = '') => {
+      handleFormInteract();
+      if (label) {
+        trackEvent('InitiateCheckout', {
+          content_name: funnel.title,
+          cta_label: label,
+          value: Number(defaultPkg?.offerPrice || 0),
+          currency: 'BDT',
+        });
       }
-    }
-
-    const scrollToCheckout = () => {
-      document.getElementById('live-funnel-checkout')?.scrollIntoView({ behavior: 'smooth' });
+      document
+        .getElementById('live-funnel-checkout')
+        ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     };
 
-    const checkoutEl = attachLiveCheckout ? (
-      <section
-        id="live-funnel-checkout"
-        className="border-y border-[#E6DCDF] bg-[#FAF7F5] px-4 py-12 sm:px-6"
-      >
-        <div className="mx-auto max-w-5xl">
-          <FunnelCheckoutWidget
-            content={{
-              heading: 'Complete Your Order',
-              subheading: 'Select your package and confirm delivery details below.',
-              ctaText: 'Confirm Order Now',
-            }}
-            funnel={funnel}
-            isPreview={isPreviewParam && funnel.status !== 'ACTIVE'}
-            submittingOrder={submitting}
-            onSubmitOrder={handleSubmitOrder}
-            onFormInteract={handleFormInteract}
-          />
-        </div>
-      </section>
+    const handleRawCtaClick = (evt = {}) => {
+      if (evt.kind === 'phone' || evt.kind === 'whatsapp') {
+        trackEvent('Lead', {
+          content_name: funnel.title,
+          channel: evt.kind,
+          label: evt.label || '',
+        });
+      }
+    };
+
+    const checkoutWidgetNode = attachLiveCheckout ? (
+      <FunnelCheckoutWidget
+        content={{
+          heading: 'Complete Your Order',
+          subheading: 'Select your package and confirm delivery details below.',
+          ctaText: 'Confirm Order Now',
+        }}
+        funnel={funnel}
+        isPreview={isPreviewParam && funnel.status !== 'ACTIVE'}
+        submittingOrder={submitting}
+        onSubmitOrder={handleSubmitOrder}
+        onFormInteract={handleFormInteract}
+      />
     ) : null;
 
     return (
@@ -278,19 +272,11 @@ export function FunnelLandingPage() {
 
         <RawHtmlFrame
           title={funnel.title || 'Landing Page'}
-          html={topHtml}
-          onCheckoutClick={attachLiveCheckout ? scrollToCheckout : undefined}
+          html={funnel.rawHtml}
+          checkoutSlot={checkoutWidgetNode}
+          onCheckoutClick={attachLiveCheckout ? handleRawCheckoutClick : undefined}
+          onCtaClick={handleRawCtaClick}
         />
-
-        {checkoutEl}
-
-        {hasInlineCheckout && bottomHtml && (
-          <RawHtmlFrame
-            title={`${funnel.title || 'Landing Page'} Bottom`}
-            html={bottomHtml}
-            onCheckoutClick={scrollToCheckout}
-          />
-        )}
       </div>
     );
   }

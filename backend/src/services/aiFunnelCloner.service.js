@@ -7,6 +7,8 @@ import { ApiError } from '../utils/ApiError.js';
 import { sanitizeRawHtmlDocument, sanitizeRawHtmlFragment } from '../utils/htmlSanitizer.js';
 import { getOmnichannelConfig } from './omnichannel.service.js';
 import { recordAiUsage } from './aiUsage.service.js';
+import { renderPageWithBrowser } from './browserRender.service.js';
+import { mirrorExternalImagesInHtml } from './imageMirror.service.js';
 
 const rrCursor = { gemini: 0, groq: 0 };
 
@@ -576,11 +578,26 @@ function extractPageDigest(html = '', sourceUrl = '', externalCss = '') {
   const navLabels = extractNavLinksSummary(html);
 
   const imgTags = html.match(/<img\b[^>]*>/gi) || [];
+  const imageUrls = [];
+  const seenImgUrls = new Set();
   const imgHints = imgTags
     .map((tag) => {
       const alt = tag.match(/\balt=["']([^"']{2,80})["']/i)?.[1];
-      const srcFile = tag
-        .match(/\bsrc=["'][^"']*\/([^/"'?#]+)\.(?:jpg|jpeg|png|webp)/i)?.[1]
+      const rawSrc =
+        tag.match(/\b(?:data-src|data-lazy-src|src)=["']([^"']+)["']/i)?.[1] || '';
+      if (rawSrc && !/^data:/i.test(rawSrc) && sourceUrl && sourceUrl !== 'pasted-html') {
+        try {
+          const abs = new URL(rawSrc, sourceUrl).toString();
+          if (/^https?:\/\//i.test(abs) && !seenImgUrls.has(abs) && imageUrls.length < 16) {
+            seenImgUrls.add(abs);
+            imageUrls.push(abs);
+          }
+        } catch {
+          // ignore invalid URL
+        }
+      }
+      const srcFile = rawSrc
+        .match(/\/([^/"'?#]+)\.(?:jpg|jpeg|png|webp)/i)?.[1]
         ?.replace(/[-_]+/g, ' ');
       return decodeHtmlEntities(alt || srcFile || '');
     })
@@ -701,9 +718,10 @@ function extractPageDigest(html = '', sourceUrl = '', externalCss = '') {
     navLabels,
     embedVideos,
     imageCount: imgTags.length,
+    imageUrls,
     imageAlts: imgHints,
     detectedTech,
-    outline: outline.slice(0, 18000),
+    outline: outline.slice(0, 48000),
     isLikelyBlocked:
       blocks.filter((b) => b.tag !== 'h5' && b.tag !== 'h6').length < 3 ||
       /just a moment|cloudflare|enable javascript and cookies to continue|verify you are human|attention required/i.test(
@@ -712,8 +730,36 @@ function extractPageDigest(html = '', sourceUrl = '', externalCss = '') {
   };
 }
 
-async function fetchUrlDigest(rawUrl) {
+async function fetchUrlDigest(rawUrl, { onProgress } = {}) {
   const safeUrl = await assertPublicHttpUrl(rawUrl);
+
+  // Try optional headless Chromium rendering first for JS-heavy pages (React/Elementor/Next)
+  await onProgress?.({
+    progressPct: 16,
+    stage: 'Rendering page with headless browser (if available)...',
+    logLine: `Attempting JS-rendered capture for ${safeUrl}...`,
+  });
+  const browserRes = await renderPageWithBrowser(safeUrl, { timeoutMs: 18000 });
+  if (browserRes?.blocked) {
+    throw new ApiError(
+      422,
+      `${browserRes.reason || 'This website uses anti-bot protection.'} Switch to "Screenshot(s)" or "Paste HTML" tab!`
+    );
+  }
+  if (browserRes?.usedBrowser && browserRes.html) {
+    const digest = extractPageDigest(
+      browserRes.html,
+      browserRes.finalUrl || safeUrl,
+      browserRes.externalCss || ''
+    );
+    digest.usedBrowser = true;
+    if (browserRes.screenshotBuffer) {
+      digest.browserScreenshotBuffer = browserRes.screenshotBuffer;
+    }
+    return digest;
+  }
+
+  // Fast HTTP fallback if Playwright/Chromium is unavailable or failed
   let resp;
   try {
     resp = await fetch(safeUrl, {
@@ -2015,7 +2061,7 @@ function buildRawHtmlSystemPrompt({ isFunnelTarget }) {
     '- Import matching Google Fonts via <link> in <head>.',
     '- Match the EXACT color palette, button colors, typography hierarchy, section backgrounds, wave/curve SVG dividers, spacing, cards, icon lists, testimonials, photo galleries, and visual proportions of the reference page.',
     '- COPY EXACT CONTENT VERBATIM: Keep ALL visible headings, subheadings, paragraphs, bullet points, button labels, prices, testimonials, badges, FAQ items, and section titles EXACTLY as they appear on the reference page or screenshot. Do NOT rewrite, summarize, or invent substitute copy (the admin will customize it later).',
-    '- Replace private/broken image URLs with crisp, high-resolution, topic-relevant royalty-free images from https://images.unsplash.com/photo-... (or any store product images provided). Never use broken relative paths or placeholder gray boxes.',
+    '- Prefer reusing exact Reference Source Image URLs provided in the prompt (our server mirrors them locally); only fall back to crisp royalty-free https://images.unsplash.com/photo-... URLs when no source image URL is provided. Never use broken relative paths or placeholder gray boxes.',
     '- Use inline SVGs for small icons, checkmarks, stars, and wave/curve section dividers.',
     '- Do NOT include <script> tags or inline JS event handlers (like onclick). Keep everything pure HTML + CSS.',
     isFunnelTarget
@@ -2126,11 +2172,24 @@ export async function generateFunnelFromReference({
       stage: 'Fetching target URL & external page stylesheets...',
       logLine: `Fetching ${url.trim()} + page CSS...`,
     });
-    digest = await fetchUrlDigest(url.trim());
+    digest = await fetchUrlDigest(url.trim(), { onProgress });
+    // If Playwright captured a real rendered screenshot and user didn't upload one, feed it to Vision AI!
+    if (images.length === 0 && digest?.browserScreenshotBuffer && preferredProvider !== 'groq') {
+      try {
+        const sliced = await prepareScreenshotImages([digest.browserScreenshotBuffer]);
+        if (sliced.length > 0) {
+          images = sliced.slice(0, 3);
+        }
+      } catch {
+        // non-fatal
+      }
+    }
     await onProgress?.({
       progressPct: 26,
-      stage: `Extracted ${digest.topColors.length} CSS palette colors & widget tree...`,
-      logLine: `Extracted blueprint ("${digest.title || url.trim()}" · colors: ${digest.topColors.slice(0, 4).join(', ')}).`,
+      stage: digest.usedBrowser
+        ? `JS-rendered capture complete (${digest.topColors.length} palette colors)...`
+        : `Extracted ${digest.topColors.length} CSS palette colors & widget tree...`,
+      logLine: `Extracted blueprint${digest.usedBrowser ? ' via Playwright' : ' via HTTP'} ("${digest.title || url.trim()}" · colors: ${digest.topColors.slice(0, 4).join(', ')}).`,
     });
   }
 
@@ -2185,6 +2244,9 @@ export async function generateFunnelFromReference({
       digest?.detectedFonts?.length ? `Detected Google Fonts: ${digest.detectedFonts.join(', ')}` : '',
       digest?.navLabels?.length ? `Header Menu Links: ${digest.navLabels.join(' | ')}` : '',
       digest?.imageAlts?.length ? `Visual Image Cues: ${digest.imageAlts.join(' | ')}` : '',
+      digest?.imageUrls?.length
+        ? `Reference Source Image URLs (prefer reusing exact matching ones; our server mirrors them locally):\n${digest.imageUrls.slice(0, 12).join('\n')}`
+        : '',
       storeProductTitle ? `Target product for our store: "${storeProductTitle}"` : '',
       storeImages.length > 0 ? `Use these store product image URLs where appropriate: ${storeImages.slice(0, 6).join(', ')}` : '',
       notes?.trim() ? `Extra admin instructions: ${notes.trim()}` : '',
@@ -2201,13 +2263,83 @@ export async function generateFunnelFromReference({
       onProgress,
     });
 
+    // If output was truncated before </html>, seamlessly request up to 2 continuations
+    let combinedRaw = String(aiRes.rawText || '');
+    let continuationCount = 0;
+    const rawWarnings = [];
+    while (
+      !/<\/html>/i.test(combinedRaw) &&
+      combinedRaw.length >= 400 &&
+      continuationCount < 2
+    ) {
+      continuationCount += 1;
+      await onProgress?.({
+        progressPct: 84 + continuationCount * 2,
+        stage: `Output truncated — continuing HTML (part ${continuationCount + 1})...`,
+        logLine: `HTML stopped before </html> (${combinedRaw.length} chars). Requesting continuation #${continuationCount}...`,
+      });
+      try {
+        const contRes = await invokeBuilderAi({
+          systemPrompt:
+            'You are continuing a truncated HTML5 document. Output ONLY the remaining HTML starting EXACTLY after the last characters given below. Do NOT repeat previous HTML, do NOT add markdown fences, and finish cleanly with </body></html>.',
+          userPrompt: `LAST 1200 CHARACTERS GENERATED SO FAR:\n${combinedRaw.slice(-1200)}\n\nContinue seamlessly from the exact end above and finish the document through </html>.`,
+          images: [],
+          preferredProvider: aiRes.provider,
+          preferredModel: aiRes.model,
+          expectJson: false,
+        });
+        const chunk = String(contRes.rawText || '')
+          .replace(/^```(?:html)?\s*/i, '')
+          .replace(/\s*```$/i, '')
+          .trim();
+        if (!chunk || chunk.length < 20) break;
+        combinedRaw = `${combinedRaw}\n${chunk}`;
+      } catch {
+        break;
+      }
+    }
+    if (!/<\/html>/i.test(combinedRaw)) {
+      rawWarnings.push({
+        feature: 'Truncated HTML output',
+        reason: 'The page was very long and the AI response ended before </html>.',
+        workaround: 'Missing closing tags were repaired automatically; review the bottom section in HTML Studio.',
+      });
+    }
+
     await onProgress?.({
       progressPct: 90,
-      stage: 'Sanitizing standalone HTML & preparing live preview...',
-      logLine: `AI returned HTML via ${aiRes.provider.toUpperCase()} (${aiRes.model}).`,
+      stage: 'Mirroring external images to local storage & sanitizing HTML...',
+      logLine: `AI returned HTML via ${aiRes.provider.toUpperCase()} (${aiRes.model}). Mirroring images locally...`,
     });
 
-    const rawHtml = sanitizeRawHtmlOutput(aiRes.rawText);
+    let workingHtml = sanitizeRawHtmlOutput(combinedRaw);
+    const mirrorRes = await mirrorExternalImagesInHtml(workingHtml);
+    workingHtml = mirrorRes.html;
+    if (mirrorRes.failedCount > 0) {
+      rawWarnings.push({
+        feature: `${mirrorRes.failedCount} image(s) could not be mirrored`,
+        reason: 'The source server blocked downloading or timed out on some images.',
+        workaround: 'Those URLs were left as-is; you can replace any broken image in HTML Studio Click-to-Edit.',
+      });
+    }
+    if (digest?.detectedTech?.length) {
+      for (const tech of digest.detectedTech) {
+        rawWarnings.push({
+          feature: tech,
+          reason: 'Dynamic JS/WebGL/canvas effects cannot execute inside the locked-down HTML sandbox.',
+          workaround: 'Static layout and CSS styling were preserved.',
+        });
+      }
+    }
+    if (digest?.usedBrowser === false && mode === 'url') {
+      rawWarnings.push({
+        feature: 'HTTP-only fetch used',
+        reason: 'Headless browser rendering was unavailable for this run.',
+        workaround: 'If any JS-rendered section is missing, upload a screenshot or paste HTML source.',
+      });
+    }
+
+    const rawHtml = workingHtml;
     const title =
       storeProductTitle || digest?.title || (isFunnelTarget ? 'AI Cloned Funnel' : 'AI Cloned Page');
 
@@ -2236,9 +2368,13 @@ export async function generateFunnelFromReference({
         },
         sections: [],
       },
-      warnings: [],
+      warnings: rawWarnings,
       stats: {
         replacedImagesCount: storeImages.length,
+        mirroredImagesCount: mirrorRes.mirroredCount,
+        failedImagesCount: mirrorRes.failedCount,
+        continuationsUsed: continuationCount,
+        usedBrowser: Boolean(digest?.usedBrowser),
         replacedLinksCount: 0,
         fallbackWidgetsCount: 0,
         htmlBytes: Buffer.byteLength(rawHtml, 'utf8'),

@@ -805,10 +805,28 @@ export function AiFunnelClonerModal({
 
                     <div className="mt-2.5 flex flex-wrap items-center gap-2 text-[11px] font-semibold">
                       {isRawHtmlResult ? (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[#1F171A] shadow-2xs">
-                          <Code2 className="h-3 w-3 text-[#C25972]" />
-                          Standalone HTML5 ({Math.max(1, Math.round((result.stats?.htmlBytes || result.rawHtml.length) / 1024))} KB)
-                        </span>
+                        <>
+                          <span className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[#1F171A] shadow-2xs">
+                            <Code2 className="h-3 w-3 text-[#C25972]" />
+                            Standalone HTML5 ({Math.max(1, Math.round((result.stats?.htmlBytes || result.rawHtml.length) / 1024))} KB)
+                          </span>
+                          {result.stats?.usedBrowser && (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2.5 py-1 text-indigo-700 shadow-2xs">
+                              JS-Rendered
+                            </span>
+                          )}
+                          {(result.stats?.mirroredImagesCount || 0) > 0 && (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[#1F171A] shadow-2xs">
+                              <ImageIcon className="h-3 w-3 text-emerald-600" />
+                              {result.stats.mirroredImagesCount} Images Saved Locally
+                            </span>
+                          )}
+                          {(result.stats?.continuationsUsed || 0) > 0 && (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-1 text-amber-800 shadow-2xs">
+                              Auto-Completed ({result.stats.continuationsUsed}x)
+                            </span>
+                          )}
+                        </>
                       ) : (
                         <span className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[#1F171A] shadow-2xs">
                           <Layers className="h-3 w-3 text-[#C25972]" />
