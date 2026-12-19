@@ -51,6 +51,7 @@ import {
   Megaphone,
   Sparkles,
   MessageSquareText,
+  Award,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import {
@@ -131,6 +132,7 @@ const NAV_GROUPS = [
     items: [
       { to: '/admin/finance', label: 'Finance & Payouts', icon: Landmark, perm: 'finance.view' },
       { to: '/admin/staff', label: 'Team & Staff', icon: UserCog, perm: 'users.manage' },
+      { to: '/admin/staff-commissions', label: 'Assign & Commission', icon: Award, anyPerm: ['users.manage', 'analytics.view', 'orders.view'] },
       { to: '/admin/activity', label: 'Activity Log', icon: History, perm: 'activity.view' },
       { to: '/admin/shipping', label: 'Shipping Zones', icon: Truck, perm: 'settings.manage' },
       { to: '/admin/payments', label: 'Payment Gateways', icon: CreditCard, perm: 'settings.manage' },

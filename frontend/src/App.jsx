@@ -188,6 +188,11 @@ const AdminSecurityPage = lazyWithRetry(() =>
 const AdminStaffPage = lazyWithRetry(() =>
   import('./features/admin/AdminStaffPage').then((m) => ({ default: m.AdminStaffPage }))
 );
+const AdminStaffCommissionPage = lazyWithRetry(() =>
+  import('./features/admin/AdminStaffCommissionPage').then((m) => ({
+    default: m.AdminStaffCommissionPage,
+  }))
+);
 const AdminActivityLogPage = lazyWithRetry(() =>
   import('./features/admin/AdminActivityLogPage').then((m) => ({ default: m.AdminActivityLogPage }))
 );
@@ -392,6 +397,10 @@ export default function App() {
               <Route path="marketing" element={permRoute(<AdminMarketingPage />, null, ['campaigns.manage', 'coupons.manage'])} />
               <Route path="finance" element={permRoute(<AdminFinancePage />, 'finance.view')} />
               <Route path="staff" element={permRoute(<AdminStaffPage />, 'users.manage')} />
+              <Route
+                path="staff-commissions"
+                element={permRoute(<AdminStaffCommissionPage />, null, ['users.manage', 'analytics.view', 'orders.view'])}
+              />
               <Route path="activity" element={permRoute(<AdminActivityLogPage />, 'activity.view')} />
               <Route path="security" element={permRoute(<AdminSecurityPage />, 'settings.manage')} />
               <Route path="settings" element={permRoute(<AdminSettingsPage />, 'settings.manage')} />

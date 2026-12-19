@@ -173,6 +173,9 @@ const orderSchema = new mongoose.Schema(
       },
     ],
     declinedUpsellIds: [{ type: mongoose.Schema.Types.ObjectId, ref: 'PostPurchaseUpsell' }],
+    assignedTo: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null, index: true },
+    assignedAt: { type: Date, default: null },
+    assignedMode: { type: String, enum: ['', 'AUTO', 'MANUAL'], default: '' },
     fraudCheck: {
       score: { type: Number, default: 0, min: 0, max: 100 },
       level: { type: String, enum: ['LOW', 'MEDIUM', 'HIGH'], default: 'LOW' },
@@ -180,6 +183,8 @@ const orderSchema = new mongoose.Schema(
       reasons: { type: [String], default: [] },
       signals: {
         deviceFingerprint: { type: String, trim: true, default: '' },
+        cookieId: { type: String, trim: true, default: '' },
+        isIncognito: { type: Boolean, default: false },
         timezone: { type: String, trim: true, default: '' },
         language: { type: String, trim: true, default: '' },
         screen: { type: String, trim: true, default: '' },

@@ -21,6 +21,7 @@ import {
 import { publishOrderCreated, subscribeToOrderEvents } from '../services/orderEvents.service.js';
 import { dispatchAutomatedOrderNotifications } from '../services/omnichannel.service.js';
 import { markAbandonedAsRecovered } from '../services/abandonedCart.service.js';
+import { assignOrderAutomatically } from '../services/staffAssignment.service.js';
 import {
   evaluateOrderFraud,
   generateOtpCode,
@@ -347,6 +348,7 @@ export const createOrder = asyncHandler(async (req, res) => {
       dispatchOrderPurchaseTracking(order, { baseClientUrl: env.clientUrl }).catch(() => {});
       dispatchAutomatedOrderNotifications(order, 'ORDER_PLACED').catch(() => {});
     }
+    assignOrderAutomatically(order).catch(() => {});
     publishOrderCreated(order);
     markAbandonedAsRecovered({
       order,
