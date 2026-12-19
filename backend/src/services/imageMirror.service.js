@@ -101,7 +101,6 @@ function shouldMirrorUrl(url) {
   if (/^https?:\/\/(?:images\.unsplash\.com|images\.pexels\.com|cdn\.nakfulhouse\.com|new\.nakfulhouse\.com)/i.test(trimmed)) {
     return false;
   }
-  if (/\/uploads\//i.test(trimmed)) return false;
   return true;
 }
 
