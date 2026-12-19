@@ -803,7 +803,7 @@ function WidgetRenderer({
     case 'SEARCH_BAR':
       return <SearchBarWidget content={c} isEditing={isEditing} />;
     case 'NAV_MENU':
-      return <NavMenuWidget content={c} isEditing={isEditing} />;
+      return <NavMenuWidget content={c} style={s} isEditing={isEditing} />;
     case 'LOGIN_BOX':
       return <LoginBoxWidget isEditing={isEditing} />;
     case 'TESTIMONIAL_CAROUSEL':

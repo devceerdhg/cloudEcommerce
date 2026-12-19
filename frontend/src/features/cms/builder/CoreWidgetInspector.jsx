@@ -363,17 +363,40 @@ export function CoreWidgetInspector({ widget, onPatch, onUploadImage, uploading 
                 ]}
               />
             </Field>
-            <Field label="View All Link">
+            <Field label="Filter Tabs">
               <CustomSelect
-                value={c.showViewAll === false ? 'no' : 'yes'}
-                onChange={(v) => set('showViewAll', v === 'yes')}
+                value={c.showTabs ? 'yes' : 'no'}
+                onChange={(v) => set('showTabs', v === 'yes')}
                 options={[
-                  { value: 'yes', label: 'Show' },
-                  { value: 'no', label: 'Hide' },
+                  { value: 'no', label: 'Off' },
+                  { value: 'yes', label: 'Show Tabs' },
                 ]}
               />
             </Field>
           </Row>
+          {c.showTabs && (
+            <Field label="Tab Style">
+              <CustomSelect
+                value={c.tabStyle || 'pills'}
+                onChange={(v) => set('tabStyle', v)}
+                options={[
+                  { value: 'pills', label: 'Rounded Pills' },
+                  { value: 'underline', label: 'Editorial Underline' },
+                  { value: 'boxed', label: 'Boxed Buttons' },
+                ]}
+              />
+            </Field>
+          )}
+          <Field label="View All Link">
+            <CustomSelect
+              value={c.showViewAll === false ? 'no' : 'yes'}
+              onChange={(v) => set('showViewAll', v === 'yes')}
+              options={[
+                { value: 'yes', label: 'Show' },
+                { value: 'no', label: 'Hide' },
+              ]}
+            />
+          </Field>
         </div>
       );
 

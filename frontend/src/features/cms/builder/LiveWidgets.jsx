@@ -16,14 +16,32 @@ import { useCartStore } from '../../../store/cartStore';
 import { formatPrice } from '../../../utils/formatPrice';
 import { DEFAULT_PRODUCT_IMAGE } from '../../../utils/defaultImages';
 
-// --- 1. Live Product Grid ---
+// --- 1. Live Product Grid (with optional Interactive Tab Filters) ---
 export function ProductGridWidget({ content = {}, isEditing = false }) {
   const limit = Math.max(1, Math.min(24, Number(content.limit) || 4));
   const cols = Math.max(1, Math.min(5, Number(content.columns) || 4));
-  const filter = content.filter || 'FEATURED';
+  const tabs =
+    content.showTabs && Array.isArray(content.tabs) && content.tabs.length > 0
+      ? content.tabs
+      : content.showTabs
+      ? [
+          { label: 'All Arrivals', filter: 'NEWEST', category: '' },
+          { label: 'Featured', filter: 'FEATURED', category: '' },
+          { label: 'Top Rated', filter: 'TOP_RATED', category: '' },
+          { label: 'Best Value', filter: 'PRICE_LOW', category: '' },
+        ]
+      : [];
+
+  const [activeTabIdx, setActiveTabIdx] = useState(0);
+  const safeTabIdx = activeTabIdx < tabs.length ? activeTabIdx : 0;
+  const activeTab = tabs[safeTabIdx] || null;
+
+  const filter = activeTab?.filter || content.filter || 'FEATURED';
+  const category = activeTab?.category ?? content.category ?? '';
+  const tabStyle = content.tabStyle || 'pills';
 
   const queryParams = { limit };
-  if (content.category) queryParams.category = content.category;
+  if (category) queryParams.category = category;
   if (filter === 'FEATURED') queryParams.isFeatured = 'true';
   if (filter === 'NEWEST') queryParams.sort = 'newest';
   if (filter === 'PRICE_LOW') queryParams.sort = 'price_asc';
@@ -57,34 +75,72 @@ export function ProductGridWidget({ content = {}, isEditing = false }) {
 
   return (
     <div className="space-y-5">
-      {(content.title || content.eyebrow || content.subtitle) && (
+      {(content.title || content.eyebrow || content.subtitle || tabs.length > 0) && (
         <div
-          className={`flex flex-wrap gap-2 ${
+          className={`flex flex-wrap gap-3 ${
             isCentered ? 'flex-col items-center text-center' : 'items-end justify-between'
           }`}
         >
-          <div>
-            {content.eyebrow && (
-              <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#C25972]">
-                {content.eyebrow}
-              </p>
-            )}
-            {content.title && (
-              <h3 className="font-serif text-2xl font-bold text-[#1F171A] sm:text-3xl">
-                {content.title}
-              </h3>
-            )}
-            {content.subtitle && (
-              <p className="mt-1 text-xs text-[#6B5B61]">{content.subtitle}</p>
-            )}
-          </div>
-          {content.showViewAll !== false && !isEditing && (
-            <Link
-              to={content.category ? `/category/${content.category}` : '/shop'}
-              className="text-xs font-semibold text-[#C25972] hover:underline"
+          {(content.title || content.eyebrow || content.subtitle) && (
+            <div>
+              {content.eyebrow && (
+                <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#C25972]">
+                  {content.eyebrow}
+                </p>
+              )}
+              {content.title && (
+                <h3 className="font-serif text-2xl font-bold text-[#1F171A] sm:text-3xl">
+                  {content.title}
+                </h3>
+              )}
+              {content.subtitle && (
+                <p className="mt-1 text-xs text-[#6B5B61]">{content.subtitle}</p>
+              )}
+            </div>
+          )}
+
+          {tabs.length > 0 ? (
+            <div
+              className={`flex flex-wrap items-center gap-1.5 ${
+                tabStyle === 'underline' ? 'border-b border-[#E6DCDF]' : ''
+              }`}
             >
-              {content.viewAllLabel || 'View All Collection →'}
-            </Link>
+              {tabs.map((tab, idx) => {
+                const isActive = idx === safeTabIdx;
+                return (
+                  <button
+                    key={`${tab.label}-${idx}`}
+                    type="button"
+                    onClick={() => setActiveTabIdx(idx)}
+                    className={`min-h-[36px] px-3.5 text-xs font-semibold transition ${
+                      tabStyle === 'underline'
+                        ? isActive
+                          ? '-mb-px border-b-2 border-[#C25972] text-[#1F171A]'
+                          : 'text-[#6B5B61] hover:text-[#1F171A]'
+                        : tabStyle === 'boxed'
+                        ? isActive
+                          ? 'rounded-lg bg-[#1F171A] text-white'
+                          : 'rounded-lg border border-[#E6DCDF] bg-white text-[#4A3F43] hover:border-[#C25972]'
+                        : isActive
+                        ? 'rounded-full bg-[#1F171A] text-white'
+                        : 'rounded-full border border-[#E6DCDF] bg-white text-[#4A3F43] hover:border-[#C25972]'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                );
+              })}
+            </div>
+          ) : (
+            content.showViewAll !== false &&
+            !isEditing && (
+              <Link
+                to={content.category ? `/category/${content.category}` : '/shop'}
+                className="text-xs font-semibold text-[#C25972] hover:underline"
+              >
+                {content.viewAllLabel || 'View All Collection →'}
+              </Link>
+            )
           )}
         </div>
       )}
@@ -101,7 +157,7 @@ export function ProductGridWidget({ content = {}, isEditing = false }) {
         </div>
       ) : products.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-[#D8CDD0] bg-[#FAF7F5] px-6 py-10 text-center text-xs text-[#6B5B61]">
-          No products matched this filter ({filter}).
+          No products matched this tab ({activeTab?.label || filter}).
         </div>
       ) : (
         <div className={`grid gap-3 sm:gap-4 ${gridColsClass} ${isEditing ? 'pointer-events-none' : ''}`}>

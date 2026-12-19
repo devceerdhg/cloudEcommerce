@@ -369,18 +369,34 @@ function parseJsonFromAiText(raw = '') {
   return JSON.parse(text);
 }
 
-async function callGeminiJson({ apiKey, model, systemPrompt, userPrompt, imageBase64, imageMime }) {
+async function callGeminiJson({
+  apiKey,
+  model,
+  systemPrompt,
+  userPrompt,
+  images = [],
+  imageBase64,
+  imageMime,
+}) {
   const send = async (targetModel) => {
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
       targetModel
     )}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
     const parts = [{ text: userPrompt }];
-    if (imageBase64) {
+    const imageList =
+      Array.isArray(images) && images.length > 0
+        ? images
+        : imageBase64
+        ? [{ data: imageBase64, mimeType: imageMime || 'image/jpeg', label: '' }]
+        : [];
+
+    for (const img of imageList) {
+      if (img.label) parts.push({ text: img.label });
       parts.push({
         inlineData: {
-          mimeType: imageMime || 'image/jpeg',
-          data: imageBase64,
+          mimeType: img.mimeType || 'image/jpeg',
+          data: img.data,
         },
       });
     }
@@ -388,13 +404,13 @@ async function callGeminiJson({ apiKey, model, systemPrompt, userPrompt, imageBa
     const resp = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      signal: AbortSignal.timeout(45000),
+      signal: AbortSignal.timeout(60000),
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: systemPrompt }] },
         contents: [{ role: 'user', parts }],
         generationConfig: {
-          temperature: 0.35,
-          maxOutputTokens: 8192,
+          temperature: 0.2,
+          maxOutputTokens: 16384,
           responseMimeType: 'application/json',
         },
       }),
@@ -459,7 +475,14 @@ async function callGroqJson({ apiKey, model, systemPrompt, userPrompt }) {
   return { parsed: parseJsonFromAiText(text), provider: 'groq', model: chosenModel };
 }
 
-async function invokeBuilderAi({ systemPrompt, userPrompt, imageBase64 = null, imageMime = null }) {
+async function invokeBuilderAi({
+  systemPrompt,
+  userPrompt,
+  images = [],
+  imageBase64 = null,
+  imageMime = null,
+}) {
+  const hasImages = (Array.isArray(images) && images.length > 0) || Boolean(imageBase64);
   const cfg = await getOmnichannelConfig({ includeSecrets: true });
   const errors = [];
 
@@ -472,6 +495,7 @@ async function invokeBuilderAi({ systemPrompt, userPrompt, imageBase64 = null, i
         model: cfg.aiGeminiModel || 'gemini-2.5-flash',
         systemPrompt,
         userPrompt,
+        images,
         imageBase64,
         imageMime,
       });
@@ -481,7 +505,7 @@ async function invokeBuilderAi({ systemPrompt, userPrompt, imageBase64 = null, i
     }
   }
 
-  if (imageBase64) {
+  if (hasImages) {
     throw new ApiError(
       400,
       errors.length > 0
@@ -517,17 +541,60 @@ async function invokeBuilderAi({ systemPrompt, userPrompt, imageBase64 = null, i
 /* ─────────────────────────── SYSTEM PROMPT ─────────────────────────── */
 
 function buildClonerSystemPrompt({ storeName }) {
-  return `You are a Senior Landing Page & Funnel Architect for "${storeName}".
-Your task is to analyze a target funnel page (from either a structured HTML digest or a full-page screenshot) and recreate its layout, visual hierarchy, color palette, typography feel, and conversion sections using OUR Visual Page Builder JSON schema.
+  return `You are a Pixel-Faithful Senior Landing Page & Funnel Architect for "${storeName}".
+Your job is to inspect the provided screenshot slice(s) (or HTML digest) VERY carefully and recreate EVERY SINGLE visible horizontal section in the EXACT top-to-bottom order, matching:
+- Exact background hex color of every section (light, cream, dark, green, rose, etc.)
+- Exact boxed vs full-bleed width and column split ("100", "50-50", "33-33-33", "25-25-25-25", "25-75", "75-25")
+- Exact button colors, rounded/pill/sharp shape, text alignment, and typography sizes
+- Exact number of cards/items per row (e.g. if you see 4 benefit cards in a row, build a 25-25-25-25 4-column section!)
+- Exact navigation header (with dropdowns, logo, search, cart, CTA) using NAV_MENU!
+- Exact interactive product showcase tabs (e.g. "All", "New Arrivals", "Best Sellers", "Organic") using PRODUCT_GRID with "showTabs": true and "tabs": [...]!
+- Exact blog/post/article sections using POSTS_GRID!
+- Exact hero sliders/banners using HERO_SLIDER!
 
 CRITICAL RULES:
-1. NEVER copy external/competitor image URLs or brand logos! Leave image URLs blank or put a short keyword in "imageKeyword" (e.g. "honey", "jewelry", "fashion", "beauty", "perfume", "electronics", "food", "fruit", "home", "book", "kids", "general"). Our backend will replace EVERY image and logo slot with relevant royalty-free or store product images.
-2. NEVER copy external/private/competitor links! For any order/buy/shop/checkout CTA button, set url to "#funnel-checkout". For other links, use "/shop" or "/".
-3. ALWAYS match the exact language of the target page (Bangla stays Bangla, English stays English).
-4. ALWAYS include a final section containing a "FUNNEL_CHECKOUT" widget so customers can place orders directly on our system!
-5. ONLY use widgetType values from this allowed list:
-   HEADING, ANIMATED_HEADLINE, RICH_TEXT, IMAGE, IMAGE_GALLERY, BUTTON, ICON, ICON_BOX, ICON_LIST, VIDEO, SPACER, DIVIDER, HERO_SLIDER, CTA, COUNTDOWN, COUNTER, PROGRESS_BAR, FAQ, TABS, TESTIMONIAL, TESTIMONIAL_CAROUSEL, REVIEWS_DISPLAY, PRICING, COMPARISON_TABLE, BEFORE_AFTER, HOTSPOT_IMAGE, MARQUEE, COUPON_BOX, ALERT_NOTICE, CHARTS, SOCIAL_ICONS, SHARE_BUTTONS, TRUST_STRIP, FUNNEL_CHECKOUT, WHATSAPP_CHAT.
-6. Whenever the source page has ANY feature, visual effect, widget, custom animation, complex overlapping layout, slider, calculator, or interactive behavior that our Visual Page Builder CANNOT replicate identically, list it honestly in the "warnings" array so our team can improve the builder later!
+1. DO NOT skip, merge, or summarize sections! If the page has 10–14 distinct bands from top to bottom, emit 10–14 corresponding sections.
+2. NEVER copy external/competitor image URLs or copyrighted logos! Put a short keyword in "imageKeyword" (e.g. "honey", "food", "fruit", "jewelry", "fashion", "beauty", "perfume", "electronics", "home", "book", "kids", "general"). Our backend replaces EVERY image slot cleanly.
+3. NEVER copy external/private links! For buy/order/checkout buttons set url to "#funnel-checkout". For navigation/category/shop links use "/shop", "/campaigns", or "/".
+4. ALWAYS match the exact language of the target page (Bangla stays Bangla, English stays English).
+5. ALWAYS include a final section containing a "FUNNEL_CHECKOUT" widget so customers can order directly!
+6. IMPORTANT: Our builder NOW natively supports:
+   - NAV_MENU with nested dropdown children[], brand logo, search, cart & CTA button!
+   - PRODUCT_GRID with interactive tab filters (showTabs: true, tabs: [{label, filter, category}], tabStyle: "pills"|"underline"|"boxed")!
+   - POSTS_GRID, CATEGORY_GRID, PRODUCT_CAROUSEL, HERO_SLIDER, SEARCH_BAR, CART_ICON!
+   So DO NOT report top navigation dropdowns, blog tabs, or interactive product tab filters as limitations!
+7. Only list genuine limitations in "warnings" (e.g. custom WebGL 3D canvases, complex Lottie animations, proprietary third-party calculators, exact custom paid webfonts).
+
+Widget content shapes (ONLY use listed widgetType values):
+- NAV_MENU: { brandText, brandSubtext?, showLogo: true, showSearch: true, showCart: true, ctaLabel?, ctaUrl?: "#funnel-checkout", accentColor?, items: [{ label, url, children?: [{ label, url }] }] }
+- MARQUEE: { text }
+- HERO_SLIDER: { slides: [{ heading, subtitle, buttonLabel, buttonUrl: "#funnel-checkout", image: "" }] } (with imageKeyword)
+- HEADING: { text, tag ("h1"-"h4"), eyebrow?, skin?: "editorial"|"gradient"|"accent-bar" }
+- RICH_TEXT: { html }
+- IMAGE: { src: "", alt, caption?, imageKeyword, link?: "#funnel-checkout", aspectRatio?: "16/9"|"4/3"|"1/1" }
+- IMAGE_GALLERY: { columns: 2|3|4, aspectRatio: "4/3"|"1/1", images: [], imageKeyword }
+- BUTTON: { label, url: "#funnel-checkout", variant: "SOLID"|"OUTLINE", size: "LG"|"MD", icon?: "ShoppingBag" }
+- ICON_BOX: { icon: "ShieldCheck"|"Truck"|"Sparkles"|"Heart"|"Award"|"Check"|"Zap"|"Gift", title, description, skin?: "top"|"left"|"center" }
+- ICON_LIST: { icon: "Check"|"ShieldCheck"|"AlertTriangle", skin?: "classic"|"cards", items: ["..."] }
+- PRODUCT_GRID: { eyebrow?, title?, subtitle?, limit: 4|8, columns: 2|3|4|5, filter: "FEATURED"|"NEWEST"|"TOP_RATED"|"PRICE_LOW", showTabs: true|false, tabStyle: "pills"|"underline"|"boxed", tabs?: [{ label, filter: "NEWEST"|"FEATURED"|"TOP_RATED"|"PRICE_LOW", category: "" }] }
+- PRODUCT_CAROUSEL: { title, limit: 8 }
+- CATEGORY_GRID: { eyebrow?, title?, limit: 4|6, columns: 4|6, skin?: "circle"|"card"|"minimal" }
+- POSTS_GRID: { title, limit: 3 }
+- COUNTDOWN: { title, targetDate: "" }
+- COUNTER: { target: number, suffix: "+", label, subtitle }
+- PROGRESS_BAR: { label, percent: number, note }
+- CTA: { eyebrow?, title, subtitle, primaryLabel, primaryUrl: "#funnel-checkout", secondaryLabel?, secondaryUrl?: "/shop", skin?: "centered"|"split"|"framed" }
+- COMPARISON_TABLE: { colA, colB, rows: [{ feature, a, b }] }
+- TESTIMONIAL: { quote, author, role, rating: 5 }
+- TESTIMONIAL_CAROUSEL: { items: [{ quote, author, role }] }
+- REVIEWS_DISPLAY: { rating: 4.9, totalReviews: 320 }
+- FAQ: { items: [{ q, a }] }
+- TABS: { tabs: [{ label, content }] }
+- TRUST_STRIP: { skin: "bar"|"tiles"|"dark", items: [{ title, desc }] }
+- BEFORE_AFTER: { beforeLabel, afterLabel, aspectRatio: "16/10" }
+- COUPON_BOX: { label, title, code, expiry }
+- ALERT_NOTICE: { tone: "INFO"|"WARNING"|"SUCCESS", title, message, actionLabel?, actionUrl? }
+- FUNNEL_CHECKOUT: { layoutVariant: "clean-two-column"|"cartflows-vsl-longform"|"bento-modular"|"obsidian-cyber-tech", heading, subheading, ctaText, guaranteeText }
 
 OUTPUT FORMAT (STRICT JSON ONLY):
 {
@@ -558,7 +625,7 @@ OUTPUT FORMAT (STRICT JSON ONLY):
           "gap": "24px",
           "columnsLayout": "100|50-50|33-33-33|25-25-25-25|25-75|75-25",
           "background": { "type": "color", "color": "#FFFFFF", "image": "", "overlay": "" },
-          "padding": { "desktop": "48px 24px", "tablet": "36px 20px", "mobile": "24px 16px" },
+          "padding": { "desktop": "48px 24px", "tablet": "32px 20px", "mobile": "24px 16px" },
           "borderRadius": "20px"
         },
         "columns": [
@@ -568,7 +635,7 @@ OUTPUT FORMAT (STRICT JSON ONLY):
               {
                 "widgetType": "HEADING",
                 "content": { "text": "...", "tag": "h1", "eyebrow": "..." },
-                "style": { "align": { "desktop": "left", "mobile": "center" }, "color": "#1F171A", "fontSize": { "desktop": "38px", "mobile": "26px" }, "fontWeight": "700" }
+                "style": { "align": { "desktop": "left", "mobile": "center" }, "color": "#1F171A", "backgroundColor": "", "fontSize": { "desktop": "38px", "mobile": "26px" }, "fontWeight": "700", "borderRadius": "" }
               }
             ]
           }
@@ -576,34 +643,8 @@ OUTPUT FORMAT (STRICT JSON ONLY):
       }
     ]
   },
-  "warnings": [
-    {
-      "feature": "Short feature name",
-      "reason": "Why our Visual Builder cannot copy it identically",
-      "workaround": "What we used instead or what widget to add later"
-    }
-  ]
-}
-
-Widget content shapes:
-- HEADING: { text, tag ("h1"-"h4"), eyebrow?, skin? ("editorial"|"gradient"|"accent-bar") }
-- RICH_TEXT: { html }
-- IMAGE: { src: "", alt, caption?, imageKeyword, link?: "#funnel-checkout", aspectRatio?: "4/3"|"16/9"|"1/1" }
-- IMAGE_GALLERY: { columns: 2|3|4, aspectRatio: "4/3"|"1/1", images: [], imageKeyword }
-- BUTTON: { label, url: "#funnel-checkout", variant: "SOLID"|"OUTLINE", size: "LG"|"MD", icon?: "ShoppingBag" }
-- ICON_BOX: { icon: "ShieldCheck"|"Truck"|"Sparkles"|"Heart"|"Award"|"Check"|"Zap"|"Gift", title, description, skin?: "top"|"left"|"center" }
-- ICON_LIST: { icon: "Check"|"ShieldCheck"|"AlertTriangle", skin?: "classic"|"cards", items: ["..."] }
-- MARQUEE: { text }
-- COUNTDOWN: { title, targetDate: "" }
-- COUNTER: { target: number, suffix: "+", label, subtitle }
-- PROGRESS_BAR: { label, percent: number, note }
-- CTA: { eyebrow, title, subtitle, primaryLabel, primaryUrl: "#funnel-checkout" }
-- COMPARISON_TABLE: { colA, colB, rows: [{ feature, a, b }] }
-- TESTIMONIAL: { quote, author, role, rating: 5 }
-- FAQ: { items: [{ q, a }] }
-- TRUST_STRIP: { skin: "bar"|"tiles"|"dark", items: [{ title, desc }] }
-- BEFORE_AFTER: { beforeLabel, afterLabel, aspectRatio: "16/10" }
-- FUNNEL_CHECKOUT: { layoutVariant: "clean-two-column"|"cartflows-vsl-longform"|"bento-modular"|"obsidian-cyber-tech", heading, subheading, ctaText, guaranteeText }`;
+  "warnings": []
+}`;
 }
 
 /* ─────────────────────────── SANITIZER & REPLACERS ─────────────────────────── */
@@ -744,6 +785,20 @@ function sanitizeBuilderOutput(rawResult, { detectedTech = [], storeImages = [],
               : sanitizeLink(content.url, stats);
           } else if (type === 'HEADING' && content.link) {
             content.link = sanitizeLink(content.link, stats);
+          } else if (type === 'NAV_MENU' && Array.isArray(content.items)) {
+            content.items = content.items.map((it) => ({
+              id: makeId('nav'),
+              label: String(it?.label || 'Link').slice(0, 40),
+              url: sanitizeLink(it?.url || '/', stats),
+              children: Array.isArray(it?.children)
+                ? it.children.map((ch) => ({
+                    id: makeId('sub'),
+                    label: String(ch?.label || 'Item').slice(0, 40),
+                    url: sanitizeLink(ch?.url || '/shop', stats),
+                  }))
+                : [],
+            }));
+            if (content.ctaUrl) content.ctaUrl = sanitizeLink(content.ctaUrl, stats);
           } else if (type === 'COUNTDOWN' && !content.targetDate) {
             content.targetDate = new Date(Date.now() + 2 * 24 * 60 * 60 * 1000)
               .toISOString()
@@ -943,15 +998,58 @@ export async function generateFunnelFromReference({
     if (!screenshotBuffer || !screenshotBuffer.length) {
       throw new ApiError(400, 'Please upload a screenshot image of the funnel page');
     }
-    const compressed = await sharp(screenshotBuffer)
-      .resize({ width: 1280, withoutEnlargement: true })
-      .jpeg({ quality: 82 })
-      .toBuffer();
+
+    // High-resolution vertical tiling so Gemini Vision reads EVERY band sharply!
+    const normalizedImg = sharp(screenshotBuffer).resize({
+      width: 1400,
+      withoutEnlargement: true,
+    });
+    const meta = await normalizedImg.metadata();
+    const imgWidth = Math.min(meta.width || 1400, 1400);
+    const imgHeight = meta.height || 1200;
+
+    const resizedBuf = await normalizedImg.jpeg({ quality: 88 }).toBuffer();
+    const resizedMeta = await sharp(resizedBuf).metadata();
+    const totalW = resizedMeta.width || imgWidth;
+    const totalH = resizedMeta.height || imgHeight;
+
+    const images = [];
+    if (totalH <= 2000) {
+      images.push({
+        label: 'FULL SCREENSHOT (top to bottom):',
+        mimeType: 'image/jpeg',
+        data: resizedBuf.toString('base64'),
+      });
+    } else {
+      const maxSlices = 4;
+      const overlap = 160;
+      const sliceH = Math.ceil((totalH + overlap * (maxSlices - 1)) / maxSlices);
+      for (let i = 0; i < maxSlices; i += 1) {
+        const top = Math.max(0, Math.min(totalH - 100, i * (sliceH - overlap)));
+        const height = Math.min(sliceH, totalH - top);
+        if (height <= 80) continue;
+        const tileBuf = await sharp(resizedBuf)
+          .extract({ left: 0, top, width: totalW, height })
+          .jpeg({ quality: 86 })
+          .toBuffer();
+        images.push({
+          label: `SCREENSHOT SLICE ${i + 1} OF ${maxSlices} (vertical band ${top}px–${top + height}px):`,
+          mimeType: 'image/jpeg',
+          data: tileBuf.toString('base64'),
+        });
+      }
+    }
 
     const userPrompt = [
-      'Analyze this funnel landing page screenshot carefully from top to bottom.',
-      'Recreate every visible section (announcement bar, hero, benefits, problem/solution, gallery, comparison, reviews, FAQ, checkout) in our Visual Page Builder JSON format.',
-      'Replace all brand logos and photos with relevant imageKeyword hints (never copy brand names/logos verbatim if asked to adapt).',
+      `I am providing ${images.length} high-resolution vertical slice(s) of a target landing/funnel page screenshot in exact top-to-bottom order.`,
+      'Carefully recreate EVERY visible horizontal section in the exact same order, matching:',
+      '1) Exact background hex color of each section & card (light/dark/colored contrast)',
+      '2) Exact column counts (1, 2, 3, or 4 columns side by side)',
+      '3) Top header navigation with dropdown sub-menus (use NAV_MENU)',
+      '4) Product grids with interactive filter tabs if shown (use PRODUCT_GRID with showTabs: true and tabs[])',
+      '5) Blog/posts sections if shown (use POSTS_GRID)',
+      '6) Exact button colors, shapes (pill/rounded/sharp), headlines, spacing & hierarchy',
+      'Replace all brand logos and photos with relevant imageKeyword hints.',
       storeProductTitle ? `Target product for our funnel: "${storeProductTitle}"` : '',
       notes?.trim() ? `Extra admin instructions: ${notes.trim()}` : '',
     ]
@@ -961,8 +1059,7 @@ export async function generateFunnelFromReference({
     aiRes = await invokeBuilderAi({
       systemPrompt,
       userPrompt,
-      imageBase64: compressed.toString('base64'),
-      imageMime: 'image/jpeg',
+      images,
     });
   } else {
     if (!url?.trim()) {

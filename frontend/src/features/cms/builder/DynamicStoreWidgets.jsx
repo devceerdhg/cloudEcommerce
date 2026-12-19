@@ -2,14 +2,17 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
+  Menu,
   Search,
   ShoppingBag,
   ShoppingCart,
   Star,
   Truck,
   User,
+  X,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { adminApi } from '../../../api/admin.api';
@@ -275,32 +278,212 @@ export function SearchBarWidget({ content = {}, isEditing = false }) {
   );
 }
 
-// 7. Dynamic Navigation Menu Widget
-export function NavMenuWidget({ content = {}, isEditing = false }) {
+// 7. Dynamic Navigation Menu Widget (supports dropdown sub-menus, logo, search, cart & mobile drawer)
+export function NavMenuWidget({ content = {}, style = {}, isEditing = false }) {
   const location = content.location || 'HEADER';
+  const [openDropdownId, setOpenDropdownId] = useState(null);
+  const [mobileOpen, setMobileOpen] = useState(false);
+
   const { data } = useQuery({
     queryKey: ['cms', 'public', 'bootstrap'],
     queryFn: () => adminApi.getPublicCmsBootstrap(),
     staleTime: 60 * 1000,
+    enabled: !Array.isArray(content.items) || content.items.length === 0,
   });
-  const items = data?.menus?.[location]?.items || [];
+
+  const cmsItems = data?.menus?.[location]?.items || [];
+  const items =
+    Array.isArray(content.items) && content.items.length > 0 ? content.items : cmsItems;
+
+  const textColor = style.color || '#1F171A';
+  const bgColor = style.backgroundColor || 'transparent';
+  const accentColor = content.accentColor || '#C25972';
+  const showBrand = Boolean(content.brandText || content.showLogo);
+  const showActions = Boolean(content.showSearch || content.showCart || content.ctaLabel);
+
+  const renderHref = (url) => (isEditing ? '#' : url || '/');
 
   return (
-    <nav className="flex flex-wrap items-center gap-4 text-xs font-semibold text-[#1F171A]">
-      {items.length === 0 ? (
-        <span className="text-[#6B5E62]">No menu items for {location}</span>
-      ) : (
-        items.map((it) => (
+    <div
+      className="w-full rounded-xl"
+      style={{ backgroundColor: bgColor, color: textColor }}
+    >
+      <div className="flex flex-wrap items-center justify-between gap-3 py-1">
+        {showBrand && (
           <Link
-            key={it.id}
-            to={isEditing ? '#' : it.url || '/'}
-            className="transition hover:text-[#B76E79]"
+            to={renderHref('/')}
+            className="flex shrink-0 items-center gap-2 font-serif text-base font-bold tracking-tight"
+            style={{ color: textColor }}
           >
-            {it.label}
+            <span
+              className="flex h-8 w-8 items-center justify-center rounded-lg text-xs font-bold text-white"
+              style={{ backgroundColor: accentColor }}
+            >
+              {(content.brandText || 'S').slice(0, 1).toUpperCase()}
+            </span>
+            <span className="leading-tight">
+              <span className="block">{content.brandText || 'Store'}</span>
+              {content.brandSubtext && (
+                <span className="block font-sans text-[10px] font-medium opacity-70">
+                  {content.brandSubtext}
+                </span>
+              )}
+            </span>
           </Link>
-        ))
+        )}
+
+        <nav className="hidden flex-wrap items-center gap-1 md:flex">
+          {items.length === 0 ? (
+            <span className="text-xs opacity-60">No menu items for {location}</span>
+          ) : (
+            items.map((it, idx) => {
+              const id = it.id || `${it.label}-${idx}`;
+              const children = Array.isArray(it.children) ? it.children : [];
+              const hasChildren = children.length > 0;
+              const isOpen = openDropdownId === id;
+
+              return (
+                <div
+                  key={id}
+                  className="relative"
+                  onMouseEnter={() => hasChildren && setOpenDropdownId(id)}
+                  onMouseLeave={() => hasChildren && setOpenDropdownId(null)}
+                >
+                  {hasChildren ? (
+                    <button
+                      type="button"
+                      onClick={() => setOpenDropdownId(isOpen ? null : id)}
+                      className="inline-flex items-center gap-1 rounded-lg px-2.5 py-2 text-xs font-semibold transition hover:opacity-80"
+                      style={{ color: textColor }}
+                    >
+                      <span>{it.label}</span>
+                      <ChevronDown
+                        className={`h-3.5 w-3.5 transition ${isOpen ? 'rotate-180' : ''}`}
+                      />
+                    </button>
+                  ) : String(it.url || '').startsWith('#') && !isEditing ? (
+                    <a
+                      href={it.url}
+                      onClick={(e) => {
+                        const el = document.getElementById(String(it.url).slice(1));
+                        if (el) {
+                          e.preventDefault();
+                          el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                        }
+                      }}
+                      className="inline-flex items-center rounded-lg px-2.5 py-2 text-xs font-semibold transition hover:opacity-80"
+                      style={{ color: textColor }}
+                    >
+                      {it.label}
+                    </a>
+                  ) : (
+                    <Link
+                      to={renderHref(it.url)}
+                      className="inline-flex items-center rounded-lg px-2.5 py-2 text-xs font-semibold transition hover:opacity-80"
+                      style={{ color: textColor }}
+                    >
+                      {it.label}
+                    </Link>
+                  )}
+
+                  {hasChildren && isOpen && (
+                    <div className="absolute left-0 top-full z-40 min-w-[190px] pt-1">
+                      <div className="overflow-hidden rounded-xl border border-[#E6DCDF] bg-white py-1.5 text-[#1F171A] shadow-xl">
+                        {children.map((ch, cIdx) => (
+                          <Link
+                            key={ch.id || `${ch.label}-${cIdx}`}
+                            to={renderHref(ch.url)}
+                            onClick={() => setOpenDropdownId(null)}
+                            className="block px-3.5 py-2 text-xs font-medium transition hover:bg-[#F9EEF1] hover:text-[#C25972]"
+                          >
+                            {ch.label}
+                          </Link>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })
+          )}
+        </nav>
+
+        <div className="flex items-center gap-2">
+          {showActions && (
+            <>
+              {content.showSearch && (
+                <Link
+                  to={renderHref('/shop')}
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-current/15 transition hover:bg-black/5"
+                  title="Search"
+                >
+                  <Search className="h-4 w-4" />
+                </Link>
+              )}
+              {content.showCart && (
+                <Link
+                  to={renderHref('/cart')}
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-current/15 transition hover:bg-black/5"
+                  title="Cart"
+                >
+                  <ShoppingBag className="h-4 w-4" />
+                </Link>
+              )}
+              {content.ctaLabel && (
+                <Link
+                  to={renderHref(content.ctaUrl || '#funnel-checkout')}
+                  className="hidden items-center rounded-full px-4 py-2 text-xs font-bold text-white transition hover:opacity-90 sm:inline-flex"
+                  style={{ backgroundColor: accentColor }}
+                >
+                  {content.ctaLabel}
+                </Link>
+              )}
+            </>
+          )}
+          <button
+            type="button"
+            onClick={() => setMobileOpen((v) => !v)}
+            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-current/15 md:hidden"
+            aria-label="Toggle Menu"
+          >
+            {mobileOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+          </button>
+        </div>
+      </div>
+
+      {mobileOpen && (
+        <div className="mt-2 space-y-1 border-t border-current/10 pt-2 md:hidden">
+          {items.map((it, idx) => {
+            const children = Array.isArray(it.children) ? it.children : [];
+            return (
+              <div key={it.id || idx} className="space-y-0.5">
+                <Link
+                  to={renderHref(it.url)}
+                  onClick={() => setMobileOpen(false)}
+                  className="block rounded-lg px-2.5 py-2 text-xs font-semibold hover:bg-black/5"
+                >
+                  {it.label}
+                </Link>
+                {children.length > 0 && (
+                  <div className="space-y-0.5 pl-4">
+                    {children.map((ch, cIdx) => (
+                      <Link
+                        key={ch.id || cIdx}
+                        to={renderHref(ch.url)}
+                        onClick={() => setMobileOpen(false)}
+                        className="block rounded-lg px-2.5 py-1.5 text-[11px] opacity-80 hover:bg-black/5"
+                      >
+                        — {ch.label}
+                      </Link>
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
       )}
-    </nav>
+    </div>
   );
 }
 
