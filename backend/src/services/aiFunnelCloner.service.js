@@ -8,6 +8,13 @@ import { sanitizeRawHtmlDocument, sanitizeRawHtmlFragment } from '../utils/htmlS
 import { getOmnichannelConfig } from './omnichannel.service.js';
 import { recordAiUsage } from './aiUsage.service.js';
 import { renderPageWithBrowser } from './browserRender.service.js';
+import {
+  SECTION_SYSTEM_PROMPT,
+  assembleSectionedDocument,
+  buildSectionFallbackFragment,
+  buildSectionUserPrompt,
+  extractStyleAndMarkup,
+} from './sectionHtmlCloner.service.js';
 import { mirrorExternalImagesInHtml } from './imageMirror.service.js';
 
 const rrCursor = { gemini: 0, groq: 0 };
@@ -826,6 +833,9 @@ async function fetchUrlDigest(rawUrl, { onProgress } = {}) {
     }
     if (browserRes.screenshotBuffer) {
       digest.browserScreenshotBuffer = browserRes.screenshotBuffer;
+    }
+    if (Array.isArray(browserRes.sectionSnapshots) && browserRes.sectionSnapshots.length > 0) {
+      digest.sectionSnapshots = browserRes.sectionSnapshots;
     }
     return digest;
   }
@@ -2305,113 +2315,281 @@ export async function generateFunnelFromReference({
   }
 
   if (isRawHtmlMode) {
-    const rawPromptLines = [
-      images.length > 0
-        ? `I am providing ${images.length} high-resolution screenshot(s) in top-to-bottom order. Recreate this design PIXEL-CLOSELY as a complete, standalone HTML5 + CSS document.`
-        : 'Recreate EVERY section, color, font, card, button, wave divider, testimonial, gallery, and layout proportion of the reference page PIXEL-CLOSELY as a complete, standalone HTML5 + CSS document.',
-      digest ? `Source: ${digest.sourceUrl}` : '',
-      digest?.title ? `Page Title: ${digest.title}` : '',
-      digest?.description ? `Meta Description: ${digest.description}` : '',
-      digest?.topColors?.length ? `Exact CSS Color Palette: ${digest.topColors.join(', ')}` : '',
-      digest?.buttonColors?.length ? `Exact CTA Button Colors: ${digest.buttonColors.join(', ')}` : '',
-      digest?.detectedFonts?.length ? `Detected Typography Fonts: ${digest.detectedFonts.join(', ')}` : '',
-      digest?.headingFont ? `Computed Heading font-family: ${digest.headingFont}` : '',
-      digest?.bodyFont ? `Computed Body font-family: ${digest.bodyFont}` : '',
-      digest?.fontLinks?.length
-        ? `Exact Font & Icon CSS Links to include in <head>:\n${digest.fontLinks.join('\n')}`
-        : '',
-      digest?.cssBgImages?.length
-        ? `Exact Section/Hero Background Image URLs (apply via CSS background-image: url(...) with cover/center!):\n${digest.cssBgImages.join('\n')}`
-        : '',
-      digest?.cssGradients?.length
-        ? `Exact CSS Gradients:\n${digest.cssGradients.slice(0, 8).join('\n')}`
-        : '',
-      digest?.cssShadows?.length
-        ? `Exact Box Shadows (apply to cards/buttons/elevated blocks):\n${digest.cssShadows.slice(0, 8).join('\n')}`
-        : '',
-      digest?.cssTextShadows?.length
-        ? `Exact Text Shadows:\n${digest.cssTextShadows.join('\n')}`
-        : '',
-      digest?.cssBackdropFilters?.length
-        ? `Glassmorphism / Backdrop Blur Effects: ${digest.cssBackdropFilters.join(', ')}`
-        : '',
-      digest?.cssBorderRadii?.length
-        ? `Border Radius Tokens: ${digest.cssBorderRadii.join(', ')}`
-        : '',
-      digest?.svgIcons?.length
-        ? `Reference Inline SVG Icons & Dividers (reuse/adapt cleanly):\n${digest.svgIcons.slice(0, 6).join('\n')}`
-        : '',
-      digest?.navLabels?.length ? `Header Menu Links: ${digest.navLabels.join(' | ')}` : '',
-      digest?.imageAlts?.length ? `Visual Image Cues: ${digest.imageAlts.join(' | ')}` : '',
-      digest?.imageUrls?.length
-        ? `Reference Source Image URLs (reuse exact matching ones; our server mirrors them locally):\n${digest.imageUrls.slice(0, 20).join('\n')}`
-        : '',
-      storeProductTitle ? `Target product for our store: "${storeProductTitle}"` : '',
-      storeImages.length > 0 ? `Use these store product image URLs where appropriate: ${storeImages.slice(0, 6).join(', ')}` : '',
-      notes?.trim() ? `Extra admin instructions: ${notes.trim()}` : '',
-      digest?.outline ? `\nComplete Reference Blueprint:\n${digest.outline}` : '',
-    ];
-
-    const aiRes = await invokeBuilderAi({
-      systemPrompt,
-      userPrompt: rawPromptLines.filter(Boolean).join('\n'),
-      images,
-      preferredProvider,
-      preferredModel,
-      expectJson: false,
-      onProgress,
-    });
-
-    // If output was truncated before </html>, seamlessly request up to 2 continuations
-    let combinedRaw = String(aiRes.rawText || '');
-    let continuationCount = 0;
     const rawWarnings = [];
-    while (
-      !/<\/html>/i.test(combinedRaw) &&
-      combinedRaw.length >= 400 &&
-      continuationCount < 2
-    ) {
-      continuationCount += 1;
+    let workingHtml = '';
+    let usedProvider = preferredProvider;
+    let usedModel = preferredModel;
+
+    const sectionSnapshots = Array.isArray(digest?.sectionSnapshots)
+      ? digest.sectionSnapshots
+      : [];
+
+    // ── Path A: Exact Section-by-Section Cloning (URL + Playwright section snapshots) ──
+    if (sectionSnapshots.length >= 2) {
+      const total = sectionSnapshots.length;
+      const sectionChunks = [];
+
       await onProgress?.({
-        progressPct: 84 + continuationCount * 2,
-        stage: `Output truncated — continuing HTML (part ${continuationCount + 1})...`,
-        logLine: `HTML stopped before </html> (${combinedRaw.length} chars). Requesting continuation #${continuationCount}...`,
+        progressPct: 30,
+        stage: `Captured ${total} sections — designing each section carefully...`,
+        logLine: `Exact section-by-section mode active: cloning ${total} section(s) individually with exact computed CSS & cropped screenshots.`,
       });
-      try {
-        const contRes = await invokeBuilderAi({
-          systemPrompt:
-            'You are continuing a truncated HTML5 document. Output ONLY the remaining HTML starting EXACTLY after the last characters given below. Do NOT repeat previous HTML, do NOT add markdown fences, and finish cleanly with </body></html>.',
-          userPrompt: `LAST 1200 CHARACTERS GENERATED SO FAR:\n${combinedRaw.slice(-1200)}\n\nContinue seamlessly from the exact end above and finish the document through </html>.`,
-          images: [],
-          preferredProvider: aiRes.provider,
-          preferredModel: aiRes.model,
-          expectJson: false,
+
+      for (let i = 0; i < total; i += 1) {
+        const sec = sectionSnapshots[i];
+        const secNum = i + 1;
+        const pct = Math.round(30 + (i / total) * 56);
+        const label = String(sec.label || `Section ${secNum}`).slice(0, 46);
+
+        await onProgress?.({
+          progressPct: pct,
+          stage: `Designing section ${secNum}/${total}: ${label}...`,
+          logLine: `[${secNum}/${total}] Building "${label}" (${sec.images?.length || 0} images, ${sec.buttons?.length || 0} buttons)...`,
         });
-        const chunk = String(contRes.rawText || '')
-          .replace(/^```(?:html)?\s*/i, '')
-          .replace(/\s*```$/i, '')
-          .trim();
-        if (!chunk || chunk.length < 20) break;
-        combinedRaw = `${combinedRaw}\n${chunk}`;
-      } catch {
-        break;
+
+        const secImages = [];
+        if (sec.screenshotBuffer && preferredProvider !== 'groq') {
+          secImages.push({
+            label: `EXACT SCREENSHOT CROP OF SECTION ${secNum} OF ${total}:`,
+            mimeType: 'image/jpeg',
+            base64: sec.screenshotBuffer.toString('base64'),
+          });
+        }
+
+        const userPrompt = buildSectionUserPrompt({
+          sec,
+          index: i,
+          total,
+          digest,
+          hasSectionImage: secImages.length > 0,
+          storeProductTitle,
+          notes,
+        });
+
+        let chunk = null;
+        for (let attempt = 1; attempt <= 2; attempt += 1) {
+          try {
+            const secRes = await invokeBuilderAi({
+              systemPrompt: SECTION_SYSTEM_PROMPT,
+              userPrompt,
+              images: secImages,
+              preferredProvider,
+              preferredModel,
+              expectJson: false,
+            });
+            usedProvider = secRes.provider || usedProvider;
+            usedModel = secRes.model || usedModel;
+            const parsed = extractStyleAndMarkup(secRes.rawText, secNum);
+            if (parsed.html && parsed.html.length >= 60) {
+              chunk = parsed;
+              break;
+            }
+          } catch (err) {
+            if (attempt === 2) {
+              await onProgress?.({
+                progressPct: pct + 1,
+                stage: `Section ${secNum}/${total} AI timed out — using exact DOM fallback...`,
+                logLine: `[${secNum}/${total}] AI failed (${err.message}); preserved exact section via deterministic fallback.`,
+              });
+            }
+          }
+        }
+
+        if (!chunk) {
+          chunk = buildSectionFallbackFragment(sec, secNum);
+          rawWarnings.push({
+            feature: `Section ${secNum} (${label}) fallback used`,
+            reason: 'AI response failed or returned empty markup for this section.',
+            workaround: 'Exact text, background, images, and buttons were preserved deterministically.',
+          });
+        }
+
+        sectionChunks.push(chunk);
       }
+
+      workingHtml = assembleSectionedDocument({
+        title: storeProductTitle || digest?.title || (isFunnelTarget ? 'AI Cloned Funnel' : 'AI Cloned Page'),
+        digest,
+        sectionChunks,
+        isFunnelTarget,
+      });
+
+      await onProgress?.({
+        progressPct: 89,
+        stage: 'Assembled all sections — mirroring images locally & sanitizing...',
+        logLine: `Stitched ${sectionChunks.length}/${total} sections (${workingHtml.length} chars) via ${String(usedProvider || 'ai').toUpperCase()} (${usedModel || 'default'}).`,
+      });
     }
-    if (!/<\/html>/i.test(combinedRaw)) {
-      rawWarnings.push({
-        feature: 'Truncated HTML output',
-        reason: 'The page was very long and the AI response ended before </html>.',
-        workaround: 'Missing closing tags were repaired automatically; review the bottom section in HTML Studio.',
+    // ── Path B: Multi-Slice Screenshot Section-by-Section Mode ──
+    else if (mode === 'screenshot' && images.length >= 2) {
+      const total = images.length;
+      const sectionChunks = [];
+
+      await onProgress?.({
+        progressPct: 30,
+        stage: `Designing ${total} screenshot bands one by one...`,
+        logLine: `Screenshot band-by-band mode active: cloning ${total} horizontal slice(s) individually.`,
+      });
+
+      for (let i = 0; i < total; i += 1) {
+        const secNum = i + 1;
+        const pct = Math.round(30 + (i / total) * 56);
+        await onProgress?.({
+          progressPct: pct,
+          stage: `Designing visual band ${secNum}/${total}...`,
+          logLine: `[${secNum}/${total}] Cloning screenshot slice ${secNum}...`,
+        });
+
+        const bandPrompt = [
+          `Study the attached screenshot slice (${secNum} of ${total}, top-to-bottom order) and recreate EVERY visible element PIXEL-CLOSELY.`,
+          `Prefix EVERY custom CSS class with "s${secNum}-" and wrap the markup in a root element with class="sec-${secNum}".`,
+          'Match exact colors, background gradients, fonts, shadows, card grids, badges, testimonials, icons, and exact verbatim text.',
+          'Point any Order Now / Buy Now CTA buttons to href="#funnel-checkout".',
+          storeProductTitle ? `Target product context: "${storeProductTitle}"` : '',
+          notes?.trim() ? `Extra admin instructions: ${notes.trim()}` : '',
+        ].filter(Boolean).join('\n');
+
+        try {
+          const bandRes = await invokeBuilderAi({
+            systemPrompt: SECTION_SYSTEM_PROMPT,
+            userPrompt: bandPrompt,
+            images: [images[i]],
+            preferredProvider,
+            preferredModel,
+            expectJson: false,
+          });
+          usedProvider = bandRes.provider || usedProvider;
+          usedModel = bandRes.model || usedModel;
+          const parsed = extractStyleAndMarkup(bandRes.rawText, secNum);
+          sectionChunks.push(parsed);
+        } catch (err) {
+          rawWarnings.push({
+            feature: `Screenshot band ${secNum} failed`,
+            reason: err.message,
+            workaround: 'Try regenerating or editing this band manually in HTML Studio.',
+          });
+        }
+      }
+
+      workingHtml = assembleSectionedDocument({
+        title: storeProductTitle || (isFunnelTarget ? 'AI Cloned Funnel' : 'AI Cloned Page'),
+        digest: digest || {},
+        sectionChunks,
+        isFunnelTarget,
+      });
+    }
+    // ── Path C: Single-shot fallback (tiny screenshot / pasted HTML / HTTP-only URL) ──
+    else {
+      const rawPromptLines = [
+        images.length > 0
+          ? `I am providing ${images.length} high-resolution screenshot(s) in top-to-bottom order. Recreate this design PIXEL-CLOSELY as a complete, standalone HTML5 + CSS document.`
+          : 'Recreate EVERY section, color, font, card, button, wave divider, testimonial, gallery, and layout proportion of the reference page PIXEL-CLOSELY as a complete, standalone HTML5 + CSS document.',
+        digest ? `Source: ${digest.sourceUrl}` : '',
+        digest?.title ? `Page Title: ${digest.title}` : '',
+        digest?.description ? `Meta Description: ${digest.description}` : '',
+        digest?.topColors?.length ? `Exact CSS Color Palette: ${digest.topColors.join(', ')}` : '',
+        digest?.buttonColors?.length ? `Exact CTA Button Colors: ${digest.buttonColors.join(', ')}` : '',
+        digest?.detectedFonts?.length ? `Detected Typography Fonts: ${digest.detectedFonts.join(', ')}` : '',
+        digest?.headingFont ? `Computed Heading font-family: ${digest.headingFont}` : '',
+        digest?.bodyFont ? `Computed Body font-family: ${digest.bodyFont}` : '',
+        digest?.fontLinks?.length
+          ? `Exact Font & Icon CSS Links to include in <head>:\n${digest.fontLinks.join('\n')}`
+          : '',
+        digest?.cssBgImages?.length
+          ? `Exact Section/Hero Background Image URLs (apply via CSS background-image: url(...) with cover/center!):\n${digest.cssBgImages.join('\n')}`
+          : '',
+        digest?.cssGradients?.length
+          ? `Exact CSS Gradients:\n${digest.cssGradients.slice(0, 8).join('\n')}`
+          : '',
+        digest?.cssShadows?.length
+          ? `Exact Box Shadows (apply to cards/buttons/elevated blocks):\n${digest.cssShadows.slice(0, 8).join('\n')}`
+          : '',
+        digest?.cssTextShadows?.length
+          ? `Exact Text Shadows:\n${digest.cssTextShadows.join('\n')}`
+          : '',
+        digest?.cssBackdropFilters?.length
+          ? `Glassmorphism / Backdrop Blur Effects: ${digest.cssBackdropFilters.join(', ')}`
+          : '',
+        digest?.cssBorderRadii?.length
+          ? `Border Radius Tokens: ${digest.cssBorderRadii.join(', ')}`
+          : '',
+        digest?.svgIcons?.length
+          ? `Reference Inline SVG Icons & Dividers (reuse/adapt cleanly):\n${digest.svgIcons.slice(0, 6).join('\n')}`
+          : '',
+        digest?.navLabels?.length ? `Header Menu Links: ${digest.navLabels.join(' | ')}` : '',
+        digest?.imageAlts?.length ? `Visual Image Cues: ${digest.imageAlts.join(' | ')}` : '',
+        digest?.imageUrls?.length
+          ? `Reference Source Image URLs (reuse exact matching ones; our server mirrors them locally):\n${digest.imageUrls.slice(0, 20).join('\n')}`
+          : '',
+        storeProductTitle ? `Target product for our store: "${storeProductTitle}"` : '',
+        storeImages.length > 0 ? `Use these store product image URLs where appropriate: ${storeImages.slice(0, 6).join(', ')}` : '',
+        notes?.trim() ? `Extra admin instructions: ${notes.trim()}` : '',
+        digest?.outline ? `\nComplete Reference Blueprint:\n${digest.outline}` : '',
+      ];
+
+      const aiRes = await invokeBuilderAi({
+        systemPrompt,
+        userPrompt: rawPromptLines.filter(Boolean).join('\n'),
+        images,
+        preferredProvider,
+        preferredModel,
+        expectJson: false,
+        onProgress,
+      });
+      usedProvider = aiRes.provider;
+      usedModel = aiRes.model;
+
+      // If output was truncated before </html>, seamlessly request up to 2 continuations
+      let combinedRaw = String(aiRes.rawText || '');
+      let continuationCount = 0;
+      while (
+        !/<\/html>/i.test(combinedRaw) &&
+        combinedRaw.length >= 400 &&
+        continuationCount < 2
+      ) {
+        continuationCount += 1;
+        await onProgress?.({
+          progressPct: 84 + continuationCount * 2,
+          stage: `Output truncated — continuing HTML (part ${continuationCount + 1})...`,
+          logLine: `HTML stopped before </html> (${combinedRaw.length} chars). Requesting continuation #${continuationCount}...`,
+        });
+        try {
+          const contRes = await invokeBuilderAi({
+            systemPrompt:
+              'You are continuing a truncated HTML5 document. Output ONLY the remaining HTML starting EXACTLY after the last characters given below. Do NOT repeat previous HTML, do NOT add markdown fences, and finish cleanly with </body></html>.',
+            userPrompt: `LAST 1200 CHARACTERS GENERATED SO FAR:\n${combinedRaw.slice(-1200)}\n\nContinue seamlessly from the exact end above and finish the document through </html>.`,
+            images: [],
+            preferredProvider: aiRes.provider,
+            preferredModel: aiRes.model,
+            expectJson: false,
+          });
+          const chunk = String(contRes.rawText || '')
+            .replace(/^```(?:html)?\s*/i, '')
+            .replace(/\s*```$/i, '')
+            .trim();
+          if (!chunk || chunk.length < 20) break;
+          combinedRaw = `${combinedRaw}\n${chunk}`;
+        } catch {
+          break;
+        }
+      }
+      if (!/<\/html>/i.test(combinedRaw)) {
+        rawWarnings.push({
+          feature: 'Truncated HTML output',
+          reason: 'The page was very long and the AI response ended before </html>.',
+          workaround: 'Missing closing tags were repaired automatically; review the bottom section in HTML Studio.',
+        });
+      }
+      workingHtml = combinedRaw;
+
+      await onProgress?.({
+        progressPct: 90,
+        stage: 'Mirroring external images to local storage & sanitizing HTML...',
+        logLine: `AI returned HTML via ${aiRes.provider.toUpperCase()} (${aiRes.model}). Mirroring images locally...`,
       });
     }
 
-    await onProgress?.({
-      progressPct: 90,
-      stage: 'Mirroring external images to local storage & sanitizing HTML...',
-      logLine: `AI returned HTML via ${aiRes.provider.toUpperCase()} (${aiRes.model}). Mirroring images locally...`,
-    });
-
-    let workingHtml = sanitizeRawHtmlOutput(combinedRaw);
+    workingHtml = sanitizeRawHtmlOutput(workingHtml);
     const mirrorRes = await mirrorExternalImagesInHtml(workingHtml, digest?.sourceUrl || '');
     workingHtml = mirrorRes.html;
     if (mirrorRes.failedCount > 0) {

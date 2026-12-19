@@ -334,6 +334,217 @@ export async function renderPageWithBrowser(targetUrl, { timeoutMs = 18000 } = {
       })
       .catch(() => null);
 
+    // Capture structured per-section computed CSS + cropped JPEG screenshot for section-by-section cloning
+    const rawSectionsMeta = await page
+      .evaluate(() => {
+        const selectors = [
+          '.et_pb_section',
+          '[data-element_type="section"]',
+          '.elementor-top-section',
+        ];
+        let candidates = [];
+        for (const sel of selectors) {
+          const found = Array.from(document.querySelectorAll(sel)).filter((el) => {
+            // Skip nested sections if outer wrapper already matches
+            return !el.parentElement?.closest(sel);
+          });
+          if (found.length >= 2) {
+            candidates = found;
+            break;
+          }
+        }
+        if (candidates.length < 2) {
+          candidates = Array.from(
+            document.querySelectorAll('header, main > section, main > div > section, body > section, footer')
+          ).filter((el) => {
+            return !el.parentElement?.closest('section, header, footer');
+          });
+        }
+
+        const docHeight = Math.max(
+          document.body?.scrollHeight || 0,
+          document.documentElement?.scrollHeight || 0
+        );
+
+        const toHex = (rgbStr) => {
+          if (!rgbStr || rgbStr === 'transparent' || rgbStr === 'rgba(0, 0, 0, 0)') return '';
+          const m = rgbStr.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/i);
+          if (!m) return rgbStr;
+          const a = m[4] !== undefined ? Number(m[4]) : 1;
+          if (a === 0) return '';
+          if (a < 0.99) return rgbStr;
+          const h = (n) => Number(n).toString(16).padStart(2, '0');
+          return `#${h(m[1])}${h(m[2])}${h(m[3])}`;
+        };
+
+        const results = [];
+        for (const el of candidates) {
+          const rect = el.getBoundingClientRect();
+          const top = Math.max(0, Math.round(rect.top + window.scrollY));
+          const height = Math.round(rect.height);
+          const width = Math.round(rect.width);
+          const text = (el.innerText || '').trim().replace(/\s+/g, ' ');
+          if (height < 48 || width < 300) continue;
+          // Skip CartFlows / WP admin test-mode notice banners
+          if (/test mode is currently enabled/i.test(text) && height < 90) continue;
+          if (top >= docHeight) continue;
+
+          const cs = window.getComputedStyle(el);
+          const bgImgUrls = [];
+          const bgImg = cs.backgroundImage || '';
+          if (bgImg && bgImg !== 'none') {
+            for (const m of bgImg.matchAll(/url\(["']?(https?:\/\/[^"')]+)["']?\)/gi)) {
+              bgImgUrls.push(m[1]);
+            }
+          }
+
+          const headings = Array.from(el.querySelectorAll('h1, h2, h3, h4, h5'))
+            .filter((h) => {
+              const hr = h.getBoundingClientRect();
+              return hr.width > 0 && hr.height > 0 && (h.innerText || '').trim();
+            })
+            .slice(0, 14)
+            .map((h) => {
+              const hc = window.getComputedStyle(h);
+              return {
+                tag: h.tagName.toLowerCase(),
+                text: (h.innerText || '').trim().replace(/\s+/g, ' ').slice(0, 180),
+                color: toHex(hc.color) || hc.color,
+                fontFamily: hc.fontFamily.split(',')[0]?.replace(/["']/g, '').trim(),
+                fontSize: hc.fontSize,
+                fontWeight: hc.fontWeight,
+                fontStyle: hc.fontStyle !== 'normal' ? hc.fontStyle : undefined,
+                lineHeight: hc.lineHeight,
+                textAlign: hc.textAlign,
+              };
+            });
+
+          const buttons = Array.from(el.querySelectorAll('a, button'))
+            .filter((b) => {
+              const br = b.getBoundingClientRect();
+              const bc = window.getComputedStyle(b);
+              const bt = (b.innerText || '').trim();
+              if (!bt || br.width < 40 || br.height < 20) return false;
+              const bg = toHex(bc.backgroundColor);
+              const isStyled = Boolean(bg) || /button|btn/i.test(b.className || '');
+              return isStyled;
+            })
+            .slice(0, 6)
+            .map((b) => {
+              const bc = window.getComputedStyle(b);
+              return {
+                text: (b.innerText || '').trim().replace(/\s+/g, ' ').slice(0, 60),
+                href: b.getAttribute('href') || '',
+                color: toHex(bc.color) || bc.color,
+                backgroundColor: toHex(bc.backgroundColor) || bc.backgroundColor,
+                fontFamily: bc.fontFamily.split(',')[0]?.replace(/["']/g, '').trim(),
+                fontSize: bc.fontSize,
+                fontWeight: bc.fontWeight,
+                padding: `${bc.paddingTop} ${bc.paddingRight} ${bc.paddingBottom} ${bc.paddingLeft}`,
+                borderRadius: bc.borderRadius,
+                boxShadow: bc.boxShadow !== 'none' ? bc.boxShadow : undefined,
+              };
+            });
+
+          const images = Array.from(el.querySelectorAll('img'))
+            .filter((img) => {
+              const ir = img.getBoundingClientRect();
+              return ir.width > 0 && ir.height > 0;
+            })
+            .slice(0, 14)
+            .map((img) => {
+              const ir = img.getBoundingClientRect();
+              const ic = window.getComputedStyle(img);
+              const parent = img.parentElement;
+              const pc = parent ? window.getComputedStyle(parent) : null;
+              return {
+                src: img.currentSrc || img.getAttribute('src') || img.getAttribute('data-src') || '',
+                alt: (img.getAttribute('alt') || '').slice(0, 80),
+                renderedW: Math.round(ir.width),
+                renderedH: Math.round(ir.height),
+                marginTop: ic.marginTop !== '0px' ? ic.marginTop : (pc?.marginTop !== '0px' ? pc?.marginTop : undefined),
+                borderRadius: ic.borderRadius !== '0px' ? ic.borderRadius : undefined,
+                objectFit: ic.objectFit !== 'fill' ? ic.objectFit : undefined,
+              };
+            })
+            .filter((i) => /^https?:\/\//i.test(i.src));
+
+          // Inspect subtle card surfaces inside this section
+          const cards = Array.from(el.querySelectorAll('.et_pb_column, .elementor-column, article, [class*="card"], [class*="testimonial"]'))
+            .filter((c) => {
+              const cc = window.getComputedStyle(c);
+              const bg = toHex(cc.backgroundColor);
+              return (bg && bg !== toHex(cs.backgroundColor)) || (cc.boxShadow && cc.boxShadow !== 'none');
+            })
+            .slice(0, 4)
+            .map((c) => {
+              const cc = window.getComputedStyle(c);
+              return {
+                backgroundColor: toHex(cc.backgroundColor) || cc.backgroundColor,
+                padding: `${cc.paddingTop} ${cc.paddingRight} ${cc.paddingBottom} ${cc.paddingLeft}`,
+                borderRadius: cc.borderRadius !== '0px' ? cc.borderRadius : undefined,
+                boxShadow: cc.boxShadow !== 'none' ? cc.boxShadow.slice(0, 120) : undefined,
+              };
+            });
+
+          results.push({
+            index: results.length,
+            tag: el.tagName.toLowerCase(),
+            rect: {
+              top,
+              height: Math.min(height, Math.max(1, docHeight - top)),
+              width: Math.min(width, 1440),
+            },
+            label:
+              headings[0]?.text?.slice(0, 48) ||
+              text.slice(0, 48) ||
+              `Section ${results.length + 1}`,
+            computedStyle: {
+              backgroundColor: toHex(cs.backgroundColor) || cs.backgroundColor,
+              backgroundImages: bgImgUrls.slice(0, 4),
+              backgroundGradient: /gradient\(/i.test(bgImg) ? bgImg.slice(0, 200) : undefined,
+              color: toHex(cs.color) || cs.color,
+              fontFamily: cs.fontFamily,
+              padding: `${cs.paddingTop} ${cs.paddingRight} ${cs.paddingBottom} ${cs.paddingLeft}`,
+              margin: `${cs.marginTop} ${cs.marginRight} ${cs.marginBottom} ${cs.marginLeft}`,
+            },
+            headings,
+            buttons,
+            images,
+            cards,
+            textSample: text.slice(0, 2600),
+            htmlSnippet: (el.innerHTML || '').replace(/<script[\s\S]*?<\/script>/gi, '').replace(/\s{2,}/g, ' ').slice(0, 4800),
+          });
+          if (results.length >= 12) break;
+        }
+        return { docHeight, sections: results };
+      })
+      .catch(() => ({ docHeight: 0, sections: [] }));
+
+    // Take crisp per-section cropped JPEG screenshots using exact document clip
+    const sectionSnapshots = [];
+    const maxDocH = Math.max(rawSectionsMeta?.docHeight || 0, 1);
+    for (const sec of rawSectionsMeta?.sections || []) {
+      let sectionScreenshot = null;
+      const clipTop = Math.max(0, sec.rect.top);
+      const clipHeight = Math.min(sec.rect.height, Math.max(0, maxDocH - clipTop), 1800);
+      if (clipHeight >= 40 && clipTop < maxDocH) {
+        sectionScreenshot = await page
+          .screenshot({
+            type: 'jpeg',
+            quality: 80,
+            fullPage: true,
+            clip: { x: 0, y: clipTop, width: 1440, height: clipHeight },
+            timeout: 8000,
+          })
+          .catch(() => null);
+      }
+      sectionSnapshots.push({
+        ...sec,
+        screenshotBuffer: sectionScreenshot,
+      });
+    }
+
     return {
       blocked: false,
       html,
@@ -341,6 +552,7 @@ export async function renderPageWithBrowser(targetUrl, { timeoutMs = 18000 } = {
       externalCss,
       visualTokens,
       screenshotBuffer,
+      sectionSnapshots,
       usedBrowser: true,
     };
     } catch {
