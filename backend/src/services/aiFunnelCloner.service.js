@@ -4,6 +4,7 @@ import sharp from 'sharp';
 import { Product } from '../models/product.model.js';
 import { ApiError } from '../utils/ApiError.js';
 import { getOmnichannelConfig } from './omnichannel.service.js';
+import { recordAiUsage } from './aiUsage.service.js';
 
 const rrCursor = { gemini: 0, groq: 0 };
 
@@ -528,8 +529,28 @@ async function invokeBuilderAi({
         imageBase64,
         imageMime,
       });
+      recordAiUsage({
+        provider: 'gemini',
+        keyItem,
+        model: res.model || cfg.aiFunnelGeminiModel || 'gemini-3.8-flash',
+        statusCode: 200,
+        ok: true,
+      });
       return { ...res, keyLabel: keyItem.label || 'Gemini' };
     } catch (err) {
+      const statusCode = /429/.test(err.message)
+        ? 429
+        : /503/.test(err.message)
+        ? 503
+        : 500;
+      recordAiUsage({
+        provider: 'gemini',
+        keyItem,
+        model: cfg.aiFunnelGeminiModel || 'gemini-3.8-flash',
+        statusCode,
+        ok: false,
+        errorMsg: err.message,
+      });
       errors.push(`gemini(${keyItem.label || 'key'}): ${err.message}`);
     }
   }
@@ -553,8 +574,28 @@ async function invokeBuilderAi({
         systemPrompt,
         userPrompt,
       });
+      recordAiUsage({
+        provider: 'groq',
+        keyItem,
+        model: res.model || cfg.aiGroqModel || 'llama-3.3-70b-versatile',
+        statusCode: 200,
+        ok: true,
+      });
       return { ...res, keyLabel: keyItem.label || 'Groq' };
     } catch (err) {
+      const statusCode = /429/.test(err.message)
+        ? 429
+        : /503/.test(err.message)
+        ? 503
+        : 500;
+      recordAiUsage({
+        provider: 'groq',
+        keyItem,
+        model: cfg.aiGroqModel || 'llama-3.3-70b-versatile',
+        statusCode,
+        ok: false,
+        errorMsg: err.message,
+      });
       errors.push(`groq(${keyItem.label || 'key'}): ${err.message}`);
     }
   }

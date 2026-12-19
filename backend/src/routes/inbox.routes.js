@@ -2,7 +2,9 @@ import { Router } from 'express';
 import {
   createCallLog,
   getConversationMessages,
+  getAiUsage,
   getInboxSettings,
+  resetAiUsage,
   getSoftphoneCredentials,
   getWebchatHistory,
   listCallLogs,
@@ -54,6 +56,8 @@ router.patch('/settings', requirePermission('settings.manage'), updateInboxSetti
 router.post('/settings/test-sms', requirePermission('settings.manage'), testSmsGateway);
 router.post('/settings/test-email', requirePermission('settings.manage'), testSmtpEmail);
 router.post('/settings/test-ai', requirePermission('settings.manage'), testAiChat);
+router.get('/settings/ai-usage', requirePermission('settings.manage'), getAiUsage);
+router.post('/settings/ai-usage/reset', requirePermission('settings.manage'), resetAiUsage);
 router.post('/settings/train-chat', requirePermission('settings.manage'), trainAiChat);
 
 // Call Center & IP PBX Softphone

@@ -317,6 +317,14 @@ export async function saveOmnichannelConfig(patch = {}) {
           label,
           key: resolvedKey,
           enabled: item?.enabled !== false,
+          dailyLimit:
+            Number(item?.dailyLimit) > 0
+              ? Math.round(Number(item.dailyLimit))
+              : Number(prev?.dailyLimit) > 0
+              ? Math.round(Number(prev.dailyLimit))
+              : prefix === 'groq'
+              ? 14400
+              : 250,
         };
       })
       .filter(Boolean);

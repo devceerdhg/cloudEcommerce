@@ -3,6 +3,7 @@ import { Product } from '../models/product.model.js';
 import { StoreConfig } from '../models/storeConfig.model.js';
 import { ApiError } from '../utils/ApiError.js';
 import { getOmnichannelConfig } from './omnichannel.service.js';
+import { recordAiUsage } from './aiUsage.service.js';
 
 const rrCursor = {
   gemini: 0,
@@ -368,11 +369,31 @@ async function invokeConfiguredAi({ cfg, systemPrompt, history = [], userMessage
           history,
           userMessage,
         });
+        recordAiUsage({
+          provider,
+          keyItem,
+          model: res.model || model,
+          statusCode: 200,
+          ok: true,
+        });
         return {
           ...res,
           keyLabel: keyItem.label || provider,
         };
       } catch (err) {
+        const statusCode = /429/.test(err.message)
+          ? 429
+          : /503/.test(err.message)
+          ? 503
+          : 500;
+        recordAiUsage({
+          provider,
+          keyItem,
+          model,
+          statusCode,
+          ok: false,
+          errorMsg: err.message,
+        });
         errors.push(`${provider}(${keyItem.label || 'key'}): ${err.message}`);
       }
     }

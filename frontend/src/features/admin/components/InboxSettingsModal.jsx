@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Bot,
@@ -8,6 +8,7 @@ import {
   MessageSquare,
   PhoneCall,
   Plus,
+  RefreshCw,
   RotateCcw,
   Save,
   Send,
@@ -171,6 +172,36 @@ export function InboxSettingsForm({
   }));
   const [saving, setSaving] = useState(false);
   const [testingAi, setTestingAi] = useState('');
+  const [aiUsage, setAiUsage] = useState(null);
+  const [loadingUsage, setLoadingUsage] = useState(false);
+
+  const fetchAiUsage = async () => {
+    setLoadingUsage(true);
+    try {
+      const usage = await adminApi.getAiUsage();
+      setAiUsage(usage);
+    } catch {
+      // non-fatal
+    } finally {
+      setLoadingUsage(false);
+    }
+  };
+
+  useEffect(() => {
+    if (tab === 'ai') {
+      fetchAiUsage();
+    }
+  }, [tab]);
+
+  const handleResetAiUsage = async (provider) => {
+    try {
+      const res = await adminApi.resetAiUsage(provider);
+      setAiUsage(res.usage);
+      toast.success(`Reset today's ${provider === 'all' ? 'AI' : provider.toUpperCase()} usage counters`);
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to reset usage');
+    }
+  };
 
   const webhookUrl =
     typeof window !== 'undefined'
@@ -1455,10 +1486,11 @@ export function InboxSettingsForm({
                 hint: 'Get free keys from aistudio.google.com',
                 keysField: 'aiGeminiKeys',
                 modelField: 'aiGeminiModel',
-                modelPlaceholder: 'gemini-3.5-flash-lite',
+                modelPlaceholder: 'gemini-2.5-flash-lite',
                 keyPlaceholder: 'AIzaSy...',
                 prefix: 'gem',
                 accent: 'border-sky-200 bg-white',
+                defaultLimit: 250,
               },
               {
                 provider: 'groq',
@@ -1470,9 +1502,23 @@ export function InboxSettingsForm({
                 keyPlaceholder: 'gsk_...',
                 prefix: 'groq',
                 accent: 'border-emerald-200 bg-white',
+                defaultLimit: 14400,
               },
             ].map((section) => {
               const keyList = Array.isArray(form[section.keysField]) ? form[section.keysField] : [];
+              const provUsage = aiUsage?.[section.provider] || null;
+              const totalUsed = Number(provUsage?.totalUsed || 0);
+              const totalLimit =
+                Number(provUsage?.totalLimit) ||
+                Math.max(1, keyList.filter((k) => k.enabled !== false).length || 1) *
+                  section.defaultLimit;
+              const totalPct = Math.min(100, Math.round((totalUsed / Math.max(1, totalLimit)) * 100));
+              const totalBarColor =
+                totalPct >= 90
+                  ? 'bg-rose-500'
+                  : totalPct >= 70
+                  ? 'bg-amber-500'
+                  : 'bg-emerald-500';
               return (
                 <div
                   key={section.provider}
@@ -1485,7 +1531,25 @@ export function InboxSettingsForm({
                       </h4>
                       <p className="text-[11px] text-slate-500">{section.hint}</p>
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={loadingUsage}
+                        onClick={fetchAiUsage}
+                        className="inline-flex min-h-[32px] items-center gap-1 rounded-xl border border-slate-200 bg-white px-2.5 text-[11px] font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-50"
+                        title="Refresh usage counters"
+                      >
+                        <RefreshCw className={`h-3 w-3 ${loadingUsage ? 'animate-spin' : ''}`} />
+                        Refresh
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleResetAiUsage(section.provider)}
+                        className="inline-flex min-h-[32px] items-center gap-1 rounded-xl border border-slate-200 bg-white px-2.5 text-[11px] font-semibold text-slate-600 hover:bg-rose-50 hover:text-rose-700"
+                        title="Reset today's usage counter"
+                      >
+                        Reset Today
+                      </button>
                       <button
                         type="button"
                         disabled={Boolean(testingAi)}
@@ -1503,6 +1567,27 @@ export function InboxSettingsForm({
                         <Plus className="h-3 w-3" /> Add API Key
                       </button>
                     </div>
+                  </div>
+
+                  {/* Provider Total Daily Quota Progress Bar */}
+                  <div className="rounded-xl border border-slate-200 bg-slate-50/80 p-3">
+                    <div className="flex items-center justify-between text-[11px]">
+                      <span className="font-semibold text-slate-700">
+                        Daily Requests Usage ({aiUsage?.dateKey || 'Today UTC'})
+                      </span>
+                      <span className="font-mono font-bold text-slate-900">
+                        {totalUsed.toLocaleString()} / {totalLimit.toLocaleString()} req ({totalPct}%)
+                      </span>
+                    </div>
+                    <div className="mt-1.5 h-2.5 w-full overflow-hidden rounded-full bg-slate-200">
+                      <div
+                        className={`h-full rounded-full transition-all duration-500 ${totalBarColor}`}
+                        style={{ width: `${Math.max(totalUsed > 0 ? 2 : 0, totalPct)}%` }}
+                      />
+                    </div>
+                    <p className="mt-1 text-[10px] text-slate-500">
+                      Estimated against free-tier daily limits (Google/Groq do not expose live remaining quota via API keys; editable per key below).
+                    </p>
                   </div>
 
                   <div className="space-y-3">
@@ -1626,48 +1711,129 @@ export function InboxSettingsForm({
                     </p>
                   ) : (
                     <div className="space-y-2">
-                      {keyList.map((kItem, idx) => (
-                        <div
-                          key={kItem.id || idx}
-                          className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/70 p-2.5"
-                        >
-                          <input
-                            value={kItem.label || ''}
-                            onChange={(e) =>
-                              updateAiKey(section.keysField, idx, 'label', e.target.value)
-                            }
-                            placeholder={`Key ${idx + 1}`}
-                            className="min-h-[34px] w-32 rounded-lg border border-slate-200 bg-white px-2.5 text-[11px] font-semibold"
-                          />
-                          <input
-                            type="text"
-                            value={kItem.key || ''}
-                            onChange={(e) =>
-                              updateAiKey(section.keysField, idx, 'key', e.target.value)
-                            }
-                            placeholder={section.keyPlaceholder}
-                            className="min-h-[34px] min-w-[180px] flex-1 rounded-lg border border-slate-200 bg-white px-2.5 font-mono text-[11px]"
-                          />
-                          <label className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-medium text-slate-700">
-                            <input
-                              type="checkbox"
-                              checked={kItem.enabled !== false}
-                              onChange={(e) =>
-                                updateAiKey(section.keysField, idx, 'enabled', e.target.checked)
-                              }
-                            />
-                            Active
-                          </label>
-                          <button
-                            type="button"
-                            onClick={() => removeAiKey(section.keysField, idx)}
-                            className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
-                            title="Remove key"
+                      {keyList.map((kItem, idx) => {
+                        const keyId = String(kItem.id || kItem.label || `${section.provider}-default`);
+                        const kStat = provUsage?.keys?.find((x) => x.keyId === keyId) || null;
+                        const kUsed = Number(kStat?.used || 0);
+                        const kLimit =
+                          Number(kItem.dailyLimit) > 0
+                            ? Number(kItem.dailyLimit)
+                            : Number(kStat?.dailyLimit || section.defaultLimit);
+                        const kPct = Math.min(100, Math.round((kUsed / Math.max(1, kLimit)) * 100));
+                        const kBarCls =
+                          kPct >= 90
+                            ? 'bg-rose-500'
+                            : kPct >= 70
+                            ? 'bg-amber-500'
+                            : 'bg-emerald-500';
+                        const statusBadge =
+                          kStat?.lastStatus === 'RATE_LIMITED'
+                            ? { label: '429 Rate Limit', cls: 'bg-rose-100 text-rose-700' }
+                            : kStat?.lastStatus === 'HIGH_DEMAND'
+                            ? { label: '503 High Demand', cls: 'bg-amber-100 text-amber-800' }
+                            : kStat?.lastStatus === 'ERROR'
+                            ? { label: 'Error', cls: 'bg-rose-100 text-rose-700' }
+                            : kStat?.lastStatus === 'OK'
+                            ? { label: 'Healthy', cls: 'bg-emerald-100 text-emerald-700' }
+                            : { label: 'Idle', cls: 'bg-slate-200/80 text-slate-600' };
+
+                        return (
+                          <div
+                            key={kItem.id || idx}
+                            className="space-y-2 rounded-xl border border-slate-200 bg-slate-50/70 p-2.5"
                           >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
-                        </div>
-                      ))}
+                            <div className="flex flex-wrap items-center gap-2">
+                              <input
+                                value={kItem.label || ''}
+                                onChange={(e) =>
+                                  updateAiKey(section.keysField, idx, 'label', e.target.value)
+                                }
+                                placeholder={`Key ${idx + 1}`}
+                                className="min-h-[34px] w-32 rounded-lg border border-slate-200 bg-white px-2.5 text-[11px] font-semibold"
+                              />
+                              <input
+                                type="text"
+                                value={kItem.key || ''}
+                                onChange={(e) =>
+                                  updateAiKey(section.keysField, idx, 'key', e.target.value)
+                                }
+                                placeholder={section.keyPlaceholder}
+                                className="min-h-[34px] min-w-[180px] flex-1 rounded-lg border border-slate-200 bg-white px-2.5 font-mono text-[11px]"
+                              />
+                              <input
+                                type="number"
+                                min="1"
+                                value={kItem.dailyLimit ?? section.defaultLimit}
+                                onChange={(e) =>
+                                  updateAiKey(
+                                    section.keysField,
+                                    idx,
+                                    'dailyLimit',
+                                    Math.max(1, Number(e.target.value) || section.defaultLimit)
+                                  )
+                                }
+                                title="Daily request limit (used for progress bar)"
+                                className="min-h-[34px] w-24 rounded-lg border border-slate-200 bg-white px-2 text-center font-mono text-[11px]"
+                              />
+                              <label className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-medium text-slate-700">
+                                <input
+                                  type="checkbox"
+                                  checked={kItem.enabled !== false}
+                                  onChange={(e) =>
+                                    updateAiKey(section.keysField, idx, 'enabled', e.target.checked)
+                                  }
+                                />
+                                Active
+                              </label>
+                              <button
+                                type="button"
+                                onClick={() => removeAiKey(section.keysField, idx)}
+                                className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                                title="Remove key"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </button>
+                            </div>
+
+                            {/* Per-Key Usage Progress Bar */}
+                            <div className="space-y-1 px-0.5">
+                              <div className="flex flex-wrap items-center justify-between gap-2 text-[10px]">
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  <span
+                                    className={`rounded-full px-2 py-0.5 font-bold ${statusBadge.cls}`}
+                                  >
+                                    {statusBadge.label}
+                                  </span>
+                                  {kStat?.lastModel && (
+                                    <span className="font-mono text-slate-500">
+                                      {kStat.lastModel}
+                                    </span>
+                                  )}
+                                  {kStat?.rateLimited > 0 && (
+                                    <span className="text-rose-600">
+                                      · 429×{kStat.rateLimited}
+                                    </span>
+                                  )}
+                                  {kStat?.highDemand > 0 && (
+                                    <span className="text-amber-700">
+                                      · 503×{kStat.highDemand}
+                                    </span>
+                                  )}
+                                </div>
+                                <span className="font-mono font-semibold text-slate-700">
+                                  {kUsed} / {kLimit} today ({kPct}%)
+                                </span>
+                              </div>
+                              <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
+                                <div
+                                  className={`h-full rounded-full transition-all duration-500 ${kBarCls}`}
+                                  style={{ width: `${Math.max(kUsed > 0 ? 2 : 0, kPct)}%` }}
+                                />
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
                     </div>
                   )}
                 </div>

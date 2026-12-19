@@ -11,6 +11,7 @@ import {
   runAiTrainingChat,
   testAiChatSetup,
 } from '../services/aiChat.service.js';
+import { getAiUsageSummary, resetAiUsageSummary } from '../services/aiUsage.service.js';
 import { optimizeBufferToWebp, UPLOAD_DIR } from '../utils/imageOptimizer.js';
 import {
   getOmnichannelConfig,
@@ -274,6 +275,22 @@ export const testAiChat = asyncHandler(async (req, res) => {
       result,
       `AI test succeeded via ${String(result.provider || '').toUpperCase()} (${result.model})`
     )
+  );
+});
+
+export const getAiUsage = asyncHandler(async (_req, res) => {
+  const cfg = await getOmnichannelConfig({ includeSecrets: false });
+  const usage = await getAiUsageSummary(cfg);
+  return res.status(200).json(new ApiResponse(200, { usage }, 'AI usage fetched'));
+});
+
+export const resetAiUsage = asyncHandler(async (req, res) => {
+  const provider = req.body?.provider || 'all';
+  const result = await resetAiUsageSummary({ provider });
+  const cfg = await getOmnichannelConfig({ includeSecrets: false });
+  const usage = await getAiUsageSummary(cfg);
+  return res.status(200).json(
+    new ApiResponse(200, { ...result, usage }, 'AI usage counters reset')
   );
 });
 
