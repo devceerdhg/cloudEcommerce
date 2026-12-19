@@ -2013,11 +2013,12 @@ function buildRawHtmlSystemPrompt({ isFunnelTarget }) {
     '- Include a complete <style> block inside <head> with modern CSS (Flexbox, Grid, custom properties, gradients, box-shadows, border-radius, smooth hover effects, and @media responsive breakpoints for desktop/tablet/mobile).',
     '- Import matching Google Fonts via <link> in <head>.',
     '- Match the EXACT color palette, button colors, typography hierarchy, section backgrounds, wave/curve SVG dividers, spacing, cards, icon lists, testimonials, photo galleries, and visual proportions of the reference page.',
+    '- COPY EXACT CONTENT VERBATIM: Keep ALL visible headings, subheadings, paragraphs, bullet points, button labels, prices, testimonials, badges, FAQ items, and section titles EXACTLY as they appear on the reference page or screenshot. Do NOT rewrite, summarize, or invent substitute copy (the admin will customize it later).',
     '- Replace private/broken image URLs with crisp, high-resolution, topic-relevant royalty-free images from https://images.unsplash.com/photo-... (or any store product images provided). Never use broken relative paths or placeholder gray boxes.',
     '- Use inline SVGs for small icons, checkmarks, stars, and wave/curve section dividers.',
     '- Do NOT include <script> tags or inline JS event handlers (like onclick). Keep everything pure HTML + CSS.',
     isFunnelTarget
-      ? '- For buy/order CTA buttons, link them to "#funnel-checkout" and include a clean, high-converting order/checkout section at the bottom with id="funnel-checkout".'
+      ? '- For buy/order CTA buttons, link them to "#funnel-checkout". Where the order/checkout form belongs in the page layout, insert the exact placeholder marker: <!-- FUNNEL_CHECKOUT --> (do NOT build a fake static checkout form).'
       : '- Route shop/buy navigation links to "/shop" or section anchors (#features, #reviews, #faq).',
   ].join('\n');
 }

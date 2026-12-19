@@ -197,6 +197,86 @@ export function FunnelLandingPage() {
 
   if (funnel.renderMode === 'raw_html' && funnel.rawHtml) {
     const attachLiveCheckout = funnel.content?.attachLiveCheckout !== false;
+    const rawHtmlStr = String(funnel.rawHtml || '');
+
+    const markerRegex =
+      /<!--\s*FUNNEL_CHECKOUT\s*-->|\{\{\s*FUNNEL_CHECKOUT\s*\}\}|<div\b[^>]*data-funnel-checkout(?:\s*=\s*["'][^"']*["'])?[^>]*>[\s\S]*?<\/div>/i;
+
+    let topHtml = rawHtmlStr;
+    let bottomHtml = '';
+    let hasInlineCheckout = false;
+
+    if (attachLiveCheckout) {
+      const match = rawHtmlStr.match(markerRegex);
+      if (match && typeof match.index === 'number') {
+        hasInlineCheckout = true;
+        const headMatch = rawHtmlStr.match(/<head\b[^>]*>([\s\S]*?)<\/head>/i);
+        const headInner = headMatch ? headMatch[1] : '';
+        const bodyOpenMatch = rawHtmlStr.match(/<body\b[^>]*>/i);
+        const bodyTag = bodyOpenMatch ? bodyOpenMatch[0] : '<body>';
+        const bodyStart = bodyOpenMatch ? bodyOpenMatch.index + bodyOpenMatch[0].length : 0;
+        const bodyCloseIdx = rawHtmlStr.toLowerCase().lastIndexOf('</body>');
+        const bodyEnd = bodyCloseIdx !== -1 ? bodyCloseIdx : rawHtmlStr.length;
+
+        const markerStart = match.index;
+        const markerEnd = match.index + match[0].length;
+        const beforePart = rawHtmlStr.slice(bodyStart, Math.max(bodyStart, markerStart));
+        const afterPart = rawHtmlStr.slice(Math.min(bodyEnd, markerEnd), bodyEnd);
+
+        topHtml = `<!DOCTYPE html><html lang="en"><head>${headInner}</head>${bodyTag}${beforePart}</body></html>`;
+        bottomHtml = afterPart.trim()
+          ? `<!DOCTYPE html><html lang="en"><head>${headInner}</head>${bodyTag}${afterPart}</body></html>`
+          : '';
+      }
+    }
+
+    const bindIframeLoad = (e) => {
+      try {
+        const doc = e.currentTarget.contentDocument;
+        if (doc?.documentElement) {
+          e.currentTarget.style.height = `${Math.max(
+            60,
+            doc.documentElement.scrollHeight + 8
+          )}px`;
+          if (attachLiveCheckout) {
+            doc.addEventListener('click', (ev) => {
+              const anchor = ev.target?.closest?.('a[href="#funnel-checkout"]');
+              if (anchor) {
+                ev.preventDefault();
+                document
+                  .getElementById('live-funnel-checkout')
+                  ?.scrollIntoView({ behavior: 'smooth' });
+              }
+            });
+          }
+        }
+      } catch {
+        // ignore
+      }
+    };
+
+    const checkoutEl = attachLiveCheckout ? (
+      <section
+        id="live-funnel-checkout"
+        className="border-y border-[#E6DCDF] bg-[#FAF7F5] px-4 py-12 sm:px-6"
+      >
+        <div className="mx-auto max-w-5xl">
+          <FunnelCheckoutWidget
+            content={{
+              heading: 'Complete Your Order',
+              subheading: 'Select your package and confirm delivery details below.',
+              ctaText: 'Confirm Order Now',
+            }}
+            funnel={funnel}
+            isPreview={isPreviewParam && funnel.status !== 'ACTIVE'}
+            submittingOrder={submitting}
+            onSubmitOrder={handleSubmitOrder}
+            onFormInteract={handleFormInteract}
+          />
+        </div>
+      </section>
+    ) : null;
+
     return (
       <div className="min-h-screen w-full bg-white">
         {(isPreviewParam || funnel.status !== 'ACTIVE') && (
@@ -218,56 +298,22 @@ export function FunnelLandingPage() {
 
         <iframe
           title={funnel.title || 'Landing Page'}
-          srcDoc={funnel.rawHtml}
+          srcDoc={topHtml}
           sandbox="allow-same-origin allow-popups allow-forms"
-          onLoad={(e) => {
-            try {
-              const doc = e.currentTarget.contentDocument;
-              if (doc?.documentElement) {
-                e.currentTarget.style.height = `${Math.max(
-                  window.innerHeight,
-                  doc.documentElement.scrollHeight + 24
-                )}px`;
-                // Smooth-scroll #funnel-checkout CTAs inside iframe to live order form
-                if (attachLiveCheckout) {
-                  doc.addEventListener('click', (ev) => {
-                    const anchor = ev.target?.closest?.('a[href="#funnel-checkout"]');
-                    if (anchor) {
-                      ev.preventDefault();
-                      document
-                        .getElementById('live-funnel-checkout')
-                        ?.scrollIntoView({ behavior: 'smooth' });
-                    }
-                  });
-                }
-              }
-            } catch {
-              // ignore cross-origin measure errors
-            }
-          }}
-          className="block min-h-screen w-full border-0 bg-white"
+          onLoad={bindIframeLoad}
+          className="block w-full border-0 bg-white"
         />
 
-        {attachLiveCheckout && (
-          <section
-            id="live-funnel-checkout"
-            className="border-t border-[#E6DCDF] bg-[#FAF7F5] px-4 py-12 sm:px-6"
-          >
-            <div className="mx-auto max-w-5xl">
-              <FunnelCheckoutWidget
-                content={{
-                  heading: 'Complete Your Order',
-                  subheading: 'Select your package and confirm delivery details below.',
-                  ctaText: 'Confirm Order Now',
-                }}
-                funnel={funnel}
-                isPreview={isPreviewParam && funnel.status !== 'ACTIVE'}
-                submittingOrder={submitting}
-                onSubmitOrder={handleSubmitOrder}
-                onFormInteract={handleFormInteract}
-              />
-            </div>
-          </section>
+        {checkoutEl}
+
+        {hasInlineCheckout && bottomHtml && (
+          <iframe
+            title={`${funnel.title || 'Landing Page'} Bottom`}
+            srcDoc={bottomHtml}
+            sandbox="allow-same-origin allow-popups allow-forms"
+            onLoad={bindIframeLoad}
+            className="block w-full border-0 bg-white"
+          />
         )}
       </div>
     );

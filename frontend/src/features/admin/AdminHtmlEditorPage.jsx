@@ -2,7 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  ArrowDown,
   ArrowLeft,
+  ArrowUp,
   Check,
   Code2,
   Copy,
@@ -349,6 +351,50 @@ export function AdminHtmlEditorPage({ mode = 'FUNNEL' }) {
     setSelectedInfo(null);
     syncFromIframe();
     toast.success('Element removed');
+  };
+
+  const handleMoveSelected = (dir) => {
+    const el = selectedElRef.current;
+    if (!el || !el.parentNode) return;
+    if (dir === 'up' && el.previousElementSibling) {
+      el.parentNode.insertBefore(el, el.previousElementSibling);
+      syncFromIframe();
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    } else if (dir === 'down' && el.nextElementSibling) {
+      el.parentNode.insertBefore(el.nextElementSibling, el);
+      syncFromIframe();
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  };
+
+  const handleInsertCheckoutHere = () => {
+    const CHECKOUT_BLOCK_HTML = `<div data-funnel-checkout="true" style="margin:28px auto;max-width:960px;padding:24px;border:2px dashed #C25972;border-radius:16px;background:#F9EEF1;color:#1F171A;text-align:center;font-family:system-ui,sans-serif;"><strong style="font-size:15px;">Live Order Form Placement</strong><br/><span style="font-size:12px;color:#6B5B61;">Your real checkout form will appear right here on the live page. Use ↑ / ↓ in the editor to move it anywhere.</span></div>`;
+    if (editorMode === 'code') {
+      const next = html.includes('</body>')
+        ? html.replace(/<\/body>/i, `\n<!-- FUNNEL_CHECKOUT -->\n</body>`)
+        : `${html}\n<!-- FUNNEL_CHECKOUT -->`;
+      handleCodeChange(next);
+      toast.success('Inserted <!-- FUNNEL_CHECKOUT --> marker — move it anywhere in HTML!');
+      return;
+    }
+
+    const doc = iframeRef.current?.contentDocument;
+    if (!doc?.body) return;
+    // Remove previous placeholder so there's only one clean checkout anchor
+    doc.querySelectorAll('[data-funnel-checkout]').forEach((n) => n.remove());
+
+    const wrapper = doc.createElement('div');
+    wrapper.innerHTML = CHECKOUT_BLOCK_HTML;
+    const node = wrapper.firstElementChild;
+    const sel = selectedElRef.current;
+    if (sel && sel.parentNode && sel !== doc.body) {
+      sel.parentNode.insertBefore(node, sel.nextSibling);
+    } else {
+      doc.body.appendChild(node);
+    }
+    node.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    syncFromIframe();
+    toast.success('Checkout form placed here! Save to apply.');
   };
 
   const handleModeSwitch = (nextMode) => {
@@ -790,12 +836,12 @@ export function AdminHtmlEditorPage({ mode = 'FUNNEL' }) {
         {editorMode === 'visual' && (
           <aside className="hidden w-80 shrink-0 flex-col border-l border-[#E6DCDF] bg-white lg:flex">
             {isFunnelMode && (
-              <div className="border-b border-[#E6DCDF] bg-[#FAF7F5] p-3.5">
+              <div className="space-y-2 border-b border-[#E6DCDF] bg-[#FAF7F5] p-3.5">
                 <label className="flex cursor-pointer items-center justify-between gap-2">
                   <div>
                     <p className="text-xs font-bold text-[#1F171A]">Live Order Form</p>
                     <p className="text-[10px] text-[#6B5B61]">
-                      Attach checkout widget below page at <code>#funnel-checkout</code>
+                      Place anywhere using <code>&lt;!-- FUNNEL_CHECKOUT --&gt;</code>
                     </p>
                   </div>
                   <input
@@ -808,6 +854,15 @@ export function AdminHtmlEditorPage({ mode = 'FUNNEL' }) {
                     className="h-4 w-4 accent-[#C25972]"
                   />
                 </label>
+                {attachLiveCheckout && (
+                  <button
+                    type="button"
+                    onClick={handleInsertCheckoutHere}
+                    className="w-full rounded-xl border border-[#C25972] bg-white px-3 py-1.5 text-[11px] font-bold text-[#C25972] transition hover:bg-[#F9EEF1]"
+                  >
+                    + Place Checkout Form {selectedInfo ? `After <${selectedInfo.tag}>` : 'Here'}
+                  </button>
+                )}
               </div>
             )}
 
@@ -827,6 +882,22 @@ export function AdminHtmlEditorPage({ mode = 'FUNNEL' }) {
                       &lt;{selectedInfo.tag}&gt;
                     </span>
                     <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => handleMoveSelected('up')}
+                        title="Move element up"
+                        className="rounded-lg border border-[#E6DCDF] p-1.5 text-[#1F171A] hover:border-[#C25972]"
+                      >
+                        <ArrowUp className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleMoveSelected('down')}
+                        title="Move element down"
+                        className="rounded-lg border border-[#E6DCDF] p-1.5 text-[#1F171A] hover:border-[#C25972]"
+                      >
+                        <ArrowDown className="h-3.5 w-3.5" />
+                      </button>
                       <button
                         type="button"
                         onClick={handleDuplicateSelected}
