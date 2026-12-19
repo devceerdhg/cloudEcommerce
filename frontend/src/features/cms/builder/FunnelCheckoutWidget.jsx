@@ -3,6 +3,12 @@ import { AlertCircle, Package, ShoppingBag } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { FunnelCheckoutSection } from '../../../components/funnel/FunnelCheckoutSection';
 import { getBdPhoneError, normalizeBdPhone } from '../../../utils/bdPhone';
+import {
+  captureAbandonedCheckout,
+  fetchRecoveryCheckout,
+  saveRecoveryToken,
+} from '../../../utils/abandonedCartTracker';
+import { getAttributionSnapshot } from '../../../utils/tracker';
 
 function getProductImageFromItem(item) {
   const prod = item?.productId;
@@ -158,6 +164,123 @@ export function FunnelCheckoutWidget({
     : checkoutCfg.outsideDhakaShippingFee;
 
   const grandTotal = orderSubtotal + shippingFee;
+
+  // Restore saved form & package selections on /lp/:slug?recover=<token>
+  useEffect(() => {
+    if (isEditing || isPreview || typeof window === 'undefined') return undefined;
+    const token = new URLSearchParams(window.location.search).get('recover');
+    if (!token) return undefined;
+    saveRecoveryToken(token);
+    let cancelled = false;
+
+    fetchRecoveryCheckout(token)
+      .then((rec) => {
+        if (cancelled || !rec) return;
+        if (rec.packageId && packages.some((p) => p.id === rec.packageId)) {
+          setSelectedPkgId(rec.packageId);
+        }
+        if (rec.packageQuantity) {
+          setPackageQuantity(Math.max(1, Number(rec.packageQuantity) || 1));
+        }
+        if (Array.isArray(rec.bumpIds) && rec.bumpIds.length > 0) {
+          setActiveBumpIds(rec.bumpIds);
+        }
+        const c = rec.customer || {};
+        setFormValues((prev) => ({
+          ...prev,
+          fullName: c.fullName || prev.fullName,
+          phone: c.phone ? normalizeBdPhone(c.phone) : prev.phone,
+          email: c.email || prev.email,
+          street: c.street || prev.street,
+          city: c.city || prev.city,
+          couponCode: rec.couponCode || prev.couponCode,
+        }));
+        if (c.city && c.city.toLowerCase() !== 'dhaka') {
+          setShippingZone('OUTSIDE_DHAKA');
+        }
+      })
+      .catch(() => {});
+
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isEditing, isPreview, funnel?.slug]);
+
+  // Debounced live drop-off capture on builder/raw_html funnel checkout forms
+  useEffect(() => {
+    if (isEditing || isPreview || !funnel?.slug) return undefined;
+    const digits = String(formValues.phone || '').replace(/\D/g, '');
+    const hasEmail = String(formValues.email || '').includes('@') && String(formValues.email || '').includes('.');
+    if (digits.length < 10 && !hasEmail) return undefined;
+
+    const timer = setTimeout(() => {
+      const items = [];
+      if (effectiveSelectedPkg) {
+        items.push({
+          productId: effectiveSelectedPkg.items?.[0]?.productId?._id || effectiveSelectedPkg.id || '',
+          title: effectiveSelectedPkg.title || effectiveSelectedPkg.label || funnel.title,
+          image: getProductImageFromItem(effectiveSelectedPkg.items?.[0]),
+          unitPrice: Number(effectiveSelectedPkg.offerPrice || 0),
+          quantity: packageQuantity,
+          lineTotal: pkgSubtotal,
+        });
+      }
+      selectedBumpDocs.forEach((b) => {
+        items.push({
+          productId: b.productId?._id || b.id || '',
+          title: b.title || b.label || 'Add-on',
+          image: b.imageUrl || '',
+          unitPrice: Number(b.offerPrice || 0),
+          quantity: 1,
+          lineTotal: Number(b.offerPrice || 0),
+        });
+      });
+
+      captureAbandonedCheckout({
+        source: 'FUNNEL',
+        funnelSlug: funnel.slug,
+        funnelTitle: funnel.title,
+        packageId: effectiveSelectedPkg?.id || '',
+        packageQuantity,
+        bumpIds: activeBumpIds,
+        customer: {
+          fullName: formValues.fullName,
+          phone: formValues.phone,
+          email: formValues.email,
+          street: formValues.street,
+          city: shippingZone === 'DHAKA' ? 'Dhaka' : formValues.city || 'Outside Dhaka',
+        },
+        items,
+        subtotal: orderSubtotal,
+        discountAmount: 0,
+        totalAmount: grandTotal,
+        couponCode: formValues.couponCode || '',
+        attribution: getAttributionSnapshot({ checkoutUrl: window.location.href }),
+      });
+    }, 1500);
+
+    return () => clearTimeout(timer);
+  }, [
+    isEditing,
+    isPreview,
+    funnel?.slug,
+    funnel?.title,
+    formValues.fullName,
+    formValues.phone,
+    formValues.email,
+    formValues.street,
+    formValues.city,
+    formValues.couponCode,
+    shippingZone,
+    effectiveSelectedPkg,
+    packageQuantity,
+    pkgSubtotal,
+    selectedBumpDocs,
+    activeBumpIds,
+    orderSubtotal,
+    grandTotal,
+  ]);
 
   const isDarkVault =
     content.layoutVariant === 'obsidian-cyber-tech' ||

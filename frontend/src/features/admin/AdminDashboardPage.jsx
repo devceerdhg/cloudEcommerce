@@ -184,7 +184,7 @@ export function AdminDashboardPage() {
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
         <OpsTile icon={Clock} label="Awaiting action" value={kpis.pendingOrders || 0} tone="bg-amber-50 text-amber-600" to="/admin/orders" />
         <OpsTile icon={TrendingUp} label="Avg. order value" value={formatPrice(period.aov || 0)} tone="bg-indigo-50 text-indigo-600" />
-        <OpsTile icon={ShoppingCart} label="Abandoned carts" value={abandoned.carts} tone="bg-rose-50 text-rose-600" to="/admin/analytics" />
+        <OpsTile icon={ShoppingCart} label="Abandoned carts" value={abandoned.carts} tone="bg-rose-50 text-rose-600" to="/admin/abandoned-carts" />
         <OpsTile icon={AlertTriangle} label="Low stock" value={lowStockProducts.length} tone="bg-amber-50 text-amber-600" to="/admin/products" />
         <OpsTile icon={PackageX} label="Out of stock" value={kpis.outOfStock || 0} tone="bg-rose-50 text-rose-600" to="/admin/products" />
         <OpsTile icon={ShoppingBag} label="Active products" value={kpis.totalProducts || 0} tone="bg-slate-100 text-slate-600" to="/admin/products" />

@@ -41,6 +41,14 @@ import {
 } from '../../components/campaign/CartCampaignWidgets';
 import { getAttributionSnapshot, trackEvent } from '../../utils/tracker';
 import { collectFraudSignals } from '../../utils/fraudSignals';
+import {
+  captureAbandonedCheckout,
+  clearStoredRecoveryToken,
+  fetchRecoveryCheckout,
+  getCheckoutSessionId,
+  getStoredRecoveryToken,
+  saveRecoveryToken,
+} from '../../utils/abandonedCartTracker';
 
 const checkoutSchema = z.object({
   fullName: z.string().min(2, 'Full name is required'),
@@ -252,6 +260,77 @@ export function CheckoutPage() {
   const watchedCity = watch('city') || 'Dhaka';
   const watchedPhone = watch('phone') || '';
   const watchedEmail = watch('email') || '';
+  const watchedFullName = watch('fullName') || '';
+  const watchedStreet = watch('street') || '';
+  const recoveryParam = searchParams.get('recover') || '';
+  const hydratedRecoveryRef = useRef('');
+  const [recoveredItems, setRecoveredItems] = useState(null);
+  const [recoveringCart, setRecoveringCart] = useState(false);
+
+  // Restore cart & form fields when visiting /checkout?recover=<token>
+  useEffect(() => {
+    if (!recoveryParam || hydratedRecoveryRef.current === recoveryParam) return undefined;
+    hydratedRecoveryRef.current = recoveryParam;
+    saveRecoveryToken(recoveryParam);
+    let cancelled = false;
+    setRecoveringCart(true);
+
+    fetchRecoveryCheckout(recoveryParam)
+      .then((rec) => {
+        if (cancelled || !rec) return;
+        const c = rec.customer || {};
+        if (c.fullName) setValue('fullName', c.fullName, { shouldValidate: false });
+        if (c.phone) setValue('phone', normalizeBdPhone(c.phone), { shouldValidate: false });
+        if (c.email) setValue('email', c.email, { shouldValidate: false });
+        if (c.street) setValue('street', c.street, { shouldValidate: false });
+        if (c.city) setValue('city', c.city, { shouldValidate: false });
+
+        if (items.length === 0 && Array.isArray(rec.items) && rec.items.length > 0) {
+          const normalized = rec.items.map((it) => ({
+            productId: it.productId,
+            variantId: it.variantId || null,
+            title: it.title || 'Product',
+            variantLabel: it.variantLabel || '',
+            image: it.image || '',
+            unitPrice: Number(it.unitPrice || 0),
+            quantity: Number(it.quantity || 1),
+            lineTotal: Number(it.lineTotal || Number(it.unitPrice || 0) * Number(it.quantity || 1)),
+          }));
+          if (!isAuthenticated) {
+            const sub = normalized.reduce((s, i) => s + i.lineTotal, 0);
+            useCartStore.setState({
+              items: normalized,
+              itemCount: normalized.reduce((s, i) => s + i.quantity, 0),
+              subtotal: sub,
+              total: sub,
+            });
+          } else {
+            setRecoveredItems(normalized);
+          }
+        }
+        if (rec.couponCode) {
+          setCheckoutCouponInput(rec.couponCode);
+        }
+        toast.success('Your saved checkout has been restored!');
+      })
+      .catch(() => {
+        // Ignore expired/invalid recovery token
+      })
+      .finally(() => {
+        if (!cancelled) setRecoveringCart(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [recoveryParam, isAuthenticated, items.length, setValue]);
+
+  const effectiveItems = items.length > 0 ? items : recoveredItems || [];
+  const effectiveItemsRef = useRef(effectiveItems);
+  effectiveItemsRef.current = effectiveItems;
+  const effectiveItemsKey = effectiveItems
+    .map((i) => `${i.productId || i._id || ''}:${i.variantId || ''}:${i.quantity || 1}`)
+    .join('|');
   const isEmailEnabled = shippingFields.email?.enabled !== false;
   const isEmailRequired = Boolean(shippingFields.email?.required);
   const isCityEnabled = shippingFields.city?.enabled !== false;
@@ -276,6 +355,58 @@ export function CheckoutPage() {
       : computeMethodFee(activeDelivery);
   const grandTotal = Math.max(0, subtotal - discountAmount + shippingFee);
 
+  // Debounced live drop-off capture once customer provides phone or email
+  useEffect(() => {
+    if (!effectiveItemsKey) return undefined;
+    const digits = String(watchedPhone || '').replace(/\D/g, '');
+    const hasEmail = watchedEmail.includes('@') && watchedEmail.includes('.');
+    if (digits.length < 10 && !hasEmail) return undefined;
+
+    const timer = setTimeout(() => {
+      const currentItems = effectiveItemsRef.current || [];
+      if (currentItems.length === 0) return;
+      const attr = getAttributionSnapshot({ checkoutUrl: window.location.href });
+      captureAbandonedCheckout({
+        source: 'CHECKOUT',
+        customer: {
+          fullName: watchedFullName,
+          phone: watchedPhone,
+          email: watchedEmail,
+          street: watchedStreet,
+          city: watchedCity,
+        },
+        items: currentItems.map((i) => ({
+          productId: i.productId || i._id || '',
+          variantId: i.variantId || '',
+          title: i.title || 'Product',
+          variantLabel: i.variantLabel || '',
+          image: i.image || '',
+          unitPrice: Number(i.unitPrice || 0),
+          quantity: Number(i.quantity || 1),
+          lineTotal: Number(i.lineTotal || Number(i.unitPrice || 0) * Number(i.quantity || 1)),
+        })),
+        subtotal,
+        discountAmount,
+        totalAmount: grandTotal,
+        couponCode: appliedCoupon?.code || '',
+        attribution: attr,
+      });
+    }, 1500);
+
+    return () => clearTimeout(timer);
+  }, [
+    effectiveItemsKey,
+    watchedFullName,
+    watchedPhone,
+    watchedEmail,
+    watchedStreet,
+    watchedCity,
+    subtotal,
+    discountAmount,
+    grandTotal,
+    appliedCoupon?.code,
+  ]);
+
   const handleApplyCheckoutCoupon = async (rawCode) => {
     const clean = String(rawCode || checkoutCouponInput).trim();
     if (!clean) return;
@@ -299,7 +430,15 @@ export function CheckoutPage() {
     }
   };
 
-  if (items.length === 0) {
+  if (recoveringCart && effectiveItems.length === 0) {
+    return (
+      <div className="mx-auto max-w-lg rounded-3xl border border-line bg-white p-12 text-center">
+        <p className="text-sm font-medium text-ink-muted">Restoring your saved order...</p>
+      </div>
+    );
+  }
+
+  if (effectiveItems.length === 0) {
     return (
       <div className="mx-auto max-w-lg rounded-3xl border border-line bg-white p-12 text-center">
         <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-rose-tint text-rose-brand">
@@ -414,6 +553,8 @@ export function CheckoutPage() {
       const { order, requiresPayment, otpRequired } = await orderApi.createOrder({
         attribution,
         fraudSignals: collectFraudSignals(checkoutStartedAtRef.current),
+        checkoutSessionId: getCheckoutSessionId(),
+        recoveryToken: recoveryParam || getStoredRecoveryToken(),
         ...(attribution.utmCampaign ? { campaignSlug: attribution.utmCampaign } : {}),
         shippingAddress: {
           fullName: values.fullName,
@@ -460,6 +601,7 @@ export function CheckoutPage() {
         return;
       }
 
+      clearStoredRecoveryToken();
       if (quickOrderItem) {
         sessionStorage.removeItem('maison-rose-quick-order');
       } else {

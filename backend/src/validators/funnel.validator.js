@@ -179,5 +179,7 @@ export const createFunnelOrderSchema = z.object({
         purchaseEventId: z.string().trim().max(120).optional(),
       })
       .optional(),
+    checkoutSessionId: z.string().trim().max(120).optional(),
+    recoveryToken: z.string().trim().max(120).optional(),
   }),
 });

@@ -663,4 +663,37 @@ export const adminApi = {
     const { data } = await apiClient.put('/rma/admin/config', payload);
     return data.data.config;
   },
+
+  // Abandoned Carts & Checkout Recovery
+  getAbandonedCarts: async (params = {}) => {
+    const clean = Object.fromEntries(
+      Object.entries(params).filter(([, v]) => v !== '' && v !== undefined && v !== null)
+    );
+    const { data } = await apiClient.get('/abandoned-carts', { params: clean });
+    return data.data;
+  },
+  getAbandonedCartConfig: async () => {
+    const { data } = await apiClient.get('/abandoned-carts/config');
+    return data.data.config;
+  },
+  updateAbandonedCartConfig: async (payload) => {
+    const { data } = await apiClient.patch('/abandoned-carts/config', payload);
+    return data.data.config;
+  },
+  runAbandonedCartSweep: async () => {
+    const { data } = await apiClient.post('/abandoned-carts/run-sweep');
+    return data.data;
+  },
+  sendAbandonedCartRecovery: async (id, payload) => {
+    const { data } = await apiClient.post(`/abandoned-carts/${id}/send`, payload);
+    return data.data;
+  },
+  updateAbandonedCart: async (id, payload) => {
+    const { data } = await apiClient.patch(`/abandoned-carts/${id}`, payload);
+    return data.data;
+  },
+  deleteAbandonedCart: async (id) => {
+    const { data } = await apiClient.delete(`/abandoned-carts/${id}`);
+    return data;
+  },
 };

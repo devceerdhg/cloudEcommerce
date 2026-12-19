@@ -16,6 +16,12 @@ import {
   FunnelTimeline,
 } from './FunnelSections';
 import { FunnelCheckoutSection } from './FunnelCheckoutSection';
+import {
+  captureAbandonedCheckout,
+  fetchRecoveryCheckout,
+  saveRecoveryToken,
+} from '../../utils/abandonedCartTracker';
+import { getAttributionSnapshot } from '../../utils/tracker';
 
 const isDarkHex = (hex = '') => {
   const clean = String(hex).replace('#', '').trim();
@@ -228,6 +234,49 @@ export const FunnelRenderer = ({
   const [openFaqIndex, setOpenFaqIndex] = useState(0);
   const [showVideoModal, setShowVideoModal] = useState(false);
 
+  // Restore saved form & package selections when opening /lp/:slug?recover=<token>
+  useEffect(() => {
+    if (isPreview || typeof window === 'undefined') return undefined;
+    const token = new URLSearchParams(window.location.search).get('recover');
+    if (!token) return undefined;
+    saveRecoveryToken(token);
+    let cancelled = false;
+
+    fetchRecoveryCheckout(token)
+      .then((rec) => {
+        if (cancelled || !rec) return;
+        if (rec.packageId && packages.some((p) => p.id === rec.packageId)) {
+          setSelectedPkgId(rec.packageId);
+        }
+        if (rec.packageQuantity) {
+          setPackageQuantity(Math.max(1, Number(rec.packageQuantity) || 1));
+        }
+        if (Array.isArray(rec.bumpIds) && rec.bumpIds.length > 0) {
+          setSelectedBumpIds(rec.bumpIds);
+        }
+        const c = rec.customer || {};
+        setFormValues((prev) => ({
+          ...prev,
+          fullName: c.fullName || prev.fullName,
+          phone: c.phone ? normalizeBdPhone(c.phone) : prev.phone,
+          street: c.street || prev.street,
+          city: c.city || prev.city,
+          email: c.email || prev.email,
+          couponCode: rec.couponCode || prev.couponCode,
+        }));
+        if (c.city && c.city.toLowerCase() !== 'dhaka') {
+          setShippingZone('OUTSIDE_DHAKA');
+        }
+        toast.success('Your saved order details have been restored!');
+      })
+      .catch(() => {});
+
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isPreview, funnel?.slug]);
+
   const effectivePaymentMethod =
     paymentMethod === 'COD' && checkoutCfg.allowCod === false
       ? 'SSLCOMMERZ'
@@ -265,6 +314,80 @@ export const FunnelRenderer = ({
       : Number(checkoutCfg.outsideDhakaShippingFee ?? 120);
 
   const grandTotal = Math.max(0, orderSubtotal + shippingFee);
+
+  // Debounced live drop-off capture on funnel checkout forms
+  useEffect(() => {
+    if (isPreview || !funnel?.slug) return undefined;
+    const digits = String(formValues.phone || '').replace(/\D/g, '');
+    const hasEmail = String(formValues.email || '').includes('@') && String(formValues.email || '').includes('.');
+    if (digits.length < 10 && !hasEmail) return undefined;
+
+    const timer = setTimeout(() => {
+      const items = [];
+      if (effectiveSelectedPkg) {
+        items.push({
+          productId: effectiveSelectedPkg.items?.[0]?.productId?._id || effectiveSelectedPkg.id || '',
+          title: effectiveSelectedPkg.title || effectiveSelectedPkg.label || funnel.title,
+          image: getProductImageFromItem(effectiveSelectedPkg.items?.[0]),
+          unitPrice: Number(effectiveSelectedPkg.offerPrice || 0),
+          quantity: packageQuantity,
+          lineTotal: pkgSubtotal,
+        });
+      }
+      selectedBumpDocs.forEach((b) => {
+        items.push({
+          productId: b.productId?._id || b.id || '',
+          title: b.title || b.label || 'Add-on',
+          image: b.imageUrl || '',
+          unitPrice: Number(b.offerPrice || 0),
+          quantity: 1,
+          lineTotal: Number(b.offerPrice || 0),
+        });
+      });
+
+      captureAbandonedCheckout({
+        source: 'FUNNEL',
+        funnelSlug: funnel.slug,
+        funnelTitle: funnel.title,
+        packageId: effectiveSelectedPkg?.id || '',
+        packageQuantity,
+        bumpIds: activeBumpIds,
+        customer: {
+          fullName: formValues.fullName,
+          phone: formValues.phone,
+          email: formValues.email,
+          street: formValues.street,
+          city: shippingZone === 'DHAKA' ? 'Dhaka' : formValues.city || 'Outside Dhaka',
+        },
+        items,
+        subtotal: orderSubtotal,
+        discountAmount: 0,
+        totalAmount: grandTotal,
+        couponCode: formValues.couponCode || '',
+        attribution: getAttributionSnapshot({ checkoutUrl: window.location.href }),
+      });
+    }, 1500);
+
+    return () => clearTimeout(timer);
+  }, [
+    isPreview,
+    funnel?.slug,
+    funnel?.title,
+    formValues.fullName,
+    formValues.phone,
+    formValues.email,
+    formValues.street,
+    formValues.city,
+    formValues.couponCode,
+    shippingZone,
+    effectiveSelectedPkg,
+    packageQuantity,
+    pkgSubtotal,
+    selectedBumpDocs,
+    activeBumpIds,
+    orderSubtotal,
+    grandTotal,
+  ]);
 
   const embedVideoUrl = useMemo(
     () => parseVideoEmbedUrl(content.hero?.videoUrl),

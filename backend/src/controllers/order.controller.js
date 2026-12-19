@@ -20,6 +20,7 @@ import {
 } from '../services/order.service.js';
 import { publishOrderCreated, subscribeToOrderEvents } from '../services/orderEvents.service.js';
 import { dispatchAutomatedOrderNotifications } from '../services/omnichannel.service.js';
+import { markAbandonedAsRecovered } from '../services/abandonedCart.service.js';
 import {
   evaluateOrderFraud,
   generateOtpCode,
@@ -341,6 +342,11 @@ export const createOrder = asyncHandler(async (req, res) => {
       dispatchAutomatedOrderNotifications(order, 'ORDER_PLACED').catch(() => {});
     }
     publishOrderCreated(order);
+    markAbandonedAsRecovered({
+      order,
+      recoveryToken: req.body?.recoveryToken || '',
+      sessionId: req.body?.checkoutSessionId || '',
+    }).catch(() => {});
 
     logActivity(req, {
       action: 'order.created',

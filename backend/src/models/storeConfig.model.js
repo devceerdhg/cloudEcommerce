@@ -25,6 +25,7 @@ const storeConfigSchema = new mongoose.Schema(
     omnichannelConfig: { type: mongoose.Schema.Types.Mixed, default: undefined },
     fraudConfig: { type: mongoose.Schema.Types.Mixed, default: undefined },
     rmaConfig: { type: mongoose.Schema.Types.Mixed, default: undefined },
+    abandonedCartConfig: { type: mongoose.Schema.Types.Mixed, default: undefined },
     cmsGlobalKit: { type: mongoose.Schema.Types.Mixed, default: undefined },
   },
   { timestamps: true, minimize: false }

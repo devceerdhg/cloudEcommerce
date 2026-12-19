@@ -25,6 +25,11 @@ import {
   getAttributionSnapshot,
   trackEvent,
 } from '../../utils/tracker';
+import {
+  clearStoredRecoveryToken,
+  getCheckoutSessionId,
+  getStoredRecoveryToken,
+} from '../../utils/abandonedCartTracker';
 
 export function FunnelLandingPage() {
   const { slug } = useParams();
@@ -144,8 +149,11 @@ export function FunnelLandingPage() {
       const res = await funnelApi.placeFunnelOrder(funnel.slug, {
         ...payload,
         attribution,
+        checkoutSessionId: getCheckoutSessionId(),
+        recoveryToken: searchParams.get('recover') || getStoredRecoveryToken(),
       });
 
+      clearStoredRecoveryToken();
       if (res.requiresPayment) {
         const paymentInit = await paymentApi.initSSLCommerz(res.order.orderNumber);
         window.location.href = paymentInit.gatewayUrl;

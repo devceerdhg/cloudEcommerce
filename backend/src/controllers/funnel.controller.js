@@ -14,6 +14,7 @@ import {
 import { dispatchOrderPurchaseTracking } from '../services/tracking.service.js';
 import { publishOrderCreated } from '../services/orderEvents.service.js';
 import { dispatchAutomatedOrderNotifications } from '../services/omnichannel.service.js';
+import { markAbandonedAsRecovered } from '../services/abandonedCart.service.js';
 import {
   editRawHtmlWithAi,
   generateFunnelFromReference,
@@ -398,6 +399,11 @@ export const placeFunnelOrder = asyncHandler(async (req, res) => {
 
     // Non-blocking Server-Side CAPI / GA4 MP / TikTok Purchase dispatch
     dispatchOrderPurchaseTracking(order, { baseClientUrl: env.clientUrl }).catch(() => {});
+    markAbandonedAsRecovered({
+      order,
+      recoveryToken: req.body?.recoveryToken || '',
+      sessionId: req.body?.checkoutSessionId || '',
+    }).catch(() => {});
     publishOrderCreated(order);
     dispatchAutomatedOrderNotifications(order, 'ORDER_PLACED').catch(() => {});
   } catch (err) {

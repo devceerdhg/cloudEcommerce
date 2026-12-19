@@ -86,6 +86,7 @@ const NAV_GROUPS = [
     group: 'Commerce & Fulfillment',
     items: [
       { to: '/admin/orders', label: 'Orders', icon: ShoppingCart, badgeKey: 'pendingOrders', perm: 'orders.view' },
+      { to: '/admin/abandoned-carts', label: 'Abandoned Carts', icon: RotateCcw, anyPerm: ['orders.view', 'campaigns.manage'] },
       { to: '/admin/couriers', label: 'Couriers & COD', icon: Truck, perm: 'orders.view' },
       { to: '/admin/print-templates', label: 'Invoices & Print', icon: Printer, perm: 'orders.view' },
       { to: '/admin/returns', label: 'Returns & Fraud', icon: RotateCcw, perm: 'orders.view' },

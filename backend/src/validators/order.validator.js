@@ -75,6 +75,8 @@ export const createOrderSchema = z.object({
         checkoutDurationSec: z.number().min(0).max(86400).nullable().optional(),
       })
       .optional(),
+    checkoutSessionId: z.string().trim().max(120).optional(),
+    recoveryToken: z.string().trim().max(120).optional(),
   }),
 });
 
