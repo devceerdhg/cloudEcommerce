@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Upload,
@@ -12,6 +12,8 @@ import {
   HardDrive,
   Sliders,
   X,
+  Eye,
+  ExternalLink,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { adminApi } from '../../api/admin.api';
@@ -43,6 +45,16 @@ export function AdminMediaPage() {
   const [selectedCatalog, setSelectedCatalog] = useState([]);
   const [lastServerIdx, setLastServerIdx] = useState(null);
   const [lastCatalogIdx, setLastCatalogIdx] = useState(null);
+  const [previewItem, setPreviewItem] = useState(null);
+
+  useEffect(() => {
+    if (!previewItem) return undefined;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') setPreviewItem(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [previewItem]);
 
   // Optimization controls
   const [preset, setPreset] = useState('product');
@@ -500,6 +512,22 @@ export function AdminMediaPage() {
                       <span className="absolute left-2 top-2 rounded-md bg-slate-900/80 px-1.5 py-0.5 text-[10px] font-bold uppercase text-white">
                         {file.format} · {formatBytes(file.sizeBytes)}
                       </span>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setPreviewItem({
+                            url: file.url,
+                            title: file.filename,
+                            meta: `${String(file.format || 'WEBP').toUpperCase()} · ${formatBytes(file.sizeBytes)}`,
+                          });
+                        }}
+                        title="Preview image"
+                        aria-label={`Preview ${file.filename}`}
+                        className="absolute bottom-2 right-2 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-slate-900/70 text-white shadow-sm backdrop-blur-sm transition hover:bg-indigo-600 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100"
+                      >
+                        <Eye className="h-4 w-4" />
+                      </button>
                     </div>
                     <div className="space-y-2 p-3">
                       <p className="truncate text-xs font-semibold text-slate-800">{file.filename}</p>
@@ -602,7 +630,7 @@ export function AdminMediaPage() {
                 return (
                   <div
                     key={item.id}
-                    className={`overflow-hidden rounded-2xl border bg-white select-none transition hover:shadow-md ${
+                    className={`group overflow-hidden rounded-2xl border bg-white select-none transition hover:shadow-md ${
                       isSelected ? 'border-indigo-500 ring-2 ring-indigo-200' : 'border-slate-200'
                     }`}
                   >
@@ -635,6 +663,22 @@ export function AdminMediaPage() {
                       <span className="absolute left-2 top-2 rounded-md bg-slate-900/75 px-1.5 py-0.5 text-[10px] font-semibold text-white">
                         {item.source}
                       </span>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setPreviewItem({
+                            url: item.url,
+                            title: item.title,
+                            meta: item.source || 'Catalog Image',
+                          });
+                        }}
+                        title="Preview image"
+                        aria-label={`Preview ${item.title}`}
+                        className="absolute bottom-2 right-2 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-slate-900/70 text-white shadow-sm backdrop-blur-sm transition hover:bg-indigo-600 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100"
+                      >
+                        <Eye className="h-4 w-4" />
+                      </button>
                     </div>
                     <div className="space-y-2 p-3">
                       <p className="truncate text-xs font-semibold text-slate-800">{item.title}</p>
@@ -748,6 +792,79 @@ export function AdminMediaPage() {
               </div>
             </div>
           )}
+        </div>
+      )}
+
+      {/* Image Preview Lightbox Modal */}
+      {previewItem && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-sm"
+          onClick={() => setPreviewItem(null)}
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Preview ${previewItem.title}`}
+        >
+          <div
+            className="relative flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-4 py-3">
+              <div className="min-w-0">
+                <h3 className="truncate text-sm font-bold text-slate-900">{previewItem.title}</h3>
+                {previewItem.meta && (
+                  <p className="text-[11px] font-medium text-slate-500">{previewItem.meta}</p>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => setPreviewItem(null)}
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 text-slate-600 transition hover:bg-slate-100 hover:text-slate-900"
+                title="Close preview"
+                aria-label="Close preview"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="flex min-h-[240px] flex-1 items-center justify-center overflow-auto bg-slate-100 p-4">
+              <img
+                src={previewItem.url}
+                alt={previewItem.title}
+                className="max-h-[65vh] w-auto rounded-lg object-contain shadow-sm"
+              />
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 bg-white px-4 py-3">
+              <span className="min-w-0 flex-1 truncate font-mono text-[11px] text-slate-500">
+                {previewItem.url}
+              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => copyUrl(previewItem.url)}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-indigo-50 hover:text-indigo-700"
+                >
+                  {copiedUrl === previewItem.url ? (
+                    <>
+                      <Check className="h-3.5 w-3.5 text-emerald-600" /> Copied
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-3.5 w-3.5" /> Copy URL
+                    </>
+                  )}
+                </button>
+                <a
+                  href={previewItem.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-indigo-600"
+                >
+                  <ExternalLink className="h-3.5 w-3.5" /> Open
+                </a>
+              </div>
+            </div>
+          </div>
         </div>
       )}
     </div>
