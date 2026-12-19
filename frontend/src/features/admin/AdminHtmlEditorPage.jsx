@@ -715,7 +715,46 @@ export function AdminHtmlEditorPage({ mode = 'FUNNEL' }) {
     if (targetScope === 'selected' && selectedNodes.length >= 2) {
       payload.selectedHtmls = selectedNodes.map(serializeNode);
     } else if (targetScope === 'selected' && selectedNodes.length === 1) {
-      payload.selectedHtml = serializeNode(selectedNodes[0]);
+      const targetNode = selectedNodes[0];
+      payload.selectedHtml = serializeNode(targetNode);
+      try {
+        const win = iframeRef.current?.contentWindow;
+        if (win) {
+          const cs = win.getComputedStyle(targetNode);
+          const keys = [
+            'display',
+            'position',
+            'top',
+            'right',
+            'bottom',
+            'left',
+            'zIndex',
+            'margin',
+            'padding',
+            'width',
+            'maxWidth',
+            'backgroundColor',
+            'backgroundImage',
+            'color',
+            'fontFamily',
+            'fontSize',
+            'fontWeight',
+            'textAlign',
+            'borderRadius',
+            'boxShadow',
+            'gridTemplateColumns',
+            'gap',
+            'opacity',
+            'transform',
+          ];
+          const pairs = keys
+            .map((k) => [k, cs[k]])
+            .filter(([, v]) => v && v !== 'none' && v !== 'auto' && v !== 'normal' && v !== 'rgba(0, 0, 0, 0)');
+          payload.selectedStyleContext = pairs.map(([k, v]) => `${k}: ${v}`).join('; ');
+        }
+      } catch {
+        // non-fatal
+      }
     }
 
     setAiEditing(true);

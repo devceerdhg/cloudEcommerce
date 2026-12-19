@@ -2763,10 +2763,64 @@ function sanitizeHtmlFragment(rawText = '') {
   return frag.trim();
 }
 
+function extractMatchingCssRules(fullHtml = '', fragments = []) {
+  const cssBlocks = [];
+  for (const m of String(fullHtml || '').matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)) {
+    if (m[1]) cssBlocks.push(m[1]);
+  }
+  const allCss = cssBlocks.join('\n');
+  if (!allCss.trim()) return '';
+
+  const classSet = new Set();
+  const idSet = new Set();
+  for (const frag of fragments) {
+    for (const m of String(frag || '').matchAll(/class=["']([^"']+)["']/gi)) {
+      for (const cls of m[1].split(/\s+/)) {
+        const c = cls.trim();
+        if (c && !c.startsWith('data-studio-')) classSet.add(c);
+      }
+    }
+    for (const m of String(frag || '').matchAll(/id=["']([^"']+)["']/gi)) {
+      if (m[1].trim()) idSet.add(m[1].trim());
+    }
+  }
+
+  const matched = [];
+  for (const m of allCss.matchAll(/([^{}@]+)\{([^{}]+)\}/g)) {
+    const sel = m[1].trim();
+    const body = m[2].trim().replace(/\s+/g, ' ');
+    if (!sel || !body) continue;
+    let relevant = false;
+    for (const cls of classSet) {
+      if (sel.includes(`.${cls}`)) {
+        relevant = true;
+        break;
+      }
+    }
+    if (!relevant) {
+      for (const id of idSet) {
+        if (sel.includes(`#${id}`)) {
+          relevant = true;
+          break;
+        }
+      }
+    }
+    if (relevant) matched.push(`${sel} { ${body} }`);
+    if (matched.join('\n').length > 3500) break;
+  }
+
+  // Also grab :root CSS variables so AI understands color tokens
+  const rootMatch = allCss.match(/:root\s*\{([^}]+)\}/i);
+  const rootLine = rootMatch ? `:root { ${rootMatch[1].trim().replace(/\s+/g, ' ')} }` : '';
+
+  return [rootLine, ...matched].filter(Boolean).join('\n').slice(0, 4000);
+}
+
 export async function editRawHtmlWithAi({
   currentHtml = '',
   selectedHtml = '',
   selectedHtmls = [],
+  selectedStyleContext = '',
   instruction = '',
   preferredProvider = 'auto',
   preferredModel = '',
@@ -2845,12 +2899,14 @@ export async function editRawHtmlWithAi({
   // Fast surgical fragment mode: edit ONLY the single selected element/section!
   const effectiveSingle = cleanSelected || cleanList[0] || '';
   if (effectiveSingle.length > 0) {
+    const matchingCss = extractMatchingCssRules(cleanCurrent, [effectiveSingle]);
     const systemPrompt = [
       'You are an expert frontend engineer editing ONLY ONE selected HTML element/section from a landing page.',
+      'The user may write commands in ENGLISH or BENGALI (বাংলা) — understand both naturally (e.g. "উপরে উঠাও" = reduce margin-top / negative margin-top, "নিচে নামাও" = increase margin-top, "বড় করো" = increase font-size/width, "ছোট করো" = decrease size, "মাঝখানে আনো" = center align/margin auto, "ডানে/বামে" = move right/left, "ব্যাকগ্রাউন্ড বদলাও" = change background, "গোল করো" = border-radius, "ফাঁকা কমাও/বাড়াও" = adjust padding/gap/margin, "ছায়া দাও" = box-shadow).',
       'STRICT RULES:',
       '- Apply the user edit instruction directly and visibly to the provided HTML fragment.',
-      '- CRITICAL: For ANY color, background, gradient, font, shadow, spacing, border, alignment, or grid/flex layout change, apply it using inline style="..." attributes directly on the elements (using !important only if needed). Do NOT invent new CSS class names because <head> styles are not editable in this mode!',
-      '- Preserve existing <i> Font Awesome / <svg> icons and child content unless asked to remove/change them.',
+      '- CRITICAL: For ANY color, background, gradient, font, shadow, spacing, margin, negative margin, position, z-index, size, border, alignment, or grid/flex layout change, apply it using inline style="..." attributes directly on the target element(s) so it overrides stylesheet rules cleanly. Do NOT invent new CSS class names because <head> styles are not editable in this mode!',
+      '- Preserve ALL existing classes, <img> src URLs, <i> Font Awesome / <svg> icons, and child content unless asked to remove/change them.',
       '- Return ONLY the updated HTML fragment for that single element/section (no <!DOCTYPE html>, no <html>, no <head>, no <body>, no markdown fences ```html, no explanation).',
       '- Do NOT include <script> tags or inline JS event handlers (like onclick).',
     ].join('\n');
@@ -2859,11 +2915,13 @@ export async function editRawHtmlWithAi({
       const userPrompt = [
         `USER EDIT INSTRUCTION (MUST APPLY FULLY):\n${cleanInstruction}`,
         extraWarning ? `\nIMPORTANT CORRECTION:\n${extraWarning}` : '',
+        selectedStyleContext ? `\nCURRENT LIVE COMPUTED STYLES OF SELECTED ELEMENT:\n${selectedStyleContext}` : '',
+        matchingCss ? `\nCURRENT PAGE CSS RULES AFFECTING THIS ELEMENT (reference so you know existing margin/position/colors/layout!):\n${matchingCss}` : '',
         '',
         'SELECTED HTML ELEMENT/SECTION TO MODIFY:',
         effectiveSingle,
         '',
-        `REMINDER: Apply "${cleanInstruction}" visibly using inline style="..." attributes where styling/layout is changed. Output ONLY the modified HTML fragment.`,
+        `REMINDER: Apply "${cleanInstruction}" visibly using inline style="..." attributes (preserving existing styles you should keep). Output ONLY the modified HTML fragment.`,
       ]
         .filter(Boolean)
         .join('\n');

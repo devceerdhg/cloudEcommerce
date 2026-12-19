@@ -670,6 +670,7 @@ export const aiEditRawHtml = asyncHandler(async (req, res) => {
     currentHtml: req.body?.currentHtml || '',
     selectedHtml: req.body?.selectedHtml || '',
     selectedHtmls: Array.isArray(req.body?.selectedHtmls) ? req.body.selectedHtmls : [],
+    selectedStyleContext: String(req.body?.selectedStyleContext || '').trim(),
     instruction: req.body?.instruction || '',
     preferredProvider,
     preferredModel: String(req.body?.preferredModel || '').trim(),
