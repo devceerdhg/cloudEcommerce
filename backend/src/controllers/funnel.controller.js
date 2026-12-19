@@ -20,6 +20,7 @@ import {
   getAiCloneJob,
   startAiCloneJob,
 } from '../services/aiFunnelCloner.service.js';
+import { cleanupFunnelAssociatedData } from '../services/funnelCleanup.service.js';
 import { ApiError } from '../utils/ApiError.js';
 import { sanitizeRawHtmlDocument } from '../utils/htmlSanitizer.js';
 import { ApiResponse } from '../utils/ApiResponse.js';
@@ -567,11 +568,32 @@ export const duplicateFunnel = asyncHandler(async (req, res) => {
 });
 
 export const deleteFunnel = asyncHandler(async (req, res) => {
-  const deleted = await Funnel.findByIdAndDelete(req.params.id);
+  const deleted = await Funnel.findByIdAndDelete(req.params.id).lean();
   if (!deleted) {
     throw new ApiError(404, 'Funnel not found');
   }
-  return res.status(200).json(new ApiResponse(200, { id: req.params.id }, 'Funnel deleted'));
+
+  let cleanup = {
+    candidateAssetsCount: 0,
+    deletedAssetsCount: 0,
+    skippedSharedAssetsCount: 0,
+    deletedFormSubmissionsCount: 0,
+  };
+  try {
+    cleanup = await cleanupFunnelAssociatedData(deleted);
+  } catch (err) {
+    console.error('[deleteFunnel] Failed to clean up associated funnel data:', err);
+  }
+
+  return res.status(200).json(
+    new ApiResponse(
+      200,
+      { id: req.params.id, cleanup },
+      cleanup.deletedAssetsCount > 0
+        ? `Funnel deleted (${cleanup.deletedAssetsCount} associated file${cleanup.deletedAssetsCount === 1 ? '' : 's'} removed)`
+        : 'Funnel deleted'
+    )
+  );
 });
 
 const extractAiCloneParams = (req) => {

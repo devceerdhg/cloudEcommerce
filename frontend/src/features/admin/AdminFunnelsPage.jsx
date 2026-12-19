@@ -150,14 +150,14 @@ export function AdminFunnelsPage() {
   const handleDelete = async (funnel) => {
     const ok = await confirm({
       title: 'Delete Landing Funnel?',
-      description: `"${funnel.title}" (/lp/${funnel.slug}) will be permanently removed. Existing orders remain untouched.`,
+      description: `"${funnel.title}" (/lp/${funnel.slug}) and its exclusive uploaded images/assets will be permanently removed. Shared assets and existing orders remain untouched.`,
       confirmText: 'Delete Funnel',
       variant: 'danger',
     });
     if (!ok) return;
     try {
-      await funnelApi.deleteFunnel(funnel._id);
-      toast.success('Funnel deleted');
+      const res = await funnelApi.deleteFunnel(funnel._id);
+      toast.success(res?.message || 'Funnel deleted');
       queryClient.invalidateQueries({ queryKey: ['admin', 'funnels'] });
     } catch (err) {
       toast.error(err.response?.data?.message || 'Delete failed');
