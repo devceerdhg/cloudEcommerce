@@ -7,8 +7,8 @@ import sharp from 'sharp';
 
 const UPLOADS_DIR = path.resolve('uploads');
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
-const MAX_MIRROR_COUNT = 14;
-const CONCURRENCY = 4;
+const MAX_MIRROR_COUNT = 24;
+const CONCURRENCY = 5;
 
 function isPrivateIp(ip) {
   if (!ip) return true;
@@ -108,21 +108,38 @@ function shouldMirrorUrl(url) {
  * Mirrors external raster images in standalone HTML to backend/uploads/cloned-*.webp
  * so hotlink blocks or source deletions never break cloned pages.
  */
-export async function mirrorExternalImagesInHtml(html = '') {
+export async function mirrorExternalImagesInHtml(html = '', baseUrl = '') {
   const source = String(html || '');
-  const found = new Set();
+  const found = new Map(); // rawInHtml -> absoluteUrl
 
-  const imgSrcRx = /\bsrc=["'](https?:\/\/[^"']+)["']/gi;
+  const recordUrl = (raw) => {
+    const trimmed = String(raw || '').trim();
+    if (!trimmed || /^data:/i.test(trimmed)) return;
+    let abs = trimmed;
+    if (!/^https?:\/\//i.test(trimmed)) {
+      if (!baseUrl || /^\/uploads\//i.test(trimmed)) return;
+      try {
+        abs = new URL(trimmed, baseUrl).toString();
+      } catch {
+        return;
+      }
+    }
+    if (shouldMirrorUrl(abs) && !found.has(trimmed)) {
+      found.set(trimmed, abs);
+    }
+  };
+
+  const imgSrcRx = /\b(?:src|poster)=["']([^"']+)["']/gi;
   let m;
   while ((m = imgSrcRx.exec(source)) !== null) {
-    if (shouldMirrorUrl(m[1])) found.add(m[1]);
+    recordUrl(m[1]);
   }
-  const cssUrlRx = /url\(\s*["']?(https?:\/\/[^"')]+)["']?\s*\)/gi;
+  const cssUrlRx = /url\(\s*["']?([^"')]+)["']?\s*\)/gi;
   while ((m = cssUrlRx.exec(source)) !== null) {
-    if (shouldMirrorUrl(m[1])) found.add(m[1]);
+    recordUrl(m[1]);
   }
 
-  const targets = Array.from(found).slice(0, MAX_MIRROR_COUNT);
+  const targets = Array.from(found.entries()).slice(0, MAX_MIRROR_COUNT);
   if (targets.length === 0) {
     return { html: source, mirroredCount: 0, failedCount: 0 };
   }
@@ -133,11 +150,11 @@ export async function mirrorExternalImagesInHtml(html = '') {
   for (let i = 0; i < targets.length; i += CONCURRENCY) {
     const batch = targets.slice(i, i + CONCURRENCY);
     await Promise.all(
-      batch.map(async (url) => {
+      batch.map(async ([rawUrl, absUrl]) => {
         try {
-          const localPath = await downloadAndSaveAsWebp(url);
+          const localPath = await downloadAndSaveAsWebp(absUrl);
           if (localPath) {
-            replacements.set(url, localPath);
+            replacements.set(rawUrl, localPath);
           } else {
             failedCount += 1;
           }

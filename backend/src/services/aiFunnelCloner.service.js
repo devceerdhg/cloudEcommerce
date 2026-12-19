@@ -708,6 +708,55 @@ function extractPageDigest(html = '', sourceUrl = '', externalCss = '') {
     )
     .join('\n');
 
+  // Extract CSS visual effects: background images, gradients, shadows, backdrop-filter, radii, font links, inline SVGs
+  const combinedCss = `${externalCss || ''}\n${(html.match(/<style\b[^>]*>([\s\S]*?)<\/style>/gi) || []).join('\n')}`;
+  const cssBgImages = [];
+  const seenBg = new Set();
+  for (const bm of combinedCss.matchAll(/background(?:-image)?\s*:[^;{}]*url\(\s*["']?([^"')]+)["']?\s*\)/gi)) {
+    const rawBg = bm[1]?.trim();
+    if (!rawBg || /^data:/i.test(rawBg)) continue;
+    let absBg = rawBg;
+    if (!/^https?:\/\//i.test(rawBg) && sourceUrl && sourceUrl !== 'pasted-html') {
+      try {
+        absBg = new URL(rawBg, sourceUrl).toString();
+      } catch {
+        continue;
+      }
+    }
+    if (/^https?:\/\//i.test(absBg) && !seenBg.has(absBg) && cssBgImages.length < 12) {
+      seenBg.add(absBg);
+      cssBgImages.push(absBg);
+    }
+  }
+  const cssGradients = [...new Set(
+    [...combinedCss.matchAll(/(?:linear|radial|conic)-gradient\([^;{}]{10,200}\)/gi)].map((m) => m[0].trim())
+  )].slice(0, 10);
+  const cssShadows = [...new Set(
+    [...combinedCss.matchAll(/box-shadow\s*:\s*([^;{}]{4,140})/gi)]
+      .map((m) => m[1].trim())
+      .filter((s) => s !== 'none')
+  )].slice(0, 8);
+  const cssBackdropFilters = [...new Set(
+    [...combinedCss.matchAll(/backdrop-filter\s*:\s*([^;{}]{4,80})/gi)]
+      .map((m) => m[1].trim())
+      .filter((s) => s !== 'none')
+  )].slice(0, 5);
+  const cssBorderRadii = [...new Set(
+    [...combinedCss.matchAll(/border-radius\s*:\s*([^;{}]{2,40})/gi)]
+      .map((m) => m[1].trim())
+      .filter((s) => s !== '0' && s !== '0px')
+  )].slice(0, 8);
+  const fontLinks = [...new Set(
+    [...html.matchAll(/<link[^>]+href=["'](https:\/\/(?:fonts\.googleapis\.com|fonts\.bunny\.net|cdnjs\.cloudflare\.com\/ajax\/libs\/font-awesome|use\.fontawesome\.com)[^"']+)["'][^>]*>/gi)].map(
+      (m) => m[1]
+    )
+  )].slice(0, 6);
+  const svgIcons = [...new Set(
+    (html.match(/<svg\b[^>]*>[\s\S]*?<\/svg>/gi) || [])
+      .map((s) => s.trim())
+      .filter((s) => s.length >= 40 && s.length <= 1600)
+  )].slice(0, 8);
+
   return {
     sourceUrl,
     title: decodeHtmlEntities(titleMatch?.[1] || ''),
@@ -715,6 +764,13 @@ function extractPageDigest(html = '', sourceUrl = '', externalCss = '') {
     topColors,
     buttonColors: btnColors.slice(0, 6),
     detectedFonts,
+    fontLinks,
+    cssBgImages,
+    cssGradients,
+    cssShadows,
+    cssBackdropFilters,
+    cssBorderRadii,
+    svgIcons,
     navLabels,
     embedVideos,
     imageCount: imgTags.length,
@@ -753,6 +809,21 @@ async function fetchUrlDigest(rawUrl, { onProgress } = {}) {
       browserRes.externalCss || ''
     );
     digest.usedBrowser = true;
+    const vt = browserRes.visualTokens;
+    if (vt) {
+      digest.cssBgImages = [...new Set([...(vt.bgImages || []), ...(digest.cssBgImages || [])])].slice(0, 16);
+      digest.cssGradients = [...new Set([...(vt.gradients || []), ...(digest.cssGradients || [])])].slice(0, 12);
+      digest.cssShadows = [...new Set([...(vt.shadows || []), ...(digest.cssShadows || [])])].slice(0, 10);
+      digest.cssTextShadows = (vt.textShadows || []).slice(0, 6);
+      digest.cssBackdropFilters = [...new Set([...(vt.backdropFilters || []), ...(digest.cssBackdropFilters || [])])].slice(0, 6);
+      digest.cssBorderRadii = [...new Set([...(vt.borderRadii || []), ...(digest.cssBorderRadii || [])])].slice(0, 8);
+      digest.detectedFonts = [...new Set([...(vt.fontFamilies || []), ...(digest.detectedFonts || [])])].slice(0, 6);
+      digest.headingFont = vt.headingFont || '';
+      digest.bodyFont = vt.bodyFont || '';
+      digest.fontLinks = [...new Set([...(vt.fontLinks || []), ...(digest.fontLinks || [])])].slice(0, 8);
+      digest.imageUrls = [...new Set([...(vt.imageUrls || []), ...(digest.imageUrls || [])])].slice(0, 24);
+      digest.svgIcons = [...new Set([...(vt.svgIcons || []), ...(digest.svgIcons || [])])].slice(0, 10);
+    }
     if (browserRes.screenshotBuffer) {
       digest.browserScreenshotBuffer = browserRes.screenshotBuffer;
     }
@@ -2057,8 +2128,10 @@ function buildRawHtmlSystemPrompt({ isFunnelTarget }) {
     'Generate a SINGLE, COMPLETE, SELF-CONTAINED, RESPONSIVE HTML5 document (starting with <!DOCTYPE html> and ending with </html>) that faithfully recreates the reference website/landing page design as closely as possible.',
     'STRICT OUTPUT RULES:',
     '- Output ONLY raw HTML code. Do NOT include markdown fences (```html), explanations, or commentary.',
-    '- Include a complete <style> block inside <head> with modern CSS (Flexbox, Grid, custom properties, gradients, box-shadows, border-radius, smooth hover effects, and @media responsive breakpoints for desktop/tablet/mobile).',
-    '- Import matching Google Fonts via <link> in <head>.',
+    '- Include a complete <style> block inside <head> with modern CSS (Flexbox, Grid, custom properties, gradients, box-shadows, text-shadows, backdrop-filter blur/glassmorphism, border-radius, smooth hover transitions, and @media responsive breakpoints for desktop/tablet/mobile).',
+    '- FONTS: Include the exact Google Fonts / Font Awesome <link rel="stylesheet" href="..."> tags provided in the prompt inside <head>, and apply the exact heading and body font-family + weights.',
+    '- BACKGROUND IMAGES & EFFECTS: Recreate EVERY hero/section background image using background-image: url("...") with background-size: cover; background-position: center; and any dark/light gradient overlay, CSS gradients, subtle textures, soft/elevated box-shadows, and glassmorphism (backdrop-filter: blur(...)).',
+    '- ICONS & GRAPHICS: Preserve real inline <svg> icons, logos, checkmarks, stars, feature badges, and wave/curve SVG section dividers (use the provided reference SVG icons or clean crisp Lucide-style inline SVGs — NEVER drop icons or replace them with raw plain text!).',
     '- Match the EXACT color palette, button colors, typography hierarchy, section backgrounds, wave/curve SVG dividers, spacing, cards, icon lists, testimonials, photo galleries, and visual proportions of the reference page.',
     '- COPY EXACT CONTENT VERBATIM: Keep ALL visible headings, subheadings, paragraphs, bullet points, button labels, prices, testimonials, badges, FAQ items, and section titles EXACTLY as they appear on the reference page or screenshot. Do NOT rewrite, summarize, or invent substitute copy (the admin will customize it later).',
     '- Prefer reusing exact Reference Source Image URLs provided in the prompt (our server mirrors them locally); only fall back to crisp royalty-free https://images.unsplash.com/photo-... URLs when no source image URL is provided. Never use broken relative paths or placeholder gray boxes.',
@@ -2241,11 +2314,37 @@ export async function generateFunnelFromReference({
       digest?.description ? `Meta Description: ${digest.description}` : '',
       digest?.topColors?.length ? `Exact CSS Color Palette: ${digest.topColors.join(', ')}` : '',
       digest?.buttonColors?.length ? `Exact CTA Button Colors: ${digest.buttonColors.join(', ')}` : '',
-      digest?.detectedFonts?.length ? `Detected Google Fonts: ${digest.detectedFonts.join(', ')}` : '',
+      digest?.detectedFonts?.length ? `Detected Typography Fonts: ${digest.detectedFonts.join(', ')}` : '',
+      digest?.headingFont ? `Computed Heading font-family: ${digest.headingFont}` : '',
+      digest?.bodyFont ? `Computed Body font-family: ${digest.bodyFont}` : '',
+      digest?.fontLinks?.length
+        ? `Exact Font & Icon CSS Links to include in <head>:\n${digest.fontLinks.join('\n')}`
+        : '',
+      digest?.cssBgImages?.length
+        ? `Exact Section/Hero Background Image URLs (apply via CSS background-image: url(...) with cover/center!):\n${digest.cssBgImages.join('\n')}`
+        : '',
+      digest?.cssGradients?.length
+        ? `Exact CSS Gradients:\n${digest.cssGradients.slice(0, 8).join('\n')}`
+        : '',
+      digest?.cssShadows?.length
+        ? `Exact Box Shadows (apply to cards/buttons/elevated blocks):\n${digest.cssShadows.slice(0, 8).join('\n')}`
+        : '',
+      digest?.cssTextShadows?.length
+        ? `Exact Text Shadows:\n${digest.cssTextShadows.join('\n')}`
+        : '',
+      digest?.cssBackdropFilters?.length
+        ? `Glassmorphism / Backdrop Blur Effects: ${digest.cssBackdropFilters.join(', ')}`
+        : '',
+      digest?.cssBorderRadii?.length
+        ? `Border Radius Tokens: ${digest.cssBorderRadii.join(', ')}`
+        : '',
+      digest?.svgIcons?.length
+        ? `Reference Inline SVG Icons & Dividers (reuse/adapt cleanly):\n${digest.svgIcons.slice(0, 6).join('\n')}`
+        : '',
       digest?.navLabels?.length ? `Header Menu Links: ${digest.navLabels.join(' | ')}` : '',
       digest?.imageAlts?.length ? `Visual Image Cues: ${digest.imageAlts.join(' | ')}` : '',
       digest?.imageUrls?.length
-        ? `Reference Source Image URLs (prefer reusing exact matching ones; our server mirrors them locally):\n${digest.imageUrls.slice(0, 12).join('\n')}`
+        ? `Reference Source Image URLs (reuse exact matching ones; our server mirrors them locally):\n${digest.imageUrls.slice(0, 20).join('\n')}`
         : '',
       storeProductTitle ? `Target product for our store: "${storeProductTitle}"` : '',
       storeImages.length > 0 ? `Use these store product image URLs where appropriate: ${storeImages.slice(0, 6).join(', ')}` : '',
@@ -2313,7 +2412,7 @@ export async function generateFunnelFromReference({
     });
 
     let workingHtml = sanitizeRawHtmlOutput(combinedRaw);
-    const mirrorRes = await mirrorExternalImagesInHtml(workingHtml);
+    const mirrorRes = await mirrorExternalImagesInHtml(workingHtml, digest?.sourceUrl || '');
     workingHtml = mirrorRes.html;
     if (mirrorRes.failedCount > 0) {
       rawWarnings.push({

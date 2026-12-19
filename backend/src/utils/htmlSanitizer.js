@@ -38,6 +38,13 @@ const SVG_ATTRS = [
   'stroke-width',
   'stroke-linecap',
   'stroke-linejoin',
+  'stroke-dasharray',
+  'stroke-dashoffset',
+  'stroke-opacity',
+  'fill-opacity',
+  'text-anchor',
+  'font-size',
+  'font-family',
   'opacity',
   'transform',
   'cx',
@@ -184,13 +191,17 @@ const BASE_OPTIONS = {
     if (frame.tag === 'link') {
       const rel = String(frame.attribs?.rel || '').toLowerCase();
       const href = String(frame.attribs?.href || '');
-      const isFontCss =
+      const isFontOrIconCss =
         rel === 'stylesheet' &&
-        /^https:\/\/(fonts\.googleapis\.com|fonts\.bunny\.net)\//i.test(href);
+        /^https:\/\/(?:fonts\.googleapis\.com|fonts\.bunny\.net|cdnjs\.cloudflare\.com\/ajax\/libs\/font-awesome|use\.fontawesome\.com|cdn\.jsdelivr\.net\/npm\/bootstrap-icons)\//i.test(
+          href
+        );
       const isPreconnect =
         (rel === 'preconnect' || rel === 'dns-prefetch') &&
-        /^https:\/\/(fonts\.googleapis\.com|fonts\.gstatic\.com)/i.test(href);
-      return !(isFontCss || isPreconnect);
+        /^https:\/\/(?:fonts\.googleapis\.com|fonts\.gstatic\.com|cdnjs\.cloudflare\.com)/i.test(
+          href
+        );
+      return !(isFontOrIconCss || isPreconnect);
     }
     return false;
   },

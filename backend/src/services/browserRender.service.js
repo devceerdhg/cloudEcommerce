@@ -238,6 +238,93 @@ export async function renderPageWithBrowser(targetUrl, { timeoutMs = 18000 } = {
       })
       .catch(() => '');
 
+    // Collect computed visual effects, background images, shadows, icons, and font links
+    const visualTokens = await page
+      .evaluate(() => {
+        const bgImages = new Set();
+        const gradients = new Set();
+        const shadows = new Set();
+        const textShadows = new Set();
+        const backdropFilters = new Set();
+        const borderRadii = new Set();
+        const fontFamilies = new Set();
+        const imageUrls = new Set();
+        const svgIcons = [];
+        const seenSvg = new Set();
+
+        const els = Array.from(document.querySelectorAll('body, header, main, section, footer, div, a, button, article, aside, h1, h2, h3, p')).slice(0, 700);
+        for (const el of els) {
+          const cs = window.getComputedStyle(el);
+          const bgImg = cs.backgroundImage || '';
+          if (bgImg && bgImg !== 'none') {
+            for (const m of bgImg.matchAll(/url\(["']?(https?:\/\/[^"')]+)["']?\)/gi)) {
+              if (bgImages.size < 16) bgImages.add(m[1]);
+            }
+            if (/gradient\(/i.test(bgImg) && gradients.size < 12) {
+              gradients.add(bgImg.slice(0, 220));
+            }
+          }
+          if (cs.boxShadow && cs.boxShadow !== 'none' && shadows.size < 10) {
+            shadows.add(cs.boxShadow.slice(0, 140));
+          }
+          if (cs.textShadow && cs.textShadow !== 'none' && textShadows.size < 6) {
+            textShadows.add(cs.textShadow.slice(0, 120));
+          }
+          const bf = cs.backdropFilter || cs.webkitBackdropFilter || '';
+          if (bf && bf !== 'none' && backdropFilters.size < 6) {
+            backdropFilters.add(bf);
+          }
+          if (cs.borderRadius && cs.borderRadius !== '0px' && borderRadii.size < 8) {
+            borderRadii.add(cs.borderRadius);
+          }
+          if (cs.fontFamily && fontFamilies.size < 6) {
+            const firstFont = cs.fontFamily.split(',')[0]?.replace(/["']/g, '').trim();
+            if (firstFont) fontFamilies.add(firstFont);
+          }
+        }
+
+        for (const img of Array.from(document.querySelectorAll('img')).slice(0, 30)) {
+          const src = img.currentSrc || img.getAttribute('src') || img.getAttribute('data-src') || '';
+          if (/^https?:\/\//i.test(src) && imageUrls.size < 24) {
+            imageUrls.add(src);
+          }
+        }
+
+        const fontLinks = Array.from(document.querySelectorAll('link[rel="stylesheet"]'))
+          .map((l) => l.href || '')
+          .filter((h) => /fonts\.googleapis\.com|fonts\.bunny\.net|font-?awesome|bootstrap-icons/i.test(h))
+          .slice(0, 8);
+
+        for (const svg of Array.from(document.querySelectorAll('svg')).slice(0, 25)) {
+          const markup = (svg.outerHTML || '').trim();
+          if (markup.length >= 40 && markup.length <= 1600 && !seenSvg.has(markup) && svgIcons.length < 10) {
+            seenSvg.add(markup);
+            svgIcons.push(markup);
+          }
+        }
+
+        const headingFont = document.querySelector('h1, h2')
+          ? window.getComputedStyle(document.querySelector('h1, h2')).fontFamily
+          : '';
+        const bodyFont = document.body ? window.getComputedStyle(document.body).fontFamily : '';
+
+        return {
+          bgImages: Array.from(bgImages),
+          gradients: Array.from(gradients),
+          shadows: Array.from(shadows),
+          textShadows: Array.from(textShadows),
+          backdropFilters: Array.from(backdropFilters),
+          borderRadii: Array.from(borderRadii),
+          fontFamilies: Array.from(fontFamilies),
+          headingFont,
+          bodyFont,
+          fontLinks,
+          imageUrls: Array.from(imageUrls),
+          svgIcons,
+        };
+      })
+      .catch(() => null);
+
     const screenshotBuffer = await page
       .screenshot({
         fullPage: true,
@@ -252,6 +339,7 @@ export async function renderPageWithBrowser(targetUrl, { timeoutMs = 18000 } = {
       html,
       finalUrl,
       externalCss,
+      visualTokens,
       screenshotBuffer,
       usedBrowser: true,
     };
