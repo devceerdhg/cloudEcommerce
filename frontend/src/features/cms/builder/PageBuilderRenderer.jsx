@@ -81,6 +81,7 @@ import {
   TocWidget,
   WhatsAppChatWidget,
 } from './InteractiveProWidgets';
+import { FunnelCheckoutWidget } from './FunnelCheckoutWidget';
 
 function ShapeDividerSvg({ shape, flip = false, color = '#FAF7F5' }) {
   if (!shape || shape === 'none') return null;
@@ -202,7 +203,15 @@ function FormWidget({ content, pageId, pageSlug, isEditing }) {
   );
 }
 
-function WidgetRenderer({ widget, previewMode, pageId, pageSlug, isEditing, onUpdateContent }) {
+function WidgetRenderer({
+  widget,
+  previewMode,
+  pageId,
+  pageSlug,
+  isEditing,
+  onUpdateContent,
+  funnelContext,
+}) {
   const c = widget.content || {};
   const s = widget.style || {};
   const align = pickResponsiveValue(s.align, previewMode, 'left');
@@ -805,6 +814,18 @@ function WidgetRenderer({ widget, previewMode, pageId, pageSlug, isEditing, onUp
       return (
         <QuickOrderWidget content={c} pageId={pageId} pageSlug={pageSlug} isEditing={isEditing} />
       );
+    case 'FUNNEL_CHECKOUT':
+      return (
+        <FunnelCheckoutWidget
+          content={c}
+          style={s}
+          funnel={funnelContext?.funnel || null}
+          isEditing={isEditing}
+          submittingOrder={funnelContext?.submittingOrder || false}
+          onSubmitOrder={funnelContext?.onSubmitOrder}
+          onFormInteract={funnelContext?.onFormInteract}
+        />
+      );
     case 'STICKY_MOBILE_BAR':
       return <StickyMobileBarWidget content={c} isEditing={isEditing} />;
 
@@ -823,6 +844,7 @@ export function PageBuilderRenderer({
   pageSlug,
   previewMode = 'desktop',
   isEditing = false,
+  funnelContext = null,
   selection = null,
   copiedStyle = null,
   onSelect,
@@ -1332,6 +1354,7 @@ export function PageBuilderRenderer({
                             pageId={pageId}
                             pageSlug={pageSlug}
                             isEditing={isEditing}
+                            funnelContext={funnelContext}
                             onUpdateContent={(patch) =>
                               onUpdateWidgetContent?.(sec.id, col.id, w.id, patch)
                             }

@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowUpRight,
@@ -38,6 +39,7 @@ const STATUS_FILTER_OPTIONS = [
 ];
 
 export function AdminFunnelsPage() {
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { confirm } = useConfirm();
 
@@ -469,10 +471,20 @@ export function AdminFunnelsPage() {
 
                           <button
                             type="button"
-                            onClick={() => setEditingFunnel(f)}
-                            className="inline-flex h-8 items-center gap-1 rounded-lg bg-indigo-600 px-3 text-xs font-semibold text-white transition hover:bg-indigo-700"
+                            onClick={() => navigate(`/admin/funnels/builder/${f._id}`)}
+                            title="Design in Visual Page Builder"
+                            className="inline-flex h-8 items-center gap-1 rounded-lg bg-[#1F171A] px-3 text-xs font-semibold text-white transition hover:bg-[#C25972]"
                           >
-                            <Pencil className="h-3 w-3" /> Edit
+                            <LayoutTemplate className="h-3 w-3" /> Builder
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => setEditingFunnel(f)}
+                            title="Edit Packages, Bumps & Checkout Settings"
+                            className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+                          >
+                            <Pencil className="h-3 w-3" /> Setup
                           </button>
 
                           <button

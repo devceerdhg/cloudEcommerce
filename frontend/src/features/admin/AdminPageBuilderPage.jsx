@@ -1,4 +1,4 @@
-﻿import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { adminApi } from '../../api/admin.api';
+import { funnelApi } from '../../api/funnel.api';
 import { CustomSelect } from '../../components/common/FormControls';
 import { useConfirm } from '../../components/common/ConfirmDialog';
 import { PageBuilderRenderer } from '../cms/builder/PageBuilderRenderer';
@@ -68,19 +69,33 @@ function Field({ label, children }) {
 const inputCls =
   'min-h-[34px] w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs text-slate-900 outline-none focus:border-[#B76E79]';
 
-export function AdminPageBuilderPage() {
+export function AdminPageBuilderPage({ mode = 'PAGE' }) {
+  const isFunnelMode = mode === 'FUNNEL';
   const { id } = useParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { confirm } = useConfirm();
-  const draftStorageKey = id ? `cms_builder_draft_${id}` : null;
+  const draftStorageKey = id ? `cms_builder_draft_${isFunnelMode ? 'funnel_' : 'page_'}${id}` : null;
+  const backRoute = isFunnelMode ? '/admin/funnels' : '/admin/pages';
 
-  const { data: pages = [], isLoading } = useQuery({
+  const { data: pages = [], isLoading: loadingPages } = useQuery({
     queryKey: ['cms', 'admin', 'pages'],
     queryFn: () => adminApi.getAdminCmsPages(),
+    enabled: !isFunnelMode,
   });
 
-  const serverPage = useMemo(() => pages.find((p) => String(p._id) === String(id)), [pages, id]);
+  const { data: funnelRes, isLoading: loadingFunnel } = useQuery({
+    queryKey: ['admin', 'funnel', id],
+    queryFn: () => funnelApi.getAdminFunnelById(id),
+    enabled: isFunnelMode && Boolean(id),
+  });
+
+  const isLoading = isFunnelMode ? loadingFunnel : loadingPages;
+  const serverFunnel = isFunnelMode ? funnelRes?.funnel || null : null;
+  const serverPage = useMemo(
+    () => (isFunnelMode ? serverFunnel : pages.find((p) => String(p._id) === String(id))),
+    [isFunnelMode, serverFunnel, pages, id]
+  );
 
   const [meta, setMeta] = useState(null);
   const [builderData, setBuilderData] = useState(null);
@@ -106,18 +121,30 @@ export function AdminPageBuilderPage() {
     if (!serverPage || meta?._id === serverPage._id) return;
     setMeta({
       _id: serverPage._id,
-      title: serverPage.title || 'Untitled Page',
+      title: serverPage.title || (isFunnelMode ? 'Untitled Funnel' : 'Untitled Page'),
       slug: serverPage.slug || '',
       excerpt: serverPage.excerpt || '',
-      status: serverPage.status || 'DRAFT',
-      layoutMode: serverPage.layoutMode || 'DEFAULT',
+      status: serverPage.status || (isFunnelMode ? 'DRAFT' : 'DRAFT'),
+      layoutMode: isFunnelMode ? 'CANVAS' : serverPage.layoutMode || 'DEFAULT',
       hideAnnouncementBar: Boolean(serverPage.hideAnnouncementBar),
       transparentHeader: Boolean(serverPage.transparentHeader),
       isHomepage: Boolean(serverPage.isHomepage),
-      seoTitle: serverPage.seoTitle || '',
-      seoDescription: serverPage.seoDescription || '',
+      seoTitle: isFunnelMode ? serverPage.seo?.metaTitle || '' : serverPage.seoTitle || '',
+      seoDescription: isFunnelMode ? serverPage.seo?.metaDescription || '' : serverPage.seoDescription || '',
     });
-    setBuilderData(normalizeBuilderData(serverPage.builderData, serverPage.layoutMode || 'DEFAULT'));
+    const normalized = normalizeBuilderData(
+      serverPage.builderData,
+      isFunnelMode ? 'CANVAS' : serverPage.layoutMode || 'DEFAULT'
+    );
+    if (isFunnelMode && (!normalized.sections || normalized.sections.length === 0)) {
+      const heroSec = createSection('100');
+      heroSec.columns[0].widgets = [createWidget('HEADING'), createWidget('RICH_TEXT')];
+      heroSec.columns[0].widgets[0].content.text = serverPage.title || 'Special Offer Landing Page';
+      const checkoutSec = createSection('100');
+      checkoutSec.columns[0].widgets = [createWidget('FUNNEL_CHECKOUT')];
+      normalized.sections = [heroSec, checkoutSec];
+    }
+    setBuilderData(normalized);
     setHistoryPast([]);
     setHistoryFuture([]);
     setDirty(false);
@@ -243,18 +270,46 @@ export function AdminPageBuilderPage() {
     setSaving(true);
     try {
       const status = overrideStatus || meta.status;
-      const updated = await adminApi.updateAdminCmsPage(meta._id, {
-        ...meta,
-        status,
-        builderData: {
-          ...builderData,
-          pageSettings: {
-            ...(builderData.pageSettings || {}),
-            layoutMode: meta.layoutMode,
-          },
+      const nextBuilderData = {
+        ...builderData,
+        pageSettings: {
+          ...(builderData.pageSettings || {}),
+          layoutMode: meta.layoutMode,
         },
-        revisionLabel: status === 'PUBLISHED' ? 'Published snapshot' : 'Draft snapshot',
-      });
+      };
+      let updated;
+      if (isFunnelMode) {
+        const mappedStatus =
+          overrideStatus === 'PUBLISHED'
+            ? 'ACTIVE'
+            : overrideStatus === 'DRAFT'
+            ? 'DRAFT'
+            : meta.status;
+        const res = await funnelApi.updateFunnel(meta._id, {
+          title: meta.title,
+          slug: meta.slug,
+          status: mappedStatus,
+          seo: {
+            ...(serverFunnel?.seo || {}),
+            metaTitle: meta.seoTitle,
+            metaDescription: meta.seoDescription,
+          },
+          builderVersion: 2,
+          builderData: nextBuilderData,
+        });
+        updated = res.funnel;
+        queryClient.invalidateQueries({ queryKey: ['admin', 'funnel', id] });
+        queryClient.invalidateQueries({ queryKey: ['admin', 'funnels'] });
+        queryClient.invalidateQueries({ queryKey: ['funnel', 'public'] });
+      } else {
+        updated = await adminApi.updateAdminCmsPage(meta._id, {
+          ...meta,
+          status,
+          builderData: nextBuilderData,
+          revisionLabel: status === 'PUBLISHED' ? 'Published snapshot' : 'Draft snapshot',
+        });
+        queryClient.invalidateQueries({ queryKey: ['cms'] });
+      }
       setMeta((m) => ({ ...m, status: updated.status, slug: updated.slug }));
       setDirty(false);
       setRecoverableDraft(null);
@@ -265,8 +320,15 @@ export function AdminPageBuilderPage() {
           // ignore
         }
       }
-      queryClient.invalidateQueries({ queryKey: ['cms'] });
-      toast.success(status === 'PUBLISHED' ? 'Page published live!' : 'Draft saved');
+      toast.success(
+        isFunnelMode
+          ? overrideStatus === 'PUBLISHED'
+            ? 'Funnel published live!'
+            : 'Funnel draft saved'
+          : status === 'PUBLISHED'
+          ? 'Page published live!'
+          : 'Draft saved'
+      );
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to save page');
     } finally {
@@ -507,12 +569,16 @@ export function AdminPageBuilderPage() {
   );
 
   const filteredWidgets = useMemo(() => {
+    const contextCatalog = WIDGET_CATALOG.filter((w) => {
+      if (w.onlyContext === 'FUNNEL' && !isFunnelMode) return false;
+      return true;
+    });
     const q = widgetQuery.trim().toLowerCase();
-    if (!q) return WIDGET_CATALOG;
-    return WIDGET_CATALOG.filter(
+    if (!q) return contextCatalog;
+    return contextCatalog.filter(
       (w) => w.label.toLowerCase().includes(q) || w.desc.toLowerCase().includes(q)
     );
-  }, [widgetQuery]);
+  }, [widgetQuery, isFunnelMode]);
 
   if (isLoading) {
     return (
@@ -528,10 +594,10 @@ export function AdminPageBuilderPage() {
         <h1 className="text-lg font-bold text-slate-900">Page not found</h1>
         <p className="mt-1 text-xs text-slate-500">Return to Website Pages to select or create a page.</p>
         <Link
-          to="/admin/pages"
+          to={backRoute}
           className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white"
         >
-          <ArrowLeft className="h-3.5 w-3.5" /> Back to Pages
+          <ArrowLeft className="h-3.5 w-3.5" /> {isFunnelMode ? 'Back to Funnels' : 'Back to Pages'}
         </Link>
       </div>
     );
@@ -552,23 +618,30 @@ export function AdminPageBuilderPage() {
                 setExitPromptAction('BACK');
                 return;
               }
-              navigate('/admin/pages');
+              navigate(backRoute);
             }}
             className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100"
-            title="Back to Pages"
+            title={isFunnelMode ? 'Back to Funnels' : 'Back to Pages'}
           >
             <ArrowLeft className="h-4 w-4" />
           </button>
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <h1 className="truncate text-sm font-bold text-slate-900">{meta.title}</h1>
+              {isFunnelMode && (
+                <span className="rounded-full bg-[#F9EEF1] px-2 py-0.5 text-[10px] font-bold text-[#C25972]">
+                  Funnel
+                </span>
+              )}
               {dirty && (
                 <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-700">
                   Unsaved
                 </span>
               )}
             </div>
-            <p className="truncate font-mono text-[10px] text-slate-400">/page/{meta.slug}</p>
+            <p className="truncate font-mono text-[10px] text-slate-400">
+              {isFunnelMode ? `/lp/${meta.slug}` : `/page/${meta.slug}`}
+            </p>
           </div>
         </div>
 
@@ -659,7 +732,7 @@ export function AdminPageBuilderPage() {
             <Settings className="h-3.5 w-3.5" />
           </button>
           <a
-            href={`/page/${meta.slug}`}
+            href={isFunnelMode ? `/lp/${meta.slug}?preview=1` : `/page/${meta.slug}`}
             target="_blank"
             rel="noreferrer"
             className="hidden items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 sm:inline-flex"
@@ -899,6 +972,7 @@ export function AdminPageBuilderPage() {
               pageSlug={meta.slug}
               previewMode={previewMode}
               isEditing
+              funnelContext={isFunnelMode ? { funnel: serverFunnel } : null}
               selection={selection}
               onSelect={setSelection}
               onDropWidget={handleDropWidget}
@@ -1287,7 +1361,7 @@ export function AdminPageBuilderPage() {
                     if (action === 'RELOAD') {
                       window.location.reload();
                     } else {
-                      navigate('/admin/pages');
+                      navigate(backRoute);
                     }
                   }}
                   className="rounded-full border border-rose-200 bg-rose-50 px-4 py-2 font-semibold text-rose-700 hover:bg-rose-100"
@@ -1304,7 +1378,7 @@ export function AdminPageBuilderPage() {
                     if (action === 'RELOAD') {
                       window.location.reload();
                     } else {
-                      navigate('/admin/pages');
+                      navigate(backRoute);
                     }
                   }}
                   className="rounded-full bg-[#1F171A] px-5 py-2 font-semibold text-white hover:bg-[#B76E79] disabled:opacity-60"

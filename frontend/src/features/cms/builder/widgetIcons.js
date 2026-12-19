@@ -92,6 +92,7 @@ export const WIDGET_ICON_MAP = {
   WHATSAPP_CHAT: MessageCircle,
   STICKY_MOBILE_BAR: ShoppingBag,
   // eCommerce
+  FUNNEL_CHECKOUT: ShoppingBag,
   PRODUCT_GRID: ShoppingBag,
   PRODUCT_CAROUSEL: GalleryHorizontal,
   CATEGORY_GRID: LayoutGrid,

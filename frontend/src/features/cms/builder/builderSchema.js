@@ -73,6 +73,7 @@ export const WIDGET_CATALOG = [
   { type: 'STICKY_MOBILE_BAR', group: 'MARKETING', label: 'Sticky Bar', desc: 'Mobile price + order bar' },
 
   // eCommerce
+  { type: 'FUNNEL_CHECKOUT', group: 'ECOMMERCE', label: 'Funnel Checkout', desc: 'Funnel packages, bumps & checkout', onlyContext: 'FUNNEL' },
   { type: 'PRODUCT_GRID', group: 'ECOMMERCE', label: 'Product Grid', desc: 'Live store products block' },
   { type: 'PRODUCT_CAROUSEL', group: 'ECOMMERCE', label: 'Prod. Carousel', desc: 'Scrollable product row' },
   { type: 'CATEGORY_GRID', group: 'ECOMMERCE', label: 'Category Grid', desc: 'Shop categories showcase' },
@@ -647,6 +648,18 @@ export function createWidget(widgetType) {
           offerSummary: 'Pay in cash when your parcel arrives at your doorstep.',
           buttonLabel: 'Confirm Cash on Delivery Order',
         },
+      };
+    case 'FUNNEL_CHECKOUT':
+      return {
+        ...base,
+        content: {
+          heading: 'Complete Your Order',
+          subheading: 'Select your package below and confirm delivery details in 30 seconds.',
+          ctaText: 'Confirm Order Now',
+          guaranteeText: '100% Authentic Product · Cash on Delivery Available · Easy Return',
+          layoutVariant: 'clean-two-column',
+        },
+        style: { backgroundColor: '#1F171A', color: '#1F171A' },
       };
     case 'STICKY_MOBILE_BAR':
       return {

@@ -6,6 +6,7 @@ import toast from 'react-hot-toast';
 import { funnelApi } from '../../api/funnel.api';
 import { paymentApi } from '../../api/payment.api';
 import { FunnelRenderer } from '../../components/funnel/FunnelRenderer';
+import { PageBuilderRenderer } from '../cms/builder/PageBuilderRenderer';
 import { captureAttributionFromUrl, getAttributionSnapshot, trackEvent } from '../../utils/tracker';
 
 export function FunnelLandingPage() {
@@ -166,6 +167,57 @@ export function FunnelLandingPage() {
         >
           <ArrowLeft className="h-4 w-4" /> Visit Main Store
         </Link>
+      </div>
+    );
+  }
+
+  const hasBuilderSections =
+    Array.isArray(funnel.builderData?.sections) && funnel.builderData.sections.length > 0;
+
+  if (hasBuilderSections) {
+    if (completedOrder) {
+      return (
+        <div className="flex min-h-screen flex-col items-center justify-center bg-[#FAF7F5] px-4 py-16 text-center text-[#1F171A]">
+          <div className="max-w-lg rounded-3xl border border-[#E6DCDF] bg-white p-8 shadow-sm">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
+              <ShoppingBag className="h-7 w-7" />
+            </div>
+            <h1 className="mt-4 font-serif text-3xl font-semibold">
+              {funnel.checkout?.thankYouHeadline || 'Thank You! Your Order Is Confirmed'}
+            </h1>
+            <p className="mt-2 text-sm text-[#6B5B61]">
+              {funnel.checkout?.thankYouMessage ||
+                'Our team will verify and dispatch your parcel shortly.'}
+            </p>
+            <p className="mt-4 rounded-xl bg-[#FAF7F5] px-4 py-2 font-mono text-xs font-semibold text-[#1F171A]">
+              Order #{completedOrder.orderNumber}
+            </p>
+            <Link
+              to="/"
+              className="mt-6 inline-flex items-center gap-2 rounded-full bg-[#1F171A] px-6 py-2.5 text-xs font-semibold text-white hover:bg-[#C25972]"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" /> Visit Main Store
+            </Link>
+          </div>
+        </div>
+      );
+    }
+
+    return (
+      <div className="min-h-screen w-full" style={{ backgroundColor: funnel.builderData?.pageSettings?.background || '#FAF7F5' }}>
+        <PageBuilderRenderer
+          builderData={funnel.builderData}
+          pageId={funnel._id}
+          pageSlug={funnel.slug}
+          previewMode="desktop"
+          isEditing={false}
+          funnelContext={{
+            funnel,
+            submittingOrder: submitting,
+            onSubmitOrder: handleSubmitOrder,
+            onFormInteract: handleFormInteract,
+          }}
+        />
       </div>
     );
   }

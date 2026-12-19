@@ -870,6 +870,39 @@ export function DynamicWidgetInspector({ widget, onPatch, onUploadImage, uploadi
         </div>
       );
 
+    case 'FUNNEL_CHECKOUT':
+      return (
+        <div className="space-y-2.5">
+          <p className="rounded-lg border border-[#E8CBD3] bg-[#F9EEF1] px-2.5 py-2 text-[11px] text-[#1F171A]">
+            <strong>Funnel-only widget.</strong> Automatically connects to this funnel&rsquo;s Packages, Order Bumps, Shipping Fees &amp; Payment settings.
+          </p>
+          <Field label="Checkout Layout">
+            <CustomSelect
+              value={c.layoutVariant || 'clean-two-column'}
+              onChange={(v) => set('layoutVariant', v)}
+              options={[
+                { value: 'clean-two-column', label: 'Two Column (Classic)' },
+                { value: 'cartflows-vsl-longform', label: 'Single Column (VSL)' },
+                { value: 'bento-modular', label: 'Bento Modular' },
+                { value: 'obsidian-cyber-tech', label: 'Obsidian Dark Vault' },
+              ]}
+            />
+          </Field>
+          <Field label="Heading Override">
+            <input value={c.heading || ''} onChange={(e) => set('heading', e.target.value)} placeholder="Complete Your Order" className={inspectorInputCls} />
+          </Field>
+          <Field label="Subheading Override">
+            <textarea rows={2} value={c.subheading || ''} onChange={(e) => set('subheading', e.target.value)} className={inspectorAreaCls} />
+          </Field>
+          <Field label="Button Text Override">
+            <input value={c.ctaText || ''} onChange={(e) => set('ctaText', e.target.value)} placeholder="Confirm Order Now" className={inspectorInputCls} />
+          </Field>
+          <Field label="Guarantee Line">
+            <input value={c.guaranteeText || ''} onChange={(e) => set('guaranteeText', e.target.value)} className={inspectorInputCls} />
+          </Field>
+        </div>
+      );
+
     case 'CART_ICON':
     case 'LOGIN_BOX':
       return (

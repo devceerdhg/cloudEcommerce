@@ -285,9 +285,18 @@ export default function App() {
               path="/admin/pages/builder/:id"
               element={permRoute(
                 <Suspense fallback={<AdminFallback />}>
-                  <AdminPageBuilderPage />
+                  <AdminPageBuilderPage mode="PAGE" />
                 </Suspense>,
                 'settings.manage'
+              )}
+            />
+            <Route
+              path="/admin/funnels/builder/:id"
+              element={permRoute(
+                <Suspense fallback={<AdminFallback />}>
+                  <AdminPageBuilderPage mode="FUNNEL" />
+                </Suspense>,
+                'campaigns.manage'
               )}
             />
             <Route
