@@ -48,6 +48,16 @@ const DEFAULT_AUTOMATED_TEMPLATES = {
     emailSubject: 'Order Confirmed: {{orderNumber}} - {{storeName}}',
     emailBody: 'Hello {{customerName}},\n\nGreat news! Your order {{orderNumber}} (৳{{totalAmount}}) has been confirmed and is now being packed for dispatch.',
   },
+  ORDER_PROCESSING: {
+    enabled: true,
+    title: 'Order Processing',
+    metaTemplateName: '',
+    metaLanguage: 'en',
+    body: 'Hello {{customerName}}, your order {{orderNumber}} is currently being prepared and packed by {{storeName}}.',
+    smsBody: '{{storeName}}: Your order {{orderNumber}} is now PROCESSING and will be dispatched soon.',
+    emailSubject: 'Order Processing: {{orderNumber}} - {{storeName}}',
+    emailBody: 'Hello {{customerName}},\n\nYour order {{orderNumber}} is currently being packed and prepared for dispatch.',
+  },
   ORDER_SHIPPED: {
     enabled: true,
     title: 'Order Shipped',
@@ -67,6 +77,16 @@ const DEFAULT_AUTOMATED_TEMPLATES = {
     smsBody: '{{storeName}}: Order {{orderNumber}} delivered! Thank you for shopping with us.',
     emailSubject: 'Order Delivered: {{orderNumber}} - {{storeName}}',
     emailBody: 'Hello {{customerName}},\n\nYour order {{orderNumber}} has been delivered. Thank you for shopping with {{storeName}}!',
+  },
+  ORDER_CANCELLED: {
+    enabled: true,
+    title: 'Order Cancelled',
+    metaTemplateName: '',
+    metaLanguage: 'en',
+    body: 'Hello {{customerName}}, your order {{orderNumber}} at {{storeName}} has been cancelled. Reply if you need any help.',
+    smsBody: '{{storeName}}: Your order {{orderNumber}} has been cancelled. Contact us if you have any questions.',
+    emailSubject: 'Order Cancelled: {{orderNumber}} - {{storeName}}',
+    emailBody: 'Hello {{customerName}},\n\nYour order {{orderNumber}} at {{storeName}} has been cancelled. Please reach out if you would like to reorder or need assistance.',
   },
   FRAUD_OTP: {
     enabled: true,
@@ -102,6 +122,18 @@ const DEFAULT_OMNICHANNEL_CONFIG = {
   smsCustomMethod: 'POST',
   smsAutoOrderConfirmation: true,
   smsAutoStatusUpdates: false,
+  smsAdminAlertEnabled: false,
+  smsAdminAlertPhones: '',
+  smsAdminAlertTemplate:
+    '{{storeName}} NEW ORDER {{orderNumber}}! {{customerName}} ({{customerPhone}}), Tk {{totalAmount}} ({{paymentMethod}}), {{city}}.',
+  smsStatusToggles: {
+    ORDER_PLACED: true,
+    ORDER_CONFIRMED: true,
+    ORDER_PROCESSING: false,
+    ORDER_SHIPPED: true,
+    ORDER_DELIVERED: true,
+    ORDER_CANCELLED: false,
+  },
   emailEnabled: false,
   smtpHost: '',
   smtpPort: 587,
@@ -227,6 +259,10 @@ export async function saveOmnichannelConfig(patch = {}) {
     'smsCustomMethod',
     'smsAutoOrderConfirmation',
     'smsAutoStatusUpdates',
+    'smsAdminAlertEnabled',
+    'smsAdminAlertPhones',
+    'smsAdminAlertTemplate',
+    'smsStatusToggles',
     'emailEnabled',
     'smtpHost',
     'smtpPort',
@@ -624,7 +660,9 @@ export function renderOrderTemplate(templateBody = '', order = {}, storeName = '
 
   const vars = {
     customerName: order.shippingAddress?.fullName || 'Customer',
+    customerPhone: order.shippingAddress?.phone || '',
     orderNumber: order.orderNumber || '',
+    orderStatus: order.orderStatus || '',
     totalAmount: String(order.totalAmount ?? 0),
     subtotal: String(order.subtotal ?? 0),
     shippingFee: String(order.shippingFee ?? 0),
@@ -1071,14 +1109,67 @@ async function recordAutomatedChannelLog({
   return { conversation, message, status: deliveryStatus };
 }
 
+export async function dispatchAdminOrderSmsAlert(order) {
+  try {
+    if (!order?._id) return { skipped: true, reason: 'no_order' };
+    const cfg = await getOmnichannelConfig({ includeSecrets: true });
+    if (!cfg.smsEnabled || !cfg.smsAdminAlertEnabled) {
+      return { skipped: true, reason: 'admin_sms_disabled' };
+    }
+    const rawPhones = String(cfg.smsAdminAlertPhones || '')
+      .split(/[\s,;]+/)
+      .map((p) => normalizePhoneDigits(p))
+      .filter((p) => p.length >= 10);
+    const uniquePhones = [...new Set(rawPhones)];
+    if (!uniquePhones.length) return { skipped: true, reason: 'no_admin_phones' };
+
+    const storeDoc = await StoreConfig.findOne({ key: 'default' })
+      .select('generalSettings.storeName')
+      .lean();
+    const storeName = storeDoc?.generalSettings?.storeName || 'Maison Rose';
+    const tplBody =
+      String(cfg.smsAdminAlertTemplate || '').trim() ||
+      DEFAULT_OMNICHANNEL_CONFIG.smsAdminAlertTemplate;
+    const renderedText = renderOrderTemplate(tplBody, order, storeName).trim();
+
+    const results = await Promise.allSettled(
+      uniquePhones.map(async (phone) => {
+        const resSms = await sendSmsViaGateway(cfg, { to: phone, message: renderedText });
+        return recordAutomatedChannelLog({
+          channel: 'SMS',
+          externalId: phone,
+          customerKey: `admin:${phone}`,
+          contactName: `Admin Alert (${order.orderNumber})`,
+          contactPhone: phone,
+          text: renderedText,
+          deliveryStatus: resSms.status,
+          externalMessageId: resSms.externalMessageId || `sms_admin_${Date.now()}`,
+          errorMessage: resSms.errorMessage || '',
+          senderName: 'Admin SMS Alert',
+        });
+      })
+    );
+    return { ok: true, count: results.length };
+  } catch {
+    return { skipped: true, reason: 'unexpected_error' };
+  }
+}
+
 export async function dispatchAutomatedOrderSms(order, eventKey = 'ORDER_PLACED') {
   try {
     if (!order?._id) return { skipped: true, reason: 'no_order' };
     const cfg = await getOmnichannelConfig({ includeSecrets: true });
     if (!cfg.smsEnabled) return { skipped: true, reason: 'sms_disabled' };
 
+    const perStatus = cfg.smsStatusToggles && typeof cfg.smsStatusToggles === 'object'
+      ? cfg.smsStatusToggles[eventKey]
+      : undefined;
     const triggerEnabled =
-      eventKey === 'ORDER_PLACED' ? cfg.smsAutoOrderConfirmation : cfg.smsAutoStatusUpdates;
+      perStatus !== undefined
+        ? Boolean(perStatus)
+        : eventKey === 'ORDER_PLACED'
+        ? cfg.smsAutoOrderConfirmation
+        : cfg.smsAutoStatusUpdates;
     if (!triggerEnabled) return { skipped: true, reason: 'trigger_disabled' };
 
     const tpl = cfg.automatedTemplates?.[eventKey];
@@ -1196,9 +1287,13 @@ export async function sendTestEmail({ to, subject, text }) {
 }
 
 export async function dispatchAutomatedOrderNotifications(order, eventKey = 'ORDER_PLACED') {
-  return Promise.allSettled([
+  const tasks = [
     dispatchAutomatedOrderWhatsApp(order, eventKey),
     dispatchAutomatedOrderSms(order, eventKey),
     dispatchAutomatedOrderEmail(order, eventKey),
-  ]);
+  ];
+  if (eventKey === 'ORDER_PLACED') {
+    tasks.push(dispatchAdminOrderSmsAlert(order));
+  }
+  return Promise.allSettled(tasks);
 }

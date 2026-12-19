@@ -50,6 +50,7 @@ import {
   Contrast,
   Megaphone,
   Sparkles,
+  MessageSquareText,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import {
@@ -104,6 +105,7 @@ const NAV_GROUPS = [
       { to: '/admin/funnels', label: 'Landing & Funnels', icon: LayoutTemplate, perm: 'campaigns.manage' },
       { to: '/admin/campaigns', label: 'Campaign Builder', icon: Tag, perm: 'campaigns.manage' },
       { to: '/admin/upsells', label: 'Post-Order Upsells', icon: Sparkles, anyPerm: ['campaigns.manage', 'orders.view', 'settings.manage'] },
+      { to: '/admin/sms-automation', label: 'SMS Automation', icon: MessageSquareText, anyPerm: ['settings.manage', 'campaigns.manage', 'orders.view'] },
       { to: '/admin/tracking', label: 'Pixels & Tracking', icon: Radio, perm: 'tracking.manage' },
       { to: '/admin/meta-ads', label: 'Meta Ads Manager', icon: Megaphone, perm: 'campaigns.manage' },
       { to: '/admin/coupons', label: 'Coupons', icon: Ticket, perm: 'coupons.manage' },

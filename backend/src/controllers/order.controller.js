@@ -581,8 +581,8 @@ export const cancelMyOrder = asyncHandler(async (req, res) => {
   });
   await order.save();
 
-  if (orderStatus !== prevStatus && ['CONFIRMED', 'SHIPPED', 'DELIVERED'].includes(orderStatus)) {
-    dispatchAutomatedOrderNotifications(order, `ORDER_${orderStatus}`).catch(() => {});
+  if (prevStatus !== 'CANCELLED') {
+    dispatchAutomatedOrderNotifications(order, 'ORDER_CANCELLED').catch(() => {});
   }
   await restoreStock(order.items);
 
@@ -736,7 +736,10 @@ export const updateOrderStatus = asyncHandler(async (req, res) => {
 
   await order.save();
 
-  if (orderStatus !== prevStatus && ['CONFIRMED', 'SHIPPED', 'DELIVERED'].includes(orderStatus)) {
+  if (
+    orderStatus !== prevStatus &&
+    ['CONFIRMED', 'PROCESSING', 'SHIPPED', 'DELIVERED', 'CANCELLED'].includes(orderStatus)
+  ) {
     dispatchAutomatedOrderNotifications(order, `ORDER_${orderStatus}`).catch(() => {});
   }
 
@@ -799,10 +802,6 @@ export const updateOrderDetails = asyncHandler(async (req, res) => {
   }
 
   await order.save();
-
-  if (orderStatus !== prevStatus && ['CONFIRMED', 'SHIPPED', 'DELIVERED'].includes(orderStatus)) {
-    dispatchAutomatedOrderNotifications(order, `ORDER_${orderStatus}`).catch(() => {});
-  }
 
   const changes = diffFields(before, order.toObject(), [
     ['paymentStatus', 'Payment Status'],

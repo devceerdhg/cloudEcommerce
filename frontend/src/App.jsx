@@ -115,6 +115,11 @@ const AdminUpsellsPage = lazyWithRetry(() =>
     default: m.AdminUpsellsPage,
   }))
 );
+const AdminSmsAutomationPage = lazyWithRetry(() =>
+  import('./features/admin/AdminSmsAutomationPage').then((m) => ({
+    default: m.AdminSmsAutomationPage,
+  }))
+);
 const AdminInboxSettingsPage = lazyWithRetry(() =>
   import('./features/admin/AdminInboxSettingsPage').then((m) => ({
     default: m.AdminInboxSettingsPage,
@@ -351,6 +356,10 @@ export default function App() {
               <Route
                 path="upsells"
                 element={permRoute(<AdminUpsellsPage />, null, ['campaigns.manage', 'orders.view', 'settings.manage'])}
+              />
+              <Route
+                path="sms-automation"
+                element={permRoute(<AdminSmsAutomationPage />, null, ['settings.manage', 'campaigns.manage', 'orders.view'])}
               />
               <Route path="couriers" element={permRoute(<AdminCouriersPage />, 'orders.view')} />
               <Route path="print-templates" element={permRoute(<AdminPrintStudioPage />, 'orders.view')} />
