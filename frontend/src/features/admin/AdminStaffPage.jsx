@@ -17,6 +17,8 @@ import {
   Shield,
   ShieldCheck,
   Trash2,
+  Upload,
+  User,
   UserCheck,
   UserCog,
   UserMinus,
@@ -107,6 +109,39 @@ export function AdminStaffPage() {
   const [staffDrawerOpen, setStaffDrawerOpen] = useState(false);
   const [editingMember, setEditingMember] = useState(null);
   const [staffForm, setStaffForm] = useState(EMPTY_STAFF_FORM);
+  const [staffHrForm, setStaffHrForm] = useState({
+    avatarUrl: '',
+    employeeCode: '',
+    designation: 'Staff',
+    department: 'Operations',
+    employmentType: 'FULL_TIME',
+    joiningDate: '',
+    dateOfBirth: '',
+    bloodGroup: '',
+    nidNumber: '',
+    presentAddress: '',
+    emergencyContactName: '',
+    emergencyContactPhone: '',
+    payFrequency: 'MONTHLY',
+    baseSalary: 0,
+    allowances: 0,
+    houseRentAllowance: 0,
+    medicalAllowance: 0,
+    transportAllowance: 0,
+    foodAllowance: 0,
+    overtimeHourlyRate: 0,
+    shiftStart: '10:00',
+    shiftEnd: '18:00',
+    shiftHours: 8,
+    weeklyOffDay: 'Friday',
+    preferredPaymentMethod: 'BANK',
+    bankName: '',
+    bankAccountNumber: '',
+    mfsProvider: 'bKash',
+    mfsNumber: '',
+    payoutAccountInfo: '',
+  });
+  const [uploadingStaffPhoto, setUploadingStaffPhoto] = useState(false);
   const [savingStaff, setSavingStaff] = useState(false);
 
   // Role Drawer state (Create / Edit / Duplicate User Roles)
@@ -189,6 +224,58 @@ export function AdminStaffPage() {
   );
 
   // ----- Staff Handlers -----
+  const EMPTY_HR_FORM = {
+    avatarUrl: '',
+    employeeCode: '',
+    designation: 'Staff',
+    department: 'Operations',
+    employmentType: 'FULL_TIME',
+    joiningDate: '',
+    dateOfBirth: '',
+    bloodGroup: '',
+    nidNumber: '',
+    presentAddress: '',
+    emergencyContactName: '',
+    emergencyContactPhone: '',
+    payFrequency: 'MONTHLY',
+    baseSalary: 0,
+    allowances: 0,
+    houseRentAllowance: 0,
+    medicalAllowance: 0,
+    transportAllowance: 0,
+    foodAllowance: 0,
+    overtimeHourlyRate: 0,
+    shiftStart: '10:00',
+    shiftEnd: '18:00',
+    shiftHours: 8,
+    weeklyOffDay: 'Friday',
+    preferredPaymentMethod: 'BANK',
+    bankName: '',
+    bankAccountNumber: '',
+    mfsProvider: 'bKash',
+    mfsNumber: '',
+    payoutAccountInfo: '',
+  };
+
+  const handleUploadDrawerPhoto = async (file) => {
+    if (!file) return;
+    setUploadingStaffPhoto(true);
+    try {
+      const res = await adminApi.uploadImages([file], { preset: 'square' });
+      const url = res?.images?.[0]?.url || res?.[0]?.url || '';
+      if (url) {
+        setStaffHrForm((p) => ({ ...p, avatarUrl: url }));
+        toast.success('Profile photo uploaded!');
+      } else {
+        toast.error('Upload succeeded but no URL returned');
+      }
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'Failed to upload photo');
+    } finally {
+      setUploadingStaffPhoto(false);
+    }
+  };
+
   const openCreateStaffDrawer = () => {
     const defaultRole =
       roles.find((r) => r.slug === 'ORDER_MANAGER') || roles[0] || null;
@@ -198,11 +285,13 @@ export function AdminStaffPage() {
       role: 'STAFF',
       staffRoleId: defaultRole ? String(defaultRole._id) : '',
     });
+    setStaffHrForm(EMPTY_HR_FORM);
     setStaffDrawerOpen(true);
   };
 
   const openEditStaffDrawer = (member) => {
     const matchedRole = resolveMemberRole(member);
+    const sp = hrProfileMap.get(String(member._id)) || {};
     setEditingMember(member);
     setStaffForm({
       name: member.name || '',
@@ -213,6 +302,38 @@ export function AdminStaffPage() {
       staffRoleId: matchedRole ? String(matchedRole._id) : roles[0]?._id || '',
       adminNotes: member.adminNotes || '',
     });
+    setStaffHrForm({
+      avatarUrl: sp.avatarUrl || member.avatar || '',
+      employeeCode: sp.employeeCode || '',
+      designation: sp.designation || (member.role === 'ADMIN' ? 'Manager / Admin' : 'Staff'),
+      department: sp.department || 'Operations',
+      employmentType: sp.employmentType || 'FULL_TIME',
+      joiningDate: sp.joiningDate || '',
+      dateOfBirth: sp.dateOfBirth || '',
+      bloodGroup: sp.bloodGroup || '',
+      nidNumber: sp.nidNumber || '',
+      presentAddress: sp.presentAddress || '',
+      emergencyContactName: sp.emergencyContactName || '',
+      emergencyContactPhone: sp.emergencyContactPhone || '',
+      payFrequency: sp.payFrequency || 'MONTHLY',
+      baseSalary: sp.baseSalary || 0,
+      allowances: sp.allowances || 0,
+      houseRentAllowance: sp.houseRentAllowance || 0,
+      medicalAllowance: sp.medicalAllowance || 0,
+      transportAllowance: sp.transportAllowance || 0,
+      foodAllowance: sp.foodAllowance || 0,
+      overtimeHourlyRate: sp.overtimeHourlyRate || 0,
+      shiftStart: sp.shiftStart || '10:00',
+      shiftEnd: sp.shiftEnd || '18:00',
+      shiftHours: sp.shiftHours || 8,
+      weeklyOffDay: sp.weeklyOffDay || 'Friday',
+      preferredPaymentMethod: sp.preferredPaymentMethod || 'BANK',
+      bankName: sp.bankName || '',
+      bankAccountNumber: sp.bankAccountNumber || '',
+      mfsProvider: sp.mfsProvider || 'bKash',
+      mfsNumber: sp.mfsNumber || '',
+      payoutAccountInfo: sp.payoutAccountInfo || '',
+    });
     setStaffDrawerOpen(true);
   };
 
@@ -220,6 +341,7 @@ export function AdminStaffPage() {
     e.preventDefault();
     setSavingStaff(true);
     try {
+      let targetStaffId = editingMember?._id || null;
       if (editingMember) {
         const isSelf = String(editingMember._id) === String(currentUser?.id);
         const payload = {
@@ -247,12 +369,23 @@ export function AdminStaffPage() {
         if (staffForm.role === 'STAFF') {
           payload.staffRoleId = staffForm.staffRoleId;
         }
-        await adminApi.createStaff(payload);
+        const created = await adminApi.createStaff(payload);
+        targetStaffId = created?.staff?._id || created?.user?._id || created?._id || null;
         toast.success(`Added ${staffForm.name} to back-office team`);
       }
+
+      if (targetStaffId) {
+        await adminApi.upsertHrSalaryProfile(targetStaffId, {
+          ...staffHrForm,
+          phone: staffForm.phone,
+        }).catch(() => {});
+      }
+
       setStaffDrawerOpen(false);
       queryClient.invalidateQueries({ queryKey: ['admin', 'staff'] });
       queryClient.invalidateQueries({ queryKey: ['admin', 'roles'] });
+      queryClient.invalidateQueries({ queryKey: ['hr', 'salary-profiles'] });
+      queryClient.invalidateQueries({ queryKey: ['hr', 'staff-profile-360'] });
     } catch (err) {
       toast.error(err.response?.data?.message || 'Unable to save staff account');
     } finally {
@@ -1244,6 +1377,162 @@ export function AdminStaffPage() {
                   )}
                 </>
               )}
+
+              {/* FULL HR PROFILE, PHOTO, SALARY & PAYOUT DETAILS */}
+              <div className="space-y-4 border-t border-slate-200 pt-5">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-600">
+                  HR Profile, Photo &amp; Personal Details
+                </h3>
+
+                {/* Photo Upload */}
+                <div className="flex flex-wrap items-center gap-3.5 rounded-2xl border border-slate-200 bg-slate-50 p-3">
+                  <div className="h-14 w-14 shrink-0 overflow-hidden rounded-2xl border-2 border-white bg-indigo-50 shadow-sm">
+                    {staffHrForm.avatarUrl ? (
+                      <img src={staffHrForm.avatarUrl} alt="Staff avatar" className="h-full w-full object-cover" />
+                    ) : (
+                      <div className="flex h-full w-full items-center justify-center text-indigo-400">
+                        <User className="h-6 w-6" />
+                      </div>
+                    )}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-indigo-600 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-indigo-700">
+                      <Upload className="h-3.5 w-3.5" />
+                      {uploadingStaffPhoto ? 'Uploading...' : 'Upload Photo'}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        disabled={uploadingStaffPhoto}
+                        onChange={(e) => handleUploadDrawerPhoto(e.target.files?.[0])}
+                      />
+                    </label>
+                    {staffHrForm.avatarUrl && (
+                      <button
+                        type="button"
+                        onClick={() => setStaffHrForm((p) => ({ ...p, avatarUrl: '' }))}
+                        className="rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-rose-600"
+                      >
+                        Remove
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-1 block font-semibold text-slate-700">Employee ID / Code</label>
+                    <input value={staffHrForm.employeeCode} onChange={(e) => setStaffHrForm((p) => ({ ...p, employeeCode: e.target.value }))} placeholder="e.g. EMP-001" className="h-9 w-full rounded-xl border border-slate-200 px-3 font-mono" />
+                  </div>
+                  <div>
+                    <label className="mb-1 block font-semibold text-slate-700">Designation</label>
+                    <input value={staffHrForm.designation} onChange={(e) => setStaffHrForm((p) => ({ ...p, designation: e.target.value }))} className="h-9 w-full rounded-xl border border-slate-200 px-3" />
+                  </div>
+                  <div>
+                    <label className="mb-1 block font-semibold text-slate-700">Department</label>
+                    <input value={staffHrForm.department} onChange={(e) => setStaffHrForm((p) => ({ ...p, department: e.target.value }))} className="h-9 w-full rounded-xl border border-slate-200 px-3" />
+                  </div>
+                  <div>
+                    <label className="mb-1 block font-semibold text-slate-700">Employment Type</label>
+                    <select value={staffHrForm.employmentType} onChange={(e) => setStaffHrForm((p) => ({ ...p, employmentType: e.target.value }))} className="h-9 w-full rounded-xl border border-slate-200 bg-white px-3">
+                      <option value="FULL_TIME">Full Time</option>
+                      <option value="PART_TIME">Part Time</option>
+                      <option value="CONTRACT">Contract</option>
+                      <option value="INTERN">Intern</option>
+                      <option value="FREELANCE">Freelance</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="mb-1 block font-semibold text-slate-700">Joining Date</label>
+                    <input type="date" value={staffHrForm.joiningDate} onChange={(e) => setStaffHrForm((p) => ({ ...p, joiningDate: e.target.value }))} className="h-9 w-full rounded-xl border border-slate-200 px-3" />
+                  </div>
+                  <div>
+                    <label className="mb-1 block font-semibold text-slate-700">Date of Birth</label>
+                    <input type="date" value={staffHrForm.dateOfBirth} onChange={(e) => setStaffHrForm((p) => ({ ...p, dateOfBirth: e.target.value }))} className="h-9 w-full rounded-xl border border-slate-200 px-3" />
+                  </div>
+                  <div>
+                    <label className="mb-1 block font-semibold text-slate-700">Blood Group</label>
+                    <select value={staffHrForm.bloodGroup} onChange={(e) => setStaffHrForm((p) => ({ ...p, bloodGroup: e.target.value }))} className="h-9 w-full rounded-xl border border-slate-200 bg-white px-3">
+                      <option value="">Select</option>
+                      {['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'].map((bg) => (
+                        <option key={bg} value={bg}>{bg}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="mb-1 block font-semibold text-slate-700">NID Number</label>
+                    <input value={staffHrForm.nidNumber} onChange={(e) => setStaffHrForm((p) => ({ ...p, nidNumber: e.target.value }))} className="h-9 w-full rounded-xl border border-slate-200 px-3 font-mono" />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label className="mb-1 block font-semibold text-slate-700">Present Address</label>
+                    <input value={staffHrForm.presentAddress} onChange={(e) => setStaffHrForm((p) => ({ ...p, presentAddress: e.target.value }))} className="h-9 w-full rounded-xl border border-slate-200 px-3" />
+                  </div>
+                  <div>
+                    <label className="mb-1 block font-semibold text-slate-700">Emergency Contact Name</label>
+                    <input value={staffHrForm.emergencyContactName} onChange={(e) => setStaffHrForm((p) => ({ ...p, emergencyContactName: e.target.value }))} className="h-9 w-full rounded-xl border border-slate-200 px-3" />
+                  </div>
+                  <div>
+                    <label className="mb-1 block font-semibold text-slate-700">Emergency Contact Phone</label>
+                    <input value={staffHrForm.emergencyContactPhone} onChange={(e) => setStaffHrForm((p) => ({ ...p, emergencyContactPhone: e.target.value }))} className="h-9 w-full rounded-xl border border-slate-200 px-3 font-mono" />
+                  </div>
+                </div>
+              </div>
+
+              {/* SALARY, SHIFT & PAYOUT */}
+              <div className="space-y-3 border-t border-slate-200 pt-5">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-600">
+                  Salary, Shift &amp; Payout Details
+                </h3>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-1 block font-semibold text-slate-700">Pay Frequency</label>
+                    <select value={staffHrForm.payFrequency} onChange={(e) => setStaffHrForm((p) => ({ ...p, payFrequency: e.target.value }))} className="h-9 w-full rounded-xl border border-slate-200 bg-white px-3">
+                      <option value="MONTHLY">Monthly Salary</option>
+                      <option value="DAILY">Daily Wage</option>
+                      <option value="HOURLY">Hourly Rate</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="mb-1 block font-semibold text-slate-700">Base Salary / Rate (৳)</label>
+                    <input type="number" value={staffHrForm.baseSalary} onChange={(e) => setStaffHrForm((p) => ({ ...p, baseSalary: Number(e.target.value) || 0 }))} className="h-9 w-full rounded-xl border border-slate-200 px-3 font-mono" />
+                  </div>
+                  <div>
+                    <label className="mb-1 block font-semibold text-slate-700">House Rent Allowance (৳)</label>
+                    <input type="number" value={staffHrForm.houseRentAllowance} onChange={(e) => setStaffHrForm((p) => ({ ...p, houseRentAllowance: Number(e.target.value) || 0 }))} className="h-9 w-full rounded-xl border border-slate-200 px-3 font-mono" />
+                  </div>
+                  <div>
+                    <label className="mb-1 block font-semibold text-slate-700">Medical + Transport (৳)</label>
+                    <input type="number" value={staffHrForm.medicalAllowance} onChange={(e) => setStaffHrForm((p) => ({ ...p, medicalAllowance: Number(e.target.value) || 0 }))} className="h-9 w-full rounded-xl border border-slate-200 px-3 font-mono" />
+                  </div>
+                  <div>
+                    <label className="mb-1 block font-semibold text-slate-700">Shift Start / End</label>
+                    <div className="flex gap-2">
+                      <input value={staffHrForm.shiftStart} onChange={(e) => setStaffHrForm((p) => ({ ...p, shiftStart: e.target.value }))} className="h-9 w-full rounded-xl border border-slate-200 px-2 font-mono" />
+                      <input value={staffHrForm.shiftEnd} onChange={(e) => setStaffHrForm((p) => ({ ...p, shiftEnd: e.target.value }))} className="h-9 w-full rounded-xl border border-slate-200 px-2 font-mono" />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="mb-1 block font-semibold text-slate-700">Weekly Off Day</label>
+                    <select value={staffHrForm.weeklyOffDay} onChange={(e) => setStaffHrForm((p) => ({ ...p, weeklyOffDay: e.target.value }))} className="h-9 w-full rounded-xl border border-slate-200 bg-white px-3">
+                      {['Friday', 'Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday'].map((d) => (
+                        <option key={d} value={d}>{d}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="mb-1 block font-semibold text-slate-700">Preferred Payout</label>
+                    <select value={staffHrForm.preferredPaymentMethod} onChange={(e) => setStaffHrForm((p) => ({ ...p, preferredPaymentMethod: e.target.value }))} className="h-9 w-full rounded-xl border border-slate-200 bg-white px-3">
+                      <option value="BANK">Bank Transfer</option>
+                      <option value="MFS">bKash / Nagad (MFS)</option>
+                      <option value="CASH">Cash</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="mb-1 block font-semibold text-slate-700">MFS / Bank A/C Number</label>
+                    <input value={staffHrForm.mfsNumber} onChange={(e) => setStaffHrForm((p) => ({ ...p, mfsNumber: e.target.value, bankAccountNumber: e.target.value }))} placeholder="bKash / Nagad / Account #" className="h-9 w-full rounded-xl border border-slate-200 px-3 font-mono" />
+                  </div>
+                </div>
+              </div>
 
               <div className="flex items-center justify-end gap-2 border-t border-slate-200 pt-4">
                 <button
