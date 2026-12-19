@@ -6,6 +6,7 @@ import {
   ArrowRight,
   Check,
   Copy,
+  Eye,
   History,
   KeyRound,
   LogOut,
@@ -21,6 +22,7 @@ import {
   UserMinus,
   Users,
   UserX,
+  Wallet,
   X,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -32,6 +34,7 @@ import { StatusBadge } from '../../components/admin/StatusBadge';
 import { CustomSelect } from '../../components/common/FormControls';
 import { ROLE_PRESET_LABELS, hasPermission } from '../../utils/permissions';
 import { StaffHrPanel } from './components/StaffHrPanel';
+import { StaffProfile360Modal } from './components/StaffProfile360Modal';
 
 const ROLE_COLOR_STYLES = {
   indigo: 'border-indigo-200 bg-indigo-50 text-indigo-700',
@@ -85,6 +88,16 @@ export function AdminStaffPage() {
   const { confirm } = useConfirm();
 
   const [activeTab, setActiveTab] = useState('members');
+  const [viewProfileStaffId, setViewProfileStaffId] = useState(null);
+
+  const { data: hrProfilesList = [] } = useQuery({
+    queryKey: ['hr', 'salary-profiles'],
+    queryFn: () => adminApi.getHrSalaryProfiles(),
+  });
+  const hrProfileMap = useMemo(
+    () => new Map(hrProfilesList.map((s) => [String(s._id), s.salaryProfile || {}])),
+    [hrProfilesList]
+  );
   const [search, setSearch] = useState('');
   const debouncedSearch = useDebouncedValue(search, 300);
   const [roleFilter, setRoleFilter] = useState('');
@@ -664,21 +677,36 @@ export function AdminStaffPage() {
                         .join('')
                         .slice(0, 2)
                         .toUpperCase();
+                      const memberHr = hrProfileMap.get(String(member._id)) || {};
+                      const memberPhoto = memberHr.avatarUrl || member.avatar || '';
 
                       return (
                         <tr key={member._id} className="hover:bg-slate-50/70">
                           <td className="px-5 py-3.5">
                             <div className="flex items-center gap-3">
-                              <span
-                                className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[11px] font-bold text-white ${
-                                  isSuper ? 'bg-indigo-600' : 'bg-slate-800'
-                                }`}
-                              >
-                                {initials}
-                              </span>
+                              {memberPhoto ? (
+                                <img
+                                  src={memberPhoto}
+                                  alt={member.name}
+                                  className="h-9 w-9 shrink-0 rounded-full border border-slate-200 object-cover"
+                                />
+                              ) : (
+                                <span
+                                  className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[11px] font-bold text-white ${
+                                    isSuper ? 'bg-indigo-600' : 'bg-slate-800'
+                                  }`}
+                                >
+                                  {initials}
+                                </span>
+                              )}
                               <div>
                                 <div className="flex items-center gap-1.5">
                                   <p className="font-semibold text-slate-900">{member.name}</p>
+                                  {memberHr.employeeCode && (
+                                    <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[9px] font-bold text-slate-600">
+                                      {memberHr.employeeCode}
+                                    </span>
+                                  )}
                                   {isSelf && (
                                     <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-bold text-indigo-700">
                                       You
@@ -756,6 +784,24 @@ export function AdminStaffPage() {
 
                           <td className="px-5 py-3.5 text-right">
                             <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => setViewProfileStaffId(member._id)}
+                                title="View full 360° HR profile, photo, attendance & advances"
+                                className="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1.5 text-[11px] font-semibold text-indigo-700 hover:bg-indigo-100"
+                              >
+                                <Eye className="h-3 w-3" /> Profile
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() => setActiveTab('payroll')}
+                                title="Salary, HR profile & advance salary"
+                                className="rounded-lg border border-amber-200 bg-amber-50 p-1.5 text-amber-700 hover:bg-amber-100"
+                              >
+                                <Wallet className="h-3.5 w-3.5" />
+                              </button>
+
                               <button
                                 type="button"
                                 disabled={lockedTarget}
@@ -1564,6 +1610,15 @@ export function AdminStaffPage() {
             </div>
           </form>
         </div>
+      )}
+
+      {/* 360° STAFF HR PROFILE DRAWER */}
+      {viewProfileStaffId && (
+        <StaffProfile360Modal
+          staffId={viewProfileStaffId}
+          onClose={() => setViewProfileStaffId(null)}
+          onEditProfile={() => setActiveTab('payroll')}
+        />
       )}
     </div>
   );
