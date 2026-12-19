@@ -193,6 +193,32 @@ export function FunnelLandingPage() {
     );
   }
 
+  if (funnel.renderMode === 'raw_html' && funnel.rawHtml) {
+    return (
+      <div className="min-h-screen w-full bg-white">
+        <iframe
+          title={funnel.title || 'Landing Page'}
+          srcDoc={funnel.rawHtml}
+          sandbox="allow-same-origin allow-popups allow-forms"
+          onLoad={(e) => {
+            try {
+              const doc = e.currentTarget.contentDocument;
+              if (doc?.documentElement) {
+                e.currentTarget.style.height = `${Math.max(
+                  window.innerHeight,
+                  doc.documentElement.scrollHeight + 24
+                )}px`;
+              }
+            } catch {
+              // ignore cross-origin measure errors
+            }
+          }}
+          className="block min-h-screen w-full border-0 bg-white"
+        />
+      </div>
+    );
+  }
+
   const hasBuilderSections =
     Array.isArray(funnel.builderData?.sections) && funnel.builderData.sections.length > 0;
 

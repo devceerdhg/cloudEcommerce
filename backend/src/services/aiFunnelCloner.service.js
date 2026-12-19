@@ -881,6 +881,7 @@ async function callGeminiJson({
   systemPrompt,
   userPrompt,
   images = [],
+  expectJson = true,
   onProgress,
 }) {
   const candidateModels = Array.from(
@@ -944,9 +945,9 @@ async function callGeminiJson({
           systemInstruction: { parts: [{ text: systemPrompt }] },
           contents: [{ role: 'user', parts }],
           generationConfig: {
-            temperature: 0.2,
-            maxOutputTokens: 12288,
-            responseMimeType: 'application/json',
+            temperature: expectJson ? 0.2 : 0.25,
+            maxOutputTokens: expectJson ? 12288 : 16384,
+            ...(expectJson ? { responseMimeType: 'application/json' } : {}),
           },
         }),
       });
@@ -996,6 +997,22 @@ async function callGeminiJson({
         });
         fallbacksUsed.push({ model: targetModel, reason: 'Empty output' });
         continue;
+      }
+
+      if (!expectJson) {
+        recordAiUsage({
+          provider: 'gemini',
+          keyItem,
+          model: targetModel,
+          statusCode: 200,
+          ok: true,
+        });
+        return {
+          rawText: text,
+          provider: 'gemini',
+          model: targetModel,
+          fallbacksUsed,
+        };
       }
 
       const parsed = parseJsonFromAiText(text);
@@ -1063,7 +1080,15 @@ async function callGeminiJson({
   throw new Error(lastErrMsg || 'All Gemini fallback models failed');
 }
 
-async function callGroqJson({ apiKey, keyItem, model, systemPrompt, userPrompt, onProgress }) {
+async function callGroqJson({
+  apiKey,
+  keyItem,
+  model,
+  systemPrompt,
+  userPrompt,
+  expectJson = true,
+  onProgress,
+}) {
   const normalized =
     model && !/^llama-3\.3-70b-versatile$/i.test(String(model).trim())
       ? String(model).trim()
@@ -1097,8 +1122,8 @@ async function callGroqJson({ apiKey, keyItem, model, systemPrompt, userPrompt, 
             { role: 'user', content: userPrompt },
           ],
           temperature: 0.25,
-          max_tokens: 7500,
-          response_format: { type: 'json_object' },
+          max_tokens: expectJson ? 7500 : 12000,
+          ...(expectJson ? { response_format: { type: 'json_object' } } : {}),
         }),
       });
 
@@ -1123,6 +1148,17 @@ async function callGroqJson({ apiKey, keyItem, model, systemPrompt, userPrompt, 
 
       const text = data?.choices?.[0]?.message?.content?.trim();
       if (!text) throw new Error('Groq returned empty response');
+
+      if (!expectJson) {
+        recordAiUsage({
+          provider: 'groq',
+          keyItem,
+          model: chosenModel,
+          statusCode: 200,
+          ok: true,
+        });
+        return { rawText: text, provider: 'groq', model: chosenModel, fallbacksUsed };
+      }
 
       const parsed = parseJsonFromAiText(text);
       recordAiUsage({
@@ -1160,6 +1196,7 @@ async function invokeBuilderAi({
   images = [],
   preferredProvider = 'auto',
   preferredModel = '',
+  expectJson = true,
   onProgress,
 }) {
   const hasImages = Array.isArray(images) && images.length > 0;
@@ -1179,6 +1216,7 @@ async function invokeBuilderAi({
             'qwen/qwen3.8-27b',
           systemPrompt,
           userPrompt,
+          expectJson,
           onProgress,
         });
         return { ...res, keyLabel: keyItem.label || 'Groq' };
@@ -1207,6 +1245,7 @@ async function invokeBuilderAi({
           systemPrompt,
           userPrompt,
           images,
+          expectJson,
           onProgress,
         });
         return { ...res, keyLabel: keyItem.label || 'Gemini' };
@@ -1965,6 +2004,46 @@ async function prepareScreenshotImages(buffers = []) {
 
 /* ─────────────────────────── PUBLIC EXPORT ─────────────────────────── */
 
+function buildRawHtmlSystemPrompt({ isFunnelTarget }) {
+  return [
+    'You are a world-class senior frontend engineer and pixel-accurate web designer.',
+    'Generate a SINGLE, COMPLETE, SELF-CONTAINED, RESPONSIVE HTML5 document (starting with <!DOCTYPE html> and ending with </html>) that faithfully recreates the reference website/landing page design as closely as possible.',
+    'STRICT OUTPUT RULES:',
+    '- Output ONLY raw HTML code. Do NOT include markdown fences (```html), explanations, or commentary.',
+    '- Include a complete <style> block inside <head> with modern CSS (Flexbox, Grid, custom properties, gradients, box-shadows, border-radius, smooth hover effects, and @media responsive breakpoints for desktop/tablet/mobile).',
+    '- Import matching Google Fonts via <link> in <head>.',
+    '- Match the EXACT color palette, button colors, typography hierarchy, section backgrounds, wave/curve SVG dividers, spacing, cards, icon lists, testimonials, photo galleries, and visual proportions of the reference page.',
+    '- Replace private/broken image URLs with crisp, high-resolution, topic-relevant royalty-free images from https://images.unsplash.com/photo-... (or any store product images provided). Never use broken relative paths or placeholder gray boxes.',
+    '- Use inline SVGs for small icons, checkmarks, stars, and wave/curve section dividers.',
+    '- Do NOT include <script> tags or inline JS event handlers (like onclick). Keep everything pure HTML + CSS.',
+    isFunnelTarget
+      ? '- For buy/order CTA buttons, link them to "#funnel-checkout" and include a clean, high-converting order/checkout section at the bottom with id="funnel-checkout".'
+      : '- Route shop/buy navigation links to "/shop" or section anchors (#features, #reviews, #faq).',
+  ].join('\n');
+}
+
+function sanitizeRawHtmlOutput(rawText = '') {
+  let html = String(rawText || '').trim();
+  html = html.replace(/^```(?:html)?\s*/i, '').replace(/\s*```$/i, '').trim();
+  const doctypeIdx = html.search(/<!doctype\s+html/i);
+  const htmlIdx = html.search(/<html[\s>]/i);
+  if (doctypeIdx > 0) {
+    html = html.slice(doctypeIdx);
+  } else if (doctypeIdx === -1 && htmlIdx > 0) {
+    html = html.slice(htmlIdx);
+  }
+  const closeIdx = html.toLowerCase().lastIndexOf('</html>');
+  if (closeIdx !== -1) {
+    html = html.slice(0, closeIdx + '</html>'.length);
+  }
+  html = html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '');
+  html = html.replace(/\s+on[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '');
+  if (!/<html[\s>]/i.test(html)) {
+    html = `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" /></head><body style="margin:0;font-family:system-ui,sans-serif;">${html}</body></html>`;
+  }
+  return html.trim();
+}
+
 export async function generateFunnelFromReference({
   mode = 'url',
   url = '',
@@ -1974,11 +2053,13 @@ export async function generateFunnelFromReference({
   notes = '',
   productId = null,
   targetContext = 'FUNNEL',
+  outputMode = 'builder',
   preferredProvider = 'auto',
   preferredModel = '',
   onProgress = null,
 }) {
   const isFunnelTarget = String(targetContext || 'FUNNEL').toUpperCase() !== 'PAGE';
+  const isRawHtmlMode = String(outputMode || 'builder').toLowerCase() === 'raw_html';
 
   let storeImages = [];
   let storeProductTitle = '';
@@ -1997,10 +2078,12 @@ export async function generateFunnelFromReference({
     ...(screenshotBuffer ? [screenshotBuffer] : []),
   ].filter((b) => Buffer.isBuffer(b) && b.length > 0);
 
-  const systemPrompt = buildClonerSystemPrompt({
-    storeName: 'Our Store',
-    isFunnelTarget,
-  });
+  const systemPrompt = isRawHtmlMode
+    ? buildRawHtmlSystemPrompt({ isFunnelTarget })
+    : buildClonerSystemPrompt({
+        storeName: 'Our Store',
+        isFunnelTarget,
+      });
 
   let digest = null;
   let images = [];
@@ -2083,12 +2166,95 @@ export async function generateFunnelFromReference({
     promptLines.push('', 'Complete DOM & Widget Blueprint (in exact reading order):', digest.outline);
   }
 
+  if (isRawHtmlMode) {
+    const rawPromptLines = [
+      images.length > 0
+        ? `I am providing ${images.length} high-resolution screenshot(s) in top-to-bottom order. Recreate this design PIXEL-CLOSELY as a complete, standalone HTML5 + CSS document.`
+        : 'Recreate EVERY section, color, font, card, button, wave divider, testimonial, gallery, and layout proportion of the reference page PIXEL-CLOSELY as a complete, standalone HTML5 + CSS document.',
+      digest ? `Source: ${digest.sourceUrl}` : '',
+      digest?.title ? `Page Title: ${digest.title}` : '',
+      digest?.description ? `Meta Description: ${digest.description}` : '',
+      digest?.topColors?.length ? `Exact CSS Color Palette: ${digest.topColors.join(', ')}` : '',
+      digest?.buttonColors?.length ? `Exact CTA Button Colors: ${digest.buttonColors.join(', ')}` : '',
+      digest?.detectedFonts?.length ? `Detected Google Fonts: ${digest.detectedFonts.join(', ')}` : '',
+      digest?.navLabels?.length ? `Header Menu Links: ${digest.navLabels.join(' | ')}` : '',
+      digest?.imageAlts?.length ? `Visual Image Cues: ${digest.imageAlts.join(' | ')}` : '',
+      storeProductTitle ? `Target product for our store: "${storeProductTitle}"` : '',
+      storeImages.length > 0 ? `Use these store product image URLs where appropriate: ${storeImages.slice(0, 6).join(', ')}` : '',
+      notes?.trim() ? `Extra admin instructions: ${notes.trim()}` : '',
+      digest?.outline ? `\nComplete Reference Blueprint:\n${digest.outline}` : '',
+    ];
+
+    const aiRes = await invokeBuilderAi({
+      systemPrompt,
+      userPrompt: rawPromptLines.filter(Boolean).join('\n'),
+      images,
+      preferredProvider,
+      preferredModel,
+      expectJson: false,
+      onProgress,
+    });
+
+    await onProgress?.({
+      progressPct: 90,
+      stage: 'Sanitizing standalone HTML & preparing live preview...',
+      logLine: `AI returned HTML via ${aiRes.provider.toUpperCase()} (${aiRes.model}).`,
+    });
+
+    const rawHtml = sanitizeRawHtmlOutput(aiRes.rawText);
+    const title =
+      storeProductTitle || digest?.title || (isFunnelTarget ? 'AI Cloned Funnel' : 'AI Cloned Page');
+
+    return {
+      outputMode: 'raw_html',
+      renderMode: 'raw_html',
+      title: String(title).slice(0, 140),
+      niche: 'COMBO',
+      targetContext: isFunnelTarget ? 'FUNNEL' : 'PAGE',
+      rawHtml,
+      style: {
+        primaryColor: digest?.buttonColors?.[0] || digest?.topColors?.[0] || '#1F171A',
+        accentColor: digest?.buttonColors?.[1] || digest?.topColors?.[1] || '#C25972',
+        bgColor: '#FFFFFF',
+        surfaceColor: '#FAF7F5',
+        textColor: '#1F171A',
+        buttonRadius: 'rounded',
+      },
+      builderData: {
+        version: 2,
+        pageSettings: {
+          layoutMode: isFunnelTarget ? 'CANVAS' : 'DEFAULT',
+          maxWidth: '1240px',
+          background: '#FFFFFF',
+          flushSections: true,
+        },
+        sections: [],
+      },
+      warnings: [],
+      stats: {
+        replacedImagesCount: storeImages.length,
+        replacedLinksCount: 0,
+        fallbackWidgetsCount: 0,
+        htmlBytes: Buffer.byteLength(rawHtml, 'utf8'),
+      },
+      sourceMode: mode,
+      sourceUrl: digest?.sourceUrl || '',
+      aiMeta: {
+        provider: aiRes.provider,
+        model: aiRes.model,
+        keyLabel: aiRes.keyLabel,
+        fallbacksUsed: aiRes.fallbacksUsed || [],
+      },
+    };
+  }
+
   const aiRes = await invokeBuilderAi({
     systemPrompt,
     userPrompt: promptLines.filter(Boolean).join('\n'),
     images,
     preferredProvider,
     preferredModel,
+    expectJson: true,
     onProgress,
   });
 

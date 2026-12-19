@@ -185,6 +185,15 @@ const funnelSchema = new mongoose.Schema(
     sections: { type: [sectionConfigSchema], default: [] },
 
     builderVersion: { type: Number, default: 2 },
+    renderMode: {
+      type: String,
+      enum: ['builder', 'raw_html'],
+      default: 'builder',
+    },
+    rawHtml: {
+      type: String,
+      default: '',
+    },
     builderData: {
       type: mongoose.Schema.Types.Mixed,
       default: null,

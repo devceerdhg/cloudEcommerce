@@ -37,6 +37,8 @@ export function AiFunnelClonerModal({
   const pollTimerRef = useRef(null);
 
   const [mode, setMode] = useState('url'); // 'url' | 'screenshot' | 'html'
+  const [outputMode, setOutputMode] = useState('builder'); // 'builder' | 'raw_html'
+  const [rawPreviewDevice, setRawPreviewDevice] = useState('desktop'); // 'desktop' | 'mobile'
   const [url, setUrl] = useState('');
   const [htmlSource, setHtmlSource] = useState('');
   const [screenshots, setScreenshots] = useState([]); // [{ file, preview }]
@@ -162,6 +164,13 @@ export function AiFunnelClonerModal({
   const applyFinishedResult = (data) => {
     setResult(data);
     setEditedTitle(data?.title || (isFunnelTarget ? 'AI Cloned Funnel' : 'AI Cloned Page'));
+    if (data?.renderMode === 'raw_html') {
+      setSelectedSectionIds([]);
+      toast.success(
+        `Generated standalone HTML/CSS via ${data.aiMeta?.model || data.aiMeta?.provider?.toUpperCase() || 'AI'}!`
+      );
+      return;
+    }
     const allIds = (data?.builderData?.sections || []).map((s) => s.id);
     setSelectedSectionIds(allIds);
     toast.success(
@@ -194,6 +203,7 @@ export function AiFunnelClonerModal({
     try {
       const formData = new FormData();
       formData.append('mode', mode);
+      formData.append('outputMode', outputMode);
       formData.append('targetContext', isFunnelTarget ? 'FUNNEL' : 'PAGE');
       if (mode === 'url') formData.append('url', url.trim());
       if (mode === 'html') formData.append('htmlSource', htmlSource.trim());
@@ -275,8 +285,9 @@ export function AiFunnelClonerModal({
 
   const handleCreateEntity = async () => {
     if (!result) return;
-    const filteredBuilderData = getFilteredBuilderData();
-    if (!filteredBuilderData.sections.length) {
+    const isRawHtmlResult = result.renderMode === 'raw_html' && Boolean(result.rawHtml);
+    const filteredBuilderData = isRawHtmlResult ? result.builderData : getFilteredBuilderData();
+    if (!isRawHtmlResult && !filteredBuilderData?.sections?.length) {
       toast.error('Please keep at least 1 section selected');
       return;
     }
@@ -290,10 +301,18 @@ export function AiFunnelClonerModal({
         const createdPage = await adminApi.createAdminCmsPage({
           title: finalTitle,
           status: 'DRAFT',
-          layoutMode: filteredBuilderData.pageSettings?.layoutMode || 'DEFAULT',
+          layoutMode: isRawHtmlResult
+            ? 'CANVAS'
+            : filteredBuilderData.pageSettings?.layoutMode || 'DEFAULT',
+          renderMode: isRawHtmlResult ? 'raw_html' : 'builder',
+          rawHtml: isRawHtmlResult ? result.rawHtml : '',
           builderData: filteredBuilderData,
         });
-        toast.success('Page created! Opening in Visual Builder...');
+        toast.success(
+          isRawHtmlResult
+            ? 'Standalone HTML page saved! You can view it from Pages.'
+            : 'Page created! Opening in Visual Builder...'
+        );
         resetModal();
         onCreatePage?.(createdPage, result.warnings || []);
         return;
@@ -346,9 +365,15 @@ export function AiFunnelClonerModal({
         style: result.style,
         packages: starterPackages,
         builderVersion: 2,
+        renderMode: isRawHtmlResult ? 'raw_html' : 'builder',
+        rawHtml: isRawHtmlResult ? result.rawHtml : '',
         builderData: filteredBuilderData,
       });
-      toast.success('Funnel created! Opening in Visual Builder...');
+      toast.success(
+        isRawHtmlResult
+          ? 'Standalone HTML funnel saved! Click Preview to view it.'
+          : 'Funnel created! Opening in Visual Builder...'
+      );
       resetModal();
       onCreateFunnel?.(res.funnel, result.warnings || []);
     } catch (err) {
@@ -379,6 +404,29 @@ export function AiFunnelClonerModal({
     setSelectedSectionIds((prev) =>
       prev.includes(secId) ? prev.filter((id) => id !== secId) : [...prev, secId]
     );
+  };
+
+  const isRawHtmlResult = result?.renderMode === 'raw_html' && Boolean(result?.rawHtml);
+
+  const handleCopyRawHtml = async () => {
+    if (!result?.rawHtml) return;
+    try {
+      await navigator.clipboard.writeText(result.rawHtml);
+      toast.success('HTML copied to clipboard');
+    } catch {
+      toast.error('Could not copy HTML');
+    }
+  };
+
+  const handleDownloadRawHtml = () => {
+    if (!result?.rawHtml) return;
+    const blob = new Blob([result.rawHtml], { type: 'text/html;charset=utf-8' });
+    const dlUrl = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = dlUrl;
+    a.download = `${(editedTitle || 'cloned-page').toLowerCase().replace(/[^a-z0-9]+/g, '-')}.html`;
+    a.click();
+    URL.revokeObjectURL(dlUrl);
   };
 
   const allSections = result?.builderData?.sections || [];
@@ -473,6 +521,56 @@ export function AiFunnelClonerModal({
             </div>
           ) : !result ? (
             <form onSubmit={handleGenerate} className="space-y-4">
+              {/* Output Mode Toggle: With Page Builder vs Standalone HTML */}
+              <div className="rounded-2xl border border-[#E6DCDF] bg-white p-3">
+                <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-[#6B5B61]">
+                  Output Mode
+                </p>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  {[
+                    {
+                      id: 'builder',
+                      title: 'With Page Builder',
+                      desc: 'Drag & drop editable widgets + native checkout',
+                      icon: Layers,
+                    },
+                    {
+                      id: 'raw_html',
+                      title: 'Without Builder (Standalone HTML/CSS)',
+                      desc: 'Unconstrained pixel-close HTML5 design like AI Studio',
+                      icon: Code2,
+                    },
+                  ].map((opt) => {
+                    const Icon = opt.icon;
+                    const active = outputMode === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => setOutputMode(opt.id)}
+                        className={`flex items-start gap-2.5 rounded-xl border p-3 text-left transition ${
+                          active
+                            ? 'border-[#C25972] bg-[#F9EEF1] text-[#1F171A]'
+                            : 'border-[#E6DCDF] bg-[#FAF7F5] text-[#4A3F43] hover:border-[#C25972]/50'
+                        }`}
+                      >
+                        <Icon
+                          className={`mt-0.5 h-4 w-4 shrink-0 ${
+                            active ? 'text-[#C25972]' : 'text-[#6B5B61]'
+                          }`}
+                        />
+                        <div className="min-w-0">
+                          <p className="text-xs font-bold">{opt.title}</p>
+                          <p className="mt-0.5 text-[10px] leading-snug text-[#6B5B61]">
+                            {opt.desc}
+                          </p>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
               {/* 3-Mode Toggle */}
               <div className="grid grid-cols-3 gap-1.5 rounded-2xl border border-[#E6DCDF] bg-white p-1.5">
                 {[
@@ -706,10 +804,17 @@ export function AiFunnelClonerModal({
                     </p>
 
                     <div className="mt-2.5 flex flex-wrap items-center gap-2 text-[11px] font-semibold">
-                      <span className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[#1F171A] shadow-2xs">
-                        <Layers className="h-3 w-3 text-[#C25972]" />
-                        {selectedSectionIds.length}/{allSections.length} Sections Selected
-                      </span>
+                      {isRawHtmlResult ? (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[#1F171A] shadow-2xs">
+                          <Code2 className="h-3 w-3 text-[#C25972]" />
+                          Standalone HTML5 ({Math.max(1, Math.round((result.stats?.htmlBytes || result.rawHtml.length) / 1024))} KB)
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[#1F171A] shadow-2xs">
+                          <Layers className="h-3 w-3 text-[#C25972]" />
+                          {selectedSectionIds.length}/{allSections.length} Sections Selected
+                        </span>
+                      )}
                       <span className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[#1F171A] shadow-2xs">
                         <ImageIcon className="h-3 w-3 text-[#C25972]" />
                         {result.stats?.replacedImagesCount || 0} Safe Images
@@ -755,7 +860,64 @@ export function AiFunnelClonerModal({
                 )}
               </div>
 
-              {/* INTERACTIVE SECTION CHECKLIST */}
+              {isRawHtmlResult ? (
+                <div className="rounded-2xl border border-[#E6DCDF] bg-white p-4 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h4 className="text-xs font-bold uppercase tracking-wider text-[#1F171A]">
+                      Live Standalone HTML Preview
+                    </h4>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setRawPreviewDevice('desktop')}
+                        className={`rounded-lg px-2.5 py-1 text-[11px] font-bold transition ${
+                          rawPreviewDevice === 'desktop'
+                            ? 'bg-[#1F171A] text-white'
+                            : 'bg-[#FAF7F5] text-[#4A3F43] hover:bg-[#F3E2E7]'
+                        }`}
+                      >
+                        Desktop
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setRawPreviewDevice('mobile')}
+                        className={`rounded-lg px-2.5 py-1 text-[11px] font-bold transition ${
+                          rawPreviewDevice === 'mobile'
+                            ? 'bg-[#1F171A] text-white'
+                            : 'bg-[#FAF7F5] text-[#4A3F43] hover:bg-[#F3E2E7]'
+                        }`}
+                      >
+                        Mobile
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleCopyRawHtml}
+                        className="rounded-lg border border-[#E6DCDF] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#1F171A] hover:border-[#C25972]"
+                      >
+                        Copy HTML
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleDownloadRawHtml}
+                        className="rounded-lg border border-[#E6DCDF] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#1F171A] hover:border-[#C25972]"
+                      >
+                        Download .html
+                      </button>
+                    </div>
+                  </div>
+                  <div className="flex justify-center overflow-hidden rounded-xl border border-slate-200 bg-slate-100 p-2">
+                    <iframe
+                      title="Standalone HTML Preview"
+                      srcDoc={result.rawHtml}
+                      sandbox="allow-same-origin"
+                      className={`h-[460px] rounded-lg border border-slate-200 bg-white shadow-sm transition-all ${
+                        rawPreviewDevice === 'mobile' ? 'w-[390px]' : 'w-full'
+                      }`}
+                    />
+                  </div>
+                </div>
+              ) : (
+              /* INTERACTIVE SECTION CHECKLIST */
               <div className="rounded-2xl border border-[#E6DCDF] bg-white p-4 space-y-2.5">
                 <div className="flex items-center justify-between">
                   <h4 className="text-xs font-bold uppercase tracking-wider text-[#1F171A]">
@@ -822,6 +984,7 @@ export function AiFunnelClonerModal({
                   })}
                 </div>
               </div>
+              )}
 
               {/* BUILDER LIMITATIONS WARNINGS LIST */}
               {warnings.length > 0 && (
@@ -872,7 +1035,7 @@ export function AiFunnelClonerModal({
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
-                  {insideBuilder ? (
+                  {insideBuilder && !isRawHtmlResult ? (
                     <>
                       <button
                         type="button"

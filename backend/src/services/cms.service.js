@@ -280,6 +280,9 @@ export async function createAdminPage(payload = {}, actor = null) {
     builderData = createEmptyBuilderData(layoutMode);
   }
 
+  const renderMode = payload.renderMode === 'raw_html' ? 'raw_html' : 'builder';
+  const rawHtml = typeof payload.rawHtml === 'string' ? payload.rawHtml : '';
+
   const page = await CmsPage.create({
     title,
     slug,
@@ -292,6 +295,8 @@ export async function createAdminPage(payload = {}, actor = null) {
     transparentHeader: Boolean(payload.transparentHeader),
     isHomepage,
     builderVersion: 2,
+    renderMode,
+    rawHtml,
     builderData,
     revisions: [],
     status,
@@ -331,6 +336,12 @@ export async function updateAdminPage(id, payload = {}, actor = null) {
     page.isHomepage = nextHome;
   }
 
+  if (payload.renderMode === 'builder' || payload.renderMode === 'raw_html') {
+    page.renderMode = payload.renderMode;
+  }
+  if (typeof payload.rawHtml === 'string') {
+    page.rawHtml = payload.rawHtml;
+  }
   if (payload.builderData && typeof payload.builderData === 'object') {
     const prevSnapshot = ensurePageBuilderData(page);
     const nextData = cloneJson(payload.builderData);
@@ -488,6 +499,12 @@ export async function updateAdminTemplate(id, payload = {}) {
   if (payload.popupConfig !== undefined) {
     tpl.popupConfig = payload.popupConfig;
     tpl.markModified('popupConfig');
+  }
+  if (payload.renderMode === 'builder' || payload.renderMode === 'raw_html') {
+    page.renderMode = payload.renderMode;
+  }
+  if (typeof payload.rawHtml === 'string') {
+    page.rawHtml = payload.rawHtml;
   }
   if (payload.builderData && typeof payload.builderData === 'object') {
     tpl.builderData = cloneJson(payload.builderData);

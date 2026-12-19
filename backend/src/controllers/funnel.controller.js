@@ -563,6 +563,9 @@ const extractAiCloneParams = (req) => {
     : 'auto';
   const preferredModel = String(req.body?.preferredModel || '').trim();
 
+  const rawOutputMode = String(req.body?.outputMode || 'builder').toLowerCase();
+  const outputMode = rawOutputMode === 'raw_html' ? 'raw_html' : 'builder';
+
   return {
     mode,
     url: String(req.body?.url || '').trim(),
@@ -571,6 +574,7 @@ const extractAiCloneParams = (req) => {
     notes: String(req.body?.notes || '').trim(),
     productId: req.body?.productId ? String(req.body.productId).trim() : null,
     targetContext: String(req.body?.targetContext || 'FUNNEL').toUpperCase() === 'PAGE' ? 'PAGE' : 'FUNNEL',
+    outputMode,
     preferredProvider,
     preferredModel,
     userId: req.user?._id || null,

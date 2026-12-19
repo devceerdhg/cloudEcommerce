@@ -98,14 +98,35 @@ export function CmsPageView() {
     );
   }
 
+  const isRawHtml = page.renderMode === 'raw_html' && Boolean(page.rawHtml);
   const hasBuilderSections = Array.isArray(page.builderData?.sections) && page.builderData.sections.length > 0;
 
   return (
     <div className="flex min-h-screen flex-col bg-canvas text-ink">
       {headerEl}
 
-      <main className={isCanvas ? 'w-full flex-1' : 'mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 sm:py-10 lg:px-8'}>
-        {hasBuilderSections ? (
+      <main className={isCanvas || isRawHtml ? 'w-full flex-1' : 'mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 sm:py-10 lg:px-8'}>
+        {isRawHtml ? (
+          <iframe
+            title={page.title || 'Page'}
+            srcDoc={page.rawHtml}
+            sandbox="allow-same-origin allow-popups allow-forms"
+            onLoad={(e) => {
+              try {
+                const doc = e.currentTarget.contentDocument;
+                if (doc?.documentElement) {
+                  e.currentTarget.style.height = `${Math.max(
+                    window.innerHeight,
+                    doc.documentElement.scrollHeight + 24
+                  )}px`;
+                }
+              } catch {
+                // ignore
+              }
+            }}
+            className="block min-h-screen w-full border-0 bg-white"
+          />
+        ) : hasBuilderSections ? (
           <PageBuilderRenderer
             builderData={page.builderData}
             pageId={page._id}
