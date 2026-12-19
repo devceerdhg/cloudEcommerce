@@ -549,12 +549,15 @@ export const duplicateFunnel = asyncHandler(async (req, res) => {
   const cloneTitle = `${source.title} (Copy)`.slice(0, 160);
   const cloneSlug = await buildUniqueSlug(`${source.slug}-copy`);
 
-  const { _id, createdAt, updatedAt, __v, analytics, ...rest } = source;
+  const { _id, createdAt, updatedAt, __v, analytics, htmlRevisions, ...rest } = source;
   const created = await Funnel.create({
     ...rest,
     title: cloneTitle,
     slug: cloneSlug,
     status: 'DRAFT',
+    renderMode: source.renderMode === 'raw_html' ? 'raw_html' : 'builder',
+    rawHtml: typeof source.rawHtml === 'string' ? source.rawHtml : '',
+    htmlRevisions: [],
     analytics: { views: 0, ordersCount: 0, revenueGenerated: 0, bumpAcceptedCount: 0 },
     createdBy: req.user?._id || null,
   });
@@ -638,6 +641,7 @@ export const aiEditRawHtml = asyncHandler(async (req, res) => {
   const result = await editRawHtmlWithAi({
     currentHtml: req.body?.currentHtml || '',
     selectedHtml: req.body?.selectedHtml || '',
+    selectedHtmls: Array.isArray(req.body?.selectedHtmls) ? req.body.selectedHtmls : [],
     instruction: req.body?.instruction || '',
     preferredProvider,
     preferredModel: String(req.body?.preferredModel || '').trim(),

@@ -2439,10 +2439,15 @@ function sanitizeHtmlFragment(rawText = '') {
 export async function editRawHtmlWithAi({
   currentHtml = '',
   selectedHtml = '',
+  selectedHtmls = [],
   instruction = '',
   preferredProvider = 'auto',
   preferredModel = '',
 }) {
+  const cleanList = (Array.isArray(selectedHtmls) ? selectedHtmls : [])
+    .map((s) => String(s || '').trim())
+    .filter(Boolean)
+    .slice(0, 20);
   const cleanSelected = String(selectedHtml || '').trim();
   const cleanCurrent = String(currentHtml || '').trim();
   const cleanInstruction = String(instruction || '').trim();
@@ -2450,8 +2455,66 @@ export async function editRawHtmlWithAi({
     throw new ApiError(400, 'Please enter an edit instruction for AI');
   }
 
-  // Fast surgical fragment mode: edit ONLY the selected element/section!
-  if (cleanSelected.length > 0) {
+  // Batch multi-element surgical mode (Shift+Click multiple elements!)
+  if (cleanList.length >= 2) {
+    const systemPrompt = [
+      'You are an expert frontend engineer editing MULTIPLE selected HTML elements from a landing page in a single pass.',
+      'STRICT RULES:',
+      '- Apply the user edit instruction consistently across EVERY provided HTML item.',
+      `- Return ONLY a valid JSON object of the exact shape {"items": ["<updated html for item 0>", "<updated html for item 1>", ...]} with EXACTLY ${cleanList.length} strings in the exact same order.`,
+      '- Do NOT include <!DOCTYPE>, <html>, <head>, <body>, markdown fences (```json), or commentary.',
+      '- Keep existing class names, inline styles, and responsive structure intact unless the instruction asks to change them.',
+      '- Do NOT include <script> tags or inline JS event handlers (like onclick).',
+    ].join('\n');
+
+    const numbered = cleanList
+      .map((frag, idx) => `--- ITEM ${idx} ---\n${frag}`)
+      .join('\n\n');
+
+    const userPrompt = [
+      `USER EDIT INSTRUCTION (apply to all ${cleanList.length} items):\n${cleanInstruction}`,
+      '',
+      `SELECTED HTML ITEMS (${cleanList.length}):`,
+      numbered,
+    ].join('\n');
+
+    const aiRes = await invokeBuilderAi({
+      systemPrompt,
+      userPrompt,
+      images: [],
+      preferredProvider,
+      preferredModel,
+      expectJson: false,
+    });
+
+    const parsed = parseJsonFromAiText(aiRes.rawText);
+    const rawItems = Array.isArray(parsed?.items) ? parsed.items : null;
+    if (!rawItems || rawItems.length !== cleanList.length) {
+      throw new ApiError(
+        502,
+        `AI returned ${rawItems ? rawItems.length : 0} items instead of ${cleanList.length}. Please retry.`
+      );
+    }
+
+    const fragments = rawItems.map((item) =>
+      sanitizeRawHtmlFragment(sanitizeHtmlFragment(String(item || '')))
+    );
+
+    return {
+      isBatch: true,
+      fragments,
+      aiMeta: {
+        provider: aiRes.provider,
+        model: aiRes.model,
+        keyLabel: aiRes.keyLabel,
+        fallbacksUsed: aiRes.fallbacksUsed || [],
+      },
+    };
+  }
+
+  // Fast surgical fragment mode: edit ONLY the single selected element/section!
+  const effectiveSingle = cleanSelected || cleanList[0] || '';
+  if (effectiveSingle.length > 0) {
     const systemPrompt = [
       'You are an expert frontend engineer editing ONLY ONE selected HTML element/section from a landing page.',
       'STRICT RULES:',
@@ -2465,7 +2528,7 @@ export async function editRawHtmlWithAi({
       `USER EDIT INSTRUCTION:\n${cleanInstruction}`,
       '',
       'SELECTED HTML ELEMENT/SECTION TO MODIFY:',
-      cleanSelected,
+      effectiveSingle,
     ].join('\n');
 
     const aiRes = await invokeBuilderAi({
