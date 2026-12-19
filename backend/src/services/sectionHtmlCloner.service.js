@@ -118,13 +118,55 @@ STRICT RULES:
 3. NO markdown code fences (\`\`\`), NO explanations, NO JavaScript <script> tags, NO <form> tags.
 4. PIXEL FIDELITY:
    - Use the EXACT computed backgroundColor, background-image url(...), text color, font-family, font-size, font-weight, line-height, padding, border-radius, and box-shadow provided in the JSON blueprint and visible in the section screenshot.
-   - Preserve decorative watermark numbers (01., 02., etc.), oversized faint words behind headings, overlapping product images (using negative margin-top where appropriate), cards, circular avatars, thin divider lines, and horizontal alignment.
-   - If the section contains a background photo, apply it via CSS \`background-image: url("..."); background-size: cover; background-position: center; background-repeat: no-repeat;\` with a clean translucent overlay only if needed for readability.
+   - Preserve decorative watermark numbers (01., 02., etc.), oversized faint words behind headings, overlapping product images (using EXACT negative margin-top / margin-bottom values from \`overlapsAndPositions\` and \`images\`), cards, circular avatars, thin divider lines, and horizontal alignment.
+   - CRITICAL POSITIONING & OVERLAP RULE: When \`overlapsAndPositions\` or \`images\` contains negative margins (e.g. \`margin-top: -120px\`), \`position: absolute\`, \`top/left/right/bottom\`, \`z-index\`, \`transform\`, or \`opacity\`, you MUST implement those exact CSS properties! Do NOT flatten overlapping bottles/leaves/watermarks into normal stacked flow. Keep \`overflow: visible\` on parent containers where an element pops outside the section edge.
+   - CRITICAL BACKGROUND RULE: Implement BOTH the outer section \`computedStyle.backgroundImages\`/\`backgroundGradient\` AND EVERY nested background listed in \`innerBackgrounds\` (preserving \`background-size\`, \`background-position\`, \`background-repeat\`, \`opacity\`, and \`z-index\`). If an inner background is a watermark logo/shape behind a heading, position it cleanly behind the heading with \`position: relative; z-index: 1\` on the text.
    - Use the exact image URLs provided in the section blueprint — do NOT invent placeholder URLs or drop images.
    - Copy ALL visible text VERBATIM (headings, subheadings, paragraphs, list items, testimonials, FAQs, button labels, prices).
    - Point any "Order Now" / "Buy Now" / purchase CTA links to \`href="#funnel-checkout"\`.
    - Include clean @media (max-width: 960px) and @media (max-width: 600px) rules so the section looks great on mobile.
    - Use inline SVG or Font Awesome classes only for icons actually visible in this section.`;
+
+export const SECTION_REFINE_SYSTEM_PROMPT = `You are a senior pixel-perfection QA frontend engineer reviewing and polishing ONE cloned HTML+CSS section.
+
+Compare the drafted <style> + <section> STRICTLY against the attached cropped screenshot AND the exact computed CSS data (\`computedStyle\`, \`innerBackgrounds\`, \`overlapsAndPositions\`, \`images\`, \`headings\`, \`buttons\`).
+
+Fix EVERY discrepancy you spot:
+1. MISSING BACKGROUNDS: Check \`computedStyle.backgroundImages\`, \`computedStyle.backgroundGradient\`, AND every entry in \`innerBackgrounds\`. Make sure every photo, subtle texture, watermark image, gradient, background-size, background-position, background-repeat, and overlay tint is present and positioned accurately.
+2. NEGATIVE MARGINS & POSITIONING: Check every entry in \`overlapsAndPositions\` and \`images\`. Apply exact negative margins (\`margin-top\`, \`margin-bottom\`, etc.), \`position: relative / absolute\`, \`top/left/right/bottom\`, \`z-index\`, \`transform\`, and \`opacity\` so overlapping bottles, leaves, watermarks (01., 02., Crème), and badges match the screenshot 1:1. Ensure parent wrappers use \`overflow: visible\` whenever a child pops out.
+3. TYPOGRAPHY & COLORS: Match exact hex colors, \`font-size\`, \`font-weight\`, \`line-height\`, \`letter-spacing\`, \`text-transform: uppercase\`, and italic styling.
+4. Keep the exact same section class prefix and root wrapper class.
+5. Output ONLY the corrected <style>...</style> + <section ...>...</section> markup. NO markdown fences, NO explanations, NO <script> or <form>.`;
+
+export function buildSectionRefinePrompt({ sec, index, total, draftCss, draftHtml, hasSectionImage = false }) {
+  const num = index + 1;
+  const spec = {
+    sectionNumber: `${num} of ${total}`,
+    classPrefix: `s${num}-`,
+    computedStyle: sec.computedStyle,
+    innerBackgrounds: sec.innerBackgrounds || [],
+    overlapsAndPositions: sec.overlapsAndPositions || [],
+    headings: sec.headings || [],
+    buttons: sec.buttons || [],
+    images: sec.images || [],
+  };
+
+  return [
+    hasSectionImage
+      ? `Audit the drafted HTML+CSS below against the ATTACHED SCREENSHOT CROP of SECTION ${num} OF ${total} and the exact computed CSS spec.`
+      : `Audit the drafted HTML+CSS below against the exact computed CSS spec for SECTION ${num} OF ${total}.`,
+    'Specifically verify & fix: (a) ALL outer + inner background images/watermarks/overlays, (b) ALL negative margins, position: absolute/relative, top/left/z-index overlaps & opacity, (c) exact spacing, colors, uppercase/italic typography, and image sizing.',
+    '',
+    'EXACT COMPUTED CSS SPEC:',
+    JSON.stringify(spec, null, 2),
+    '',
+    'DRAFT CSS TO AUDIT & FIX:',
+    draftCss || '(none)',
+    '',
+    'DRAFT HTML TO AUDIT & FIX:',
+    draftHtml || '(none)',
+  ].join('\n');
+}
 
 export function buildSectionUserPrompt({
   sec,
@@ -143,6 +185,8 @@ export function buildSectionUserPrompt({
     rootClass: `sec-${num}`,
     dimensions: sec.rect,
     computedStyle: sec.computedStyle,
+    innerBackgrounds: sec.innerBackgrounds || [],
+    overlapsAndPositions: sec.overlapsAndPositions || [],
     headings: sec.headings || [],
     buttons: sec.buttons || [],
     images: sec.images || [],

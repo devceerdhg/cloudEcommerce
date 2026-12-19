@@ -9,9 +9,11 @@ import { getOmnichannelConfig } from './omnichannel.service.js';
 import { recordAiUsage } from './aiUsage.service.js';
 import { renderPageWithBrowser } from './browserRender.service.js';
 import {
+  SECTION_REFINE_SYSTEM_PROMPT,
   SECTION_SYSTEM_PROMPT,
   assembleSectionedDocument,
   buildSectionFallbackFragment,
+  buildSectionRefinePrompt,
   buildSectionUserPrompt,
   extractStyleAndMarkup,
 } from './sectionHtmlCloner.service.js';
@@ -2413,6 +2415,36 @@ export async function generateFunnelFromReference({
             reason: lastSectionError || 'AI response failed or returned empty markup for this section.',
             workaround: 'Exact text, background, images, and buttons were preserved deterministically.',
           });
+        } else {
+          // ── Pass 2: Careful Visual Refine (fixes negative margins, positioning, overlaps & missed backgrounds) ──
+          await onProgress?.({
+            progressPct: Math.min(88, Math.round(30 + ((i + 0.55) / total) * 56)),
+            stage: `Polishing section ${secNum}/${total} (backgrounds, overlaps & positioning)...`,
+            logLine: `[${secNum}/${total}] Pass 2 audit: verifying ${sec.innerBackgrounds?.length || 0} inner bg(s), ${sec.overlapsAndPositions?.length || 0} positioned/negative-margin element(s)...`,
+          });
+          try {
+            const refineRes = await invokeBuilderAi({
+              systemPrompt: SECTION_REFINE_SYSTEM_PROMPT,
+              userPrompt: buildSectionRefinePrompt({
+                sec,
+                index: i,
+                total,
+                draftCss: chunk.css,
+                draftHtml: chunk.html,
+                hasSectionImage: secImages.length > 0,
+              }),
+              images: secImages,
+              preferredProvider: usedProvider || preferredProvider,
+              preferredModel: usedModel || preferredModel,
+              expectJson: false,
+            });
+            const refined = extractStyleAndMarkup(refineRes.rawText, secNum);
+            if (refined.html && refined.html.length >= Math.max(80, chunk.html.length * 0.55)) {
+              chunk = refined;
+            }
+          } catch {
+            // Keep Pass 1 chunk safely if Pass 2 times out
+          }
         }
 
         sectionChunks.push(chunk);

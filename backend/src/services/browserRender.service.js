@@ -414,8 +414,14 @@ export async function renderPageWithBrowser(targetUrl, { timeoutMs = 18000 } = {
                 fontSize: hc.fontSize,
                 fontWeight: hc.fontWeight,
                 fontStyle: hc.fontStyle !== 'normal' ? hc.fontStyle : undefined,
+                textTransform: hc.textTransform !== 'none' ? hc.textTransform : undefined,
+                letterSpacing: hc.letterSpacing !== 'normal' ? hc.letterSpacing : undefined,
                 lineHeight: hc.lineHeight,
                 textAlign: hc.textAlign,
+                margin: `${hc.marginTop} ${hc.marginRight} ${hc.marginBottom} ${hc.marginLeft}`,
+                position: hc.position !== 'static' ? hc.position : undefined,
+                zIndex: hc.zIndex !== 'auto' ? hc.zIndex : undefined,
+                opacity: hc.opacity !== '1' ? hc.opacity : undefined,
               };
             });
 
@@ -446,6 +452,11 @@ export async function renderPageWithBrowser(targetUrl, { timeoutMs = 18000 } = {
               };
             });
 
+          const hasNegMargin = (csObj) => {
+            const vals = [csObj.marginTop, csObj.marginRight, csObj.marginBottom, csObj.marginLeft];
+            return vals.some((v) => parseFloat(v) < -1);
+          };
+
           const images = Array.from(el.querySelectorAll('img'))
             .filter((img) => {
               const ir = img.getBoundingClientRect();
@@ -455,19 +466,109 @@ export async function renderPageWithBrowser(targetUrl, { timeoutMs = 18000 } = {
             .map((img) => {
               const ir = img.getBoundingClientRect();
               const ic = window.getComputedStyle(img);
-              const parent = img.parentElement;
-              const pc = parent ? window.getComputedStyle(parent) : null;
+              const p1 = img.parentElement;
+              const p1c = p1 && p1 !== el ? window.getComputedStyle(p1) : null;
+              const p2 = p1?.parentElement;
+              const p2c = p2 && p2 !== el ? window.getComputedStyle(p2) : null;
+              const negSource = hasNegMargin(ic)
+                ? ic
+                : p1c && hasNegMargin(p1c)
+                  ? p1c
+                  : p2c && hasNegMargin(p2c)
+                    ? p2c
+                    : null;
               return {
                 src: img.currentSrc || img.getAttribute('src') || img.getAttribute('data-src') || '',
                 alt: (img.getAttribute('alt') || '').slice(0, 80),
                 renderedW: Math.round(ir.width),
                 renderedH: Math.round(ir.height),
-                marginTop: ic.marginTop !== '0px' ? ic.marginTop : (pc?.marginTop !== '0px' ? pc?.marginTop : undefined),
+                marginTop: negSource ? negSource.marginTop : (ic.marginTop !== '0px' ? ic.marginTop : undefined),
+                marginRight: negSource && parseFloat(negSource.marginRight) < -1 ? negSource.marginRight : undefined,
+                marginBottom: negSource && parseFloat(negSource.marginBottom) < -1 ? negSource.marginBottom : undefined,
+                marginLeft: negSource && parseFloat(negSource.marginLeft) < -1 ? negSource.marginLeft : undefined,
+                position: ic.position !== 'static' ? ic.position : (p1c?.position === 'absolute' ? 'absolute' : undefined),
+                zIndex: ic.zIndex !== 'auto' ? ic.zIndex : (p1c?.zIndex !== 'auto' ? p1c?.zIndex : undefined),
+                transform: ic.transform !== 'none' ? ic.transform : (p1c?.transform !== 'none' ? p1c?.transform : undefined),
+                opacity: ic.opacity !== '1' ? ic.opacity : undefined,
                 borderRadius: ic.borderRadius !== '0px' ? ic.borderRadius : undefined,
                 objectFit: ic.objectFit !== 'fill' ? ic.objectFit : undefined,
               };
             })
             .filter((i) => /^https?:\/\//i.test(i.src));
+
+          // Capture ALL nested background images, gradients, sizes, and positions inside this section
+          const innerBackgrounds = [];
+          const seenBgKeys = new Set();
+          for (const node of Array.from(el.querySelectorAll('*')).slice(0, 260)) {
+            const nc = window.getComputedStyle(node);
+            const nBg = nc.backgroundImage || '';
+            if (!nBg || nBg === 'none') continue;
+            const urls = [];
+            for (const m of nBg.matchAll(/url\(["']?(https?:\/\/[^"')]+)["']?\)/gi)) {
+              urls.push(m[1]);
+            }
+            const hasGrad = /gradient\(/i.test(nBg);
+            if (!urls.length && !hasGrad) continue;
+            const key = `${urls.join(',')}|${hasGrad ? nBg.slice(0, 80) : ''}`;
+            if (seenBgKeys.has(key)) continue;
+            seenBgKeys.add(key);
+            const nr = node.getBoundingClientRect();
+            innerBackgrounds.push({
+              tag: node.tagName.toLowerCase(),
+              classHint: String(node.className || '').split(/\s+/).slice(0, 3).join(' ').slice(0, 60),
+              textHint: (node.innerText || '').trim().replace(/\s+/g, ' ').slice(0, 60),
+              size: `${Math.round(nr.width)}x${Math.round(nr.height)}px`,
+              backgroundImages: urls.slice(0, 3),
+              gradient: hasGrad ? nBg.slice(0, 200) : undefined,
+              backgroundSize: nc.backgroundSize,
+              backgroundPosition: nc.backgroundPosition,
+              backgroundRepeat: nc.backgroundRepeat,
+              opacity: nc.opacity !== '1' ? nc.opacity : undefined,
+              position: nc.position !== 'static' ? nc.position : undefined,
+              zIndex: nc.zIndex !== 'auto' ? nc.zIndex : undefined,
+            });
+            if (innerBackgrounds.length >= 10) break;
+          }
+
+          // Capture ALL negative margins, absolute/relative offsets, transforms, and overlapping layers
+          const overlapsAndPositions = [];
+          for (const node of Array.from(el.querySelectorAll('*')).slice(0, 260)) {
+            const nc = window.getComputedStyle(node);
+            const mt = parseFloat(nc.marginTop) || 0;
+            const mr = parseFloat(nc.marginRight) || 0;
+            const mb = parseFloat(nc.marginBottom) || 0;
+            const ml = parseFloat(nc.marginLeft) || 0;
+            const hasNeg = mt < -2 || mr < -2 || mb < -2 || ml < -2;
+            const isAbs = nc.position === 'absolute';
+            const hasOffset =
+              nc.position !== 'static' &&
+              [nc.top, nc.right, nc.bottom, nc.left].some((v) => v && v !== 'auto' && v !== '0px');
+            const hasTransform = nc.transform && nc.transform !== 'none';
+            const isWatermarkOpacity = parseFloat(nc.opacity) < 0.85 && parseFloat(nc.opacity) > 0;
+            if (!hasNeg && !isAbs && !hasOffset && !hasTransform && !isWatermarkOpacity) continue;
+
+            const hint =
+              (node.innerText || '').trim().replace(/\s+/g, ' ').slice(0, 48) ||
+              node.getAttribute('alt') ||
+              (node.querySelector('img')?.getAttribute('src') || '').split('/').pop() ||
+              String(node.className || '').split(/\s+/).slice(0, 2).join(' ').slice(0, 40);
+            if (!hint) continue;
+
+            overlapsAndPositions.push({
+              tag: node.tagName.toLowerCase(),
+              hint: String(hint).slice(0, 56),
+              position: nc.position,
+              ...(nc.top !== 'auto' && nc.top !== '0px' ? { top: nc.top } : {}),
+              ...(nc.right !== 'auto' && nc.right !== '0px' ? { right: nc.right } : {}),
+              ...(nc.bottom !== 'auto' && nc.bottom !== '0px' ? { bottom: nc.bottom } : {}),
+              ...(nc.left !== 'auto' && nc.left !== '0px' ? { left: nc.left } : {}),
+              ...(hasNeg ? { margin: `${nc.marginTop} ${nc.marginRight} ${nc.marginBottom} ${nc.marginLeft}` } : {}),
+              ...(nc.zIndex !== 'auto' ? { zIndex: nc.zIndex } : {}),
+              ...(hasTransform ? { transform: nc.transform.slice(0, 90) } : {}),
+              ...(isWatermarkOpacity ? { opacity: nc.opacity } : {}),
+            });
+            if (overlapsAndPositions.length >= 16) break;
+          }
 
           // Inspect subtle card surfaces inside this section
           const cards = Array.from(el.querySelectorAll('.et_pb_column, .elementor-column, article, [class*="card"], [class*="testimonial"]'))
@@ -503,11 +604,19 @@ export async function renderPageWithBrowser(targetUrl, { timeoutMs = 18000 } = {
               backgroundColor: toHex(cs.backgroundColor) || cs.backgroundColor,
               backgroundImages: bgImgUrls.slice(0, 4),
               backgroundGradient: /gradient\(/i.test(bgImg) ? bgImg.slice(0, 200) : undefined,
+              backgroundSize: cs.backgroundSize,
+              backgroundPosition: cs.backgroundPosition,
+              backgroundRepeat: cs.backgroundRepeat,
               color: toHex(cs.color) || cs.color,
               fontFamily: cs.fontFamily,
               padding: `${cs.paddingTop} ${cs.paddingRight} ${cs.paddingBottom} ${cs.paddingLeft}`,
               margin: `${cs.marginTop} ${cs.marginRight} ${cs.marginBottom} ${cs.marginLeft}`,
+              position: cs.position !== 'static' ? cs.position : undefined,
+              zIndex: cs.zIndex !== 'auto' ? cs.zIndex : undefined,
+              overflow: cs.overflow !== 'visible' ? cs.overflow : undefined,
             },
+            innerBackgrounds,
+            overlapsAndPositions,
             headings,
             buttons,
             images,

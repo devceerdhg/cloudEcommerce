@@ -4,6 +4,7 @@ import {
   assembleSectionedDocument,
   buildGoogleFontsLink,
   buildSectionFallbackFragment,
+  buildSectionRefinePrompt,
   extractStyleAndMarkup,
   normalizeOrderLinks,
 } from '../src/services/sectionHtmlCloner.service.js';
@@ -81,4 +82,23 @@ test('assembleSectionedDocument stitches sections, styles, fonts and checkout ma
   assert.match(doc, /\.s2-b/);
   assert.match(doc, /href="#funnel-checkout">Order Now/);
   assert.match(doc, /<!-- FUNNEL_CHECKOUT -->/);
+});
+
+test('buildSectionRefinePrompt includes innerBackgrounds and overlapsAndPositions', () => {
+  const prompt = buildSectionRefinePrompt({
+    sec: {
+      computedStyle: { backgroundColor: '#f7f6f6', padding: '0 0 30px 0' },
+      innerBackgrounds: [{ backgroundImages: ['https://example.com/lotus.jpg'], opacity: '0.25' }],
+      overlapsAndPositions: [{ tag: 'img', hint: 'cap-400.png', position: 'relative', margin: '-120px 0px 0px 0px' }],
+    },
+    index: 2,
+    total: 6,
+    draftCss: '.sec-3 { background: #f7f6f6; }',
+    draftHtml: '<section class="sec-3"><h2>Crème</h2></section>',
+    hasSectionImage: true,
+  });
+  assert.match(prompt, /lotus\.jpg/);
+  assert.match(prompt, /-120px/);
+  assert.match(prompt, /cap-400\.png/);
+  assert.match(prompt, /DRAFT CSS TO AUDIT/);
 });
