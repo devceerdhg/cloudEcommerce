@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import {
-  Sparkles,
+  BadgePercent,
   Plus,
   Edit3,
   Trash2,
@@ -342,12 +342,12 @@ export function AdminUpsellsPage() {
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5">
         <div className="flex items-start gap-3.5">
           <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600">
-            <Sparkles className="h-5 w-5" />
+            <BadgePercent className="h-5 w-5" />
           </div>
           <div>
             <h1 className="text-lg font-bold text-slate-900">After-Confirm Order Upsells</h1>
             <p className="text-xs text-slate-500">
-              Show one-click discounted offers on the Thank You page after order confirmation to boost AOV.
+              Show one-click discounted offers on the Thank You page after order confirmation to increase average order value.
             </p>
           </div>
         </div>
@@ -429,7 +429,7 @@ export function AdminUpsellsPage() {
       {/* Tabs */}
       <div className="flex flex-wrap gap-2 border-b border-slate-200 pb-3">
         {[
-          { id: 'offers', label: `Upsell Offers (${offers.length})`, icon: Sparkles },
+          { id: 'offers', label: `Upsell Offers (${offers.length})`, icon: BadgePercent },
           { id: 'settings', label: 'Design & Global Settings', icon: Palette },
           { id: 'orders', label: `Upsell Orders (${recentOrders.length})`, icon: CheckCircle2 },
         ].map((tab) => {
@@ -462,7 +462,7 @@ export function AdminUpsellsPage() {
           </div>
         ) : offers.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center">
-            <Sparkles className="mx-auto mb-3 h-9 w-9 text-indigo-300" />
+            <BadgePercent className="mx-auto mb-3 h-9 w-9 text-indigo-300" />
             <h3 className="text-sm font-bold text-slate-800">No post-purchase upsell offers yet</h3>
             <p className="mt-1 text-xs text-slate-500">
               Create your first offer to show customers a special add-on deal right after they place an order.

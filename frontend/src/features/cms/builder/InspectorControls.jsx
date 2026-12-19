@@ -6,8 +6,8 @@ import {
   ChevronDown,
   Monitor,
   RotateCcw,
+  Sliders,
   Smartphone,
-  Sparkles,
   Tablet,
   Upload,
   X,
@@ -1623,7 +1623,7 @@ export function WidgetStylePanel({
                       : 'border-slate-200 bg-white text-slate-700 hover:border-[#C25972]'
                   }`}
                 >
-                  <Sparkles className="h-3 w-3 shrink-0 text-[#C25972]" />
+                  <Sliders className="h-3 w-3 shrink-0 text-[#C25972]" />
                   <span className="truncate">{preset.label}</span>
                 </button>
               );

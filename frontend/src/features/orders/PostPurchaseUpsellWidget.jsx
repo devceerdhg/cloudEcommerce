@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Clock, CheckCircle2, Plus, Sparkles, Package } from 'lucide-react';
+import { Clock, CheckCircle2, Plus, Gift, Package } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { upsellApi } from '../../api/upsell.api';
 import { formatPrice } from '../../utils/formatPrice';
@@ -99,7 +99,7 @@ export function PostPurchaseUpsellWidget({ orderNumber, onOrderUpdated }) {
       <div className="px-5 py-4 text-white sm:px-6" style={{ backgroundColor: accent }}>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.18em] opacity-95">
-            <Sparkles className="h-3.5 w-3.5" />
+            <Gift className="h-3.5 w-3.5" />
             {config.badgeText || 'EXCLUSIVE POST-ORDER OFFER'}
           </span>
           {config.showCountdown !== false && (

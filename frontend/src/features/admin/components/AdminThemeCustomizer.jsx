@@ -69,7 +69,7 @@ export function AdminThemeCustomizer() {
               Admin Theme Mode &amp; Presets
             </h2>
             <p className="mt-0.5 text-xs text-slate-500">
-              Switch seamlessly between Light, Semi-Dark (dark sidebar + bright workspace), and Soft Dark mode.
+              Switch between Light, Semi-Dark (dark sidebar + bright workspace), and Soft Dark mode.
             </p>
           </div>
 

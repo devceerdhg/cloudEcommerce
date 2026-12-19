@@ -50,7 +50,7 @@ export function GeoDeviceAnalyticsSection({ range = '30d' }) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-base font-bold text-slate-900">
-            District, Device &amp; Low-Stock Intelligence
+            District, Device &amp; Stock Reports
           </h2>
           <p className="text-xs text-slate-500">
             Identify top delivery districts, highest return/cancel areas, device conversion, and low-stock alerts.

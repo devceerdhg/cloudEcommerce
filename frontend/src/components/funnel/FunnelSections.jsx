@@ -26,7 +26,6 @@ import {
   ShieldCheck,
   ShoppingBag,
   Smile,
-  Sparkles,
   Star,
   Sun,
   Tag,
@@ -39,7 +38,7 @@ const ICON_MAP = {
   shield: ShieldCheck,
   leaf: Leaf,
   truck: Truck,
-  sparkles: Sparkles,
+  sparkles: Star,
   flame: Flame,
   heart: Heart,
   package: Package,
@@ -998,7 +997,7 @@ export function FunnelBenefits({ engine, palette, benefits }) {
         </div>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {items.map((item, idx) => {
-            const IconComp = ICON_MAP[item.icon] || Sparkles;
+            const IconComp = ICON_MAP[item.icon] || CheckCircle2;
             const isHeroTile = idx === 0;
             return (
               <div

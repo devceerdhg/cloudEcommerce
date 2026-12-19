@@ -5,7 +5,6 @@ import {
   LayoutTemplate,
   Plus,
   Search,
-  Sparkles,
   Trash2,
   Upload,
   X,
@@ -379,7 +378,7 @@ export function TemplateLibraryModal({
                         ))}
                       </div>
                       <span className="mt-2 inline-flex items-center gap-1 rounded-full bg-white/90 px-2.5 py-0.5 text-[10px] font-bold text-[#1F171A] shadow-2xs">
-                        <Sparkles className="h-3 w-3 text-[#C25972]" />
+                        <LayoutTemplate className="h-3 w-3 text-[#C25972]" />
                         {tpl.layoutLabel}
                       </span>
                     </div>

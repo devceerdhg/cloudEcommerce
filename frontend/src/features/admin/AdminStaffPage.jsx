@@ -11,10 +11,10 @@ import {
   LogOut,
   Pencil,
   Plus,
+  RefreshCw,
   Search,
   Shield,
   ShieldCheck,
-  Sparkles,
   Trash2,
   UserCheck,
   UserCog,
@@ -1031,7 +1031,7 @@ export function AdminStaffPage() {
                         }
                         className="inline-flex items-center gap-1 text-[11px] font-semibold text-indigo-600 hover:underline"
                       >
-                        <Sparkles className="h-3 w-3" /> Generate
+                        <KeyRound className="h-3 w-3" /> Generate
                       </button>
                     </label>
                     <input
@@ -1521,7 +1521,7 @@ export function AdminStaffPage() {
                   onClick={() => setNewPassword(generateStrongPassword())}
                   className="inline-flex items-center gap-1 text-indigo-600 hover:underline"
                 >
-                  <Sparkles className="h-3 w-3" /> Regenerate
+                  <RefreshCw className="h-3 w-3" /> Regenerate
                 </button>
               </label>
               <div className="flex items-center gap-2">

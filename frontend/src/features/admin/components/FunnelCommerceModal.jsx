@@ -7,7 +7,7 @@ import {
   Plus,
   Save,
   Settings,
-  Sparkles,
+  Tag,
   Trash2,
   Upload,
   X,
@@ -73,7 +73,7 @@ function normalizeForCommerceModal(initialFunnel) {
 
 const MODAL_TABS = [
   { id: 'packages', label: 'Packages & Bundles', icon: Package },
-  { id: 'bumps', label: 'Order Bumps (Add-Ons)', icon: Sparkles },
+  { id: 'bumps', label: 'Order Bumps (Add-Ons)', icon: Tag },
   { id: 'checkout', label: 'Checkout, Shipping & SEO', icon: Settings },
 ];
 
@@ -809,7 +809,7 @@ export function FunnelCommerceModal({
 
               {(form.orderBumps || []).length === 0 ? (
                 <div className="rounded-2xl border-2 border-dashed border-[#D8CDD0] bg-white p-8 text-center">
-                  <Sparkles className="mx-auto h-8 w-8 text-[#C25972]/60" />
+                  <Tag className="mx-auto h-8 w-8 text-[#C25972]/60" />
                   <p className="mt-2 font-semibold text-[#1F171A]">No Order Bumps Added</p>
                   <p className="mt-1 text-xs text-[#6B5B61]">
                     Add a complementary item (e.g. gift box, extra pouch, travel size) to boost average order value.

@@ -397,7 +397,7 @@ export function AdminAnalyticsPage() {
         </Card>
       </div>
 
-      {/* District, Device & Low-Stock Intelligence */}
+      {/* District, Device & Stock Reports */}
       <GeoDeviceAnalyticsSection range={range} />
     </div>
   );

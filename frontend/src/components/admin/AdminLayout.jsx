@@ -49,7 +49,7 @@ import {
   Moon,
   Contrast,
   Megaphone,
-  Sparkles,
+  BadgePercent,
   MessageSquareText,
   Award,
   Ruler,
@@ -108,7 +108,7 @@ const NAV_GROUPS = [
     items: [
       { to: '/admin/funnels', label: 'Landing & Funnels', icon: LayoutTemplate, perm: 'campaigns.manage' },
       { to: '/admin/campaigns', label: 'Campaign Builder', icon: Tag, perm: 'campaigns.manage' },
-      { to: '/admin/upsells', label: 'Post-Order Upsells', icon: Sparkles, anyPerm: ['campaigns.manage', 'orders.view', 'settings.manage'] },
+      { to: '/admin/upsells', label: 'Post-Order Upsells', icon: BadgePercent, anyPerm: ['campaigns.manage', 'orders.view', 'settings.manage'] },
       { to: '/admin/sms-automation', label: 'SMS Automation', icon: MessageSquareText, anyPerm: ['settings.manage', 'campaigns.manage', 'orders.view'] },
       { to: '/admin/tracking', label: 'Pixels & Tracking', icon: Radio, perm: 'tracking.manage' },
       { to: '/admin/meta-ads', label: 'Meta Ads Manager', icon: Megaphone, perm: 'campaigns.manage' },
