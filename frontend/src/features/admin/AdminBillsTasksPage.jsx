@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Link } from 'react-router-dom';
 import {
   Receipt,
   CheckSquare,
@@ -9,8 +10,9 @@ import {
   DollarSign,
   AlertCircle,
   CheckCircle2,
-  Clock,
   Calendar,
+  ExternalLink,
+  Link2,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { apiClient } from '../../api/axios';
@@ -39,6 +41,7 @@ export function AdminBillsTasksPage() {
   // Bills state
   const [billModalOpen, setBillModalOpen] = useState(false);
   const [billForm, setBillForm] = useState({
+    supplierId: '',
     partyName: '',
     partyPhone: '',
     partyType: 'SUPPLIER',
@@ -47,9 +50,17 @@ export function AdminBillsTasksPage() {
     paidAmount: '0',
     dueDate: '',
     notes: '',
+    syncSupplierBalance: true,
+    recordInFinance: true,
   });
   const [payModalBill, setPayModalBill] = useState(null);
-  const [payForm, setPayForm] = useState({ amount: '', method: 'BKASH', reference: '', note: '' });
+  const [payForm, setPayForm] = useState({
+    amount: '',
+    method: 'BKASH',
+    reference: '',
+    note: '',
+    recordInFinance: true,
+  });
 
   // Tasks state
   const [taskModalOpen, setTaskModalOpen] = useState(false);
@@ -87,12 +98,21 @@ export function AdminBillsTasksPage() {
     },
   });
 
+  const { data: suppliers = [] } = useQuery({
+    queryKey: ['admin', 'ops-suppliers'],
+    queryFn: async () => {
+      const { data } = await apiClient.get('/admin/operations/suppliers');
+      return data.data?.suppliers || [];
+    },
+  });
+
   const createBillMutation = useMutation({
     mutationFn: async (payload) => apiClient.post('/admin/operations/bills', payload),
     onSuccess: () => {
       toast.success('Bill statement created!');
       setBillModalOpen(false);
       setBillForm({
+        supplierId: '',
         partyName: '',
         partyPhone: '',
         partyType: 'SUPPLIER',
@@ -101,8 +121,11 @@ export function AdminBillsTasksPage() {
         paidAmount: '0',
         dueDate: '',
         notes: '',
+        syncSupplierBalance: true,
+        recordInFinance: true,
       });
       queryClient.invalidateQueries({ queryKey: ['admin', 'ops-bills'] });
+      queryClient.invalidateQueries({ queryKey: ['admin', 'ops-suppliers'] });
     },
     onError: (err) => toast.error(err?.response?.data?.message || 'Failed to create bill'),
   });
@@ -112,8 +135,9 @@ export function AdminBillsTasksPage() {
     onSuccess: () => {
       toast.success('Payment recorded!');
       setPayModalBill(null);
-      setPayForm({ amount: '', method: 'BKASH', reference: '', note: '' });
+      setPayForm({ amount: '', method: 'BKASH', reference: '', note: '', recordInFinance: true });
       queryClient.invalidateQueries({ queryKey: ['admin', 'ops-bills'] });
+      queryClient.invalidateQueries({ queryKey: ['admin', 'ops-suppliers'] });
     },
     onError: (err) => toast.error(err?.response?.data?.message || 'Payment failed'),
   });
@@ -153,7 +177,8 @@ export function AdminBillsTasksPage() {
   });
 
   const bills = billsData?.bills || [];
-  const billSummary = billsData?.summary || { totalBilled: 0, totalPaid: 0, totalDue: 0, overdueCount: 0 };
+  const purchaseDues = billsData?.purchaseDues || [];
+  const billSummary = billsData?.summary || { totalBilled: 0, totalPaid: 0, totalDue: 0, poDueTotal: 0, overdueCount: 0 };
   const tasks = tasksData?.tasks || [];
   const taskSummary = tasksData?.summary || { total: 0, todo: 0, inProgress: 0, done: 0, urgent: 0 };
 
@@ -269,7 +294,14 @@ export function AdminBillsTasksPage() {
                         <tr key={b._id} className="hover:bg-slate-50/70">
                           <td className="px-4 py-3 font-mono text-[11px] font-bold text-slate-700">{b.billNumber}</td>
                           <td className="px-3 py-3">
-                            <p className="font-bold text-slate-900">{b.partyName}</p>
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <p className="font-bold text-slate-900">{b.partyName}</p>
+                              {b.supplierId && (
+                                <span className="inline-flex items-center gap-0.5 rounded bg-indigo-50 px-1.5 py-0.5 text-[9px] font-bold text-indigo-700">
+                                  <Link2 className="h-2.5 w-2.5" /> Supplier
+                                </span>
+                              )}
+                            </div>
                             <p className="text-[11px] text-slate-500">{b.title} · {b.partyType}</p>
                             {b.dueDate && (
                               <p className="text-[10px] text-slate-400">
@@ -292,7 +324,13 @@ export function AdminBillsTasksPage() {
                                   type="button"
                                   onClick={() => {
                                     setPayModalBill(b);
-                                    setPayForm({ amount: String(due), method: 'BKASH', reference: '', note: '' });
+                                    setPayForm({
+                                      amount: String(due),
+                                      method: 'BKASH',
+                                      reference: '',
+                                      note: '',
+                                      recordInFinance: true,
+                                    });
                                   }}
                                   className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-emerald-700"
                                 >
@@ -324,6 +362,67 @@ export function AdminBillsTasksPage() {
               </table>
             </div>
           </div>
+
+          {/* Linked Supplier Purchase Order Dues */}
+          {purchaseDues.length > 0 && (
+            <div className="overflow-hidden rounded-2xl border border-indigo-200 bg-white">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-indigo-100 bg-indigo-50/60 px-4 py-3">
+                <div>
+                  <h3 className="text-xs font-bold text-indigo-900">
+                    Open Supplier Purchase Order Dues (from Finance)
+                  </h3>
+                  <p className="text-[11px] text-indigo-700">
+                    Total PO Due: <strong>{formatPrice(billSummary.poDueTotal || 0)}</strong> across {purchaseDues.length} purchase order(s)
+                  </p>
+                </div>
+                <Link
+                  to="/admin/finance"
+                  className="inline-flex items-center gap-1 rounded-lg bg-indigo-600 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-indigo-700"
+                >
+                  Manage in Finance <ExternalLink className="h-3 w-3" />
+                </Link>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="border-b border-slate-100 bg-slate-50 text-[10px] font-semibold uppercase text-slate-500">
+                    <tr>
+                      <th className="px-4 py-2.5">PO #</th>
+                      <th className="px-3 py-2.5">Supplier</th>
+                      <th className="px-3 py-2.5 text-right">Total</th>
+                      <th className="px-3 py-2.5 text-right">Paid</th>
+                      <th className="px-4 py-2.5 text-right">Due</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {purchaseDues.map((po) => (
+                      <tr key={po._id} className="hover:bg-slate-50/70">
+                        <td className="px-4 py-2.5 font-mono text-[11px] font-bold text-slate-700">
+                          {po.poNumber}
+                        </td>
+                        <td className="px-3 py-2.5">
+                          <p className="font-semibold text-slate-900">
+                            {po.supplierId?.name || 'Supplier'}
+                          </p>
+                          {po.supplierId?.phone && (
+                            <p className="text-[10px] text-slate-400">{po.supplierId.phone}</p>
+                          )}
+                        </td>
+                        <td className="px-3 py-2.5 text-right tabular-nums">
+                          {formatPrice(po.totalAmount)}
+                        </td>
+                        <td className="px-3 py-2.5 text-right text-emerald-700 tabular-nums">
+                          {formatPrice(po.paidAmount)}
+                        </td>
+                        <td className="px-4 py-2.5 text-right font-bold text-rose-600 tabular-nums">
+                          {formatPrice(po.dueAmount)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
         </div>
       )}
 
@@ -451,6 +550,29 @@ export function AdminBillsTasksPage() {
               <h2 className="text-sm font-bold text-slate-900">New Bill Statement</h2>
               <button type="button" onClick={() => setBillModalOpen(false)}><X className="h-4 w-4 text-slate-500" /></button>
             </div>
+            {billForm.partyType === 'SUPPLIER' && suppliers.length > 0 && (
+              <select
+                value={billForm.supplierId}
+                onChange={(e) => {
+                  const sid = e.target.value;
+                  const sup = suppliers.find((s) => String(s._id) === sid);
+                  setBillForm((p) => ({
+                    ...p,
+                    supplierId: sid,
+                    partyName: sup ? sup.name : p.partyName,
+                    partyPhone: sup ? sup.phone || '' : p.partyPhone,
+                  }));
+                }}
+                className="w-full rounded-xl border border-indigo-200 bg-indigo-50/50 px-3 py-2 font-medium text-indigo-900"
+              >
+                <option value="">-- Link Existing Supplier (optional) --</option>
+                {suppliers.map((s) => (
+                  <option key={s._id} value={s._id}>
+                    {s.name}{s.companyName ? ` (${s.companyName})` : ''} · Due: {formatPrice(s.currentDue || 0)}
+                  </option>
+                ))}
+              </select>
+            )}
             <input required placeholder="Supplier / Vendor Name *" value={billForm.partyName} onChange={(e) => setBillForm((p) => ({ ...p, partyName: e.target.value }))} className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2" />
             <input required placeholder="Bill Title (e.g. Packaging Boxes Batch #4) *" value={billForm.title} onChange={(e) => setBillForm((p) => ({ ...p, title: e.target.value }))} className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2" />
             <div className="grid grid-cols-2 gap-2">
@@ -469,6 +591,26 @@ export function AdminBillsTasksPage() {
             </div>
             <input type="date" value={billForm.dueDate} onChange={(e) => setBillForm((p) => ({ ...p, dueDate: e.target.value }))} className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2" />
             <textarea rows={2} placeholder="Notes" value={billForm.notes} onChange={(e) => setBillForm((p) => ({ ...p, notes: e.target.value }))} className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2" />
+            {billForm.supplierId && (
+              <label className="flex cursor-pointer items-center gap-2 text-[11px] font-medium text-indigo-700">
+                <input
+                  type="checkbox"
+                  checked={Boolean(billForm.syncSupplierBalance)}
+                  onChange={(e) => setBillForm((p) => ({ ...p, syncSupplierBalance: e.target.checked }))}
+                  className="h-4 w-4 rounded border-slate-300 text-indigo-600"
+                />
+                Sync total &amp; due with linked Supplier balance
+              </label>
+            )}
+            <label className="flex cursor-pointer items-center gap-2 text-[11px] font-medium text-slate-700">
+              <input
+                type="checkbox"
+                checked={Boolean(billForm.recordInFinance)}
+                onChange={(e) => setBillForm((p) => ({ ...p, recordInFinance: e.target.checked }))}
+                className="h-4 w-4 rounded border-slate-300 text-indigo-600"
+              />
+              Record initial payment in Finance Cashbook
+            </label>
             <div className="flex justify-end gap-2 pt-1">
               <button type="button" onClick={() => setBillModalOpen(false)} className="rounded-xl border border-slate-200 px-4 py-2 font-semibold">Cancel</button>
               <button type="submit" disabled={createBillMutation.isPending} className="rounded-xl bg-indigo-600 px-4 py-2 font-semibold text-white">Save Bill</button>
@@ -498,6 +640,15 @@ export function AdminBillsTasksPage() {
               <option value="CASH">Cash</option>
             </select>
             <input placeholder="Reference / TrxID" value={payForm.reference} onChange={(e) => setPayForm((p) => ({ ...p, reference: e.target.value }))} className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2" />
+            <label className="flex cursor-pointer items-center gap-2 text-[11px] font-medium text-slate-700">
+              <input
+                type="checkbox"
+                checked={payForm.recordInFinance !== false}
+                onChange={(e) => setPayForm((p) => ({ ...p, recordInFinance: e.target.checked }))}
+                className="h-4 w-4 rounded border-slate-300 text-emerald-600"
+              />
+              Also post expense to Finance Cashbook
+            </label>
             <div className="flex justify-end gap-2">
               <button type="button" onClick={() => setPayModalBill(null)} className="rounded-xl border border-slate-200 px-4 py-2 font-semibold">Cancel</button>
               <button type="submit" disabled={recordPaymentMutation.isPending} className="rounded-xl bg-emerald-600 px-4 py-2 font-semibold text-white">Record Paid</button>

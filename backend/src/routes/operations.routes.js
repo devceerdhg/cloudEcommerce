@@ -1,6 +1,9 @@
 import { Router } from 'express';
 import { BillStatement, TeamTask } from '../models/operations.model.js';
+import { Supplier } from '../models/supplier.model.js';
+import { PurchaseOrder } from '../models/purchaseOrder.model.js';
 import { User } from '../models/user.model.js';
+import { createExpense } from '../services/finance.service.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { ApiResponse } from '../utils/ApiResponse.js';
 import { ApiError } from '../utils/ApiError.js';
@@ -25,6 +28,18 @@ function computeBillStatus(totalAmount, paidAmount, dueDate) {
 // ─── Bill Statements & Due Payments ─────────────────────────────────────────
 
 router.get(
+  '/suppliers',
+  requireAnyPermission('finance.view', 'settings.manage', 'orders.view'),
+  asyncHandler(async (_req, res) => {
+    const suppliers = await Supplier.find({ isActive: { $ne: false } })
+      .select('name companyName phone email totalPurchased totalPaid currentDue')
+      .sort({ name: 1 })
+      .lean();
+    return res.status(200).json(new ApiResponse(200, { suppliers }, 'Suppliers loaded'));
+  })
+);
+
+router.get(
   '/bills',
   requireAnyPermission('finance.view', 'settings.manage', 'orders.view'),
   asyncHandler(async (req, res) => {
@@ -39,16 +54,33 @@ router.get(
       filter.$or = [{ partyName: rx }, { title: rx }, { billNumber: rx }];
     }
 
-    const bills = await BillStatement.find(filter).sort({ createdAt: -1 }).lean();
+    const [bills, purchaseDues] = await Promise.all([
+      BillStatement.find(filter)
+        .populate('supplierId', 'name companyName phone currentDue')
+        .sort({ createdAt: -1 })
+        .lean(),
+      PurchaseOrder.find({ dueAmount: { $gt: 0 } })
+        .populate('supplierId', 'name companyName phone')
+        .select('poNumber supplierId totalAmount paidAmount dueAmount paymentStatus purchaseDate')
+        .sort({ purchaseDate: -1 })
+        .limit(50)
+        .lean(),
+    ]);
+
     const totalBilled = bills.reduce((s, b) => s + Number(b.totalAmount || 0), 0);
     const totalPaid = bills.reduce((s, b) => s + Number(b.paidAmount || 0), 0);
     const totalDue = Math.max(0, totalBilled - totalPaid);
+    const poDueTotal = purchaseDues.reduce((s, p) => s + Number(p.dueAmount || 0), 0);
     const overdueCount = bills.filter((b) => b.status === 'OVERDUE').length;
 
     return res.status(200).json(
       new ApiResponse(
         200,
-        { bills, summary: { totalBilled, totalPaid, totalDue, overdueCount } },
+        {
+          bills,
+          purchaseDues,
+          summary: { totalBilled, totalPaid, totalDue, poDueTotal, overdueCount },
+        },
         'Bill statements loaded'
       )
     );
@@ -60,16 +92,29 @@ router.post(
   requireAnyPermission('finance.manage', 'finance.view', 'settings.manage'),
   asyncHandler(async (req, res) => {
     const body = req.body || {};
-    if (!body.partyName?.trim() || !body.title?.trim()) {
+    let supplierDoc = null;
+    let supplierId = null;
+
+    if (body.supplierId && /^[0-9a-fA-F]{24}$/.test(String(body.supplierId))) {
+      supplierDoc = await Supplier.findById(body.supplierId);
+      if (supplierDoc) supplierId = supplierDoc._id;
+    }
+
+    const partyName = String(body.partyName || supplierDoc?.name || '').trim();
+    const partyPhone = String(body.partyPhone || supplierDoc?.phone || '').trim();
+
+    if (!partyName || !body.title?.trim()) {
       throw new ApiError(400, 'Party name and bill title are required');
     }
     const totalAmount = Math.max(0, Number(body.totalAmount || 0));
     const paidAmount = Math.max(0, Math.min(totalAmount, Number(body.paidAmount || 0)));
+    const dueAmount = Math.max(0, totalAmount - paidAmount);
     const billNumber =
       String(body.billNumber || '').trim() ||
       `BILL-${Date.now().toString(36).toUpperCase().slice(-6)}`;
     const dueDate = body.dueDate ? new Date(body.dueDate) : null;
     const status = computeBillStatus(totalAmount, paidAmount, dueDate);
+    const syncSupplierBalance = body.syncSupplierBalance !== false;
 
     const payments =
       paidAmount > 0
@@ -78,8 +123,9 @@ router.post(
 
     const bill = await BillStatement.create({
       billNumber,
-      partyName: body.partyName.trim(),
-      partyPhone: String(body.partyPhone || '').trim(),
+      supplierId,
+      partyName,
+      partyPhone,
       partyType: ['SUPPLIER', 'VENDOR', 'COURIER', 'UTILITY', 'OTHER'].includes(body.partyType)
         ? body.partyType
         : 'SUPPLIER',
@@ -89,9 +135,43 @@ router.post(
       dueDate,
       status,
       notes: String(body.notes || '').trim(),
+      syncSupplierBalance,
       payments,
     });
-    return res.status(201).json(new ApiResponse(201, { bill }, 'Bill statement created'));
+
+    // Sync totals with linked Supplier
+    if (supplierDoc && syncSupplierBalance) {
+      supplierDoc.totalPurchased = Number(supplierDoc.totalPurchased || 0) + totalAmount;
+      supplierDoc.totalPaid = Number(supplierDoc.totalPaid || 0) + paidAmount;
+      supplierDoc.currentDue = Math.max(0, Number(supplierDoc.currentDue || 0) + dueAmount);
+      await supplierDoc.save();
+    }
+
+    // Optional Finance Cashbook entry for initial payment
+    if (paidAmount > 0 && body.recordInFinance) {
+      try {
+        await createExpense(
+          {
+            entryType: 'EXPENSE',
+            title: `Bill Payment: ${bill.title} (${bill.billNumber})`,
+            category: 'Supplier & Vendor Bills',
+            amount: paidAmount,
+            paymentMethod: ['CASH', 'BANK', 'MFS', 'OTHER'].includes(body.method) ? body.method : 'CASH',
+            vendorOrParty: partyName,
+            notes: `Initial payment for ${bill.billNumber}`,
+            status: 'APPROVED',
+          },
+          req.user
+        );
+      } catch {
+        // ignore if no finance account configured
+      }
+    }
+
+    const populated = await BillStatement.findById(bill._id)
+      .populate('supplierId', 'name companyName phone currentDue')
+      .lean();
+    return res.status(201).json(new ApiResponse(201, { bill: populated }, 'Bill statement created'));
   })
 );
 
@@ -107,18 +187,56 @@ router.post(
       throw new ApiError(400, 'Payment amount must be greater than zero');
     }
 
+    const maxPayable = Math.max(0, Number(bill.totalAmount || 0) - Number(bill.paidAmount || 0));
+    const applied = Math.min(maxPayable > 0 ? maxPayable : amount, amount);
+    const method = String(req.body?.method || 'CASH').trim();
+
     bill.payments.push({
-      amount,
-      method: String(req.body?.method || 'CASH').trim(),
+      amount: applied,
+      method,
       reference: String(req.body?.reference || '').trim(),
       note: String(req.body?.note || '').trim(),
       paidAt: new Date(),
     });
-    bill.paidAmount = Math.min(bill.totalAmount, Number(bill.paidAmount || 0) + amount);
+    bill.paidAmount = Math.min(bill.totalAmount, Number(bill.paidAmount || 0) + applied);
     bill.status = computeBillStatus(bill.totalAmount, bill.paidAmount, bill.dueDate);
     await bill.save();
 
-    return res.status(200).json(new ApiResponse(200, { bill }, 'Payment recorded'));
+    // Update linked Supplier balances automatically
+    if (bill.supplierId && bill.syncSupplierBalance !== false) {
+      const sup = await Supplier.findById(bill.supplierId);
+      if (sup) {
+        sup.totalPaid = Number(sup.totalPaid || 0) + applied;
+        sup.currentDue = Math.max(0, Number(sup.currentDue || 0) - applied);
+        await sup.save();
+      }
+    }
+
+    // Optional Finance Cashbook entry
+    if (req.body?.recordInFinance !== false && applied > 0) {
+      try {
+        await createExpense(
+          {
+            entryType: 'EXPENSE',
+            title: `Bill Payment: ${bill.title} (${bill.billNumber})`,
+            category: 'Supplier & Vendor Bills',
+            amount: applied,
+            paymentMethod: ['CASH', 'BANK', 'MFS', 'OTHER'].includes(method) ? method : 'CASH',
+            vendorOrParty: bill.partyName,
+            notes: req.body?.reference ? `Ref: ${req.body.reference}` : req.body?.note || '',
+            status: 'APPROVED',
+          },
+          req.user
+        );
+      } catch {
+        // ignore if no finance account configured
+      }
+    }
+
+    const populated = await BillStatement.findById(bill._id)
+      .populate('supplierId', 'name companyName phone currentDue')
+      .lean();
+    return res.status(200).json(new ApiResponse(200, { bill: populated }, 'Payment recorded'));
   })
 );
 

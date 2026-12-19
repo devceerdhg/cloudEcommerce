@@ -14,6 +14,8 @@ const billPaymentSchema = new mongoose.Schema(
 const billStatementSchema = new mongoose.Schema(
   {
     billNumber: { type: String, trim: true, default: '', index: true },
+    supplierId: { type: mongoose.Schema.Types.ObjectId, ref: 'Supplier', default: null, index: true },
+    purchaseOrderId: { type: mongoose.Schema.Types.ObjectId, ref: 'PurchaseOrder', default: null },
     partyName: { type: String, required: true, trim: true, maxlength: 140 },
     partyPhone: { type: String, trim: true, default: '' },
     partyType: {
@@ -32,6 +34,7 @@ const billStatementSchema = new mongoose.Schema(
       index: true,
     },
     notes: { type: String, trim: true, maxlength: 600, default: '' },
+    syncSupplierBalance: { type: Boolean, default: true },
     payments: [billPaymentSchema],
   },
   { timestamps: true }
