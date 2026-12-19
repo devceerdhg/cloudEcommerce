@@ -11,7 +11,29 @@ export const DEFAULT_FRAUD_CONFIG = {
   highValueCodLimit: 10000,
   velocityWindowMinutes: 60,
   velocityMaxOrders: 2,
+  phoneMaxOrders: 0,
+  ipMaxOrders: 0,
+  deviceMaxOrders: 0,
+  cookieMaxOrders: 0,
   otpExpiryMinutes: 10,
+  strictBdPhoneValidation: false,
+  hardBlockBlocklisted: true,
+  blockVpn: false,
+  blockIncognito: false,
+  blockedPhoneMessage:
+    'Sorry, your phone number has been temporarily restricted from placing orders. Please contact our support team.',
+  blockedIpMessage:
+    'Sorry, orders from your network (IP address) are currently restricted. Please contact support for assistance.',
+  blockedDeviceMessage:
+    'Sorry, orders from this device are currently restricted. Please contact our support team.',
+  vpnBlockMessage:
+    'VPN or Proxy connection detected. Please turn off your VPN/Proxy and try again to complete your order.',
+  incognitoBlockMessage:
+    'Incognito / Private browsing mode is not allowed for checkout. Please open the site in a normal browser tab.',
+  invalidPhoneMessage:
+    'Please enter a valid 11-digit Bangladeshi mobile number (e.g. 017XXXXXXXX).',
+  limitExceededMessage:
+    'You have reached the maximum number of orders allowed in a short time. Please try again later or contact support.',
   blocklistedPhones: [],
   blocklistedIps: [],
   blocklistedDevices: [],
@@ -22,6 +44,18 @@ function sanitizeStringArray(arr) {
   return [...new Set(arr.map((v) => String(v || '').trim()).filter(Boolean))];
 }
 
+function sanitizeMsg(val, fallback) {
+  const s = String(val ?? '').trim();
+  return s ? s.slice(0, 400) : fallback;
+}
+
+export function normalizeBdPhone(phone = '') {
+  const digits = String(phone || '').replace(/\D+/g, '');
+  if (digits.startsWith('880') && digits.length === 13) return digits.slice(2);
+  if (digits.startsWith('88') && digits.length === 13) return digits.slice(2);
+  return digits;
+}
+
 export function normalizeFraudConfig(raw = {}) {
   return {
     enabled: raw.enabled !== undefined ? Boolean(raw.enabled) : DEFAULT_FRAUD_CONFIG.enabled,
@@ -30,7 +64,29 @@ export function normalizeFraudConfig(raw = {}) {
     highValueCodLimit: Math.max(500, Number(raw.highValueCodLimit ?? DEFAULT_FRAUD_CONFIG.highValueCodLimit) || 10000),
     velocityWindowMinutes: Math.max(5, Number(raw.velocityWindowMinutes ?? DEFAULT_FRAUD_CONFIG.velocityWindowMinutes) || 60),
     velocityMaxOrders: Math.max(1, Number(raw.velocityMaxOrders ?? DEFAULT_FRAUD_CONFIG.velocityMaxOrders) || 2),
+    phoneMaxOrders: Math.max(0, Number(raw.phoneMaxOrders ?? DEFAULT_FRAUD_CONFIG.phoneMaxOrders) || 0),
+    ipMaxOrders: Math.max(0, Number(raw.ipMaxOrders ?? DEFAULT_FRAUD_CONFIG.ipMaxOrders) || 0),
+    deviceMaxOrders: Math.max(0, Number(raw.deviceMaxOrders ?? DEFAULT_FRAUD_CONFIG.deviceMaxOrders) || 0),
+    cookieMaxOrders: Math.max(0, Number(raw.cookieMaxOrders ?? DEFAULT_FRAUD_CONFIG.cookieMaxOrders) || 0),
     otpExpiryMinutes: Math.max(2, Math.min(60, Number(raw.otpExpiryMinutes ?? DEFAULT_FRAUD_CONFIG.otpExpiryMinutes) || 10)),
+    strictBdPhoneValidation:
+      raw.strictBdPhoneValidation !== undefined
+        ? Boolean(raw.strictBdPhoneValidation)
+        : DEFAULT_FRAUD_CONFIG.strictBdPhoneValidation,
+    hardBlockBlocklisted:
+      raw.hardBlockBlocklisted !== undefined
+        ? Boolean(raw.hardBlockBlocklisted)
+        : DEFAULT_FRAUD_CONFIG.hardBlockBlocklisted,
+    blockVpn: raw.blockVpn !== undefined ? Boolean(raw.blockVpn) : DEFAULT_FRAUD_CONFIG.blockVpn,
+    blockIncognito:
+      raw.blockIncognito !== undefined ? Boolean(raw.blockIncognito) : DEFAULT_FRAUD_CONFIG.blockIncognito,
+    blockedPhoneMessage: sanitizeMsg(raw.blockedPhoneMessage, DEFAULT_FRAUD_CONFIG.blockedPhoneMessage),
+    blockedIpMessage: sanitizeMsg(raw.blockedIpMessage, DEFAULT_FRAUD_CONFIG.blockedIpMessage),
+    blockedDeviceMessage: sanitizeMsg(raw.blockedDeviceMessage, DEFAULT_FRAUD_CONFIG.blockedDeviceMessage),
+    vpnBlockMessage: sanitizeMsg(raw.vpnBlockMessage, DEFAULT_FRAUD_CONFIG.vpnBlockMessage),
+    incognitoBlockMessage: sanitizeMsg(raw.incognitoBlockMessage, DEFAULT_FRAUD_CONFIG.incognitoBlockMessage),
+    invalidPhoneMessage: sanitizeMsg(raw.invalidPhoneMessage, DEFAULT_FRAUD_CONFIG.invalidPhoneMessage),
+    limitExceededMessage: sanitizeMsg(raw.limitExceededMessage, DEFAULT_FRAUD_CONFIG.limitExceededMessage),
     blocklistedPhones: sanitizeStringArray(raw.blocklistedPhones),
     blocklistedIps: sanitizeStringArray(raw.blocklistedIps),
     blocklistedDevices: sanitizeStringArray(raw.blocklistedDevices),
@@ -88,12 +144,17 @@ export async function evaluateOrderFraud({
   clientIp = '',
   userAgent = '',
   fraudSignals = {},
+  cookieId = '',
+  headers = {},
 }) {
   const config = await getFraudConfig();
   const phone = String(shippingAddress?.phone || '').trim();
+  const normPhone = normalizeBdPhone(phone);
   const ip = String(clientIp || '').trim();
   const ua = String(userAgent || '').trim();
   const deviceFingerprint = String(fraudSignals?.deviceFingerprint || '').trim();
+  const resolvedCookieId = String(cookieId || fraudSignals?.cookieId || '').trim().slice(0, 80);
+  const isIncognito = Boolean(fraudSignals?.isIncognito);
   const timezone = String(fraudSignals?.timezone || '').trim();
   const language = String(fraudSignals?.language || '').trim();
   const screen = String(fraudSignals?.screen || '').trim();
@@ -105,6 +166,8 @@ export async function evaluateOrderFraud({
 
   const cleanSignals = {
     deviceFingerprint,
+    cookieId: resolvedCookieId,
+    isIncognito,
     timezone,
     language,
     screen,
@@ -120,15 +183,36 @@ export async function evaluateOrderFraud({
       reasons: [],
       signals: cleanSignals,
       otpRequired: false,
+      hardBlock: false,
+      blockMessage: '',
+      config,
+    };
+  }
+
+  // 0. Strict 11-digit BD phone validation
+  if (config.strictBdPhoneValidation && !/^01[3-9]\d{8}$/.test(normPhone)) {
+    return {
+      score: 100,
+      level: 'HIGH',
+      status: 'BLOCKED',
+      reasons: ['Invalid 11-digit BD phone number'],
+      signals: cleanSignals,
+      otpRequired: false,
+      hardBlock: true,
+      blockMessage: config.invalidPhoneMessage,
       config,
     };
   }
 
   let score = 0;
   const reasons = [];
+  let hardBlock = false;
+  let blockMessage = '';
 
   // 1. Blocklist check (Phone / IP / Device)
-  const isPhoneBlocked = phone && config.blocklistedPhones.includes(phone);
+  const isPhoneBlocked =
+    (phone && config.blocklistedPhones.includes(phone)) ||
+    (normPhone && config.blocklistedPhones.some((p) => normalizeBdPhone(p) === normPhone));
   const isIpBlocked = ip && config.blocklistedIps.includes(ip);
   const isDeviceBlocked = deviceFingerprint && config.blocklistedDevices.includes(deviceFingerprint);
 
@@ -142,6 +226,45 @@ export async function evaluateOrderFraud({
       .filter(Boolean)
       .join('/');
     reasons.push(`Blacklisted ${matched} detected`);
+
+    if (config.hardBlockBlocklisted) {
+      hardBlock = true;
+      blockMessage = isPhoneBlocked
+        ? config.blockedPhoneMessage
+        : isIpBlocked
+        ? config.blockedIpMessage
+        : config.blockedDeviceMessage;
+    }
+  }
+
+  // 1b. Proxy/VPN & Incognito checks
+  const hasProxyHeader = Boolean(
+    headers?.['via'] ||
+      headers?.['x-proxy-id'] ||
+      headers?.['proxy-connection'] ||
+      headers?.['x-anonymizer']
+  );
+  const isForeignTz = Boolean(timezone && timezone !== 'Asia/Dhaka');
+  if (hasProxyHeader || isForeignTz) {
+    score += hasProxyHeader ? 35 : 20;
+    reasons.push(
+      hasProxyHeader
+        ? 'Proxy/VPN network header detected'
+        : `Timezone mismatch (${timezone}, possible VPN/Proxy)`
+    );
+    if (config.blockVpn && !hardBlock) {
+      hardBlock = true;
+      blockMessage = config.vpnBlockMessage;
+    }
+  }
+
+  if (isIncognito) {
+    score += 25;
+    reasons.push('Incognito / Private browsing mode detected');
+    if (config.blockIncognito && !hardBlock) {
+      hardBlock = true;
+      blockMessage = config.incognitoBlockMessage;
+    }
   }
 
   // 2. Prior order history on same phone
@@ -170,21 +293,49 @@ export async function evaluateOrderFraud({
     }
   }
 
-  // 4. Velocity check (multiple orders from same phone, IP, or device in recent window)
+  // 4. Separate Velocity & Order Limit checks (Phone, IP, Device Fingerprint, Cookie)
   const windowStart = new Date(Date.now() - config.velocityWindowMinutes * 60 * 1000);
-  const velocityOr = [];
-  if (phone) velocityOr.push({ 'shippingAddress.phone': phone });
-  if (ip) velocityOr.push({ 'attribution.clientIp': ip });
-  if (deviceFingerprint) velocityOr.push({ 'fraudCheck.signals.deviceFingerprint': deviceFingerprint });
-
-  if (velocityOr.length > 0) {
-    const recentCount = await Order.countDocuments({
-      createdAt: { $gte: windowStart },
-      $or: velocityOr,
-    });
-    if (recentCount >= config.velocityMaxOrders) {
+  const checkLimit = async (query, limitVal, label, shouldHardBlock = false) => {
+    if (!query || limitVal <= 0) return;
+    const count = await Order.countDocuments({ createdAt: { $gte: windowStart }, ...query });
+    if (count >= limitVal) {
       score += 30;
-      reasons.push(`High order velocity (${recentCount} recent orders in ${config.velocityWindowMinutes}m)`);
+      reasons.push(`${label} order limit reached (${count}/${limitVal} in ${config.velocityWindowMinutes}m)`);
+      if (shouldHardBlock && !hardBlock) {
+        hardBlock = true;
+        blockMessage = config.limitExceededMessage;
+      }
+    }
+  };
+
+  await Promise.all([
+    phone ? checkLimit({ 'shippingAddress.phone': phone }, config.phoneMaxOrders, 'Phone', config.phoneMaxOrders > 0) : null,
+    ip ? checkLimit({ 'attribution.clientIp': ip }, config.ipMaxOrders, 'IP', config.ipMaxOrders > 0) : null,
+    deviceFingerprint
+      ? checkLimit({ 'fraudCheck.signals.deviceFingerprint': deviceFingerprint }, config.deviceMaxOrders, 'Device', config.deviceMaxOrders > 0)
+      : null,
+    resolvedCookieId
+      ? checkLimit({ 'fraudCheck.signals.cookieId': resolvedCookieId }, config.cookieMaxOrders, 'Cookie', config.cookieMaxOrders > 0)
+      : null,
+  ]);
+
+  // Combined fallback velocity check when no specific per-signal limit was exceeded
+  if (config.phoneMaxOrders === 0 && config.ipMaxOrders === 0 && config.deviceMaxOrders === 0 && config.cookieMaxOrders === 0) {
+    const velocityOr = [];
+    if (phone) velocityOr.push({ 'shippingAddress.phone': phone });
+    if (ip) velocityOr.push({ 'attribution.clientIp': ip });
+    if (deviceFingerprint) velocityOr.push({ 'fraudCheck.signals.deviceFingerprint': deviceFingerprint });
+    if (resolvedCookieId) velocityOr.push({ 'fraudCheck.signals.cookieId': resolvedCookieId });
+
+    if (velocityOr.length > 0) {
+      const recentCount = await Order.countDocuments({
+        createdAt: { $gte: windowStart },
+        $or: velocityOr,
+      });
+      if (recentCount >= config.velocityMaxOrders) {
+        score += 30;
+        reasons.push(`High order velocity (${recentCount} recent orders in ${config.velocityWindowMinutes}m)`);
+      }
     }
   }
 
@@ -192,10 +343,6 @@ export async function evaluateOrderFraud({
   if (webdriver) {
     score += 40;
     reasons.push('Automated/headless browser detected (webdriver)');
-  }
-  if (timezone && timezone !== 'Asia/Dhaka') {
-    score += 20;
-    reasons.push(`Timezone mismatch (${timezone}, possible VPN/Proxy)`);
   }
   if (cleanSignals.checkoutDurationSec !== null && cleanSignals.checkoutDurationSec < 5) {
     score += 25;
@@ -209,15 +356,17 @@ export async function evaluateOrderFraud({
   const finalScore = Math.min(100, score);
   const level = finalScore >= 70 ? 'HIGH' : finalScore >= 40 ? 'MEDIUM' : 'LOW';
   const isFlagged = finalScore >= config.otpThreshold;
-  const otpRequired = Boolean(config.otpEnabled && isFlagged);
+  const otpRequired = Boolean(!hardBlock && config.otpEnabled && isFlagged);
 
   return {
     score: finalScore,
     level,
-    status: isFlagged ? 'FLAGGED' : 'CLEARED',
+    status: hardBlock ? 'BLOCKED' : isFlagged ? 'FLAGGED' : 'CLEARED',
     reasons,
     signals: cleanSignals,
     otpRequired,
+    hardBlock,
+    blockMessage,
     config,
   };
 }

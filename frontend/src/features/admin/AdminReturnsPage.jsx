@@ -108,7 +108,22 @@ export function AdminReturnsPage() {
     highValueCodLimit: 10000,
     velocityWindowMinutes: 60,
     velocityMaxOrders: 2,
+    phoneMaxOrders: 0,
+    ipMaxOrders: 0,
+    deviceMaxOrders: 0,
+    cookieMaxOrders: 0,
     otpExpiryMinutes: 10,
+    strictBdPhoneValidation: false,
+    hardBlockBlocklisted: true,
+    blockVpn: false,
+    blockIncognito: false,
+    blockedPhoneMessage: '',
+    blockedIpMessage: '',
+    blockedDeviceMessage: '',
+    vpnBlockMessage: '',
+    incognitoBlockMessage: '',
+    invalidPhoneMessage: '',
+    limitExceededMessage: '',
     blocklistedPhonesText: '',
     blocklistedIpsText: '',
     blocklistedDevicesText: '',
@@ -123,7 +138,22 @@ export function AdminReturnsPage() {
       highValueCodLimit: serverFraudConfig.highValueCodLimit ?? 10000,
       velocityWindowMinutes: serverFraudConfig.velocityWindowMinutes ?? 60,
       velocityMaxOrders: serverFraudConfig.velocityMaxOrders ?? 2,
+      phoneMaxOrders: serverFraudConfig.phoneMaxOrders ?? 0,
+      ipMaxOrders: serverFraudConfig.ipMaxOrders ?? 0,
+      deviceMaxOrders: serverFraudConfig.deviceMaxOrders ?? 0,
+      cookieMaxOrders: serverFraudConfig.cookieMaxOrders ?? 0,
       otpExpiryMinutes: serverFraudConfig.otpExpiryMinutes ?? 10,
+      strictBdPhoneValidation: Boolean(serverFraudConfig.strictBdPhoneValidation),
+      hardBlockBlocklisted: serverFraudConfig.hardBlockBlocklisted !== false,
+      blockVpn: Boolean(serverFraudConfig.blockVpn),
+      blockIncognito: Boolean(serverFraudConfig.blockIncognito),
+      blockedPhoneMessage: serverFraudConfig.blockedPhoneMessage || '',
+      blockedIpMessage: serverFraudConfig.blockedIpMessage || '',
+      blockedDeviceMessage: serverFraudConfig.blockedDeviceMessage || '',
+      vpnBlockMessage: serverFraudConfig.vpnBlockMessage || '',
+      incognitoBlockMessage: serverFraudConfig.incognitoBlockMessage || '',
+      invalidPhoneMessage: serverFraudConfig.invalidPhoneMessage || '',
+      limitExceededMessage: serverFraudConfig.limitExceededMessage || '',
       blocklistedPhonesText: (serverFraudConfig.blocklistedPhones || []).join(', '),
       blocklistedIpsText: (serverFraudConfig.blocklistedIps || []).join(', '),
       blocklistedDevicesText: (serverFraudConfig.blocklistedDevices || []).join(', '),
@@ -583,6 +613,56 @@ export function AdminReturnsPage() {
             </div>
           </div>
 
+          {/* Upgraded Hard-Block & Signal Controls */}
+          <div className="mt-4 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+            {[
+              { key: 'strictBdPhoneValidation', label: 'Strict 11-Digit BD Phone Check' },
+              { key: 'hardBlockBlocklisted', label: 'Hard-Block Blacklisted Users' },
+              { key: 'blockVpn', label: 'Block VPN / Foreign Timezone' },
+              { key: 'blockIncognito', label: 'Block Incognito / Private Mode' },
+            ].map((opt) => (
+              <label
+                key={opt.key}
+                className="flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-[11px] font-semibold text-slate-700"
+              >
+                <input
+                  type="checkbox"
+                  checked={Boolean(fraudRulesForm[opt.key])}
+                  onChange={(e) =>
+                    setFraudRulesForm((f) => ({ ...f, [opt.key]: e.target.checked }))
+                  }
+                  className="h-4 w-4 rounded border-slate-300 text-indigo-600"
+                />
+                <span>{opt.label}</span>
+              </label>
+            ))}
+          </div>
+
+          {/* Per-Signal Order Limits */}
+          <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {[
+              { key: 'phoneMaxOrders', label: 'Phone Order Limit (0 = off)' },
+              { key: 'ipMaxOrders', label: 'IP Order Limit (0 = off)' },
+              { key: 'deviceMaxOrders', label: 'Fingerprint Limit (0 = off)' },
+              { key: 'cookieMaxOrders', label: 'Cookie Order Limit (0 = off)' },
+            ].map((fld) => (
+              <div key={fld.key}>
+                <label className="mb-1 block text-[11px] font-semibold text-slate-600">
+                  {fld.label}
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  value={fraudRulesForm[fld.key]}
+                  onChange={(e) =>
+                    setFraudRulesForm((f) => ({ ...f, [fld.key]: Number(e.target.value) || 0 }))
+                  }
+                  className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs"
+                />
+              </div>
+            ))}
+          </div>
+
           <div className="mt-4 grid gap-4 md:grid-cols-3">
             <div>
               <label className="mb-1 block text-[11px] font-semibold text-slate-600">
@@ -622,6 +702,38 @@ export function AdminReturnsPage() {
             </div>
           </div>
 
+          {/* Custom Block Messages */}
+          <details className="mt-4 rounded-xl border border-slate-200 bg-slate-50/70 p-3">
+            <summary className="cursor-pointer text-xs font-semibold text-slate-700">
+              Custom Block &amp; Warning Messages (Phone, IP, Device, VPN, Incognito, Order Limit)
+            </summary>
+            <div className="mt-3 grid gap-3 md:grid-cols-2">
+              {[
+                { key: 'blockedPhoneMessage', label: 'Blocked Phone Message' },
+                { key: 'blockedIpMessage', label: 'Blocked IP Message' },
+                { key: 'blockedDeviceMessage', label: 'Blocked Device Message' },
+                { key: 'vpnBlockMessage', label: 'VPN / Proxy Block Message' },
+                { key: 'incognitoBlockMessage', label: 'Incognito Mode Block Message' },
+                { key: 'invalidPhoneMessage', label: 'Invalid 11-Digit Phone Message' },
+                { key: 'limitExceededMessage', label: 'Order Limit Exceeded Message' },
+              ].map((m) => (
+                <div key={m.key}>
+                  <label className="mb-1 block text-[11px] font-semibold text-slate-600">
+                    {m.label}
+                  </label>
+                  <input
+                    type="text"
+                    value={fraudRulesForm[m.key] || ''}
+                    onChange={(e) =>
+                      setFraudRulesForm((f) => ({ ...f, [m.key]: e.target.value }))
+                    }
+                    className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs"
+                  />
+                </div>
+              ))}
+            </div>
+          </details>
+
           <div className="mt-4 flex justify-end">
             <button
               type="button"
@@ -634,7 +746,22 @@ export function AdminReturnsPage() {
                   highValueCodLimit: fraudRulesForm.highValueCodLimit,
                   velocityWindowMinutes: fraudRulesForm.velocityWindowMinutes,
                   velocityMaxOrders: fraudRulesForm.velocityMaxOrders,
+                  phoneMaxOrders: fraudRulesForm.phoneMaxOrders,
+                  ipMaxOrders: fraudRulesForm.ipMaxOrders,
+                  deviceMaxOrders: fraudRulesForm.deviceMaxOrders,
+                  cookieMaxOrders: fraudRulesForm.cookieMaxOrders,
                   otpExpiryMinutes: fraudRulesForm.otpExpiryMinutes,
+                  strictBdPhoneValidation: fraudRulesForm.strictBdPhoneValidation,
+                  hardBlockBlocklisted: fraudRulesForm.hardBlockBlocklisted,
+                  blockVpn: fraudRulesForm.blockVpn,
+                  blockIncognito: fraudRulesForm.blockIncognito,
+                  blockedPhoneMessage: fraudRulesForm.blockedPhoneMessage,
+                  blockedIpMessage: fraudRulesForm.blockedIpMessage,
+                  blockedDeviceMessage: fraudRulesForm.blockedDeviceMessage,
+                  vpnBlockMessage: fraudRulesForm.vpnBlockMessage,
+                  incognitoBlockMessage: fraudRulesForm.incognitoBlockMessage,
+                  invalidPhoneMessage: fraudRulesForm.invalidPhoneMessage,
+                  limitExceededMessage: fraudRulesForm.limitExceededMessage,
                   blocklistedPhones: parseList(fraudRulesForm.blocklistedPhonesText),
                   blocklistedIps: parseList(fraudRulesForm.blocklistedIpsText),
                   blocklistedDevices: parseList(fraudRulesForm.blocklistedDevicesText),

@@ -22,6 +22,21 @@ function getOrCreateDeviceSeed() {
   }
 }
 
+function getOrCreateCookieId() {
+  const cookieName = 'sb_cid';
+  try {
+    const match = document.cookie
+      .split('; ')
+      .find((row) => row.startsWith(`${cookieName}=`));
+    if (match) return decodeURIComponent(match.split('=')[1] || '');
+    const id = `cid_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
+    document.cookie = `${cookieName}=${encodeURIComponent(id)}; max-age=31536000; path=/; SameSite=Lax`;
+    return id;
+  } catch {
+    return '';
+  }
+}
+
 export function collectFraudSignals(checkoutStartedAtMs = null) {
   if (typeof window === 'undefined') {
     return {};
@@ -42,6 +57,8 @@ export function collectFraudSignals(checkoutStartedAtMs = null) {
   const platform = String(navigator.platform || '');
   const cores = String(navigator.hardwareConcurrency || '');
   const seed = getOrCreateDeviceSeed();
+  const cookieId = getOrCreateCookieId();
+  const isIncognito = seed === 'incognito' || !cookieId;
 
   const rawFp = [seed, timezone, language, screenStr, platform, cores].join('|');
   const deviceFingerprint = `fp_${hashString(rawFp)}_${hashString(seed)}`;
@@ -53,6 +70,8 @@ export function collectFraudSignals(checkoutStartedAtMs = null) {
 
   return {
     deviceFingerprint,
+    cookieId,
+    isIncognito,
     timezone: timezone.slice(0, 80),
     language,
     screen: screenStr.slice(0, 40),

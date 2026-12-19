@@ -210,8 +210,14 @@ export const createOrder = asyncHandler(async (req, res) => {
     totalAmount,
     clientIp,
     userAgent,
+    headers: req.headers,
+    cookieId: req.cookies?.sb_cid || fraudSignals?.cookieId || '',
     fraudSignals: fraudSignals && typeof fraudSignals === 'object' ? fraudSignals : {},
   });
+
+  if (fraudEval.hardBlock) {
+    throw new ApiError(403, fraudEval.blockMessage || 'Your order could not be processed due to security restrictions.');
+  }
 
   const otpCode = fraudEval.otpRequired ? generateOtpCode() : '';
   const otpNow = new Date();
