@@ -17,8 +17,11 @@ import {
   BRAND_SWATCHES,
   BUILDER_ICON_NAMES,
   ENTRANCE_ANIMATIONS,
+  FLOATING_LAYER_PRESETS,
   FONT_FAMILIES,
+  GRADIENT_TYPES,
   HOVER_EFFECTS,
+  LOOP_ANIMATIONS,
   SECTION_DESIGN_PRESETS,
   SHADOW_PRESETS,
   SHAPE_DIVIDERS,
@@ -434,23 +437,52 @@ export function SectionInspectorPanel({
                   })
                 }
               />
-              <Field label={`Angle (${bg.gradientAngle ?? 135}°)`}>
-                <input
-                  type="range"
-                  min={0}
-                  max={360}
-                  value={bg.gradientAngle ?? 135}
-                  onChange={(e) =>
+              <Field label="Gradient Type">
+                <CustomSelect
+                  value={bg.gradientType || 'linear'}
+                  onChange={(v) =>
                     onUpdate((sec) => {
-                      sec.settings.background = {
-                        ...(sec.settings.background || {}),
-                        gradientAngle: Number(e.target.value),
-                      };
+                      sec.settings.background = { ...(sec.settings.background || {}), gradientType: v };
                     })
                   }
-                  className="w-full accent-[#C25972]"
+                  options={GRADIENT_TYPES}
                 />
               </Field>
+              {bg.gradientType === 'radial' ? (
+                <Field label="Radial Center (e.g. 80% 20%)">
+                  <input
+                    value={bg.radialPosition || '80% 20%'}
+                    placeholder="80% 20%"
+                    onChange={(e) =>
+                      onUpdate((sec) => {
+                        sec.settings.background = {
+                          ...(sec.settings.background || {}),
+                          radialPosition: e.target.value,
+                        };
+                      })
+                    }
+                    className={`${inspectorInputCls} font-mono`}
+                  />
+                </Field>
+              ) : (
+                <Field label={`Angle (${bg.gradientAngle ?? 135}°)`}>
+                  <input
+                    type="range"
+                    min={0}
+                    max={360}
+                    value={bg.gradientAngle ?? 135}
+                    onChange={(e) =>
+                      onUpdate((sec) => {
+                        sec.settings.background = {
+                          ...(sec.settings.background || {}),
+                          gradientAngle: Number(e.target.value),
+                        };
+                      })
+                    }
+                    className="w-full accent-[#C25972]"
+                  />
+                </Field>
+              )}
             </>
           )}
           {bg.type === 'gradient' && (
@@ -709,6 +741,169 @@ export function SectionInspectorPanel({
           ) : null}
         </InspectorGroup>
 
+        <InspectorGroup title="Floating & Particle Layers" defaultOpen={Array.isArray(st.floatingLayers) && st.floatingLayers.length > 0}>
+          <div className="flex flex-wrap gap-1.5">
+            {FLOATING_LAYER_PRESETS.map((preset) => (
+              <button
+                key={preset.id}
+                type="button"
+                onClick={() =>
+                  onUpdate((sec) => {
+                    const list = Array.isArray(sec.settings.floatingLayers)
+                      ? [...sec.settings.floatingLayers]
+                      : [];
+                    list.push({
+                      ...preset.layer,
+                      id: `fl_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`,
+                    });
+                    sec.settings.floatingLayers = list;
+                  })
+                }
+                className="rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-[10px] font-semibold text-slate-700 hover:border-[#C25972] hover:bg-[#F9EEF1]"
+              >
+                {preset.label}
+              </button>
+            ))}
+          </div>
+          {(Array.isArray(st.floatingLayers) ? st.floatingLayers : []).map((layer, lIdx) => {
+            const setLayer = (patch) =>
+              onUpdate((sec) => {
+                const list = Array.isArray(sec.settings.floatingLayers)
+                  ? [...sec.settings.floatingLayers]
+                  : [];
+                if (list[lIdx]) list[lIdx] = { ...list[lIdx], ...patch };
+                sec.settings.floatingLayers = list;
+              });
+            return (
+              <div key={layer.id || lIdx} className="space-y-1.5 rounded-xl border border-slate-200 bg-slate-50/70 p-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="truncate text-[10px] font-bold uppercase text-slate-600">
+                    Layer {lIdx + 1}: {layer.type || 'pill'} {layer.text ? `· ${layer.text}` : ''}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onUpdate((sec) => {
+                        sec.settings.floatingLayers = (sec.settings.floatingLayers || []).filter(
+                          (_, i) => i !== lIdx
+                        );
+                      })
+                    }
+                    className="rounded px-1.5 py-0.5 text-[10px] font-semibold text-rose-600 hover:bg-rose-50"
+                  >
+                    Remove
+                  </button>
+                </div>
+                <div className="grid grid-cols-2 gap-1.5">
+                  <Field label="Type">
+                    <CustomSelect
+                      value={layer.type || 'pill'}
+                      onChange={(v) => setLayer({ type: v })}
+                      options={[
+                        { value: 'pill', label: 'Pill Badge' },
+                        { value: 'text', label: 'Text' },
+                        { value: 'orb', label: 'Glow Orb' },
+                        { value: 'ring', label: 'Ring' },
+                        { value: 'image', label: 'Image' },
+                      ]}
+                    />
+                  </Field>
+                  <Field label="Loop Motion">
+                    <CustomSelect
+                      value={layer.loopAnimation || 'none'}
+                      onChange={(v) => setLayer({ loopAnimation: v })}
+                      options={LOOP_ANIMATIONS}
+                    />
+                  </Field>
+                </div>
+                {(layer.type === 'pill' || layer.type === 'text' || !layer.type) && (
+                  <Field label="Text">
+                    <input
+                      value={layer.text || ''}
+                      onChange={(e) => setLayer({ text: e.target.value })}
+                      className={inspectorInputCls}
+                    />
+                  </Field>
+                )}
+                <div className="grid grid-cols-4 gap-1">
+                  {['top', 'right', 'bottom', 'left'].map((posKey) => (
+                    <Field key={posKey} label={posKey}>
+                      <input
+                        value={layer[posKey] || ''}
+                        placeholder="auto"
+                        onChange={(e) => setLayer({ [posKey]: e.target.value })}
+                        className={`${inspectorInputCls} px-1.5 font-mono text-[10px]`}
+                      />
+                    </Field>
+                  ))}
+                </div>
+                <div className="grid grid-cols-2 gap-1.5">
+                  <Field label="Text / Border">
+                    <input
+                      value={layer.color || layer.borderColor || ''}
+                      placeholder="#bae6fd"
+                      onChange={(e) => setLayer({ color: e.target.value, borderColor: e.target.value })}
+                      className={`${inspectorInputCls} font-mono text-[10px]`}
+                    />
+                  </Field>
+                  <Field label="BG Color">
+                    <input
+                      value={layer.bgColor || ''}
+                      placeholder="rgba(255,255,255,0.08)"
+                      onChange={(e) => setLayer({ bgColor: e.target.value })}
+                      className={`${inspectorInputCls} font-mono text-[10px]`}
+                    />
+                  </Field>
+                </div>
+                <div className="grid grid-cols-3 gap-1.5">
+                  <Field label="Size">
+                    <input
+                      value={layer.size || layer.fontSize || ''}
+                      placeholder={layer.type === 'orb' ? '240px' : '12px'}
+                      onChange={(e) =>
+                        setLayer(
+                          layer.type === 'orb' || layer.type === 'ring' || layer.type === 'image'
+                            ? { size: e.target.value }
+                            : { fontSize: e.target.value }
+                        )
+                      }
+                      className={`${inspectorInputCls} font-mono text-[10px]`}
+                    />
+                  </Field>
+                  <Field label="Speed (ms)">
+                    <input
+                      type="number"
+                      step={500}
+                      value={layer.loopDurationMs ?? 6000}
+                      onChange={(e) => setLayer({ loopDurationMs: Number(e.target.value) })}
+                      className={inspectorInputCls}
+                    />
+                  </Field>
+                  <Field label="Opacity">
+                    <input
+                      type="number"
+                      step="0.05"
+                      min="0"
+                      max="1"
+                      value={layer.opacity ?? 0.9}
+                      onChange={(e) => setLayer({ opacity: Number(e.target.value) })}
+                      className={inspectorInputCls}
+                    />
+                  </Field>
+                </div>
+                <label className="flex items-center justify-between pt-0.5 text-[10px] text-slate-600">
+                  <span>Hide on Mobile</span>
+                  <input
+                    type="checkbox"
+                    checked={Boolean(layer.hideOnMobile)}
+                    onChange={(e) => setLayer({ hideOnMobile: e.target.checked })}
+                  />
+                </label>
+              </div>
+            );
+          })}
+        </InspectorGroup>
+
         <InspectorGroup title="Watermark Layer (Text / Image)">
           <label className="flex items-center justify-between rounded-lg border border-slate-200 px-2.5 py-2">
             <span className="text-[11px] font-semibold text-slate-700">Enable Watermark</span>
@@ -961,6 +1156,53 @@ export function SectionInspectorPanel({
                   sec.settings.animation = {
                     ...(sec.settings.animation || {}),
                     delayMs: Number(e.target.value),
+                  };
+                })
+              }
+              className={inspectorInputCls}
+            />
+          </Field>
+        </div>
+        <label className="flex items-center justify-between rounded-lg border border-slate-200 px-2.5 py-1.5">
+          <span className="text-[11px] font-medium text-slate-700">Reveal on Scroll</span>
+          <input
+            type="checkbox"
+            checked={Boolean(anim.scrollReveal)}
+            onChange={(e) =>
+              onUpdate((sec) => {
+                sec.settings.animation = {
+                  ...(sec.settings.animation || {}),
+                  scrollReveal: e.target.checked,
+                };
+              })
+            }
+          />
+        </label>
+        <div className="grid grid-cols-2 gap-2">
+          <Field label="Loop Motion">
+            <CustomSelect
+              value={anim.loop || 'none'}
+              onChange={(v) =>
+                onUpdate((sec) => {
+                  sec.settings.animation = {
+                    ...(sec.settings.animation || {}),
+                    loop: v,
+                  };
+                })
+              }
+              options={LOOP_ANIMATIONS}
+            />
+          </Field>
+          <Field label="Loop Speed (ms)">
+            <input
+              type="number"
+              step={250}
+              value={anim.loopDurationMs ?? 5500}
+              onChange={(e) =>
+                onUpdate((sec) => {
+                  sec.settings.animation = {
+                    ...(sec.settings.animation || {}),
+                    loopDurationMs: Number(e.target.value),
                   };
                 })
               }
@@ -2023,6 +2265,62 @@ export function WidgetAdvancedPanel({
                     animation: {
                       ...(w.advanced?.animation || {}),
                       delayMs: Number(e.target.value),
+                    },
+                  };
+                })
+              }
+              className={inspectorInputCls}
+            />
+          </Field>
+        </div>
+        <label className="flex items-center justify-between rounded-lg border border-slate-200 px-2.5 py-1.5">
+          <span className="text-[11px] font-medium text-slate-700">Reveal on Scroll</span>
+          <input
+            type="checkbox"
+            checked={Boolean(anim.scrollReveal)}
+            onChange={(e) =>
+              onUpdate((w) => {
+                w.advanced = {
+                  ...(w.advanced || {}),
+                  animation: {
+                    ...(w.advanced?.animation || {}),
+                    scrollReveal: e.target.checked,
+                  },
+                };
+              })
+            }
+          />
+        </label>
+        <div className="grid grid-cols-2 gap-2">
+          <Field label="Loop Motion">
+            <CustomSelect
+              value={anim.loop || 'none'}
+              onChange={(v) =>
+                onUpdate((w) => {
+                  w.advanced = {
+                    ...(w.advanced || {}),
+                    animation: {
+                      ...(w.advanced?.animation || {}),
+                      loop: v,
+                    },
+                  };
+                })
+              }
+              options={LOOP_ANIMATIONS}
+            />
+          </Field>
+          <Field label="Loop Speed (ms)">
+            <input
+              type="number"
+              step={250}
+              value={anim.loopDurationMs ?? 5500}
+              onChange={(e) =>
+                onUpdate((w) => {
+                  w.advanced = {
+                    ...(w.advanced || {}),
+                    animation: {
+                      ...(w.advanced?.animation || {}),
+                      loopDurationMs: Number(e.target.value),
                     },
                   };
                 })

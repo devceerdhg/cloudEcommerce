@@ -670,7 +670,13 @@ function WidgetRenderer({
                   </div>
                 )}
                 {childWidgets.map((cw) => (
-                  <div key={cw.id} style={buildWidgetWrapperStyle(cw, previewMode)}>
+                  <div
+                    key={cw.id}
+                    id={cw.advanced?.anchorId || undefined}
+                    data-bid={cw.id}
+                    className={cw.advanced?.cssClass || undefined}
+                    style={buildWidgetWrapperStyle(cw, previewMode)}
+                  >
                     <WidgetRenderer
                       widget={cw}
                       previewMode={previewMode}
@@ -1159,9 +1165,61 @@ export function PageBuilderRenderer({
   const [dropTarget, setDropTarget] = useState(null);
   const [draggingId, setDraggingId] = useState(null);
   const [ctxMenu, setCtxMenu] = useState(null);
+  const [revealedIds, setRevealedIds] = useState(() => new Set());
   const sections = Array.isArray(builderData?.sections) ? builderData.sections : [];
   const bg = builderData?.pageSettings?.background || '#FAF7F5';
   const isStacked = previewMode === 'mobile';
+
+  // Scroll-triggered reveal observer for sections/widgets with `animation.scrollReveal: true`
+  useEffect(() => {
+    if (isEditing || typeof window === 'undefined' || typeof IntersectionObserver === 'undefined') {
+      return undefined;
+    }
+    const nodes = document.querySelectorAll('[data-cms-reveal="pending"]');
+    if (!nodes.length) return undefined;
+
+    const io = new IntersectionObserver(
+      (entries) => {
+        const newlyVisible = [];
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            const bid = entry.target.getAttribute('data-bid');
+            if (bid) newlyVisible.push(bid);
+            io.unobserve(entry.target);
+          }
+        }
+        if (newlyVisible.length) {
+          setRevealedIds((prev) => {
+            const next = new Set(prev);
+            newlyVisible.forEach((id) => next.add(id));
+            return next;
+          });
+        }
+      },
+      { threshold: 0.08, rootMargin: '0px 0px -24px 0px' }
+    );
+    nodes.forEach((el) => io.observe(el));
+
+    // Safety fallback: reveal anything still hidden after 1.8s so content never stays stuck invisible
+    const fallbackTimer = setTimeout(() => {
+      const remaining = document.querySelectorAll('[data-cms-reveal="pending"]');
+      if (remaining.length) {
+        setRevealedIds((prev) => {
+          const next = new Set(prev);
+          remaining.forEach((el) => {
+            const bid = el.getAttribute('data-bid');
+            if (bid) next.add(bid);
+          });
+          return next;
+        });
+      }
+    }, 1800);
+
+    return () => {
+      io.disconnect();
+      clearTimeout(fallbackTimer);
+    };
+  }, [isEditing, builderData]);
 
   useEffect(() => {
     if (!ctxMenu) return undefined;
@@ -1355,11 +1413,22 @@ export function PageBuilderRenderer({
         const reverseMobile = Boolean(sec.settings?.reverseMobile);
         const vAlign = sec.settings?.verticalAlign || 'stretch';
 
+        const secRevealState =
+          !isEditing &&
+          sec.settings?.animation?.scrollReveal &&
+          sec.settings?.animation?.entrance &&
+          sec.settings.animation.entrance !== 'none'
+            ? revealedIds.has(sec.id)
+              ? 'in'
+              : 'pending'
+            : undefined;
+
         return (
           <section
             key={sec.id}
             id={sec.settings?.anchorId || undefined}
             data-bid={sec.id}
+            data-cms-reveal={secRevealState}
             onDragOver={(e) => handleSectionDragOver(e, sIdx)}
             onDrop={(e) => handleSectionDrop(e, sIdx)}
             onDragEnd={clearDragState}
@@ -1444,6 +1513,105 @@ export function PageBuilderRenderer({
                 ) : (
                   sec.settings.watermark.text || ''
                 )}
+              </div>
+            )}
+
+            {Array.isArray(sec.settings?.floatingLayers) && sec.settings.floatingLayers.length > 0 && (
+              <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+                {sec.settings.floatingLayers.map((layer, lIdx) => {
+                  if (!layer || layer.enabled === false) return null;
+                  if (previewMode === 'mobile' && layer.hideOnMobile) return null;
+                  const lid = layer.id || `${sec.id}_fl_${lIdx}`;
+                  const lType = layer.type || 'pill';
+                  const baseStyle = {
+                    position: 'absolute',
+                    top: layer.top || undefined,
+                    right: layer.right || undefined,
+                    bottom: layer.bottom || undefined,
+                    left: layer.left || undefined,
+                    zIndex: layer.zIndex !== undefined ? Number(layer.zIndex) : 2,
+                    opacity: layer.opacity !== undefined ? Number(layer.opacity) : 0.9,
+                    transform: layer.transform || (layer.rotate ? `rotate(${layer.rotate}deg)` : undefined),
+                    pointerEvents: 'none',
+                  };
+                  if (lType === 'orb') {
+                    const size = layer.size || '240px';
+                    return (
+                      <div
+                        key={lid}
+                        data-fl-id={lid}
+                        className={layer.hideOnMobile ? 'hidden md:block' : ''}
+                        style={{
+                          ...baseStyle,
+                          width: size,
+                          height: size,
+                          borderRadius: '9999px',
+                          backgroundColor: layer.bgColor || 'rgba(59,130,246,0.28)',
+                          filter: `blur(${layer.blur || '70px'})`,
+                        }}
+                      />
+                    );
+                  }
+                  if (lType === 'ring') {
+                    const size = layer.size || '56px';
+                    return (
+                      <div
+                        key={lid}
+                        data-fl-id={lid}
+                        className={layer.hideOnMobile ? 'hidden md:block' : ''}
+                        style={{
+                          ...baseStyle,
+                          width: size,
+                          height: size,
+                          borderRadius: '9999px',
+                          border: `${layer.borderWidth || '2px'} ${layer.borderStyle || 'dashed'} ${layer.borderColor || 'rgba(245,158,11,0.38)'}`,
+                          backgroundColor: layer.bgColor || 'transparent',
+                        }}
+                      />
+                    );
+                  }
+                  if (lType === 'image' && layer.image) {
+                    return (
+                      <img
+                        key={lid}
+                        data-fl-id={lid}
+                        src={layer.image}
+                        alt=""
+                        className={`max-w-none ${layer.hideOnMobile ? 'hidden md:block' : ''}`}
+                        style={{
+                          ...baseStyle,
+                          width: layer.size || layer.width || '96px',
+                          height: 'auto',
+                        }}
+                      />
+                    );
+                  }
+                  return (
+                    <span
+                      key={lid}
+                      data-fl-id={lid}
+                      className={`select-none whitespace-nowrap ${layer.hideOnMobile ? 'hidden md:inline-flex' : 'inline-flex'} items-center justify-center`}
+                      style={{
+                        ...baseStyle,
+                        padding: lType === 'text' ? '0' : layer.padding || '6px 13px',
+                        borderRadius: lType === 'text' ? '0' : layer.borderRadius || '9999px',
+                        backgroundColor: lType === 'text' ? 'transparent' : layer.bgColor || 'rgba(255,255,255,0.08)',
+                        border:
+                          lType === 'text'
+                            ? 'none'
+                            : `1px solid ${layer.borderColor || 'rgba(255,255,255,0.18)'}`,
+                        color: layer.color || '#bae6fd',
+                        fontFamily: layer.fontFamily || "'Inter', sans-serif",
+                        fontSize: layer.fontSize || '12px',
+                        fontWeight: layer.fontWeight || '600',
+                        backdropFilter: lType === 'text' ? undefined : 'blur(6px)',
+                        WebkitBackdropFilter: lType === 'text' ? undefined : 'blur(6px)',
+                      }}
+                    >
+                      {layer.text || ''}
+                    </span>
+                  );
+                })}
               </div>
             )}
 

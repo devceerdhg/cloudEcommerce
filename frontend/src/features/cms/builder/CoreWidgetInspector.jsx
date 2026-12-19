@@ -597,6 +597,18 @@ export function CoreWidgetInspector({ widget, onPatch, onUploadImage, uploading 
               <Text label="Question Font" value={c.questionFont} onChange={(v) => set('questionFont', v)} placeholder="Domine" />
             </div>
           )}
+          {(c.skin === 'cards' || !c.skin) && (
+            <div className="space-y-2 rounded-lg border border-slate-200 bg-slate-50/70 p-2">
+              <Row>
+                <Text label="Active Border" value={c.activeBorderColor} onChange={(v) => set('activeBorderColor', v)} placeholder="#C25972" mono />
+                <Text label="Active BG" value={c.activeBgColor} onChange={(v) => set('activeBgColor', v)} placeholder="#FAF7F5" mono />
+              </Row>
+              <Row>
+                <Text label="Question Color" value={c.questionColor} onChange={(v) => set('questionColor', v)} placeholder="#1F171A" mono />
+                <Text label="Answer Color" value={c.answerColor} onChange={(v) => set('answerColor', v)} placeholder="#6B5B61" mono />
+              </Row>
+            </div>
+          )}
           <ListEditor
             items={c.items || []}
             onChange={(items) => set('items', items)}

@@ -139,6 +139,79 @@ export const ENTRANCE_ANIMATIONS = [
   { value: 'zoom-in', label: 'Zoom In' },
 ];
 
+export const LOOP_ANIMATIONS = [
+  { value: 'none', label: 'None' },
+  { value: 'float', label: 'Float (Gentle)' },
+  { value: 'float-slow', label: 'Float (Slow Drift)' },
+  { value: 'bob', label: 'Bob Up & Down' },
+  { value: 'pulse', label: 'Soft Pulse' },
+  { value: 'glow-pulse', label: 'Glow Pulse' },
+  { value: 'spin-slow', label: 'Slow Spin' },
+  { value: 'shimmer', label: 'Opacity Shimmer' },
+];
+
+export const GRADIENT_TYPES = [
+  { value: 'linear', label: 'Linear Gradient' },
+  { value: 'radial', label: 'Radial Glow' },
+];
+
+export const FLOATING_LAYER_PRESETS = [
+  {
+    id: 'pill',
+    label: '+ Formula / Pill Badge',
+    layer: {
+      type: 'pill',
+      text: 'F = ma',
+      top: '14%',
+      left: '8%',
+      color: '#bae6fd',
+      bgColor: 'rgba(255,255,255,0.08)',
+      borderColor: 'rgba(255,255,255,0.18)',
+      fontSize: '12px',
+      opacity: 0.9,
+      zIndex: 2,
+      loopAnimation: 'float',
+      loopDurationMs: 6000,
+      hideOnMobile: true,
+    },
+  },
+  {
+    id: 'orb',
+    label: '+ Ambient Glow Orb',
+    layer: {
+      type: 'orb',
+      text: '',
+      top: '12%',
+      right: '10%',
+      bgColor: 'rgba(59,130,246,0.28)',
+      size: '260px',
+      blur: '72px',
+      opacity: 0.85,
+      zIndex: 0,
+      loopAnimation: 'pulse',
+      loopDurationMs: 7000,
+      hideOnMobile: true,
+    },
+  },
+  {
+    id: 'badge',
+    label: '+ Floating Ring / Dot',
+    layer: {
+      type: 'ring',
+      text: '',
+      bottom: '16%',
+      right: '14%',
+      borderColor: 'rgba(245,158,11,0.35)',
+      size: '56px',
+      opacity: 0.75,
+      zIndex: 1,
+      loopAnimation: 'spin-slow',
+      loopDurationMs: 14000,
+      hideOnMobile: true,
+    },
+  },
+];
+
 export const SHAPE_DIVIDERS = [
   { value: 'none', label: 'None' },
   { value: 'wave', label: 'Soft Wave' },

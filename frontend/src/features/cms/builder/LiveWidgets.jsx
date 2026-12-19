@@ -671,6 +671,11 @@ export function FaqWidget({ items = [], skin = 'divided', content = {}, style = 
   }
 
   if (skin === 'cards') {
+    const activeBorder = content.activeBorderColor || content.accentColor || '#C25972';
+    const activeBg = content.activeBgColor || '#FAF7F5';
+    const qColor = content.questionColor || style.color || '#1F171A';
+    const aColor = content.answerColor || '#6B5B61';
+    const iconColor = content.accentColor || activeBorder;
     return (
       <div className="space-y-2.5">
         {items.map((item, idx) => {
@@ -679,8 +684,13 @@ export function FaqWidget({ items = [], skin = 'divided', content = {}, style = 
             <div
               key={idx}
               className={`overflow-hidden rounded-2xl border transition ${
-                isOpen ? 'border-[#C25972] bg-[#FAF7F5]' : 'border-[#E6DCDF] bg-white'
+                isOpen ? '' : 'border-[#E6DCDF] bg-white'
               }`}
+              style={
+                isOpen
+                  ? { borderColor: activeBorder, backgroundColor: activeBg }
+                  : undefined
+              }
             >
               <button
                 type="button"
@@ -688,17 +698,22 @@ export function FaqWidget({ items = [], skin = 'divided', content = {}, style = 
                   e.stopPropagation();
                   setOpenIdx(isOpen ? -1 : idx);
                 }}
-                className="flex w-full items-center justify-between gap-3 px-5 py-4 text-left text-sm font-semibold text-[#1F171A]"
+                className="flex w-full items-center justify-between gap-3 px-5 py-4 text-left text-sm font-semibold"
+                style={{
+                  color: qColor,
+                  fontFamily: content.questionFont || style.fontFamily || undefined,
+                }}
               >
                 <span>{item.q || 'Question'}</span>
                 <ChevronDown
-                  className={`h-4 w-4 shrink-0 text-[#C25972] transition-transform ${
+                  className={`h-4 w-4 shrink-0 transition-transform ${
                     isOpen ? 'rotate-180' : ''
                   }`}
+                  style={{ color: iconColor }}
                 />
               </button>
               {isOpen && (
-                <div className="px-5 pb-4 text-sm leading-relaxed text-[#6B5B61]">
+                <div className="px-5 pb-4 text-sm leading-relaxed" style={{ color: aColor }}>
                   {item.a || ''}
                 </div>
               )}

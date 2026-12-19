@@ -22,7 +22,13 @@ export function buildBackgroundStyles(bg = {}) {
     const from = bg.gradientFrom || '#1F171A';
     const to = bg.gradientTo || '#C25972';
     const customGrad = bg.customGradient ? String(bg.customGradient).trim() : '';
-    const gradExpr = customGrad || `linear-gradient(${angle}deg, ${from} 0%, ${to} 100%)`;
+    const isRadial = bg.gradientType === 'radial';
+    const radialPos = bg.radialPosition || '80% 20%';
+    const gradExpr =
+      customGrad ||
+      (isRadial
+        ? `radial-gradient(circle at ${radialPos}, ${from} 0%, ${to} 68%)`
+        : `linear-gradient(${angle}deg, ${from} 0%, ${to} 100%)`);
     if (bg.image) {
       return {
         backgroundImage: `url(${bg.image}), ${gradExpr}`,
@@ -193,7 +199,8 @@ export function buildWidgetWrapperStyle(widget, previewMode = 'desktop') {
     borderStyle: s.borderStyle && s.borderStyle !== 'none' ? s.borderStyle : undefined,
     borderWidth: s.borderStyle && s.borderStyle !== 'none' ? s.borderWidth || '1px' : undefined,
     borderColor: s.borderStyle && s.borderStyle !== 'none' ? s.borderColor || '#E6DCDF' : undefined,
-    boxShadow: resolveShadowCss(s.boxShadow),
+    boxShadow: widget?.widgetType === 'BUTTON' ? undefined : resolveShadowCss(s.boxShadow),
+    ...(s.backdropBlur ? { backdropFilter: `blur(${s.backdropBlur})`, WebkitBackdropFilter: `blur(${s.backdropBlur})` } : {}),
     opacity: s.opacity !== undefined && s.opacity !== '' && Number(s.opacity) < 100 ? Number(s.opacity) / 100 : undefined,
     width: adv.width || undefined,
     maxWidth: adv.maxWidth || undefined,
@@ -204,12 +211,13 @@ export function buildWidgetWrapperStyle(widget, previewMode = 'desktop') {
     bottom: pickResponsiveValue(adv.bottom, previewMode, '') || undefined,
     left: pickResponsiveValue(adv.left, previewMode, '') || undefined,
     transform: pickResponsiveValue(adv.transform, previewMode, '') || undefined,
+    perspective: adv.perspective || undefined,
     overflow: adv.overflow || undefined,
     transition: 'all 240ms cubic-bezier(0.22, 1, 0.36, 1)',
   };
 }
 
-// Generates scoped CSS for hover effects, entrance animations, device media queries & `selector` custom CSS
+// Generates scoped CSS for hover effects, entrance animations, loop animations, scroll reveal & `selector` custom CSS
 export function generateBuilderScopedCss(builderData, isEditing = false) {
   const rules = [
     `@keyframes cmsFadeIn { from { opacity: 0; } to { opacity: 1; } }`,
@@ -218,6 +226,13 @@ export function generateBuilderScopedCss(builderData, isEditing = false) {
     `@keyframes cmsSlideLeft { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: translateX(0); } }`,
     `@keyframes cmsSlideRight { from { opacity: 0; transform: translateX(-24px); } to { opacity: 1; transform: translateX(0); } }`,
     `@keyframes cmsZoomIn { from { opacity: 0; transform: scale(0.94); } to { opacity: 1; transform: scale(1); } }`,
+    `@keyframes cmsFloat { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-10px); } }`,
+    `@keyframes cmsFloatSlow { 0%, 100% { transform: translate(0px, 0px); } 33% { transform: translate(6px, -8px); } 66% { transform: translate(-5px, -4px); } }`,
+    `@keyframes cmsBob { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-14px); } }`,
+    `@keyframes cmsPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }`,
+    `@keyframes cmsGlowPulse { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.18); } }`,
+    `@keyframes cmsSpinSlow { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }`,
+    `@keyframes cmsShimmer { 0%, 100% { opacity: 0.45; } 50% { opacity: 0.95; } }`,
   ];
 
   const animMap = {
@@ -227,6 +242,16 @@ export function generateBuilderScopedCss(builderData, isEditing = false) {
     'slide-left': 'cmsSlideLeft',
     'slide-right': 'cmsSlideRight',
     'zoom-in': 'cmsZoomIn',
+  };
+
+  const loopMap = {
+    float: 'cmsFloat',
+    'float-slow': 'cmsFloatSlow',
+    bob: 'cmsBob',
+    pulse: 'cmsPulse',
+    'glow-pulse': 'cmsGlowPulse',
+    'spin-slow': 'cmsSpinSlow',
+    shimmer: 'cmsShimmer',
   };
 
   const hoverTransformMap = {
@@ -261,14 +286,32 @@ export function generateBuilderScopedCss(builderData, isEditing = false) {
   };
 
   const pushAnimation = (id, anim) => {
-    if (!anim || !anim.entrance || anim.entrance === 'none') return;
-    const kf = animMap[anim.entrance];
-    if (!kf) return;
-    const dur = Number(anim.durationMs) || 500;
-    const delay = Number(anim.delayMs) || 0;
-    rules.push(
-      `[data-bid="${id}"] { animation: ${kf} ${dur}ms cubic-bezier(0.22,1,0.36,1) ${delay}ms both; }`
-    );
+    if (!anim) return;
+    const parts = [];
+    if (anim.entrance && anim.entrance !== 'none' && animMap[anim.entrance]) {
+      const kf = animMap[anim.entrance];
+      const dur = Number(anim.durationMs) || 500;
+      const delay = Number(anim.delayMs) || 0;
+      if (anim.scrollReveal && !isEditing) {
+        rules.push(
+          `[data-bid="${id}"][data-cms-reveal="pending"] { opacity: 0; }`
+        );
+        rules.push(
+          `[data-bid="${id}"][data-cms-reveal="in"] { animation: ${kf} ${dur}ms cubic-bezier(0.22,1,0.36,1) ${delay}ms both; }`
+        );
+      } else {
+        parts.push(`${kf} ${dur}ms cubic-bezier(0.22,1,0.36,1) ${delay}ms both`);
+      }
+    }
+    if (anim.loop && anim.loop !== 'none' && loopMap[anim.loop]) {
+      const lkf = loopMap[anim.loop];
+      const ldur = Number(anim.loopDurationMs) || 5000;
+      const ldelay = Number(anim.loopDelayMs) || 0;
+      parts.push(`${lkf} ${ldur}ms ease-in-out ${ldelay}ms infinite`);
+    }
+    if (parts.length > 0) {
+      rules.push(`[data-bid="${id}"] { animation: ${parts.join(', ')}; }`);
+    }
   };
 
   for (const sec of builderData?.sections || []) {
@@ -276,32 +319,54 @@ export function generateBuilderScopedCss(builderData, isEditing = false) {
     pushAnimation(sec.id, sec.settings?.animation);
     scopeRule(sec.id, sec.settings?.customCss);
 
-    for (const col of sec.columns || []) {
-      scopeRule(col.id, col.settings?.customCss);
-      for (const w of col.widgets || []) {
-        const s = w.style || {};
-        const adv = w.advanced || {};
-        pushVisibilityMedia(w.id, adv.visibility);
-        pushAnimation(w.id, adv.animation);
-        scopeRule(w.id, adv.customCss);
+    if (Array.isArray(sec.settings?.floatingLayers)) {
+      sec.settings.floatingLayers.forEach((layer, lIdx) => {
+        if (!layer || !layer.loopAnimation || layer.loopAnimation === 'none') return;
+        const lkf = loopMap[layer.loopAnimation];
+        if (!lkf) return;
+        const lid = layer.id || `${sec.id}_fl_${lIdx}`;
+        const ldur = Number(layer.loopDurationMs) || 6000;
+        const ldelay = Number(layer.loopDelayMs) || 0;
+        rules.push(
+          `[data-fl-id="${lid}"] { animation: ${lkf} ${ldur}ms ease-in-out ${ldelay}ms infinite; }`
+        );
+      });
+    }
 
-        const hoverDecls = [];
-        if (s.hoverEffect && hoverTransformMap[s.hoverEffect]) {
-          hoverDecls.push(`transform: ${hoverTransformMap[s.hoverEffect]};`);
-        }
-        if (s.hoverEffect === 'glow') {
-          hoverDecls.push(`box-shadow: 0 12px 28px -6px rgba(194, 89, 114, 0.3); border-color: #C25972 !important;`);
-        }
-        if (s.hoverEffect === 'dim') {
-          hoverDecls.push(`opacity: 0.88;`);
-        }
-        if (s.hoverBg) hoverDecls.push(`background-color: ${s.hoverBg} !important;`);
-        if (s.hoverColor) hoverDecls.push(`color: ${s.hoverColor} !important;`);
-        if (s.hoverBorderColor) hoverDecls.push(`border-color: ${s.hoverBorderColor} !important;`);
-        if (hoverDecls.length) {
-          rules.push(`[data-bid="${w.id}"]:hover { ${hoverDecls.join(' ')} }`);
+    const walkWidget = (w) => {
+      if (!w) return;
+      const s = w.style || {};
+      const adv = w.advanced || {};
+      pushVisibilityMedia(w.id, adv.visibility);
+      pushAnimation(w.id, adv.animation);
+      scopeRule(w.id, adv.customCss);
+
+      const hoverDecls = [];
+      if (s.hoverEffect && hoverTransformMap[s.hoverEffect]) {
+        hoverDecls.push(`transform: ${hoverTransformMap[s.hoverEffect]};`);
+      }
+      if (s.hoverEffect === 'glow') {
+        hoverDecls.push(`box-shadow: 0 12px 28px -6px rgba(194, 89, 114, 0.3); border-color: #C25972 !important;`);
+      }
+      if (s.hoverEffect === 'dim') {
+        hoverDecls.push(`opacity: 0.88;`);
+      }
+      if (s.hoverBg) hoverDecls.push(`background-color: ${s.hoverBg} !important;`);
+      if (s.hoverColor) hoverDecls.push(`color: ${s.hoverColor} !important;`);
+      if (s.hoverBorderColor) hoverDecls.push(`border-color: ${s.hoverBorderColor} !important;`);
+      if (hoverDecls.length) {
+        rules.push(`[data-bid="${w.id}"]:hover { ${hoverDecls.join(' ')} }`);
+      }
+      if (w.widgetType === 'INNER_ROW' && Array.isArray(w.content?.columns)) {
+        for (const ic of w.content.columns) {
+          for (const cw of ic.widgets || []) walkWidget(cw);
         }
       }
+    };
+
+    for (const col of sec.columns || []) {
+      scopeRule(col.id, col.settings?.customCss);
+      for (const w of col.widgets || []) walkWidget(w);
     }
   }
 
