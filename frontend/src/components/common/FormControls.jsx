@@ -89,7 +89,7 @@ export function CustomSelect({
             ref={menuRef}
             role="listbox"
             style={menuStyle}
-            className="animate-dropdown-down overflow-y-auto rounded-2xl border border-line bg-white p-1.5 shadow-[0_14px_34px_rgba(31,23,26,0.12)]"
+            className="animate-dropdown-down space-y-1 overflow-y-auto rounded-2xl border border-line bg-white p-1.5 shadow-[0_14px_34px_rgba(31,23,26,0.12)]"
           >
             {normalized.map((opt) => {
               const isSelected = String(opt.value) === String(value);
