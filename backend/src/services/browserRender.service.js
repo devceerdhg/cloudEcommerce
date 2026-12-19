@@ -3,6 +3,61 @@ import net from 'net';
 
 let playwrightModulePromise = null;
 
+// Concurrency semaphore to prevent headless Chromium from exhausting VPS RAM/CPU
+const MAX_CONCURRENT_BROWSERS = Math.max(1, Number(process.env.MAX_CONCURRENT_BROWSERS) || 2);
+const MAX_BROWSER_QUEUE = 6;
+const QUEUE_WAIT_TIMEOUT_MS = 12000;
+let activeBrowsers = 0;
+const waitQueue = [];
+
+export function getBrowserPoolStats() {
+  return {
+    active: activeBrowsers,
+    queued: waitQueue.length,
+    maxConcurrent: MAX_CONCURRENT_BROWSERS,
+    maxQueue: MAX_BROWSER_QUEUE,
+  };
+}
+
+function acquireBrowserSlot({ maxConcurrent = MAX_CONCURRENT_BROWSERS, waitTimeoutMs = QUEUE_WAIT_TIMEOUT_MS } = {}) {
+  if (activeBrowsers < maxConcurrent) {
+    activeBrowsers += 1;
+    return Promise.resolve(true);
+  }
+  if (waitQueue.length >= MAX_BROWSER_QUEUE) {
+    return Promise.resolve(false);
+  }
+  return new Promise((resolve) => {
+    const entry = { resolve, timer: null };
+    entry.timer = setTimeout(() => {
+      const idx = waitQueue.indexOf(entry);
+      if (idx !== -1) waitQueue.splice(idx, 1);
+      resolve(false);
+    }, waitTimeoutMs);
+    waitQueue.push(entry);
+  });
+}
+
+function releaseBrowserSlot() {
+  const next = waitQueue.shift();
+  if (next) {
+    clearTimeout(next.timer);
+    next.resolve(true);
+    return;
+  }
+  activeBrowsers = Math.max(0, activeBrowsers - 1);
+}
+
+export async function runWithBrowserSlot(fn, opts = {}) {
+  const acquired = await acquireBrowserSlot(opts);
+  if (!acquired) return null;
+  try {
+    return await fn();
+  } finally {
+    releaseBrowserSlot();
+  }
+}
+
 function isPrivateIp(ip) {
   if (!ip) return true;
   if (net.isIPv4(ip)) {
@@ -68,8 +123,9 @@ export async function renderPageWithBrowser(targetUrl, { timeoutMs = 18000 } = {
   const isPublic = await isUrlPublic(targetUrl);
   if (!isPublic) return null;
 
-  let browser = null;
-  try {
+  return runWithBrowserSlot(async () => {
+    let browser = null;
+    try {
     browser = await chromium.launch({
       headless: true,
       args: [
@@ -199,9 +255,10 @@ export async function renderPageWithBrowser(targetUrl, { timeoutMs = 18000 } = {
       screenshotBuffer,
       usedBrowser: true,
     };
-  } catch {
-    return null;
-  } finally {
-    await browser?.close().catch(() => {});
-  }
+    } catch {
+      return null;
+    } finally {
+      await browser?.close().catch(() => {});
+    }
+  });
 }
