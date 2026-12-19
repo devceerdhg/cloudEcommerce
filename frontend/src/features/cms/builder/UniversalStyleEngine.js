@@ -102,6 +102,39 @@ export function buildColumnInlineStyle(col, sec, previewMode = 'desktop') {
   };
 }
 
+export function buildGoogleFontsUrl(googleFonts = []) {
+  const clean = [...new Set((Array.isArray(googleFonts) ? googleFonts : []).map((f) => String(f || '').trim()).filter(Boolean))];
+  if (clean.length === 0) return '';
+  const families = clean
+    .slice(0, 10)
+    .map((f) => `family=${encodeURIComponent(f).replace(/%20/g, '+')}:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400`)
+    .join('&');
+  return `https://fonts.googleapis.com/css2?${families}&display=swap`;
+}
+
+export function generateCustomFontsCss(customFonts = []) {
+  if (!Array.isArray(customFonts) || customFonts.length === 0) return '';
+  const rules = [];
+  for (const font of customFonts) {
+    const name = String(font?.name || '').replace(/["'\\]/g, '').trim();
+    const url = String(font?.url || '').trim();
+    if (!name || !url || !/^(?:https?:\/\/|\/uploads\/)/i.test(url)) continue;
+    const ext = url.split('?')[0].split('.').pop()?.toLowerCase() || '';
+    const formatMap = {
+      woff2: 'woff2',
+      woff: 'woff',
+      ttf: 'truetype',
+      otf: 'opentype',
+    };
+    const fmt = font?.format || formatMap[ext] || '';
+    const weight = String(font?.weight || '400').trim() || '400';
+    rules.push(
+      `@font-face { font-family: "${name}"; src: url("${url}")${fmt ? ` format("${fmt}")` : ''}; font-weight: ${weight}; font-style: normal; font-display: swap; }`
+    );
+  }
+  return rules.join('\n');
+}
+
 export function buildWidgetWrapperStyle(widget, previewMode = 'desktop') {
   const s = widget?.style || {};
   const adv = widget?.advanced || {};
@@ -145,6 +178,12 @@ export function buildWidgetWrapperStyle(widget, previewMode = 'desktop') {
     maxWidth: adv.maxWidth || undefined,
     zIndex: adv.zIndex || undefined,
     position: adv.position || undefined,
+    top: adv.top || undefined,
+    right: adv.right || undefined,
+    bottom: adv.bottom || undefined,
+    left: adv.left || undefined,
+    transform: adv.transform || undefined,
+    overflow: adv.overflow || undefined,
     transition: 'all 240ms cubic-bezier(0.22, 1, 0.36, 1)',
   };
 }
@@ -243,6 +282,11 @@ export function generateBuilderScopedCss(builderData, isEditing = false) {
         }
       }
     }
+  }
+
+  const customFontRules = generateCustomFontsCss(builderData?.pageSettings?.customFonts);
+  if (customFontRules) {
+    rules.unshift(customFontRules);
   }
 
   if (builderData?.pageSettings?.customCss) {

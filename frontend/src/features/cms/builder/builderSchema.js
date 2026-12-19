@@ -41,6 +41,7 @@ export const WIDGET_CATALOG = [
   // Layout & Structure
   { type: 'SPACER', group: 'LAYOUT', label: 'Spacer', desc: 'Adjustable vertical spacing' },
   { type: 'DIVIDER', group: 'LAYOUT', label: 'Divider', desc: 'Horizontal rule / line' },
+  { type: 'INNER_ROW', group: 'LAYOUT', label: 'Inner Row', desc: 'Nested multi-column row inside a section' },
   { type: 'SIDEBAR', group: 'LAYOUT', label: 'Sidebar', desc: 'Sticky navigation sidebar' },
   { type: 'OFF_CANVAS', group: 'LAYOUT', label: 'Off-Canvas', desc: 'Slide-over drawer trigger' },
   { type: 'BREADCRUMB', group: 'LAYOUT', label: 'Breadcrumb', desc: 'SEO breadcrumb trail' },
@@ -109,6 +110,9 @@ export function createEmptyBuilderData(layoutMode = 'DEFAULT') {
       maxWidth: '1280px',
       background: '#FAF7F5',
       customCss: '',
+      googleFonts: [],
+      customFonts: [],
+      customIcons: [],
     },
     sections: [],
   };
@@ -125,6 +129,9 @@ export function normalizeBuilderData(raw, fallbackLayoutMode = 'DEFAULT') {
       maxWidth: raw.pageSettings?.maxWidth || '1280px',
       background: raw.pageSettings?.background || '#FAF7F5',
       customCss: raw.pageSettings?.customCss || '',
+      googleFonts: Array.isArray(raw.pageSettings?.googleFonts) ? cloneDeep(raw.pageSettings.googleFonts) : [],
+      customFonts: Array.isArray(raw.pageSettings?.customFonts) ? cloneDeep(raw.pageSettings.customFonts) : [],
+      customIcons: Array.isArray(raw.pageSettings?.customIcons) ? cloneDeep(raw.pageSettings.customIcons) : [],
     },
     sections: Array.isArray(raw.sections) ? cloneDeep(raw.sections) : [],
   };
@@ -243,6 +250,24 @@ export function createWidget(widgetType) {
         ...base,
         content: { style: 'solid', thickness: 1, color: '#EAE2E4', widthPct: 100 },
       };
+    case 'INNER_ROW': {
+      const preset = COLUMN_PRESETS.find((p) => p.id === '50-50') || COLUMN_PRESETS[1];
+      return {
+        ...base,
+        content: {
+          columnsLayout: preset.id,
+          gap: '24px',
+          verticalAlign: 'center',
+          maxWidth: '100%',
+          columns: preset.widths.map((w) => ({
+            id: createId('icol'),
+            widthPct: w,
+            widgets: [createWidget('HEADING')],
+          })),
+        },
+        advanced: { margin: '0 0 16px 0', cssClass: '', customCss: '' },
+      };
+    }
     case 'HERO_SLIDER':
       return {
         ...base,

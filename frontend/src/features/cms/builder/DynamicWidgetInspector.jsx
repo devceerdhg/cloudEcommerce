@@ -7,6 +7,7 @@ import {
   inspectorInputCls,
 } from './InspectorControls';
 import { CORE_INSPECTED_TYPES, CoreWidgetInspector } from './CoreWidgetInspector';
+import { COLUMN_PRESETS, createId, createWidget } from './builderSchema';
 
 export function DynamicWidgetInspector({
   widget,
@@ -964,6 +965,107 @@ export function DynamicWidgetInspector({
           </Field>
         </div>
       );
+
+    case 'INNER_ROW': {
+      const innerCols = Array.isArray(c.columns) ? c.columns : [];
+      const applyInnerPreset = (presetId) => {
+        const preset = COLUMN_PRESETS.find((p) => p.id === presetId) || COLUMN_PRESETS[1];
+        const nextCols = preset.widths.map((w, idx) => ({
+          id: innerCols[idx]?.id || createId('icol'),
+          widthPct: w,
+          widgets: innerCols[idx]?.widgets || [],
+        }));
+        onPatch({ columnsLayout: preset.id, columns: nextCols });
+      };
+      const addChildWidget = (colIdx, wType) => {
+        const nextCols = innerCols.map((colObj, idx) =>
+          idx === colIdx
+            ? { ...colObj, widgets: [...(colObj.widgets || []), createWidget(wType)] }
+            : colObj
+        );
+        onPatch({ columns: nextCols });
+      };
+      const removeChildWidget = (colIdx, wId) => {
+        const nextCols = innerCols.map((colObj, idx) =>
+          idx === colIdx
+            ? { ...colObj, widgets: (colObj.widgets || []).filter((w) => w.id !== wId) }
+            : colObj
+        );
+        onPatch({ columns: nextCols });
+      };
+      return (
+        <div className="space-y-3">
+          <Field label="Columns Layout">
+            <CustomSelect
+              value={c.columnsLayout || '50-50'}
+              onChange={applyInnerPreset}
+              options={COLUMN_PRESETS.map((p) => ({ value: p.id, label: p.label }))}
+            />
+          </Field>
+          <div className="grid grid-cols-2 gap-2">
+            <Field label="Gap">
+              <input value={c.gap || '24px'} onChange={(e) => set('gap', e.target.value)} className={inspectorInputCls} />
+            </Field>
+            <Field label="Max Width">
+              <input value={c.maxWidth || '100%'} onChange={(e) => set('maxWidth', e.target.value)} className={inspectorInputCls} />
+            </Field>
+          </div>
+          <Field label="Vertical Align">
+            <CustomSelect
+              value={c.verticalAlign || 'center'}
+              onChange={(v) => set('verticalAlign', v)}
+              options={[
+                { value: 'flex-start', label: 'Top' },
+                { value: 'center', label: 'Center' },
+                { value: 'flex-end', label: 'Bottom' },
+                { value: 'stretch', label: 'Stretch' },
+              ]}
+            />
+          </Field>
+          <div className="space-y-2 border-t border-slate-200 pt-2.5">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+              Inner Columns ({innerCols.length})
+            </p>
+            {innerCols.map((colObj, idx) => (
+              <div key={colObj.id || idx} className="space-y-1.5 rounded-lg border border-slate-200 bg-slate-50 p-2">
+                <div className="flex items-center justify-between text-[10px] font-bold text-slate-600">
+                  <span>Col {idx + 1} ({Math.round(colObj.widthPct || 0)}%)</span>
+                  <div className="flex flex-wrap gap-1">
+                    {['HEADING', 'RICH_TEXT', 'IMAGE', 'BUTTON'].map((wt) => (
+                      <button
+                        key={wt}
+                        type="button"
+                        onClick={() => addChildWidget(idx, wt)}
+                        className="rounded border border-slate-300 bg-white px-1.5 py-0.5 text-[9px] font-semibold text-slate-700 hover:border-[#C25972] hover:text-[#C25972]"
+                      >
+                        +{wt === 'RICH_TEXT' ? 'TEXT' : wt}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                {(colObj.widgets || []).map((cw) => (
+                  <div
+                    key={cw.id}
+                    className="flex items-center justify-between rounded bg-white px-2 py-1 text-[10px] text-slate-700"
+                  >
+                    <span className="truncate font-semibold">
+                      {cw.widgetType}: {cw.content?.text || cw.content?.label || cw.content?.alt || ''}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => removeChildWidget(idx, cw.id)}
+                      className="ml-2 text-rose-600 hover:underline"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                ))}
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+    }
 
     case 'CART_ICON':
     case 'LOGIN_BOX':

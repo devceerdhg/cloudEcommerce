@@ -22,6 +22,7 @@ import { useAuthStore } from '../../../store/authStore';
 import { getBuilderIconComponent } from './builderPresets';
 import {
   buildColumnInlineStyle,
+  buildGoogleFontsUrl,
   buildSectionInlineStyle,
   buildWidgetWrapperStyle,
   generateBuilderScopedCss,
@@ -520,6 +521,86 @@ function WidgetRenderer({
         </div>
       );
 
+    case 'INNER_ROW': {
+      const innerCols = Array.isArray(c.columns) ? c.columns : [];
+      const isStackedRow = previewMode === 'mobile';
+      const innerGap = c.gap || '24px';
+      const innerVAlign = c.verticalAlign || 'center';
+      const innerGapPx = parseInt(innerGap, 10) || 24;
+      const gapShare =
+        innerCols.length > 1
+          ? `${Math.round(((innerCols.length - 1) * innerGapPx) / innerCols.length)}px`
+          : '0px';
+
+      return (
+        <div
+          className={`mx-auto flex w-full ${
+            isStackedRow ? 'flex-col' : 'flex-row flex-wrap md:flex-nowrap'
+          }`}
+          style={{
+            gap: innerGap,
+            alignItems: innerVAlign,
+            maxWidth: c.maxWidth || '100%',
+          }}
+        >
+          {innerCols.map((icol, icIdx) => {
+            const childWidgets = Array.isArray(icol.widgets) ? icol.widgets : [];
+            return (
+              <div
+                key={icol.id || icIdx}
+                style={{
+                  width: isStackedRow ? '100%' : `${icol.widthPct || 100 / Math.max(1, innerCols.length)}%`,
+                  flex: isStackedRow
+                    ? 'none'
+                    : `0 0 calc(${icol.widthPct || 100 / Math.max(1, innerCols.length)}% - ${gapShare})`,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: icol.widgetGap || '8px',
+                }}
+                className={
+                  isEditing
+                    ? 'min-w-0 rounded-lg border border-dashed border-[#C25972]/35 p-1.5'
+                    : 'min-w-0'
+                }
+              >
+                {childWidgets.length === 0 && isEditing && (
+                  <div className="py-2 text-center text-[10px] text-[#9A8C90]">
+                    Empty inner column {icIdx + 1}
+                  </div>
+                )}
+                {childWidgets.map((cw) => (
+                  <div key={cw.id} style={buildWidgetWrapperStyle(cw, previewMode)}>
+                    <WidgetRenderer
+                      widget={cw}
+                      previewMode={previewMode}
+                      pageId={pageId}
+                      pageSlug={pageSlug}
+                      isEditing={isEditing}
+                      funnelContext={funnelContext}
+                      onUpdateContent={(patch) => {
+                        const nextCols = innerCols.map((colObj, idx2) => {
+                          if (idx2 !== icIdx) return colObj;
+                          return {
+                            ...colObj,
+                            widgets: (colObj.widgets || []).map((w2) =>
+                              w2.id === cw.id
+                                ? { ...w2, content: { ...(w2.content || {}), ...patch } }
+                                : w2
+                            ),
+                          };
+                        });
+                        onUpdateContent?.({ columns: nextCols });
+                      }}
+                    />
+                  </div>
+                ))}
+              </div>
+            );
+          })}
+        </div>
+      );
+    }
+
     case 'HERO_SLIDER':
       return <HeroSliderWidget content={c} isEditing={isEditing} />;
 
@@ -997,6 +1078,23 @@ export function PageBuilderRenderer({
   };
 
   const scopedCss = generateBuilderScopedCss(builderData, isEditing);
+  const googleFontsUrl = buildGoogleFontsUrl(builderData?.pageSettings?.googleFonts || []);
+
+  useEffect(() => {
+    if (!googleFontsUrl || typeof document === 'undefined') return undefined;
+    const linkId = '__builder-dynamic-google-fonts';
+    let link = document.getElementById(linkId);
+    if (!link) {
+      link = document.createElement('link');
+      link.id = linkId;
+      link.rel = 'stylesheet';
+      document.head.appendChild(link);
+    }
+    if (link.getAttribute('href') !== googleFontsUrl) {
+      link.setAttribute('href', googleFontsUrl);
+    }
+    return undefined;
+  }, [googleFontsUrl]);
   const flushSections = Boolean(builderData?.pageSettings?.flushSections);
 
   return (
@@ -1097,6 +1195,49 @@ export function PageBuilderRenderer({
                   flip
                   color={sec.settings.dividerColor || '#FAF7F5'}
                 />
+              </div>
+            )}
+
+            {sec.settings?.watermark?.enabled && (
+              <div
+                aria-hidden="true"
+                className="pointer-events-none select-none"
+                style={{
+                  position: 'absolute',
+                  top: sec.settings.watermark.top || '0px',
+                  left: sec.settings.watermark.left || '50%',
+                  right: sec.settings.watermark.right || undefined,
+                  bottom: sec.settings.watermark.bottom || undefined,
+                  transform: sec.settings.watermark.transform || 'translateX(-50%)',
+                  opacity:
+                    sec.settings.watermark.opacity !== undefined
+                      ? Number(sec.settings.watermark.opacity)
+                      : 0.16,
+                  zIndex:
+                    sec.settings.watermark.zIndex !== undefined
+                      ? Number(sec.settings.watermark.zIndex)
+                      : 0,
+                  color: sec.settings.watermark.color || '#FF9B93',
+                  fontFamily: sec.settings.watermark.fontFamily || undefined,
+                  fontSize: sec.settings.watermark.fontSize || '120px',
+                  fontWeight: sec.settings.watermark.fontWeight || '800',
+                  lineHeight: 0.9,
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                {sec.settings.watermark.type === 'image' && sec.settings.watermark.image ? (
+                  <img
+                    src={sec.settings.watermark.image}
+                    alt=""
+                    style={{
+                      width: sec.settings.watermark.width || '190px',
+                      height: 'auto',
+                      maxWidth: 'none',
+                    }}
+                  />
+                ) : (
+                  sec.settings.watermark.text || ''
+                )}
               </div>
             )}
 

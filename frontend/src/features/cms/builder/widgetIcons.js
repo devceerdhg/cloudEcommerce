@@ -61,6 +61,7 @@ export const WIDGET_ICON_MAP = {
   // Layout
   SPACER: Square,
   DIVIDER: Minus,
+  INNER_ROW: Columns2,
   SIDEBAR: PanelLeft,
   OFF_CANVAS: PanelRightOpen,
   BREADCRUMB: ChevronRight,

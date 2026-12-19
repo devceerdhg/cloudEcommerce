@@ -39,6 +39,7 @@ import { FunnelCommerceModal } from './components/FunnelCommerceModal';
 import { AiFunnelClonerModal } from './components/AiFunnelClonerModal';
 import { getWidgetIcon } from '../cms/builder/widgetIcons';
 import { DynamicWidgetInspector } from '../cms/builder/DynamicWidgetInspector';
+import { BuilderAssetsSettings } from '../cms/builder/BuilderAssetsSettings';
 import {
   ColumnInspectorPanel,
   SectionInspectorPanel,
@@ -1325,6 +1326,15 @@ export function AdminPageBuilderPage({ mode = 'PAGE' }) {
                   className="w-full rounded-lg border border-slate-200 p-2 font-mono text-[11px] outline-none focus:border-[#B76E79]"
                 />
               </Field>
+              <BuilderAssetsSettings
+                pageSettings={builderData.pageSettings || {}}
+                onPatchPageSettings={(patch) =>
+                  commitBuilderData((d) => {
+                    d.pageSettings = { ...(d.pageSettings || {}), ...patch };
+                    return d;
+                  })
+                }
+              />
             </div>
           ) : (
             <div className="flex min-h-0 flex-1 flex-col">

@@ -587,6 +587,163 @@ export function SectionInspectorPanel({
             />
           ) : null}
         </InspectorGroup>
+
+        <InspectorGroup title="Watermark Layer (Text / Image)">
+          <label className="flex items-center justify-between rounded-lg border border-slate-200 px-2.5 py-2">
+            <span className="text-[11px] font-semibold text-slate-700">Enable Watermark</span>
+            <input
+              type="checkbox"
+              checked={Boolean(st.watermark?.enabled)}
+              onChange={(e) =>
+                onUpdate((sec) => {
+                  sec.settings.watermark = {
+                    ...(sec.settings.watermark || {}),
+                    enabled: e.target.checked,
+                    type: sec.settings.watermark?.type || 'text',
+                    opacity: sec.settings.watermark?.opacity ?? 0.16,
+                  };
+                })
+              }
+            />
+          </label>
+          {st.watermark?.enabled && (
+            <div className="space-y-2">
+              <Field label="Watermark Type">
+                <CustomSelect
+                  value={st.watermark?.type || 'text'}
+                  onChange={(v) =>
+                    onUpdate((sec) => {
+                      sec.settings.watermark = { ...(sec.settings.watermark || {}), type: v };
+                    })
+                  }
+                  options={[
+                    { value: 'text', label: 'Text Watermark (e.g. 01., Crème)' },
+                    { value: 'image', label: 'Image / Logo Watermark' },
+                  ]}
+                />
+              </Field>
+              {st.watermark?.type === 'image' ? (
+                <>
+                  <MediaUploadField
+                    label="Watermark Image"
+                    value={st.watermark?.image || ''}
+                    uploading={uploading}
+                    onUploadFile={onUploadImage}
+                    onChange={(v) =>
+                      onUpdate((sec) => {
+                        sec.settings.watermark = { ...(sec.settings.watermark || {}), image: v };
+                      })
+                    }
+                  />
+                  <Field label="Width">
+                    <input
+                      value={st.watermark?.width || '190px'}
+                      onChange={(e) =>
+                        onUpdate((sec) => {
+                          sec.settings.watermark = { ...(sec.settings.watermark || {}), width: e.target.value };
+                        })
+                      }
+                      className={`${inspectorInputCls} font-mono`}
+                    />
+                  </Field>
+                </>
+              ) : (
+                <>
+                  <Field label="Watermark Text">
+                    <input
+                      value={st.watermark?.text || ''}
+                      placeholder="Crème / 01."
+                      onChange={(e) =>
+                        onUpdate((sec) => {
+                          sec.settings.watermark = { ...(sec.settings.watermark || {}), text: e.target.value };
+                        })
+                      }
+                      className={inspectorInputCls}
+                    />
+                  </Field>
+                  <div className="grid grid-cols-2 gap-2">
+                    <Field label="Font Size">
+                      <input
+                        value={st.watermark?.fontSize || '120px'}
+                        onChange={(e) =>
+                          onUpdate((sec) => {
+                            sec.settings.watermark = { ...(sec.settings.watermark || {}), fontSize: e.target.value };
+                          })
+                        }
+                        className={`${inspectorInputCls} font-mono`}
+                      />
+                    </Field>
+                    <Field label="Opacity (0–1)">
+                      <input
+                        type="number"
+                        step="0.02"
+                        min="0"
+                        max="1"
+                        value={st.watermark?.opacity ?? 0.16}
+                        onChange={(e) =>
+                          onUpdate((sec) => {
+                            sec.settings.watermark = {
+                              ...(sec.settings.watermark || {}),
+                              opacity: Number(e.target.value),
+                            };
+                          })
+                        }
+                        className={inspectorInputCls}
+                      />
+                    </Field>
+                  </div>
+                  <ColorSwatchField
+                    label="Text Color"
+                    value={st.watermark?.color || '#FF9B93'}
+                    onChange={(val) =>
+                      onUpdate((sec) => {
+                        sec.settings.watermark = { ...(sec.settings.watermark || {}), color: val };
+                      })
+                    }
+                  />
+                </>
+              )}
+              <div className="grid grid-cols-2 gap-2">
+                <Field label="Top">
+                  <input
+                    value={st.watermark?.top || '0px'}
+                    placeholder="-32px"
+                    onChange={(e) =>
+                      onUpdate((sec) => {
+                        sec.settings.watermark = { ...(sec.settings.watermark || {}), top: e.target.value };
+                      })
+                    }
+                    className={`${inspectorInputCls} font-mono`}
+                  />
+                </Field>
+                <Field label="Left">
+                  <input
+                    value={st.watermark?.left || '50%'}
+                    placeholder="50%"
+                    onChange={(e) =>
+                      onUpdate((sec) => {
+                        sec.settings.watermark = { ...(sec.settings.watermark || {}), left: e.target.value };
+                      })
+                    }
+                    className={`${inspectorInputCls} font-mono`}
+                  />
+                </Field>
+              </div>
+              <Field label="Transform">
+                <input
+                  value={st.watermark?.transform || 'translateX(-50%)'}
+                  placeholder="translateX(-50%)"
+                  onChange={(e) =>
+                    onUpdate((sec) => {
+                      sec.settings.watermark = { ...(sec.settings.watermark || {}), transform: e.target.value };
+                    })
+                  }
+                  className={`${inspectorInputCls} font-mono`}
+                />
+              </Field>
+            </div>
+          )}
+        </InspectorGroup>
       </div>
     );
   }
@@ -1580,6 +1737,102 @@ export function WidgetAdvancedPanel({
               })
             }
             className={inspectorInputCls}
+          />
+        </Field>
+        <div className="grid grid-cols-2 gap-2">
+          <Field label="Position">
+            <CustomSelect
+              value={adv.position || ''}
+              onChange={(v) =>
+                onUpdate((w) => {
+                  w.advanced = { ...(w.advanced || {}), position: v };
+                })
+              }
+              options={[
+                { value: '', label: 'Default (static)' },
+                { value: 'relative', label: 'Relative' },
+                { value: 'absolute', label: 'Absolute' },
+              ]}
+            />
+          </Field>
+          <Field label="Overflow">
+            <CustomSelect
+              value={adv.overflow || ''}
+              onChange={(v) =>
+                onUpdate((w) => {
+                  w.advanced = { ...(w.advanced || {}), overflow: v };
+                })
+              }
+              options={[
+                { value: '', label: 'Default' },
+                { value: 'visible', label: 'Visible (allow overlap)' },
+                { value: 'hidden', label: 'Hidden (clip)' },
+              ]}
+            />
+          </Field>
+        </div>
+        <div className="grid grid-cols-2 gap-2">
+          <Field label="Top">
+            <input
+              value={adv.top || ''}
+              placeholder="-24px"
+              onChange={(e) =>
+                onUpdate((w) => {
+                  w.advanced = { ...(w.advanced || {}), top: e.target.value };
+                })
+              }
+              className={`${inspectorInputCls} font-mono`}
+            />
+          </Field>
+          <Field label="Left">
+            <input
+              value={adv.left || ''}
+              placeholder="0px"
+              onChange={(e) =>
+                onUpdate((w) => {
+                  w.advanced = { ...(w.advanced || {}), left: e.target.value };
+                })
+              }
+              className={`${inspectorInputCls} font-mono`}
+            />
+          </Field>
+        </div>
+        <div className="grid grid-cols-2 gap-2">
+          <Field label="Right">
+            <input
+              value={adv.right || ''}
+              placeholder="auto"
+              onChange={(e) =>
+                onUpdate((w) => {
+                  w.advanced = { ...(w.advanced || {}), right: e.target.value };
+                })
+              }
+              className={`${inspectorInputCls} font-mono`}
+            />
+          </Field>
+          <Field label="Bottom">
+            <input
+              value={adv.bottom || ''}
+              placeholder="auto"
+              onChange={(e) =>
+                onUpdate((w) => {
+                  w.advanced = { ...(w.advanced || {}), bottom: e.target.value };
+                })
+              }
+              className={`${inspectorInputCls} font-mono`}
+            />
+          </Field>
+        </div>
+        <Field label="Transform (e.g. translateY(-10px))">
+          <input
+            value={adv.transform || ''}
+            placeholder="translateY(-10px) scale(1.02)"
+            onChange={(e) =>
+              onUpdate((w) => {
+                w.advanced = { ...(w.advanced || {}), transform: e.target.value };
+              })
+            }
+            className={`${inspectorInputCls} font-mono`}
           />
         </Field>
       </InspectorGroup>
