@@ -276,16 +276,25 @@ async function callGemini({ apiKey, model, systemPrompt, history, userMessage })
     return { resp, data, targetModel };
   };
 
-  let chosenModel = model || 'gemini-3.5-flash-lite';
-  let { resp, data } = await sendGeminiRequest(chosenModel);
+  const normalizedModel = /^gemini-2\.5/i.test(String(model || ''))
+    ? 'gemini-3.5-flash-lite'
+    : model || 'gemini-3.5-flash-lite';
+  const candidates = Array.from(
+    new Set([normalizedModel, 'gemini-3.5-flash-lite', 'gemini-flash-lite-latest'])
+  );
 
-  if (resp.status === 404 && chosenModel !== 'gemini-3.5-flash-lite') {
-    chosenModel = 'gemini-3.5-flash-lite';
-    ({ resp, data } = await sendGeminiRequest(chosenModel));
+  let chosenModel = candidates[0];
+  let resp;
+  let data;
+  for (const m of candidates) {
+    chosenModel = m;
+    ({ resp, data } = await sendGeminiRequest(m));
+    if (resp.ok && !data?.error) break;
+    if (![400, 404, 429, 500, 502, 503, 504].includes(resp.status)) break;
   }
 
-  if (!resp.ok || data?.error) {
-    throw new Error(data?.error?.message || `Gemini HTTP ${resp.status}`);
+  if (!resp?.ok || data?.error) {
+    throw new Error(data?.error?.message || `Gemini HTTP ${resp?.status || 500}`);
   }
 
   const text = data?.candidates?.[0]?.content?.parts

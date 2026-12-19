@@ -997,10 +997,19 @@ export function PageBuilderRenderer({
   };
 
   const scopedCss = generateBuilderScopedCss(builderData, isEditing);
+  const flushSections = Boolean(builderData?.pageSettings?.flushSections);
 
   return (
     <div
-      className={isEditing ? 'min-h-full space-y-4 p-4 transition-all' : 'w-full space-y-6'}
+      className={
+        isEditing
+          ? flushSections
+            ? 'min-h-full space-y-2 p-2 transition-all'
+            : 'min-h-full space-y-4 p-4 transition-all'
+          : flushSections
+          ? 'w-full'
+          : 'w-full space-y-6'
+      }
       style={{ backgroundColor: bg }}
       onClick={() => isEditing && onSelect?.(null)}
     >
@@ -1158,14 +1167,21 @@ export function PageBuilderRenderer({
             )}
 
             <div
-              className={`flex w-full ${
+              className={`mx-auto flex w-full ${
                 isStacked
                   ? reverseMobile
                     ? 'flex-col-reverse'
                     : 'flex-col'
                   : 'flex-row flex-wrap md:flex-nowrap'
               }`}
-              style={{ gap, alignItems: vAlign }}
+              style={{
+                gap,
+                alignItems: vAlign,
+                maxWidth:
+                  sec.settings?.boxed === false && !sec.settings?.fullWidthContent
+                    ? sec.settings?.maxWidth || '1240px'
+                    : undefined,
+              }}
             >
               {(sec.columns || []).map((col) => {
                 const isColSelected =

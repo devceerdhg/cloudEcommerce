@@ -9,7 +9,7 @@ import { recordAiUsage } from './aiUsage.service.js';
 
 const rrCursor = { gemini: 0, groq: 0 };
 
-// In-memory 90s circuit breaker for overloaded/rate-limited models (per worker)
+// 90s circuit breaker for overloaded/rate-limited models (per worker)
 const modelCooldownUntil = new Map();
 const MODEL_COOLDOWN_MS = 90_000;
 
@@ -76,63 +76,78 @@ const ALLOWED_WIDGET_TYPES = new Set([
 ]);
 
 const CURATED_IMAGES = {
+  pet: [
+    'https://images.unsplash.com/photo-1583337130417-3346a1be7dee?auto=format&fit=crop&w=1200&q=80',
+    'https://images.unsplash.com/photo-1548199973-03cce0bbc87b?auto=format&fit=crop&w=1200&q=80',
+    'https://images.unsplash.com/photo-1589924691995-400dc9ecc119?auto=format&fit=crop&w=1000&q=80',
+    'https://images.unsplash.com/photo-1517849845537-4d257902454a?auto=format&fit=crop&w=1000&q=80',
+  ],
   honey: [
-    'https://images.unsplash.com/photo-1587049352846-4a222e784d38?auto=format&fit=crop&w=1000&q=80',
+    'https://images.unsplash.com/photo-1587049352846-4a222e784d38?auto=format&fit=crop&w=1200&q=80',
     'https://images.unsplash.com/photo-1558642452-9d2a7deb7f62?auto=format&fit=crop&w=1000&q=80',
     'https://images.unsplash.com/photo-1471943311424-646960669fbc?auto=format&fit=crop&w=1000&q=80',
   ],
   food: [
-    'https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=1000&q=80',
+    'https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=1200&q=80',
     'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=1000&q=80',
     'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=1000&q=80',
   ],
   fruit: [
-    'https://images.unsplash.com/photo-1553279768-865429fa0078?auto=format&fit=crop&w=1000&q=80',
+    'https://images.unsplash.com/photo-1553279768-865429fa0078?auto=format&fit=crop&w=1200&q=80',
     'https://images.unsplash.com/photo-1619566636858-adf3ef46400b?auto=format&fit=crop&w=1000&q=80',
     'https://images.unsplash.com/photo-1571771894821-ce9b6c11b08e?auto=format&fit=crop&w=1000&q=80',
   ],
   jewelry: [
-    'https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?auto=format&fit=crop&w=1000&q=80',
+    'https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?auto=format&fit=crop&w=1200&q=80',
     'https://images.unsplash.com/photo-1535632066927-ab7c9ab60908?auto=format&fit=crop&w=1000&q=80',
     'https://images.unsplash.com/photo-1573408301185-9146fe634ad0?auto=format&fit=crop&w=1000&q=80',
     'https://images.unsplash.com/photo-1611591437281-460bfbe1220a?auto=format&fit=crop&w=1000&q=80',
   ],
   fashion: [
-    'https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=1000&q=80',
+    'https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=1200&q=80',
     'https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=1000&q=80',
     'https://images.unsplash.com/photo-1445205170230-053b83016050?auto=format&fit=crop&w=1000&q=80',
   ],
   beauty: [
-    'https://images.unsplash.com/photo-1596462502278-27bfdc403348?auto=format&fit=crop&w=1000&q=80',
+    'https://images.unsplash.com/photo-1596462502278-27bfdc403348?auto=format&fit=crop&w=1200&q=80',
     'https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?auto=format&fit=crop&w=1000&q=80',
     'https://images.unsplash.com/photo-1571781926291-c477ebfd024b?auto=format&fit=crop&w=1000&q=80',
   ],
   perfume: [
-    'https://images.unsplash.com/photo-1541643600914-78b084683601?auto=format&fit=crop&w=1000&q=80',
+    'https://images.unsplash.com/photo-1541643600914-78b084683601?auto=format&fit=crop&w=1200&q=80',
     'https://images.unsplash.com/photo-1592945403244-b3fbafd7f539?auto=format&fit=crop&w=1000&q=80',
     'https://images.unsplash.com/photo-1523293182086-7651a899d37f?auto=format&fit=crop&w=1000&q=80',
   ],
+  watch: [
+    'https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=1200&q=80',
+    'https://images.unsplash.com/photo-1546868871-7041f2a55e12?auto=format&fit=crop&w=1000&q=80',
+    'https://images.unsplash.com/photo-1508685096489-7aacd43bd3b1?auto=format&fit=crop&w=1000&q=80',
+  ],
   electronics: [
-    'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=1000&q=80',
+    'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=1200&q=80',
     'https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=1000&q=80',
     'https://images.unsplash.com/photo-1546868871-7041f2a55e12?auto=format&fit=crop&w=1000&q=80',
   ],
+  fitness: [
+    'https://images.unsplash.com/photo-1517836357463-d25dfeac3438?auto=format&fit=crop&w=1200&q=80',
+    'https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?auto=format&fit=crop&w=1000&q=80',
+  ],
   home: [
-    'https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?auto=format&fit=crop&w=1000&q=80',
+    'https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?auto=format&fit=crop&w=1200&q=80',
     'https://images.unsplash.com/photo-1586023492125-27b2c045efd7?auto=format&fit=crop&w=1000&q=80',
     'https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&w=1000&q=80',
   ],
   book: [
-    'https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?auto=format&fit=crop&w=1000&q=80',
+    'https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?auto=format&fit=crop&w=1200&q=80',
     'https://images.unsplash.com/photo-1512820790803-83ca734da794?auto=format&fit=crop&w=1000&q=80',
     'https://images.unsplash.com/photo-1495446815901-a7297e633e8d?auto=format&fit=crop&w=1000&q=80',
   ],
   kids: [
-    'https://images.unsplash.com/photo-1515488042361-ee00e0ddd4e4?auto=format&fit=crop&w=1000&q=80',
+    'https://images.unsplash.com/photo-1515488042361-ee00e0ddd4e4?auto=format&fit=crop&w=1200&q=80',
     'https://images.unsplash.com/photo-1596461404969-9ae70f2830c1?auto=format&fit=crop&w=1000&q=80',
   ],
   general: [
-    'https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=1000&q=80',
+    'https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=1200&q=80',
     'https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=1000&q=80',
     'https://images.unsplash.com/photo-1560343090-f0409e92791a?auto=format&fit=crop&w=1000&q=80',
     'https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?auto=format&fit=crop&w=1000&q=80',
@@ -142,6 +157,8 @@ const CURATED_IMAGES = {
 function makeId(prefix = 'id') {
   return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
 }
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /* ─────────────────────────── ASYNC JOB STORE (PM2 CLUSTER SAFE) ─────────────────────────── */
 
@@ -190,8 +207,8 @@ export async function startAiCloneJob(params) {
     params.mode === 'screenshot'
       ? 'Preparing high-resolution screenshot slices...'
       : params.mode === 'html'
-      ? 'Parsing pasted HTML structure & palette...'
-      : 'Connecting to reference URL & extracting layout...';
+      ? 'Parsing HTML containers, styles & palette...'
+      : 'Fetching reference URL & page stylesheets...';
 
   await col.insertOne({
     jobId,
@@ -208,7 +225,6 @@ export async function startAiCloneJob(params) {
     expiresAt: new Date(Date.now() + 60 * 60 * 1000),
   });
 
-  // Execute asynchronously in background so HTTP never times out!
   setImmediate(async () => {
     try {
       const result = await generateFunnelFromReference({
@@ -335,7 +351,7 @@ async function assertPublicHttpUrl(rawUrl) {
   return parsed.toString();
 }
 
-/* ─────────────────────────── HTML DIGEST EXTRACTOR ─────────────────────────── */
+/* ─────────────────────────── EXTERNAL CSS + MODERN DOM EXTRACTOR ─────────────────────────── */
 
 function decodeHtmlEntities(str = '') {
   return String(str)
@@ -361,7 +377,8 @@ function extractPublicEmbedVideos(html = '') {
       embeds.add(src.startsWith('//') ? `https:${src}` : src);
     }
   }
-  const ytWatchRegex = /https?:\/\/(?:www\.)?(?:youtube\.com\/watch\?v=|youtu\.be\/)([A-Za-z0-9_-]{11})/gi;
+  const ytWatchRegex =
+    /https?:\/\/(?:www\.)?(?:youtube\.com\/watch\?v=|youtu\.be\/)([A-Za-z0-9_-]{11})/gi;
   while ((m = ytWatchRegex.exec(html)) !== null && embeds.size < 4) {
     embeds.add(`https://www.youtube.com/embed/${m[1]}`);
   }
@@ -383,26 +400,170 @@ function extractNavLinksSummary(html = '') {
   return labels;
 }
 
-function extractPageDigest(html = '', sourceUrl = '') {
+/**
+ * Fetches page-specific external stylesheets (like Elementor's post-XXXX.css, custom theme CSS)
+ * so we capture real button colors (#FC4A1A), section background colors/images, and fonts!
+ */
+async function fetchPageStylesheets(html = '', baseUrl = '') {
+  if (!baseUrl || !/^https?:\/\//i.test(baseUrl)) return '';
+  const linkRegex = /<link\b[^>]*rel=["']stylesheet["'][^>]*>/gi;
+  const candidates = [];
+  let m;
+  while ((m = linkRegex.exec(html)) !== null) {
+    const hrefMatch = m[0].match(/\bhref=["']([^"']+)["']/i);
+    if (!hrefMatch) continue;
+    let resolved;
+    try {
+      resolved = new URL(decodeHtmlEntities(hrefMatch[1]), baseUrl).toString();
+    } catch {
+      continue;
+    }
+    // Skip icon fonts, generic WooCommerce/WP block resets, & Google Font CSS declarations
+    if (
+      /font-awesome|fontawesome|eicons|dashicons|google-fonts|woocommerce-smallscreen|wp-block-library|normalize/i.test(
+        resolved
+      )
+    ) {
+      continue;
+    }
+    let priority = 1;
+    if (/elementor\/css\/post-\d+\.css/i.test(resolved)) priority = 10;
+    else if (/custom|landing|funnel|page|Child|theme|main|app/i.test(resolved)) priority = 5;
+    candidates.push({ url: resolved, priority });
+  }
+
+  const picked = candidates
+    .sort((a, b) => b.priority - a.priority)
+    .slice(0, 4);
+
+  if (!picked.length) return '';
+
+  const cssChunks = await Promise.all(
+    picked.map(async (item) => {
+      try {
+        const safeCssUrl = await assertPublicHttpUrl(item.url);
+        const r = await fetch(safeCssUrl, {
+          method: 'GET',
+          signal: AbortSignal.timeout(4500),
+          headers: { Accept: 'text/css,*/*;q=0.1' },
+        });
+        if (!r.ok) return '';
+        const txt = await r.text();
+        return `/* SOURCE_PRIORITY_${item.priority} */\n${txt.slice(0, 140_000)}`;
+      } catch {
+        return '';
+      }
+    })
+  );
+
+  return cssChunks.filter(Boolean).join('\n');
+}
+
+function parseElementorCssMap(cssText = '') {
+  const map = new Map();
+  if (!cssText) return map;
+
+  const ruleRegex = /\.elementor-element-([a-z0-9]+)([^{]*)\{([^}]*)\}/gi;
+  let m;
+  while ((m = ruleRegex.exec(cssText)) !== null) {
+    const id = m[1];
+    const subSel = m[2] || '';
+    const body = m[3] || '';
+    const entry = map.get(id) || {};
+
+    const bgColor = body.match(/background-color\s*:\s*(#[0-9a-fA-F]{3,8}|rgba?\([^)]+\))/i);
+    if (bgColor && !/button/i.test(subSel)) entry.bg = bgColor[1];
+
+    if (/background-image\s*:\s*url\(/i.test(body)) entry.hasBgImage = true;
+    if (/background-image\s*:\s*linear-gradient/i.test(body)) entry.hasGradient = true;
+
+    if (/button/i.test(subSel) && bgColor) entry.buttonBg = bgColor[1];
+
+    const txtColor = body.match(/(?:^|;)\s*color\s*:\s*(#[0-9a-fA-F]{3,6})/i);
+    if (txtColor) {
+      if (/heading-title/i.test(subSel)) entry.headingColor = txtColor[1];
+      else if (/button/i.test(subSel)) entry.buttonText = txtColor[1];
+      else entry.textColor = txtColor[1];
+    }
+
+    const fSize = body.match(/font-size\s*:\s*(\d+(?:\.\d+)?px)/i);
+    if (fSize && !entry.fontSize) entry.fontSize = fSize[1];
+
+    const padTop = body.match(/--padding-top\s*:\s*([^;]+)/i);
+    const padBottom = body.match(/--padding-bottom\s*:\s*([^;]+)/i);
+    if (padTop || padBottom) {
+      entry.vPad = `${padTop?.[1]?.trim() || '40px'}/${padBottom?.[1]?.trim() || '40px'}`;
+    }
+
+    map.set(id, entry);
+  }
+  return map;
+}
+
+function extractPagePaletteColors(externalCss = '', inlineHtml = '') {
+  // Prioritize high-priority page CSS (e.g. post-52536.css) over WP presets!
+  const freq = new Map();
+  const ignoreSet = new Set([
+    '#FFF',
+    '#FFFFFF',
+    '#000',
+    '#000000',
+    // WordPress Gutenberg default preset palette tokens (noise!)
+    '#ABB8C3',
+    '#F78DA7',
+    '#CF2E2E',
+    '#FF6900',
+    '#FCB900',
+    '#7BDCB5',
+    '#00D084',
+    '#8ED1FC',
+    '#0693E3',
+    '#9B51E0',
+  ]);
+
+  const scan = (src, weight) => {
+    const matches = src.match(/#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{3})\b/g) || [];
+    for (const raw of matches) {
+      const hex = raw.toUpperCase();
+      if (ignoreSet.has(hex)) continue;
+      freq.set(hex, (freq.get(hex) || 0) + weight);
+    }
+  };
+
+  scan(externalCss, 5);
+  const inlineStyles = (inlineHtml.match(/<style\b[^>]*>([\s\S]*?)<\/style>/gi) || []).join('\n');
+  scan(inlineStyles, 1);
+
+  return [...freq.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 12)
+    .map(([c]) => c);
+}
+
+function extractPageDigest(html = '', sourceUrl = '', externalCss = '') {
   const titleMatch = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
   const descMatch =
     html.match(/<meta[^>]+name=["']description["'][^>]+content=["']([^"']*)["']/i) ||
     html.match(/<meta[^>]+content=["']([^"']*)["'][^>]+name=["']description["']/i);
 
-  // Detect colors from styles
-  const colorMatches = html.match(/#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{3})\b/g) || [];
-  const colorFreq = new Map();
-  for (const raw of colorMatches) {
-    const hex = raw.toUpperCase();
-    if (['#FFF', '#FFFFFF', '#000', '#000000'].includes(hex)) continue;
-    colorFreq.set(hex, (colorFreq.get(hex) || 0) + 1);
-  }
-  const topColors = [...colorFreq.entries()]
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 10)
-    .map(([c]) => c);
+  const topColors = extractPagePaletteColors(externalCss, html);
+  const elCssMap = parseElementorCssMap(externalCss);
 
-  // Detect technical features that genuinely exceed static Visual Builder widgets
+  // Extract button colors specifically from CSS
+  const btnColors = [];
+  for (const v of elCssMap.values()) {
+    if (v.buttonBg && !btnColors.includes(v.buttonBg)) btnColors.push(v.buttonBg);
+  }
+
+  // Extract Google Fonts used on the page
+  const fontMatches = [
+    ...html.matchAll(/google-fonts\/css\/([a-z0-9-]+)\.css/gi),
+    ...html.matchAll(/fonts\.googleapis\.com\/css2?\?family=([^&"']+)/gi),
+  ]
+    .map((m) => decodeURIComponent(m[1]).replace(/\+/g, ' ').split(':')[0])
+    .filter(Boolean);
+  const detectedFonts = [...new Set(fontMatches)].slice(0, 4);
+
   const detectedTech = [];
   if (/<canvas\b/i.test(html)) detectedTech.push('Interactive <canvas> / WebGL graphics');
   if (/lottie|bodymovin/i.test(html)) detectedTech.push('Lottie JSON vector animations');
@@ -414,60 +575,136 @@ function extractPageDigest(html = '', sourceUrl = '') {
   const navLabels = extractNavLinksSummary(html);
 
   const imgTags = html.match(/<img\b[^>]*>/gi) || [];
-  const imgAlts = imgTags
+  const imgHints = imgTags
     .map((tag) => {
-      const m = tag.match(/\balt=["']([^"']{2,80})["']/i);
-      return m ? decodeHtmlEntities(m[1]) : '';
+      const alt = tag.match(/\balt=["']([^"']{2,80})["']/i)?.[1];
+      const srcFile = tag
+        .match(/\bsrc=["'][^"']*\/([^/"'?#]+)\.(?:jpg|jpeg|png|webp)/i)?.[1]
+        ?.replace(/[-_]+/g, ' ');
+      return decodeHtmlEntities(alt || srcFile || '');
     })
-    .filter(Boolean)
-    .slice(0, 14);
+    .filter((s) => s.length >= 3)
+    .slice(0, 18);
 
   let body = html;
   const bodyMatch = html.match(/<body[^>]*>([\s\S]*?)<\/body>/i);
   if (bodyMatch) body = bodyMatch[1];
 
-  // Insert section boundary markers before stripping tags so AI preserves band structure!
-  const withMarkers = body
+  // Clean scripts/styles/svg noise (but note shape-bottom wave dividers BEFORE stripping SVGs!)
+  const withWaveHints = body.replace(
+    /<div[^>]+class=["'][^"']*elementor-shape-bottom[^"']*["'][^>]*>[\s\S]*?<\/div>/gi,
+    '<h6>[SHAPE_DIVIDER: bottom=wave]</h6>'
+  );
+
+  const cleaned = withWaveHints
     .replace(/<!--[\s\S]*?-->/g, ' ')
-    .replace(/<(script|style|noscript|svg|head)\b[^>]*>[\s\S]*?<\/\1>/gi, ' ')
-    .replace(/<(section|header|footer)\b([^>]*)>/gi, (_, tag, attrs) => {
-      const bgMatch = attrs.match(/#[0-9a-fA-F]{3,6}/);
-      const clsMatch = attrs.match(/class=["']([^"']{1,80})["']/i);
-      const hint = [bgMatch?.[0], clsMatch?.[1]].filter(Boolean).join(' ').slice(0, 60);
-      return `<h2>--- SECTION (${tag.toUpperCase()}${hint ? `: ${hint}` : ''}) ---</h2>`;
+    .replace(/<(script|style|noscript|svg|head)\b[^>]*>[\s\S]*?<\/\1>/gi, ' ');
+
+  // Mark BOTH standard <section|header|footer> AND Elementor/Gutenberg/Shopify top-level containers!
+  let secCounter = 0;
+  const withSectionMarkers = cleaned
+    .replace(
+      /<(section|header|footer)\b([^>]*)>/gi,
+      (_, tag, attrs) => {
+        secCounter += 1;
+        const idMatch = attrs.match(/data-id=["']([a-z0-9]+)["']/i);
+        const cssInfo = idMatch ? elCssMap.get(idMatch[1]) : null;
+        const bgInline = attrs.match(/#[0-9a-fA-F]{3,6}/)?.[0];
+        const styleCue = [
+          cssInfo?.bg ? `bg=${cssInfo.bg}` : bgInline ? `bg=${bgInline}` : '',
+          cssInfo?.hasBgImage ? 'hasHeroBackgroundImage=true' : '',
+          cssInfo?.hasGradient ? 'hasGradient=true' : '',
+          cssInfo?.vPad ? `pad=${cssInfo.vPad}` : '',
+        ]
+          .filter(Boolean)
+          .join(' ');
+        return `<h5>=== SECTION #${secCounter} (${tag.toUpperCase()} ${styleCue}) ===</h5>`;
+      }
+    )
+    .replace(
+      /<div\b([^>]*class=["'][^"']*(?:\be-parent\b|\belementor-top-section\b|\bshopify-section\b|\bwp-block-cover\b)[^"']*["'][^>]*)>/gi,
+      (_, attrs) => {
+        secCounter += 1;
+        const idMatch = attrs.match(/data-id=["']([a-z0-9]+)["']/i);
+        const cssInfo = idMatch ? elCssMap.get(idMatch[1]) : null;
+        const isBoxed = /\be-con-boxed\b/i.test(attrs);
+        const styleCue = [
+          isBoxed ? 'fullBleedBgWithCenteredContent' : 'fullBleed',
+          cssInfo?.bg ? `bg=${cssInfo.bg}` : '',
+          cssInfo?.hasBgImage ? 'hasBackgroundImage=true' : '',
+          cssInfo?.hasGradient ? 'hasGradient=true' : '',
+          cssInfo?.vPad ? `pad=${cssInfo.vPad}` : '',
+        ]
+          .filter(Boolean)
+          .join(' ');
+        return `<h5>=== SECTION #${secCounter} (CONTAINER ${styleCue}) ===</h5>`;
+      }
+    )
+    // Annotate Elementor widget wrappers so AI sees exact widget types (testimonial, image-box, star-rating, icon-list, image-carousel, button)!
+    .replace(
+      /<div\b([^>]*data-widget_type=["']([^."']+)\.[^"']+["'][^>]*)>/gi,
+      (_, attrs, wType) => {
+        const idMatch = attrs.match(/data-id=["']([a-z0-9]+)["']/i);
+        const cssInfo = idMatch ? elCssMap.get(idMatch[1]) : null;
+        const cue = [
+          cssInfo?.headingColor ? `color=${cssInfo.headingColor}` : '',
+          cssInfo?.buttonBg ? `btnBg=${cssInfo.buttonBg}` : '',
+          cssInfo?.fontSize ? `size=${cssInfo.fontSize}` : '',
+        ]
+          .filter(Boolean)
+          .join(' ');
+        return `<h6>[WIDGET:${wType.toUpperCase()}${cue ? ` ${cue}` : ''}]</h6>`;
+      }
+    )
+    // Also convert leaf Elementor text divs (heading-title, testimonial-content, image-box-title, image-box-description) into semantic tags so none are lost!
+    .replace(
+      /<div\b[^>]*class=["'][^"']*elementor-(heading-title|testimonial-content|testimonial-name|testimonial-job|image-box-title|image-box-description)[^"']*["'][^>]*>([\s\S]*?)<\/div>/gi,
+      (_, kind, inner) => `<p>[${kind.toUpperCase()}] ${inner}</p>`
+    )
+    .replace(/<img\b([^>]*)>/gi, (_, attrs) => {
+      const alt = attrs.match(/\balt=["']([^"']{1,70})["']/i)?.[1] || '';
+      const file =
+        attrs
+          .match(/\bsrc=["'][^"']*\/([^/"'?#]+)\.(?:jpg|jpeg|png|webp|svg)/i)?.[1]
+          ?.replace(/[-_]+/g, ' ') || '';
+      const hint = decodeHtmlEntities(alt || file).slice(0, 60);
+      return hint ? `<p>[IMAGE: ${hint}]</p>` : '<p>[IMAGE]</p>';
     });
 
   const blockRegex =
-    /<(h1|h2|h3|h4|p|li|button|a|blockquote|summary|th|td|span)\b[^>]*>([\s\S]*?)<\/\1>/gi;
+    /<(h1|h2|h3|h4|h5|h6|p|li|button|a|blockquote|summary|th|td|span)\b[^>]*>([\s\S]*?)<\/\1>/gi;
   const blocks = [];
   let match;
-  while ((match = blockRegex.exec(withMarkers)) !== null && blocks.length < 220) {
+  while ((match = blockRegex.exec(withSectionMarkers)) !== null && blocks.length < 320) {
     const tag = match[1].toLowerCase();
     const text = decodeHtmlEntities(match[2].replace(/<[^>]+>/g, ' '));
     if (!text || text.length < 2) continue;
-    if (tag === 'span' && text.length < 10) continue;
+    if (tag === 'span' && text.length < 8) continue;
     if (blocks.length > 0 && blocks[blocks.length - 1].text === text) continue;
-    blocks.push({
-      tag: text.startsWith('--- SECTION') ? 'SECTION' : tag,
-      text: text.slice(0, 260),
-    });
+    blocks.push({ tag, text: text.slice(0, 280) });
   }
 
-  const outline = blocks.map((b) => `[${b.tag.toUpperCase()}] ${b.text}`).join('\n');
+  const outline = blocks
+    .map((b) =>
+      b.tag === 'h5' || b.tag === 'h6' ? b.text : `[${b.tag.toUpperCase()}] ${b.text}`
+    )
+    .join('\n');
 
   return {
     sourceUrl,
     title: decodeHtmlEntities(titleMatch?.[1] || ''),
     description: decodeHtmlEntities(descMatch?.[1] || ''),
     topColors,
+    buttonColors: btnColors.slice(0, 6),
+    detectedFonts,
     navLabels,
     embedVideos,
     imageCount: imgTags.length,
-    imageAlts: imgAlts,
+    imageAlts: imgHints,
     detectedTech,
-    outline: outline.slice(0, 15000),
+    outline: outline.slice(0, 18000),
     isLikelyBlocked:
-      blocks.filter((b) => b.tag !== 'SECTION').length < 3 ||
+      blocks.filter((b) => b.tag !== 'h5' && b.tag !== 'h6').length < 3 ||
       /just a moment|cloudflare|enable javascript and cookies to continue|verify you are human|attention required/i.test(
         `${titleMatch?.[1] || ''} ${outline.slice(0, 600)}`
       ),
@@ -523,11 +760,14 @@ async function fetchUrlDigest(rawUrl) {
     html = (await resp.text()).slice(0, 2.5 * 1024 * 1024);
   }
 
-  const digest = extractPageDigest(html, resp.url || safeUrl);
+  const finalUrl = resp.url || safeUrl;
+  const externalCss = await fetchPageStylesheets(html, finalUrl);
+  const digest = extractPageDigest(html, finalUrl, externalCss);
+
   if (digest.isLikelyBlocked) {
     throw new ApiError(
       422,
-      'This website uses Cloudflare / anti-bot protection so its layout cannot be fetched by URL. Switch to "From Screenshot" or "Paste HTML Code" tab!'
+      'This website uses Cloudflare / anti-bot protection so its layout cannot be fetched by URL. Switch to "Screenshot(s)" or "Paste HTML" tab!'
     );
   }
   return digest;
@@ -546,7 +786,6 @@ function getOrderedKeys(rawKeys = [], provider) {
 }
 
 function tryRepairTruncatedJson(jsonStr) {
-  // Trim trailing incomplete string or comma and close open brackets/braces
   let s = jsonStr.trim();
   const stack = [];
   let inString = false;
@@ -556,24 +795,16 @@ function tryRepairTruncatedJson(jsonStr) {
   for (let i = 0; i < s.length; i += 1) {
     const ch = s[i];
     if (inString) {
-      if (escaped) {
-        escaped = false;
-      } else if (ch === '\\') {
-        escaped = true;
-      } else if (ch === '"') {
-        inString = false;
-      }
+      if (escaped) escaped = false;
+      else if (ch === '\\') escaped = true;
+      else if (ch === '"') inString = false;
       continue;
     }
-    if (ch === '"') {
-      inString = true;
-    } else if (ch === '{' || ch === '[') {
-      stack.push(ch);
-    } else if (ch === '}' || ch === ']') {
+    if (ch === '"') inString = true;
+    else if (ch === '{' || ch === '[') stack.push(ch);
+    else if (ch === '}' || ch === ']') {
       stack.pop();
-      if (stack.length <= 3) {
-        lastValidEnd = i + 1;
-      }
+      if (stack.length <= 3) lastValidEnd = i + 1;
     }
   }
 
@@ -616,12 +847,19 @@ function parseJsonFromAiText(raw = '') {
   }
 }
 
-function getModelTimeoutMs(modelName = '', isLastCandidate = false) {
-  // Experimental / high-demand 3.x models fail fast (20s) so fallback kicks in smoothly!
-  if (/gemini-3|preview|exp/i.test(modelName) && !isLastCandidate) {
-    return 20_000;
-  }
-  return 36_000;
+function sanitizeGeminiModelName(m = '') {
+  const trimmed = String(m || '').trim();
+  if (!trimmed) return '';
+  // Google retired gemini-2.5-* for new API keys -> transparently upgrade to 3.5-flash-lite
+  if (/^gemini-2\.5/i.test(trimmed)) return 'gemini-3.5-flash-lite';
+  return trimmed;
+}
+
+function getModelTimeoutMs(modelName = '') {
+  // Fast 3.x lite models generate full JSON reliably in 5–18s; give 32s headroom
+  if (/lite/i.test(modelName)) return 32_000;
+  // Non-lite 3.x models frequently queue/hang on free tier -> fail over fast in 9s!
+  return 9_000;
 }
 
 function isModelInCooldown(cooldownKey) {
@@ -648,15 +886,15 @@ async function callGeminiJson({
   const candidateModels = Array.from(
     new Set(
       [
-        model || 'gemini-3.8-flash',
-        ...(Array.isArray(fallbackModels) ? fallbackModels : []),
-        'gemini-2.5-flash',
-        'gemini-2.5-flash-lite',
+        sanitizeGeminiModelName(model) || 'gemini-3.5-flash-lite',
+        ...(Array.isArray(fallbackModels) ? fallbackModels.map(sanitizeGeminiModelName) : []),
+        'gemini-3.5-flash-lite',
+        'gemini-flash-lite-latest',
+        'gemini-3.1-flash-lite',
       ].filter(Boolean)
     )
   );
 
-  // Order non-cooled-down models first, keeping cooled-down ones only as last resort
   const keyId = String(keyItem?.id || keyItem?.label || 'gem');
   const activeCandidates = candidateModels.filter((m) => !isModelInCooldown(`${keyId}:${m}`));
   const cooledCandidates = candidateModels.filter((m) => isModelInCooldown(`${keyId}:${m}`));
@@ -667,20 +905,19 @@ async function callGeminiJson({
 
   for (let idx = 0; idx < orderedModels.length; idx += 1) {
     const targetModel = orderedModels[idx];
-    const isLast = idx === orderedModels.length - 1;
-    const timeoutMs = getModelTimeoutMs(targetModel, isLast);
+    const timeoutMs = getModelTimeoutMs(targetModel);
     const cooldownKey = `${keyId}:${targetModel}`;
 
     await onProgress?.({
-      progressPct: Math.min(72, 26 + idx * 16),
+      progressPct: Math.min(76, 30 + idx * 14),
       stage:
         idx === 0
-          ? `Generating layout with ${targetModel}...`
+          ? `Generating full page layout with ${targetModel}...`
           : `Fallback #${idx}: Switching to ${targetModel}...`,
       logLine:
         idx === 0
-          ? `Calling primary model ${targetModel} (${Math.round(timeoutMs / 1000)}s budget)...`
-          : `Switched to fallback model ${targetModel} (${lastErrMsg || 'previous busy'})`,
+          ? `Calling ${targetModel} (${Math.round(timeoutMs / 1000)}s budget)...`
+          : `Switched to ${targetModel} (${lastErrMsg || 'previous model busy'})`,
     });
 
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
@@ -728,14 +965,16 @@ async function callGeminiJson({
           errorMsg: errMsg,
         });
 
-        const isNonRetryableKeyErr =
+        const isInvalidApiKey =
           resp.status === 400 && /API key not valid|API_KEY_INVALID/i.test(errMsg);
-        if (isNonRetryableKeyErr || resp.status === 403) {
+        if (isInvalidApiKey || resp.status === 403) {
           throw new Error(errMsg);
         }
 
-        if ([429, 500, 502, 503, 504].includes(resp.status)) {
+        if (!/lite/i.test(targetModel) && [429, 500, 502, 503, 504].includes(resp.status)) {
           markModelCooldown(cooldownKey);
+        } else if (resp.status === 503) {
+          await sleep(900);
         }
         fallbacksUsed.push({ model: targetModel, reason: `HTTP ${resp.status}` });
         continue;
@@ -760,7 +999,11 @@ async function callGeminiJson({
       }
 
       const parsed = parseJsonFromAiText(text);
-      if (!parsed || !Array.isArray(parsed?.builderData?.sections) || parsed.builderData.sections.length === 0) {
+      if (
+        !parsed ||
+        !Array.isArray(parsed?.builderData?.sections) ||
+        parsed.builderData.sections.length === 0
+      ) {
         lastErrMsg = `${targetModel}: returned incomplete builder sections`;
         recordAiUsage({
           provider: 'gemini',
@@ -789,7 +1032,10 @@ async function callGeminiJson({
         fallbacksUsed,
       };
     } catch (err) {
-      const isTimeout = err.name === 'TimeoutError' || err.name === 'AbortError' || /timeout|aborted/i.test(err.message);
+      const isTimeout =
+        err.name === 'TimeoutError' ||
+        err.name === 'AbortError' ||
+        /timeout|aborted/i.test(err.message);
       const statusCode = isTimeout ? 503 : /429/.test(err.message) ? 429 : 500;
       const reason = isTimeout ? `Timed out (${Math.round(timeoutMs / 1000)}s)` : err.message;
       lastErrMsg = `${targetModel}: ${reason}`;
@@ -807,7 +1053,7 @@ async function callGeminiJson({
         throw err;
       }
 
-      if (isTimeout) {
+      if (isTimeout && !/lite/i.test(targetModel)) {
         markModelCooldown(cooldownKey);
       }
       fallbacksUsed.push({ model: targetModel, reason });
@@ -820,7 +1066,7 @@ async function callGeminiJson({
 async function callGroqJson({ apiKey, keyItem, model, systemPrompt, userPrompt, onProgress }) {
   const chosenModel = model || 'llama-3.3-70b-versatile';
   await onProgress?.({
-    progressPct: 68,
+    progressPct: 72,
     stage: `Fallback: Generating layout with Groq (${chosenModel})...`,
     logLine: `Calling Groq model ${chosenModel}...`,
   });
@@ -897,10 +1143,10 @@ async function invokeBuilderAi({ systemPrompt, userPrompt, images = [], onProgre
       const res = await callGeminiJson({
         apiKey: keyItem.key,
         keyItem,
-        model: cfg.aiFunnelGeminiModel || cfg.aiGeminiModel || 'gemini-3.8-flash',
+        model: cfg.aiFunnelGeminiModel || cfg.aiGeminiModel || 'gemini-3.5-flash-lite',
         fallbackModels: Array.isArray(cfg.aiFunnelFallbackModels)
           ? cfg.aiFunnelFallbackModels
-          : ['gemini-2.5-flash', 'gemini-2.5-flash-lite'],
+          : ['gemini-flash-lite-latest', 'gemini-3.1-flash-lite'],
         systemPrompt,
         userPrompt,
         images,
@@ -921,7 +1167,6 @@ async function invokeBuilderAi({ systemPrompt, userPrompt, images = [], onProgre
     );
   }
 
-  // URL / HTML text modes can also fall back to Groq keys!
   const groqKeys = getOrderedKeys(cfg.aiGroqKeys, 'groq');
   for (const keyItem of groqKeys) {
     try {
@@ -955,25 +1200,27 @@ function buildClonerSystemPrompt({ storeName, isFunnelTarget }) {
     : 'This is a standard Storefront Page (NOT a funnel). Do NOT include "FUNNEL_CHECKOUT"; route shop/buy CTA buttons to "/shop" or "/campaigns".';
 
   return `You are a Pixel-Faithful Senior Visual Page & Funnel Architect for "${storeName}".
-Inspect the provided screenshot slice(s) and/or HTML structure VERY carefully and recreate EVERY SINGLE visible horizontal section in EXACT top-to-bottom order, matching:
-- Exact background hex color of every section (light, ivory, dark charcoal, deep green, blush, etc.) and high-contrast text color
-- Exact boxed vs full-bleed width and column split ("100", "50-50", "33-33-33", "25-25-25-25", "25-75", "75-25")
-- Exact button colors, rounded/pill/sharp shape, text alignment, and typography sizes
-- Exact number of cards/items per row (e.g. 4 benefit cards in a row -> "25-25-25-25" 4-column section!)
-- Top navigation header (with dropdowns, logo, search, cart, CTA) using NAV_MENU when visible
-- Interactive product showcase tabs (e.g. "All", "New Arrivals", "Best Sellers") using PRODUCT_GRID with "showTabs": true and "tabs": [...]
-- Blog/post sections using POSTS_GRID, hero sliders using HERO_SLIDER, YouTube/Vimeo videos using VIDEO
+Inspect the provided screenshot slice(s) and/or extracted DOM + CSS blueprint VERY carefully and recreate EVERY SINGLE horizontal section in EXACT top-to-bottom sequence!
 
-CRITICAL RULES:
-1. DO NOT skip, merge, or summarize sections! Emit 1 section per horizontal band in exact top-to-bottom sequence.
-2. NEVER copy external/competitor image URLs or copyrighted logos! Put a short descriptive keyword in "imageKeyword" (e.g. "honey", "food", "fruit", "jewelry", "fashion", "beauty", "perfume", "electronics", "home", "book", "kids", "general").
-3. NEVER copy external/private links! ${ctaRule}
-4. ALWAYS keep the exact language of the target page (Bangla stays Bangla, English stays English).
-5. Our builder natively supports NAV_MENU dropdowns, PRODUCT_GRID interactive filter tabs, POSTS_GRID, CATEGORY_GRID, PRODUCT_CAROUSEL, HERO_SLIDER, COMPARISON_TABLE, BEFORE_AFTER, FAQ, TABS, COUNTDOWN, COUNTER, PROGRESS_BAR, TRUST_STRIP. Do NOT list those as limitations!
-6. Only list genuine unreplicable features in "warnings" (e.g. custom 3D WebGL canvas, proprietary interactive calculator, custom paid font). Keep text concise.
+HIGH-FIDELITY VISUAL MATCHING RULES:
+1. FULL-BLEED LANDING SECTIONS: Set section settings "boxed": false and "borderRadius": "0px" so section backgrounds span 100% edge-to-edge while inner columns stay centered at 1240px!
+2. EXACT COLORS & HERO BACKGROUNDS:
+   - Match the exact section background hex colors, button background hex colors (e.g. #FC4A1A orange, #2E7D32 green, #122A1E dark), and heading colors from the CSS hints or screenshot!
+   - When a Hero/Banner section has a full-bleed background photo ("hasBackgroundImage=true" or visible in screenshot), set section settings.background to:
+     { "type": "image", "color": "#1A1E23", "imageKeyword": "pet|honey|food|jewelry|fashion|beauty|watch|electronics|home|general", "overlay": "rgba(255,255,255,0.82)" (if dark text) OR "rgba(15,23,42,0.58)" (if white text) }!
+   - When a section has a wave/curve shape divider ("bottom=wave"), set section settings "bottomDivider": "wave" and "dividerColor": "<next section bg hex>".
+3. MULTI-COLUMN GRIDS & CARDS:
+   - 4 side-by-side image-box / feature cards (e.g. 4 ingredients or 4 pillars) -> emit a separate header section ("100") followed by a "25-25-25-25" 4-column section where EACH column has an IMAGE + HEADING + RICH_TEXT (or ICON_BOX) and column settings { "background": { "type": "color", "color": "#FFFFFF" }, "padding": { "desktop": "24px" }, "borderRadius": "16px" }!
+   - 3 side-by-side feature/review cards -> use "33-33-33" 3-column section!
+   - 2-column split (text + image, or image + testimonial + checklist) -> use "50-50" (or "60-40" via widthPct: 55 / 45)!
+   - Photo showcase / carousel row -> use IMAGE_GALLERY with columns: 4!
+4. DO NOT SKIP ANY WIDGETS OR SECTIONS! Recreate every Hero, Rating + Testimonial quote, Checkmark Icon-List, 4-Card Ingredient/Benefit Grid, Photo Gallery/Carousel, 3-Card Why-Choose-Us Grid, Final Callout Banner, and Checkout/Footer!
+5. NEVER copy external/competitor image URLs or brand logos! Always specify descriptive "imageKeyword" ("pet", "honey", "food", "fruit", "jewelry", "fashion", "beauty", "perfume", "watch", "electronics", "fitness", "home", "book", "kids", "general").
+6. NEVER copy external links! ${ctaRule}
+7. Keep the exact language of the target page (Bangla stays Bangla, English stays English). However, replace meaningless "Lorem ipsum / Sit autem aptent" dummy Latin text with natural, persuasive copy matching the page topic!
 
 Widget content shapes (ONLY use listed widgetType values):
-- NAV_MENU: { brandText, brandSubtext?, showLogo: true, showSearch: true, showCart: true, ctaLabel?, ctaUrl?, accentColor?, items: [{ label, url, children?: [{ label, url }] }] }
+- NAV_MENU: { brandText, brandSubtext?, showLogo: true, showSearch: false, showCart: false, ctaLabel?, ctaUrl?, accentColor?, items: [{ label, url, children?: [{ label, url }] }] }
 - MARQUEE: { text }
 - HERO_SLIDER: { slides: [{ heading, subtitle, buttonLabel, buttonUrl, image: "" }], imageKeyword }
 - HEADING: { text, tag ("h1"-"h4"), eyebrow?, skin?: "editorial"|"gradient"|"accent-bar" }
@@ -984,7 +1231,7 @@ Widget content shapes (ONLY use listed widgetType values):
 - BUTTON: { label, url, variant: "SOLID"|"OUTLINE", size: "LG"|"MD", icon?: "ShoppingBag" }
 - ICON_BOX: { icon: "ShieldCheck"|"Truck"|"Sparkles"|"Heart"|"Award"|"Check"|"Zap"|"Gift", title, description, skin?: "top"|"left"|"center" }
 - ICON_LIST: { icon: "Check"|"ShieldCheck"|"AlertTriangle", skin?: "classic"|"cards", items: ["..."] }
-- PRODUCT_GRID: { eyebrow?, title?, subtitle?, limit: 4|8, columns: 2|3|4|5, filter: "FEATURED"|"NEWEST"|"TOP_RATED"|"PRICE_LOW", showTabs: true|false, tabStyle: "pills"|"underline"|"boxed", tabs?: [{ label, filter: "NEWEST"|"FEATURED"|"TOP_RATED"|"PRICE_LOW", category: "" }] }
+- PRODUCT_GRID: { eyebrow?, title?, subtitle?, limit: 4|8, columns: 2|3|4, filter: "FEATURED"|"NEWEST"|"TOP_RATED"|"PRICE_LOW", showTabs: true|false, tabStyle: "pills"|"underline"|"boxed", tabs?: [{ label, filter: "NEWEST"|"FEATURED"|"TOP_RATED"|"PRICE_LOW", category: "" }] }
 - PRODUCT_CAROUSEL: { title, limit: 8 }
 - CATEGORY_GRID: { eyebrow?, title?, limit: 4|6, columns: 4|6, skin?: "circle"|"card"|"minimal" }
 - POSTS_GRID: { title, limit: 3 }
@@ -1009,43 +1256,51 @@ OUTPUT FORMAT (STRICT JSON ONLY):
 {
   "title": "Suggested page/funnel title",
   "niche": "ORGANIC|SEASONAL_FRUITS|FOOD|ELECTRONICS|FASHION|BEAUTY|HOME|BOOKS|KIDS|COMBO",
-  "imageCategory": "honey|food|fruit|jewelry|fashion|beauty|perfume|electronics|home|book|kids|general",
+  "imageCategory": "pet|honey|food|fruit|jewelry|fashion|beauty|perfume|watch|electronics|fitness|home|book|kids|general",
   "style": {
-    "primaryColor": "#1F171A",
-    "accentColor": "#C25972",
-    "bgColor": "#FAF7F5",
-    "surfaceColor": "#FFFFFF",
-    "textColor": "#1F171A",
-    "buttonRadius": "rounded|pill|sharp"
+    "primaryColor": "#FC4A1A",
+    "accentColor": "#FC4A1A",
+    "bgColor": "#FFFFFF",
+    "surfaceColor": "#FFF8F5",
+    "textColor": "#1A1E23",
+    "buttonRadius": "pill|rounded|sharp"
   },
   "builderData": {
     "version": 2,
     "pageSettings": {
       "layoutMode": "${isFunnelTarget ? 'CANVAS' : 'DEFAULT'}",
-      "maxWidth": "1280px",
-      "background": "#FAF7F5",
+      "maxWidth": "1240px",
+      "background": "#FFFFFF",
+      "flushSections": true,
       "customCss": ""
     },
     "sections": [
       {
-        "label": "Short human section name (e.g. Top Header, Hero Banner, 4-Col Benefits)",
+        "label": "Short section name",
         "settings": {
-          "boxed": true,
-          "maxWidth": "1280px",
-          "gap": "24px",
+          "boxed": false,
+          "maxWidth": "1240px",
+          "gap": "28px",
           "columnsLayout": "100|50-50|33-33-33|25-25-25-25|25-75|75-25",
-          "background": { "type": "color", "color": "#FFFFFF", "image": "", "overlay": "" },
-          "padding": { "desktop": "48px 24px", "tablet": "32px 20px", "mobile": "24px 16px" },
-          "borderRadius": "20px"
+          "background": { "type": "color|image|gradient", "color": "#FFFFFF", "imageKeyword": "", "overlay": "" },
+          "padding": { "desktop": "64px 24px", "tablet": "44px 20px", "mobile": "32px 16px" },
+          "borderRadius": "0px",
+          "bottomDivider": "none|wave|curve",
+          "dividerColor": "#FFFFFF"
         },
         "columns": [
           {
             "widthPct": 100,
+            "settings": {
+              "background": { "type": "none", "color": "" },
+              "padding": { "desktop": "" },
+              "borderRadius": ""
+            },
             "widgets": [
               {
                 "widgetType": "HEADING",
                 "content": { "text": "...", "tag": "h1", "eyebrow": "..." },
-                "style": { "align": { "desktop": "left", "mobile": "center" }, "color": "#1F171A", "backgroundColor": "", "fontSize": { "desktop": "38px", "mobile": "26px" }, "fontWeight": "700", "borderRadius": "" }
+                "style": { "align": { "desktop": "left", "mobile": "center" }, "color": "#1A1E23", "backgroundColor": "", "fontSize": { "desktop": "48px", "mobile": "30px" }, "fontWeight": "800", "borderRadius": "" }
               }
             ]
           }
@@ -1078,16 +1333,19 @@ function isDarkHexColor(hex = '') {
 
 function detectImagePoolKey(keyword = '', fallbackCategory = 'general') {
   const k = String(keyword || '').toLowerCase();
+  if (/pet|dog|puppy|cat|kitten|paw|vet|kibble/.test(k)) return 'pet';
   if (/honey|ghee|oil|organic|spice|tea|coffee/.test(k)) return 'honey';
   if (/mango|fruit|apple|berry|orange|date/.test(k)) return 'fruit';
-  if (/food|snack|cake|burger|meal|kitchen|sweet|biryani/.test(k)) return 'food';
+  if (/food|snack|cake|burger|meal|kitchen|sweet|biryani|recipe/.test(k)) return 'food';
   if (/jewel|ring|earring|pin|necklace|bangle|gold|silver|pearl/.test(k)) return 'jewelry';
   if (/saree|panjabi|dress|cloth|shirt|fashion|apparel|shoe|bag/.test(k)) return 'fashion';
   if (/perfume|attar|fragrance|scent|oud/.test(k)) return 'perfume';
   if (/cream|serum|skin|beauty|makeup|hair|cosmetic|soap/.test(k)) return 'beauty';
-  if (/phone|watch|earbud|headphone|tech|gadget|electronic|charger|speaker/.test(k)) {
+  if (/watch|smartwatch|wearable|band/.test(k)) return 'watch';
+  if (/phone|earbud|headphone|tech|gadget|electronic|charger|speaker/.test(k)) {
     return 'electronics';
   }
+  if (/gym|fitness|workout|protein|health/.test(k)) return 'fitness';
   if (/home|decor|sofa|lamp|bed|furniture|curtain/.test(k)) return 'home';
   if (/book|course|ebook|kit|pen|notebook|academy/.test(k)) return 'book';
   if (/kid|baby|toy|child/.test(k)) return 'kids';
@@ -1156,7 +1414,9 @@ function sanitizeBuilderOutput(
         }))
     : [];
 
-  const category = detectImagePoolKey(rawResult?.imageCategory || rawResult?.niche || 'general');
+  const category = detectImagePoolKey(
+    `${rawResult?.imageCategory || ''} ${rawResult?.title || ''} ${fallbackTitle} ${rawResult?.niche || ''}`
+  );
   const pickImage = createImagePicker(category, storeImages);
   const stats = {
     replacedImagesCount: 0,
@@ -1171,10 +1431,40 @@ function sanitizeBuilderOutput(
   let hasCheckoutWidget = false;
 
   const sections = rawSections
-    .slice(0, 24)
+    .slice(0, 26)
     .map((sec, secIdx) => {
-      const secBgColor = sec?.settings?.background?.color || '#FFFFFF';
-      const secIsDark = isDarkHexColor(secBgColor);
+      const rawBg = sec?.settings?.background || {};
+      let normalizedBg;
+      if (rawBg.type === 'image') {
+        stats.replacedImagesCount += 1;
+        normalizedBg = {
+          type: 'image',
+          color: rawBg.color || '#1F171A',
+          image: pickImage(rawBg.imageKeyword || category, true),
+          overlay: rawBg.overlay || 'rgba(255,255,255,0.80)',
+          size: 'cover',
+          position: 'center',
+        };
+      } else if (rawBg.type === 'gradient') {
+        normalizedBg = {
+          type: 'gradient',
+          gradientAngle: Number(rawBg.gradientAngle) || 135,
+          gradientFrom: rawBg.gradientFrom || rawBg.color || '#1F171A',
+          gradientTo: rawBg.gradientTo || '#C25972',
+        };
+      } else {
+        normalizedBg = {
+          type: 'color',
+          color: rawBg.color || '#FFFFFF',
+          image: '',
+          overlay: '',
+        };
+      }
+
+      const secIsDark =
+        normalizedBg.type === 'image'
+          ? /rgba\(\s*(?:0|1\d|2\d|3\d)\b/.test(normalizedBg.overlay || '')
+          : isDarkHexColor(normalizedBg.color || normalizedBg.gradientFrom || '#FFFFFF');
 
       const rawCols =
         Array.isArray(sec?.columns) && sec.columns.length > 0
@@ -1182,13 +1472,15 @@ function sanitizeBuilderOutput(
           : [{ widthPct: 100, widgets: [] }];
 
       const columns = rawCols.slice(0, 4).map((col) => {
+        const colBgHex = col?.settings?.background?.color || '';
+        const colIsDark = colBgHex ? isDarkHexColor(colBgHex) : secIsDark;
+
         const rawWidgets = Array.isArray(col?.widgets) ? col.widgets : [];
         const widgets = [];
 
         for (const w of rawWidgets.slice(0, 14)) {
           let type = String(w?.widgetType || 'RICH_TEXT').toUpperCase();
 
-          // Strip funnel-only checkout widget when cloning into a regular CMS Page!
           if (!isFunnelTarget && type === 'FUNNEL_CHECKOUT') {
             continue;
           }
@@ -1213,7 +1505,7 @@ function sanitizeBuilderOutput(
             stats.replacedImagesCount += 1;
             if (content.link) content.link = sanitizeLink(content.link, stats, isFunnelTarget);
           } else if (type === 'IMAGE_GALLERY') {
-            const count = Math.min(4, Math.max(2, Number(content.columns) || 3));
+            const count = Math.min(4, Math.max(2, Number(content.columns) || 4));
             content.columns = count;
             content.images = Array.from({ length: count }, () => pickImage(kw, false));
             stats.replacedImagesCount += count;
@@ -1261,7 +1553,9 @@ function sanitizeBuilderOutput(
             }
           } else if (type === 'BUTTON') {
             const labelLower = String(content.label || '').toLowerCase();
-            const isOrderBtn = /order|buy|checkout|shop|অর্ডার|কিনুন|সংগ্রহ/.test(labelLower);
+            const isOrderBtn = /order|buy|checkout|shop|get|claim|অর্ডার|কিনুন|সংগ্রহ/.test(
+              labelLower
+            );
             content.url = isOrderBtn
               ? isFunnelTarget
                 ? '#funnel-checkout'
@@ -1325,14 +1619,13 @@ function sanitizeBuilderOutput(
             }
           }
 
-          // Auto-fix dark-on-dark invisible text contrast!
           const style =
             w?.style && typeof w.style === 'object'
               ? { ...w.style }
               : { align: { desktop: 'left', mobile: 'left' } };
 
           if (
-            secIsDark &&
+            colIsDark &&
             ['HEADING', 'RICH_TEXT', 'ICON_LIST', 'NAV_MENU', 'COUNTER'].includes(type) &&
             !style.backgroundColor &&
             (!style.color || isDarkHexColor(style.color))
@@ -1354,9 +1647,23 @@ function sanitizeBuilderOutput(
           });
         }
 
+        const colSettings =
+          col?.settings && typeof col.settings === 'object'
+            ? {
+                background:
+                  col.settings.background?.color
+                    ? { type: 'color', color: col.settings.background.color }
+                    : undefined,
+                padding: col.settings.padding || undefined,
+                borderRadius: col.settings.borderRadius || undefined,
+                boxShadow: col.settings.boxShadow || (col.settings.background?.color ? 'sm' : undefined),
+              }
+            : undefined;
+
         return {
           id: makeId('col'),
           widthPct: Number(col?.widthPct) || Number((100 / rawCols.length).toFixed(2)),
+          ...(colSettings ? { settings: colSettings } : {}),
           widgets,
         };
       });
@@ -1370,14 +1677,20 @@ function sanitizeBuilderOutput(
             firstWidget?.content?.title ||
             `Section #${secIdx + 1}`);
 
+      const bottomDivider = ['wave', 'curve', 'tilt', 'triangle'].includes(
+        sec?.settings?.bottomDivider
+      )
+        ? sec.settings.bottomDivider
+        : 'none';
+
       return {
         id: makeId('sec'),
         label: String(sectionLabel).slice(0, 64),
         type: 'SECTION',
         settings: {
-          boxed: sec?.settings?.boxed !== false,
-          maxWidth: sec?.settings?.maxWidth || '1280px',
-          gap: sec?.settings?.gap || '24px',
+          boxed: sec?.settings?.boxed === true ? true : false,
+          maxWidth: sec?.settings?.maxWidth || '1240px',
+          gap: sec?.settings?.gap || '28px',
           columnsLayout:
             sec?.settings?.columnsLayout ||
             (columns.length === 2
@@ -1387,18 +1700,19 @@ function sanitizeBuilderOutput(
               : columns.length === 4
               ? '25-25-25-25'
               : '100'),
-          background: sec?.settings?.background || {
-            type: 'color',
-            color: '#FFFFFF',
-            image: '',
-            overlay: '',
-          },
+          background: normalizedBg,
           padding: sec?.settings?.padding || {
-            desktop: '44px 24px',
-            tablet: '32px 20px',
-            mobile: '24px 16px',
+            desktop: '56px 24px',
+            tablet: '40px 20px',
+            mobile: '28px 16px',
           },
-          borderRadius: sec?.settings?.borderRadius ?? '20px',
+          borderRadius: sec?.settings?.boxed === true ? sec?.settings?.borderRadius || '20px' : '0px',
+          ...(bottomDivider !== 'none'
+            ? {
+                bottomDivider,
+                dividerColor: sec?.settings?.dividerColor || '#FFFFFF',
+              }
+            : {}),
           visibility: { desktop: true, tablet: true, mobile: true, auth: 'ALL' },
           animation: { entrance: 'fade-up', durationMs: 450, delayMs: 0 },
         },
@@ -1407,20 +1721,24 @@ function sanitizeBuilderOutput(
     })
     .filter((sec) => sec.columns.some((c) => c.widgets.length > 0));
 
-  // Always guarantee Funnel Checkout section is present when targetContext is FUNNEL
   if (isFunnelTarget && !hasCheckoutWidget) {
     sections.push({
       id: makeId('sec'),
       label: 'Funnel Order Checkout',
       type: 'SECTION',
       settings: {
-        boxed: true,
-        maxWidth: '1280px',
+        boxed: false,
+        maxWidth: '1240px',
         gap: '24px',
         columnsLayout: '100',
-        background: { type: 'color', color: '#FFFFFF', image: '', overlay: '' },
-        padding: { desktop: '36px 24px', tablet: '28px 20px', mobile: '20px 12px' },
-        borderRadius: '20px',
+        background: {
+          type: 'color',
+          color: rawResult?.style?.surfaceColor || '#FAF7F5',
+          image: '',
+          overlay: '',
+        },
+        padding: { desktop: '56px 24px', tablet: '40px 20px', mobile: '28px 14px' },
+        borderRadius: '0px',
         visibility: { desktop: true, tablet: true, mobile: true, auth: 'ALL' },
         animation: { entrance: 'fade-up', durationMs: 450, delayMs: 0 },
       },
@@ -1461,20 +1779,36 @@ function sanitizeBuilderOutput(
     }
   }
 
+  const VALID_NICHES = new Set([
+    'ORGANIC',
+    'SEASONAL_FRUITS',
+    'FOOD',
+    'ELECTRONICS',
+    'FASHION',
+    'BEAUTY',
+    'HOME',
+    'BOOKS',
+    'KIDS',
+    'COMBO',
+  ]);
+  const safeNiche = VALID_NICHES.has(String(rawResult?.niche || '').toUpperCase())
+    ? String(rawResult.niche).toUpperCase()
+    : 'COMBO';
+
   const pageBg =
     rawResult?.builderData?.pageSettings?.background ||
     rawResult?.style?.bgColor ||
-    '#FAF7F5';
+    '#FFFFFF';
 
   return {
     title: String(rawResult?.title || fallbackTitle).slice(0, 140),
-    niche: rawResult?.niche || 'COMBO',
+    niche: safeNiche,
     targetContext: isFunnelTarget ? 'FUNNEL' : 'PAGE',
     style: {
       primaryColor: rawResult?.style?.primaryColor || '#1F171A',
       accentColor: rawResult?.style?.accentColor || '#C25972',
       bgColor: pageBg,
-      surfaceColor: rawResult?.style?.surfaceColor || '#FFFFFF',
+      surfaceColor: rawResult?.style?.surfaceColor || '#FAF7F5',
       textColor: rawResult?.style?.textColor || '#1F171A',
       buttonRadius: ['rounded', 'pill', 'sharp'].includes(rawResult?.style?.buttonRadius)
         ? rawResult.style.buttonRadius
@@ -1484,8 +1818,9 @@ function sanitizeBuilderOutput(
       version: 2,
       pageSettings: {
         layoutMode: isFunnelTarget ? 'CANVAS' : 'DEFAULT',
-        maxWidth: '1280px',
+        maxWidth: '1240px',
         background: pageBg,
+        flushSections: true,
         customCss: '',
       },
       sections,
@@ -1503,13 +1838,12 @@ async function prepareScreenshotImages(buffers = []) {
   );
   if (validBuffers.length === 0) return [];
 
-  // Multiple separate screenshots uploaded (e.g. Top, Middle, Bottom)
   if (validBuffers.length > 1) {
     const out = [];
     for (let i = 0; i < Math.min(4, validBuffers.length); i += 1) {
       const compressed = await sharp(validBuffers[i])
         .resize({ width: 1180, height: 2200, fit: 'inside', withoutEnlargement: true })
-        .jpeg({ quality: 80 })
+        .jpeg({ quality: 82 })
         .toBuffer();
       out.push({
         label: `SCREENSHOT PART ${i + 1} OF ${Math.min(4, validBuffers.length)}:`,
@@ -1520,12 +1854,11 @@ async function prepareScreenshotImages(buffers = []) {
     return out;
   }
 
-  // Single screenshot: slice vertically into up to 3 crisp overlapping bands if very tall
   const normalizedImg = sharp(validBuffers[0]).resize({
     width: 1180,
     withoutEnlargement: true,
   });
-  const resizedBuf = await normalizedImg.jpeg({ quality: 82 }).toBuffer();
+  const resizedBuf = await normalizedImg.jpeg({ quality: 84 }).toBuffer();
   const resizedMeta = await sharp(resizedBuf).metadata();
   const totalW = resizedMeta.width || 1180;
   const totalH = resizedMeta.height || 1200;
@@ -1551,7 +1884,7 @@ async function prepareScreenshotImages(buffers = []) {
     if (height <= 80) continue;
     const tileBuf = await sharp(resizedBuf)
       .extract({ left: 0, top, width: totalW, height })
-      .jpeg({ quality: 80 })
+      .jpeg({ quality: 82 })
       .toBuffer();
     images.push({
       label: `SCREENSHOT SLICE ${i + 1} OF ${maxSlices} (vertical band ${top}px–${top + height}px):`,
@@ -1621,7 +1954,7 @@ export async function generateFunnelFromReference({
     }
     await onProgress?.({
       progressPct: 18,
-      stage: 'Extracting sections, colors & copy from pasted HTML...',
+      stage: 'Extracting containers, Elementor widgets & colors from HTML...',
       logLine: 'Parsed pasted HTML source code.',
     });
     digest = extractPageDigest(String(htmlSource), 'pasted-html');
@@ -1630,15 +1963,15 @@ export async function generateFunnelFromReference({
       throw new ApiError(400, 'Please enter a valid page URL');
     }
     await onProgress?.({
-      progressPct: 15,
-      stage: 'Fetching target URL & analyzing DOM structure...',
-      logLine: `Fetching ${url.trim()}...`,
+      progressPct: 14,
+      stage: 'Fetching target URL & external page stylesheets...',
+      logLine: `Fetching ${url.trim()} + page CSS...`,
     });
     digest = await fetchUrlDigest(url.trim());
     await onProgress?.({
-      progressPct: 24,
-      stage: `Extracted ${digest.topColors.length} palette colors & page outline...`,
-      logLine: `Extracted outline ("${digest.title || url.trim()}").`,
+      progressPct: 26,
+      stage: `Extracted ${digest.topColors.length} CSS palette colors & widget tree...`,
+      logLine: `Extracted blueprint ("${digest.title || url.trim()}" · colors: ${digest.topColors.slice(0, 4).join(', ')}).`,
     });
   }
 
@@ -1653,21 +1986,31 @@ export async function generateFunnelFromReference({
       `Source: ${digest.sourceUrl}`,
       `Page Title: ${digest.title}`,
       `Meta Description: ${digest.description}`,
-      `Detected Palette Hex Colors: ${digest.topColors.join(', ') || 'None detected'}`,
-      digest.navLabels?.length ? `Detected Header Menu Links: ${digest.navLabels.join(' | ')}` : '',
-      digest.embedVideos?.length ? `Detected Public Video Embeds: ${digest.embedVideos.join(', ')}` : '',
-      `Detected Images Count: ${digest.imageCount} (Alt hints: ${digest.imageAlts.join(' | ') || 'none'})`,
-      `Detected Tech/Scripts: ${digest.detectedTech.join(', ') || 'Standard HTML'}`
+      `Page CSS Hex Palette (most frequent first): ${digest.topColors.join(', ') || 'None detected'}`,
+      digest.buttonColors?.length
+        ? `Exact CTA Button Colors from CSS: ${digest.buttonColors.join(', ')}`
+        : '',
+      digest.detectedFonts?.length
+        ? `Detected Typography Fonts: ${digest.detectedFonts.join(', ')}`
+        : '',
+      digest.navLabels?.length
+        ? `Detected Header Menu Links: ${digest.navLabels.join(' | ')}`
+        : '',
+      digest.embedVideos?.length
+        ? `Detected Public Video Embeds: ${digest.embedVideos.join(', ')}`
+        : '',
+      `Detected Images Count: ${digest.imageCount} (Image cues: ${digest.imageAlts.join(' | ') || 'none'})`,
+      `Detected Special Scripts: ${digest.detectedTech.join(', ') || 'None'}`
     );
   }
   promptLines.push(
-    'Recreate EVERY horizontal section in exact top-to-bottom order with matching section background hex colors, column counts (1, 2, 3, or 4 cols), button shapes/colors, and typography hierarchy.',
-    'Replace all competitor logos and images with descriptive imageKeyword values.',
+    'Recreate EVERY horizontal section & multi-column card row in exact top-to-bottom order, matching the exact CSS button colors, hero background image/overlay, wave dividers, testimonials, checklists, 3/4-column image-box grids, photo gallery, and typography hierarchy!',
+    'Use full-bleed sections ("boxed": false, "borderRadius": "0px") and replace any dummy Latin lorem ipsum with natural, persuasive sales copy matching the topic.',
     storeProductTitle ? `Target product for our store: "${storeProductTitle}"` : '',
     notes?.trim() ? `Extra admin instructions: ${notes.trim()}` : ''
   );
   if (digest?.outline) {
-    promptLines.push('', 'Structured Content Outline (with section boundaries):', digest.outline);
+    promptLines.push('', 'Complete DOM & Widget Blueprint (in exact reading order):', digest.outline);
   }
 
   const aiRes = await invokeBuilderAi({
@@ -1679,7 +2022,7 @@ export async function generateFunnelFromReference({
 
   await onProgress?.({
     progressPct: 88,
-    stage: 'Sanitizing links, replacing images & validating widgets...',
+    stage: 'Applying full-bleed styles, safe images & widget validation...',
     logLine: `AI responded via ${aiRes.provider.toUpperCase()} (${aiRes.model}). Finalizing builder tree...`,
   });
 
@@ -1687,7 +2030,8 @@ export async function generateFunnelFromReference({
     detectedTech: digest?.detectedTech || [],
     embedVideos: digest?.embedVideos || [],
     storeImages,
-    fallbackTitle: storeProductTitle || digest?.title || (isFunnelTarget ? 'AI Cloned Funnel' : 'AI Cloned Page'),
+    fallbackTitle:
+      storeProductTitle || digest?.title || (isFunnelTarget ? 'AI Cloned Funnel' : 'AI Cloned Page'),
     isFunnelTarget,
   });
 

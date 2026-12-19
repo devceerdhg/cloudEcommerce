@@ -153,13 +153,22 @@ export function InboxSettingsForm({
     aiChatEnabled: Boolean(initialConfig?.aiChatEnabled),
     aiStrictBoundaryMode: Boolean(initialConfig?.aiStrictBoundaryMode),
     aiPrimaryProvider: initialConfig?.aiPrimaryProvider || 'gemini',
-    aiGeminiModel: initialConfig?.aiGeminiModel || 'gemini-2.5-flash-lite',
-    aiFunnelGeminiModel: initialConfig?.aiFunnelGeminiModel || 'gemini-3.8-flash',
+    aiGeminiModel:
+      initialConfig?.aiGeminiModel && !/^gemini-2\.5/i.test(initialConfig.aiGeminiModel)
+        ? initialConfig.aiGeminiModel
+        : 'gemini-3.5-flash-lite',
+    aiFunnelGeminiModel:
+      initialConfig?.aiFunnelGeminiModel &&
+      !/^gemini-2\.5/i.test(initialConfig.aiFunnelGeminiModel)
+        ? initialConfig.aiFunnelGeminiModel
+        : 'gemini-3.5-flash-lite',
     aiFunnelFallbackModels:
       Array.isArray(initialConfig?.aiFunnelFallbackModels) &&
-      initialConfig.aiFunnelFallbackModels.length > 0
-        ? initialConfig.aiFunnelFallbackModels
-        : ['gemini-2.5-flash', 'gemini-2.5-flash-lite'],
+      initialConfig.aiFunnelFallbackModels.filter((m) => !/^gemini-2\.5/i.test(m)).length > 0
+        ? initialConfig.aiFunnelFallbackModels.map((m) =>
+            /^gemini-2\.5/i.test(m) ? 'gemini-flash-lite-latest' : m
+          )
+        : ['gemini-flash-lite-latest', 'gemini-3.1-flash-lite'],
     aiGroqModel: initialConfig?.aiGroqModel || 'llama-3.3-70b-versatile',
     aiGeminiKeys: Array.isArray(initialConfig?.aiGeminiKeys) ? initialConfig.aiGeminiKeys : [],
     aiGroqKeys: Array.isArray(initialConfig?.aiGroqKeys) ? initialConfig.aiGroqKeys : [],
@@ -1486,7 +1495,7 @@ export function InboxSettingsForm({
                 hint: 'Get free keys from aistudio.google.com',
                 keysField: 'aiGeminiKeys',
                 modelField: 'aiGeminiModel',
-                modelPlaceholder: 'gemini-2.5-flash-lite',
+                modelPlaceholder: 'gemini-3.5-flash-lite',
                 keyPlaceholder: 'AIzaSy...',
                 prefix: 'gem',
                 accent: 'border-sky-200 bg-white',
@@ -1600,16 +1609,17 @@ export function InboxSettingsForm({
                       {section.provider === 'gemini' ? (
                         <div className="flex flex-wrap items-center gap-2">
                           <CustomSelect
-                            value={form.aiGeminiModel || 'gemini-2.5-flash-lite'}
+                            value={form.aiGeminiModel || 'gemini-3.5-flash-lite'}
                             onChange={(v) => setForm((p) => ({ ...p, aiGeminiModel: v }))}
                             options={[
-                              { value: 'gemini-2.5-flash-lite', label: 'Gemini 2.5 Flash-Lite (Fast)' },
-                              { value: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash (Balanced)' },
-                              { value: 'gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash-Lite' },
-                              { value: 'gemini-3.5-flash', label: 'Gemini 3.5 Flash' },
-                              { value: 'gemini-3.8-flash', label: 'Gemini 3.8 Flash (Latest)' },
+                              { value: 'gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash-Lite (Recommended · Fast)' },
+                              { value: 'gemini-flash-lite-latest', label: 'Gemini Flash-Lite Latest' },
+                              { value: 'gemini-3.1-flash-lite', label: 'Gemini 3.1 Flash-Lite' },
+                              { value: 'gemini-3.8-flash', label: 'Gemini 3.8 Flash (Paid/Low Load)' },
+                              { value: 'gemini-3.7-flash', label: 'Gemini 3.7 Flash (Paid/Low Load)' },
+                              { value: 'gemini-3.5-flash', label: 'Gemini 3.5 Flash (Paid/Low Load)' },
                             ]}
-                            className="min-w-[240px]"
+                            className="min-w-[260px]"
                           />
                           <input
                             value={form.aiGeminiModel}
@@ -1646,15 +1656,17 @@ export function InboxSettingsForm({
                               Primary Model
                             </label>
                             <CustomSelect
-                              value={form.aiFunnelGeminiModel || 'gemini-3.8-flash'}
+                              value={form.aiFunnelGeminiModel || 'gemini-3.5-flash-lite'}
                               onChange={(v) =>
                                 setForm((p) => ({ ...p, aiFunnelGeminiModel: v }))
                               }
                               options={[
+                                { value: 'gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash-Lite (Fastest 200 OK)' },
+                                { value: 'gemini-flash-lite-latest', label: 'Gemini Flash-Lite Latest' },
+                                { value: 'gemini-3.1-flash-lite', label: 'Gemini 3.1 Flash-Lite' },
                                 { value: 'gemini-3.8-flash', label: 'Gemini 3.8 Flash' },
+                                { value: 'gemini-3.7-flash', label: 'Gemini 3.7 Flash' },
                                 { value: 'gemini-3.5-flash', label: 'Gemini 3.5 Flash' },
-                                { value: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash' },
-                                { value: 'gemini-2.5-flash-lite', label: 'Gemini 2.5 Flash-Lite' },
                               ]}
                             />
                           </div>
@@ -1663,19 +1675,24 @@ export function InboxSettingsForm({
                               Fallback 1
                             </label>
                             <CustomSelect
-                              value={form.aiFunnelFallbackModels?.[0] || 'gemini-2.5-flash'}
+                              value={form.aiFunnelFallbackModels?.[0] || 'gemini-flash-lite-latest'}
                               onChange={(v) =>
                                 setForm((p) => {
-                                  const next = [...(p.aiFunnelFallbackModels || ['gemini-2.5-flash', 'gemini-2.5-flash-lite'])];
+                                  const next = [
+                                    ...(p.aiFunnelFallbackModels || [
+                                      'gemini-flash-lite-latest',
+                                      'gemini-3.1-flash-lite',
+                                    ]),
+                                  ];
                                   next[0] = v;
                                   return { ...p, aiFunnelFallbackModels: next };
                                 })
                               }
                               options={[
-                                { value: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash' },
-                                { value: 'gemini-2.5-flash-lite', label: 'Gemini 2.5 Flash-Lite' },
-                                { value: 'gemini-3.5-flash', label: 'Gemini 3.5 Flash' },
-                                { value: 'gemini-3.8-flash', label: 'Gemini 3.8 Flash' },
+                                { value: 'gemini-flash-lite-latest', label: 'Gemini Flash-Lite Latest' },
+                                { value: 'gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash-Lite' },
+                                { value: 'gemini-3.1-flash-lite', label: 'Gemini 3.1 Flash-Lite' },
+                                { value: 'gemini-3.7-flash', label: 'Gemini 3.7 Flash' },
                               ]}
                             />
                           </div>
@@ -1684,19 +1701,23 @@ export function InboxSettingsForm({
                               Fallback 2
                             </label>
                             <CustomSelect
-                              value={form.aiFunnelFallbackModels?.[1] || 'gemini-2.5-flash-lite'}
+                              value={form.aiFunnelFallbackModels?.[1] || 'gemini-3.1-flash-lite'}
                               onChange={(v) =>
                                 setForm((p) => {
-                                  const next = [...(p.aiFunnelFallbackModels || ['gemini-2.5-flash', 'gemini-2.5-flash-lite'])];
+                                  const next = [
+                                    ...(p.aiFunnelFallbackModels || [
+                                      'gemini-flash-lite-latest',
+                                      'gemini-3.1-flash-lite',
+                                    ]),
+                                  ];
                                   next[1] = v;
                                   return { ...p, aiFunnelFallbackModels: next };
                                 })
                               }
                               options={[
-                                { value: 'gemini-2.5-flash-lite', label: 'Gemini 2.5 Flash-Lite' },
-                                { value: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash' },
+                                { value: 'gemini-3.1-flash-lite', label: 'Gemini 3.1 Flash-Lite' },
+                                { value: 'gemini-flash-lite-latest', label: 'Gemini Flash-Lite Latest' },
                                 { value: 'gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash-Lite' },
-                                { value: 'gemini-3.5-flash', label: 'Gemini 3.5 Flash' },
                               ]}
                             />
                           </div>
