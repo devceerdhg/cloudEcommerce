@@ -25,7 +25,7 @@ export function RouteProgressBar() {
 
 export function PageSpinner() {
   return (
-    <div className="flex min-h-[60vh] flex-col items-center justify-center gap-3">
+    <div className="animate-soft-fade flex min-h-[60vh] flex-col items-center justify-center gap-3">
       <div className="h-9 w-9 animate-spin rounded-full border-2 border-rose-tint border-t-rose-brand" />
       <span className="text-xs font-medium tracking-wider text-ink-muted">Loading...</span>
     </div>
@@ -34,7 +34,7 @@ export function PageSpinner() {
 
 export function StorefrontBootstrapSkeleton() {
   return (
-    <div className="min-h-screen bg-canvas">
+    <div className="animate-soft-fade min-h-screen bg-canvas">
       {/* Top Announcement Strip Skeleton */}
       <div className="h-8 w-full bg-ink/90" />
 

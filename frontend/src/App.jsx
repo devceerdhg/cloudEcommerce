@@ -71,12 +71,12 @@ function PageSuspense({ children }) {
   return (
     <Suspense
       fallback={
-        <div className="flex min-h-[40vh] items-center justify-center">
+        <div className="animate-soft-fade flex min-h-[40vh] items-center justify-center">
           <div className="h-7 w-7 animate-spin rounded-full border-2 border-current border-t-transparent opacity-60" />
         </div>
       }
     >
-      {children}
+      <div className="animate-soft-fade">{children}</div>
     </Suspense>
   );
 }

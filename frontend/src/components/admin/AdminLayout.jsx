@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { SoftphoneWidget } from '../../features/admin/components/SoftphoneWidget';
 import { Customer360Drawer } from '../../features/admin/components/Customer360Drawer';
 import { useSoftphoneStore } from '../../store/softphoneStore';
@@ -155,6 +155,7 @@ const canSeeItem = (user, item) => {
 export function AdminLayout() {
   const { user, logout } = useAuthStore();
   const navigate = useNavigate();
+  const location = useLocation();
   const queryClient = useQueryClient();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [commandOpen, setCommandOpen] = useState(false);
@@ -701,7 +702,9 @@ export function AdminLayout() {
         </header>
 
         <main className={`admin-main mx-auto w-full flex-1 px-4 py-5 sm:px-6 lg:px-8 ${admWidthClass}`}>
-          <Outlet />
+          <div key={location.pathname} className="animate-page-enter">
+            <Outlet />
+          </div>
         </main>
       </div>
 
