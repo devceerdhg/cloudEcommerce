@@ -573,6 +573,12 @@ export function AdminFunnelsPage() {
         onCreateFunnel={(created, warnings) => {
           setShowAiCloner(false);
           queryClient.invalidateQueries({ queryKey: ['admin', 'funnels'] });
+          if (created?.renderMode === 'raw_html') {
+            if (created.slug) {
+              window.open(`/lp/${created.slug}?preview=1`, '_blank', 'noopener,noreferrer');
+            }
+            return;
+          }
           if (created?._id) {
             navigate(`/admin/funnels/builder/${created._id}`, {
               state: { aiWarnings: warnings || [] },

@@ -108,6 +108,8 @@ const baseFunnelBody = z.object({
   checkout: checkoutSchema,
   sections: z.array(sectionSchema).optional().default([]),
   builderVersion: z.coerce.number().int().min(1).max(10).optional(),
+  renderMode: z.enum(['builder', 'raw_html']).optional().default('builder'),
+  rawHtml: z.string().optional().default(''),
   builderData: z.record(z.string(), z.any()).nullable().optional(),
   content: z.record(z.string(), z.any()).optional().default({}),
   style: styleSchema,
