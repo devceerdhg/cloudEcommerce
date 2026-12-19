@@ -12,6 +12,7 @@ import {
   Percent,
 } from 'lucide-react';
 import { adminApi } from '../../api/admin.api';
+import { GeoDeviceAnalyticsSection } from './components/GeoDeviceAnalyticsSection';
 import { RevenueChart } from '../../components/admin/RevenueChart';
 import { OrderDonutChart } from '../../components/admin/OrderDonutChart';
 import {
@@ -395,6 +396,9 @@ export function AdminAnalyticsPage() {
           )}
         </Card>
       </div>
+
+      {/* District, Device & Low-Stock Intelligence */}
+      <GeoDeviceAnalyticsSection range={range} />
     </div>
   );
 }

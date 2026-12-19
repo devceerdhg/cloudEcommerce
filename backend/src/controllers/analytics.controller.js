@@ -514,3 +514,169 @@ export const getAdminAnalytics = asyncHandler(async (req, res) => {
 
   return res.status(200).json(new ApiResponse(200, payload, 'Analytics fetched'));
 });
+
+
+function parseDeviceType(ua = '') {
+  const s = String(ua || '').toLowerCase();
+  if (!s) return 'Unknown';
+  if (/ipad|tablet|playbook|silk|(android(?!.*mobile))/i.test(s)) return 'Tablet';
+  if (/mobile|iphone|ipod|android|blackberry|opera mini|iemobile|wpdesktop/i.test(s)) return 'Mobile';
+  return 'Desktop';
+}
+
+function parseBrowser(ua = '') {
+  const s = String(ua || '');
+  if (!s) return 'Unknown';
+  if (/FBAN|FBAV|FB_IAB/i.test(s)) return 'Facebook App';
+  if (/Instagram/i.test(s)) return 'Instagram App';
+  if (/Edg\//i.test(s)) return 'Edge';
+  if (/OPR\/|Opera/i.test(s)) return 'Opera';
+  if (/Chrome\//i.test(s) && !/Chromium/i.test(s)) return 'Chrome';
+  if (/Firefox\//i.test(s)) return 'Firefox';
+  if (/Safari\//i.test(s) && !/Chrome\//i.test(s)) return 'Safari';
+  return 'Other';
+}
+
+function normalizeCityName(raw = '') {
+  const s = String(raw || '').trim();
+  if (!s) return 'Unknown';
+  return s.replace(/\s+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
+export const getGeoDeviceAnalytics = asyncHandler(async (req, res) => {
+  const rangeKey = RANGE_DAYS[req.query.range] ? req.query.range : '30d';
+  const payload = await cached(`analytics:geo-device:${rangeKey}`, 30 * 1000, async () => {
+    const days = RANGE_DAYS[rangeKey];
+    const todayStart = new Date();
+    todayStart.setUTCHours(0, 0, 0, 0);
+    const startDate = new Date(todayStart.getTime() - (days - 1) * DAY_MS);
+    const endDate = new Date(todayStart.getTime() + DAY_MS);
+
+    const [orders, lowStockProducts] = await Promise.all([
+      Order.find({ createdAt: { $gte: startDate, $lt: endDate } })
+        .select('orderStatus totalAmount shippingAddress.city attribution.userAgent items.titleSnapshot items.quantity items.lineTotal')
+        .lean(),
+      Product.find({
+        isActive: true,
+        $expr: { $lte: ['$totalStock', { $ifNull: ['$lowStockThreshold', 5] }] },
+      })
+        .select('title slug sku totalStock lowStockThreshold basePrice discountPrice images')
+        .sort({ totalStock: 1 })
+        .limit(30)
+        .lean(),
+    ]);
+
+    const cityMap = new Map();
+    const deviceMap = new Map();
+    const browserMap = new Map();
+
+    const ensureBucket = (map, key) => {
+      if (!map.has(key)) {
+        map.set(key, {
+          name: key,
+          orders: 0,
+          delivered: 0,
+          cancelled: 0,
+          pending: 0,
+          revenue: 0,
+          deliveredRevenue: 0,
+          products: new Map(),
+        });
+      }
+      return map.get(key);
+    };
+
+    for (const o of orders) {
+      const city = normalizeCityName(o.shippingAddress?.city);
+      const device = parseDeviceType(o.attribution?.userAgent);
+      const browser = parseBrowser(o.attribution?.userAgent);
+      const status = o.orderStatus;
+      const amt = Number(o.totalAmount || 0);
+
+      for (const bucket of [
+        ensureBucket(cityMap, city),
+        ensureBucket(deviceMap, device),
+        ensureBucket(browserMap, browser),
+      ]) {
+        bucket.orders += 1;
+        if (status === 'DELIVERED') {
+          bucket.delivered += 1;
+          bucket.deliveredRevenue += amt;
+        } else if (status === 'CANCELLED') {
+          bucket.cancelled += 1;
+        } else {
+          bucket.pending += 1;
+        }
+        if (status !== 'CANCELLED') {
+          bucket.revenue += amt;
+          for (const it of o.items || []) {
+            const pName = String(it.titleSnapshot || 'Item').trim();
+            bucket.products.set(pName, (bucket.products.get(pName) || 0) + Number(it.quantity || 1));
+          }
+        }
+      }
+    }
+
+    const totalOrders = orders.length;
+    const finalizeBuckets = (map) =>
+      [...map.values()]
+        .map((b) => {
+          let topProduct = '—';
+          let topProductUnits = 0;
+          for (const [pName, qty] of b.products.entries()) {
+            if (qty > topProductUnits) {
+              topProduct = pName;
+              topProductUnits = qty;
+            }
+          }
+          return {
+            name: b.name,
+            orders: b.orders,
+            sharePercent: totalOrders > 0 ? Number(((b.orders / totalOrders) * 100).toFixed(1)) : 0,
+            delivered: b.delivered,
+            cancelled: b.cancelled,
+            pending: b.pending,
+            deliveryRate: b.orders > 0 ? Number(((b.delivered / b.orders) * 100).toFixed(1)) : 0,
+            cancelRate: b.orders > 0 ? Number(((b.cancelled / b.orders) * 100).toFixed(1)) : 0,
+            revenue: Math.round(b.revenue),
+            deliveredRevenue: Math.round(b.deliveredRevenue),
+            topProduct,
+            topProductUnits,
+          };
+        })
+        .sort((a, b) => b.orders - a.orders);
+
+    const districts = finalizeBuckets(cityMap);
+    const devices = finalizeBuckets(deviceMap);
+    const browsers = finalizeBuckets(browserMap);
+
+    const topDeliveredDistrict = [...districts].sort((a, b) => b.delivered - a.delivered)[0] || null;
+    const topCancelledDistrict = [...districts].sort((a, b) => b.cancelled - a.cancelled)[0] || null;
+    const topRevenueDistrict = [...districts].sort((a, b) => b.revenue - a.revenue)[0] || null;
+
+    return {
+      range: rangeKey,
+      totalOrders,
+      highlights: {
+        topDeliveredDistrict,
+        topCancelledDistrict,
+        topRevenueDistrict,
+      },
+      districts,
+      devices,
+      browsers,
+      lowStockProducts: lowStockProducts.map((p) => ({
+        _id: String(p._id),
+        title: p.title,
+        slug: p.slug,
+        sku: p.sku || '',
+        totalStock: Number(p.totalStock ?? 0),
+        lowStockThreshold: Number(p.lowStockThreshold ?? 5),
+        price: Number(p.discountPrice && p.discountPrice > 0 ? p.discountPrice : p.basePrice || 0),
+        image: (p.images || []).find((i) => i?.isPrimary)?.url || p.images?.[0]?.url || '',
+      })),
+    };
+  });
+
+  return res.status(200).json(new ApiResponse(200, payload, 'District & device analytics loaded'));
+});
