@@ -41,6 +41,7 @@ export function AiFunnelClonerModal({
   const [htmlSource, setHtmlSource] = useState('');
   const [screenshots, setScreenshots] = useState([]); // [{ file, preview }]
   const [productId, setProductId] = useState('');
+  const [aiEngine, setAiEngine] = useState('auto'); // 'auto' | 'groq-qwen' | 'groq-gpt120' | 'gemini-lite'
   const [notes, setNotes] = useState('');
 
   const [generating, setGenerating] = useState(false);
@@ -201,6 +202,18 @@ export function AiFunnelClonerModal({
       });
       if (productId) formData.append('productId', productId);
       if (notes.trim()) formData.append('notes', notes.trim());
+      if (aiEngine === 'groq-qwen') {
+        formData.append('preferredProvider', 'groq');
+        formData.append('preferredModel', 'qwen/qwen3.8-27b');
+      } else if (aiEngine === 'groq-gpt120') {
+        formData.append('preferredProvider', 'groq');
+        formData.append('preferredModel', 'openai/gpt-oss-120b');
+      } else if (aiEngine === 'gemini-lite') {
+        formData.append('preferredProvider', 'gemini');
+        formData.append('preferredModel', 'gemini-3.5-flash-lite');
+      } else {
+        formData.append('preferredProvider', 'auto');
+      }
 
       const started = await funnelApi.startAiCloneJob(formData);
       const jobId = started?.jobId;
@@ -599,8 +612,29 @@ export function AiFunnelClonerModal({
                 </div>
               )}
 
-              {/* Optional Store Product & Instructions */}
+              {/* Optional AI Engine, Store Product & Instructions */}
               <div className="space-y-3 rounded-2xl border border-[#E6DCDF] bg-white p-4">
+                <div>
+                  <label className="mb-1 block text-[11px] font-bold text-[#1F171A]">
+                    AI Engine / Model
+                  </label>
+                  <select
+                    value={aiEngine}
+                    onChange={(e) => setAiEngine(e.target.value)}
+                    className="h-10 w-full rounded-xl border border-slate-200 bg-[#FAF7F5] px-3 text-xs font-medium text-[#1F171A] outline-none focus:border-[#C25972] focus:bg-white"
+                  >
+                    <option value="auto">Auto (Use Primary Provider with Fallback)</option>
+                    <option value="groq-qwen">Groq — Qwen 3.8 27B (Best for URL/HTML &amp; Fast JSON)</option>
+                    <option value="groq-gpt120">Groq — OpenAI GPT-OSS 120B (URL/HTML)</option>
+                    <option value="gemini-lite">Gemini 3.5 Flash-Lite (Vision + URL/HTML)</option>
+                  </select>
+                  {mode === 'screenshot' && aiEngine.startsWith('groq') && (
+                    <p className="mt-1 text-[10px] text-amber-700">
+                      Screenshot mode requires Vision — it will automatically route to Gemini Vision while URL/HTML uses Groq.
+                    </p>
+                  )}
+                </div>
+
                 <div>
                   <label className="mb-1 block text-[11px] font-bold text-[#1F171A]">
                     {isFunnelTarget

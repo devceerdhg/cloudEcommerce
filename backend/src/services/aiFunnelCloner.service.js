@@ -1154,33 +1154,80 @@ async function callGroqJson({ apiKey, keyItem, model, systemPrompt, userPrompt, 
   throw lastErr || new Error('All Groq models failed');
 }
 
-async function invokeBuilderAi({ systemPrompt, userPrompt, images = [], onProgress }) {
+async function invokeBuilderAi({
+  systemPrompt,
+  userPrompt,
+  images = [],
+  preferredProvider = 'auto',
+  preferredModel = '',
+  onProgress,
+}) {
   const hasImages = Array.isArray(images) && images.length > 0;
   const cfg = await getOmnichannelConfig({ includeSecrets: true });
   const errors = [];
 
-  const geminiKeys = getOrderedKeys(cfg.aiGeminiKeys, 'gemini');
-  for (const keyItem of geminiKeys) {
-    try {
-      const res = await callGeminiJson({
-        apiKey: keyItem.key,
-        keyItem,
-        model: cfg.aiFunnelGeminiModel || cfg.aiGeminiModel || 'gemini-3.5-flash-lite',
-        fallbackModels: Array.isArray(cfg.aiFunnelFallbackModels)
-          ? cfg.aiFunnelFallbackModels
-          : ['gemini-flash-lite-latest', 'gemini-3.1-flash-lite'],
-        systemPrompt,
-        userPrompt,
-        images,
-        onProgress,
-      });
-      return { ...res, keyLabel: keyItem.label || 'Gemini' };
-    } catch (err) {
-      errors.push(`gemini(${keyItem.label || 'key'}): ${err.message}`);
+  const tryGroq = async () => {
+    const groqKeys = getOrderedKeys(cfg.aiGroqKeys, 'groq');
+    for (const keyItem of groqKeys) {
+      try {
+        const res = await callGroqJson({
+          apiKey: keyItem.key,
+          keyItem,
+          model:
+            (preferredProvider === 'groq' && preferredModel) ||
+            cfg.aiGroqModel ||
+            'qwen/qwen3.8-27b',
+          systemPrompt,
+          userPrompt,
+          onProgress,
+        });
+        return { ...res, keyLabel: keyItem.label || 'Groq' };
+      } catch (err) {
+        errors.push(`groq(${keyItem.label || 'key'}): ${err.message}`);
+      }
     }
-  }
+    return null;
+  };
 
+  const tryGemini = async () => {
+    const geminiKeys = getOrderedKeys(cfg.aiGeminiKeys, 'gemini');
+    for (const keyItem of geminiKeys) {
+      try {
+        const res = await callGeminiJson({
+          apiKey: keyItem.key,
+          keyItem,
+          model:
+            (preferredProvider === 'gemini' && preferredModel) ||
+            cfg.aiFunnelGeminiModel ||
+            cfg.aiGeminiModel ||
+            'gemini-3.5-flash-lite',
+          fallbackModels: Array.isArray(cfg.aiFunnelFallbackModels)
+            ? cfg.aiFunnelFallbackModels
+            : ['gemini-flash-lite-latest', 'gemini-3.1-flash-lite'],
+          systemPrompt,
+          userPrompt,
+          images,
+          onProgress,
+        });
+        return { ...res, keyLabel: keyItem.label || 'Gemini' };
+      } catch (err) {
+        errors.push(`gemini(${keyItem.label || 'key'}): ${err.message}`);
+      }
+    }
+    return null;
+  };
+
+  // Groq's active models don't support Vision/images, so route image jobs through Gemini.
   if (hasImages) {
+    if (preferredProvider === 'groq') {
+      await onProgress?.({
+        progressPct: 35,
+        stage: 'Screenshots require Vision — switching to Gemini Vision...',
+        logLine: 'Groq active models are text-only; routing screenshot analysis to Gemini Vision.',
+      });
+    }
+    const gemRes = await tryGemini();
+    if (gemRes) return gemRes;
     throw new ApiError(
       400,
       errors.length > 0
@@ -1189,21 +1236,20 @@ async function invokeBuilderAi({ systemPrompt, userPrompt, images = [], onProgre
     );
   }
 
-  const groqKeys = getOrderedKeys(cfg.aiGroqKeys, 'groq');
-  for (const keyItem of groqKeys) {
-    try {
-      const res = await callGroqJson({
-        apiKey: keyItem.key,
-        keyItem,
-        model: cfg.aiGroqModel || 'llama-3.3-70b-versatile',
-        systemPrompt,
-        userPrompt,
-        onProgress,
-      });
-      return { ...res, keyLabel: keyItem.label || 'Groq' };
-    } catch (err) {
-      errors.push(`groq(${keyItem.label || 'key'}): ${err.message}`);
-    }
+  const groqFirst =
+    preferredProvider === 'groq' ||
+    (preferredProvider === 'auto' && cfg.aiPrimaryProvider === 'groq');
+
+  if (groqFirst) {
+    const groqRes = await tryGroq();
+    if (groqRes) return groqRes;
+    const gemRes = await tryGemini();
+    if (gemRes) return gemRes;
+  } else {
+    const gemRes = await tryGemini();
+    if (gemRes) return gemRes;
+    const groqRes = await tryGroq();
+    if (groqRes) return groqRes;
   }
 
   throw new ApiError(
@@ -1928,6 +1974,8 @@ export async function generateFunnelFromReference({
   notes = '',
   productId = null,
   targetContext = 'FUNNEL',
+  preferredProvider = 'auto',
+  preferredModel = '',
   onProgress = null,
 }) {
   const isFunnelTarget = String(targetContext || 'FUNNEL').toUpperCase() !== 'PAGE';
@@ -2039,6 +2087,8 @@ export async function generateFunnelFromReference({
     systemPrompt,
     userPrompt: promptLines.filter(Boolean).join('\n'),
     images,
+    preferredProvider,
+    preferredModel,
     onProgress,
   });
 
