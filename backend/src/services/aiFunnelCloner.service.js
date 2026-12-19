@@ -2816,11 +2816,53 @@ function extractMatchingCssRules(fullHtml = '', fragments = []) {
   return [rootLine, ...matched].filter(Boolean).join('\n').slice(0, 4000);
 }
 
+function normalizeRefImages(list = []) {
+  if (!Array.isArray(list)) return [];
+  const out = [];
+  for (let i = 0; i < list.length && out.length < 4; i += 1) {
+    const item = list[i];
+    if (!item || typeof item !== 'object') continue;
+    const rawData = String(item.data || '')
+      .replace(/^data:image\/[a-zA-Z0-9+.-]+;base64,/, '')
+      .trim();
+    if (!rawData || rawData.length > 6_000_000) continue;
+    const mimeType = /^image\/(?:png|jpeg|jpg|webp)$/i.test(String(item.mimeType || ''))
+      ? String(item.mimeType).toLowerCase().replace('image/jpg', 'image/jpeg')
+      : 'image/jpeg';
+    out.push({
+      label: String(item.label || `USER ATTACHED REFERENCE IMAGE ${out.length + 1}:`).slice(0, 100),
+      mimeType,
+      data: rawData,
+    });
+  }
+  return out;
+}
+
+function formatConversationHistory(history = []) {
+  if (!Array.isArray(history) || history.length === 0) return '';
+  const lines = history
+    .slice(-10)
+    .map((turn, idx) => {
+      const role = turn?.role === 'assistant' ? 'ASSISTANT' : 'USER';
+      const scopeTag = turn?.scope === 'selected' ? ' [selected element]' : turn?.scope === 'batch' ? ' [multiple elements]' : '';
+      const text = String(turn?.text || '').trim().replace(/\s+/g, ' ').slice(0, 280);
+      return text ? `${idx + 1}. ${role}${scopeTag}: ${text}` : '';
+    })
+    .filter(Boolean);
+  return lines.length > 0
+    ? `CONVERSATION HISTORY (recent edits in this session — keep track of what was changed earlier!):\n${lines.join('\n')}`
+    : '';
+}
+
 export async function editRawHtmlWithAi({
   currentHtml = '',
   selectedHtml = '',
   selectedHtmls = [],
   selectedStyleContext = '',
+  conversationHistory = [],
+  referenceImages = [],
+  referenceUrl = '',
+  referenceHtml = '',
   instruction = '',
   preferredProvider = 'auto',
   preferredModel = '',
@@ -2835,6 +2877,49 @@ export async function editRawHtmlWithAi({
   if (!cleanInstruction) {
     throw new ApiError(400, 'Please enter an edit instruction for AI');
   }
+
+  const refImages = normalizeRefImages(referenceImages);
+  const historyBlock = formatConversationHistory(conversationHistory);
+  const cleanRefHtml = String(referenceHtml || '').trim().slice(0, 32000);
+  const cleanRefUrl = String(referenceUrl || '').trim();
+  let refUrlBlock = '';
+  if (cleanRefUrl && /^https?:\/\//i.test(cleanRefUrl)) {
+    try {
+      const refDigest = await fetchUrlDigest(cleanRefUrl, {});
+      if (refDigest) {
+        refUrlBlock = [
+          `REFERENCE URL PROVIDED BY USER: ${refDigest.sourceUrl || cleanRefUrl}`,
+          refDigest.title ? `Title: ${refDigest.title}` : '',
+          refDigest.topColors?.length ? `Palette: ${refDigest.topColors.slice(0, 8).join(', ')}` : '',
+          refDigest.buttonColors?.length ? `Button Colors: ${refDigest.buttonColors.slice(0, 5).join(', ')}` : '',
+          refDigest.detectedFonts?.length ? `Fonts: ${refDigest.detectedFonts.slice(0, 5).join(', ')}` : '',
+          refDigest.imageUrls?.length ? `Image URLs: ${refDigest.imageUrls.slice(0, 8).join(', ')}` : '',
+          refDigest.outline ? `Blueprint:\n${String(refDigest.outline).slice(0, 4500)}` : '',
+        ]
+          .filter(Boolean)
+          .join('\n');
+      }
+    } catch {
+      refUrlBlock = `REFERENCE URL PROVIDED BY USER: ${cleanRefUrl} (could not fetch live content; use URL directly if user asked to link/embed it)`;
+    }
+  }
+
+  const extraRefsBlock = [
+    historyBlock,
+    refImages.length > 0
+      ? `ATTACHED VISUAL REFERENCE: ${refImages.length} image(s) attached. Follow the visual style, colors, layout, or content shown in the image(s) as requested.`
+      : '',
+    refUrlBlock,
+    cleanRefHtml
+      ? `REFERENCE HTML/CSS CODE PROVIDED BY USER (adapt, copy, or insert as requested):\n${cleanRefHtml}`
+      : '',
+  ]
+    .filter(Boolean)
+    .join('\n\n');
+
+  // If user attached reference images, automatically route to Gemini Vision (Groq active models are text-only)
+  const resolvedProvider = refImages.length > 0 ? 'gemini' : preferredProvider;
+  const resolvedModel = refImages.length > 0 && preferredProvider === 'groq' ? '' : preferredModel;
 
   // Batch multi-element surgical mode (Shift+Click multiple elements!)
   if (cleanList.length >= 2) {
@@ -2855,19 +2940,22 @@ export async function editRawHtmlWithAi({
 
     const userPrompt = [
       `USER EDIT INSTRUCTION (apply to all ${cleanList.length} items):\n${cleanInstruction}`,
+      extraRefsBlock ? `\n${extraRefsBlock}` : '',
       '',
       `SELECTED HTML ITEMS (${cleanList.length}):`,
       numbered,
       '',
       `REMINDER: Apply "${cleanInstruction}" using inline style="..." where visual changes are requested.`,
-    ].join('\n');
+    ]
+      .filter(Boolean)
+      .join('\n');
 
     const aiRes = await invokeBuilderAi({
       systemPrompt,
       userPrompt,
-      images: [],
-      preferredProvider,
-      preferredModel,
+      images: refImages,
+      preferredProvider: resolvedProvider,
+      preferredModel: resolvedModel,
       expectJson: false,
     });
 
@@ -2915,6 +3003,7 @@ export async function editRawHtmlWithAi({
       const userPrompt = [
         `USER EDIT INSTRUCTION (MUST APPLY FULLY):\n${cleanInstruction}`,
         extraWarning ? `\nIMPORTANT CORRECTION:\n${extraWarning}` : '',
+        extraRefsBlock ? `\n${extraRefsBlock}` : '',
         selectedStyleContext ? `\nCURRENT LIVE COMPUTED STYLES OF SELECTED ELEMENT:\n${selectedStyleContext}` : '',
         matchingCss ? `\nCURRENT PAGE CSS RULES AFFECTING THIS ELEMENT (reference so you know existing margin/position/colors/layout!):\n${matchingCss}` : '',
         '',
@@ -2929,9 +3018,9 @@ export async function editRawHtmlWithAi({
       const aiRes = await invokeBuilderAi({
         systemPrompt,
         userPrompt,
-        images: [],
-        preferredProvider,
-        preferredModel,
+        images: refImages,
+        preferredProvider: resolvedProvider,
+        preferredModel: resolvedModel,
         expectJson: false,
       });
 
@@ -2999,11 +3088,17 @@ function countRoughCharDiff(a = '', b = '') {
 
   // Groq free tier rejects very large (>22KB) full-HTML rewrite payloads; route straight to Gemini if auto/large
   const effectiveProvider =
-    preferredProvider === 'groq' && cleanCurrent.length > 22000 ? 'gemini' : preferredProvider;
+    refImages.length > 0
+      ? 'gemini'
+      : preferredProvider === 'groq' && cleanCurrent.length > 22000
+      ? 'gemini'
+      : preferredProvider;
   const effectiveModel =
-    preferredProvider === 'groq' && cleanCurrent.length > 22000
+    refImages.length > 0 && preferredProvider === 'groq'
+      ? ''
+      : preferredProvider === 'groq' && cleanCurrent.length > 22000
       ? 'gemini-3.5-flash-lite'
-      : preferredModel;
+      : resolvedModel;
 
   const systemPrompt = isRedesign
     ? [
@@ -3029,6 +3124,7 @@ function countRoughCharDiff(a = '', b = '') {
     [
       `USER INSTRUCTION (MUST APPLY FULLY):\n${cleanInstruction}`,
       extraWarning ? `\nIMPORTANT CORRECTION:\n${extraWarning}` : '',
+      extraRefsBlock ? `\n${extraRefsBlock}` : '',
       '',
       'CURRENT HTML DOCUMENT:',
       cleanCurrent,
@@ -3043,7 +3139,7 @@ function countRoughCharDiff(a = '', b = '') {
     const aiRes = await invokeBuilderAi({
       systemPrompt,
       userPrompt: buildFullPrompt(extraWarning),
-      images: [],
+      images: refImages,
       preferredProvider: effectiveProvider,
       preferredModel: effectiveModel,
       expectJson: false,

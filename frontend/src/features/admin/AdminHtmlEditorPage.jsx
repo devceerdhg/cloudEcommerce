@@ -160,6 +160,13 @@ export function AdminHtmlEditorPage({ mode = 'FUNNEL' }) {
   const [aiScope, setAiScope] = useState('page'); // 'page' | 'selected'
   const [aiEngine, setAiEngine] = useState('auto');
   const [aiEditing, setAiEditing] = useState(false);
+  const [aiChatHistory, setAiChatHistory] = useState([]);
+  const [showAiHistory, setShowAiHistory] = useState(false);
+  const [aiRefImages, setAiRefImages] = useState([]); // [{ id, name, mimeType, data, previewUrl }]
+  const [aiRefUrl, setAiRefUrl] = useState('');
+  const [aiRefHtml, setAiRefHtml] = useState('');
+  const [aiAttachOpen, setAiAttachOpen] = useState(null); // null | 'url' | 'html'
+  const aiImageInputRef = useRef(null);
 
   const selectedInfo = selectedItems.length === 1 ? selectedItems[0] : null;
   const isMultiSelect = selectedItems.length >= 2;
@@ -666,6 +673,87 @@ export function AdminHtmlEditorPage({ mode = 'FUNNEL' }) {
     return inserted;
   };
 
+  const compressImageToRef = (file) =>
+    new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const maxW = 1200;
+          const scale = img.width > maxW ? maxW / img.width : 1;
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.max(1, Math.round(img.width * scale));
+          canvas.height = Math.max(1, Math.round(img.height * scale));
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
+          resolve({
+            id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+            name: file.name || 'pasted-image.jpg',
+            mimeType: 'image/jpeg',
+            data: dataUrl.replace(/^data:image\/jpeg;base64,/, ''),
+            previewUrl: dataUrl,
+          });
+        };
+        img.onerror = () => resolve(null);
+        img.src = reader.result;
+      };
+      reader.onerror = () => resolve(null);
+      reader.readAsDataURL(file);
+    });
+
+  const handleAddAiRefImages = async (fileList) => {
+    const files = Array.from(fileList || []).filter((f) => f && /^image\//i.test(f.type));
+    if (files.length === 0) return;
+    const slots = Math.max(0, 4 - aiRefImages.length);
+    if (slots === 0) {
+      toast.error('Maximum 4 reference images allowed per command');
+      return;
+    }
+    const items = (await Promise.all(files.slice(0, slots).map(compressImageToRef))).filter(Boolean);
+    if (items.length > 0) {
+      setAiRefImages((prev) => [...prev, ...items].slice(0, 4));
+      toast.success(`Attached ${items.length} reference image${items.length > 1 ? 's' : ''}`);
+    }
+  };
+
+  const handleAiPaste = async (e) => {
+    const items = Array.from(e.clipboardData?.items || []);
+    const imgFiles = items
+      .filter((it) => it.kind === 'file' && /^image\//i.test(it.type))
+      .map((it) => it.getAsFile())
+      .filter(Boolean);
+    if (imgFiles.length > 0) {
+      e.preventDefault();
+      await handleAddAiRefImages(imgFiles);
+    }
+  };
+
+  const handleRevertAiHistory = (entry) => {
+    if (!entry?.htmlBefore) return;
+    const doc = iframeRef.current?.contentDocument;
+    const currentNow = editorMode === 'visual' && doc ? serializeCleanHtml(doc) || html : html;
+    pushHistory(currentNow);
+    setHtml(entry.htmlBefore);
+    setIframeSrcDoc(entry.htmlBefore);
+    setIframeVersion((v) => v + 1);
+    pushHistory(entry.htmlBefore);
+    clearSelection();
+    setDirty(true);
+    setAiChatHistory((prev) => [
+      ...prev.slice(-19),
+      {
+        id: `${Date.now()}-rev`,
+        role: 'assistant',
+        text: `Reverted back before: "${String(entry.text || '').slice(0, 60)}"`,
+        scope: entry.scope || 'page',
+        ts: new Date().toISOString(),
+        htmlBefore: currentNow,
+      },
+    ]);
+    toast.success('Reverted to the exact previous state!');
+  };
+
   const handleAiQuickEdit = async (e, overridePrompt = '', forceScope = null) => {
     e?.preventDefault?.();
     const promptText = String(
@@ -674,6 +762,27 @@ export function AdminHtmlEditorPage({ mode = 'FUNNEL' }) {
     if (!promptText) {
       toast.error('Please write what you want AI to change');
       return;
+    }
+
+    // Instant deterministic undo/revert when user asks to go back to the previous state
+    const isRevertCommand =
+      /^(?:undo|revert|go\s+back|roll\s*back|cancel\s+(?:that|last)|restore\s+previous|আগের\s*(?:অবস্থায়|অবস্থায়|মতো|মত|টা|ডিজাইন)|পূর্বের\s*অবস্থায়|পেছনে\s*যাও|বাদ\s*দাও|রিভার্ট|আনডু)/i.test(
+        promptText
+      );
+    if (isRevertCommand) {
+      const lastEditable = [...aiChatHistory].reverse().find((h) => h.role === 'user' && h.htmlBefore);
+      if (lastEditable) {
+        handleRevertAiHistory(lastEditable);
+        setAiInstruction('');
+        setAiSectionInstruction('');
+        return;
+      }
+      if (historyRef.current.index > 0) {
+        handleUndo();
+        setAiInstruction('');
+        setAiSectionInstruction('');
+        return;
+      }
     }
 
     const looksFullPage =
@@ -702,6 +811,18 @@ export function AdminHtmlEditorPage({ mode = 'FUNNEL' }) {
     const payload = {
       currentHtml,
       instruction: promptText,
+      conversationHistory: aiChatHistory.slice(-10).map(({ role, text, scope }) => ({
+        role,
+        text,
+        scope,
+      })),
+      referenceImages: aiRefImages.map(({ mimeType, data, name }) => ({
+        mimeType,
+        data,
+        label: `Attached image: ${name}`,
+      })),
+      referenceUrl: aiRefUrl.trim(),
+      referenceHtml: aiRefHtml.trim(),
       preferredProvider:
         aiEngine === 'groq-qwen' ? 'groq' : aiEngine === 'gemini-lite' ? 'gemini' : 'auto',
       preferredModel:
@@ -757,6 +878,38 @@ export function AdminHtmlEditorPage({ mode = 'FUNNEL' }) {
       }
     }
 
+    const attachmentsMeta = {
+      imagesCount: aiRefImages.length,
+      hasUrl: Boolean(aiRefUrl.trim()),
+      hasHtml: Boolean(aiRefHtml.trim()),
+    };
+
+    const recordTurn = (scopeUsed, assistantText) => {
+      setAiChatHistory((prev) => [
+        ...prev.slice(-18),
+        {
+          id: `${Date.now()}-u`,
+          role: 'user',
+          text: promptText,
+          scope: scopeUsed,
+          ts: new Date().toISOString(),
+          htmlBefore: currentHtml,
+          attachments: attachmentsMeta,
+        },
+        {
+          id: `${Date.now()}-a`,
+          role: 'assistant',
+          text: assistantText,
+          scope: scopeUsed,
+          ts: new Date().toISOString(),
+        },
+      ]);
+      setAiRefImages([]);
+      setAiRefUrl('');
+      setAiRefHtml('');
+      setAiAttachOpen(null);
+    };
+
     setAiEditing(true);
     try {
       const res = await funnelApi.aiEditHtml(payload);
@@ -781,6 +934,7 @@ export function AdminHtmlEditorPage({ mode = 'FUNNEL' }) {
         setDirty(true);
         setAiSectionInstruction('');
         if (forceScope !== 'selected') setAiInstruction('');
+        recordTurn('batch', `Updated ${res.fragments.length} elements via ${res.aiMeta?.model || 'AI'}`);
         toast.success(`Updated ${res.fragments.length} selected elements via ${res.aiMeta?.model || 'AI'}!`);
         return;
       }
@@ -798,6 +952,7 @@ export function AdminHtmlEditorPage({ mode = 'FUNNEL' }) {
         setDirty(true);
         setAiSectionInstruction('');
         if (forceScope !== 'selected') setAiInstruction('');
+        recordTurn('selected', `Updated selected element via ${res.aiMeta?.model || 'AI'}`);
         toast.success(`Selected element updated via ${res.aiMeta?.model || 'AI'}!`);
         return;
       }
@@ -811,6 +966,7 @@ export function AdminHtmlEditorPage({ mode = 'FUNNEL' }) {
         clearSelection();
         setDirty(true);
         setAiInstruction('');
+        recordTurn('page', `Updated full page via ${res.aiMeta?.model || 'AI'}`);
         const switchNote = res.aiMeta?.autoSwitchedFromGroq
           ? ' (auto-used Gemini for large HTML)'
           : '';
@@ -1148,16 +1304,29 @@ export function AdminHtmlEditorPage({ mode = 'FUNNEL' }) {
                 disabled={aiEditing}
                 value={aiInstruction}
                 onChange={(e) => setAiInstruction(e.target.value)}
+                onPaste={handleAiPaste}
                 placeholder={
                   isMultiSelect && aiScope === 'selected'
                     ? `Ask AI to edit ALL ${selectedItems.length} Shift-selected elements together...`
                     : selectedInfo && aiScope === 'selected'
-                    ? `Ask AI to edit ONLY selected <${selectedInfo.tag}>...`
-                    : 'Ask AI to edit this page (e.g. সব লেখা বাংলায় করো, বাটন সবুজ করো)...'
+                    ? `Ask AI to edit ONLY selected <${selectedInfo.tag}> (paste image or type "আগের অবস্থায় আনো")...`
+                    : 'Ask AI to edit (বাংলা/English, paste screenshot, or type "আগের অবস্থায় আনো")...'
                 }
                 className="w-full bg-transparent text-xs text-[#1F171A] outline-none placeholder:text-[#8E7B82] disabled:opacity-60"
               />
             </div>
+
+            <input
+              ref={aiImageInputRef}
+              type="file"
+              accept="image/*"
+              multiple
+              className="hidden"
+              onChange={(e) => {
+                handleAddAiRefImages(e.target.files);
+                e.target.value = '';
+              }}
+            />
 
             {selectedItems.length > 0 && (
               <div className="flex items-center gap-0.5 rounded-xl border border-[#DFC4CC] bg-white p-0.5 text-[10px] font-bold">
@@ -1222,6 +1391,60 @@ export function AdminHtmlEditorPage({ mode = 'FUNNEL' }) {
           </form>
 
           <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              disabled={aiEditing}
+              onClick={() => aiImageInputRef.current?.click()}
+              className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-bold transition ${
+                aiRefImages.length > 0
+                  ? 'border-[#C25972] bg-[#C25972] text-white'
+                  : 'border-[#DFC4CC] bg-white text-[#6B4E58] hover:border-[#C25972] hover:text-[#C25972]'
+              }`}
+            >
+              <ImageIcon className="h-3 w-3" />
+              Image{aiRefImages.length > 0 ? ` (${aiRefImages.length})` : ''}
+            </button>
+            <button
+              type="button"
+              disabled={aiEditing}
+              onClick={() => setAiAttachOpen((v) => (v === 'url' ? null : 'url'))}
+              className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-bold transition ${
+                aiRefUrl.trim() || aiAttachOpen === 'url'
+                  ? 'border-[#C25972] bg-[#C25972] text-white'
+                  : 'border-[#DFC4CC] bg-white text-[#6B4E58] hover:border-[#C25972] hover:text-[#C25972]'
+              }`}
+            >
+              <Link2 className="h-3 w-3" />
+              Link
+            </button>
+            <button
+              type="button"
+              disabled={aiEditing}
+              onClick={() => setAiAttachOpen((v) => (v === 'html' ? null : 'html'))}
+              className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-bold transition ${
+                aiRefHtml.trim() || aiAttachOpen === 'html'
+                  ? 'border-[#C25972] bg-[#C25972] text-white'
+                  : 'border-[#DFC4CC] bg-white text-[#6B4E58] hover:border-[#C25972] hover:text-[#C25972]'
+              }`}
+            >
+              <Code2 className="h-3 w-3" />
+              HTML
+            </button>
+            {aiChatHistory.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setShowAiHistory((v) => !v)}
+                className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-bold transition ${
+                  showAiHistory
+                    ? 'border-[#1F171A] bg-[#1F171A] text-white'
+                    : 'border-[#DFC4CC] bg-white text-[#1F171A] hover:border-[#1F171A]'
+                }`}
+              >
+                <History className="h-3 w-3" />
+                History ({Math.ceil(aiChatHistory.length / 2)})
+              </button>
+            )}
+            <span className="mx-1 h-3 w-px bg-[#E8CBD3]" />
             {[
               'Translate all text into natural Bengali (বাংলা)',
               'Change CTA button background to rich green (#16a34a)',
@@ -1239,6 +1462,133 @@ export function AdminHtmlEditorPage({ mode = 'FUNNEL' }) {
               </button>
             ))}
           </div>
+
+          {aiRefImages.length > 0 && (
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              {aiRefImages.map((img) => (
+                <div
+                  key={img.id}
+                  className="group relative flex items-center gap-1.5 rounded-lg border border-[#E8CBD3] bg-white p-1 pr-2"
+                >
+                  <img src={img.previewUrl} alt={img.name} className="h-8 w-8 rounded object-cover" />
+                  <span className="max-w-[110px] truncate text-[10px] font-semibold text-[#6B4E58]">
+                    {img.name}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setAiRefImages((prev) => prev.filter((x) => x.id !== img.id))}
+                    className="ml-0.5 rounded-full bg-rose-50 p-0.5 text-rose-600 hover:bg-rose-100"
+                    title="Remove image"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {aiAttachOpen === 'url' && (
+            <div className="mt-2 flex items-center gap-2 rounded-xl border border-[#DFC4CC] bg-white px-3 py-1.5">
+              <Link2 className="h-3.5 w-3.5 shrink-0 text-[#C25972]" />
+              <input
+                type="url"
+                value={aiRefUrl}
+                onChange={(e) => setAiRefUrl(e.target.value)}
+                placeholder="Paste reference website/section URL (https://...) for AI to follow or link..."
+                className="w-full bg-transparent text-xs text-[#1F171A] outline-none placeholder:text-[#8E7B82]"
+              />
+              {aiRefUrl && (
+                <button
+                  type="button"
+                  onClick={() => setAiRefUrl('')}
+                  className="text-[#8E7B82] hover:text-[#1F171A]"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </div>
+          )}
+
+          {aiAttachOpen === 'html' && (
+            <div className="mt-2 rounded-xl border border-[#DFC4CC] bg-white p-2">
+              <div className="mb-1 flex items-center justify-between text-[10px] font-bold text-[#6B4E58]">
+                <span className="inline-flex items-center gap-1">
+                  <Code2 className="h-3 w-3 text-[#C25972]" /> Reference HTML / CSS Snippet
+                </span>
+                {aiRefHtml && (
+                  <button
+                    type="button"
+                    onClick={() => setAiRefHtml('')}
+                    className="text-rose-600 hover:underline"
+                  >
+                    Clear
+                  </button>
+                )}
+              </div>
+              <textarea
+                rows={4}
+                value={aiRefHtml}
+                onChange={(e) => setAiRefHtml(e.target.value)}
+                placeholder="Paste HTML or CSS code here so AI can adapt, copy, or insert it..."
+                className="w-full resize-y rounded-lg border border-[#EDE3E6] bg-[#FAF7F5] p-2 font-mono text-[11px] text-[#1F171A] outline-none focus:border-[#C25972]"
+              />
+            </div>
+          )}
+
+          {showAiHistory && aiChatHistory.length > 0 && (
+            <div className="mt-2 max-h-44 space-y-1.5 overflow-y-auto rounded-xl border border-[#E8CBD3] bg-white p-2.5">
+              <div className="flex items-center justify-between border-b border-[#F2E7EA] pb-1 text-[10px] font-bold text-[#6B4E58]">
+                <span>AI Command History (session memory)</span>
+                <button
+                  type="button"
+                  onClick={() => setAiChatHistory([])}
+                  className="text-rose-600 hover:underline"
+                >
+                  Clear History
+                </button>
+              </div>
+              {aiChatHistory.map((item) => (
+                <div
+                  key={item.id}
+                  className={`flex items-start justify-between gap-2 rounded-lg px-2 py-1 text-[11px] ${
+                    item.role === 'user' ? 'bg-[#FDF7F8] text-[#1F171A]' : 'bg-[#F8F8F8] text-[#5B4D52]'
+                  }`}
+                >
+                  <div className="min-w-0 flex-1">
+                    <span className="mr-1.5 text-[9px] font-extrabold uppercase text-[#C25972]">
+                      {item.role === 'user' ? 'You' : 'AI'}
+                    </span>
+                    <span className="break-words">{item.text}</span>
+                    {item.attachments?.imagesCount > 0 && (
+                      <span className="ml-1.5 rounded bg-[#E8CBD3]/60 px-1 text-[9px] font-bold text-[#6B4E58]">
+                        +{item.attachments.imagesCount} img
+                      </span>
+                    )}
+                    {item.attachments?.hasUrl && (
+                      <span className="ml-1 rounded bg-[#E8CBD3]/60 px-1 text-[9px] font-bold text-[#6B4E58]">
+                        +link
+                      </span>
+                    )}
+                    {item.attachments?.hasHtml && (
+                      <span className="ml-1 rounded bg-[#E8CBD3]/60 px-1 text-[9px] font-bold text-[#6B4E58]">
+                        +html
+                      </span>
+                    )}
+                  </div>
+                  {item.role === 'user' && item.htmlBefore && (
+                    <button
+                      type="button"
+                      onClick={() => handleRevertAiHistory(item)}
+                      className="inline-flex shrink-0 items-center gap-0.5 rounded-md border border-[#DFC4CC] bg-white px-1.5 py-0.5 text-[10px] font-bold text-[#C25972] hover:bg-[#C25972] hover:text-white"
+                      title="Revert page to right before this command"
+                    >
+                      <Undo2 className="h-2.5 w-2.5" /> Revert
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
 

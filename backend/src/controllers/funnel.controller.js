@@ -671,6 +671,14 @@ export const aiEditRawHtml = asyncHandler(async (req, res) => {
     selectedHtml: req.body?.selectedHtml || '',
     selectedHtmls: Array.isArray(req.body?.selectedHtmls) ? req.body.selectedHtmls : [],
     selectedStyleContext: String(req.body?.selectedStyleContext || '').trim(),
+    conversationHistory: Array.isArray(req.body?.conversationHistory)
+      ? req.body.conversationHistory.slice(-12)
+      : [],
+    referenceImages: Array.isArray(req.body?.referenceImages)
+      ? req.body.referenceImages.slice(0, 4)
+      : [],
+    referenceUrl: String(req.body?.referenceUrl || '').trim(),
+    referenceHtml: String(req.body?.referenceHtml || '').trim().slice(0, 32000),
     instruction: req.body?.instruction || '',
     preferredProvider,
     preferredModel: String(req.body?.preferredModel || '').trim(),
