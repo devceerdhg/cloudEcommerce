@@ -169,7 +169,11 @@ export function InboxSettingsForm({
             /^gemini-2\.5/i.test(m) ? 'gemini-flash-lite-latest' : m
           )
         : ['gemini-flash-lite-latest', 'gemini-3.1-flash-lite'],
-    aiGroqModel: initialConfig?.aiGroqModel || 'llama-3.3-70b-versatile',
+    aiGroqModel:
+      initialConfig?.aiGroqModel &&
+      !/^llama-3\.3-70b-versatile$/i.test(initialConfig.aiGroqModel)
+        ? initialConfig.aiGroqModel
+        : 'qwen/qwen3.8-27b',
     aiGeminiKeys: Array.isArray(initialConfig?.aiGeminiKeys) ? initialConfig.aiGeminiKeys : [],
     aiGroqKeys: Array.isArray(initialConfig?.aiGroqKeys) ? initialConfig.aiGroqKeys : [],
     aiSystemPrompt: initialConfig?.aiSystemPrompt || '',
@@ -1507,7 +1511,7 @@ export function InboxSettingsForm({
                 hint: 'Get free keys from console.groq.com',
                 keysField: 'aiGroqKeys',
                 modelField: 'aiGroqModel',
-                modelPlaceholder: 'llama-3.3-70b-versatile',
+                modelPlaceholder: 'qwen/qwen3.8-27b',
                 keyPlaceholder: 'gsk_...',
                 prefix: 'groq',
                 accent: 'border-emerald-200 bg-white',
@@ -1631,14 +1635,27 @@ export function InboxSettingsForm({
                           />
                         </div>
                       ) : (
-                        <input
-                          value={form[section.modelField]}
-                          onChange={(e) =>
-                            setForm((p) => ({ ...p, [section.modelField]: e.target.value }))
-                          }
-                          placeholder={section.modelPlaceholder}
-                          className="min-h-[34px] w-full max-w-sm rounded-xl border border-slate-200 px-3 font-mono text-[11px]"
-                        />
+                        <div className="flex flex-wrap items-center gap-2">
+                          <CustomSelect
+                            value={form.aiGroqModel || 'qwen/qwen3.8-27b'}
+                            onChange={(v) => setForm((p) => ({ ...p, aiGroqModel: v }))}
+                            options={[
+                              { value: 'qwen/qwen3.8-27b', label: 'Qwen 3.8 27B (Recommended · Fast & JSON)' },
+                              { value: 'openai/gpt-oss-120b', label: 'OpenAI GPT-OSS 120B' },
+                              { value: 'openai/gpt-oss-20b', label: 'OpenAI GPT-OSS 20B (Fast)' },
+                              { value: 'allam-2-7b', label: 'ALLaM 2 7B' },
+                            ]}
+                            className="min-w-[260px]"
+                          />
+                          <input
+                            value={form[section.modelField]}
+                            onChange={(e) =>
+                              setForm((p) => ({ ...p, [section.modelField]: e.target.value }))
+                            }
+                            placeholder={section.modelPlaceholder}
+                            className="min-h-[38px] w-48 rounded-xl border border-slate-200 px-3 font-mono text-[11px]"
+                          />
+                        </div>
                       )}
                     </div>
 

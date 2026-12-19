@@ -1064,72 +1064,94 @@ async function callGeminiJson({
 }
 
 async function callGroqJson({ apiKey, keyItem, model, systemPrompt, userPrompt, onProgress }) {
-  const chosenModel = model || 'llama-3.3-70b-versatile';
-  await onProgress?.({
-    progressPct: 72,
-    stage: `Fallback: Generating layout with Groq (${chosenModel})...`,
-    logLine: `Calling Groq model ${chosenModel}...`,
-  });
+  const normalized =
+    model && !/^llama-3\.3-70b-versatile$/i.test(String(model).trim())
+      ? String(model).trim()
+      : 'qwen/qwen3.8-27b';
+  const candidates = Array.from(
+    new Set([normalized, 'qwen/qwen3.8-27b', 'openai/gpt-oss-120b', 'openai/gpt-oss-20b'])
+  );
 
-  try {
-    const resp = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${apiKey}`,
-      },
-      signal: AbortSignal.timeout(30000),
-      body: JSON.stringify({
-        model: chosenModel,
-        messages: [
-          { role: 'system', content: systemPrompt },
-          { role: 'user', content: userPrompt },
-        ],
-        temperature: 0.25,
-        max_tokens: 7500,
-        response_format: { type: 'json_object' },
-      }),
+  let lastErr = null;
+  const fallbacksUsed = [];
+  for (let i = 0; i < candidates.length; i += 1) {
+    const chosenModel = candidates[i];
+    await onProgress?.({
+      progressPct: 72,
+      stage: `Generating layout with Groq (${chosenModel})...`,
+      logLine: `Calling Groq model ${chosenModel}...`,
     });
 
-    const data = await resp.json().catch(() => ({}));
-    if (!resp.ok || data?.error) {
-      const msg = data?.error?.message || `Groq HTTP ${resp.status}`;
+    try {
+      const resp = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${apiKey}`,
+        },
+        signal: AbortSignal.timeout(30000),
+        body: JSON.stringify({
+          model: chosenModel,
+          messages: [
+            { role: 'system', content: systemPrompt },
+            { role: 'user', content: userPrompt },
+          ],
+          temperature: 0.25,
+          max_tokens: 7500,
+          response_format: { type: 'json_object' },
+        }),
+      });
+
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok || data?.error) {
+        const msg = data?.error?.message || `Groq HTTP ${resp.status}`;
+        recordAiUsage({
+          provider: 'groq',
+          keyItem,
+          model: chosenModel,
+          statusCode: resp.status || 500,
+          ok: false,
+          errorMsg: msg,
+        });
+        lastErr = new Error(msg);
+        if ([400, 404, 429, 500, 502, 503, 504].includes(resp.status) && i < candidates.length - 1) {
+          fallbacksUsed.push(`${chosenModel} (${resp.status})`);
+          continue;
+        }
+        throw lastErr;
+      }
+
+      const text = data?.choices?.[0]?.message?.content?.trim();
+      if (!text) throw new Error('Groq returned empty response');
+
+      const parsed = parseJsonFromAiText(text);
       recordAiUsage({
         provider: 'groq',
         keyItem,
         model: chosenModel,
-        statusCode: resp.status || 500,
-        ok: false,
-        errorMsg: msg,
+        statusCode: 200,
+        ok: true,
       });
-      throw new Error(msg);
+      return { parsed, provider: 'groq', model: chosenModel, fallbacksUsed };
+    } catch (err) {
+      if (!/Groq HTTP/.test(err.message)) {
+        recordAiUsage({
+          provider: 'groq',
+          keyItem,
+          model: chosenModel,
+          statusCode: err.name === 'TimeoutError' ? 503 : 500,
+          ok: false,
+          errorMsg: err.message,
+        });
+      }
+      lastErr = err;
+      if (i < candidates.length - 1) {
+        fallbacksUsed.push(`${chosenModel} (error)`);
+        continue;
+      }
     }
-
-    const text = data?.choices?.[0]?.message?.content?.trim();
-    if (!text) throw new Error('Groq returned empty response');
-
-    const parsed = parseJsonFromAiText(text);
-    recordAiUsage({
-      provider: 'groq',
-      keyItem,
-      model: chosenModel,
-      statusCode: 200,
-      ok: true,
-    });
-    return { parsed, provider: 'groq', model: chosenModel, fallbacksUsed: [] };
-  } catch (err) {
-    if (!/Groq HTTP/.test(err.message)) {
-      recordAiUsage({
-        provider: 'groq',
-        keyItem,
-        model: chosenModel,
-        statusCode: err.name === 'TimeoutError' ? 503 : 500,
-        ok: false,
-        errorMsg: err.message,
-      });
-    }
-    throw err;
   }
+  throw lastErr || new Error('All Groq models failed');
 }
 
 async function invokeBuilderAi({ systemPrompt, userPrompt, images = [], onProgress }) {

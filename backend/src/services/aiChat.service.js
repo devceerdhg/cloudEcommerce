@@ -308,7 +308,14 @@ async function callGemini({ apiKey, model, systemPrompt, history, userMessage })
 }
 
 async function callGroq({ apiKey, model, systemPrompt, history, userMessage }) {
-  const chosenModel = model || 'llama-3.3-70b-versatile';
+  const normalized =
+    model && !/^llama-3\.3-70b-versatile$/i.test(String(model).trim())
+      ? String(model).trim()
+      : 'qwen/qwen3.8-27b';
+  const candidates = Array.from(
+    new Set([normalized, 'qwen/qwen3.8-27b', 'openai/gpt-oss-120b', 'openai/gpt-oss-20b'])
+  );
+
   const messages = [{ role: 'system', content: systemPrompt }];
   for (const item of history.slice(-8)) {
     if (!item?.text) continue;
@@ -319,31 +326,40 @@ async function callGroq({ apiKey, model, systemPrompt, history, userMessage }) {
   }
   messages.push({ role: 'user', content: String(userMessage) });
 
-  const resp = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${apiKey}`,
-    },
-    signal: AbortSignal.timeout(15000),
-    body: JSON.stringify({
-      model: chosenModel,
-      messages,
-      temperature: 0.5,
-      max_tokens: 500,
-    }),
-  });
+  let lastErr = null;
+  for (const chosenModel of candidates) {
+    const resp = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${apiKey}`,
+      },
+      signal: AbortSignal.timeout(15000),
+      body: JSON.stringify({
+        model: chosenModel,
+        messages,
+        temperature: 0.5,
+        max_tokens: 500,
+      }),
+    });
 
-  const data = await resp.json().catch(() => ({}));
-  if (!resp.ok || data?.error) {
-    throw new Error(data?.error?.message || `Groq HTTP ${resp.status}`);
-  }
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok || data?.error) {
+      lastErr = new Error(data?.error?.message || `Groq HTTP ${resp.status}`);
+      if ([400, 404, 429, 500, 502, 503, 504].includes(resp.status)) {
+        continue;
+      }
+      throw lastErr;
+    }
 
-  const text = data?.choices?.[0]?.message?.content?.trim();
-  if (!text) {
-    throw new Error('Groq returned an empty response');
+    const text = data?.choices?.[0]?.message?.content?.trim();
+    if (!text) {
+      lastErr = new Error('Groq returned an empty response');
+      continue;
+    }
+    return { reply: text, provider: 'groq', model: chosenModel };
   }
-  return { reply: text, provider: 'groq', model: chosenModel };
+  throw lastErr || new Error('All Groq models failed');
 }
 
 function getOrderedKeys(rawKeys = [], provider) {

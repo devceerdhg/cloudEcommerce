@@ -131,7 +131,7 @@ const DEFAULT_OMNICHANNEL_CONFIG = {
   aiGeminiModel: 'gemini-3.5-flash-lite',
   aiFunnelGeminiModel: 'gemini-3.5-flash-lite',
   aiFunnelFallbackModels: ['gemini-flash-lite-latest', 'gemini-3.1-flash-lite'],
-  aiGroqModel: 'llama-3.3-70b-versatile',
+  aiGroqModel: 'qwen/qwen3.8-27b',
   aiGeminiKeys: [],
   aiGroqKeys: [],
   aiSystemPrompt: '',
