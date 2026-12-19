@@ -2,15 +2,20 @@ import { Router } from 'express';
 import {
   checkInHandler,
   checkOutHandler,
+  createAdvanceHandler,
   createLeaveHandler,
+  deleteAdvanceHandler,
   generatePayrollHandler,
   getMyTodayHandler,
+  getStaffFullProfileHandler,
+  listAdvancesHandler,
   listAttendanceHandler,
   listLeavesHandler,
   listPayrollsHandler,
   listSalaryProfilesHandler,
   markAttendanceHandler,
   payPayrollHandler,
+  repayAdvanceHandler,
   reviewLeaveHandler,
   updatePayrollHandler,
   upsertSalaryProfileHandler,
@@ -40,5 +45,14 @@ router.get('/payrolls', requirePermission('users.manage'), listPayrollsHandler);
 router.post('/payrolls/generate', requirePermission('users.manage'), generatePayrollHandler);
 router.patch('/payrolls/:id', requirePermission('users.manage'), updatePayrollHandler);
 router.post('/payrolls/:id/pay', requirePermission('users.manage'), payPayrollHandler);
+
+// Salary Advances & Loans
+router.get('/advances', requirePermission('users.manage'), listAdvancesHandler);
+router.post('/advances', requirePermission('users.manage'), createAdvanceHandler);
+router.post('/advances/:id/repay', requirePermission('users.manage'), repayAdvanceHandler);
+router.delete('/advances/:id', requirePermission('users.manage'), deleteAdvanceHandler);
+
+// Complete 360° Staff Profile
+router.get('/staff/:staffId/profile', requirePermission('users.manage'), getStaffFullProfileHandler);
 
 export default router;

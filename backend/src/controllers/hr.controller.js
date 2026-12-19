@@ -1,15 +1,20 @@
 import {
   checkInStaff,
   checkOutStaff,
+  createAdvance,
   createLeave,
+  deleteAdvance,
   generateMonthlyPayroll,
   getMyTodayAttendance,
+  getStaffFullProfile360,
+  listAdvances,
   listAttendance,
   listLeaves,
   listPayrolls,
   listStaffWithSalaryProfiles,
   markAttendance,
   payPayroll,
+  repayAdvance,
   reviewLeave,
   updatePayroll,
   upsertSalaryProfile,
@@ -99,4 +104,29 @@ export const updatePayrollHandler = asyncHandler(async (req, res) => {
 export const payPayrollHandler = asyncHandler(async (req, res) => {
   const payroll = await payPayroll(req.params.id, req.body, req.user);
   return res.status(200).json(new ApiResponse(200, { payroll }, 'Salary paid & posted to Finance'));
+});
+
+export const listAdvancesHandler = asyncHandler(async (req, res) => {
+  const data = await listAdvances(req.query);
+  return res.status(200).json(new ApiResponse(200, data, 'Salary advances fetched'));
+});
+
+export const createAdvanceHandler = asyncHandler(async (req, res) => {
+  const advance = await createAdvance(req.body, req.user);
+  return res.status(201).json(new ApiResponse(201, { advance }, 'Salary advance issued'));
+});
+
+export const repayAdvanceHandler = asyncHandler(async (req, res) => {
+  const advance = await repayAdvance(req.params.id, req.body);
+  return res.status(200).json(new ApiResponse(200, { advance }, 'Advance repayment recorded'));
+});
+
+export const deleteAdvanceHandler = asyncHandler(async (req, res) => {
+  const result = await deleteAdvance(req.params.id);
+  return res.status(200).json(new ApiResponse(200, result, 'Advance deleted'));
+});
+
+export const getStaffFullProfileHandler = asyncHandler(async (req, res) => {
+  const data = await getStaffFullProfile360(req.params.staffId);
+  return res.status(200).json(new ApiResponse(200, data, 'Staff full profile loaded'));
 });

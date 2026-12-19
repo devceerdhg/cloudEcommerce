@@ -5,11 +5,14 @@ import {
   Calendar,
   CheckCircle2,
   Clock,
+  Eye,
   LogIn,
   LogOut,
   Plus,
   Printer,
   Settings2,
+  Upload,
+  User,
   Wallet,
   X,
   XCircle,
@@ -18,6 +21,8 @@ import toast from 'react-hot-toast';
 import { adminApi } from '../../../api/admin.api';
 import { CustomDatePicker, CustomSelect } from '../../../components/common/FormControls';
 import { formatPrice } from '../../../utils/formatPrice';
+import { StaffProfile360Modal } from './StaffProfile360Modal';
+import { HrAdvancesSection } from './HrAdvancesSection';
 
 function getCurrentMonth() {
   return new Date().toISOString().slice(0, 7);
@@ -55,9 +60,14 @@ export function StaffHrPanel({ mode }) {
 
   // Salary Profile modal
   const [profileModalStaff, setProfileModalStaff] = useState(null);
+  const [viewProfileStaffId, setViewProfileStaffId] = useState(null);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [profileTab, setProfileTab] = useState('job'); // 'job' | 'salary' | 'schedule' | 'payout'
   const [profileForm, setProfileForm] = useState({
     designation: 'Staff',
+    avatarUrl: '',
+    nidFrontUrl: '',
+    nidBackUrl: '',
     employeeCode: '',
     department: 'Operations',
     employmentType: 'FULL_TIME',
@@ -244,6 +254,80 @@ export function StaffHrPanel({ mode }) {
     } finally {
       setSavingProfile(false);
     }
+  };
+
+  const handleUploadProfilePhoto = async (file) => {
+    if (!file) return;
+    setUploadingPhoto(true);
+    try {
+      const res = await adminApi.uploadImages([file], { preset: 'square' });
+      const url = res?.images?.[0]?.url || res?.[0]?.url || '';
+      if (url) {
+        setProfileForm((p) => ({ ...p, avatarUrl: url }));
+        toast.success('Profile photo uploaded!');
+      } else {
+        toast.error('Upload succeeded but no image URL returned');
+      }
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'Failed to upload photo');
+    } finally {
+      setUploadingPhoto(false);
+    }
+  };
+
+  const openEditProfileFor = (s) => {
+    const sp = s.salaryProfile || {};
+    setProfileModalStaff(s);
+    setProfileTab('job');
+    setProfileForm({
+      designation: sp.designation || 'Staff',
+      avatarUrl: sp.avatarUrl || s.avatar || '',
+      nidFrontUrl: sp.nidFrontUrl || '',
+      nidBackUrl: sp.nidBackUrl || '',
+      employeeCode: sp.employeeCode || '',
+      department: sp.department || 'Operations',
+      employmentType: sp.employmentType || 'FULL_TIME',
+      joiningDate: sp.joiningDate || '',
+      probationEndDate: sp.probationEndDate || '',
+      dateOfBirth: sp.dateOfBirth || '',
+      gender: sp.gender || '',
+      bloodGroup: sp.bloodGroup || '',
+      nidNumber: sp.nidNumber || '',
+      presentAddress: sp.presentAddress || '',
+      emergencyContactName: sp.emergencyContactName || '',
+      emergencyContactPhone: sp.emergencyContactPhone || '',
+      emergencyContactRelation: sp.emergencyContactRelation || '',
+      payFrequency: sp.payFrequency || 'MONTHLY',
+      baseSalary: sp.baseSalary || 0,
+      allowances: sp.allowances || 0,
+      houseRentAllowance: sp.houseRentAllowance || 0,
+      medicalAllowance: sp.medicalAllowance || 0,
+      transportAllowance: sp.transportAllowance || 0,
+      foodAllowance: sp.foodAllowance || 0,
+      festivalBonusRate: sp.festivalBonusRate || 0,
+      overtimeHourlyRate: sp.overtimeHourlyRate || 0,
+      perOrderBonus: sp.perOrderBonus || 0,
+      autoPullOrderCommission: sp.autoPullOrderCommission !== false,
+      taxDeductionMonthly: sp.taxDeductionMonthly || 0,
+      absentDeductionPerDay: sp.absentDeductionPerDay || 0,
+      autoDeductAbsent: Boolean(sp.autoDeductAbsent),
+      lateDaysPerDeduction: sp.lateDaysPerDeduction ?? 3,
+      autoDeductLate: Boolean(sp.autoDeductLate),
+      casualLeaveQuota: sp.casualLeaveQuota ?? 10,
+      sickLeaveQuota: sp.sickLeaveQuota ?? 14,
+      annualLeaveQuota: sp.annualLeaveQuota ?? 15,
+      shiftStart: sp.shiftStart || '10:00',
+      shiftEnd: sp.shiftEnd || '18:00',
+      shiftHours: sp.shiftHours || 8,
+      weeklyOffDay: sp.weeklyOffDay || 'Friday',
+      preferredPaymentMethod: sp.preferredPaymentMethod || 'BANK',
+      bankName: sp.bankName || '',
+      bankAccountNumber: sp.bankAccountNumber || '',
+      mfsProvider: sp.mfsProvider || 'bKash',
+      mfsNumber: sp.mfsNumber || '',
+      payoutAccountInfo: sp.payoutAccountInfo || '',
+      hrNotes: sp.hrNotes || '',
+    });
   };
 
   const handleGeneratePayroll = async () => {
@@ -628,10 +712,27 @@ export function StaffHrPanel({ mode }) {
                     return (
                     <tr key={s._id} className="hover:bg-slate-50/70">
                       <td className="px-5 py-3">
-                        <p className="font-semibold text-slate-900">{s.name}</p>
-                        <p className="text-[10px] text-slate-400 font-mono">
-                          {sp.employeeCode || s.email}
-                        </p>
+                        <div className="flex items-center gap-3">
+                          <div className="h-9 w-9 shrink-0 overflow-hidden rounded-full border border-slate-200 bg-indigo-50">
+                            {(sp.avatarUrl || s.avatar) ? (
+                              <img
+                                src={sp.avatarUrl || s.avatar}
+                                alt={s.name}
+                                className="h-full w-full object-cover"
+                              />
+                            ) : (
+                              <div className="flex h-full w-full items-center justify-center text-indigo-400">
+                                <User className="h-4 w-4" />
+                              </div>
+                            )}
+                          </div>
+                          <div>
+                            <p className="font-semibold text-slate-900">{s.name}</p>
+                            <p className="text-[10px] text-slate-400 font-mono">
+                              {sp.employeeCode || s.email}
+                            </p>
+                          </div>
+                        </div>
                       </td>
                       <td className="px-5 py-3">
                         <p className="font-medium text-slate-700">{sp.designation || 'Staff'}</p>
@@ -654,62 +755,22 @@ export function StaffHrPanel({ mode }) {
                         {sp.shiftStart || '10:00'}–{sp.shiftEnd || '18:00'} · {sp.weeklyOffDay || 'Fri'}
                       </td>
                       <td className="px-5 py-3 text-right">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setProfileModalStaff(s);
-                            setProfileTab('job');
-                            setProfileForm({
-                              designation: sp.designation || 'Staff',
-                              employeeCode: sp.employeeCode || '',
-                              department: sp.department || 'Operations',
-                              employmentType: sp.employmentType || 'FULL_TIME',
-                              joiningDate: sp.joiningDate || '',
-                              probationEndDate: sp.probationEndDate || '',
-                              dateOfBirth: sp.dateOfBirth || '',
-                              gender: sp.gender || '',
-                              bloodGroup: sp.bloodGroup || '',
-                              nidNumber: sp.nidNumber || '',
-                              presentAddress: sp.presentAddress || '',
-                              emergencyContactName: sp.emergencyContactName || '',
-                              emergencyContactPhone: sp.emergencyContactPhone || '',
-                              emergencyContactRelation: sp.emergencyContactRelation || '',
-                              payFrequency: sp.payFrequency || 'MONTHLY',
-                              baseSalary: sp.baseSalary || 0,
-                              allowances: sp.allowances || 0,
-                              houseRentAllowance: sp.houseRentAllowance || 0,
-                              medicalAllowance: sp.medicalAllowance || 0,
-                              transportAllowance: sp.transportAllowance || 0,
-                              foodAllowance: sp.foodAllowance || 0,
-                              festivalBonusRate: sp.festivalBonusRate || 0,
-                              overtimeHourlyRate: sp.overtimeHourlyRate || 0,
-                              perOrderBonus: sp.perOrderBonus || 0,
-                              autoPullOrderCommission: sp.autoPullOrderCommission !== false,
-                              taxDeductionMonthly: sp.taxDeductionMonthly || 0,
-                              absentDeductionPerDay: sp.absentDeductionPerDay || 0,
-                              autoDeductAbsent: Boolean(sp.autoDeductAbsent),
-                              lateDaysPerDeduction: sp.lateDaysPerDeduction ?? 3,
-                              autoDeductLate: Boolean(sp.autoDeductLate),
-                              casualLeaveQuota: sp.casualLeaveQuota ?? 10,
-                              sickLeaveQuota: sp.sickLeaveQuota ?? 14,
-                              annualLeaveQuota: sp.annualLeaveQuota ?? 15,
-                              shiftStart: sp.shiftStart || '10:00',
-                              shiftEnd: sp.shiftEnd || '18:00',
-                              shiftHours: sp.shiftHours || 8,
-                              weeklyOffDay: sp.weeklyOffDay || 'Friday',
-                              preferredPaymentMethod: sp.preferredPaymentMethod || 'BANK',
-                              bankName: sp.bankName || '',
-                              bankAccountNumber: sp.bankAccountNumber || '',
-                              mfsProvider: sp.mfsProvider || 'bKash',
-                              mfsNumber: sp.mfsNumber || '',
-                              payoutAccountInfo: sp.payoutAccountInfo || '',
-                              hrNotes: sp.hrNotes || '',
-                            });
-                          }}
-                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100"
-                        >
-                          <Settings2 className="h-3 w-3" /> Edit Profile
-                        </button>
+                        <div className="inline-flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => setViewProfileStaffId(s._id)}
+                            className="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-[11px] font-semibold text-indigo-700 hover:bg-indigo-100"
+                          >
+                            <Eye className="h-3 w-3" /> Profile
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => openEditProfileFor(s)}
+                            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100"
+                          >
+                            <Settings2 className="h-3 w-3" /> Edit
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   );
@@ -718,6 +779,9 @@ export function StaffHrPanel({ mode }) {
               </table>
             </div>
           </div>
+
+          {/* Salary Advances & Loans */}
+          <HrAdvancesSection staffList={staffProfiles} />
 
           {/* Monthly Payroll Sheets */}
           <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
@@ -1008,6 +1072,43 @@ export function StaffHrPanel({ mode }) {
             <div className="flex-1 overflow-y-auto p-5 text-xs">
               {profileTab === 'job' && (
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  {/* Profile Photo Upload */}
+                  <div className="sm:col-span-2 flex flex-wrap items-center gap-4 rounded-2xl border border-slate-200 bg-slate-50 p-3.5">
+                    <div className="h-16 w-16 shrink-0 overflow-hidden rounded-2xl border-2 border-white bg-indigo-50 shadow-sm">
+                      {profileForm.avatarUrl ? (
+                        <img src={profileForm.avatarUrl} alt="Staff avatar" className="h-full w-full object-cover" />
+                      ) : (
+                        <div className="flex h-full w-full items-center justify-center text-indigo-400">
+                          <User className="h-7 w-7" />
+                        </div>
+                      )}
+                    </div>
+                    <div className="flex-1 space-y-1.5">
+                      <p className="font-bold text-slate-800">Staff Profile Photo</p>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-indigo-600 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-indigo-700">
+                          <Upload className="h-3.5 w-3.5" />
+                          {uploadingPhoto ? 'Uploading...' : 'Upload Photo'}
+                          <input
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            disabled={uploadingPhoto}
+                            onChange={(e) => handleUploadProfilePhoto(e.target.files?.[0])}
+                          />
+                        </label>
+                        {profileForm.avatarUrl && (
+                          <button
+                            type="button"
+                            onClick={() => setProfileForm((p) => ({ ...p, avatarUrl: '' }))}
+                            className="rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-rose-600"
+                          >
+                            Remove
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
                   <div>
                     <label className="mb-1 block font-semibold text-slate-700">Employee ID / Code</label>
                     <input
@@ -1526,6 +1627,14 @@ export function StaffHrPanel({ mode }) {
             </div>
           </form>
         </div>
+      )}
+      {/* 360° STAFF PROFILE DRAWER */}
+      {viewProfileStaffId && (
+        <StaffProfile360Modal
+          staffId={viewProfileStaffId}
+          onClose={() => setViewProfileStaffId(null)}
+          onEditProfile={openEditProfileFor}
+        />
       )}
     </div>
   );

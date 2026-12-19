@@ -14,6 +14,9 @@ const hrSalaryProfileSchema = new mongoose.Schema(
       trim: true,
       default: 'Staff',
     },
+    avatarUrl: { type: String, trim: true, default: '' },
+    nidFrontUrl: { type: String, trim: true, default: '' },
+    nidBackUrl: { type: String, trim: true, default: '' },
     employeeCode: { type: String, trim: true, default: '' },
     department: { type: String, trim: true, default: 'Operations' },
     employmentType: {

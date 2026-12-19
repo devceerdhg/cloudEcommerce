@@ -1,4 +1,5 @@
 import { HrAttendance } from '../models/hrAttendance.model.js';
+import { HrAdvance } from '../models/hrAdvance.model.js';
 import { HrLeave } from '../models/hrLeave.model.js';
 import { HrPayroll } from '../models/hrPayroll.model.js';
 import { HrSalaryProfile } from '../models/hrSalaryProfile.model.js';
@@ -234,7 +235,7 @@ export async function reviewLeave(id, { status, reviewNote = '' }, actor = null)
 export async function listStaffWithSalaryProfiles() {
   const [staffList, profiles] = await Promise.all([
     User.find({ role: { $in: ['ADMIN', 'STAFF'] } })
-      .select('name email phone role isActive')
+      .select('name email phone role isActive avatar createdAt')
       .sort({ createdAt: 1 })
       .lean(),
     HrSalaryProfile.find().lean(),
@@ -246,6 +247,9 @@ export async function listStaffWithSalaryProfiles() {
     salaryProfile: profMap.get(String(u._id)) || {
       staffId: u._id,
       designation: u.role === 'ADMIN' ? 'Manager / Admin' : 'Staff',
+      avatarUrl: u.avatar || '',
+      nidFrontUrl: '',
+      nidBackUrl: '',
       employeeCode: '',
       department: 'Operations',
       employmentType: 'FULL_TIME',
@@ -305,6 +309,9 @@ export async function upsertSalaryProfile(staffId, payload = {}) {
     {
       $set: {
         designation: str(payload.designation, 'Staff'),
+        avatarUrl: str(payload.avatarUrl),
+        nidFrontUrl: str(payload.nidFrontUrl),
+        nidBackUrl: str(payload.nidBackUrl),
         employeeCode: str(payload.employeeCode),
         department: str(payload.department, 'Operations'),
         employmentType: ['FULL_TIME', 'PART_TIME', 'CONTRACT', 'INTERN', 'FREELANCE'].includes(
@@ -365,6 +372,18 @@ export async function upsertSalaryProfile(staffId, payload = {}) {
     },
     { upsert: true, returnDocument: 'after' }
   ).lean();
+
+  // Sync avatar & phone back to User doc when provided
+  const userPatch = {};
+  if (payload.avatarUrl !== undefined && str(payload.avatarUrl)) {
+    userPatch.avatar = str(payload.avatarUrl);
+  }
+  if (payload.phone !== undefined && str(payload.phone)) {
+    userPatch.phone = str(payload.phone);
+  }
+  if (Object.keys(userPatch).length > 0) {
+    await User.updateOne({ _id: staffId }, { $set: userPatch });
+  }
 
   return profile;
 }
@@ -641,4 +660,164 @@ export async function payPayroll(id, { accountId, paymentMethod = 'BANK', notes 
     .populate('staffId', 'name email role')
     .populate('accountId', 'name type')
     .lean();
+}
+
+
+// ─── Salary Advances & Loans ────────────────────────────────────────────────
+
+export async function listAdvances({ staffId, status } = {}) {
+  const filter = {};
+  if (staffId) filter.staffId = staffId;
+  if (status && ['OPEN', 'PARTIAL', 'RECOVERED'].includes(status)) filter.status = status;
+
+  const advances = await HrAdvance.find(filter)
+    .populate('staffId', 'name email phone avatar role')
+    .populate('accountId', 'name type')
+    .sort({ givenAt: -1, createdAt: -1 })
+    .lean();
+
+  const summary = {
+    totalGiven: advances.reduce((s, a) => s + Number(a.amount || 0), 0),
+    totalRecovered: advances.reduce((s, a) => s + Number(a.recoveredAmount || 0), 0),
+    totalRemaining: advances.reduce((s, a) => s + Number(a.remainingAmount || 0), 0),
+    openCount: advances.filter((a) => a.status !== 'RECOVERED').length,
+  };
+
+  return { advances, summary };
+}
+
+export async function createAdvance(payload = {}, actor = null) {
+  const { staffId, amount, monthlyInstallment = 0, autoDeduct = true, reason = 'Salary Advance', paymentMethod = 'CASH', accountId = null, recordInFinance = true, notes = '' } = payload;
+  if (!staffId) throw new ApiError(400, 'Staff member is required');
+  const numAmt = Number(amount || 0);
+  if (!Number.isFinite(numAmt) || numAmt <= 0) {
+    throw new ApiError(400, 'Advance amount must be greater than zero');
+  }
+
+  const staff = await User.findById(staffId).select('name email').lean();
+  if (!staff) throw new ApiError(404, 'Staff member not found');
+
+  let financeExpenseId = null;
+  if (recordInFinance) {
+    try {
+      const expense = await createExpense(
+        {
+          entryType: 'EXPENSE',
+          title: `Salary Advance: ${staff.name}`,
+          category: 'Staff Salary & Bonus',
+          amount: numAmt,
+          accountId: accountId || undefined,
+          paymentMethod,
+          vendorOrParty: staff.name,
+          notes: notes || reason || 'Employee salary advance',
+          status: 'APPROVED',
+        },
+        actor
+      );
+      financeExpenseId = expense?._id || null;
+    } catch {
+      // Allow advance creation even if no finance account is configured
+    }
+  }
+
+  const adv = await HrAdvance.create({
+    staffId,
+    amount: numAmt,
+    recoveredAmount: 0,
+    remainingAmount: numAmt,
+    monthlyInstallment: Math.max(0, Number(monthlyInstallment || 0)),
+    autoDeduct: autoDeduct !== false,
+    reason: String(reason || 'Salary Advance').trim(),
+    status: 'OPEN',
+    givenAt: payload.givenAt ? new Date(payload.givenAt) : new Date(),
+    paymentMethod: ['CASH', 'BANK', 'MFS', 'OTHER'].includes(paymentMethod) ? paymentMethod : 'CASH',
+    accountId: accountId || null,
+    financeExpenseId,
+    notes: String(notes || '').trim(),
+    createdBy: { userId: actor?._id || null, name: actor?.name || 'Admin' },
+  });
+
+  return HrAdvance.findById(adv._id)
+    .populate('staffId', 'name email phone avatar role')
+    .lean();
+}
+
+export async function repayAdvance(id, { amount, method = 'CASH', note = '' } = {}) {
+  const adv = await HrAdvance.findById(id);
+  if (!adv) throw new ApiError(404, 'Advance record not found');
+  if (adv.status === 'RECOVERED' || adv.remainingAmount <= 0) {
+    throw new ApiError(400, 'This advance is already fully recovered');
+  }
+
+  const payAmt = Math.min(adv.remainingAmount, Number(amount || 0));
+  if (!Number.isFinite(payAmt) || payAmt <= 0) {
+    throw new ApiError(400, 'Repayment amount must be greater than zero');
+  }
+
+  adv.recoveries.push({
+    amount: payAmt,
+    method: String(method || 'CASH').trim(),
+    note: String(note || '').trim(),
+    recordedAt: new Date(),
+  });
+  adv.recoveredAmount = Number(adv.recoveredAmount || 0) + payAmt;
+  adv.remainingAmount = Math.max(0, Number(adv.amount) - adv.recoveredAmount);
+  adv.status = adv.remainingAmount <= 0 ? 'RECOVERED' : 'PARTIAL';
+  await adv.save();
+
+  return HrAdvance.findById(id)
+    .populate('staffId', 'name email phone avatar role')
+    .lean();
+}
+
+export async function deleteAdvance(id) {
+  const deleted = await HrAdvance.findByIdAndDelete(id);
+  if (!deleted) throw new ApiError(404, 'Advance record not found');
+  return { deleted: true, _id: id };
+}
+
+export async function getStaffFullProfile360(staffId) {
+  const user = await User.findById(staffId)
+    .select('name email phone role customRoleName avatar isActive createdAt lastLoginAt')
+    .lean();
+  if (!user) throw new ApiError(404, 'Staff member not found');
+
+  const monthKey = getCurrentMonthKey();
+  const [profile, monthAttendance, leaves, advances, payrolls] = await Promise.all([
+    HrSalaryProfile.findOne({ staffId }).lean(),
+    HrAttendance.find({ staffId, dateKey: { $regex: `^${monthKey}` } })
+      .sort({ dateKey: -1 })
+      .lean(),
+    HrLeave.find({ staffId }).sort({ createdAt: -1 }).limit(15).lean(),
+    HrAdvance.find({ staffId }).sort({ givenAt: -1 }).lean(),
+    HrPayroll.find({ staffId }).sort({ monthKey: -1 }).limit(12).lean(),
+  ]);
+
+  const attendanceSummary = {
+    monthKey,
+    present: monthAttendance.filter((a) => a.status === 'PRESENT').length,
+    late: monthAttendance.filter((a) => a.status === 'LATE').length,
+    halfDay: monthAttendance.filter((a) => a.status === 'HALF_DAY').length,
+    leave: monthAttendance.filter((a) => a.status === 'LEAVE').length,
+    absent: monthAttendance.filter((a) => a.status === 'ABSENT').length,
+    overtimeHours: Number(
+      (monthAttendance.reduce((s, a) => s + Number(a.overtimeMinutes || 0), 0) / 60).toFixed(1)
+    ),
+  };
+
+  const advanceSummary = {
+    totalGiven: advances.reduce((s, a) => s + Number(a.amount || 0), 0),
+    totalRemaining: advances.reduce((s, a) => s + Number(a.remainingAmount || 0), 0),
+    openCount: advances.filter((a) => a.status !== 'RECOVERED').length,
+  };
+
+  return {
+    user,
+    profile: profile || {},
+    attendanceSummary,
+    leaves,
+    advances,
+    advanceSummary,
+    payrolls,
+  };
 }
