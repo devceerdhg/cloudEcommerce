@@ -219,7 +219,34 @@ function scrubDangerousCss(out) {
     );
 }
 
-/** Sanitize a complete standalone HTML document. Keeps <style>, Google Fonts, SVG; drops scripts, forms, iframes, event handlers. */
+function injectMissingIconFonts(html) {
+  let out = String(html || '');
+  const usesFontAwesome = /\b(?:fas|far|fab|fal|fad|fa-solid|fa-regular|fa-brands|fa-classic)\s+fa-/i.test(
+    out
+  );
+  const hasFontAwesomeLink = /font-?awesome|fontawesome/i.test(out);
+  if (usesFontAwesome && !hasFontAwesomeLink) {
+    const faLink =
+      '<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" crossorigin="anonymous" />';
+    out = /<\/head>/i.test(out)
+      ? out.replace(/<\/head>/i, `  ${faLink}\n</head>`)
+      : `${faLink}\n${out}`;
+  }
+
+  const usesBootstrapIcons = /\bbi\s+bi-[a-z0-9-]+/i.test(out);
+  const hasBootstrapIconsLink = /bootstrap-icons/i.test(out);
+  if (usesBootstrapIcons && !hasBootstrapIconsLink) {
+    const biLink =
+      '<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" crossorigin="anonymous" />';
+    out = /<\/head>/i.test(out)
+      ? out.replace(/<\/head>/i, `  ${biLink}\n</head>`)
+      : `${biLink}\n${out}`;
+  }
+
+  return out;
+}
+
+/** Sanitize a complete standalone HTML document. Keeps <style>, Google Fonts, Font Awesome, SVG; drops scripts, forms, iframes, event handlers. */
 export function sanitizeRawHtmlDocument(input = '') {
   let source = String(input || '');
   source = source.replace(/<!--\s*FUNNEL_CHECKOUT\s*-->/gi, CHECKOUT_TOKEN);
@@ -232,6 +259,7 @@ export function sanitizeRawHtmlDocument(input = '') {
   if (!/<html[\s>]/i.test(clean)) {
     clean = `<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"></head><body>${clean}</body></html>`;
   }
+  clean = injectMissingIconFonts(clean);
   return `<!DOCTYPE html>\n${clean.trim()}`;
 }
 

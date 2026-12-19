@@ -2559,10 +2559,11 @@ export async function editRawHtmlWithAi({
     const systemPrompt = [
       'You are an expert frontend engineer editing MULTIPLE selected HTML elements from a landing page in a single pass.',
       'STRICT RULES:',
-      '- Apply the user edit instruction consistently across EVERY provided HTML item.',
+      '- Apply the user edit instruction directly and visibly to EVERY provided HTML item.',
+      '- For ANY visual, color, background, font, shadow, spacing, border, or layout change, apply it using inline style="..." attributes directly on the element (do NOT invent new CSS class names because <head> styles are not editable here!).',
+      '- Preserve existing inline <i>/<span> Font Awesome or <svg> icons unless asked to remove/change them.',
       `- Return ONLY a valid JSON object of the exact shape {"items": ["<updated html for item 0>", "<updated html for item 1>", ...]} with EXACTLY ${cleanList.length} strings in the exact same order.`,
       '- Do NOT include <!DOCTYPE>, <html>, <head>, <body>, markdown fences (```json), or commentary.',
-      '- Keep existing class names, inline styles, and responsive structure intact unless the instruction asks to change them.',
       '- Do NOT include <script> tags or inline JS event handlers (like onclick).',
     ].join('\n');
 
@@ -2575,6 +2576,8 @@ export async function editRawHtmlWithAi({
       '',
       `SELECTED HTML ITEMS (${cleanList.length}):`,
       numbered,
+      '',
+      `REMINDER: Apply "${cleanInstruction}" using inline style="..." where visual changes are requested.`,
     ].join('\n');
 
     const aiRes = await invokeBuilderAi({
@@ -2617,37 +2620,62 @@ export async function editRawHtmlWithAi({
     const systemPrompt = [
       'You are an expert frontend engineer editing ONLY ONE selected HTML element/section from a landing page.',
       'STRICT RULES:',
-      '- Apply the user edit instruction directly to the provided HTML fragment.',
+      '- Apply the user edit instruction directly and visibly to the provided HTML fragment.',
+      '- CRITICAL: For ANY color, background, gradient, font, shadow, spacing, border, alignment, or grid/flex layout change, apply it using inline style="..." attributes directly on the elements (using !important only if needed). Do NOT invent new CSS class names because <head> styles are not editable in this mode!',
+      '- Preserve existing <i> Font Awesome / <svg> icons and child content unless asked to remove/change them.',
       '- Return ONLY the updated HTML fragment for that single element/section (no <!DOCTYPE html>, no <html>, no <head>, no <body>, no markdown fences ```html, no explanation).',
-      '- Keep existing class names, inline styles, and responsive structure intact unless the instruction asks to change them.',
       '- Do NOT include <script> tags or inline JS event handlers (like onclick).',
     ].join('\n');
 
-    const userPrompt = [
-      `USER EDIT INSTRUCTION:\n${cleanInstruction}`,
-      '',
-      'SELECTED HTML ELEMENT/SECTION TO MODIFY:',
-      effectiveSingle,
-    ].join('\n');
+    const runFragAttempt = async (extraWarning = '') => {
+      const userPrompt = [
+        `USER EDIT INSTRUCTION (MUST APPLY FULLY):\n${cleanInstruction}`,
+        extraWarning ? `\nIMPORTANT CORRECTION:\n${extraWarning}` : '',
+        '',
+        'SELECTED HTML ELEMENT/SECTION TO MODIFY:',
+        effectiveSingle,
+        '',
+        `REMINDER: Apply "${cleanInstruction}" visibly using inline style="..." attributes where styling/layout is changed. Output ONLY the modified HTML fragment.`,
+      ]
+        .filter(Boolean)
+        .join('\n');
 
-    const aiRes = await invokeBuilderAi({
-      systemPrompt,
-      userPrompt,
-      images: [],
-      preferredProvider,
-      preferredModel,
-      expectJson: false,
-    });
+      const aiRes = await invokeBuilderAi({
+        systemPrompt,
+        userPrompt,
+        images: [],
+        preferredProvider,
+        preferredModel,
+        expectJson: false,
+      });
 
-    const fragmentHtml = sanitizeRawHtmlFragment(sanitizeHtmlFragment(aiRes.rawText));
+      const fragmentHtml = sanitizeRawHtmlFragment(sanitizeHtmlFragment(aiRes.rawText));
+      const changedChars = countRoughCharDiff(effectiveSingle, fragmentHtml);
+      return { aiRes, fragmentHtml, changedChars };
+    };
+
+    let fragAttempt = await runFragAttempt();
+    if (fragAttempt.changedChars === 0 || !fragAttempt.fragmentHtml) {
+      fragAttempt = await runFragAttempt(
+        'Your previous response returned the element unchanged! You MUST modify its inline style="..." attributes and/or text/structure to fulfill the instruction visibly.'
+      );
+    }
+    if (fragAttempt.changedChars === 0 || !fragAttempt.fragmentHtml) {
+      throw new ApiError(
+        422,
+        'AI returned this section unchanged. Please describe the change more specifically (e.g. colors, text, columns).'
+      );
+    }
+
     return {
       isFragment: true,
-      fragmentHtml,
+      fragmentHtml: fragAttempt.fragmentHtml,
+      changedChars: fragAttempt.changedChars,
       aiMeta: {
-        provider: aiRes.provider,
-        model: aiRes.model,
-        keyLabel: aiRes.keyLabel,
-        fallbacksUsed: aiRes.fallbacksUsed || [],
+        provider: fragAttempt.aiRes.provider,
+        model: fragAttempt.aiRes.model,
+        keyLabel: fragAttempt.aiRes.keyLabel,
+        fallbacksUsed: fragAttempt.aiRes.fallbacksUsed || [],
       },
     };
   }

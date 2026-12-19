@@ -134,6 +134,13 @@ test('createFunnelSchema preserves renderMode raw_html and rawHtml and rejects i
   );
 });
 
+test('sanitizeRawHtmlDocument auto-injects Font Awesome CSS when fa-* icons are used without a link', () => {
+  const html = '<!DOCTYPE html><html><head><title>Icons</title></head><body><i class="fas fa-star"></i><i class="fas fa-truck"></i></body></html>';
+  const clean = sanitizeRawHtmlDocument(html);
+  assert.match(clean, /cdnjs\.cloudflare\.com\/ajax\/libs\/font-awesome\/6\.7\.2\/css\/all\.min\.css/i);
+  assert.match(clean, /<i class="fas fa-star"><\/i>/);
+});
+
 test('RawHtmlFrame locks down sandbox and preserves String.raw regex escapes', async () => {
   const filePath = path.resolve('..', 'frontend', 'src', 'components', 'common', 'RawHtmlFrame.jsx');
   const src = await fs.readFile(filePath, 'utf8');
