@@ -635,8 +635,40 @@ export function MarqueeWidget({ content = {}, style = {} }) {
 }
 
 // --- 8. Accordion / FAQ ---
-export function FaqWidget({ items = [], skin = 'divided' }) {
+export function FaqWidget({ items = [], skin = 'divided', content = {}, style = {} }) {
   const [openIdx, setOpenIdx] = useState(0);
+
+  if (skin === 'grid-2col') {
+    const accent = content.accentColor || '#FFD3CE';
+    const qColor = content.questionColor || style.color || '#363636';
+    const aColor = content.answerColor || '#5A5A5A';
+    return (
+      <div className="grid grid-cols-1 gap-x-16 gap-y-10 md:grid-cols-2">
+        {items.map((item, idx) => (
+          <div key={idx}>
+            <h3
+              className="relative mb-4 pb-4 text-lg font-bold"
+              style={{
+                color: qColor,
+                fontFamily: content.questionFont || style.fontFamily || undefined,
+                fontSize: content.questionSize || undefined,
+              }}
+            >
+              {item.q || 'Question'}
+              <span
+                aria-hidden="true"
+                className="absolute bottom-0 left-0 h-px w-[72px]"
+                style={{ backgroundColor: accent }}
+              />
+            </h3>
+            <p className="text-[14.5px] leading-relaxed" style={{ color: aColor }}>
+              {item.a || ''}
+            </p>
+          </div>
+        ))}
+      </div>
+    );
+  }
 
   if (skin === 'cards') {
     return (

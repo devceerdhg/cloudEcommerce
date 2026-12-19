@@ -121,7 +121,19 @@ export function CoreWidgetInspector({ widget, onPatch, onUploadImage, uploading 
     case 'HEADING':
       return (
         <div className="space-y-2.5">
-          <Text label="Eyebrow (small tag above)" value={c.eyebrow} onChange={(v) => set('eyebrow', v)} placeholder="NEW COLLECTION" />
+          <Text label="Eyebrow (small tag above)" value={c.eyebrow} onChange={(v) => set('eyebrow', v)} placeholder="INTRODUCING" />
+          {c.eyebrow && (
+            <div className="space-y-2 rounded-lg border border-slate-200 bg-slate-50/70 p-2">
+              <Row>
+                <Text label="Eyebrow Color" value={c.eyebrowColor} onChange={(v) => set('eyebrowColor', v)} placeholder="#363636" mono />
+                <Text label="Eyebrow Size" value={c.eyebrowSize} onChange={(v) => set('eyebrowSize', v)} placeholder="16px" mono />
+              </Row>
+              <Row>
+                <Text label="Eyebrow Font" value={c.eyebrowFont} onChange={(v) => set('eyebrowFont', v)} placeholder="Montserrat" />
+                <Text label="Weight" value={c.eyebrowWeight} onChange={(v) => set('eyebrowWeight', v)} placeholder="500" mono />
+              </Row>
+            </div>
+          )}
           <Text label="Heading Text" value={c.text} onChange={(v) => set('text', v)} />
           <Row>
             <Field label="HTML Tag">
@@ -144,6 +156,9 @@ export function CoreWidgetInspector({ widget, onPatch, onUploadImage, uploading 
               />
             </Field>
           </Row>
+          {c.skin === 'accent-bar' && (
+            <Text label="Accent Bar Color" value={c.accentColor} onChange={(v) => set('accentColor', v)} placeholder="#FF887B" mono />
+          )}
           <Text label="Link URL (optional)" value={c.link} onChange={(v) => set('link', v)} placeholder="/shop" mono />
         </div>
       );
@@ -174,9 +189,13 @@ export function CoreWidgetInspector({ widget, onPatch, onUploadImage, uploading 
           <Text label="Caption" value={c.caption} onChange={(v) => set('caption', v)} />
           <Text label="Link URL" value={c.link} onChange={(v) => set('link', v)} placeholder="/shop" mono />
           <Row>
+            <Text label="Width" value={c.width} onChange={(v) => set('width', v)} placeholder="100% or 297px" mono />
+            <Text label="Max Width" value={c.maxWidth} onChange={(v) => set('maxWidth', v)} placeholder="510px" mono />
+          </Row>
+          <Row>
             <Field label="Aspect Ratio">
               <CustomSelect
-                value={c.aspectRatio || '16/9'}
+                value={c.aspectRatio || 'auto'}
                 onChange={(v) => set('aspectRatio', v)}
                 options={[
                   { value: 'auto', label: 'Original' },
@@ -190,11 +209,11 @@ export function CoreWidgetInspector({ widget, onPatch, onUploadImage, uploading 
             </Field>
             <Field label="Image Fit">
               <CustomSelect
-                value={c.objectFit || 'cover'}
+                value={c.objectFit || 'contain'}
                 onChange={(v) => set('objectFit', v)}
                 options={[
-                  { value: 'cover', label: 'Cover (crop)' },
                   { value: 'contain', label: 'Contain (full)' },
+                  { value: 'cover', label: 'Cover (crop)' },
                 ]}
               />
             </Field>
@@ -230,6 +249,14 @@ export function CoreWidgetInspector({ widget, onPatch, onUploadImage, uploading 
                 ]}
               />
             </Field>
+          </Row>
+          <Row>
+            <Text label="Custom Padding" value={c.customPadding} onChange={(v) => set('customPadding', v)} placeholder="13px 38px" mono />
+            <Text label="Font Size" value={c.fontSize} onChange={(v) => set('fontSize', v)} placeholder="15px" mono />
+          </Row>
+          <Row>
+            <Text label="Font Family" value={c.fontFamily} onChange={(v) => set('fontFamily', v)} placeholder="Montserrat" />
+            <Text label="Font Weight" value={c.fontWeight} onChange={(v) => set('fontWeight', v)} placeholder="500" mono />
           </Row>
           <IconPickerField label="Leading Icon (optional)" value={c.icon || ''} onChange={(v) => set('icon', v)} />
           <label className="flex items-center justify-between rounded-lg border border-slate-200 px-2.5 py-2">
@@ -285,18 +312,38 @@ export function CoreWidgetInspector({ widget, onPatch, onUploadImage, uploading 
     case 'ICON_BOX':
       return (
         <div className="space-y-2.5">
-          <IconPickerField value={c.icon || 'Sparkles'} onChange={(v) => set('icon', v)} />
-          <Field label="Layout">
+          <Field label="Layout / Design">
             <CustomSelect
               value={c.skin || 'top'}
               onChange={(v) => set('skin', v)}
               options={[
-                { value: 'top', label: 'Icon on Top' },
-                { value: 'left', label: 'Icon on Left' },
-                { value: 'center', label: 'Centered' },
+                { value: 'top', label: 'Icon on Top (Card)' },
+                { value: 'left', label: 'Icon on Left (Card)' },
+                { value: 'center', label: 'Centered (Card)' },
+                { value: 'minimal', label: 'Minimal (Borderless)' },
+                { value: 'watermark-num', label: 'Watermark Number (01., 02.)' },
               ]}
             />
           </Field>
+          {c.skin === 'watermark-num' ? (
+            <div className="space-y-2 rounded-lg border border-slate-200 bg-slate-50/70 p-2">
+              <Row>
+                <Text label="Number Label" value={c.watermarkNumber} onChange={(v) => set('watermarkNumber', v)} placeholder="01." mono />
+                <Text label="Number Size" value={c.watermarkSize} onChange={(v) => set('watermarkSize', v)} placeholder="132px" mono />
+              </Row>
+              <Text label="Watermark Color" value={c.watermarkColor} onChange={(v) => set('watermarkColor', v)} placeholder="rgba(255,155,147,0.14)" mono />
+              <Text label="Number Font" value={c.watermarkFont} onChange={(v) => set('watermarkFont', v)} placeholder="Montserrat" />
+            </div>
+          ) : (
+            <>
+              <IconPickerField value={c.icon || 'Sparkles'} onChange={(v) => set('icon', v)} />
+              <Text label="Custom Icon URL (PNG/SVG, overrides Lucide)" value={c.customIconUrl} onChange={(v) => set('customIconUrl', v)} placeholder="https://... or /uploads/icon.svg" mono />
+              <Row>
+                <Text label="Icon Color" value={c.iconColor} onChange={(v) => set('iconColor', v)} placeholder="#FF887B" mono />
+                <Text label="Icon BG" value={c.iconBg} onChange={(v) => set('iconBg', v)} placeholder="transparent" mono />
+              </Row>
+            </>
+          )}
           <Text label="Badge (optional)" value={c.badge} onChange={(v) => set('badge', v)} placeholder="NEW" />
           <Text label="Title" value={c.title} onChange={(v) => set('title', v)} />
           <Field label="Description">
@@ -449,12 +496,38 @@ export function CoreWidgetInspector({ widget, onPatch, onUploadImage, uploading 
     case 'TESTIMONIAL':
       return (
         <div className="space-y-2.5">
+          <Field label="Card Design">
+            <CustomSelect
+              value={c.skin || 'classic'}
+              onChange={(v) => set('skin', v)}
+              options={[
+                { value: 'classic', label: 'Classic Bordered Card' },
+                { value: 'flat', label: 'Flat White (Borderless)' },
+                { value: 'blush', label: 'Soft Blush' },
+                { value: 'dark', label: 'Dark Espresso' },
+                { value: 'centered', label: 'Centered Quote' },
+              ]}
+            />
+          </Field>
+          <MediaUploadField
+            label="Client Avatar (optional)"
+            value={c.avatar || ''}
+            uploading={uploading}
+            onUploadFile={onUploadImage}
+            onChange={(v) => set('avatar', v)}
+          />
           <Field label="Quote">
             <textarea rows={3} value={c.quote || ''} onChange={(e) => set('quote', e.target.value)} className={inspectorAreaCls} />
           </Field>
-          <Text label="Author" value={c.author} onChange={(v) => set('author', v)} />
-          <Text label="Role / City" value={c.role} onChange={(v) => set('role', v)} />
-          <Num label="Star Rating (1-5)" value={c.rating || 5} min={1} max={5} onChange={(v) => set('rating', v)} />
+          <Row>
+            <Text label="Author" value={c.author} onChange={(v) => set('author', v)} />
+            <Text label="Role / City" value={c.role} onChange={(v) => set('role', v)} />
+          </Row>
+          <Row>
+            <Num label="Stars (1-5)" value={c.rating || 5} min={1} max={5} onChange={(v) => set('rating', v)} />
+            <Text label="Star Color" value={c.starColor} onChange={(v) => set('starColor', v)} placeholder="#FF887B" mono />
+          </Row>
+          <Text label="Card BG Color" value={c.cardBg} onChange={(v) => set('cardBg', v)} placeholder="#FFFFFF" mono />
         </div>
       );
 
@@ -494,12 +567,26 @@ export function CoreWidgetInspector({ widget, onPatch, onUploadImage, uploading 
               value={c.skin || 'divided'}
               onChange={(v) => set('skin', v)}
               options={[
-                { value: 'divided', label: 'Divided Card' },
-                { value: 'cards', label: 'Separated Cards' },
-                { value: 'minimal', label: 'Clean Minimal' },
+                { value: 'divided', label: 'Divided Card (Accordion)' },
+                { value: 'cards', label: 'Separated Cards (Accordion)' },
+                { value: 'minimal', label: 'Clean Minimal (Accordion)' },
+                { value: 'grid-2col', label: '2-Column Open Grid' },
               ]}
             />
           </Field>
+          {c.skin === 'grid-2col' && (
+            <div className="space-y-2 rounded-lg border border-slate-200 bg-slate-50/70 p-2">
+              <Row>
+                <Text label="Underline Color" value={c.accentColor} onChange={(v) => set('accentColor', v)} placeholder="#FFD3CE" mono />
+                <Text label="Question Size" value={c.questionSize} onChange={(v) => set('questionSize', v)} placeholder="18px" mono />
+              </Row>
+              <Row>
+                <Text label="Question Color" value={c.questionColor} onChange={(v) => set('questionColor', v)} placeholder="#363636" mono />
+                <Text label="Answer Color" value={c.answerColor} onChange={(v) => set('answerColor', v)} placeholder="#5A5A5A" mono />
+              </Row>
+              <Text label="Question Font" value={c.questionFont} onChange={(v) => set('questionFont', v)} placeholder="Domine" />
+            </div>
+          )}
           <ListEditor
             items={c.items || []}
             onChange={(items) => set('items', items)}

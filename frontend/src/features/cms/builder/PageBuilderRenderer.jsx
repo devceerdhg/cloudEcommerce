@@ -235,9 +235,10 @@ function WidgetRenderer({
       const skin = c.skin || 'editorial';
       const isGradient = skin === 'gradient';
       const isAccentBar = skin === 'accent-bar';
+      const accentColor = c.accentColor || '#C25972';
       const inner = (
         <Tag
-          className={`font-serif leading-tight tracking-tight ${
+          className={`${s.fontFamily ? '' : 'font-serif '}leading-tight tracking-tight ${
             isGradient
               ? 'bg-gradient-to-r from-[#1F171A] via-[#C25972] to-[#A44259] bg-clip-text text-transparent'
               : ''
@@ -268,7 +269,17 @@ function WidgetRenderer({
       return (
         <div style={{ textAlign: align }}>
           {c.eyebrow && (
-            <p className="mb-1 text-[10px] font-bold uppercase tracking-[0.22em] text-[#C25972]">
+            <p
+              className="mb-1.5"
+              style={{
+                color: c.eyebrowColor || '#C25972',
+                fontSize: c.eyebrowSize || '11px',
+                fontFamily: c.eyebrowFont || undefined,
+                fontWeight: c.eyebrowWeight || '700',
+                letterSpacing: c.eyebrowTracking || '0.18em',
+                textTransform: c.eyebrowTransform || 'uppercase',
+              }}
+            >
               {c.eyebrow}
             </p>
           )}
@@ -281,9 +292,10 @@ function WidgetRenderer({
           )}
           {isAccentBar && (
             <div
-              className={`mt-2.5 h-1 w-14 rounded-full bg-[#C25972] ${
+              className={`mt-2.5 h-1 w-14 rounded-full ${
                 align === 'center' ? 'mx-auto' : align === 'right' ? 'ml-auto' : ''
               }`}
+              style={{ backgroundColor: accentColor }}
             />
           )}
         </div>
@@ -311,21 +323,29 @@ function WidgetRenderer({
     }
 
     case 'IMAGE': {
+      const imgWidth = c.width || s.imageWidth || '100%';
+      const imgMaxWidth = c.maxWidth || s.imageMaxWidth || undefined;
+      const alignMargin =
+        align === 'center' ? '0 auto' : align === 'right' ? '0 0 0 auto' : undefined;
       const img = (
         <img
           src={c.src || ''}
           alt={c.alt || ''}
-          className="w-full"
+          className="block max-w-full"
           style={{
-            borderRadius: s.borderRadius || '16px',
-            aspectRatio: c.aspectRatio || s.aspectRatio || 'auto',
-            objectFit: c.objectFit || s.objectFit || 'cover',
+            width: imgWidth,
+            maxWidth: imgMaxWidth,
+            height: 'auto',
+            margin: alignMargin,
+            borderRadius: s.borderRadius !== undefined && s.borderRadius !== '' ? s.borderRadius : '0px',
+            aspectRatio: c.aspectRatio && c.aspectRatio !== 'auto' ? c.aspectRatio : undefined,
+            objectFit: c.objectFit || s.objectFit || 'contain',
           }}
         />
       );
       return (
         <figure style={{ textAlign: align }}>
-          {c.link && !isEditing ? <a href={c.link}>{img}</a> : img}
+          {c.link && !isEditing ? <a href={c.link} className="inline-block max-w-full">{img}</a> : img}
           {c.caption && (
             <figcaption className="mt-2 text-xs text-[#6B5B61]">{c.caption}</figcaption>
           )}
@@ -337,37 +357,47 @@ function WidgetRenderer({
       const isOutline = c.variant === 'OUTLINE';
       const isGhost = c.variant === 'GHOST';
       const BtnIcon = c.icon ? getBuilderIconComponent(c.icon) : null;
-      const sizeCls =
-        c.size === 'LG'
-          ? 'min-h-[48px] px-8 py-3.5 text-sm'
-          : c.size === 'SM'
-          ? 'min-h-[36px] px-4 py-1.5 text-xs'
-          : 'min-h-[44px] px-6 py-2.5 text-xs';
+      const customPad = c.customPadding || '';
+      const customFontSize = c.fontSize || '';
+      const customFontWeight = c.fontWeight || '';
+      const sizeCls = customPad
+        ? ''
+        : c.size === 'LG'
+        ? 'min-h-[48px] px-8 py-3.5 text-sm'
+        : c.size === 'SM'
+        ? 'min-h-[36px] px-4 py-1.5 text-xs'
+        : 'min-h-[44px] px-6 py-2.5 text-xs';
+      const baseTypeStyle = {
+        ...(customPad ? { padding: customPad } : {}),
+        ...(customFontSize ? { fontSize: customFontSize } : {}),
+        ...(customFontWeight ? { fontWeight: customFontWeight } : {}),
+        ...(c.fontFamily || s.fontFamily ? { fontFamily: c.fontFamily || s.fontFamily } : {}),
+        letterSpacing: s.letterSpacing || c.letterSpacing || undefined,
+        textTransform: s.textTransform || c.textTransform || undefined,
+      };
       const btnStyle = isOutline
         ? {
-            borderColor: s.backgroundColor || '#1F171A',
+            ...baseTypeStyle,
+            borderColor: s.borderColor || s.backgroundColor || '#1F171A',
+            borderWidth: s.borderWidth || '2px',
             color: s.color || s.backgroundColor || '#1F171A',
             borderRadius: s.borderRadius || '9999px',
-            letterSpacing: s.letterSpacing || undefined,
-            textTransform: s.textTransform || undefined,
           }
         : isGhost
         ? {
+            ...baseTypeStyle,
             color: s.color || '#1F171A',
-            letterSpacing: s.letterSpacing || undefined,
-            textTransform: s.textTransform || undefined,
           }
         : {
+            ...baseTypeStyle,
             backgroundColor: s.backgroundColor || '#1F171A',
             color: s.color || '#FFFFFF',
             borderRadius: s.borderRadius || '9999px',
             boxShadow: resolveShadowCss(s.boxShadow),
-            letterSpacing: s.letterSpacing || undefined,
-            textTransform: s.textTransform || undefined,
           };
       const cls = `inline-flex items-center justify-center gap-2 font-semibold transition hover:opacity-90 ${sizeCls} ${
         c.fullWidth ? 'w-full' : ''
-      } ${isOutline ? 'border-2 bg-transparent' : isGhost ? 'underline underline-offset-4' : ''}`;
+      } ${isOutline ? 'border bg-transparent' : isGhost ? 'underline underline-offset-4' : ''}`;
 
       return (
         <div style={{ textAlign: align }}>
@@ -424,16 +454,58 @@ function WidgetRenderer({
     case 'ICON_BOX': {
       const BoxIcon = getBuilderIconComponent(c.icon || 'Sparkles');
       const skin = c.skin || 'top';
-      const bgHex = s.backgroundColor || '#FAF7F5';
+      const isMinimal = skin === 'minimal';
+      const isWatermarkNum = skin === 'watermark-num';
+      const bgHex = s.backgroundColor || (isMinimal || isWatermarkNum ? 'transparent' : '#FAF7F5');
       const isDarkBg = bgHex.toLowerCase() === '#1f171a' || bgHex.toLowerCase() === '#0f172a';
+      const customIconUrl = String(c.customIconUrl || '').trim();
+
+      if (isWatermarkNum) {
+        return (
+          <div className="relative pt-12 pl-12" style={{ color: s.color || '#363636' }}>
+            <span
+              aria-hidden="true"
+              className="pointer-events-none select-none font-extrabold leading-none"
+              style={{
+                position: 'absolute',
+                top: '-18px',
+                left: '-8px',
+                fontSize: c.watermarkSize || '132px',
+                color: c.watermarkColor || 'rgba(255, 155, 147, 0.14)',
+                fontFamily: c.watermarkFont || undefined,
+                zIndex: 0,
+              }}
+            >
+              {c.watermarkNumber || '01.'}
+            </span>
+            <h4
+              className={`relative z-10 mb-2 text-[22px] font-bold leading-snug ${s.fontFamily ? '' : 'font-serif'} ${inlineCls}`}
+              contentEditable={isEditing}
+              suppressContentEditableWarning
+              onBlur={(e) => isEditing && commitText('title', e.currentTarget.textContent)}
+            >
+              {c.title || 'Feature One'}
+            </h4>
+            <p
+              className={`relative z-10 text-sm leading-relaxed text-[#666666] ${inlineCls}`}
+              contentEditable={isEditing}
+              suppressContentEditableWarning
+              onBlur={(e) => isEditing && commitText('description', e.currentTarget.textContent)}
+            >
+              {c.description || ''}
+            </p>
+          </div>
+        );
+      }
+
       return (
         <div
           style={{
             backgroundColor: bgHex,
             color: s.color || (isDarkBg ? '#FAF7F5' : '#1F171A'),
-            borderRadius: s.borderRadius || '20px',
+            borderRadius: s.borderRadius || (isMinimal ? '0px' : '20px'),
           }}
-          className={`border border-[#E6DCDF]/80 p-5 ${
+          className={`${isMinimal ? 'p-1' : 'border border-[#E6DCDF]/80 p-5'} ${
             skin === 'left'
               ? 'flex items-start gap-4 text-left'
               : skin === 'center'
@@ -442,11 +514,21 @@ function WidgetRenderer({
           }`}
         >
           <div
-            className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl shadow-2xs ${
-              isDarkBg ? 'bg-white/10 text-[#F9EEF1]' : 'bg-white text-[#C25972]'
+            className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${
+              isMinimal ? '' : 'shadow-2xs'
+            } ${
+              isDarkBg ? 'bg-white/10 text-[#F9EEF1]' : isMinimal ? 'bg-transparent text-[#C25972]' : 'bg-white text-[#C25972]'
             } ${skin === 'left' ? '' : 'mb-3.5'} ${skin === 'center' ? 'mx-auto' : ''}`}
+            style={{
+              backgroundColor: c.iconBg || undefined,
+              color: c.iconColor || undefined,
+            }}
           >
-            <BoxIcon className="h-5 w-5" />
+            {customIconUrl ? (
+              <img src={customIconUrl} alt="" className="h-7 w-7 object-contain" />
+            ) : (
+              <BoxIcon className="h-5 w-5" />
+            )}
           </div>
           <div className="min-w-0 flex-1">
             {c.badge && (
@@ -611,52 +693,76 @@ function WidgetRenderer({
       return <CountdownWidget content={c} style={s} />;
 
     case 'FAQ':
-      return <FaqWidget items={c.items || []} skin={c.skin || 'divided'} />;
+      return <FaqWidget items={c.items || []} skin={c.skin || 'divided'} content={c} style={s} />;
 
     case 'TESTIMONIAL': {
       const skin = c.skin || 'classic';
       const isDark = skin === 'dark';
       const isBlush = skin === 'blush';
+      const isFlat = skin === 'flat';
       const isCentered = skin === 'centered';
+      const starColor = c.starColor || (isFlat ? '#FF887B' : '#F59E0B');
+      const cardBg =
+        c.cardBg || (isDark ? '#1F171A' : isBlush ? '#F9EEF1' : '#FFFFFF');
+      const avatarUrl = String(c.avatar || '').trim();
       return (
         <div
-          className={`rounded-2xl border p-6 ${
-            isDark
-              ? 'border-[#36292E] bg-[#1F171A] text-[#FAF7F5]'
+          className={`p-7 ${
+            isFlat
+              ? 'shadow-[0_2px_18px_rgba(0,0,0,0.03)]'
+              : isDark
+              ? 'rounded-2xl border border-[#36292E] text-[#FAF7F5]'
               : isBlush
-              ? 'border-[#E8CBD3] bg-[#F9EEF1] text-[#1F171A]'
-              : 'border-[#E6DCDF] bg-white text-[#1F171A] shadow-2xs'
+              ? 'rounded-2xl border border-[#E8CBD3] text-[#1F171A]'
+              : 'rounded-2xl border border-[#E6DCDF] text-[#1F171A] shadow-2xs'
           } ${isCentered ? 'text-center' : ''}`}
+          style={{
+            backgroundColor: cardBg,
+            borderRadius: s.borderRadius || (isFlat ? '0px' : undefined),
+            color: s.color || (isDark ? '#FAF7F5' : '#363636'),
+            boxShadow: resolveShadowCss(s.boxShadow),
+          }}
         >
-          <div className={`flex gap-0.5 text-amber-500 ${isCentered ? 'justify-center' : ''}`}>
+          <div className={`flex gap-1 ${isCentered ? 'justify-center' : ''}`} style={{ color: starColor }}>
             {Array.from({ length: Number(c.rating) || 5 }).map((_, i) => (
               <Star key={i} className="h-3.5 w-3.5 fill-current" />
             ))}
           </div>
           <p
-            className={`mt-3 font-serif text-base italic leading-relaxed ${inlineCls}`}
+            className={`mt-4 text-[15px] italic leading-relaxed ${s.fontFamily ? '' : 'font-serif'} ${inlineCls}`}
             contentEditable={isEditing}
             suppressContentEditableWarning
             onBlur={(e) => isEditing && commitText('quote', e.currentTarget.textContent)}
           >
             {c.quote || 'Great experience!'}
           </p>
-          <p
-            className={`mt-3.5 text-xs font-bold ${inlineCls}`}
-            contentEditable={isEditing}
-            suppressContentEditableWarning
-            onBlur={(e) => isEditing && commitText('author', e.currentTarget.textContent)}
-          >
-            {c.author || 'Customer'}
-          </p>
-          <p
-            className={`text-[11px] opacity-70 ${inlineCls}`}
-            contentEditable={isEditing}
-            suppressContentEditableWarning
-            onBlur={(e) => isEditing && commitText('role', e.currentTarget.textContent)}
-          >
-            {c.role || 'Verified Buyer'}
-          </p>
+          <div className={`mt-5 flex items-center gap-3.5 ${isCentered ? 'justify-center' : ''}`}>
+            {avatarUrl && (
+              <img
+                src={avatarUrl}
+                alt={c.author || 'Customer'}
+                className="h-[58px] w-[58px] shrink-0 rounded-full object-cover"
+              />
+            )}
+            <div className={isCentered ? 'text-left' : ''}>
+              <p
+                className={`text-[15px] font-medium ${s.fontFamily ? '' : 'font-serif'} ${inlineCls}`}
+                contentEditable={isEditing}
+                suppressContentEditableWarning
+                onBlur={(e) => isEditing && commitText('author', e.currentTarget.textContent)}
+              >
+                {c.author || 'Customer'}
+              </p>
+              <p
+                className={`text-[11px] uppercase tracking-wider opacity-65 ${inlineCls}`}
+                contentEditable={isEditing}
+                suppressContentEditableWarning
+                onBlur={(e) => isEditing && commitText('role', e.currentTarget.textContent)}
+              >
+                {c.role || 'Verified Buyer'}
+              </p>
+            </div>
+          </div>
         </div>
       );
     }
