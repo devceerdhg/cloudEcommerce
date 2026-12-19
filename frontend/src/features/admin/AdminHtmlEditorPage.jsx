@@ -1245,12 +1245,6 @@ export function AdminHtmlEditorPage({ mode = 'FUNNEL' }) {
 
         {/* LIVE PREVIEW CANVAS */}
         <div className="flex min-w-0 flex-1 flex-col items-center overflow-auto bg-[#EFEAE7] p-3 sm:p-5">
-          {editorMode === 'visual' && selectedItems.length === 0 && (
-            <div className="mb-2.5 flex items-center gap-2 rounded-full border border-[#E6DCDF] bg-white px-4 py-1.5 text-[11px] font-medium text-[#4A3F43] shadow-2xs">
-              <MousePointerClick className="h-3.5 w-3.5 text-[#C25972]" />
-              Click to edit an element · Hold <strong>Shift + Click</strong> to select multiple for batch AI edit!
-            </div>
-          )}
           <div
             className={`min-h-full flex-1 overflow-hidden rounded-xl border border-[#DFD4D7] bg-white shadow-md transition-all ${
               device === 'mobile' ? 'w-[390px] max-w-full' : 'w-full'

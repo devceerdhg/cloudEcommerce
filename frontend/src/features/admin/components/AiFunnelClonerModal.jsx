@@ -1077,9 +1077,15 @@ export function AiFunnelClonerModal({
                       onClick={handleCreateEntity}
                       className="inline-flex items-center gap-1.5 rounded-full bg-[#1F171A] px-6 py-2.5 text-xs font-bold text-white hover:bg-[#C25972] disabled:opacity-60"
                     >
-                      <LayoutTemplate className="h-3.5 w-3.5" />
+                      {isRawHtmlResult ? (
+                        <Code2 className="h-3.5 w-3.5" />
+                      ) : (
+                        <LayoutTemplate className="h-3.5 w-3.5" />
+                      )}
                       {creating
                         ? 'Creating...'
+                        : isRawHtmlResult
+                        ? 'Create & Open HTML Studio'
                         : isFunnelTarget
                         ? 'Create & Open Funnel Builder'
                         : 'Create & Open Page Builder'}

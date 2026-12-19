@@ -961,6 +961,10 @@ export function AdminCmsPanel({ mode = 'pages' }) {
         onCreatePage={(createdPage, warnings) => {
           setShowAiPageCloner(false);
           invalidateCms();
+          if (createdPage?.renderMode === 'raw_html' && createdPage?._id) {
+            navigate(`/admin/pages/html-editor/${createdPage._id}`);
+            return;
+          }
           if (createdPage?._id) {
             navigate(`/admin/pages/builder/${createdPage._id}`, {
               state: { aiWarnings: warnings || [] },
