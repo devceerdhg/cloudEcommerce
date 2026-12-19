@@ -22,6 +22,7 @@ import { campaignApi } from '../../api/campaign.api';
 import { CustomSelect } from '../../components/common/FormControls';
 import { applyTrackingConfig } from '../../utils/tracker';
 import { formatPrice } from '../../utils/formatPrice';
+import { MetaCatalogFeedCard } from './components/MetaCatalogFeedCard';
 
 const EMPTY_CONFIG = {
   currency: 'BDT',
@@ -1127,6 +1128,9 @@ export function AdminTrackingPage() {
           </div>
         </div>
       )}
+
+      {/* Meta / Facebook Product Catalog Feed */}
+      <MetaCatalogFeedCard />
     </div>
   );
 }
