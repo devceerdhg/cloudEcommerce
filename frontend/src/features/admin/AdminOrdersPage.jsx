@@ -35,7 +35,7 @@ import {
 import toast from 'react-hot-toast';
 import { adminApi } from '../../api/admin.api';
 import { CallActionButton } from './components/CallActionButton';
-import { StatusBadge } from '../../components/admin/StatusBadge';
+import { OrderStatusBadge, PaymentStatusBadge } from '../../components/admin/StatusBadge';
 import { CustomSelect } from '../../components/common/FormControls';
 import { OrderInspectorDrawer } from './components/OrderInspectorDrawer';
 import { EditOrderModal } from './components/EditOrderModal';
@@ -87,52 +87,6 @@ const SORT_OPTIONS = [
   { value: 'amount_desc', label: 'Amount: High to Low' },
   { value: 'amount_asc', label: 'Amount: Low to High' },
 ];
-
-function renderPaymentStatusIcon(paymentStatus) {
-  const status = String(paymentStatus || 'PENDING').toUpperCase();
-  if (status === 'PAID') {
-    return (
-      <span
-        title="Paid"
-        aria-label="Paid"
-        className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-emerald-200 bg-emerald-50 text-emerald-600"
-      >
-        <CheckCircle2 className="h-3.5 w-3.5" />
-      </span>
-    );
-  }
-  if (status === 'FAILED' || status === 'CANCELLED') {
-    return (
-      <span
-        title={status === 'CANCELLED' ? 'Cancelled' : 'Failed'}
-        aria-label={status === 'CANCELLED' ? 'Cancelled' : 'Failed'}
-        className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-rose-200 bg-rose-50 text-rose-600"
-      >
-        <XCircle className="h-3.5 w-3.5" />
-      </span>
-    );
-  }
-  if (status === 'REFUNDED') {
-    return (
-      <span
-        title="Refunded"
-        aria-label="Refunded"
-        className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-violet-200 bg-violet-50 text-violet-600"
-      >
-        <RotateCcw className="h-3.5 w-3.5" />
-      </span>
-    );
-  }
-  return (
-    <span
-      title="Pending"
-      aria-label="Pending"
-      className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-amber-200 bg-amber-50 text-amber-600"
-    >
-      <Clock className="h-3.5 w-3.5" />
-    </span>
-  );
-}
 
 export function AdminOrdersPage() {
   const queryClient = useQueryClient();
@@ -923,8 +877,8 @@ export function AdminOrdersPage() {
 
               <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <StatusBadge status={order.orderStatus} />
-                  {renderPaymentStatusIcon(order.paymentStatus)}
+                  <OrderStatusBadge status={order.orderStatus} iconOnly />
+                  <PaymentStatusBadge status={order.paymentStatus} method={order.paymentMethod} iconOnly />
                   <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600">
                     {order.paymentMethod}
                   </span>
@@ -1243,7 +1197,7 @@ export function AdminOrdersPage() {
                               <span className="font-medium text-slate-700">
                                 {order.paymentMethod}
                               </span>
-                              {renderPaymentStatusIcon(order.paymentStatus)}
+                              <PaymentStatusBadge status={order.paymentStatus} method={order.paymentMethod} iconOnly />
                             </div>
                           </td>
                         );
@@ -1251,7 +1205,7 @@ export function AdminOrdersPage() {
                       if (col.id === 'orderStatus') {
                         return (
                           <td key={col.id} className="px-4 py-3.5">
-                            <StatusBadge status={order.orderStatus} />
+                            <OrderStatusBadge status={order.orderStatus} iconOnly />
                           </td>
                         );
                       }

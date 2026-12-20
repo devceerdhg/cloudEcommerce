@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { adminApi } from '../../../api/admin.api';
-import { StatusBadge } from '../../../components/admin/StatusBadge';
+import { OrderStatusBadge, PaymentStatusBadge } from '../../../components/admin/StatusBadge';
 import { CustomSelect } from '../../../components/common/FormControls';
 import { useConfirm } from '../../../components/common/ConfirmDialog';
 import { useDebouncedValue } from '../../../hooks/useDebouncedValue';
@@ -321,8 +321,8 @@ export function EditOrderModal({ order, onClose, onSaved }) {
               <h2 className="font-mono text-base font-bold text-slate-900">
                 Edit Order · {order.orderNumber}
               </h2>
-              <StatusBadge status={order.orderStatus} />
-              <StatusBadge status={order.paymentStatus} />
+              <OrderStatusBadge status={order.orderStatus} iconOnly />
+              <PaymentStatusBadge status={order.paymentStatus} method={order.paymentMethod} iconOnly />
             </div>
             <p className="mt-0.5 text-[11px] text-slate-500">
               Update products, quantities, customer info, extra phone, and internal staff notes

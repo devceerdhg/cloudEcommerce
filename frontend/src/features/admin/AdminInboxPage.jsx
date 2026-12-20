@@ -18,7 +18,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { adminApi } from '../../api/admin.api';
-import { StatusBadge } from '../../components/admin/StatusBadge';
+import { OrderStatusBadge } from '../../components/admin/StatusBadge';
 import { CustomSelect } from '../../components/common/FormControls';
 import { useDebouncedValue } from '../../hooks/useDebouncedValue';
 import { formatPrice } from '../../utils/formatPrice';
@@ -681,7 +681,7 @@ export function AdminInboxPage() {
                         {formatPrice(ord.totalAmount)}
                       </p>
                     </div>
-                    <StatusBadge status={ord.orderStatus} />
+                    <OrderStatusBadge status={ord.orderStatus} />
                   </Link>
                 ))}
               </div>

@@ -23,7 +23,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { courierApi } from '../../api/courier.api';
-import { StatusBadge } from '../../components/admin/StatusBadge';
+import { StatusBadge, OrderStatusBadge } from '../../components/admin/StatusBadge';
 import { CustomDatePicker, CustomSelect } from '../../components/common/FormControls';
 import { useConfirm } from '../../components/common/ConfirmDialog';
 import { useDebouncedValue } from '../../hooks/useDebouncedValue';
@@ -732,7 +732,7 @@ export function AdminCouriersPage() {
                               </p>
                             </div>
                           </label>
-                          <StatusBadge status={order.orderStatus} />
+                          <OrderStatusBadge status={order.orderStatus} />
                         </div>
 
                         <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-50 px-3 py-2">
@@ -887,7 +887,7 @@ export function AdminCouriersPage() {
                             </div>
                           </td>
                           <td className="px-4 py-3.5">
-                            <StatusBadge status={order.orderStatus} />
+                            <OrderStatusBadge status={order.orderStatus} />
                             {t.courierStatus && (
                               <p className="mt-1 text-[10px] font-semibold text-slate-500">
                                 {t.courierStatus}

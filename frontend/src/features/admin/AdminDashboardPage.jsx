@@ -19,7 +19,7 @@ import {
   BookOpen,
 } from 'lucide-react';
 import { adminApi } from '../../api/admin.api';
-import { StatusBadge } from '../../components/admin/StatusBadge';
+import { OrderStatusBadge } from '../../components/admin/StatusBadge';
 import { RevenueChart } from '../../components/admin/RevenueChart';
 import { OrderDonutChart } from '../../components/admin/OrderDonutChart';
 import {
@@ -397,7 +397,7 @@ export function AdminDashboardPage() {
                     </p>
                   </div>
                   <div className="hidden sm:block">
-                    <StatusBadge status={order.orderStatus} />
+                    <OrderStatusBadge status={order.orderStatus} />
                   </div>
                   <div className="shrink-0 text-right">
                     <p className="text-xs font-bold text-slate-900 tabular-nums">{formatPrice(order.totalAmount)}</p>
