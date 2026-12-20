@@ -746,9 +746,9 @@ export function AdminOrdersPage() {
       )}
 
       {/* Mobile Cards View (md:hidden) */}
-      <div className="space-y-3 md:hidden">
+      <div className="space-y-2 md:hidden">
         {orders.length > 0 && (
-          <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs">
+          <div className="flex items-center justify-between rounded-xl border border-slate-200/80 bg-white px-3 py-2 text-xs">
             <label className="flex items-center gap-2 font-semibold text-slate-700">
               <input
                 type="checkbox"
@@ -761,155 +761,183 @@ export function AdminOrdersPage() {
         )}
 
         {isLoading ? (
-          <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-xs text-slate-400">
+          <div className="rounded-2xl border border-slate-200 bg-white p-6 text-center text-xs text-slate-400">
             Loading orders...
           </div>
         ) : orders.length === 0 ? (
-          <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center">
+          <div className="rounded-2xl border border-slate-200 bg-white p-6 text-center">
             <ShoppingBag className="mx-auto mb-2 h-7 w-7 text-slate-300" />
             <p className="text-xs text-slate-500">No matching orders found.</p>
           </div>
         ) : (
-          orders.map((order) => {
+          orders.map((order, idx) => {
             const isSelected = selectedIds.includes(order._id);
             const isJustArrived = Boolean(highlightedIds[order._id]);
+            const isAltRow = idx % 2 === 1;
             return (
               <div
                 key={order._id}
                 onClick={() => handleOpenOrder(order)}
-                className={`relative overflow-hidden rounded-2xl border p-4 transition active:scale-[0.995] ${
+                className={`relative overflow-hidden rounded-xl border px-3 py-2.5 transition active:scale-[0.995] ${
                   isJustArrived
-                    ? 'animate-new-order-card border-amber-300 bg-gradient-to-r from-amber-50 via-orange-50/95 to-rose-50/80 pl-5'
+                    ? 'animate-new-order-card border-amber-300 bg-gradient-to-r from-amber-50 via-orange-50/95 to-rose-50/85 pl-4'
                     : isSelected
-                      ? 'border-indigo-300 bg-indigo-50/70'
-                      : 'border-slate-200/80 bg-white shadow-2xs'
+                      ? 'border-indigo-300 bg-indigo-50/80'
+                      : isAltRow
+                        ? 'border-slate-200/90 bg-slate-100/75 shadow-2xs'
+                        : 'border-slate-200/75 bg-white shadow-2xs'
                 }`}
               >
-              {isJustArrived && (
-                <>
-                  <span
-                    aria-hidden="true"
-                    className="animate-warm-side-bar pointer-events-none absolute inset-y-0 left-0 w-1.5 bg-gradient-to-b from-amber-500 via-orange-500 to-rose-500"
-                  />
-                  <span
-                    aria-hidden="true"
-                    className="animate-warm-side-bar pointer-events-none absolute inset-y-0 right-0 w-1 bg-gradient-to-b from-amber-400/80 via-orange-400/80 to-rose-400/80"
-                  />
-                </>
-              )}
-              <div className="flex items-start justify-between gap-2">
-                <div className="flex items-start gap-2.5">
-                  <div onClick={(e) => e.stopPropagation()} className="pt-0.5">
-                    <input
-                      type="checkbox"
-                      checked={selectedIds.includes(order._id)}
-                      onChange={() => toggleSelectOrder(order._id)}
+                {isJustArrived && (
+                  <>
+                    <span
+                      aria-hidden="true"
+                      className="animate-warm-side-bar pointer-events-none absolute inset-y-0 left-0 w-1.5 bg-gradient-to-b from-amber-500 via-orange-500 to-rose-500"
                     />
-                  </div>
-                  <div>
-                    <div className="flex items-center gap-1.5">
-                      <p className="font-mono text-sm font-bold text-slate-900">
-                        {order.orderNumber}
-                      </p>
-                      {isJustArrived && (
-                        <span className="rounded-full bg-gradient-to-r from-amber-500 to-orange-500 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-white shadow-xs">
-                          NEW
-                        </span>
-                      )}
+                    <span
+                      aria-hidden="true"
+                      className="animate-warm-side-bar pointer-events-none absolute inset-y-0 right-0 w-1 bg-gradient-to-b from-amber-400/80 via-orange-400/80 to-rose-400/80"
+                    />
+                  </>
+                )}
+
+                {/* Row 1: Checkbox + Order # + NEW + Time | Total */}
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <div onClick={(e) => e.stopPropagation()} className="flex shrink-0 items-center">
+                      <input
+                        type="checkbox"
+                        checked={isSelected}
+                        onChange={() => toggleSelectOrder(order._id)}
+                      />
                     </div>
-                    <p className="text-[11px] text-slate-400">
-                      {new Date(order.createdAt).toLocaleString()}
-                    </p>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5">
+                        <p className="truncate font-mono text-xs font-bold text-slate-900">
+                          {order.orderNumber}
+                        </p>
+                        {isJustArrived && (
+                          <span className="animate-new-order-pill shrink-0 rounded-full bg-gradient-to-r from-amber-500 to-orange-500 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-white shadow-xs">
+                            NEW
+                          </span>
+                        )}
+                        <span className="hidden text-[10px] text-slate-400 min-[390px]:inline">
+                          · {new Date(order.createdAt).toLocaleDateString()}
+                        </span>
+                      </div>
+                      <p className="text-[10px] text-slate-400 min-[390px]:hidden">
+                        {new Date(order.createdAt).toLocaleString([], {
+                          month: 'short',
+                          day: 'numeric',
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })}
+                      </p>
+                    </div>
+                  </div>
+                  <span className="shrink-0 text-xs font-bold text-slate-900 tabular-nums">
+                    {formatPrice(order.totalAmount)}
+                  </span>
+                </div>
+
+                {/* Row 2: Customer · City + Phone */}
+                <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-[11px]">
+                  <p className="min-w-0 truncate font-semibold text-slate-800">
+                    {order.shippingAddress?.fullName}
+                    {order.shippingAddress?.city ? (
+                      <span className="font-normal text-slate-500"> · {order.shippingAddress.city}</span>
+                    ) : null}
+                  </p>
+                  <div className="flex flex-wrap items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
+                    <CallActionButton
+                      phone={order.shippingAddress?.phone}
+                      orderId={order._id}
+                      variant="inline"
+                      showDirectSoftphone
+                    />
+                    {order.shippingAddress?.additionalPhone && (
+                      <CallActionButton
+                        phone={order.shippingAddress.additionalPhone}
+                        orderId={order._id}
+                        label={`Alt: ${order.shippingAddress.additionalPhone}`}
+                        variant="pill"
+                      />
+                    )}
                   </div>
                 </div>
-                <span className="text-sm font-bold text-slate-900 tabular-nums">
-                  {formatPrice(order.totalAmount)}
-                </span>
-              </div>
 
-              <div className="mt-3 space-y-1 text-xs">
-                <p className="font-semibold text-slate-900">
-                  {order.shippingAddress?.fullName} · {order.shippingAddress?.city}
-                </p>
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <CallActionButton
-                    phone={order.shippingAddress?.phone}
-                    orderId={order._id}
-                    variant="inline"
-                    showDirectSoftphone
-                  />
-                  {order.shippingAddress?.additionalPhone && (
-                    <CallActionButton
-                      phone={order.shippingAddress.additionalPhone}
-                      orderId={order._id}
-                      label={`Alt: ${order.shippingAddress.additionalPhone}`}
-                      variant="pill"
-                    />
-                  )}
-                </div>
-                {(order.adminNotes || order.notes) && (
-                  <p className="line-clamp-1 inline-flex items-center gap-1 rounded bg-amber-50/80 px-2 py-0.5 text-[10px] text-amber-900">
-                    <StickyNote className="h-2.5 w-2.5 shrink-0 text-amber-600" />
-                    {order.adminNotes || order.notes}
-                  </p>
+                {(order.adminNotes || order.notes || order.tracking?.trackingNumber) && (
+                  <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                    {(order.adminNotes || order.notes) && (
+                      <p className="line-clamp-1 inline-flex max-w-full items-center gap-1 rounded bg-amber-50/90 px-1.5 py-0.5 text-[10px] text-amber-900">
+                        <StickyNote className="h-2.5 w-2.5 shrink-0 text-amber-600" />
+                        <span className="truncate">{order.adminNotes || order.notes}</span>
+                      </p>
+                    )}
+                    {order.tracking?.trackingNumber && (
+                      <p className="inline-flex items-center gap-1 rounded bg-white/80 px-1.5 py-0.5 font-mono text-[10px] text-slate-600">
+                        <Truck className="h-2.5 w-2.5 shrink-0 text-slate-400" />
+                        {order.tracking.trackingNumber}
+                      </p>
+                    )}
+                  </div>
                 )}
-                {order.tracking?.trackingNumber ? (
-                  <p className="inline-flex items-center gap-1 font-mono text-[11px] text-slate-500">
-                    <Truck className="h-3 w-3 shrink-0" /> {order.tracking.trackingNumber}
-                  </p>
-                ) : (
-                  !['CANCELLED', 'DELIVERED'].includes(order.orderStatus) && (
-                    <button
-                      type="button"
-                      title="Book Courier"
-                      aria-label="Book Courier"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setDispatchOrders([order]);
-                      }}
-                      className="mt-1 inline-flex h-8 w-8 items-center justify-center rounded-lg border border-indigo-200 bg-indigo-50 text-indigo-700"
-                    >
-                      <Truck className="h-3.5 w-3.5" />
-                    </button>
-                  )
-                )}
-              </div>
 
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <OrderStatusBadge status={order.orderStatus} iconOnly />
-                  <PaymentStatusBadge status={order.paymentStatus} method={order.paymentMethod} iconOnly />
-                  <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600">
-                    {order.paymentMethod}
-                  </span>
-                  <OrderChannelBadge order={order} compact />
-                </div>
-                <div className="flex items-center gap-1.5">
-                  {isOrderEditable(order) && (
-                    <button
-                      type="button"
-                      title="Edit order"
-                      aria-label="Edit order"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        clearHighlight(order._id);
-                        markOrderRead(order._id);
-                        setEditingOrder(order);
-                      }}
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                {/* Row 3: Compact Status Icons & Quick Actions */}
+                <div
+                  className={`mt-2 flex items-center justify-between gap-1.5 border-t pt-2 ${
+                    isAltRow && !isJustArrived && !isSelected ? 'border-slate-200/80' : 'border-slate-100'
+                  }`}
+                >
+                  <div className="flex min-w-0 flex-wrap items-center gap-1">
+                    <OrderStatusBadge status={order.orderStatus} iconOnly />
+                    <PaymentStatusBadge status={order.paymentStatus} method={order.paymentMethod} iconOnly />
+                    <span className="rounded bg-slate-200/70 px-1.5 py-0.5 text-[10px] font-semibold text-slate-700">
+                      {order.paymentMethod}
+                    </span>
+                    <OrderChannelBadge order={order} compact />
+                  </div>
+                  <div className="flex shrink-0 items-center gap-1">
+                    {!order.tracking?.trackingNumber &&
+                      !['CANCELLED', 'DELIVERED'].includes(order.orderStatus) && (
+                        <button
+                          type="button"
+                          title="Book Courier"
+                          aria-label="Book Courier"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setDispatchOrders([order]);
+                          }}
+                          className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-indigo-200 bg-indigo-50 text-indigo-700"
+                        >
+                          <Truck className="h-3 w-3" />
+                        </button>
+                      )}
+                    {isOrderEditable(order) && (
+                      <button
+                        type="button"
+                        title="Edit order"
+                        aria-label="Edit order"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          clearHighlight(order._id);
+                          markOrderRead(order._id);
+                          setEditingOrder(order);
+                        }}
+                        className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                      >
+                        <Pencil className="h-3 w-3" />
+                      </button>
+                    )}
+                    <span
+                      title="Inspect order"
+                      className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600"
                     >
-                      <Pencil className="h-3.5 w-3.5" />
-                    </button>
-                  )}
-                  <span
-                    title="Inspect order"
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600"
-                  >
-                    <Eye className="h-3.5 w-3.5" />
-                  </span>
+                      <Eye className="h-3 w-3" />
+                    </span>
+                  </div>
                 </div>
               </div>
-            </div>
             );
           })
         )}
