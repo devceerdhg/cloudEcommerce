@@ -10,6 +10,11 @@ import {
   RotateCcw,
   ExternalLink,
   Search,
+  Tag,
+  Plus,
+  Pencil,
+  Trash2,
+  X,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { CustomDateTimePicker, CustomSelect } from '../../../components/common/FormControls';
@@ -17,6 +22,8 @@ import { adminApi } from '../../../api/admin.api';
 import { useAdminMockStore } from '../../../store/adminMockStore';
 import {
   DEFAULT_MARKETPLACE_CONFIG,
+  DEFAULT_THEME_ASSIGNMENTS,
+  DEFAULT_THEME_CATEGORIES,
   MARKETPLACE_COLOR_PRESETS,
 } from '../../../utils/siteThemeDefaults';
 import { useConfirm } from '../../../components/common/ConfirmDialog';
@@ -38,12 +45,110 @@ export function SiteThemeCustomizerPanel() {
   const updateMarketplaceMidBanner = useAdminMockStore((s) => s.updateMarketplaceMidBanner);
   const updateMarketplaceTrustBadge = useAdminMockStore((s) => s.updateMarketplaceTrustBadge);
   const resetMarketplaceConfig = useAdminMockStore((s) => s.resetMarketplaceConfig);
+  const addThemeCategory = useAdminMockStore((s) => s.addThemeCategory);
+  const updateThemeCategory = useAdminMockStore((s) => s.updateThemeCategory);
+  const deleteThemeCategory = useAdminMockStore((s) => s.deleteThemeCategory);
+  const assignThemeCategory = useAdminMockStore((s) => s.assignThemeCategory);
 
   const activeTheme = siteThemeConfig?.activeTheme || 'default';
   const mp = siteThemeConfig?.marketplace || DEFAULT_MARKETPLACE_CONFIG;
+  const themeCategories =
+    Array.isArray(siteThemeConfig?.themeCategories) && siteThemeConfig.themeCategories.length > 0
+      ? siteThemeConfig.themeCategories
+      : DEFAULT_THEME_CATEGORIES;
+  const themeAssignments = {
+    ...DEFAULT_THEME_ASSIGNMENTS,
+    ...(siteThemeConfig?.themeAssignments || {}),
+  };
 
   const [subTab, setSubTab] = useState('palette');
   const [uploadingTarget, setUploadingTarget] = useState(null);
+  const [selectedCategoryId, setSelectedCategoryId] = useState('all');
+  const [showManageCategories, setShowManageCategories] = useState(false);
+  const [editingCatId, setEditingCatId] = useState(null);
+  const [catForm, setCatForm] = useState({ name: '', nameBn: '', desc: '', color: '#C25972' });
+
+  const openCreateCategory = () => {
+    setEditingCatId(null);
+    setCatForm({ name: '', nameBn: '', desc: '', color: '#C25972' });
+    setShowManageCategories(true);
+  };
+
+  const openEditCategory = (cat) => {
+    setEditingCatId(cat.id);
+    setCatForm({
+      name: cat.name || '',
+      nameBn: cat.nameBn || '',
+      desc: cat.desc || '',
+      color: cat.color || '#C25972',
+    });
+    setShowManageCategories(true);
+  };
+
+  const handleSaveCategory = (e) => {
+    e.preventDefault();
+    const name = catForm.name.trim();
+    if (!name) {
+      toast.error('Category name is required');
+      return;
+    }
+    if (editingCatId) {
+      updateThemeCategory(editingCatId, {
+        name,
+        nameBn: catForm.nameBn.trim(),
+        desc: catForm.desc.trim(),
+        color: catForm.color || '#C25972',
+      });
+      toast.success('Theme category updated');
+      setEditingCatId(null);
+    } else {
+      const slug =
+        name
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/^-+|-+$/g, '') || `cat-${Date.now().toString(36)}`;
+      if (themeCategories.some((c) => c.id === slug)) {
+        toast.error('A category with this slug already exists');
+        return;
+      }
+      addThemeCategory({
+        id: slug,
+        name,
+        nameBn: catForm.nameBn.trim(),
+        desc: catForm.desc.trim(),
+        color: catForm.color || '#C25972',
+      });
+      toast.success('Theme category created');
+    }
+    setCatForm({ name: '', nameBn: '', desc: '', color: '#C25972' });
+  };
+
+  const handleDeleteCategory = async (cat) => {
+    if (themeCategories.length <= 1) {
+      toast.error('At least one theme category is required');
+      return;
+    }
+    const ok = await confirm({
+      title: `Delete "${cat.name}"?`,
+      message: 'Any themes assigned to this category will be reassigned to the first available category.',
+      confirmText: 'Delete',
+      tone: 'danger',
+    });
+    if (!ok) return;
+    deleteThemeCategory(cat.id);
+    if (selectedCategoryId === cat.id) setSelectedCategoryId('all');
+    toast.success('Theme category deleted');
+  };
+
+  const themeCountByCat = (catId) =>
+    Object.values(themeAssignments).filter((cid) => cid === catId).length;
+  const visibleDefault =
+    selectedCategoryId === 'all' || themeAssignments.default === selectedCategoryId;
+  const visibleMarketplace =
+    selectedCategoryId === 'all' || themeAssignments.marketplace === selectedCategoryId;
+  const activeCatObj = themeCategories.find((c) => c.id === selectedCategoryId) || null;
+  const getCatBadge = (themeId) =>
+    themeCategories.find((c) => c.id === themeAssignments[themeId]) || null;
 
   const handleThemeSwitch = (themeId) => {
     setActiveSiteTheme(themeId);
@@ -107,23 +212,256 @@ export function SiteThemeCustomizerPanel() {
             </div>
           </div>
 
-          <a
-            href="/"
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700"
-          >
-            <span>Preview Live Storefront</span>
-            <ExternalLink className="h-3.5 w-3.5" />
-          </a>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setShowManageCategories((v) => !v)}
+              className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold transition ${
+                showManageCategories
+                  ? 'border-indigo-300 bg-indigo-50 text-indigo-700'
+                  : 'border-slate-200 bg-white text-slate-700 hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700'
+              }`}
+            >
+              <Tag className="h-3.5 w-3.5" />
+              <span>Manage Categories ({themeCategories.length})</span>
+            </button>
+
+            <a
+              href="/"
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700"
+            >
+              <span>Preview Live Storefront</span>
+              <ExternalLink className="h-3.5 w-3.5" />
+            </a>
+          </div>
         </div>
 
-        <div className="mt-5 grid gap-5 md:grid-cols-2">
-          {/* Card 1: Default Boutique Theme */}
+        {/* Business Category Filter Bar */}
+        <div className="mt-4 flex flex-wrap items-center gap-2">
           <button
             type="button"
+            onClick={() => setSelectedCategoryId('all')}
+            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition ${
+              selectedCategoryId === 'all'
+                ? 'bg-indigo-600 text-white shadow-2xs'
+                : 'border border-slate-200 bg-slate-50 text-slate-700 hover:border-indigo-300 hover:text-indigo-700'
+            }`}
+          >
+            <span>All Themes</span>
+            <span
+              className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
+                selectedCategoryId === 'all'
+                  ? 'bg-white/20 text-white'
+                  : 'bg-slate-200 text-slate-700'
+              }`}
+            >
+              2
+            </span>
+          </button>
+
+          {themeCategories.map((cat) => {
+            const count = themeCountByCat(cat.id);
+            const active = selectedCategoryId === cat.id;
+            return (
+              <button
+                key={cat.id}
+                type="button"
+                onClick={() => setSelectedCategoryId(cat.id)}
+                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition ${
+                  active
+                    ? 'bg-slate-900 text-white shadow-2xs'
+                    : 'border border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50'
+                }`}
+              >
+                <span
+                  className="h-2 w-2 rounded-full shrink-0"
+                  style={{ backgroundColor: cat.color || '#C25972' }}
+                />
+                <span>{cat.nameBn || cat.name}</span>
+                <span
+                  className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
+                    active ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-500'
+                  }`}
+                >
+                  {count}
+                </span>
+              </button>
+            );
+          })}
+
+          <button
+            type="button"
+            onClick={openCreateCategory}
+            className="inline-flex items-center gap-1 rounded-full border border-dashed border-indigo-300 bg-indigo-50/50 px-3 py-1.5 text-xs font-semibold text-indigo-700 transition hover:bg-indigo-50"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            <span>New Category</span>
+          </button>
+        </div>
+
+        {/* Inline Theme Categories Manager */}
+        {showManageCategories && (
+          <div className="mt-4 space-y-4 rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-800">
+                  Theme Business Categories (থিম ক্যাটাগরি ম্যানেজমেন্ট)
+                </h3>
+                <p className="text-[11px] text-slate-500">
+                  Create, edit, or organize business categories for storefront themes.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowManageCategories(false);
+                  setEditingCatId(null);
+                }}
+                className="rounded-lg p-1 text-slate-400 hover:bg-slate-200/70 hover:text-slate-700"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <form
+              onSubmit={handleSaveCategory}
+              className="grid gap-2.5 rounded-xl border border-slate-200 bg-white p-3.5 md:grid-cols-12"
+            >
+              <input
+                value={catForm.name}
+                onChange={(e) => setCatForm((f) => ({ ...f, name: e.target.value }))}
+                placeholder="Category name (e.g. Organic Food)"
+                className="rounded-lg border border-slate-200 px-3 py-2 text-xs outline-none focus:border-indigo-500 md:col-span-3"
+              />
+              <input
+                value={catForm.nameBn}
+                onChange={(e) => setCatForm((f) => ({ ...f, nameBn: e.target.value }))}
+                placeholder="বাংলা নাম (ঐচ্ছিক)"
+                className="rounded-lg border border-slate-200 px-3 py-2 text-xs outline-none focus:border-indigo-500 md:col-span-3"
+              />
+              <input
+                value={catForm.desc}
+                onChange={(e) => setCatForm((f) => ({ ...f, desc: e.target.value }))}
+                placeholder="Short description..."
+                className="rounded-lg border border-slate-200 px-3 py-2 text-xs outline-none focus:border-indigo-500 md:col-span-3"
+              />
+              <div className="flex items-center gap-2 md:col-span-3">
+                <input
+                  type="color"
+                  value={catForm.color}
+                  onChange={(e) => setCatForm((f) => ({ ...f, color: e.target.value }))}
+                  className="h-9 w-10 shrink-0 cursor-pointer rounded-lg border border-slate-200 p-0.5"
+                />
+                <button
+                  type="submit"
+                  className="flex-1 rounded-lg bg-indigo-600 px-3 py-2 text-xs font-bold text-white transition hover:bg-indigo-700"
+                >
+                  {editingCatId ? 'Update' : 'Add Category'}
+                </button>
+                {editingCatId && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingCatId(null);
+                      setCatForm({ name: '', nameBn: '', desc: '', color: '#C25972' });
+                    }}
+                    className="rounded-lg border border-slate-200 px-2.5 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+                  >
+                    Cancel
+                  </button>
+                )}
+              </div>
+            </form>
+
+            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              {themeCategories.map((cat) => (
+                <div
+                  key={cat.id}
+                  className="flex items-start justify-between gap-2 rounded-xl border border-slate-200 bg-white p-3"
+                >
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5">
+                      <span
+                        className="h-2.5 w-2.5 shrink-0 rounded-full"
+                        style={{ backgroundColor: cat.color || '#C25972' }}
+                      />
+                      <span className="truncate text-xs font-bold text-slate-900">{cat.name}</span>
+                    </div>
+                    {cat.nameBn && (
+                      <p className="mt-0.5 truncate text-[11px] font-medium text-slate-600">
+                        {cat.nameBn}
+                      </p>
+                    )}
+                    {cat.desc && (
+                      <p className="mt-0.5 line-clamp-2 text-[10.5px] text-slate-400">
+                        {cat.desc}
+                      </p>
+                    )}
+                    <span className="mt-1.5 inline-block rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">
+                      {themeCountByCat(cat.id)} theme(s)
+                    </span>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => openEditCategory(cat)}
+                      className="rounded-lg p-1.5 text-slate-400 hover:bg-indigo-50 hover:text-indigo-600"
+                      title="Edit category"
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteCategory(cat)}
+                      className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                      title="Delete category"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        <div className="mt-5 grid gap-5 md:grid-cols-2">
+          {!visibleDefault && !visibleMarketplace && activeCatObj && (
+            <div className="col-span-full flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-slate-50/70 px-6 py-10 text-center">
+              <span
+                className="mb-3 inline-flex h-10 w-10 items-center justify-center rounded-xl text-white shadow-2xs"
+                style={{ backgroundColor: activeCatObj.color || '#4F46E5' }}
+              >
+                <Tag className="h-5 w-5" />
+              </span>
+              <h3 className="text-sm font-bold text-slate-900">
+                {activeCatObj.name} {activeCatObj.nameBn ? `(${activeCatObj.nameBn})` : ''}
+              </h3>
+              <p className="mt-1 max-w-md text-xs text-slate-500">
+                {activeCatObj.desc || 'No themes are assigned to this business category yet.'}
+              </p>
+              <button
+                type="button"
+                onClick={() => setSelectedCategoryId('all')}
+                className="mt-4 rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-600"
+              >
+                Show All Themes
+              </button>
+            </div>
+          )}
+
+          {/* Card 1: Default Boutique Theme */}
+          {visibleDefault && (
+          <div
+            role="button"
+            tabIndex={0}
             onClick={() => handleThemeSwitch('default')}
-            className={`group flex flex-col justify-between rounded-2xl border-2 p-5 text-left transition ${
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') handleThemeSwitch('default');
+            }}
+            className={`group flex cursor-pointer flex-col justify-between rounded-2xl border-2 p-5 text-left transition ${
               activeTheme === 'default'
                 ? 'border-indigo-600 bg-indigo-50/35 ring-2 ring-indigo-600/20'
                 : 'border-slate-200 bg-white hover:border-slate-300'
@@ -132,9 +470,22 @@ export function SiteThemeCustomizerPanel() {
             <div className="space-y-4">
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <span className="inline-flex items-center gap-1 rounded-full bg-[#F9EEF1] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#A44259]">
-                    <Palette className="h-3 w-3" /> Default Theme
-                  </span>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-[#F9EEF1] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#A44259]">
+                      <Palette className="h-3 w-3" /> Default Theme
+                    </span>
+                    {getCatBadge('default') && (
+                      <span
+                        className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2 py-0.5 text-[10px] font-semibold text-slate-700"
+                      >
+                        <span
+                          className="h-1.5 w-1.5 rounded-full"
+                          style={{ backgroundColor: getCatBadge('default').color || '#C25972' }}
+                        />
+                        {getCatBadge('default').nameBn || getCatBadge('default').name}
+                      </span>
+                    )}
+                  </div>
                   <h3 className="mt-1.5 text-base font-bold text-slate-900">
                     Rose Editorial Boutique (Current Default)
                   </h3>
@@ -179,7 +530,7 @@ export function SiteThemeCustomizerPanel() {
               </div>
             </div>
 
-            <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-[11px]">
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 text-[11px]">
               <div className="flex items-center gap-1.5">
                 {['#FAF7F5', '#FFFFFF', '#C25972', '#1F171A'].map((hex) => (
                   <span
@@ -190,15 +541,37 @@ export function SiteThemeCustomizerPanel() {
                 ))}
                 <span className="ml-1 font-medium text-slate-500">Locked 3-Color System</span>
               </div>
-              <span className="font-semibold text-slate-600">Boutique Layout</span>
+              <div onClick={(e) => e.stopPropagation()} className="flex items-center gap-1.5">
+                <select
+                  value={themeAssignments.default || 'fashion'}
+                  onChange={(e) => {
+                    assignThemeCategory('default', e.target.value);
+                    toast.success('Theme category updated');
+                  }}
+                  aria-label="Default theme category"
+                  className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-[10.5px] font-semibold text-slate-700 outline-none focus:border-indigo-500"
+                >
+                  {themeCategories.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
-          </button>
+          </div>
+          )}
 
           {/* Card 2: Marketplace Pro Theme */}
-          <button
-            type="button"
+          {visibleMarketplace && (
+          <div
+            role="button"
+            tabIndex={0}
             onClick={() => handleThemeSwitch('marketplace')}
-            className={`group flex flex-col justify-between rounded-2xl border-2 p-5 text-left transition ${
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') handleThemeSwitch('marketplace');
+            }}
+            className={`group flex cursor-pointer flex-col justify-between rounded-2xl border-2 p-5 text-left transition ${
               activeTheme === 'marketplace'
                 ? 'border-indigo-600 bg-indigo-50/35 ring-2 ring-indigo-600/20'
                 : 'border-slate-200 bg-white hover:border-slate-300'
@@ -207,12 +580,25 @@ export function SiteThemeCustomizerPanel() {
             <div className="space-y-4">
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <span
-                    style={{ backgroundColor: mp.tintColor, color: mp.primaryColor }}
-                    className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider"
-                  >
-                    <Store className="h-3 w-3" /> Marketplace Theme
-                  </span>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span
+                      style={{ backgroundColor: mp.tintColor, color: mp.primaryColor }}
+                      className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider"
+                    >
+                      <Store className="h-3 w-3" /> Marketplace Theme
+                    </span>
+                    {getCatBadge('marketplace') && (
+                      <span
+                        className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2 py-0.5 text-[10px] font-semibold text-slate-700"
+                      >
+                        <span
+                          className="h-1.5 w-1.5 rounded-full"
+                          style={{ backgroundColor: getCatBadge('marketplace').color || '#EA580C' }}
+                        />
+                        {getCatBadge('marketplace').nameBn || getCatBadge('marketplace').name}
+                      </span>
+                    )}
+                  </div>
                   <h3 className="mt-1.5 text-base font-bold text-slate-900">
                     Marketplace Pro (Fully Customizable)
                   </h3>
@@ -290,7 +676,7 @@ export function SiteThemeCustomizerPanel() {
               </div>
             </div>
 
-            <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-[11px]">
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 text-[11px]">
               <div className="flex items-center gap-1.5">
                 {[mp.canvasColor, '#FFFFFF', mp.primaryColor, mp.inkColor].map((hex, i) => (
                   <span
@@ -299,11 +685,28 @@ export function SiteThemeCustomizerPanel() {
                     style={{ backgroundColor: hex }}
                   />
                 ))}
-                <span className="ml-1 font-medium text-slate-500">Custom Palette &amp; Presets</span>
+                <span className="ml-1 font-medium text-slate-500">{mp.desktopColumns}-Col Dense Grid</span>
               </div>
-              <span className="font-semibold text-indigo-600">{mp.desktopColumns}-Col Dense Grid</span>
+              <div onClick={(e) => e.stopPropagation()} className="flex items-center gap-1.5">
+                <select
+                  value={themeAssignments.marketplace || 'marketplace'}
+                  onChange={(e) => {
+                    assignThemeCategory('marketplace', e.target.value);
+                    toast.success('Theme category updated');
+                  }}
+                  aria-label="Marketplace theme category"
+                  className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-[10.5px] font-semibold text-slate-700 outline-none focus:border-indigo-500"
+                >
+                  {themeCategories.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
-          </button>
+          </div>
+          )}
         </div>
       </div>
 

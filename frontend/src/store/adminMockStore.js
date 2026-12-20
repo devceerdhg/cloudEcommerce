@@ -851,6 +851,50 @@ export const useAdminMockStore = create((set, get) => ({
       marketplace: DEFAULT_MARKETPLACE_CONFIG,
     })),
 
+  addThemeCategory: (category) =>
+    updateAndSync(set, get, 'siteThemeConfig', (s) => {
+      const current = s.siteThemeConfig ?? DEFAULT_SITE_THEME_CONFIG;
+      const list = Array.isArray(current.themeCategories)
+        ? [...current.themeCategories]
+        : [...(DEFAULT_SITE_THEME_CONFIG.themeCategories || [])];
+      list.push(category);
+      return { ...current, themeCategories: list };
+    }),
+
+  updateThemeCategory: (id, patch) =>
+    updateAndSync(set, get, 'siteThemeConfig', (s) => {
+      const current = s.siteThemeConfig ?? DEFAULT_SITE_THEME_CONFIG;
+      const list = (current.themeCategories || DEFAULT_SITE_THEME_CONFIG.themeCategories || []).map(
+        (c) => (c.id === id ? { ...c, ...patch } : c)
+      );
+      return { ...current, themeCategories: list };
+    }),
+
+  deleteThemeCategory: (id) =>
+    updateAndSync(set, get, 'siteThemeConfig', (s) => {
+      const current = s.siteThemeConfig ?? DEFAULT_SITE_THEME_CONFIG;
+      const list = (current.themeCategories || DEFAULT_SITE_THEME_CONFIG.themeCategories || []).filter(
+        (c) => c.id !== id
+      );
+      const assignments = { ...(current.themeAssignments || {}) };
+      for (const k of Object.keys(assignments)) {
+        if (assignments[k] === id) assignments[k] = list[0]?.id || 'fashion';
+      }
+      return { ...current, themeCategories: list, themeAssignments: assignments };
+    }),
+
+  assignThemeCategory: (themeId, categoryId) =>
+    updateAndSync(set, get, 'siteThemeConfig', (s) => {
+      const current = s.siteThemeConfig ?? DEFAULT_SITE_THEME_CONFIG;
+      return {
+        ...current,
+        themeAssignments: {
+          ...(current.themeAssignments || {}),
+          [themeId]: categoryId,
+        },
+      };
+    }),
+
   updateAdminThemeConfig: (patch) =>
     updateAndSync(set, get, 'adminThemeConfig', (s) => {
       const merged = mergeAdminThemeConfig({

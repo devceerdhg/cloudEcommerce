@@ -176,14 +176,98 @@ export const DEFAULT_MARKETPLACE_CONFIG = {
   ],
 };
 
+export const DEFAULT_THEME_CATEGORIES = [
+  {
+    id: 'fashion',
+    name: 'Fashion & Lifestyle',
+    nameBn: 'ফ্যাশন ও লাইফস্টাইল',
+    desc: 'Apparel, ethnic wear, streetwear, jewelry, bags & footwear.',
+    color: '#C25972',
+  },
+  {
+    id: 'beauty',
+    name: 'Beauty & Skincare',
+    nameBn: 'বিউটি ও স্কিনকেয়ার',
+    desc: 'Skincare, organic cosmetics, perfume, attar & grooming.',
+    color: '#DB2777',
+  },
+  {
+    id: 'organic',
+    name: 'Organic Food & Grocery',
+    nameBn: 'অর্গানিক ফুড ও গ্রোসারি',
+    desc: 'Honey, ghee, spices, grocery, bakery, dates & dry fruits.',
+    color: '#059669',
+  },
+  {
+    id: 'electronics',
+    name: 'Electronics & Tech',
+    nameBn: 'ইলেকট্রনিক্স ও গ্যাজেট',
+    desc: 'Gadgets, mobile accessories, PC gear, audio & home appliances.',
+    color: '#2563EB',
+  },
+  {
+    id: 'home',
+    name: 'Home Decor & Furniture',
+    nameBn: 'হোম ডেকর ও ফার্নিচার',
+    desc: 'Furniture, kitchenware, lighting, crafts & living essentials.',
+    color: '#B45309',
+  },
+  {
+    id: 'books',
+    name: 'Books & Stationery',
+    nameBn: 'বই ও স্টেশনারি',
+    desc: 'Bookstores, publications, online courses, e-books & office supplies.',
+    color: '#1E3A8A',
+  },
+  {
+    id: 'kids',
+    name: 'Kids, Baby & Toys',
+    nameBn: 'কিডস ও বেবি',
+    desc: 'Baby care, kids apparel & educational toys.',
+    color: '#0284C7',
+  },
+  {
+    id: 'health',
+    name: 'Health & Fitness',
+    nameBn: 'হেলথ ও ফিটনেস',
+    desc: 'Pharmacy, supplements, protein & gym equipment.',
+    color: '#0D9488',
+  },
+  {
+    id: 'marketplace',
+    name: 'Multi-Vendor / Marketplace',
+    nameBn: 'মার্কেটপ্লেস',
+    desc: 'High-density Daraz/Amazon style multi-category megastores.',
+    color: '#EA580C',
+  },
+  {
+    id: 'specialty',
+    name: 'Gift, Pet & Specialty',
+    nameBn: 'গিফট, পেট ও স্পেশালটি',
+    desc: 'Gift hampers, pet supplies, auto accessories & B2B wholesale.',
+    color: '#7C3AED',
+  },
+];
+
+export const DEFAULT_THEME_ASSIGNMENTS = {
+  default: 'fashion',
+  marketplace: 'marketplace',
+};
+
 export const DEFAULT_SITE_THEME_CONFIG = {
   activeTheme: 'default', // 'default' | 'marketplace'
   marketplace: DEFAULT_MARKETPLACE_CONFIG,
+  themeCategories: DEFAULT_THEME_CATEGORIES,
+  themeAssignments: DEFAULT_THEME_ASSIGNMENTS,
 };
 
 export function mergeSiteThemeConfig(remote) {
   if (!remote || typeof remote !== 'object') return DEFAULT_SITE_THEME_CONFIG;
   const mp = remote.marketplace || {};
+  const cats =
+    Array.isArray(remote.themeCategories) && remote.themeCategories.length > 0
+      ? remote.themeCategories
+      : DEFAULT_THEME_CATEGORIES;
   return {
     activeTheme: remote.activeTheme === 'marketplace' ? 'marketplace' : 'default',
     marketplace: {
@@ -201,6 +285,13 @@ export function mergeSiteThemeConfig(remote) {
         Array.isArray(mp.trustBadges) && mp.trustBadges.length >= 4
           ? mp.trustBadges
           : DEFAULT_MARKETPLACE_CONFIG.trustBadges,
+    },
+    themeCategories: cats,
+    themeAssignments: {
+      ...DEFAULT_THEME_ASSIGNMENTS,
+      ...(remote.themeAssignments && typeof remote.themeAssignments === 'object'
+        ? remote.themeAssignments
+        : {}),
     },
   };
 }
