@@ -4,8 +4,6 @@
    Olive Sage (#5F6F5E) · Brushed Brass (#C49B63) · Charred Timber (#231F1B)
    ============================================================================ */
 
-@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&display=swap');
-
 @keyframes kasa-ken-burns {
   0% { transform: scale(1) translate3d(0, 0, 0); }
   50% { transform: scale(1.055) translate3d(-0.6%, -0.8%, 0); }
