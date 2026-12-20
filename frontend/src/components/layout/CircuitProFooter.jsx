@@ -1,131 +1,157 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Cpu, ShieldCheck, Truck, RotateCcw, CreditCard, ArrowRight, CheckCircle2 } from 'lucide-react';
+import { Send, Headphones, Globe, Mail, PhoneCall, Share2, ShieldCheck } from 'lucide-react';
+import toast from 'react-hot-toast';
 import { useAdminMockStore } from '../../store/adminMockStore';
+import { DEFAULT_CIRCUITPRO_CONFIG } from '../../utils/siteThemeDefaults';
 
 export function CircuitProFooter() {
-  const storeName = useAdminMockStore((s) => s.generalSettings.storeName) || 'CircuitPro';
   const [email, setEmail] = useState('');
-  const [subscribed, setSubscribed] = useState(false);
+  const storeName = useAdminMockStore((s) => s.generalSettings.storeName) || 'electro';
+  const cfg = useAdminMockStore((s) => s.siteThemeConfig?.circuitpro) || DEFAULT_CIRCUITPRO_CONFIG;
+  const wordmark = storeName.trim().split(/\s+/)[0].toLowerCase();
 
   const handleSubscribe = (e) => {
     e.preventDefault();
     if (!email.trim()) return;
-    setSubscribed(true);
+    toast.success('Subscribed! Your ৳500 welcome voucher code: ELECTRO10');
     setEmail('');
   };
 
   return (
-    <footer className="mt-16 bg-[#050507] text-zinc-400">
-      {/* Hardware Guarantee Bento Strip */}
-      <div className="border-y border-zinc-800/90 bg-[#09090B]">
-        <div className="mx-auto grid max-w-[1400px] grid-cols-2 gap-4 px-4 py-8 sm:px-6 lg:grid-cols-4">
-          {[
-            { icon: ShieldCheck, title: 'Official Warranty', sub: '100% serial-verified boxes', glow: 'text-[#00D4FF]' },
-            { icon: Truck, title: 'Same-Day Dispatch', sub: 'Dhaka express · 64 districts', glow: 'text-emerald-400' },
-            { icon: RotateCcw, title: '7-Day DOA Swap', sub: 'Instant hardware replacement', glow: 'text-amber-400' },
-            { icon: CreditCard, title: '0% EMI Ready', sub: 'bKash, Nagad, Cards & COD', glow: 'text-blue-400' },
-          ].map(({ icon: Icon, title, sub, glow }) => (
-            <div
-              key={title}
-              className="flex items-start gap-3.5 rounded-xl border border-zinc-800 bg-zinc-900/60 p-4 transition hover:border-zinc-700"
+    <footer className="mt-16 bg-white">
+      {/* Iconic Full-Width Electro Yellow Newsletter Strip */}
+      <div className="bg-[#FED700]">
+        <div className="mx-auto flex max-w-[1400px] flex-col items-center justify-between gap-4 px-4 py-4.5 sm:px-6 lg:flex-row">
+          <div className="flex flex-wrap items-center justify-center gap-3 text-center text-[#333E48] lg:justify-start lg:text-left">
+            <span className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-white/50">
+              <Send className="h-5 w-5" />
+            </span>
+            <span className="text-[19px] font-medium tracking-tight">
+              Sign up to <strong className="font-extrabold">Newsletter</strong>
+            </span>
+            <span className="text-[13.5px] text-[#333E48]/85">
+              ...and receive <strong className="font-extrabold">৳500 coupon for first shopping</strong>
+            </span>
+          </div>
+          <form onSubmit={handleSubscribe} className="flex w-full max-w-[460px] overflow-hidden rounded-full bg-white shadow-2xs">
+            <input
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="Enter your email address"
+              className="h-11 flex-1 bg-transparent px-5 text-[13px] text-[#333E48] placeholder:text-[#8E969E] outline-none"
+            />
+            <button
+              type="submit"
+              className="h-11 shrink-0 rounded-r-full bg-[#333E48] px-7 text-[13px] font-extrabold text-white transition hover:bg-[#1E262D]"
             >
-              <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-zinc-800 bg-black ${glow}`}>
-                <Icon className="h-5 w-5" />
-              </div>
-              <div>
-                <p className="font-mono text-xs font-bold uppercase tracking-wider text-white">
-                  {title}
-                </p>
-                <p className="mt-0.5 text-[11px] text-zinc-400">{sub}</p>
-              </div>
-            </div>
-          ))}
+              Sign Up
+            </button>
+          </form>
         </div>
       </div>
 
-      {/* Main Footer Grid + Firmware / Drop Alert Signup */}
-      <div className="mx-auto grid max-w-[1400px] gap-10 px-4 py-12 sm:grid-cols-2 sm:px-6 lg:grid-cols-12">
-        <div className="lg:col-span-4">
-          <div className="flex items-center gap-2.5 text-white">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-[#2563EB] to-[#00D4FF] text-[#09090B]">
-              <Cpu className="h-4.5 w-4.5" />
-            </span>
-            <span className="font-mono text-base font-black tracking-wider">{storeName.toUpperCase()}</span>
-          </div>
-          <p className="mt-3 max-w-sm text-xs leading-relaxed text-zinc-400">
-            Precision electronics, audio, smart wearables &amp; pro accessories engineered for modern creators and everyday power users.
-          </p>
-          <div className="mt-4 inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 font-mono text-[10px] font-bold text-emerald-400">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 cp-led-green" />
-            ALL SYSTEMS OPERATIONAL · DISPATCH ACTIVE
-          </div>
-        </div>
+      {/* Main White Sitemap Footer */}
+      <div className="mx-auto max-w-[1400px] px-4 py-12 sm:px-6">
+        <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-12">
+          {/* Brand & Hotline Block */}
+          <div className="space-y-5 lg:col-span-4">
+            <Link to="/" className="inline-flex items-baseline">
+              <span className="text-[36px] font-black leading-none tracking-[-0.04em] text-[#333E48]">
+                {wordmark}
+              </span>
+              <span className="ml-0.5 inline-block h-2.5 w-2.5 rounded-full bg-[#FED700]" />
+            </Link>
 
-        <div className="lg:col-span-2">
-          <h4 className="font-mono text-[11px] font-bold uppercase tracking-[0.18em] text-white">
-            Hardware
-          </h4>
-          <ul className="mt-4 space-y-2.5 text-xs">
-            <li><Link to="/shop" className="transition hover:text-[#00D4FF]">All Catalog</Link></li>
-            <li><Link to="/campaigns" className="transition hover:text-[#00D4FF]">Flash Drops</Link></li>
-            <li><Link to="/wishlist" className="transition hover:text-[#00D4FF]">Saved Gear</Link></li>
-            <li><Link to="/cart" className="transition hover:text-[#00D4FF]">Cart Summary</Link></li>
-          </ul>
-        </div>
-
-        <div className="lg:col-span-2">
-          <h4 className="font-mono text-[11px] font-bold uppercase tracking-[0.18em] text-white">
-            Support
-          </h4>
-          <ul className="mt-4 space-y-2.5 text-xs">
-            <li><Link to="/account" className="transition hover:text-[#00D4FF]">Member Console</Link></li>
-            <li><Link to="/track-order" className="transition hover:text-[#00D4FF]">Track Shipment</Link></li>
-            <li><Link to="/login" className="transition hover:text-[#00D4FF]">Sign In / Register</Link></li>
-          </ul>
-        </div>
-
-        <div className="lg:col-span-4">
-          <h4 className="font-mono text-[11px] font-bold uppercase tracking-[0.18em] text-white">
-            Drop &amp; Voucher Alerts
-          </h4>
-          <p className="mt-2 text-xs text-zinc-400">
-            Get early access to limited hardware restocks and secret codes like <strong className="font-mono text-[#00D4FF]">CIRCUIT10</strong>.
-          </p>
-          {subscribed ? (
-            <div className="mt-4 flex items-center gap-2 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-4 py-2.5 font-mono text-xs text-emerald-400">
-              <CheckCircle2 className="h-4 w-4" /> SUBSCRIBED TO DROP ALERTS
+            <div className="flex items-start gap-3.5">
+              <Headphones className="mt-1 h-10 w-10 shrink-0 text-[#FED700]" strokeWidth={1.6} />
+              <div>
+                <p className="text-[12px] text-[#76808A]">Got Questions? Call us 24/7!</p>
+                <p className="text-[20px] font-semibold tracking-tight text-[#333E48]">
+                  {cfg.hotlineText}
+                </p>
+              </div>
             </div>
-          ) : (
-            <form onSubmit={handleSubscribe} className="mt-4 flex gap-2">
-              <input
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="you@domain.com"
-                className="h-10 flex-1 rounded-lg border border-zinc-800 bg-zinc-900 px-3.5 font-mono text-xs text-white placeholder:text-zinc-500 outline-none focus:border-[#00D4FF]"
-              />
-              <button
-                type="submit"
-                className="inline-flex h-10 items-center gap-1 rounded-lg bg-gradient-to-r from-[#2563EB] to-[#00D4FF] px-4 font-mono text-[11px] font-black uppercase text-[#09090B] transition hover:brightness-110"
-              >
-                Join <ArrowRight className="h-3.5 w-3.5" />
-              </button>
-            </form>
-          )}
-          <div className="mt-4 flex flex-wrap gap-1.5 font-mono text-[10px] font-bold">
-            {['COD', 'bKash', 'Nagad', 'SSLCommerz', 'Visa/MC'].map((p) => (
-              <span key={p} className="rounded border border-zinc-800 bg-zinc-900 px-2.5 py-1 text-zinc-300">
-                {p}
+
+            <div className="space-y-1 text-[13px] text-[#5A6570]">
+              <p className="font-extrabold text-[#333E48]">Contact Info</p>
+              <p>Dhaka, Bangladesh · Insured Nationwide Express Delivery</p>
+            </div>
+
+            <div className="flex items-center gap-2.5">
+              {[
+                { Icon: Globe, label: 'Website' },
+                { Icon: Share2, label: 'Social' },
+                { Icon: Mail, label: 'Email' },
+                { Icon: PhoneCall, label: 'Call' },
+              ].map(({ Icon, label }) => (
+                <a
+                  key={label}
+                  href="#top"
+                  onClick={(e) => e.preventDefault()}
+                  aria-label={label}
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#EAEAEA] text-[#5A6570] transition hover:border-[#FED700] hover:bg-[#FED700] hover:text-[#333E48]"
+                >
+                  <Icon className="h-4 w-4" />
+                </a>
+              ))}
+            </div>
+          </div>
+
+          {/* Link Columns */}
+          <div className="space-y-3 lg:col-span-3">
+            <h4 className="text-[14px] font-extrabold text-[#333E48]">Find It Fast</h4>
+            <ul className="space-y-2.5 text-[13px] text-[#5A6570]">
+              <li><Link to="/shop" className="transition hover:text-[#0062BD]">All Products</Link></li>
+              <li><Link to="/campaigns" className="transition hover:text-[#0062BD]">Super Deals &amp; Offers</Link></li>
+              <li><Link to="/shop?sort=popular" className="transition hover:text-[#0062BD]">Best Sellers</Link></li>
+              <li><Link to="/shop?sort=newest" className="transition hover:text-[#0062BD]">New Arrivals</Link></li>
+              <li><Link to="/shop?sort=rating" className="transition hover:text-[#0062BD]">Top Rated Gear</Link></li>
+            </ul>
+          </div>
+
+          <div className="space-y-3 lg:col-span-3">
+            <h4 className="text-[14px] font-extrabold text-[#333E48]">Customer Care</h4>
+            <ul className="space-y-2.5 text-[13px] text-[#5A6570]">
+              <li><Link to="/account" className="transition hover:text-[#0062BD]">My Account</Link></li>
+              <li><Link to="/track-order" className="transition hover:text-[#0062BD]">Track Your Order</Link></li>
+              <li><Link to="/wishlist" className="transition hover:text-[#0062BD]">Wishlist</Link></li>
+              <li><Link to="/cart" className="transition hover:text-[#0062BD]">Shopping Cart</Link></li>
+              <li><Link to="/checkout" className="transition hover:text-[#0062BD]">Checkout</Link></li>
+            </ul>
+          </div>
+
+          <div className="space-y-3 lg:col-span-2">
+            <h4 className="text-[14px] font-extrabold text-[#333E48]">Assurance</h4>
+            <div className="space-y-2.5 text-[12.5px] text-[#5A6570]">
+              <p className="inline-flex items-start gap-2">
+                <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#0062BD]" />
+                100% Authentic &amp; Official Sealed Warranty
+              </p>
+              <p>7-Day Easy Replacement</p>
+              <p>0% EMI on Select Cards</p>
+              <p>Cash on Delivery Nationwide</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Bottom Copyright & Payment Badges Bar */}
+      <div className="bg-[#EAEAEA]">
+        <div className="mx-auto flex max-w-[1400px] flex-col items-center justify-between gap-3 px-4 py-3.5 text-[12px] text-[#5A6570] sm:flex-row sm:px-6">
+          <p>
+            &copy; {new Date().getFullYear()} <strong className="font-bold text-[#333E48]">{storeName}</strong> — All Rights Reserved.
+          </p>
+          <div className="flex flex-wrap items-center justify-center gap-2 text-[10.5px] font-extrabold uppercase tracking-wider text-[#333E48]">
+            {['VISA', 'MasterCard', 'bKash', 'Nagad', 'SSLCommerz', 'COD'].map((badge) => (
+              <span key={badge} className="rounded bg-white px-2.5 py-1 shadow-2xs">
+                {badge}
               </span>
             ))}
           </div>
         </div>
-      </div>
-
-      <div className="border-t border-zinc-900 py-4 text-center font-mono text-[11px] text-zinc-500">
-        © {new Date().getFullYear()} {storeName} · CircuitPro Flagship Tech Theme
       </div>
     </footer>
   );

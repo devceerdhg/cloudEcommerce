@@ -15,7 +15,9 @@ export function NotFoundPage() {
   const { getSlotVariant } = useActiveThemeParts();
   const variant =
     getSlotVariant('NOT_FOUND_404', '/404') ||
-    (activeSiteTheme === 'circuitpro' || activeSiteTheme === 'techmall'
+    (activeSiteTheme === 'circuitpro'
+      ? 'electro-yellow'
+      : activeSiteTheme === 'techmall'
       ? 'dark-glitch'
       : activeSiteTheme === 'megabazaar'
       ? 'search-rescue'
@@ -28,7 +30,7 @@ export function NotFoundPage() {
   const { data: catData = [] } = useQuery({
     queryKey: ['categories', '404-cats'],
     queryFn: () => categoryApi.getCategories(),
-    enabled: variant === 'search-rescue',
+    enabled: variant === 'search-rescue' || variant === 'electro-yellow',
   });
 
   const { data: prodData } = useQuery({
@@ -41,6 +43,46 @@ export function NotFoundPage() {
     e.preventDefault();
     navigate(q.trim() ? `/shop?q=${encodeURIComponent(q.trim())}` : '/shop');
   };
+
+  if (variant === 'electro-yellow') {
+    return (
+      <div className="mx-auto max-w-2xl space-y-6 rounded-2xl border border-[#EAEAEA] border-t-4 border-t-[#FED700] bg-white px-6 py-14 text-center shadow-[0_14px_38px_-24px_rgba(51,62,72,0.2)]">
+        <span className="inline-block rounded-full bg-[#FED700] px-3.5 py-1 text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#333E48]">
+          Error 404
+        </span>
+        <h1 className="text-6xl font-black tracking-tight text-[#333E48] sm:text-7xl">404</h1>
+        <p className="text-xl font-bold text-[#333E48]">Oops! That page can&apos;t be found.</p>
+        <p className="mx-auto max-w-md text-sm text-[#76808A]">
+          It looks like nothing was found at this location. Try searching for a product or browse our departments below.
+        </p>
+        <form onSubmit={handleSearch} className="mx-auto flex max-w-md overflow-hidden rounded-full border-2 border-[#FED700] bg-white">
+          <input
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Search for Products..."
+            className="h-11 flex-1 px-5 text-sm text-[#333E48] outline-none"
+          />
+          <button type="submit" className="inline-flex h-11 items-center gap-1.5 bg-[#FED700] px-6 text-xs font-extrabold text-[#333E48] hover:bg-[#E5C200]">
+            <Search className="h-4 w-4" /> Search
+          </button>
+        </form>
+        {catData.length > 0 && (
+          <div className="flex flex-wrap justify-center gap-2 pt-2">
+            {catData.slice(0, 6).map((c) => (
+              <Link key={c._id} to={`/category/${c.slug}`} className="rounded-full border border-[#EAEAEA] bg-[#F8F8F8] px-3.5 py-1.5 text-xs font-bold text-[#333E48] transition hover:border-[#FED700] hover:bg-[#FED700]">
+                {c.name}
+              </Link>
+            ))}
+          </div>
+        )}
+        <div className="pt-2">
+          <Link to="/" className="inline-flex items-center gap-2 rounded-full bg-[#333E48] px-7 py-3 text-xs font-extrabold text-white transition hover:bg-[#1E262D]">
+            <Home className="h-4 w-4 text-[#FED700]" /> Back to Store Home
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   if (variant === 'dark-glitch') {
     return (

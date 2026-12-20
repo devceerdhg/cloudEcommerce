@@ -63,7 +63,7 @@ export function ShopPage() {
   const isFashion = effectiveTheme === 'fashion';
   const isOrganic = effectiveTheme === 'organic';
   const isMegaBazaar = effectiveTheme === 'megabazaar';
-  const isTechMall = effectiveTheme === 'techmall' || effectiveTheme === 'circuitpro';
+  const isTechMall = effectiveTheme === 'techmall';
   const isCircuitPro = effectiveTheme === 'circuitpro';
   const isVelvetMart = effectiveTheme === 'velvetmart';
 
@@ -78,7 +78,7 @@ export function ShopPage() {
     : isMint
     ? 'Botanica Mint Archive'
     : isCircuitPro
-    ? 'CircuitPro Hardware Index'
+    ? 'Electro Electronics Store'
     : isMegaBazaar
     ? 'MegaBazaar Flash Catalog'
     : isTechMall
@@ -182,7 +182,7 @@ export function ShopPage() {
   const brands = firstPage?.filtersMeta?.brands || [];
   const activeCategory = categories.find((c) => c.slug === filters.category);
 
-  const shopGridClass = isMarketplace || isMegaBazaar
+  const shopGridClass = isMarketplace || isMegaBazaar || isCircuitPro
     ? 'grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4'
     : isTechMall
     ? 'grid grid-cols-2 gap-3.5 sm:grid-cols-3 xl:grid-cols-4'
@@ -235,6 +235,71 @@ export function ShopPage() {
               </Link>
               {categories.map((cat) => (
                 <Link key={cat._id} to={`/category/${cat.slug}`} className={`shrink-0 rounded-md border px-3 py-1.5 text-xs font-bold ${filters.category === cat.slug ? 'border-[#EE4D2D] bg-[#FFF1EE] text-[#EE4D2D]' : 'border-slate-200 bg-white text-slate-600 hover:border-[#EE4D2D]'}`}>
+                  {cat.name}
+                </Link>
+              ))}
+            </div>
+          )}
+        </div>
+      ) : isCircuitPro ? (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#EAEAEA] border-t-4 border-t-[#FED700] bg-[#F7F7F7] px-5 py-5 text-[#333E48] sm:px-7">
+            <div>
+              <span className="inline-block rounded-full bg-[#FED700] px-3 py-0.5 text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#333E48]">
+                {catalogEyebrow}
+              </span>
+              <h1 className="mt-1.5 text-2xl font-extrabold tracking-tight sm:text-3xl">
+                {activeCategory?.name || 'All Electronics & Gadgets'}
+              </h1>
+              <p className="mt-0.5 text-xs text-[#6B7680]">
+                Showing {pagination.total} verified products · Use code <strong className="text-[#333E48]">ELECTRO10</strong>
+              </p>
+            </div>
+            <div className="flex items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => setMobileFiltersOpen(true)}
+                className="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-[#FED700] px-4 text-xs font-extrabold text-[#333E48] lg:hidden"
+              >
+                <SlidersHorizontal className="h-3.5 w-3.5" /> Filter
+              </button>
+              <CustomSelect
+                variant="pill"
+                value={filters.sort}
+                onChange={(sort) => updateFilters({ sort })}
+                className="w-48"
+                options={[
+                  { value: 'newest', label: 'Latest Releases' },
+                  { value: 'popular', label: 'Most Popular' },
+                  { value: 'price_asc', label: 'Price: Low to High' },
+                  { value: 'price_desc', label: 'Price: High to Low' },
+                  { value: 'rating', label: 'Top Rated' },
+                ]}
+              />
+            </div>
+          </div>
+          {categories.length > 0 && (
+            <div className="flex items-center gap-2 overflow-x-auto pb-1 cp-scroll-rail">
+              <Link
+                to="/shop"
+                className={`shrink-0 rounded-full border px-4 py-1.5 text-xs font-bold transition ${
+                  !filters.category
+                    ? 'border-[#FED700] bg-[#FED700] text-[#333E48]'
+                    : 'border-[#EAEAEA] bg-white text-[#5A6570] hover:border-[#FED700]'
+                }`}
+              >
+                All ({pagination.total})
+              </Link>
+              {categories.map((cat) => (
+                <Link
+                  key={cat._id}
+                  to={`/category/${cat.slug}`}
+                  className={`shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${
+                    filters.category === cat.slug
+                      ? 'border-[#333E48] bg-[#333E48] text-white'
+                      : 'border-[#EAEAEA] bg-white text-[#5A6570] hover:border-[#FED700]'
+                  }`}
+                >
                   {cat.name}
                 </Link>
               ))}
@@ -1089,6 +1154,71 @@ export function ShopPage() {
               </button>
             )}
           </div>
+        </div>
+      ) : isCircuitPro ? (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#EAEAEA] border-t-4 border-t-[#FED700] bg-[#F7F7F7] px-5 py-5 text-[#333E48] sm:px-7">
+            <div>
+              <span className="inline-block rounded-full bg-[#FED700] px-3 py-0.5 text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#333E48]">
+                {catalogEyebrow}
+              </span>
+              <h1 className="mt-1.5 text-2xl font-extrabold tracking-tight sm:text-3xl">
+                {activeCategory?.name || 'All Electronics & Gadgets'}
+              </h1>
+              <p className="mt-0.5 text-xs text-[#6B7680]">
+                Showing {pagination.total} verified products · Use code <strong className="text-[#333E48]">ELECTRO10</strong>
+              </p>
+            </div>
+            <div className="flex items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => setMobileFiltersOpen(true)}
+                className="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-[#FED700] px-4 text-xs font-extrabold text-[#333E48] lg:hidden"
+              >
+                <SlidersHorizontal className="h-3.5 w-3.5" /> Filter
+              </button>
+              <CustomSelect
+                variant="pill"
+                value={filters.sort}
+                onChange={(sort) => updateFilters({ sort })}
+                className="w-48"
+                options={[
+                  { value: 'newest', label: 'Latest Releases' },
+                  { value: 'popular', label: 'Most Popular' },
+                  { value: 'price_asc', label: 'Price: Low to High' },
+                  { value: 'price_desc', label: 'Price: High to Low' },
+                  { value: 'rating', label: 'Top Rated' },
+                ]}
+              />
+            </div>
+          </div>
+          {categories.length > 0 && (
+            <div className="flex items-center gap-2 overflow-x-auto pb-1 cp-scroll-rail">
+              <Link
+                to="/shop"
+                className={`shrink-0 rounded-full border px-4 py-1.5 text-xs font-bold transition ${
+                  !filters.category
+                    ? 'border-[#FED700] bg-[#FED700] text-[#333E48]'
+                    : 'border-[#EAEAEA] bg-white text-[#5A6570] hover:border-[#FED700]'
+                }`}
+              >
+                All ({pagination.total})
+              </Link>
+              {categories.map((cat) => (
+                <Link
+                  key={cat._id}
+                  to={`/category/${cat.slug}`}
+                  className={`shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${
+                    filters.category === cat.slug
+                      ? 'border-[#333E48] bg-[#333E48] text-white'
+                      : 'border-[#EAEAEA] bg-white text-[#5A6570] hover:border-[#FED700]'
+                  }`}
+                >
+                  {cat.name}
+                </Link>
+              ))}
+            </div>
+          )}
         </div>
       ) : isTechMall ? (
         /* NexTech Mall: Dark Sticky Left Spec Sidebar + Spec-Sheet Comparison Rows (default) / Grid toggle */

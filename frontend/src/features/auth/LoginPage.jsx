@@ -28,7 +28,7 @@ export function LoginPage() {
   const isMarketplace = activeTheme === 'marketplace';
   const isOrganic = activeTheme === 'organic';
   const isMegaBazaar = activeTheme === 'megabazaar';
-  const isTechMall = activeTheme === 'techmall' || activeTheme === 'circuitpro';
+  const isTechMall = activeTheme === 'techmall';
   const isCircuitPro = activeTheme === 'circuitpro';
   const isVelvetMart = activeTheme === 'velvetmart';
   const from = location.state?.from?.pathname || '/account';
@@ -357,10 +357,37 @@ export function LoginPage() {
     </>
   );
 
-  // NexTech Mall / CircuitPro: Animated Dark Obsidian Command Card
+  // Electro Studio: Crisp White & Signature Yellow Split Auth Card
+  if (isCircuitPro) {
+    return (
+      <div className="mx-auto grid max-w-4xl overflow-hidden rounded-2xl border border-[#EAEAEA] border-t-4 border-t-[#FED700] bg-white shadow-[0_18px_46px_-26px_rgba(51,62,72,0.22)] md:grid-cols-12">
+        <div className="relative hidden bg-[#F5F5F5] p-8 md:col-span-5 md:flex md:flex-col md:justify-between">
+          <div>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FED700] px-3 py-1 text-[10.5px] font-extrabold uppercase tracking-[0.14em] text-[#333E48]">
+              {meta.brandLabel}
+            </span>
+            <h3 className="mt-4 text-2xl font-extrabold leading-snug text-[#333E48]">
+              {meta.tagline}
+            </h3>
+            <p className="mt-2 text-xs text-[#6B7680]">
+              Sign in for instant order tracking, saved addresses &amp; voucher code <strong className="text-[#333E48]">ELECTRO10</strong>.
+            </p>
+          </div>
+          <div className="overflow-hidden rounded-xl border border-[#EAEAEA] bg-white p-2 shadow-xs">
+            <img loading="lazy" decoding="async" src={meta.loginImage} alt={meta.brandLabel} className="h-44 w-full rounded-lg object-cover" />
+          </div>
+        </div>
+        <div className="bg-white p-7 sm:p-10 md:col-span-7">
+          {formInner}
+        </div>
+      </div>
+    );
+  }
+
+  // NexTech Mall: Dark Obsidian Command Card
   if (isTechMall) {
     return (
-      <div className={`mx-auto grid max-w-4xl overflow-hidden rounded-2xl border border-zinc-800 bg-[#09090B] text-white shadow-2xl md:grid-cols-12 ${isCircuitPro ? 'cp-dot-grid' : ''}`}>
+      <div className="mx-auto grid max-w-4xl overflow-hidden rounded-2xl border border-zinc-800 bg-[#09090B] text-white shadow-2xl md:grid-cols-12">
         <div className="relative hidden md:col-span-5 md:block">
           <img loading="lazy" decoding="async" src={meta.loginImage} alt={meta.brandLabel} className="h-full w-full object-cover opacity-50" />
           <div className="absolute inset-0 bg-gradient-to-t from-[#050507] via-[#09090B]/65 to-transparent" />

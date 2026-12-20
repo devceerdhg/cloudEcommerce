@@ -146,13 +146,13 @@ export function MainLayout() {
     }
 
     if (isCircuitPro) {
-      root.style.setProperty('--color-canvas', cp.canvasColor || '#F4F5F7');
-      root.style.setProperty('--color-ink', cp.inkColor || '#09090B');
-      root.style.setProperty('--color-ink-muted', cp.mutedColor || '#52525B');
-      root.style.setProperty('--color-line', cp.lineColor || '#E2E5EC');
-      root.style.setProperty('--color-rose-brand', cp.primaryColor || '#2563EB');
-      root.style.setProperty('--color-rose-deep', cp.primaryDarkColor || '#1D4ED8');
-      root.style.setProperty('--color-rose-tint', cp.tintColor || '#EFF6FF');
+      root.style.setProperty('--color-canvas', cp.canvasColor || '#FFFFFF');
+      root.style.setProperty('--color-ink', cp.inkColor || '#333E48');
+      root.style.setProperty('--color-ink-muted', cp.mutedColor || '#76808A');
+      root.style.setProperty('--color-line', cp.lineColor || '#EAEAEA');
+      root.style.setProperty('--color-rose-brand', cp.voltColor || '#0062BD');
+      root.style.setProperty('--color-rose-deep', '#004E98');
+      root.style.setProperty('--color-rose-tint', cp.tintColor || '#FFFBEB');
       root.style.setProperty('--font-serif', '"Plus Jakarta Sans", system-ui, sans-serif');
       return () => {
         root.removeAttribute('data-site-theme');
@@ -419,7 +419,7 @@ export function MainLayout() {
           <VelvetMartNavbar />
         </Suspense>
       ) : isCircuitPro ? (
-        <Suspense fallback={<div className="h-28 bg-[#09090B]" />}>
+        <Suspense fallback={<div className="h-32 border-b border-[#EAEAEA] bg-white" />}>
           <CircuitProNavbar />
         </Suspense>
       ) : isFashion ? (
