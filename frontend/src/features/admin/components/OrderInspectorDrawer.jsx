@@ -275,23 +275,23 @@ export function OrderInspectorDrawer({
       <div
         role="dialog"
         aria-modal="true"
-        className="animate-modal-in relative flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl sm:rounded-3xl"
+        className="animate-modal-in relative flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-2xl sm:rounded-3xl"
       >
         {/* Header */}
-        <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-3.5 sm:px-6">
-          <div>
-            <div className="flex items-center gap-2.5">
-              <h2 className="font-mono text-base font-bold text-slate-900">
+        <div className="flex shrink-0 flex-wrap items-start justify-between gap-3 border-b border-slate-100 px-4 py-3.5 sm:items-center sm:px-6 sm:py-4">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="font-mono text-base font-bold tracking-tight text-slate-900 sm:text-lg">
                 {order.orderNumber}
               </h2>
               <StatusBadge status={order.orderStatus} />
               <StatusBadge status={order.paymentStatus} />
             </div>
-            <p className="mt-0.5 text-[11px] text-slate-500">
-              Placed on {new Date(order.createdAt).toLocaleString()} · {order.paymentMethod}
+            <p className="mt-1 text-[11px] text-slate-400">
+              {new Date(order.createdAt).toLocaleString()} · {order.paymentMethod}
             </p>
             {order.funnel?.slug && (
-              <p className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-rose-50 px-2.5 py-0.5 text-[11px] font-semibold text-rose-700">
+              <p className="mt-1.5 inline-flex items-center gap-1.5 rounded-full bg-rose-50/80 px-2.5 py-0.5 text-[11px] font-medium text-rose-700">
                 Funnel: {order.funnel.title || order.funnel.slug}
                 {order.funnel.packageName ? ` · ${order.funnel.packageName}` : ''}
                 {order.funnel.bumpCount > 0 ? ` (+${order.funnel.bumpCount} Bump)` : ''}
@@ -299,26 +299,28 @@ export function OrderInspectorDrawer({
             )}
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5">
             {canEditOrder && onEditOrder && (
               <button
                 type="button"
                 onClick={() => onEditOrder(order)}
-                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-indigo-600"
+                title="Edit Order"
+                aria-label="Edit Order"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-slate-900 text-white transition hover:bg-indigo-600"
               >
                 <Pencil className="h-3.5 w-3.5" />
-                <span>Edit Order</span>
               </button>
             )}
             <div ref={printMenuRef} className="relative">
               <button
                 type="button"
                 onClick={() => setPrintMenuOpen((o) => !o)}
-                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                title="Print options"
+                aria-label="Print options"
+                className="inline-flex h-9 items-center gap-1 rounded-xl border border-slate-200/90 bg-white px-2.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50"
               >
                 <Printer className="h-3.5 w-3.5" />
-                <span>Print</span>
-                <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
+                <ChevronDown className="h-3 w-3 text-slate-400" />
               </button>
               {printMenuOpen && (
                 <div className="absolute right-0 z-30 mt-1.5 w-52 rounded-2xl border border-slate-200 bg-white p-1.5 text-xs shadow-xl">
@@ -377,12 +379,12 @@ export function OrderInspectorDrawer({
           </div>
         </div>
 
-        {/* Tabs */}
-        <div className="no-scrollbar flex shrink-0 gap-1.5 overflow-x-auto border-b border-slate-200 bg-slate-50 px-4 py-2.5 sm:px-6">
+        {/* Tabs (minimal underline style) */}
+        <div className="no-scrollbar flex shrink-0 gap-5 overflow-x-auto border-b border-slate-100 bg-white px-4 sm:px-6">
           {[
-            { id: 'fulfillment', label: 'Items & Fulfillment', icon: Package },
-            ...(canEditDetails ? [{ id: 'customer', label: 'Customer, Courier & Edit', icon: Truck }] : []),
-            { id: 'timeline', label: `Activity & Notes (${orderActivity.length || order.statusHistory?.length || 0})`, icon: Clock },
+            { id: 'fulfillment', label: 'Fulfillment', icon: Package },
+            ...(canEditDetails ? [{ id: 'customer', label: 'Courier & Details', icon: Truck }] : []),
+            { id: 'timeline', label: `Activity (${orderActivity.length || order.statusHistory?.length || 0})`, icon: Clock },
           ].map((item) => {
             const Icon = item.icon;
             const active = tab === item.id;
@@ -391,8 +393,10 @@ export function OrderInspectorDrawer({
                 key={item.id}
                 type="button"
                 onClick={() => setTab(item.id)}
-                className={`inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold transition ${
-                  active ? 'bg-slate-900 text-white' : 'bg-white text-slate-600 hover:bg-slate-100'
+                className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 py-2.5 text-xs font-semibold transition ${
+                  active
+                    ? 'border-slate-900 text-slate-900'
+                    : 'border-transparent text-slate-400 hover:text-slate-700'
                 }`}
               >
                 <Icon className="h-3.5 w-3.5" />
@@ -403,12 +407,12 @@ export function OrderInspectorDrawer({
         </div>
 
         {/* Scrollable Body */}
-        <div className="min-h-0 flex-1 overflow-y-auto p-4 text-xs sm:p-6">
+        <div className="min-h-0 flex-1 overflow-y-auto bg-slate-50/40 p-4 text-xs sm:p-6">
           {/* TAB 1: ITEMS & FULFILLMENT */}
           {tab === 'fulfillment' && (
-            <div className="space-y-5">
+            <div className="space-y-4">
               {/* Quick Customer Summary */}
-              <div className="grid gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-4 sm:grid-cols-2">
+              <div className="grid gap-4 rounded-2xl border border-slate-100 bg-white p-4 sm:grid-cols-2">
                 <div className="space-y-1">
                   <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
                     Customer
@@ -552,7 +556,7 @@ export function OrderInspectorDrawer({
                     </button>
                   )}
                 </div>
-                <div className="divide-y divide-slate-100 rounded-2xl border border-slate-200 bg-white">
+                <div className="divide-y divide-slate-100 rounded-2xl border border-slate-100 bg-white">
                   {(order.items || []).map((item, idx) => (
                     <div key={idx} className="flex items-center gap-3 p-3.5">
                       <img loading="lazy" decoding="async"
@@ -577,7 +581,7 @@ export function OrderInspectorDrawer({
               </div>
 
               {/* Totals */}
-              <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+              <div className="rounded-2xl border border-slate-100 bg-white p-4">
                 <div className="space-y-1.5">
                   <div className="flex justify-between text-slate-600">
                     <span>Subtotal</span>
@@ -604,7 +608,7 @@ export function OrderInspectorDrawer({
               {canUpdateStatus && order.orderStatus !== 'CANCELLED' && (
                 <form
                   onSubmit={handleStatusUpdate}
-                  className="space-y-3 rounded-2xl border border-indigo-200 bg-indigo-50/40 p-4"
+                  className="space-y-3 rounded-2xl border border-slate-200/80 bg-white p-4"
                 >
                   <p className="font-bold text-slate-900">Update Fulfillment Status</p>
                   <div className="grid gap-2.5 sm:grid-cols-2">
@@ -637,7 +641,7 @@ export function OrderInspectorDrawer({
           {tab === 'customer' && canEditDetails && (
             <form onSubmit={handleSaveDetails} className="space-y-5">
               {/* Courier & Tracking */}
-              <div className="space-y-3 rounded-2xl border border-slate-200 p-4">
+              <div className="space-y-3 rounded-2xl border border-slate-100 bg-white p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-bold text-slate-900">Courier &amp; Shipment Tracking</span>
                   <div className="flex flex-wrap items-center gap-1.5">
@@ -777,7 +781,7 @@ export function OrderInspectorDrawer({
               </div>
 
               {/* Payment Status & Notes */}
-              <div className="space-y-3 rounded-2xl border border-slate-200 p-4">
+              <div className="space-y-3 rounded-2xl border border-slate-100 bg-white p-4">
                 <div className="sm:w-1/2">
                   <label className="mb-1 block font-bold text-slate-800">Payment Status</label>
                   <CustomSelect
@@ -817,7 +821,7 @@ export function OrderInspectorDrawer({
               </div>
 
               {/* Editable Shipping Address */}
-              <div className="space-y-3 rounded-2xl border border-slate-200 p-4">
+              <div className="space-y-3 rounded-2xl border border-slate-100 bg-white p-4">
                 <p className="font-bold text-slate-900">Edit Customer &amp; Shipping Address</p>
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div>

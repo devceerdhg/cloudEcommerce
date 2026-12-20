@@ -828,7 +828,7 @@ export function AdminOrdersPage() {
                     ? 'animate-new-order-card border-amber-300 bg-gradient-to-r from-amber-50 via-orange-50/95 to-rose-50/80 pl-5'
                     : isSelected
                       ? 'border-indigo-300 bg-indigo-50/70'
-                      : 'border-slate-200 odd:bg-white even:bg-slate-50/95'
+                      : 'border-slate-200/80 bg-white shadow-2xs'
                 }`}
               >
               {isJustArrived && (
@@ -962,10 +962,10 @@ export function AdminOrdersPage() {
       </div>
 
       {/* Desktop Orders Table (hidden md:block) */}
-      <div className="hidden overflow-hidden rounded-2xl border border-slate-200 bg-white md:block">
+      <div className="hidden overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-2xs md:block">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+            <thead className="border-b border-slate-100 bg-slate-50/60 text-[11px] font-medium uppercase tracking-wider text-slate-400">
               <tr>
                 <th className="w-10 px-4 py-3">
                   <input
@@ -1015,7 +1015,7 @@ export function AdminOrdersPage() {
                 })}
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-200/90">
+            <tbody className="divide-y divide-slate-100">
               {isLoading ? (
                 <tr>
                   <td
@@ -1047,7 +1047,7 @@ export function AdminOrdersPage() {
                         ? 'animate-new-order-row bg-gradient-to-r from-amber-50 via-orange-50/90 to-rose-50/80 hover:from-amber-100/85 hover:to-orange-100/80'
                         : isSelected
                           ? 'bg-indigo-50/85 hover:bg-indigo-100/60'
-                          : 'odd:bg-white even:bg-slate-100/65 hover:bg-indigo-50/40'
+                          : 'bg-white hover:bg-slate-50/80'
                     }`}
                   >
                     <td className="px-4 py-3.5" onClick={(e) => e.stopPropagation()}>
