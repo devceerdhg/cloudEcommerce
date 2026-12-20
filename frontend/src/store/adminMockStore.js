@@ -4,6 +4,8 @@ import {
   CITRUS_COLOR_PRESETS,
   CIRCUITPRO_COLOR_PRESETS,
   DEFAULT_CIRCUITPRO_CONFIG,
+  DEFAULT_KASA_CONFIG,
+  KASA_COLOR_PRESETS,
   DEFAULT_CITRUS_CONFIG,
   DEFAULT_FASHION_CONFIG,
   DEFAULT_HARVEST_CONFIG,
@@ -826,6 +828,7 @@ export const useAdminMockStore = create((set, get) => ({
         'techmall',
         'velvetmart',
         'circuitpro',
+        'kasa',
         'fashion',
         'organic',
         'mint',
@@ -900,6 +903,41 @@ export const useAdminMockStore = create((set, get) => ({
           obsidianColor: preset.obsidianColor,
           canvasColor: preset.canvasColor,
           tintColor: preset.tintColor,
+          inkColor: preset.inkColor,
+          mutedColor: preset.mutedColor,
+          lineColor: preset.lineColor,
+        },
+      };
+    }),
+
+  updateKasaConfig: (patch) =>
+    updateAndSync(set, get, 'siteThemeConfig', (s) => {
+      const current = s.siteThemeConfig ?? DEFAULT_SITE_THEME_CONFIG;
+      return {
+        ...current,
+        kasa: {
+          ...(current.kasa ?? DEFAULT_KASA_CONFIG),
+          ...patch,
+        },
+      };
+    }),
+
+  applyKasaPreset: (presetId) =>
+    updateAndSync(set, get, 'siteThemeConfig', (s) => {
+      const preset = KASA_COLOR_PRESETS.find((p) => p.id === presetId) || KASA_COLOR_PRESETS[0];
+      const current = s.siteThemeConfig ?? DEFAULT_SITE_THEME_CONFIG;
+      return {
+        ...current,
+        kasa: {
+          ...(current.kasa ?? DEFAULT_KASA_CONFIG),
+          presetId: preset.id,
+          primaryColor: preset.primaryColor,
+          primaryDarkColor: preset.primaryDarkColor,
+          sageColor: preset.sageColor,
+          brassColor: preset.brassColor,
+          timberColor: preset.timberColor,
+          canvasColor: preset.canvasColor,
+          surfaceColor: preset.surfaceColor,
           inkColor: preset.inkColor,
           mutedColor: preset.mutedColor,
           lineColor: preset.lineColor,

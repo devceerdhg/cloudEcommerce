@@ -17,6 +17,8 @@ export function NotFoundPage() {
     getSlotVariant('NOT_FOUND_404', '/404') ||
     (activeSiteTheme === 'circuitpro'
       ? 'electro-yellow'
+      : activeSiteTheme === 'kasa'
+      ? 'kasa-editorial'
       : activeSiteTheme === 'techmall'
       ? 'dark-glitch'
       : activeSiteTheme === 'megabazaar'
@@ -30,7 +32,7 @@ export function NotFoundPage() {
   const { data: catData = [] } = useQuery({
     queryKey: ['categories', '404-cats'],
     queryFn: () => categoryApi.getCategories(),
-    enabled: variant === 'search-rescue' || variant === 'electro-yellow',
+    enabled: variant === 'search-rescue' || variant === 'electro-yellow' || variant === 'kasa-editorial',
   });
 
   const { data: prodData } = useQuery({
@@ -43,6 +45,54 @@ export function NotFoundPage() {
     e.preventDefault();
     navigate(q.trim() ? `/shop?q=${encodeURIComponent(q.trim())}` : '/shop');
   };
+
+  if (variant === 'kasa-editorial') {
+    return (
+      <div className="mx-auto max-w-2xl space-y-6 rounded-[6px] border border-[#E5DDD2] bg-[#FFFDF9] px-6 py-16 text-center shadow-[0_24px_60px_-34px_rgba(42,36,30,0.28)] sm:px-12">
+        <p className="text-[10.5px] font-semibold uppercase tracking-[0.28em] text-[#B85D3B]">
+          KASA Atelier · 404
+        </p>
+        <h1 className="kasa-serif text-7xl font-light leading-none tracking-wider text-[#2A241E]/25 sm:text-8xl">
+          404
+        </h1>
+        <p className="kasa-serif -mt-3 text-3xl font-light text-[#2A241E] sm:text-4xl">
+          This room is <em className="italic text-[#B85D3B]">still being styled.</em>
+        </p>
+        <p className="mx-auto max-w-md text-sm text-[#766A5E]">
+          The piece or page you were searching for has moved. Search our archive or step into one of our rooms below.
+        </p>
+        <form onSubmit={handleSearch} className="mx-auto flex max-w-md items-center border-b border-[#2A241E] pb-2">
+          <input
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Search chairs, ceramics, lamps..."
+            className="kasa-serif flex-1 bg-transparent text-xl text-[#2A241E] placeholder:text-[#A49788] outline-none"
+          />
+          <button type="submit" className="ml-3 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#B85D3B] hover:text-[#2A241E]">
+            Find
+          </button>
+        </form>
+        {catData.length > 0 && (
+          <div className="flex flex-wrap justify-center gap-2 pt-2">
+            {catData.slice(0, 5).map((c) => (
+              <Link
+                key={c._id}
+                to={`/category/${c.slug}`}
+                className="rounded-[2px] border border-[#E5DDD2] bg-[#F7F3ED] px-3.5 py-1.5 text-[11px] font-medium tracking-wider text-[#4E443A] transition hover:border-[#B85D3B] hover:text-[#B85D3B]"
+              >
+                {c.name}
+              </Link>
+            ))}
+          </div>
+        )}
+        <div className="pt-3">
+          <Link to="/" className="inline-flex items-center gap-2 rounded-[3px] bg-[#231F1B] px-7 py-3 text-[11px] font-semibold uppercase tracking-[0.22em] text-[#F7F3ED] transition hover:bg-[#B85D3B]">
+            <Home className="h-3.5 w-3.5" /> Return to Atelier
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   if (variant === 'electro-yellow') {
     return (

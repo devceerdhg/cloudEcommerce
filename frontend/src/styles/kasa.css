@@ -1,0 +1,218 @@
+/* ============================================================================
+   KASA Atelier — Scandinavian / Japandi Architectural Home Decor & Furniture
+   Warm Travertine (#F7F3ED) · Cream Plaster (#FFFDF9) · Terracotta (#B85D3B)
+   Olive Sage (#5F6F5E) · Brushed Brass (#C49B63) · Charred Timber (#231F1B)
+   ============================================================================ */
+
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&display=swap');
+
+@keyframes kasa-ken-burns {
+  0% { transform: scale(1) translate3d(0, 0, 0); }
+  50% { transform: scale(1.055) translate3d(-0.6%, -0.8%, 0); }
+  100% { transform: scale(1) translate3d(0, 0, 0); }
+}
+
+@keyframes kasa-hotspot-ring {
+  0% { transform: scale(1); opacity: 0.75; }
+  100% { transform: scale(2.4); opacity: 0; }
+}
+
+@keyframes kasa-marquee {
+  0% { transform: translateX(0%); }
+  100% { transform: translateX(-50%); }
+}
+
+@keyframes kasa-fade-rise {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes kasa-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes kasa-modal-in {
+  from {
+    opacity: 0;
+    transform: scale(0.95) translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+/* Display serif helper class */
+.kasa-serif {
+  font-family: "Cormorant Garamond", "Playfair Display", Georgia, serif;
+}
+
+/* Subtle linen grain surface */
+.kasa-linen-bg {
+  background-color: #f7f3ed;
+  background-image:
+    radial-gradient(rgba(42, 36, 30, 0.03) 1px, transparent 0),
+    radial-gradient(rgba(184, 93, 59, 0.025) 1px, transparent 0);
+  background-size: 28px 28px;
+  background-position: 0 0, 14px 14px;
+}
+
+/* Architectural arch frame */
+.kasa-arch {
+  border-top-left-radius: 999px;
+  border-top-right-radius: 999px;
+  border-bottom-left-radius: 6px;
+  border-bottom-right-radius: 6px;
+}
+
+/* Hero slow Ken Burns breathe */
+.kasa-ken-burns {
+  animation: kasa-ken-burns 20s ease-in-out infinite;
+  will-change: transform;
+}
+
+/* Scroll-reveal (paired with useKasaReveal + guaranteed fallback) */
+.kasa-reveal {
+  opacity: 0;
+  transform: translateY(26px);
+  transition: opacity 0.75s cubic-bezier(0.22, 1, 0.36, 1),
+              transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
+}
+
+.kasa-revealed {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.kasa-delay-1 { transition-delay: 100ms; }
+.kasa-delay-2 { transition-delay: 200ms; }
+.kasa-delay-3 { transition-delay: 300ms; }
+
+/* Hotspot pulsing brass ring */
+.kasa-hotspot-pulse {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  border: 1.5px solid #fffdf9;
+  animation: kasa-hotspot-ring 2.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+/* Marquee ribbon */
+.kasa-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: kasa-marquee 42s linear infinite;
+}
+
+.kasa-marquee-track:hover {
+  animation-play-state: paused;
+}
+
+/* Panel & modal transitions */
+.kasa-panel-in {
+  animation: kasa-panel-in 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.kasa-modal-in {
+  animation: kasa-modal-in 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.kasa-hero-text {
+  animation: kasa-fade-rise 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Editorial underline button */
+.kasa-link-underline {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.kasa-link-underline::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: -3px;
+  width: 100%;
+  height: 1px;
+  background-color: currentColor;
+  transform: scaleX(0.35);
+  transform-origin: left;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.kasa-link-underline:hover::after {
+  transform: scaleX(1);
+}
+
+/* Active editorial product card lift */
+.kasa-card {
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+              box-shadow 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+              border-color 0.35s ease;
+}
+
+.kasa-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 22px 44px -28px rgba(42, 36, 30, 0.28);
+}
+
+/* Clean hidden scrollbar for editorial reels */
+.kasa-no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.kasa-no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Global active KASA typography & travertine canvas */
+html[data-site-theme="kasa"] body {
+  background-color: #f7f3ed;
+  color: #2a241e;
+}
+
+html[data-site-theme="kasa"] .kasa-underline-input {
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid #d5c9ba;
+  border-radius: 0;
+  transition: border-color 0.25s ease;
+}
+
+html[data-site-theme="kasa"] .kasa-underline-input:focus {
+  border-bottom-color: #b85d3b;
+  outline: none;
+}
+
+/* Respect user reduced motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  .kasa-ken-burns,
+  .kasa-marquee-track,
+  .kasa-hotspot-pulse,
+  .kasa-hero-text,
+  .kasa-panel-in,
+  .kasa-modal-in {
+    animation: none !important;
+  }
+  .kasa-reveal {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+}

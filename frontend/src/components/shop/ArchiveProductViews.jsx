@@ -71,6 +71,75 @@ function useQuickActions(product) {
   return { primaryImage, effectivePrice, discountPct, inStock, isWishlisted, handleAdd, handleBuy, handleWish };
 }
 
+// 5. KASA Atelier: Architectural Editorial Gallery Card (Home Decor & Furniture)
+export function KasaEditorialCard({ product }) {
+  const { primaryImage, effectivePrice, discountPct, inStock, isWishlisted, handleAdd, handleWish } =
+    useQuickActions(product);
+  const hoverImage = product.images?.[1]?.url || primaryImage;
+  const catName = product.category?.name || product.categories?.[0]?.name || 'Atelier Piece';
+
+  return (
+    <article className="kasa-card group flex flex-col justify-between overflow-hidden rounded-[6px] border border-[#E5DDD2] bg-[#FFFDF9]">
+      <Link to={`/product/${product.slug}`} className="relative block aspect-[4/5] overflow-hidden bg-[#EFE9DF]">
+        <img
+          loading="lazy"
+          decoding="async"
+          src={primaryImage}
+          alt={product.title}
+          className="h-full w-full object-cover transition-all duration-700 group-hover:scale-105 group-hover:opacity-0"
+        />
+        <img
+          loading="lazy"
+          decoding="async"
+          src={hoverImage}
+          alt=""
+          aria-hidden="true"
+          className="absolute inset-0 h-full w-full object-cover opacity-0 transition-all duration-700 group-hover:scale-105 group-hover:opacity-100"
+        />
+        {!inStock ? (
+          <span className="absolute left-3 top-3 rounded-[2px] bg-[#231F1B]/85 px-2.5 py-1 text-[9.5px] font-semibold uppercase tracking-[0.2em] text-[#F7F3ED]">
+            Reserved
+          </span>
+        ) : discountPct > 0 ? (
+          <span className="absolute left-3 top-3 rounded-[2px] bg-[#B85D3B] px-2.5 py-1 text-[9.5px] font-semibold uppercase tracking-[0.18em] text-[#FFFDF9]">
+            -{discountPct}%
+          </span>
+        ) : null}
+        <button
+          type="button"
+          onClick={handleWish}
+          aria-label="Save piece"
+          className={`absolute right-3 top-3 inline-flex h-8 w-8 items-center justify-center rounded-full border backdrop-blur-xs transition ${
+            isWishlisted
+              ? 'border-[#B85D3B] bg-[#B85D3B] text-[#FFFDF9]'
+              : 'border-white/70 bg-[#FFFDF9]/85 text-[#2A241E] opacity-0 group-hover:opacity-100'
+          }`}
+        >
+          <Heart className="h-3.5 w-3.5" fill={isWishlisted ? 'currentColor' : 'none'} />
+        </button>
+        <button
+          type="button"
+          disabled={!inStock}
+          onClick={handleAdd}
+          className="absolute bottom-3 left-3 right-3 inline-flex translate-y-2 items-center justify-center gap-2 rounded-[3px] bg-[#231F1B]/92 py-2.5 text-[10.5px] font-semibold uppercase tracking-[0.2em] text-[#F7F3ED] opacity-0 transition-all duration-300 group-hover:translate-y-0 group-hover:opacity-100 hover:bg-[#B85D3B] disabled:opacity-50"
+        >
+          <ShoppingCart className="h-3.5 w-3.5" /> {inStock ? 'Add to Selection' : 'Out of Stock'}
+        </button>
+      </Link>
+      <div className="space-y-1 p-4">
+        <p className="truncate text-[10px] font-semibold uppercase tracking-[0.22em] text-[#8A7D6F]">{catName}</p>
+        <Link to={`/product/${product.slug}`} className="kasa-serif line-clamp-2 block text-[19px] font-medium leading-snug text-[#2A241E] hover:text-[#B85D3B]">
+          {product.title}
+        </Link>
+        <div className="flex items-baseline gap-2.5 pt-1">
+          <span className="text-[14px] font-semibold text-[#2A241E]">{formatPrice(effectivePrice)}</span>
+          {discountPct > 0 && <span className="text-xs text-[#9D9082] line-through">{formatPrice(product.basePrice)}</span>}
+        </div>
+      </div>
+    </article>
+  );
+}
+
 // 4. CircuitPro Electro: Crisp White Horizontal List Row with #FED700 Accents
 export function ElectroListRow({ product }) {
   const { primaryImage, effectivePrice, discountPct, inStock, isWishlisted, handleAdd, handleBuy, handleWish } =

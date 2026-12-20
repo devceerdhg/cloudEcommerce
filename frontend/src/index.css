@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "./styles/circuitPro.css";
+@import "./styles/kasa.css";
 
 @theme {
   --color-canvas: #FAF7F5;

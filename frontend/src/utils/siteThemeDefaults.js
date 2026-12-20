@@ -875,6 +875,78 @@ export const DEFAULT_CIRCUITPRO_CONFIG = {
     'https://images.unsplash.com/photo-1546868871-7041f2a55e12?auto=format&fit=crop&w=1200&q=85',
 };
 
+export const KASA_COLOR_PRESETS = [
+  {
+    id: 'travertine-terracotta',
+    name: 'Travertine & Terracotta (Default)',
+    desc: 'Warm stone linen #F7F3ED, kiln terracotta #B85D3B, olive sage #5F6F5E & walnut bark',
+    primaryColor: '#B85D3B',
+    primaryDarkColor: '#984729',
+    sageColor: '#5F6F5E',
+    brassColor: '#C49B63',
+    timberColor: '#231F1B',
+    canvasColor: '#F7F3ED',
+    surfaceColor: '#FFFDF9',
+    inkColor: '#2A241E',
+    mutedColor: '#766A5E',
+    lineColor: '#E5DDD2',
+  },
+  {
+    id: 'nordic-sage',
+    name: 'Nordic Sage & Limestone',
+    desc: 'Calm Scandinavian moss green with bleached oak and limestone surfaces',
+    primaryColor: '#4F6D5A',
+    primaryDarkColor: '#3C5445',
+    sageColor: '#7B8F7E',
+    brassColor: '#B99768',
+    timberColor: '#1E2420',
+    canvasColor: '#F4F3EF',
+    surfaceColor: '#FCFBF8',
+    inkColor: '#222823',
+    mutedColor: '#69726A',
+    lineColor: '#E0DED7',
+  },
+  {
+    id: 'walnut-brass',
+    name: 'Smoked Walnut & Brass',
+    desc: 'Rich architectural amber-brass accents paired with warm alabaster plaster',
+    primaryColor: '#A6723A',
+    primaryDarkColor: '#875A2A',
+    sageColor: '#5C5B4D',
+    brassColor: '#C9A26B',
+    timberColor: '#1E1813',
+    canvasColor: '#F6F1EA',
+    surfaceColor: '#FFFDF9',
+    inkColor: '#261F18',
+    mutedColor: '#736557',
+    lineColor: '#E3D9CC',
+  },
+];
+
+export const DEFAULT_KASA_CONFIG = {
+  presetId: 'travertine-terracotta',
+  primaryColor: '#B85D3B',
+  primaryDarkColor: '#984729',
+  sageColor: '#5F6F5E',
+  brassColor: '#C49B63',
+  timberColor: '#231F1B',
+  canvasColor: '#F7F3ED',
+  surfaceColor: '#FFFDF9',
+  inkColor: '#2A241E',
+  mutedColor: '#766A5E',
+  lineColor: '#E5DDD2',
+  hotlineText: '+880 1700-000000',
+  announcementText: 'Complimentary White-Glove Assembly Inside Dhaka · 5-Year Structural Warranty · Code KASA10',
+  heroEyebrow: 'AUTUMN / WINTER COLLECTION · NO. 04',
+  heroTitle: 'Timeless form for quiet living.',
+  heroSubtitle:
+    'Heirloom solid timber furniture, kiln-fired ceramics, and tactile natural linens — thoughtfully crafted to warm every corner of your home.',
+  heroImageUrl:
+    'https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?auto=format&fit=crop&w=1400&q=85',
+  hotspotImageUrl:
+    'https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?auto=format&fit=crop&w=1600&q=85',
+};
+
 export const DEFAULT_THEME_ASSIGNMENTS = {
   default: 'beauty',
   marketplace: 'marketplace',
@@ -882,6 +954,7 @@ export const DEFAULT_THEME_ASSIGNMENTS = {
   techmall: 'marketplace',
   velvetmart: 'marketplace',
   circuitpro: 'electronics',
+  kasa: 'home',
   fashion: 'fashion',
   organic: 'organic',
   mint: 'beauty',
@@ -890,12 +963,13 @@ export const DEFAULT_THEME_ASSIGNMENTS = {
 };
 
 export const DEFAULT_SITE_THEME_CONFIG = {
-  activeTheme: 'default', // 'default' | 'marketplace' | 'megabazaar' | 'techmall' | 'velvetmart' | 'circuitpro' | 'fashion' | 'organic' | 'mint' | 'citrus' | 'harvest'
+  activeTheme: 'default', // 'default' | 'marketplace' | 'megabazaar' | 'techmall' | 'velvetmart' | 'circuitpro' | 'kasa' | 'fashion' | 'organic' | 'mint' | 'citrus' | 'harvest'
   marketplace: DEFAULT_MARKETPLACE_CONFIG,
   megabazaar: DEFAULT_MEGABAZAAR_CONFIG,
   techmall: DEFAULT_TECHMALL_CONFIG,
   velvetmart: DEFAULT_VELVETMART_CONFIG,
   circuitpro: DEFAULT_CIRCUITPRO_CONFIG,
+  kasa: DEFAULT_KASA_CONFIG,
   fashion: DEFAULT_FASHION_CONFIG,
   organic: DEFAULT_ORGANIC_CONFIG,
   mint: DEFAULT_MINT_CONFIG,
@@ -912,6 +986,7 @@ export function mergeSiteThemeConfig(remote) {
   const tm = remote.techmall || {};
   const vm = remote.velvetmart || {};
   const cp = remote.circuitpro || {};
+  const ks = remote.kasa || {};
   const fsh = remote.fashion || {};
   const org = remote.organic || {};
   const mnt = remote.mint || {};
@@ -928,6 +1003,7 @@ export function mergeSiteThemeConfig(remote) {
     'techmall',
     'velvetmart',
     'circuitpro',
+    'kasa',
     'fashion',
     'organic',
     'mint',
@@ -968,6 +1044,10 @@ export function mergeSiteThemeConfig(remote) {
     circuitpro: {
       ...DEFAULT_CIRCUITPRO_CONFIG,
       ...cp,
+    },
+    kasa: {
+      ...DEFAULT_KASA_CONFIG,
+      ...ks,
     },
     fashion: {
       ...DEFAULT_FASHION_CONFIG,

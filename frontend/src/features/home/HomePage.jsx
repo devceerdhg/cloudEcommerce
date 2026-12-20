@@ -44,6 +44,9 @@ const VelvetMartHomePage = lazyWithRetry(() =>
 const CircuitProHomePage = lazyWithRetry(() =>
   import('./CircuitProHomePage').then((m) => ({ default: m.CircuitProHomePage }))
 );
+const KasaHomePage = lazyWithRetry(() =>
+  import('./KasaHomePage').then((m) => ({ default: m.KasaHomePage }))
+);
 
 function DefaultBoutiqueHomePage() {
   const storefrontCms = useAdminMockStore((s) => s.storefrontCms);
@@ -305,8 +308,15 @@ export function HomePage() {
   }
   if (activeTheme === 'circuitpro') {
     return (
-      <Suspense fallback={<div className="min-h-[60vh] bg-[#09090B]" />}>
+      <Suspense fallback={<div className="min-h-[60vh] bg-white" />}>
         <CircuitProHomePage />
+      </Suspense>
+    );
+  }
+  if (activeTheme === 'kasa') {
+    return (
+      <Suspense fallback={<div className="min-h-[60vh] bg-[#F7F3ED]" />}>
+        <KasaHomePage />
       </Suspense>
     );
   }

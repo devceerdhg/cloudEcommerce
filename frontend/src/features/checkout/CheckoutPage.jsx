@@ -131,6 +131,7 @@ export function CheckoutPage() {
   const isMegaBazaar = activeTheme === 'megabazaar';
   const isTechMall = activeTheme === 'techmall';
   const isCircuitPro = activeTheme === 'circuitpro';
+  const isKasa = activeTheme === 'kasa';
   const isVelvetMart = activeTheme === 'velvetmart';
   const stepDoneBg = isFashion
     ? 'bg-ink text-canvas'
@@ -138,6 +139,8 @@ export function CheckoutPage() {
     ? 'bg-[#FDE047] text-slate-900 font-black'
     : isCircuitPro
     ? 'bg-[#FED700] text-[#333E48] font-extrabold'
+    : isKasa
+    ? 'bg-[#B85D3B] text-[#FFFDF9] font-semibold'
     : isTechMall
     ? 'bg-cyan-400 text-slate-950 font-mono font-bold'
     : isVelvetMart

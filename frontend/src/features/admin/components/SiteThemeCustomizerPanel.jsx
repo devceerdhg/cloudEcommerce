@@ -194,6 +194,8 @@ export function SiteThemeCustomizerPanel() {
     selectedCategoryId === 'all' || themeAssignments.velvetmart === selectedCategoryId;
   const visibleCircuitPro =
     selectedCategoryId === 'all' || themeAssignments.circuitpro === selectedCategoryId;
+  const visibleKasa =
+    selectedCategoryId === 'all' || themeAssignments.kasa === selectedCategoryId;
   const activeCatObj = themeCategories.find((c) => c.id === selectedCategoryId) || null;
   const getCatBadge = (themeId) =>
     themeCategories.find((c) => c.id === themeAssignments[themeId]) || null;
@@ -221,6 +223,8 @@ export function SiteThemeCustomizerPanel() {
         ? 'Activated VelvetMart Prime Theme across all public pages!'
         : themeId === 'circuitpro'
         ? 'Activated CircuitPro Flagship Tech Theme across all public pages!'
+        : themeId === 'kasa'
+        ? 'Activated KASA Atelier Home Decor & Furniture Theme across all public pages!'
         : 'Switched back to Default Boutique (Rose Editorial) Theme!'
     );
   };
@@ -489,7 +493,7 @@ export function SiteThemeCustomizerPanel() {
         )}
 
         <div className="mt-5 grid gap-5 md:grid-cols-2">
-          {!visibleDefault && !visibleMarketplace && !visibleMegaBazaar && !visibleTechMall && !visibleVelvetMart && !visibleCircuitPro && !visibleFashion && !visibleOrganic && !visibleMint && !visibleCitrus && !visibleHarvest && activeCatObj && (
+          {!visibleDefault && !visibleMarketplace && !visibleMegaBazaar && !visibleTechMall && !visibleVelvetMart && !visibleCircuitPro && !visibleKasa && !visibleFashion && !visibleOrganic && !visibleMint && !visibleCitrus && !visibleHarvest && activeCatObj && (
             <div className="col-span-full flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-slate-50/70 px-6 py-10 text-center">
               <span
                 className="mb-3 inline-flex h-10 w-10 items-center justify-center rounded-xl text-white shadow-2xs"
@@ -1437,6 +1441,7 @@ export function SiteThemeCustomizerPanel() {
           </div>
           )}
 
+
           {/* Card 9: NexTech Mall (Dark Cyber Navy + Cobalt/Cyan Tech Mall) */}
           {visibleTechMall && (
           <div
@@ -1515,6 +1520,7 @@ export function SiteThemeCustomizerPanel() {
           </div>
           )}
 
+
           {/* Card 10: VelvetMart Prime (Royal Indigo & Gold Department Store) */}
           {visibleVelvetMart && (
           <div
@@ -1592,6 +1598,7 @@ export function SiteThemeCustomizerPanel() {
             </div>
           </div>
           )}
+
 
           {/* Card 11: CircuitPro Studio (WordPress Electro-Inspired Electronics Store) */}
           {visibleCircuitPro && (
@@ -1681,6 +1688,93 @@ export function SiteThemeCustomizerPanel() {
                   value={themeAssignments.circuitpro || 'electronics'}
                   onChange={(e) => { assignThemeCategory('circuitpro', e.target.value); toast.success('Theme category updated'); }}
                   className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-[10.5px] font-semibold text-slate-700 outline-none focus:border-[#FED700]"
+                >
+                  {themeCategories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                </select>
+              </div>
+            </div>
+          </div>
+          )}
+
+          {/* Card 12: KASA Atelier (Home Decor & Furniture) */}
+          {visibleKasa && (
+          <div
+            role="button"
+            tabIndex={0}
+            onClick={() => handleThemeSwitch('kasa')}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') handleThemeSwitch('kasa');
+            }}
+            className={`group flex cursor-pointer flex-col justify-between rounded-2xl border-2 p-5 text-left transition ${
+              activeTheme === 'kasa'
+                ? 'border-[#B85D3B] bg-[#F7F3ED] ring-2 ring-[#B85D3B]/30'
+                : 'border-slate-200 bg-white hover:border-[#B85D3B]'
+            }`}
+          >
+            <div className="space-y-4">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="inline-flex items-center gap-1 rounded-[3px] bg-[#231F1B] px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-widest text-[#C49B63]">
+                      ● Architectural Living
+                    </span>
+                    {getCatBadge('kasa') && (
+                      <span className="inline-flex items-center gap-1 rounded-full border border-[#E5DDD2] bg-[#FFFDF9] px-2 py-0.5 text-[10px] font-semibold text-[#2A241E]">
+                        <span className="h-1.5 w-1.5 rounded-full bg-[#B85D3B]" />
+                        {getCatBadge('kasa').name}
+                      </span>
+                    )}
+                  </div>
+                  <h3 className="mt-1.5 text-base font-bold text-slate-900">
+                    KASA Atelier (Home Decor &amp; Furniture)
+                  </h3>
+                  <p className="mt-1 text-xs text-slate-500">
+                    Scandi-Japandi warm travertine &amp; terracotta editorial house — parallax Ken Burns hero, arch room gallery, interactive Shop-the-Room hotspot pins, welcome popup modal, gallery-first PDP, charred-timber footer &amp; bespoke inner pages.
+                  </p>
+                </div>
+                {activeTheme === 'kasa' ? (
+                  <span className="inline-flex shrink-0 items-center gap-1 rounded-[3px] bg-[#B85D3B] px-3 py-1 text-[11px] font-bold text-[#FFFDF9]">
+                    <Check className="h-3.5 w-3.5" /> Active
+                  </span>
+                ) : (
+                  <span className="shrink-0 rounded-[3px] border border-[#E5DDD2] bg-[#F7F3ED] px-3 py-1 text-[11px] font-semibold text-[#2A241E] group-hover:border-[#B85D3B] group-hover:bg-[#B85D3B] group-hover:text-white">
+                    Activate
+                  </span>
+                )}
+              </div>
+              <div className="overflow-hidden rounded-xl border border-[#E5DDD2] bg-[#F7F3ED] p-3">
+                <div className="mb-2 flex items-center justify-between border-b border-[#E5DDD2] pb-1.5">
+                  <div className="h-1.5 w-8 rounded bg-[#766A5E]/50" />
+                  <div className="h-2.5 w-12 rounded bg-[#2A241E]" />
+                  <div className="h-1.5 w-8 rounded bg-[#766A5E]/50" />
+                </div>
+                <div className="mb-2 grid grid-cols-12 gap-2">
+                  <div className="col-span-7 h-12 rounded-[3px] bg-[#DDD1C1]" />
+                  <div className="col-span-5 flex flex-col justify-center space-y-1">
+                    <div className="h-1.5 w-10 rounded bg-[#B85D3B]" />
+                    <div className="h-2.5 w-16 rounded bg-[#2A241E]" />
+                    <div className="h-2 w-10 rounded bg-[#231F1B]" />
+                  </div>
+                </div>
+                <div className="grid grid-cols-4 gap-1.5">
+                  {[0, 1, 2, 3].map((i) => (
+                    <div key={i} className="h-6 rounded-t-full border border-[#DDD1C1] bg-[#EFE9DF]" />
+                  ))}
+                </div>
+                <div className="mt-2 h-2.5 w-full rounded bg-[#231F1B]" />
+              </div>
+            </div>
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 text-[11px]">
+              <div className="flex items-center gap-1">
+                {['#F7F3ED', '#B85D3B', '#5F6F5E', '#231F1B'].map((hex) => (
+                  <span key={hex} className="h-4 w-4 rounded-full border border-slate-300" style={{ backgroundColor: hex }} />
+                ))}
+              </div>
+              <div onClick={(e) => e.stopPropagation()}>
+                <select
+                  value={themeAssignments.kasa || 'home'}
+                  onChange={(e) => { assignThemeCategory('kasa', e.target.value); toast.success('Theme category updated'); }}
+                  className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-[10.5px] font-semibold text-slate-700 outline-none focus:border-[#B85D3B]"
                 >
                   {themeCategories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                 </select>

@@ -8,6 +8,7 @@ import { productApi } from '../../api/product.api';
 import { ProductCard } from '../../components/shop/ProductCard';
 import {
   ElectroListRow,
+  KasaEditorialCard,
   MegaBazaarListRow,
   TechMallSpecRow,
   VelvetMartSpotlightCard,
@@ -35,6 +36,8 @@ export function ShopPage() {
   const [mbView, setMbView] = useState('grid'); // 'grid' | 'list'
   const [tmView, setTmView] = useState('spec'); // 'spec' | 'grid'
   const [cpView, setCpView] = useState('grid'); // 'grid' | 'list'
+  const [kasaView, setKasaView] = useState('gallery'); // 'gallery' | 'pair'
+  const [kasaFilterOpen, setKasaFilterOpen] = useState(false);
   const loadMoreRef = useRef(null);
 
   const activeSiteTheme = useAdminMockStore((s) => s.siteThemeConfig?.activeTheme || 'default');
@@ -67,6 +70,7 @@ export function ShopPage() {
   const isMegaBazaar = effectiveTheme === 'megabazaar';
   const isTechMall = effectiveTheme === 'techmall';
   const isCircuitPro = effectiveTheme === 'circuitpro';
+  const isKasa = effectiveTheme === 'kasa';
   const isVelvetMart = effectiveTheme === 'velvetmart';
 
   const catalogEyebrow = isFashion
@@ -81,6 +85,8 @@ export function ShopPage() {
     ? 'Botanica Mint Archive'
     : isCircuitPro
     ? 'Electro Electronics Store'
+    : isKasa
+    ? 'KASA Living Archive'
     : isMegaBazaar
     ? 'MegaBazaar Flash Catalog'
     : isTechMall
@@ -305,6 +311,89 @@ export function ShopPage() {
                   {cat.name}
                 </Link>
               ))}
+            </div>
+          )}
+        </div>
+      ) : isKasa ? (
+        <div className="space-y-6 border-b border-[#E5DDD2] pb-6 pt-2">
+          <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
+            <div>
+              <p className="text-[10px] font-semibold uppercase tracking-[0.28em] text-[#B85D3B]">
+                {catalogEyebrow}
+              </p>
+              <h1 className="kasa-serif mt-1.5 text-4xl font-light text-[#2A241E] sm:text-5xl">
+                {activeCategory?.name || 'All Atelier Pieces'}
+              </h1>
+              <p className="mt-1.5 text-xs tracking-wide text-[#766A5E]">
+                {pagination.total} curated {pagination.total === 1 ? 'piece' : 'pieces'} · Complimentary white-glove delivery over ৳5,000
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => setKasaFilterOpen((v) => !v)}
+                className={`inline-flex h-10 items-center gap-2 rounded-[3px] border px-4 text-[11px] font-semibold uppercase tracking-[0.18em] transition ${
+                  kasaFilterOpen
+                    ? 'border-[#231F1B] bg-[#231F1B] text-[#F7F3ED]'
+                    : 'border-[#D8CEC0] bg-[#FFFDF9] text-[#2A241E] hover:border-[#B85D3B]'
+                }`}
+              >
+                <SlidersHorizontal className="h-3.5 w-3.5" />
+                {kasaFilterOpen ? 'Hide Filters' : 'Refine'}
+              </button>
+              <CustomSelect
+                variant="pill"
+                value={filters.sort}
+                onChange={(sort) => updateFilters({ sort })}
+                className="w-48"
+                options={[
+                  { value: 'newest', label: 'New Editions' },
+                  { value: 'popular', label: 'Most Loved' },
+                  { value: 'price_asc', label: 'Price: Low to High' },
+                  { value: 'price_desc', label: 'Price: High to Low' },
+                  { value: 'rating', label: 'Top Rated' },
+                ]}
+              />
+            </div>
+          </div>
+
+          {categories.length > 0 && (
+            <div className="kasa-no-scrollbar flex items-center gap-6 overflow-x-auto pt-1">
+              <Link
+                to="/shop"
+                className={`shrink-0 pb-1.5 text-[11px] font-semibold uppercase tracking-[0.2em] transition ${
+                  !filters.category
+                    ? 'border-b-2 border-[#B85D3B] text-[#2A241E]'
+                    : 'text-[#8A7D6F] hover:text-[#2A241E]'
+                }`}
+              >
+                All Rooms ({pagination.total})
+              </Link>
+              {categories.map((cat) => (
+                <Link
+                  key={cat._id}
+                  to={`/category/${cat.slug}`}
+                  className={`shrink-0 pb-1.5 text-[11px] font-semibold uppercase tracking-[0.2em] transition ${
+                    filters.category === cat.slug
+                      ? 'border-b-2 border-[#B85D3B] text-[#2A241E]'
+                      : 'text-[#8A7D6F] hover:text-[#2A241E]'
+                  }`}
+                >
+                  {cat.name}
+                </Link>
+              ))}
+            </div>
+          )}
+
+          {kasaFilterOpen && (
+            <div className="kasa-panel-in rounded-[6px] border border-[#E5DDD2] bg-[#FFFDF9] p-5">
+              <FilterSidebar
+                categories={categories}
+                brands={brands}
+                filters={filters}
+                onChange={updateFilters}
+                onReset={resetFilters}
+              />
             </div>
           )}
         </div>
@@ -1270,6 +1359,102 @@ export function ShopPage() {
                 </p>
               ) : null}
             </div>
+          </div>
+        </div>
+      ) : isKasa ? (
+        /* KASA Atelier: Sidebar-less Full-Width Editorial Gallery / Pair Switcher */
+        <div className="space-y-8">
+          <div className="flex flex-wrap items-center justify-between gap-3 text-[11px]">
+            <div className="flex items-center gap-3 text-[#766A5E]">
+              <span className="font-semibold uppercase tracking-[0.18em]">
+                {products.length} of {pagination.total} Pieces Displayed
+              </span>
+              {(filters.category || filters.brand || filters.q || filters.minPrice || filters.maxPrice || filters.inStock) && (
+                <button
+                  type="button"
+                  onClick={resetFilters}
+                  className="border-b border-[#B85D3B] font-semibold uppercase tracking-[0.14em] text-[#B85D3B]"
+                >
+                  Clear All
+                </button>
+              )}
+            </div>
+            <div className="flex items-center gap-1 rounded-[3px] border border-[#E5DDD2] bg-[#FFFDF9] p-0.5">
+              <button
+                type="button"
+                onClick={() => setKasaView('gallery')}
+                className={`inline-flex items-center gap-1.5 rounded-[2px] px-3 py-1.5 text-[10.5px] font-semibold uppercase tracking-[0.16em] transition ${
+                  kasaView === 'gallery' ? 'bg-[#231F1B] text-[#F7F3ED]' : 'text-[#766A5E] hover:text-[#2A241E]'
+                }`}
+              >
+                <LayoutGrid className="h-3.5 w-3.5" /> Gallery
+              </button>
+              <button
+                type="button"
+                onClick={() => setKasaView('pair')}
+                className={`inline-flex items-center gap-1.5 rounded-[2px] px-3 py-1.5 text-[10.5px] font-semibold uppercase tracking-[0.16em] transition ${
+                  kasaView === 'pair' ? 'bg-[#231F1B] text-[#F7F3ED]' : 'text-[#766A5E] hover:text-[#2A241E]'
+                }`}
+              >
+                <List className="h-3.5 w-3.5" /> Editorial 2-Col
+              </button>
+            </div>
+          </div>
+
+          {isLoading ? (
+            <div className="grid grid-cols-2 gap-6 lg:grid-cols-3">
+              {[...Array(6)].map((_, i) => (
+                <div key={i} className="aspect-[4/5] animate-pulse rounded-[6px] bg-[#EFE9DF]" />
+              ))}
+            </div>
+          ) : isError ? (
+            <div className="rounded-[6px] border border-[#E5DDD2] bg-[#FFFDF9] p-10 text-center text-sm text-[#6E6256]">
+              Unable to load our collection right now. Please refresh in a moment.
+            </div>
+          ) : products.length === 0 ? (
+            <div className="rounded-[6px] border border-dashed border-[#D8CEC0] bg-[#FFFDF9] p-14 text-center">
+              <p className="kasa-serif text-3xl font-light text-[#2A241E]">No pieces match your filter.</p>
+              <p className="mt-2 text-xs text-[#766A5E]">Explore other rooms or reset your selections.</p>
+              <button
+                type="button"
+                onClick={resetFilters}
+                className="mt-6 rounded-[3px] bg-[#231F1B] px-7 py-3 text-[11px] font-semibold uppercase tracking-[0.22em] text-[#F7F3ED] hover:bg-[#B85D3B]"
+              >
+                View All Pieces
+              </button>
+            </div>
+          ) : (
+            <>
+              <div className={kasaView === 'pair' ? 'grid grid-cols-1 gap-8 sm:grid-cols-2' : 'grid grid-cols-2 gap-5 sm:gap-7 lg:grid-cols-3'}>
+                {products.map((product) => (
+                  <KasaEditorialCard key={product._id} product={product} />
+                ))}
+              </div>
+              {isFetchingNextPage && (
+                <div className="mt-6 grid grid-cols-2 gap-6 lg:grid-cols-3">
+                  {[...Array(3)].map((_, i) => (
+                    <div key={i} className="aspect-[4/5] animate-pulse rounded-[6px] bg-[#EFE9DF]" />
+                  ))}
+                </div>
+              )}
+            </>
+          )}
+
+          <div ref={loadMoreRef} className="mt-8 flex justify-center">
+            {hasNextPage ? (
+              <button
+                type="button"
+                disabled={isFetchingNextPage}
+                onClick={() => fetchNextPage()}
+                className="rounded-[3px] border border-[#2A241E] px-9 py-3 text-[11px] font-semibold uppercase tracking-[0.22em] text-[#2A241E] transition hover:bg-[#231F1B] hover:text-[#F7F3ED] disabled:opacity-50"
+              >
+                {isFetchingNextPage ? 'Loading...' : 'Load More Editions'}
+              </button>
+            ) : products.length > 0 ? (
+              <p className="text-[11px] uppercase tracking-[0.2em] text-[#8A7D6F]">
+                End of Archive · {products.length} Pieces
+              </p>
+            ) : null}
           </div>
         </div>
       ) : isTechMall ? (

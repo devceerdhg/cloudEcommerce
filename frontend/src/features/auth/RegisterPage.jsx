@@ -32,6 +32,7 @@ export function RegisterPage() {
   const isMegaBazaar = activeTheme === 'megabazaar';
   const isTechMall = activeTheme === 'techmall';
   const isCircuitPro = activeTheme === 'circuitpro';
+  const isKasa = activeTheme === 'kasa';
   const isVelvetMart = activeTheme === 'velvetmart';
 
   const {
@@ -128,6 +129,29 @@ export function RegisterPage() {
       </p>
     </>
   );
+
+  if (isKasa) {
+    return (
+      <div className="mx-auto grid max-w-4xl overflow-hidden rounded-[6px] border border-[#E5DDD2] bg-[#FFFDF9] shadow-[0_24px_56px_-30px_rgba(42,36,30,0.28)] md:grid-cols-12">
+        <div className="hidden bg-[#EFE9DF] p-8 md:col-span-5 md:flex md:flex-col md:justify-between">
+          <div className="space-y-2">
+            <span className="text-[10px] font-semibold uppercase tracking-[0.26em] text-[#B85D3B]">
+              {meta.brandLabel}
+            </span>
+            <h3 className="kasa-serif text-3xl font-light leading-tight text-[#2A241E]">
+              {meta.registerTagline}
+            </h3>
+          </div>
+          <div className="kasa-arch mt-6 overflow-hidden border border-[#DDD1C1] bg-white p-1.5">
+            <img loading="lazy" decoding="async" src={meta.registerImage} alt={meta.brandLabel} className="kasa-arch h-56 w-full object-cover" />
+          </div>
+        </div>
+        <div className="p-8 sm:p-11 md:col-span-7">
+          {formContent}
+        </div>
+      </div>
+    );
+  }
 
   if (isCircuitPro) {
     return (

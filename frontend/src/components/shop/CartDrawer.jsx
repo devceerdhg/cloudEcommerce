@@ -29,6 +29,7 @@ export function CartDrawer() {
   const isMegaBazaar = activeTheme === 'megabazaar';
   const isTechMall = activeTheme === 'techmall';
   const isCircuitPro = activeTheme === 'circuitpro';
+  const isKasa = activeTheme === 'kasa';
   const isVelvetMart = activeTheme === 'velvetmart';
 
   const {
@@ -78,6 +79,8 @@ export function CartDrawer() {
     ? 'Flash Cart'
     : isCircuitPro
     ? 'Your Cart'
+    : isKasa
+    ? 'Your Selection'
     : isTechMall
     ? 'CART_ITEMS'
     : isVelvetMart
@@ -171,7 +174,7 @@ export function CartDrawer() {
 
       <aside className={`animate-drawer-right relative flex h-full w-full max-w-md flex-col shadow-2xl ${meta.drawerBodyClass}`}>
         {/* Theme Accent Top Hairline */}
-        {(isHarvest || isCitrus || isOrganic || isMint || isMegaBazaar || isTechMall || isCircuitPro || isVelvetMart) && (
+        {(isHarvest || isCitrus || isOrganic || isMint || isMegaBazaar || isTechMall || isCircuitPro || isKasa || isVelvetMart) && (
           <div className={`h-1 w-full shrink-0 ${meta.drawerAccentBar}`} />
         )}
 
