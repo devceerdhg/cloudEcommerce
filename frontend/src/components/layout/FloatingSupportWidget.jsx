@@ -215,10 +215,21 @@ export function FloatingSupportWidget() {
     };
 
     loadHistory();
-    const timer = setInterval(loadHistory, 8000);
+    const timer = setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        loadHistory();
+      }
+    }, 12000);
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        loadHistory();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
     return () => {
       active = false;
       clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisibility);
     };
   }, [chatOpen, sessionId, storeName]);
 

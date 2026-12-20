@@ -76,7 +76,7 @@ function PageSuspense({ children }) {
         </div>
       }
     >
-      <div className="animate-soft-fade">{children}</div>
+      {children}
     </Suspense>
   );
 }

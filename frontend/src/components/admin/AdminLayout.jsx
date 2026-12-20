@@ -1,8 +1,14 @@
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { SoftphoneWidget } from '../../features/admin/components/SoftphoneWidget';
-import { Customer360Drawer } from '../../features/admin/components/Customer360Drawer';
+import { lazyWithRetry } from '../../utils/lazyWithRetry';
 import { useSoftphoneStore } from '../../store/softphoneStore';
+
+const Customer360Drawer = lazyWithRetry(() =>
+  import('../../features/admin/components/Customer360Drawer').then((m) => ({
+    default: m.Customer360Drawer,
+  }))
+);
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   LayoutDashboard,
@@ -229,6 +235,7 @@ export function AdminLayout() {
     queryKey: ['admin', 'analytics', '7d'],
     queryFn: () => adminApi.getAnalytics('7d'),
     enabled: canReadAnalytics,
+    staleTime: 2 * 60_000,
   });
 
   const canManageCampaigns = hasPermission(user, 'campaigns.manage');
@@ -236,8 +243,9 @@ export function AdminLayout() {
     queryKey: ['admin', 'meta-ads', 'active-status'],
     queryFn: metaAdsApi.getActiveStatus,
     enabled: canManageCampaigns,
-    staleTime: 60_000,
-    refetchInterval: 120_000,
+    staleTime: 5 * 60_000,
+    refetchInterval: 5 * 60_000,
+    refetchIntervalInBackground: false,
     retry: false,
   });
   const hasActiveMetaAds = Boolean(metaActiveStatus?.hasActiveAds);
@@ -767,9 +775,11 @@ function GlobalIncomingCustomer360() {
   const setAutoCustomerKey = useSoftphoneStore((s) => s.setAutoCustomerKey);
   if (!autoCustomerKey) return null;
   return (
-    <Customer360Drawer
-      customerKey={autoCustomerKey}
-      onClose={() => setAutoCustomerKey(null)}
-    />
+    <Suspense fallback={null}>
+      <Customer360Drawer
+        customerKey={autoCustomerKey}
+        onClose={() => setAutoCustomerKey(null)}
+      />
+    </Suspense>
   );
 }

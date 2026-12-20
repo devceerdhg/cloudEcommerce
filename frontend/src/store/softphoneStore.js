@@ -1,5 +1,4 @@
 import { create } from 'zustand';
-import JsSIP from 'jssip';
 import toast from 'react-hot-toast';
 import { adminApi } from '../api/admin.api';
 import { playNewOrderSound } from '../utils/orderSound';
@@ -90,6 +89,7 @@ export const useSoftphoneStore = create((set, get) => ({
       }
 
       set({ regStatus: 'CONNECTING', regError: '' });
+      const { default: JsSIP } = await import('jssip');
       const socket = new JsSIP.WebSocketInterface(cfg.pbxWssUrl);
       const sipUri = `sip:${cfg.pbxExtension}@${cfg.pbxSipDomain}`;
 

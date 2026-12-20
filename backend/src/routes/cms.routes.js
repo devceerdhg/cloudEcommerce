@@ -30,16 +30,17 @@ import {
   updateAdminTemplateHandler,
 } from '../controllers/cms.controller.js';
 import { protect, requirePermission, requireStaff } from '../middlewares/auth.middleware.js';
+import { publicCache } from '../utils/memoryCache.js';
 
 const router = Router();
 
 // Public Storefront CMS endpoints
-router.get('/public/bootstrap', getPublicBootstrapHandler);
-router.get('/public/homepage', getPublicHomepageHandler);
-router.get('/public/global-kit', getPublicGlobalKitHandler);
-router.get('/public/pages/:slug', getPublicPageHandler);
-router.get('/public/posts', listPublicPostsHandler);
-router.get('/public/posts/:slug', getPublicPostHandler);
+router.get('/public/bootstrap', publicCache(60), getPublicBootstrapHandler);
+router.get('/public/homepage', publicCache(60), getPublicHomepageHandler);
+router.get('/public/global-kit', publicCache(60), getPublicGlobalKitHandler);
+router.get('/public/pages/:slug', publicCache(60), getPublicPageHandler);
+router.get('/public/posts', publicCache(60), listPublicPostsHandler);
+router.get('/public/posts/:slug', publicCache(60), getPublicPostHandler);
 router.post('/public/forms/submit', submitPublicFormHandler);
 
 // Admin CMS endpoints

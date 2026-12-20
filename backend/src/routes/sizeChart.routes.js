@@ -3,6 +3,7 @@ import { SizeChart } from '../models/sizeChart.model.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { ApiResponse } from '../utils/ApiResponse.js';
 import { ApiError } from '../utils/ApiError.js';
+import { cached, invalidate, publicCache } from '../utils/memoryCache.js';
 import {
   protect,
   requireAnyPermission,
@@ -14,32 +15,37 @@ const router = Router();
 // Public storefront: fetch matching size chart(s) for a product
 router.get(
   '/for-product',
+  publicCache(60),
   asyncHandler(async (req, res) => {
     const productId = String(req.query.productId || '').trim();
     const categoryId = String(req.query.categoryId || '').trim();
 
-    const orConditions = [{ applyToAll: true }];
-    if (/^[0-9a-fA-F]{24}$/.test(productId)) {
-      orConditions.push({ products: productId });
-    }
-    if (/^[0-9a-fA-F]{24}$/.test(categoryId)) {
-      orConditions.push({ categories: categoryId });
-    }
+    const charts = await cached(`sizechart:${productId}:${categoryId}`, 60_000, async () => {
+      const orConditions = [{ applyToAll: true }];
+      if (/^[0-9a-fA-F]{24}$/.test(productId)) {
+        orConditions.push({ products: productId });
+      }
+      if (/^[0-9a-fA-F]{24}$/.test(categoryId)) {
+        orConditions.push({ categories: categoryId });
+      }
 
-    const charts = await SizeChart.find({
-      isActive: true,
-      $or: orConditions,
-    })
-      .sort({ applyToAll: 1, updatedAt: -1 })
-      .lean();
+      const rows = await SizeChart.find({
+        isActive: true,
+        $or: orConditions,
+      })
+        .sort({ applyToAll: 1, updatedAt: -1 })
+        .lean();
 
-    // Prioritize product-specific over category over applyToAll
-    charts.sort((a, b) => {
-      const aProd = a.products?.some((p) => String(p) === productId) ? 3 : 0;
-      const bProd = b.products?.some((p) => String(p) === productId) ? 3 : 0;
-      const aCat = a.categories?.some((c) => String(c) === categoryId) ? 2 : 0;
-      const bCat = b.categories?.some((c) => String(c) === categoryId) ? 2 : 0;
-      return bProd + bCat - (aProd + aCat);
+      // Prioritize product-specific over category over applyToAll
+      rows.sort((a, b) => {
+        const aProd = a.products?.some((p) => String(p) === productId) ? 3 : 0;
+        const bProd = b.products?.some((p) => String(p) === productId) ? 3 : 0;
+        const aCat = a.categories?.some((c) => String(c) === categoryId) ? 2 : 0;
+        const bCat = b.categories?.some((c) => String(c) === categoryId) ? 2 : 0;
+        return bProd + bCat - (aProd + aCat);
+      });
+
+      return rows;
     });
 
     return res.status(200).json(new ApiResponse(200, { charts }, 'Size charts loaded'));
@@ -81,6 +87,7 @@ router.post(
       categories: Array.isArray(body.categories) ? body.categories : [],
       products: Array.isArray(body.products) ? body.products : [],
     });
+    await invalidate('sizechart:');
     return res.status(201).json(new ApiResponse(201, { chart }, 'Size chart created'));
   })
 );
@@ -98,6 +105,7 @@ router.patch(
       }
     );
     await chart.save();
+    await invalidate('sizechart:');
     return res.status(200).json(new ApiResponse(200, { chart }, 'Size chart updated'));
   })
 );
@@ -108,6 +116,7 @@ router.delete(
   asyncHandler(async (req, res) => {
     const deleted = await SizeChart.findByIdAndDelete(req.params.id);
     if (!deleted) throw new ApiError(404, 'Size chart not found');
+    await invalidate('sizechart:');
     return res.status(200).json(new ApiResponse(200, { deleted: true }, 'Size chart deleted'));
   })
 );
