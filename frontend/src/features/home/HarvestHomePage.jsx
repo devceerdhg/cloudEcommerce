@@ -3,14 +3,19 @@ import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
   ArrowRight,
+  Check,
   CheckCircle2,
+  ChevronDown,
   Flame,
   Gift,
   Leaf,
   PackageCheck,
+  Quote,
   ShieldCheck,
   Sparkles,
+  Star,
   Truck,
+  X,
 } from 'lucide-react';
 import { productApi } from '../../api/product.api';
 import { categoryApi } from '../../api/category.api';
@@ -37,6 +42,7 @@ const RING_GRADIENTS = [
 export function HarvestHomePage() {
   const hrv = useAdminMockStore((s) => s.siteThemeConfig?.harvest) || DEFAULT_HARVEST_CONFIG;
   const [activeTab, setActiveTab] = useState('all');
+  const [openFaq, setOpenFaq] = useState(0);
 
   const queryParams = useMemo(() => {
     if (activeTab === 'featured') return { isFeatured: 'true', limit: 8 };
@@ -331,7 +337,7 @@ export function HarvestHomePage() {
 
       {/* 5. Soft Purity & Delivery Bar */}
       {hrv.showBenefits !== false && (
-        <section className="mx-auto max-w-[1400px] px-4 pb-14 pt-6 sm:px-6 lg:px-8">
+        <section className="mx-auto max-w-[1400px] px-4 py-8 sm:px-6 lg:px-8">
           <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
             {[
               { icon: CheckCircle2, title: '100% Pure Source', desc: 'Authentic & natural', g: `linear-gradient(135deg, ${primary}, ${secondary})` },
@@ -362,6 +368,292 @@ export function HarvestHomePage() {
           </div>
         </section>
       )}
+
+      {/* 6. Vibrant Impact & Purity Stats */}
+      <section className="mx-auto max-w-[1400px] px-4 py-8 sm:px-6 lg:px-8">
+        <div
+          style={{ background: `linear-gradient(125deg, ${primary}14 0%, ${accent}18 50%, ${coral}14 100%)`, borderColor: line }}
+          className="grid grid-cols-2 gap-4 rounded-[30px] border p-6 sm:p-9 lg:grid-cols-4"
+        >
+          {[
+            { value: '100%', label: 'Pure & Chemical-Free', sub: 'No added preservatives', g: `linear-gradient(90deg, ${primary}, ${secondary})` },
+            { value: '50K+', label: 'Happy Families', sub: 'Repeat organic shoppers', g: `linear-gradient(90deg, ${secondary}, #06B6D4)` },
+            { value: '64', label: 'Districts Covered', sub: 'Nationwide home delivery', g: `linear-gradient(90deg, ${accent}, #F97316)` },
+            { value: '4.9★', label: 'Average Rating', sub: 'From verified customers', g: `linear-gradient(90deg, ${coral}, #EC4899)` },
+          ].map((stat) => (
+            <div key={stat.label} className="rounded-2xl bg-white/90 p-5 text-center shadow-2xs backdrop-blur-xs">
+              <p
+                style={{
+                  backgroundImage: stat.g,
+                  WebkitBackgroundClip: 'text',
+                  WebkitTextFillColor: 'transparent',
+                }}
+                className="font-serif text-3xl font-extrabold sm:text-4xl"
+              >
+                {stat.value}
+              </p>
+              <p className="mt-1.5 text-xs font-extrabold uppercase tracking-wider" style={{ color: ink }}>
+                {stat.label}
+              </p>
+              <p className="mt-0.5 text-[11px]" style={{ color: muted }}>
+                {stat.sub}
+              </p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* 7. How We Source — 4-Step Farm-to-Doorstep Journey */}
+      <section className="mx-auto max-w-[1400px] px-4 py-10 sm:px-6 lg:px-8">
+        <div className="mb-8 text-center">
+          <span
+            style={{
+              backgroundImage: `linear-gradient(90deg, ${primary}, ${accent}, ${coral})`,
+              WebkitBackgroundClip: 'text',
+              WebkitTextFillColor: 'transparent',
+            }}
+            className="text-[11px] font-extrabold uppercase tracking-[0.22em]"
+          >
+            Our Sourcing Journey
+          </span>
+          <h2 className="mt-1.5 font-serif text-2xl font-bold sm:text-4xl" style={{ color: ink }}>
+            From Trusted Farms Straight to Your Table
+          </h2>
+          <p className="mx-auto mt-2 max-w-2xl text-sm" style={{ color: muted }}>
+            Every jar, bottle, and pack goes through four careful quality steps before it reaches your kitchen.
+          </p>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {[
+            { num: '01', title: 'Direct Farm Harvest', desc: 'Hand-picked in peak season directly from verified local growers and apiaries.', g: `linear-gradient(135deg, ${primary}, ${secondary})` },
+            { num: '02', title: 'Purity & Lab Check', desc: 'Each batch is tested for moisture, aroma, and authenticity with zero fillers.', g: `linear-gradient(135deg, ${secondary}, #06B6D4)` },
+            { num: '03', title: 'Hygienic Sealed Packing', desc: 'Food-grade airtight jars lock in natural color, taste, and nutrition.', g: `linear-gradient(135deg, ${accent}, #F97316)` },
+            { num: '04', title: 'Express Delivery', desc: 'Fast doorstep delivery across Dhaka & all 64 districts with Cash on Delivery.', g: `linear-gradient(135deg, ${coral}, #9333EA)` },
+          ].map((step) => (
+            <div
+              key={step.num}
+              style={{ borderColor: line }}
+              className="relative overflow-hidden rounded-[26px] border bg-white p-6 shadow-2xs transition hover:-translate-y-1 hover:shadow-md"
+            >
+              <div className="mb-4 h-1.5 w-14 rounded-full" style={{ background: step.g }} />
+              <span
+                style={{ background: step.g, WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}
+                className="font-serif text-4xl font-extrabold opacity-90"
+              >
+                {step.num}
+              </span>
+              <h3 className="mt-2 font-serif text-lg font-bold" style={{ color: ink }}>
+                {step.title}
+              </h3>
+              <p className="mt-1.5 text-xs leading-relaxed" style={{ color: muted }}>
+                {step.desc}
+              </p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* 8. Purity Comparison — Us vs Regular Market */}
+      <section className="mx-auto max-w-[1400px] px-4 py-10 sm:px-6 lg:px-8">
+        <div className="grid gap-5 lg:grid-cols-2">
+          <div
+            style={{ background: `linear-gradient(135deg, ${primary} 0%, ${secondary} 100%)` }}
+            className="rounded-[28px] p-7 text-white shadow-lg sm:p-9"
+          >
+            <span className="inline-block rounded-full bg-white/20 px-3 py-0.5 text-[10px] font-extrabold uppercase tracking-[0.18em]">
+              Why Choose Us
+            </span>
+            <h3 className="mt-2 font-serif text-2xl font-bold sm:text-3xl">
+              Our Organic Harvest
+            </h3>
+            <ul className="mt-5 space-y-3 text-sm text-white/95">
+              {[
+                '100% single-origin & directly sourced from farmers',
+                'Zero artificial colors, sugar syrups, or preservatives',
+                'Batch-checked for freshness & food-grade sealed',
+                'Inspect parcel & pay via Cash on Delivery',
+                '7-day friendly replacement guarantee',
+              ].map((item) => (
+                <li key={item} className="flex items-start gap-3">
+                  <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white text-emerald-700">
+                    <Check className="h-3.5 w-3.5" strokeWidth={3} />
+                  </span>
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div
+            style={{ borderColor: line }}
+            className="rounded-[28px] border bg-white p-7 shadow-2xs sm:p-9"
+          >
+            <span className="inline-block rounded-full bg-slate-100 px-3 py-0.5 text-[10px] font-extrabold uppercase tracking-[0.18em] text-slate-500">
+              What You Avoid
+            </span>
+            <h3 className="mt-2 font-serif text-2xl font-bold text-slate-700 sm:text-3xl">
+              Unverified Market Goods
+            </h3>
+            <ul className="mt-5 space-y-3 text-sm text-slate-600">
+              {[
+                'Unknown middlemen & mixed low-grade batches',
+                'Added synthetic flavors, dyes, or preservatives',
+                'Unsealed loose storage prone to contamination',
+                'No lab verification or purity accountability',
+                'No easy return or freshness guarantee',
+              ].map((item) => (
+                <li key={item} className="flex items-start gap-3">
+                  <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-rose-50 text-rose-500">
+                    <X className="h-3.5 w-3.5" strokeWidth={2.5} />
+                  </span>
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      {/* 9. Verified Customer Reviews */}
+      <section className="mx-auto max-w-[1400px] px-4 py-10 sm:px-6 lg:px-8">
+        <div className="mb-8 text-center">
+          <span
+            style={{
+              backgroundImage: `linear-gradient(90deg, ${accent}, ${coral})`,
+              WebkitBackgroundClip: 'text',
+              WebkitTextFillColor: 'transparent',
+            }}
+            className="text-[11px] font-extrabold uppercase tracking-[0.22em]"
+          >
+            Customer Love
+          </span>
+          <h2 className="mt-1.5 font-serif text-2xl font-bold sm:text-4xl" style={{ color: ink }}>
+            Trusted by Thousands of Kitchens
+          </h2>
+        </div>
+
+        <div className="grid gap-5 md:grid-cols-3">
+          {[
+            {
+              name: 'Nusrat Jahan',
+              city: 'Dhanmondi, Dhaka',
+              quote: 'Freshness and aroma are truly noticeable the moment you open the jar. Packaging arrived sealed and super fast!',
+              g: `linear-gradient(135deg, ${primary}, ${secondary})`,
+            },
+            {
+              name: 'Tanvir Ahmed',
+              city: 'Chattogram',
+              quote: 'Ordered a family combo pack with Cash on Delivery. Quality exceeded expectations — will definitely reorder every month.',
+              g: `linear-gradient(135deg, ${accent}, #F97316)`,
+            },
+            {
+              name: 'Farhana Karim',
+              city: 'Sylhet',
+              quote: 'Love how clean, natural, and authentic everything feels. Their delivery support team called to confirm and delivered on time.',
+              g: `linear-gradient(135deg, ${coral}, #EC4899)`,
+            },
+          ].map((rev) => (
+            <div
+              key={rev.name}
+              style={{ borderColor: line }}
+              className="flex flex-col justify-between rounded-[26px] border bg-white p-6 shadow-2xs"
+            >
+              <div>
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-0.5 text-amber-400">
+                    {[0, 1, 2, 3, 4].map((i) => (
+                      <Star key={i} className="h-4 w-4 fill-amber-400" />
+                    ))}
+                  </div>
+                  <Quote className="h-5 w-5 opacity-20" style={{ color: ink }} />
+                </div>
+                <p className="mt-4 text-sm leading-relaxed" style={{ color: muted }}>
+                  &ldquo;{rev.quote}&rdquo;
+                </p>
+              </div>
+              <div className="mt-5 flex items-center gap-3 border-t pt-4" style={{ borderColor: line }}>
+                <span
+                  style={{ background: rev.g }}
+                  className="flex h-10 w-10 items-center justify-center rounded-full text-sm font-bold text-white"
+                >
+                  {rev.name.charAt(0)}
+                </span>
+                <div>
+                  <p className="text-sm font-bold" style={{ color: ink }}>{rev.name}</p>
+                  <p className="text-[11px]" style={{ color: muted }}>{rev.city} · Verified Buyer</p>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* 10. Quick FAQ Accordion */}
+      <section className="mx-auto max-w-4xl px-4 pb-16 pt-8 sm:px-6 lg:px-8">
+        <div className="mb-7 text-center">
+          <span
+            style={{ color: primary }}
+            className="text-[11px] font-extrabold uppercase tracking-[0.22em]"
+          >
+            Common Questions
+          </span>
+          <h2 className="mt-1.5 font-serif text-2xl font-bold sm:text-3xl" style={{ color: ink }}>
+            Frequently Asked Questions
+          </h2>
+        </div>
+
+        <div className="space-y-3">
+          {[
+            {
+              q: 'How do you ensure products are 100% pure and authentic?',
+              a: 'We source directly from trusted local growers and apiaries, check each batch for freshness and aroma, and pack in food-grade sealed containers with zero preservatives.',
+            },
+            {
+              q: 'How long does home delivery take?',
+              a: 'Inside Dhaka city orders arrive within 24–48 hours. Outside Dhaka (all 64 districts) delivery takes 2–4 working days via our courier partners.',
+            },
+            {
+              q: 'Can I pay with Cash on Delivery?',
+              a: 'Yes! Cash on Delivery is available nationwide. You can also pay digitally via bKash, Nagad, or cards through secure checkout.',
+            },
+            {
+              q: 'What if there is any issue with my parcel?',
+              a: 'We offer a hassle-free 7-day replacement guarantee for any damaged or defective item. Just contact our hotline and we will arrange a quick resolution.',
+            },
+          ].map((item, idx) => {
+            const isOpen = openFaq === idx;
+            return (
+              <div
+                key={item.q}
+                style={{
+                  borderColor: isOpen ? secondary : line,
+                  backgroundColor: isOpen ? '#FFFFFF' : '#FFFFFFE8',
+                }}
+                className="overflow-hidden rounded-2xl border-2 transition"
+              >
+                <button
+                  type="button"
+                  onClick={() => setOpenFaq(isOpen ? -1 : idx)}
+                  className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left text-sm font-bold"
+                  style={{ color: ink }}
+                >
+                  <span>{item.q}</span>
+                  <ChevronDown
+                    className={`h-4 w-4 shrink-0 transition-transform ${isOpen ? 'rotate-180' : ''}`}
+                    style={{ color: primary }}
+                  />
+                </button>
+                {isOpen && (
+                  <div className="px-5 pb-4 text-sm leading-relaxed" style={{ color: muted }}>
+                    {item.a}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </section>
     </div>
   );
 }
