@@ -113,8 +113,17 @@ export function CheckoutPage() {
   const isMint = activeTheme === 'mint';
   const isHarvest = activeTheme === 'harvest';
   const isOrganic = activeTheme === 'organic';
+  const isMegaBazaar = activeTheme === 'megabazaar';
+  const isTechMall = activeTheme === 'techmall';
+  const isVelvetMart = activeTheme === 'velvetmart';
   const stepDoneBg = isFashion
     ? 'bg-ink text-canvas'
+    : isMegaBazaar
+    ? 'bg-[#FDE047] text-slate-900 font-black'
+    : isTechMall
+    ? 'bg-cyan-400 text-slate-950 font-mono font-bold'
+    : isVelvetMart
+    ? 'bg-[#D97706] text-white font-bold'
     : isHarvest
     ? 'bg-gradient-to-r from-[#059669] to-[#F59E0B] text-white'
     : isCitrus

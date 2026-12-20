@@ -40,6 +40,24 @@ const HarvestNavbar = lazyWithRetry(() =>
 const HarvestFooter = lazyWithRetry(() =>
   import('./HarvestFooter').then((m) => ({ default: m.HarvestFooter }))
 );
+const MegaBazaarNavbar = lazyWithRetry(() =>
+  import('./MegaBazaarNavbar').then((m) => ({ default: m.MegaBazaarNavbar }))
+);
+const MegaBazaarFooter = lazyWithRetry(() =>
+  import('./MegaBazaarFooter').then((m) => ({ default: m.MegaBazaarFooter }))
+);
+const TechMallNavbar = lazyWithRetry(() =>
+  import('./TechMallNavbar').then((m) => ({ default: m.TechMallNavbar }))
+);
+const TechMallFooter = lazyWithRetry(() =>
+  import('./TechMallFooter').then((m) => ({ default: m.TechMallFooter }))
+);
+const VelvetMartNavbar = lazyWithRetry(() =>
+  import('./VelvetMartNavbar').then((m) => ({ default: m.VelvetMartNavbar }))
+);
+const VelvetMartFooter = lazyWithRetry(() =>
+  import('./VelvetMartFooter').then((m) => ({ default: m.VelvetMartFooter }))
+);
 import { MobileBottomNav } from './MobileBottomNav';
 import { FloatingSupportWidget } from './FloatingSupportWidget';
 import { CartDrawer } from '../shop/CartDrawer';
@@ -51,8 +69,11 @@ import {
   DEFAULT_FASHION_CONFIG,
   DEFAULT_HARVEST_CONFIG,
   DEFAULT_MARKETPLACE_CONFIG,
+  DEFAULT_MEGABAZAAR_CONFIG,
   DEFAULT_MINT_CONFIG,
   DEFAULT_ORGANIC_CONFIG,
+  DEFAULT_TECHMALL_CONFIG,
+  DEFAULT_VELVETMART_CONFIG,
 } from '../../utils/siteThemeDefaults';
 import { isBackofficeUser } from '../../utils/permissions';
 
@@ -77,10 +98,16 @@ export function MainLayout() {
   const mnt = useAdminMockStore((s) => s.siteThemeConfig?.mint) || DEFAULT_MINT_CONFIG;
   const ctr = useAdminMockStore((s) => s.siteThemeConfig?.citrus) || DEFAULT_CITRUS_CONFIG;
   const hrv = useAdminMockStore((s) => s.siteThemeConfig?.harvest) || DEFAULT_HARVEST_CONFIG;
+  const mb = useAdminMockStore((s) => s.siteThemeConfig?.megabazaar) || DEFAULT_MEGABAZAAR_CONFIG;
+  const tm = useAdminMockStore((s) => s.siteThemeConfig?.techmall) || DEFAULT_TECHMALL_CONFIG;
+  const vm = useAdminMockStore((s) => s.siteThemeConfig?.velvetmart) || DEFAULT_VELVETMART_CONFIG;
   const user = useAuthStore((s) => s.user);
   const location = useLocation();
 
   const isMarketplace = activeTheme === 'marketplace';
+  const isMegaBazaar = activeTheme === 'megabazaar';
+  const isTechMall = activeTheme === 'techmall';
+  const isVelvetMart = activeTheme === 'velvetmart';
   const isFashion = activeTheme === 'fashion';
   const isOrganic = activeTheme === 'organic';
   const isMint = activeTheme === 'mint';
@@ -90,10 +117,55 @@ export function MainLayout() {
   useEffect(() => {
     const root = document.documentElement;
     root.setAttribute('data-site-theme', activeTheme);
-    if (!isMarketplace && !isFashion && !isOrganic && !isMint && !isCitrus && !isHarvest) {
+    if (!isMarketplace && !isMegaBazaar && !isTechMall && !isVelvetMart && !isFashion && !isOrganic && !isMint && !isCitrus && !isHarvest) {
       THEME_CSS_VARS.forEach((v) => root.style.removeProperty(v));
       return () => {
         root.removeAttribute('data-site-theme');
+      };
+    }
+
+    if (isMegaBazaar) {
+      root.style.setProperty('--color-canvas', mb.canvasColor || '#F5F5F5');
+      root.style.setProperty('--color-ink', mb.inkColor || '#1F2937');
+      root.style.setProperty('--color-ink-muted', mb.mutedColor || '#6B7280');
+      root.style.setProperty('--color-line', mb.lineColor || '#E5E7EB');
+      root.style.setProperty('--color-rose-brand', mb.primaryColor || '#EE4D2D');
+      root.style.setProperty('--color-rose-deep', mb.primaryDarkColor || '#C83B1F');
+      root.style.setProperty('--color-rose-tint', mb.tintColor || '#FFF1EE');
+      root.style.setProperty('--font-serif', '"Plus Jakarta Sans", system-ui, sans-serif');
+      return () => {
+        root.removeAttribute('data-site-theme');
+        THEME_CSS_VARS.forEach((v) => root.style.removeProperty(v));
+      };
+    }
+
+    if (isTechMall) {
+      root.style.setProperty('--color-canvas', tm.canvasColor || '#F1F5F9');
+      root.style.setProperty('--color-ink', tm.inkColor || '#0F172A');
+      root.style.setProperty('--color-ink-muted', tm.mutedColor || '#475569');
+      root.style.setProperty('--color-line', tm.lineColor || '#CBD5E1');
+      root.style.setProperty('--color-rose-brand', tm.primaryColor || '#2563EB');
+      root.style.setProperty('--color-rose-deep', tm.primaryDarkColor || '#1D4ED8');
+      root.style.setProperty('--color-rose-tint', tm.tintColor || '#EFF6FF');
+      root.style.setProperty('--font-serif', '"Plus Jakarta Sans", system-ui, sans-serif');
+      return () => {
+        root.removeAttribute('data-site-theme');
+        THEME_CSS_VARS.forEach((v) => root.style.removeProperty(v));
+      };
+    }
+
+    if (isVelvetMart) {
+      root.style.setProperty('--color-canvas', vm.canvasColor || '#F8F9FC');
+      root.style.setProperty('--color-ink', vm.inkColor || '#18181B');
+      root.style.setProperty('--color-ink-muted', vm.mutedColor || '#52525B');
+      root.style.setProperty('--color-line', vm.lineColor || '#E4E4E7');
+      root.style.setProperty('--color-rose-brand', vm.primaryColor || '#3730A3');
+      root.style.setProperty('--color-rose-deep', vm.primaryDarkColor || '#312E81');
+      root.style.setProperty('--color-rose-tint', vm.tintColor || '#EEF2FF');
+      root.style.removeProperty('--font-serif');
+      return () => {
+        root.removeAttribute('data-site-theme');
+        THEME_CSS_VARS.forEach((v) => root.style.removeProperty(v));
       };
     }
 
@@ -236,6 +308,15 @@ export function MainLayout() {
     ctr.primaryDarkColor,
     ctr.tintColor,
     isHarvest,
+    isMegaBazaar,
+    isTechMall,
+    isVelvetMart,
+    mb.canvasColor,
+    mb.primaryColor,
+    tm.canvasColor,
+    tm.primaryColor,
+    vm.canvasColor,
+    vm.primaryColor,
     hrv.canvasColor,
     hrv.inkColor,
     hrv.mutedColor,
@@ -272,7 +353,7 @@ export function MainLayout() {
   const isFullBleedHome =
     (isFashion || isOrganic || isMint || isCitrus || isHarvest) && location.pathname === '/';
   const containerClass =
-    (isMarketplace && mp.containerWidth === 'wide') || isFashion || isOrganic || isMint || isCitrus || isHarvest
+    (isMarketplace && mp.containerWidth === 'wide') || isMegaBazaar || isTechMall || isVelvetMart || isFashion || isOrganic || isMint || isCitrus || isHarvest
       ? 'max-w-[1400px]'
       : 'max-w-7xl';
 
@@ -281,6 +362,18 @@ export function MainLayout() {
       {isMarketplace ? (
         <Suspense fallback={<div className="h-24 border-b border-line bg-white" />}>
           <MarketplaceNavbar />
+        </Suspense>
+      ) : isMegaBazaar ? (
+        <Suspense fallback={<div className="h-28 bg-[#EE4D2D]" />}>
+          <MegaBazaarNavbar />
+        </Suspense>
+      ) : isTechMall ? (
+        <Suspense fallback={<div className="h-28 bg-[#0F172A]" />}>
+          <TechMallNavbar />
+        </Suspense>
+      ) : isVelvetMart ? (
+        <Suspense fallback={<div className="h-28 border-b border-indigo-100 bg-white" />}>
+          <VelvetMartNavbar />
         </Suspense>
       ) : isFashion ? (
         <Suspense fallback={<div className="h-[104px] border-b border-line bg-canvas" />}>
@@ -321,6 +414,18 @@ export function MainLayout() {
       {isMarketplace ? (
         <Suspense fallback={null}>
           <MarketplaceFooter />
+        </Suspense>
+      ) : isMegaBazaar ? (
+        <Suspense fallback={null}>
+          <MegaBazaarFooter />
+        </Suspense>
+      ) : isTechMall ? (
+        <Suspense fallback={null}>
+          <TechMallFooter />
+        </Suspense>
+      ) : isVelvetMart ? (
+        <Suspense fallback={null}>
+          <VelvetMartFooter />
         </Suspense>
       ) : isFashion ? (
         <Suspense fallback={null}>

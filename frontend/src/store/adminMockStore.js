@@ -6,9 +6,12 @@ import {
   DEFAULT_FASHION_CONFIG,
   DEFAULT_HARVEST_CONFIG,
   DEFAULT_MARKETPLACE_CONFIG,
+  DEFAULT_MEGABAZAAR_CONFIG,
   DEFAULT_MINT_CONFIG,
   DEFAULT_ORGANIC_CONFIG,
   DEFAULT_SITE_THEME_CONFIG,
+  DEFAULT_TECHMALL_CONFIG,
+  DEFAULT_VELVETMART_CONFIG,
   FASHION_COLOR_PRESETS,
   HARVEST_COLOR_PRESETS,
   MARKETPLACE_COLOR_PRESETS,
@@ -789,16 +792,57 @@ export const useAdminMockStore = create((set, get) => ({
   setActiveSiteTheme: (themeId) =>
     updateAndSync(set, get, 'siteThemeConfig', (s) => ({
       ...(s.siteThemeConfig ?? DEFAULT_SITE_THEME_CONFIG),
-      activeTheme:
-        themeId === 'marketplace' ||
-        themeId === 'fashion' ||
-        themeId === 'organic' ||
-        themeId === 'mint' ||
-        themeId === 'citrus' ||
-        themeId === 'harvest'
-          ? themeId
-          : 'default',
+      activeTheme: [
+        'default',
+        'marketplace',
+        'megabazaar',
+        'techmall',
+        'velvetmart',
+        'fashion',
+        'organic',
+        'mint',
+        'citrus',
+        'harvest',
+      ].includes(themeId)
+        ? themeId
+        : 'default',
     })),
+
+  updateMegaBazaarConfig: (patch) =>
+    updateAndSync(set, get, 'siteThemeConfig', (s) => {
+      const current = s.siteThemeConfig ?? DEFAULT_SITE_THEME_CONFIG;
+      return {
+        ...current,
+        megabazaar: {
+          ...(current.megabazaar ?? DEFAULT_MEGABAZAAR_CONFIG),
+          ...patch,
+        },
+      };
+    }),
+
+  updateTechMallConfig: (patch) =>
+    updateAndSync(set, get, 'siteThemeConfig', (s) => {
+      const current = s.siteThemeConfig ?? DEFAULT_SITE_THEME_CONFIG;
+      return {
+        ...current,
+        techmall: {
+          ...(current.techmall ?? DEFAULT_TECHMALL_CONFIG),
+          ...patch,
+        },
+      };
+    }),
+
+  updateVelvetMartConfig: (patch) =>
+    updateAndSync(set, get, 'siteThemeConfig', (s) => {
+      const current = s.siteThemeConfig ?? DEFAULT_SITE_THEME_CONFIG;
+      return {
+        ...current,
+        velvetmart: {
+          ...(current.velvetmart ?? DEFAULT_VELVETMART_CONFIG),
+          ...patch,
+        },
+      };
+    }),
 
   updateHarvestConfig: (patch) =>
     updateAndSync(set, get, 'siteThemeConfig', (s) => {

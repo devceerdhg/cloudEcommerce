@@ -45,6 +45,9 @@ export function DefaultProductLayout({
   const isMint = activeTheme === 'mint';
   const isCitrus = activeTheme === 'citrus';
   const isHarvest = activeTheme === 'harvest';
+  const isMegaBazaar = activeTheme === 'megabazaar';
+  const isTechMall = activeTheme === 'techmall';
+  const isVelvetMart = activeTheme === 'velvetmart';
 
   const sku = selectedVariant?.sku || product.sku;
   const specs = [
@@ -54,14 +57,22 @@ export function DefaultProductLayout({
 
   const thumbRadius = isFashion
     ? 'rounded-none'
-    : isMarketplace
+    : isMarketplace || isMegaBazaar
+    ? 'rounded-md'
+    : isTechMall
     ? 'rounded-lg'
-    : isMint || isCitrus || isHarvest
+    : isMint || isCitrus || isHarvest || isVelvetMart
     ? 'rounded-2xl'
     : 'rounded-xl';
 
   const thumbActiveBorder = isFashion
     ? 'border-ink opacity-100'
+    : isMegaBazaar
+    ? 'border-[#EE4D2D] ring-2 ring-[#FDE047] opacity-100'
+    : isTechMall
+    ? 'border-[#06B6D4] ring-2 ring-[#2563EB]/40 opacity-100'
+    : isVelvetMart
+    ? 'border-[#3730A3] ring-2 ring-[#D97706]/40 opacity-100'
     : isHarvest
     ? 'border-[#0D9488] ring-2 ring-[#F59E0B]/40 opacity-100'
     : isCitrus
@@ -70,6 +81,12 @@ export function DefaultProductLayout({
 
   const priceBoxClass = isFashion
     ? 'rounded-none border-y border-ink/20 bg-transparent px-0 py-4'
+    : isMegaBazaar
+    ? 'rounded-lg border-l-4 border-[#EE4D2D] bg-[#FFF1EE] px-4 py-3.5'
+    : isTechMall
+    ? 'rounded-xl border border-slate-800 bg-[#0F172A] px-5 py-4 text-white [&_span.text-ink]:text-white [&_span.text-ink-muted]:text-slate-400'
+    : isVelvetMart
+    ? 'rounded-[22px] border border-indigo-100 bg-gradient-to-r from-[#EEF2FF] to-[#FFFBEB] px-5 py-4'
     : isMarketplace
     ? 'rounded-xl border border-line bg-canvas px-4 py-3.5'
     : isOrganic
@@ -82,7 +99,13 @@ export function DefaultProductLayout({
     ? 'rounded-[24px] border border-[#FDE68A] bg-gradient-to-r from-[#ECFDF5] via-[#FEF3C7]/75 to-[#FFF1F2]/75 px-5 py-4'
     : 'rounded-2xl border border-line bg-rose-tint/45 px-5 py-4';
 
-  const infoWrapClass = isMarketplace
+  const infoWrapClass = isMegaBazaar
+    ? 'space-y-4 rounded-lg border border-slate-200 bg-white p-5 shadow-2xs lg:col-span-6'
+    : isTechMall
+    ? 'space-y-5 rounded-xl border border-slate-300 bg-white p-5 shadow-xs sm:p-6 lg:col-span-6'
+    : isVelvetMart
+    ? 'space-y-5 rounded-[28px] border border-indigo-100 bg-white p-5 shadow-[0_18px_40px_-26px_rgba(55,48,163,0.2)] sm:p-7 lg:col-span-6'
+    : isMarketplace
     ? 'space-y-5 rounded-xl border border-line bg-white p-5 shadow-2xs lg:col-span-6'
     : isHarvest
     ? 'space-y-5 rounded-[30px] border border-[#E6E2DC] bg-white p-5 shadow-[0_18px_40px_-24px_rgba(13,148,136,0.25)] sm:p-7 lg:col-span-6'
@@ -96,6 +119,12 @@ export function DefaultProductLayout({
 
   const buyNowClass = isFashion
     ? 'rounded-none border border-ink bg-transparent text-ink hover:bg-ink hover:text-canvas'
+    : isMegaBazaar
+    ? 'rounded-md bg-[#F59E0B] text-slate-900 font-black hover:bg-[#D97706]'
+    : isTechMall
+    ? 'rounded-lg bg-[#0F172A] text-cyan-400 font-mono font-bold hover:bg-slate-800'
+    : isVelvetMart
+    ? 'rounded-full bg-[#D97706] text-white font-extrabold hover:bg-[#B45309]'
     : isMarketplace
     ? 'rounded-lg bg-ink text-white hover:bg-ink/90'
     : isOrganic
@@ -110,11 +139,21 @@ export function DefaultProductLayout({
 
   const wishlistBtnShape = isFashion
     ? 'rounded-none border border-line bg-white hover:border-ink'
+    : isMegaBazaar
+    ? 'rounded-md border border-slate-200 bg-white hover:border-[#EE4D2D]'
+    : isTechMall
+    ? 'rounded-lg border border-slate-300 bg-white hover:border-[#2563EB]'
     : isMarketplace
     ? 'rounded-lg border border-line bg-white hover:border-rose-brand'
     : 'rounded-full border border-line bg-white hover:border-rose-brand';
 
-  const themePerks = isOrganic
+  const themePerks = isMegaBazaar
+    ? ['Flash Price Lock', 'COD 64 Districts', '7-Day Easy Return']
+    : isTechMall
+    ? ['Official Warranty', 'Sealed Genuine Unit', 'Same-Day Dhaka']
+    : isVelvetMart
+    ? ['Prime Cashback', 'Free Over ৳1,800', 'Verified Seller']
+    : isOrganic
     ? ['100% Pure & Lab-Tested', 'Sealed Fresh Jar', 'Cash on Delivery']
     : isCitrus
     ? ['Farm-Direct Freshness', 'Zero Chemicals', 'Express Delivery']
@@ -136,7 +175,7 @@ export function DefaultProductLayout({
       <div className="grid gap-8 lg:grid-cols-12 lg:gap-10">
         {/* Image Gallery */}
         <div className="space-y-3 lg:col-span-6">
-          <div className={isFashion ? 'border border-line bg-white p-1' : isCitrus ? 'rounded-[28px] border-2 border-[#D6E4C9] bg-white p-1.5' : isHarvest ? 'rounded-[30px] bg-gradient-to-br from-[#059669]/25 via-[#F59E0B]/20 to-[#F43F5E]/25 p-1.5' : ''}>
+          <div className={isFashion ? 'border border-line bg-white p-1' : isMegaBazaar ? 'rounded-lg border border-slate-200 bg-white p-1' : isTechMall ? 'rounded-xl border border-slate-800 bg-[#0F172A] p-1.5' : isVelvetMart ? 'rounded-[28px] border border-indigo-100 bg-white p-1.5 shadow-sm' : isCitrus ? 'rounded-[28px] border-2 border-[#D6E4C9] bg-white p-1.5' : isHarvest ? 'rounded-[30px] bg-gradient-to-br from-[#059669]/25 via-[#F59E0B]/20 to-[#F43F5E]/25 p-1.5' : ''}>
             <SwipeableProductImage
               images={images}
               selectedIdx={selectedImageIdx}

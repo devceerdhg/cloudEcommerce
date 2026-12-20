@@ -29,6 +29,9 @@ export function RegisterPage() {
   const isCitrus = activeTheme === 'citrus';
   const isMarketplace = activeTheme === 'marketplace';
   const isOrganic = activeTheme === 'organic';
+  const isMegaBazaar = activeTheme === 'megabazaar';
+  const isTechMall = activeTheme === 'techmall';
+  const isVelvetMart = activeTheme === 'velvetmart';
 
   const {
     register,
@@ -124,6 +127,60 @@ export function RegisterPage() {
       </p>
     </>
   );
+
+  if (isTechMall) {
+    return (
+      <div className="mx-auto grid max-w-4xl overflow-hidden rounded-xl border border-slate-800 bg-[#0F172A] text-white shadow-2xl md:grid-cols-12">
+        <div className="relative hidden md:col-span-5 md:block">
+          <img loading="lazy" decoding="async" src={meta.registerImage} alt={meta.brandLabel} className="h-full w-full object-cover opacity-50" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#020617] via-[#0F172A]/60 to-transparent" />
+          <div className="absolute bottom-6 left-6 right-6">
+            <span className="inline-block rounded border border-cyan-500/40 bg-cyan-500/10 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-cyan-400">
+              {meta.brandLabel}
+            </span>
+            <p className="mt-2 font-sans text-xl font-black leading-snug">{meta.registerTagline}</p>
+          </div>
+        </div>
+        <div className="bg-[#0F172A] p-7 sm:p-10 md:col-span-7 [&_h2]:text-white [&_label]:text-slate-300 [&_p.text-ink-muted]:text-slate-400 [&_input]:border-slate-700 [&_input]:bg-slate-900 [&_input]:text-white">
+          {formContent}
+        </div>
+      </div>
+    );
+  }
+
+  if (isVelvetMart) {
+    return (
+      <div className="mx-auto max-w-lg overflow-hidden rounded-[32px] border border-indigo-100 bg-white shadow-[0_26px_60px_-28px_rgba(55,48,163,0.32)]">
+        <div className="bg-gradient-to-r from-[#312E81] via-[#3730A3] to-[#6366F1] px-7 py-6 text-white">
+          <span className="inline-block rounded-full bg-[#D97706] px-3 py-0.5 text-[10px] font-extrabold uppercase tracking-[0.18em] text-white">
+            Join Prime Free
+          </span>
+          <p className="mt-2 font-serif text-xl font-bold">{meta.registerTagline}</p>
+        </div>
+        <div className="p-7 sm:p-9">{formContent}</div>
+      </div>
+    );
+  }
+
+  if (isMegaBazaar) {
+    return (
+      <div className="mx-auto grid max-w-4xl overflow-hidden rounded-lg border-2 border-[#EE4D2D]/20 bg-white shadow-lg md:grid-cols-12">
+        <div className="p-7 sm:p-10 md:col-span-7">
+          <div className="mb-4 h-1.5 w-16 rounded bg-[#EE4D2D]" />
+          {formContent}
+        </div>
+        <div className="relative hidden bg-gradient-to-br from-[#EE4D2D] to-[#F97316] p-8 text-white md:col-span-5 md:flex md:flex-col md:justify-between">
+          <span className="inline-block w-fit rounded bg-[#FDE047] px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-slate-900">
+            Welcome Voucher
+          </span>
+          <div>
+            <h3 className="text-2xl font-black leading-tight">{meta.registerTagline}</h3>
+            <p className="mt-2 text-xs text-white/90">Instant access to Mega Flash Drops &amp; COD tracking.</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   if (isMint) {
     return (

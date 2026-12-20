@@ -1205,3 +1205,89 @@ html[data-site-theme="organic"] main a.group:hover {
 html[data-site-theme="fashion"] main a.group:hover {
   border-color: #141414 !important;
 }
+
+/* ===== MegaBazaar Express (Crimson-Orange Flash Marketplace) ===== */
+html[data-site-theme="megabazaar"] body {
+  background-color: var(--color-canvas, #F5F5F5);
+  color: var(--color-ink, #1F2937);
+}
+html[data-site-theme="megabazaar"] main .bg-rose-brand {
+  background-color: #EE4D2D !important;
+}
+html[data-site-theme="megabazaar"] main .text-rose-brand {
+  color: #EE4D2D !important;
+}
+html[data-site-theme="megabazaar"] main .bg-rose-tint {
+  background-color: #FFF1EE !important;
+}
+html[data-site-theme="megabazaar"] main .bg-gradient-to-r.from-rose-brand.to-rose-deep {
+  background-image: linear-gradient(90deg, #EE4D2D 0%, #F59E0B 100%) !important;
+  color: #FFFFFF !important;
+}
+html[data-site-theme="megabazaar"] main a.group:hover {
+  border-color: #EE4D2D !important;
+  box-shadow: 0 10px 24px -14px rgba(238, 77, 45, 0.35) !important;
+}
+html[data-site-theme="megabazaar"] nav.fixed.bottom-0 {
+  background-color: #FFFFFF !important;
+  border-top: 2px solid #EE4D2D !important;
+}
+
+/* ===== NexTech Mall (Dark Cyber Navy + Cobalt/Cyan Tech Marketplace) ===== */
+html[data-site-theme="techmall"] body {
+  background-color: var(--color-canvas, #F1F5F9);
+  color: var(--color-ink, #0F172A);
+}
+html[data-site-theme="techmall"] main .bg-rose-brand {
+  background-color: #2563EB !important;
+}
+html[data-site-theme="techmall"] main .text-rose-brand {
+  color: #2563EB !important;
+}
+html[data-site-theme="techmall"] main .bg-rose-tint {
+  background-color: #EFF6FF !important;
+}
+html[data-site-theme="techmall"] main .bg-gradient-to-r.from-rose-brand.to-rose-deep {
+  background-image: linear-gradient(90deg, #0F172A 0%, #2563EB 100%) !important;
+  color: #22D3EE !important;
+}
+html[data-site-theme="techmall"] main a.group {
+  border-color: #CBD5E1;
+}
+html[data-site-theme="techmall"] main a.group:hover {
+  border-color: #2563EB !important;
+  box-shadow: 0 14px 30px -16px rgba(37, 99, 235, 0.3) !important;
+}
+html[data-site-theme="techmall"] nav.fixed.bottom-0 {
+  background-color: #0F172A !important;
+  border-top-color: #1E293B !important;
+  color: #E2E8F0 !important;
+}
+
+/* ===== VelvetMart Prime (Royal Indigo & Gold Department Store) ===== */
+html[data-site-theme="velvetmart"] body {
+  background-color: var(--color-canvas, #F8F9FC);
+  color: var(--color-ink, #18181B);
+}
+html[data-site-theme="velvetmart"] main .bg-rose-brand {
+  background-color: #3730A3 !important;
+}
+html[data-site-theme="velvetmart"] main .text-rose-brand {
+  color: #3730A3 !important;
+}
+html[data-site-theme="velvetmart"] main .bg-rose-tint {
+  background-color: #EEF2FF !important;
+}
+html[data-site-theme="velvetmart"] main .bg-gradient-to-r.from-rose-brand.to-rose-deep {
+  background-image: linear-gradient(90deg, #3730A3 0%, #D97706 100%) !important;
+  color: #FFFFFF !important;
+}
+html[data-site-theme="velvetmart"] main a.group:hover {
+  border-color: #6366F1 !important;
+  box-shadow: 0 16px 34px -18px rgba(55, 48, 163, 0.28) !important;
+}
+html[data-site-theme="velvetmart"] nav.fixed.bottom-0 {
+  background-color: rgba(248, 249, 252, 0.96) !important;
+  border-top-color: #E0E7FF !important;
+  backdrop-filter: blur(12px);
+}

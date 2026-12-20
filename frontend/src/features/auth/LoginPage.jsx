@@ -27,6 +27,9 @@ export function LoginPage() {
   const isCitrus = activeTheme === 'citrus';
   const isMarketplace = activeTheme === 'marketplace';
   const isOrganic = activeTheme === 'organic';
+  const isMegaBazaar = activeTheme === 'megabazaar';
+  const isTechMall = activeTheme === 'techmall';
+  const isVelvetMart = activeTheme === 'velvetmart';
   const from = location.state?.from?.pathname || '/account';
 
   const [mode, setMode] = useState('password'); // 'password' | 'otp'
@@ -118,6 +121,10 @@ export function LoginPage() {
 
   const toggleWrapClass = isFashion
     ? 'rounded-none border border-line bg-canvas p-1'
+    : isMegaBazaar
+    ? 'rounded-md border border-slate-200 bg-slate-100 p-1'
+    : isTechMall
+    ? 'rounded-lg border border-slate-700 bg-slate-900 p-1'
     : isMarketplace
     ? 'rounded-lg border border-line bg-canvas p-1'
     : isCitrus
@@ -126,6 +133,12 @@ export function LoginPage() {
 
   const toggleBtnActive = isFashion
     ? 'rounded-none bg-ink text-canvas'
+    : isMegaBazaar
+    ? 'rounded bg-[#EE4D2D] text-white font-black'
+    : isTechMall
+    ? 'rounded-md bg-[#2563EB] text-white font-bold'
+    : isVelvetMart
+    ? 'rounded-full bg-[#3730A3] text-white font-bold'
     : isMarketplace
     ? 'rounded-md bg-rose-brand text-white'
     : isOrganic
@@ -342,6 +355,63 @@ export function LoginPage() {
       </p>
     </>
   );
+
+  // NexTech Mall: Sleek Dark Obsidian Command Card
+  if (isTechMall) {
+    return (
+      <div className="mx-auto grid max-w-4xl overflow-hidden rounded-xl border border-slate-800 bg-[#0F172A] text-white shadow-2xl md:grid-cols-12">
+        <div className="relative hidden md:col-span-5 md:block">
+          <img loading="lazy" decoding="async" src={meta.loginImage} alt={meta.brandLabel} className="h-full w-full object-cover opacity-55" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#020617] via-[#0F172A]/60 to-transparent" />
+          <div className="absolute bottom-6 left-6 right-6">
+            <span className="inline-block rounded border border-cyan-500/40 bg-cyan-500/10 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-cyan-400">
+              {meta.brandLabel}
+            </span>
+            <p className="mt-2 font-sans text-xl font-black leading-snug">{meta.tagline}</p>
+          </div>
+        </div>
+        <div className="bg-[#0F172A] p-7 sm:p-10 md:col-span-7 [&_h2]:text-white [&_label]:text-slate-300 [&_p.text-ink-muted]:text-slate-400 [&_input]:border-slate-700 [&_input]:bg-slate-900 [&_input]:text-white">
+          {formInner}
+        </div>
+      </div>
+    );
+  }
+
+  // VelvetMart Prime: Elevated Royal Indigo & Gold Centered Club Card
+  if (isVelvetMart) {
+    return (
+      <div className="mx-auto max-w-lg overflow-hidden rounded-[32px] border border-indigo-100 bg-white shadow-[0_26px_60px_-28px_rgba(55,48,163,0.32)]">
+        <div className="bg-gradient-to-r from-[#312E81] via-[#3730A3] to-[#6366F1] px-7 py-6 text-white">
+          <span className="inline-block rounded-full bg-[#D97706] px-3 py-0.5 text-[10px] font-extrabold uppercase tracking-[0.18em] text-white">
+            {meta.brandLabel}
+          </span>
+          <p className="mt-2 font-serif text-xl font-bold">{meta.tagline}</p>
+        </div>
+        <div className="p-7 sm:p-9">{formInner}</div>
+      </div>
+    );
+  }
+
+  // MegaBazaar Express: High-energy Crimson-Orange Flash Split Card
+  if (isMegaBazaar) {
+    return (
+      <div className="mx-auto grid max-w-4xl overflow-hidden rounded-lg border-2 border-[#EE4D2D]/20 bg-white shadow-lg md:grid-cols-12">
+        <div className="p-7 sm:p-10 md:col-span-7">
+          <div className="mb-4 h-1.5 w-16 rounded bg-[#EE4D2D]" />
+          {formInner}
+        </div>
+        <div className="relative hidden bg-gradient-to-br from-[#EE4D2D] to-[#F97316] p-8 text-white md:col-span-5 md:flex md:flex-col md:justify-between">
+          <span className="inline-block w-fit rounded bg-[#FDE047] px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-slate-900">
+            Flash Member Perks
+          </span>
+          <div>
+            <h3 className="text-2xl font-black leading-tight">{meta.tagline}</h3>
+            <p className="mt-2 text-xs text-white/90">Use voucher <strong>MEGA10</strong> on your first cart today.</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   // Botanica Mint: Calm centered glass card layout
   if (isMint) {

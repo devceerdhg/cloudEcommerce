@@ -26,6 +26,9 @@ export function CartDrawer() {
   const isMint = activeTheme === 'mint';
   const isCitrus = activeTheme === 'citrus';
   const isHarvest = activeTheme === 'harvest';
+  const isMegaBazaar = activeTheme === 'megabazaar';
+  const isTechMall = activeTheme === 'techmall';
+  const isVelvetMart = activeTheme === 'velvetmart';
 
   const {
     items,
@@ -70,6 +73,12 @@ export function CartDrawer() {
 
   const drawerHeading = isFashion
     ? 'Shopping Bag'
+    : isMegaBazaar
+    ? 'Flash Cart'
+    : isTechMall
+    ? 'CART_ITEMS'
+    : isVelvetMart
+    ? 'Prime Bag'
     : isMarketplace
     ? 'My Cart'
     : isOrganic
@@ -84,15 +93,19 @@ export function CartDrawer() {
 
   const thumbShape = isFashion
     ? 'rounded-none'
-    : isMarketplace
+    : isMegaBazaar
+    ? 'rounded-md'
+    : isMarketplace || isTechMall
     ? 'rounded-lg'
-    : isMint || isCitrus || isHarvest
+    : isMint || isCitrus || isHarvest || isVelvetMart
     ? 'rounded-2xl'
     : 'rounded-xl';
 
   const btnShape = isFashion
     ? 'rounded-none'
-    : isMarketplace
+    : isMegaBazaar
+    ? 'rounded-md'
+    : isMarketplace || isTechMall
     ? 'rounded-lg'
     : 'rounded-full';
 
@@ -155,7 +168,7 @@ export function CartDrawer() {
 
       <aside className={`animate-drawer-right relative flex h-full w-full max-w-md flex-col shadow-2xl ${meta.drawerBodyClass}`}>
         {/* Theme Accent Top Hairline */}
-        {(isHarvest || isCitrus || isOrganic || isMint) && (
+        {(isHarvest || isCitrus || isOrganic || isMint || isMegaBazaar || isTechMall || isVelvetMart) && (
           <div className={`h-1 w-full shrink-0 ${meta.drawerAccentBar}`} />
         )}
 
@@ -189,7 +202,7 @@ export function CartDrawer() {
 
         {/* Free Shipping Progress Strip */}
         {items.length > 0 && (
-          <div className={`border-b border-line px-5 py-3 ${isFashion ? 'bg-white' : isCitrus ? 'bg-[#FFFCE0]' : isHarvest ? 'bg-gradient-to-r from-[#ECFDF5] via-[#FEF3C7]/70 to-[#FFF1F2]/70' : isOrganic ? 'bg-[#EEF5F0]' : isMint ? 'bg-[#ECF5F1]' : 'bg-white'}`}>
+          <div className={`border-b border-line px-5 py-3 ${isFashion ? 'bg-white' : isMegaBazaar ? 'bg-[#FFF1EE]' : isTechMall ? 'bg-[#1E293B] text-white [&_span.text-ink]:text-white [&_span.text-ink-muted]:text-cyan-400' : isVelvetMart ? 'bg-gradient-to-r from-[#EEF2FF] to-[#FFFBEB]' : isCitrus ? 'bg-[#FFFCE0]' : isHarvest ? 'bg-gradient-to-r from-[#ECFDF5] via-[#FEF3C7]/70 to-[#FFF1F2]/70' : isOrganic ? 'bg-[#EEF5F0]' : isMint ? 'bg-[#ECF5F1]' : 'bg-white'}`}>
             <div className="flex items-center justify-between gap-2 text-[11px] font-semibold">
               <span className="inline-flex items-center gap-1.5 text-ink">
                 {freeShipUnlocked ? (

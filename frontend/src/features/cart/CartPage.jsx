@@ -27,6 +27,9 @@ export function CartPage() {
   const isMint = activeTheme === 'mint';
   const isCitrus = activeTheme === 'citrus';
   const isHarvest = activeTheme === 'harvest';
+  const isMegaBazaar = activeTheme === 'megabazaar';
+  const isTechMall = activeTheme === 'techmall';
+  const isVelvetMart = activeTheme === 'velvetmart';
 
   const {
     items,
@@ -84,6 +87,12 @@ export function CartPage() {
 
   const cartTitle = isFashion
     ? 'Your Shopping Bag'
+    : isMegaBazaar
+    ? 'MegaBazaar Flash Cart'
+    : isTechMall
+    ? 'Your Tech Order Cart'
+    : isVelvetMart
+    ? 'Your Prime Shopping Bag'
     : isMarketplace
     ? 'Shopping Cart'
     : isOrganic

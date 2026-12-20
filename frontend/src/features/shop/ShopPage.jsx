@@ -40,6 +40,9 @@ export function ShopPage() {
   const isHarvest = activeSiteTheme === 'harvest';
   const isFashion = activeSiteTheme === 'fashion';
   const isOrganic = activeSiteTheme === 'organic';
+  const isMegaBazaar = activeSiteTheme === 'megabazaar';
+  const isTechMall = activeSiteTheme === 'techmall';
+  const isVelvetMart = activeSiteTheme === 'velvetmart';
 
   const catalogEyebrow = isFashion
     ? 'Atelier Collection'
@@ -51,6 +54,12 @@ export function ShopPage() {
     ? 'Mango Berry Harvest'
     : isMint
     ? 'Botanica Mint Archive'
+    : isMegaBazaar
+    ? 'MegaBazaar Flash Catalog'
+    : isTechMall
+    ? 'NexTech Official Catalog'
+    : isVelvetMart
+    ? 'VelvetMart Prime Departments'
     : 'Maison Rose Catalog';
 
   const filters = {
@@ -148,16 +157,169 @@ export function ShopPage() {
   const brands = firstPage?.filtersMeta?.brands || [];
   const activeCategory = categories.find((c) => c.slug === filters.category);
 
-  const shopGridClass = isMarketplace
-    ? mp.desktopColumns >= 6
-      ? 'grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5'
-      : 'grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4'
+  const shopGridClass = isMarketplace || isMegaBazaar
+    ? 'grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4'
+    : isTechMall
+    ? 'grid grid-cols-2 gap-3.5 sm:grid-cols-3 xl:grid-cols-4'
     : 'grid grid-cols-2 gap-3.5 sm:gap-6 xl:grid-cols-3';
 
   return (
     <div className="space-y-6">
       {/* Visual Category / Catalog Banner */}
-      {isHarvest ? (
+      {isMegaBazaar ? (
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg bg-gradient-to-r from-[#EE4D2D] to-[#F97316] px-5 py-5 text-white shadow-sm">
+            <div>
+              <span className="inline-block rounded bg-[#FDE047] px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-slate-900">
+                {catalogEyebrow}
+              </span>
+              <h1 className="mt-1.5 text-2xl font-black tracking-tight sm:text-3xl">
+                {activeCategory?.name || 'All Flash Deals & Products'}
+              </h1>
+              <p className="text-xs text-[#FEF3C7]">
+                {pagination.total} items live · Use code <strong className="text-white">MEGA10</strong> for instant savings
+              </p>
+            </div>
+            <div className="flex items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => setMobileFiltersOpen(true)}
+                className="inline-flex h-10 items-center justify-center gap-2 rounded-md bg-white px-4 text-xs font-black text-[#EE4D2D] lg:hidden"
+              >
+                <SlidersHorizontal className="h-3.5 w-3.5" /> Filter
+              </button>
+              <CustomSelect
+                variant="pill"
+                value={filters.sort}
+                onChange={(sort) => updateFilters({ sort })}
+                className="w-48"
+                options={[
+                  { value: 'popular', label: 'Best Selling' },
+                  { value: 'newest', label: 'Newest Drops' },
+                  { value: 'price_asc', label: 'Price: Low to High' },
+                  { value: 'price_desc', label: 'Price: High to Low' },
+                  { value: 'rating', label: 'Top Rated' },
+                ]}
+              />
+            </div>
+          </div>
+          {categories.length > 0 && (
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+              <Link to="/shop" className={`shrink-0 rounded-md border px-3.5 py-1.5 text-xs font-extrabold ${!filters.category ? 'border-[#EE4D2D] bg-[#EE4D2D] text-white' : 'border-slate-200 bg-white text-slate-700 hover:border-[#EE4D2D]'}`}>
+                All Deals ({pagination.total})
+              </Link>
+              {categories.map((cat) => (
+                <Link key={cat._id} to={`/category/${cat.slug}`} className={`shrink-0 rounded-md border px-3 py-1.5 text-xs font-bold ${filters.category === cat.slug ? 'border-[#EE4D2D] bg-[#FFF1EE] text-[#EE4D2D]' : 'border-slate-200 bg-white text-slate-600 hover:border-[#EE4D2D]'}`}>
+                  {cat.name}
+                </Link>
+              ))}
+            </div>
+          )}
+        </div>
+      ) : isTechMall ? (
+        <div className="space-y-4">
+          <div className="relative overflow-hidden rounded-xl border border-slate-800 bg-gradient-to-r from-[#0F172A] via-[#1E293B] to-[#0F172A] p-5 text-white sm:p-7">
+            <div className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-[#2563EB]/25 blur-3xl" />
+            <div className="relative z-10 flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <span className="inline-block rounded border border-cyan-500/40 bg-cyan-500/10 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-cyan-400">
+                  {catalogEyebrow}
+                </span>
+                <h1 className="mt-2 text-2xl font-black tracking-tight sm:text-3xl">
+                  {activeCategory?.name || 'Verified Hardware & Gear'}
+                </h1>
+                <p className="mt-0.5 font-mono text-xs text-slate-300">
+                  {pagination.total} IN_STOCK_UNITS · OFFICIAL_WARRANTY
+                </p>
+              </div>
+              <div className="flex items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setMobileFiltersOpen(true)}
+                  className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-slate-700 bg-slate-800 px-4 text-xs font-bold text-cyan-400 lg:hidden"
+                >
+                  <SlidersHorizontal className="h-3.5 w-3.5" /> Specs
+                </button>
+                <CustomSelect
+                  variant="pill"
+                  value={filters.sort}
+                  onChange={(sort) => updateFilters({ sort })}
+                  className="w-48"
+                  options={[
+                    { value: 'newest', label: 'Latest Releases' },
+                    { value: 'popular', label: 'Most Popular' },
+                    { value: 'price_asc', label: 'Price: Low to High' },
+                    { value: 'price_desc', label: 'Price: High to Low' },
+                    { value: 'rating', label: 'Top Rated' },
+                  ]}
+                />
+              </div>
+            </div>
+          </div>
+          {categories.length > 0 && (
+            <div className="flex items-center gap-2 overflow-x-auto pb-1">
+              <Link to="/shop" className={`shrink-0 rounded-lg border px-3.5 py-1.5 font-mono text-[11px] font-bold ${!filters.category ? 'border-[#2563EB] bg-[#2563EB] text-white' : 'border-slate-300 bg-white text-slate-700 hover:border-[#2563EB]'}`}>
+                ALL ({pagination.total})
+              </Link>
+              {categories.map((cat) => (
+                <Link key={cat._id} to={`/category/${cat.slug}`} className={`shrink-0 rounded-lg border px-3 py-1.5 font-mono text-[11px] font-bold ${filters.category === cat.slug ? 'border-cyan-500 bg-[#0F172A] text-cyan-400' : 'border-slate-300 bg-white text-slate-600 hover:border-[#2563EB]'}`}>
+                  {cat.name}
+                </Link>
+              ))}
+            </div>
+          )}
+        </div>
+      ) : isVelvetMart ? (
+        <div className="space-y-4">
+          <div className="flex flex-col gap-4 rounded-[30px] bg-gradient-to-r from-[#312E81] via-[#3730A3] to-[#6366F1] p-5 text-white shadow-[0_20px_44px_-22px_rgba(55,48,163,0.45)] sm:flex-row sm:items-center sm:justify-between sm:p-7">
+            <div>
+              <span className="inline-block rounded-full bg-[#D97706] px-3 py-0.5 text-[10px] font-extrabold uppercase tracking-[0.18em] text-white">
+                {catalogEyebrow}
+              </span>
+              <h1 className="mt-1.5 font-serif text-2xl font-bold sm:text-3xl">
+                {activeCategory?.name || 'All VelvetMart Departments'}
+              </h1>
+              <p className="mt-0.5 text-xs text-indigo-100">
+                {pagination.total} curated products · Free Prime delivery over ৳1,800
+              </p>
+            </div>
+            <div className="flex items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => setMobileFiltersOpen(true)}
+                className="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-white px-4 text-xs font-bold text-[#3730A3] lg:hidden"
+              >
+                <SlidersHorizontal className="h-3.5 w-3.5" /> Filter
+              </button>
+              <CustomSelect
+                variant="pill"
+                value={filters.sort}
+                onChange={(sort) => updateFilters({ sort })}
+                className="w-48"
+                options={[
+                  { value: 'newest', label: 'New Arrivals' },
+                  { value: 'popular', label: 'Prime Favorites' },
+                  { value: 'price_asc', label: 'Price: Low to High' },
+                  { value: 'price_desc', label: 'Price: High to Low' },
+                  { value: 'rating', label: 'Top Rated' },
+                ]}
+              />
+            </div>
+          </div>
+          {categories.length > 0 && (
+            <div className="flex items-center gap-2 overflow-x-auto pb-1">
+              <Link to="/shop" className={`shrink-0 rounded-full border px-4 py-1.5 text-xs font-bold ${!filters.category ? 'border-[#3730A3] bg-[#3730A3] text-white' : 'border-indigo-100 bg-white text-zinc-700 hover:border-[#3730A3]'}`}>
+                All ({pagination.total})
+              </Link>
+              {categories.map((cat) => (
+                <Link key={cat._id} to={`/category/${cat.slug}`} className={`shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-semibold ${filters.category === cat.slug ? 'border-[#D97706] bg-[#FEF3C7] text-[#92400E]' : 'border-indigo-100 bg-white text-zinc-600 hover:border-[#6366F1]'}`}>
+                  {cat.name}
+                </Link>
+              ))}
+            </div>
+          )}
+        </div>
+      ) : isHarvest ? (
         <div className="space-y-4">
           <div
             style={{

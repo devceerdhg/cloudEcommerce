@@ -186,6 +186,12 @@ export function SiteThemeCustomizerPanel() {
     selectedCategoryId === 'all' || themeAssignments.citrus === selectedCategoryId;
   const visibleHarvest =
     selectedCategoryId === 'all' || themeAssignments.harvest === selectedCategoryId;
+  const visibleMegaBazaar =
+    selectedCategoryId === 'all' || themeAssignments.megabazaar === selectedCategoryId;
+  const visibleTechMall =
+    selectedCategoryId === 'all' || themeAssignments.techmall === selectedCategoryId;
+  const visibleVelvetMart =
+    selectedCategoryId === 'all' || themeAssignments.velvetmart === selectedCategoryId;
   const activeCatObj = themeCategories.find((c) => c.id === selectedCategoryId) || null;
   const getCatBadge = (themeId) =>
     themeCategories.find((c) => c.id === themeAssignments[themeId]) || null;
@@ -205,6 +211,12 @@ export function SiteThemeCustomizerPanel() {
         ? 'Activated Citrus Meadow Theme across the entire storefront & archive!'
         : themeId === 'harvest'
         ? 'Activated Mango Berry Harvest Theme across the entire storefront & archive!'
+        : themeId === 'megabazaar'
+        ? 'Activated MegaBazaar Express Theme across all public pages!'
+        : themeId === 'techmall'
+        ? 'Activated NexTech Mall Theme across all public pages!'
+        : themeId === 'velvetmart'
+        ? 'Activated VelvetMart Prime Theme across all public pages!'
         : 'Switched back to Default Boutique (Rose Editorial) Theme!'
     );
   };
@@ -473,7 +485,7 @@ export function SiteThemeCustomizerPanel() {
         )}
 
         <div className="mt-5 grid gap-5 md:grid-cols-2">
-          {!visibleDefault && !visibleMarketplace && !visibleFashion && !visibleOrganic && !visibleMint && !visibleCitrus && !visibleHarvest && activeCatObj && (
+          {!visibleDefault && !visibleMarketplace && !visibleMegaBazaar && !visibleTechMall && !visibleVelvetMart && !visibleFashion && !visibleOrganic && !visibleMint && !visibleCitrus && !visibleHarvest && activeCatObj && (
             <div className="col-span-full flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-slate-50/70 px-6 py-10 text-center">
               <span
                 className="mb-3 inline-flex h-10 w-10 items-center justify-center rounded-xl text-white shadow-2xs"
@@ -1336,6 +1348,241 @@ export function SiteThemeCustomizerPanel() {
                       {c.name}
                     </option>
                   ))}
+                </select>
+              </div>
+            </div>
+          </div>
+          )}
+
+          {/* Card 8: MegaBazaar Express (Crimson-Orange Flash Marketplace) */}
+          {visibleMegaBazaar && (
+          <div
+            role="button"
+            tabIndex={0}
+            onClick={() => handleThemeSwitch('megabazaar')}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') handleThemeSwitch('megabazaar');
+            }}
+            className={`group flex cursor-pointer flex-col justify-between rounded-2xl border-2 p-5 text-left transition ${
+              activeTheme === 'megabazaar'
+                ? 'border-indigo-600 bg-indigo-50/35 ring-2 ring-indigo-600/20'
+                : 'border-slate-200 bg-white hover:border-slate-300'
+            }`}
+          >
+            <div className="space-y-4">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="inline-flex items-center gap-1 rounded-md bg-[#EE4D2D] px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-white">
+                      Flash Marketplace
+                    </span>
+                    {getCatBadge('megabazaar') && (
+                      <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2 py-0.5 text-[10px] font-semibold text-slate-700">
+                        <span className="h-1.5 w-1.5 rounded-full bg-[#EE4D2D]" />
+                        {getCatBadge('megabazaar').name}
+                      </span>
+                    )}
+                  </div>
+                  <h3 className="mt-1.5 text-base font-bold text-slate-900">
+                    MegaBazaar Express (Daraz / Shopee Style)
+                  </h3>
+                  <p className="mt-1 text-xs text-slate-500">
+                    High-velocity crimson-orange flash megastore with amber vouchers, dense 5-col grid, flash cart drawer &amp; distinct archive/single/checkout/login pages.
+                  </p>
+                </div>
+                {activeTheme === 'megabazaar' ? (
+                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-indigo-600 px-3 py-1 text-[11px] font-bold text-white">
+                    <Check className="h-3.5 w-3.5" /> Active
+                  </span>
+                ) : (
+                  <span className="shrink-0 rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-[11px] font-semibold text-slate-600 group-hover:border-indigo-400 group-hover:text-indigo-600">
+                    Activate
+                  </span>
+                )}
+              </div>
+              <div className="overflow-hidden rounded-xl border border-slate-200 bg-[#F5F5F5] p-3">
+                <div className="mb-2 h-2.5 rounded bg-gradient-to-r from-[#EE4D2D] to-[#F97316]" />
+                <div className="mb-2 grid grid-cols-3 gap-1.5">
+                  <div className="h-10 rounded bg-[#1F2937]" />
+                  <div className="h-10 rounded bg-[#EE4D2D]" />
+                  <div className="h-10 rounded bg-[#FDE047]" />
+                </div>
+                <div className="grid grid-cols-5 gap-1">
+                  {[0, 1, 2, 3, 4].map((i) => (
+                    <div key={i} className="aspect-square rounded border border-slate-200 bg-white" />
+                  ))}
+                </div>
+              </div>
+            </div>
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 text-[11px]">
+              <div className="flex items-center gap-1">
+                {['#EE4D2D', '#F97316', '#FDE047', '#1F2937'].map((hex) => (
+                  <span key={hex} className="h-4 w-4 rounded-full border border-slate-300" style={{ backgroundColor: hex }} />
+                ))}
+              </div>
+              <div onClick={(e) => e.stopPropagation()}>
+                <select
+                  value={themeAssignments.megabazaar || 'marketplace'}
+                  onChange={(e) => { assignThemeCategory('megabazaar', e.target.value); toast.success('Theme category updated'); }}
+                  className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-[10.5px] font-semibold text-slate-700 outline-none focus:border-indigo-500"
+                >
+                  {themeCategories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                </select>
+              </div>
+            </div>
+          </div>
+          )}
+
+          {/* Card 9: NexTech Mall (Dark Cyber Navy + Cobalt/Cyan Tech Mall) */}
+          {visibleTechMall && (
+          <div
+            role="button"
+            tabIndex={0}
+            onClick={() => handleThemeSwitch('techmall')}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') handleThemeSwitch('techmall');
+            }}
+            className={`group flex cursor-pointer flex-col justify-between rounded-2xl border-2 p-5 text-left transition ${
+              activeTheme === 'techmall'
+                ? 'border-indigo-600 bg-indigo-50/35 ring-2 ring-indigo-600/20'
+                : 'border-slate-200 bg-white hover:border-slate-300'
+            }`}
+          >
+            <div className="space-y-4">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="inline-flex items-center gap-1 rounded-md bg-[#0F172A] px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-cyan-400">
+                      Tech Marketplace
+                    </span>
+                    {getCatBadge('techmall') && (
+                      <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2 py-0.5 text-[10px] font-semibold text-slate-700">
+                        <span className="h-1.5 w-1.5 rounded-full bg-[#2563EB]" />
+                        {getCatBadge('techmall').name}
+                      </span>
+                    )}
+                  </div>
+                  <h3 className="mt-1.5 text-base font-bold text-slate-900">
+                    NexTech Mall (Dark Command &amp; Cobalt)
+                  </h3>
+                  <p className="mt-1 text-xs text-slate-500">
+                    Sleek obsidian navy header &amp; hero, electric cobalt buttons, cyan badges, dark login &amp; tech-styled archive/single/cart/checkout/profile pages.
+                  </p>
+                </div>
+                {activeTheme === 'techmall' ? (
+                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-indigo-600 px-3 py-1 text-[11px] font-bold text-white">
+                    <Check className="h-3.5 w-3.5" /> Active
+                  </span>
+                ) : (
+                  <span className="shrink-0 rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-[11px] font-semibold text-slate-600 group-hover:border-indigo-400 group-hover:text-indigo-600">
+                    Activate
+                  </span>
+                )}
+              </div>
+              <div className="overflow-hidden rounded-xl border border-slate-800 bg-[#0F172A] p-3">
+                <div className="mb-2 h-2.5 rounded bg-gradient-to-r from-[#2563EB] to-[#06B6D4]" />
+                <div className="mb-2 grid grid-cols-12 gap-1.5">
+                  <div className="col-span-8 h-10 rounded bg-slate-800" />
+                  <div className="col-span-4 h-10 rounded bg-[#2563EB]" />
+                </div>
+                <div className="grid grid-cols-4 gap-1.5">
+                  {[0, 1, 2, 3].map((i) => (
+                    <div key={i} className="aspect-square rounded border border-slate-700 bg-slate-900" />
+                  ))}
+                </div>
+              </div>
+            </div>
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 text-[11px]">
+              <div className="flex items-center gap-1">
+                {['#0F172A', '#2563EB', '#06B6D4', '#CBD5E1'].map((hex) => (
+                  <span key={hex} className="h-4 w-4 rounded-full border border-slate-300" style={{ backgroundColor: hex }} />
+                ))}
+              </div>
+              <div onClick={(e) => e.stopPropagation()}>
+                <select
+                  value={themeAssignments.techmall || 'marketplace'}
+                  onChange={(e) => { assignThemeCategory('techmall', e.target.value); toast.success('Theme category updated'); }}
+                  className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-[10.5px] font-semibold text-slate-700 outline-none focus:border-indigo-500"
+                >
+                  {themeCategories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                </select>
+              </div>
+            </div>
+          </div>
+          )}
+
+          {/* Card 10: VelvetMart Prime (Royal Indigo & Gold Department Store) */}
+          {visibleVelvetMart && (
+          <div
+            role="button"
+            tabIndex={0}
+            onClick={() => handleThemeSwitch('velvetmart')}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') handleThemeSwitch('velvetmart');
+            }}
+            className={`group flex cursor-pointer flex-col justify-between rounded-2xl border-2 p-5 text-left transition ${
+              activeTheme === 'velvetmart'
+                ? 'border-indigo-600 bg-indigo-50/35 ring-2 ring-indigo-600/20'
+                : 'border-slate-200 bg-white hover:border-slate-300'
+            }`}
+          >
+            <div className="space-y-4">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-[#3730A3] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#FCD34D]">
+                      Prime Department Mall
+                    </span>
+                    {getCatBadge('velvetmart') && (
+                      <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2 py-0.5 text-[10px] font-semibold text-slate-700">
+                        <span className="h-1.5 w-1.5 rounded-full bg-[#3730A3]" />
+                        {getCatBadge('velvetmart').name}
+                      </span>
+                    )}
+                  </div>
+                  <h3 className="mt-1.5 text-base font-bold text-slate-900">
+                    VelvetMart Prime (Royal Indigo &amp; Gold)
+                  </h3>
+                  <p className="mt-1 text-xs text-slate-500">
+                    Elevated department-store mall with Prime membership perks, pill navigation, gold accents &amp; cohesive luxury-retail inner pages.
+                  </p>
+                </div>
+                {activeTheme === 'velvetmart' ? (
+                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-indigo-600 px-3 py-1 text-[11px] font-bold text-white">
+                    <Check className="h-3.5 w-3.5" /> Active
+                  </span>
+                ) : (
+                  <span className="shrink-0 rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-[11px] font-semibold text-slate-600 group-hover:border-indigo-400 group-hover:text-indigo-600">
+                    Activate
+                  </span>
+                )}
+              </div>
+              <div className="overflow-hidden rounded-xl border border-indigo-100 bg-[#F8F9FC] p-3">
+                <div className="mb-2 h-2.5 rounded-full bg-gradient-to-r from-[#312E81] via-[#6366F1] to-[#D97706]" />
+                <div className="mb-2 grid grid-cols-12 gap-1.5">
+                  <div className="col-span-8 h-10 rounded-xl bg-gradient-to-br from-[#3730A3] to-[#6366F1]" />
+                  <div className="col-span-4 h-10 rounded-xl border border-[#FDE68A] bg-[#FFFBEB]" />
+                </div>
+                <div className="grid grid-cols-4 gap-1.5">
+                  {[0, 1, 2, 3].map((i) => (
+                    <div key={i} className="aspect-square rounded-full border border-indigo-100 bg-white" />
+                  ))}
+                </div>
+              </div>
+            </div>
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 text-[11px]">
+              <div className="flex items-center gap-1">
+                {['#3730A3', '#6366F1', '#D97706', '#EEF2FF'].map((hex) => (
+                  <span key={hex} className="h-4 w-4 rounded-full border border-slate-300" style={{ backgroundColor: hex }} />
+                ))}
+              </div>
+              <div onClick={(e) => e.stopPropagation()}>
+                <select
+                  value={themeAssignments.velvetmart || 'marketplace'}
+                  onChange={(e) => { assignThemeCategory('velvetmart', e.target.value); toast.success('Theme category updated'); }}
+                  className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-[10.5px] font-semibold text-slate-700 outline-none focus:border-indigo-500"
+                >
+                  {themeCategories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                 </select>
               </div>
             </div>

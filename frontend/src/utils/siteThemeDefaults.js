@@ -747,9 +747,73 @@ export const DEFAULT_HARVEST_CONFIG = {
   showBenefits: true,
 };
 
+export const DEFAULT_MEGABAZAAR_CONFIG = {
+  presetId: 'crimson-flash',
+  primaryColor: '#EE4D2D',
+  primaryDarkColor: '#C83B1F',
+  accentColor: '#F59E0B',
+  canvasColor: '#F5F5F5',
+  tintColor: '#FFF1EE',
+  inkColor: '#1F2937',
+  mutedColor: '#6B7280',
+  lineColor: '#E5E7EB',
+  hotlineText: '+880 1700-000000',
+  searchPlaceholder: 'Search MegaBazaar for flash deals, brands, electronics & fashion...',
+  announcementText: 'MEGA FLASH SALE LIVE NOW · UP TO 60% OFF · FREE SHIPPING VOUCHERS',
+  heroTitle: 'Mega Flash Deals Every Hour',
+  heroSubtitle: 'Lowest prices guaranteed with nationwide Cash on Delivery & instant vouchers.',
+  heroImageUrl:
+    'https://images.unsplash.com/photo-1607082348824-0a96f2a4b9da?auto=format&fit=crop&w=1300&q=80',
+};
+
+export const DEFAULT_TECHMALL_CONFIG = {
+  presetId: 'cyber-cobalt',
+  primaryColor: '#2563EB',
+  primaryDarkColor: '#1D4ED8',
+  accentColor: '#06B6D4',
+  darkColor: '#0F172A',
+  canvasColor: '#F1F5F9',
+  tintColor: '#EFF6FF',
+  inkColor: '#0F172A',
+  mutedColor: '#475569',
+  lineColor: '#CBD5E1',
+  hotlineText: '+880 1700-000000',
+  searchPlaceholder: 'Search laptops, audio gear, smart watches, accessories, SKUs...',
+  announcementText: 'OFFICIAL WARRANTY · SAME-DAY DHAKA DISPATCH · 0% EMI ON SELECT GEAR',
+  heroEyebrow: 'NEXTECH FLAGSHIP DROP',
+  heroTitle: 'Precision gear engineered for modern life.',
+  heroSubtitle: 'Verified authentic electronics, gadgets, and everyday essentials with official warranty.',
+  heroImageUrl:
+    'https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=1300&q=80',
+};
+
+export const DEFAULT_VELVETMART_CONFIG = {
+  presetId: 'royal-prime',
+  primaryColor: '#3730A3',
+  primaryDarkColor: '#312E81',
+  accentColor: '#D97706',
+  secondaryColor: '#6366F1',
+  canvasColor: '#F8F9FC',
+  tintColor: '#EEF2FF',
+  inkColor: '#18181B',
+  mutedColor: '#52525B',
+  lineColor: '#E4E4E7',
+  hotlineText: '+880 1700-000000',
+  searchPlaceholder: 'Search curated departments, home, fashion, tech & Prime picks...',
+  announcementText: 'VELVETMART PRIME · FREE EXPRESS DELIVERY OVER ৳1,800 · 5% MEMBER CASHBACK',
+  heroEyebrow: 'PRIME DEPARTMENT STORE',
+  heroTitle: 'Everything you love, curated in one elevated mall.',
+  heroSubtitle: 'Shop verified sellers across every department with effortless returns and Prime member perks.',
+  heroImageUrl:
+    'https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=1300&q=80',
+};
+
 export const DEFAULT_THEME_ASSIGNMENTS = {
   default: 'beauty',
   marketplace: 'marketplace',
+  megabazaar: 'marketplace',
+  techmall: 'marketplace',
+  velvetmart: 'marketplace',
   fashion: 'fashion',
   organic: 'organic',
   mint: 'beauty',
@@ -758,8 +822,11 @@ export const DEFAULT_THEME_ASSIGNMENTS = {
 };
 
 export const DEFAULT_SITE_THEME_CONFIG = {
-  activeTheme: 'default', // 'default' | 'marketplace' | 'fashion' | 'organic' | 'mint' | 'citrus' | 'harvest'
+  activeTheme: 'default', // 'default' | 'marketplace' | 'megabazaar' | 'techmall' | 'velvetmart' | 'fashion' | 'organic' | 'mint' | 'citrus' | 'harvest'
   marketplace: DEFAULT_MARKETPLACE_CONFIG,
+  megabazaar: DEFAULT_MEGABAZAAR_CONFIG,
+  techmall: DEFAULT_TECHMALL_CONFIG,
+  velvetmart: DEFAULT_VELVETMART_CONFIG,
   fashion: DEFAULT_FASHION_CONFIG,
   organic: DEFAULT_ORGANIC_CONFIG,
   mint: DEFAULT_MINT_CONFIG,
@@ -772,6 +839,9 @@ export const DEFAULT_SITE_THEME_CONFIG = {
 export function mergeSiteThemeConfig(remote) {
   if (!remote || typeof remote !== 'object') return DEFAULT_SITE_THEME_CONFIG;
   const mp = remote.marketplace || {};
+  const mb = remote.megabazaar || {};
+  const tm = remote.techmall || {};
+  const vm = remote.velvetmart || {};
   const fsh = remote.fashion || {};
   const org = remote.organic || {};
   const mnt = remote.mint || {};
@@ -781,15 +851,19 @@ export function mergeSiteThemeConfig(remote) {
     Array.isArray(remote.themeCategories) && remote.themeCategories.length > 0
       ? remote.themeCategories
       : DEFAULT_THEME_CATEGORIES;
-  const active =
-    remote.activeTheme === 'marketplace' ||
-    remote.activeTheme === 'fashion' ||
-    remote.activeTheme === 'organic' ||
-    remote.activeTheme === 'mint' ||
-    remote.activeTheme === 'citrus' ||
-    remote.activeTheme === 'harvest'
-      ? remote.activeTheme
-      : 'default';
+  const validThemes = [
+    'default',
+    'marketplace',
+    'megabazaar',
+    'techmall',
+    'velvetmart',
+    'fashion',
+    'organic',
+    'mint',
+    'citrus',
+    'harvest',
+  ];
+  const active = validThemes.includes(remote.activeTheme) ? remote.activeTheme : 'default';
   return {
     activeTheme: active,
     marketplace: {
@@ -807,6 +881,18 @@ export function mergeSiteThemeConfig(remote) {
         Array.isArray(mp.trustBadges) && mp.trustBadges.length >= 4
           ? mp.trustBadges
           : DEFAULT_MARKETPLACE_CONFIG.trustBadges,
+    },
+    megabazaar: {
+      ...DEFAULT_MEGABAZAAR_CONFIG,
+      ...mb,
+    },
+    techmall: {
+      ...DEFAULT_TECHMALL_CONFIG,
+      ...tm,
+    },
+    velvetmart: {
+      ...DEFAULT_VELVETMART_CONFIG,
+      ...vm,
     },
     fashion: {
       ...DEFAULT_FASHION_CONFIG,

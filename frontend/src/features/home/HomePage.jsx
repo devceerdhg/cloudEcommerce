@@ -32,6 +32,15 @@ const CitrusHomePage = lazyWithRetry(() =>
 const HarvestHomePage = lazyWithRetry(() =>
   import('./HarvestHomePage').then((m) => ({ default: m.HarvestHomePage }))
 );
+const MegaBazaarHomePage = lazyWithRetry(() =>
+  import('./MegaBazaarHomePage').then((m) => ({ default: m.MegaBazaarHomePage }))
+);
+const TechMallHomePage = lazyWithRetry(() =>
+  import('./TechMallHomePage').then((m) => ({ default: m.TechMallHomePage }))
+);
+const VelvetMartHomePage = lazyWithRetry(() =>
+  import('./VelvetMartHomePage').then((m) => ({ default: m.VelvetMartHomePage }))
+);
 
 function DefaultBoutiqueHomePage() {
   const storefrontCms = useAdminMockStore((s) => s.storefrontCms);
@@ -267,6 +276,27 @@ export function HomePage() {
     return (
       <Suspense fallback={<div className="min-h-[60vh]" />}>
         <HarvestHomePage />
+      </Suspense>
+    );
+  }
+  if (activeTheme === 'megabazaar') {
+    return (
+      <Suspense fallback={<div className="min-h-[60vh]" />}>
+        <MegaBazaarHomePage />
+      </Suspense>
+    );
+  }
+  if (activeTheme === 'techmall') {
+    return (
+      <Suspense fallback={<div className="min-h-[60vh]" />}>
+        <TechMallHomePage />
+      </Suspense>
+    );
+  }
+  if (activeTheme === 'velvetmart') {
+    return (
+      <Suspense fallback={<div className="min-h-[60vh]" />}>
+        <VelvetMartHomePage />
       </Suspense>
     );
   }
