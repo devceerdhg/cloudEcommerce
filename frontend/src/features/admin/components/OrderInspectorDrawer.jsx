@@ -340,7 +340,7 @@ export function OrderInspectorDrawer({
                 <ChevronDown className="h-3 w-3 text-slate-400" />
               </button>
               {printMenuOpen && (
-                <div className="absolute right-0 z-30 mt-1.5 w-52 rounded-2xl border border-slate-200 bg-white p-1.5 text-xs shadow-xl">
+                <div className="absolute left-0 z-30 mt-1.5 w-52 max-w-[calc(100vw-2rem)] rounded-2xl border border-slate-200 bg-white p-1.5 text-xs shadow-xl sm:left-auto sm:right-0">
                   <button
                     type="button"
                     onClick={handlePrintInvoice}
