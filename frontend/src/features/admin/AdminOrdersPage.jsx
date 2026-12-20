@@ -13,17 +13,24 @@ import {
   Printer,
   ClipboardCheck,
   PackageCheck,
+  Package,
   SlidersHorizontal,
   ArrowDown,
   ArrowUp,
   ArrowUpDown,
   Columns3,
+  Check,
   CheckCircle2,
   Clock,
   XCircle,
+  X,
   RotateCcw,
   Pencil,
   StickyNote,
+  LayoutGrid,
+  BadgeCheck,
+  Eye,
+  Minus,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { adminApi } from '../../api/admin.api';
@@ -50,6 +57,15 @@ import {
 
 const STATUS_TABS = ['', 'PENDING', 'CONFIRMED', 'PROCESSING', 'SHIPPED', 'DELIVERED', 'CANCELLED'];
 const ALLOWED_STATUSES = ['PENDING', 'CONFIRMED', 'PROCESSING', 'SHIPPED', 'DELIVERED', 'CANCELLED'];
+const STATUS_TAB_META = {
+  '': { label: 'All', Icon: LayoutGrid, activeCls: 'bg-slate-900 text-white' },
+  PENDING: { label: 'Pending', Icon: Clock, activeCls: 'bg-amber-600 text-white' },
+  CONFIRMED: { label: 'Confirmed', Icon: BadgeCheck, activeCls: 'bg-sky-600 text-white' },
+  PROCESSING: { label: 'Processing', Icon: Package, activeCls: 'bg-violet-600 text-white' },
+  SHIPPED: { label: 'Shipped', Icon: Truck, activeCls: 'bg-indigo-600 text-white' },
+  DELIVERED: { label: 'Delivered', Icon: PackageCheck, activeCls: 'bg-emerald-600 text-white' },
+  CANCELLED: { label: 'Cancelled', Icon: XCircle, activeCls: 'bg-rose-600 text-white' },
+};
 
 const PAYMENT_STATUS_OPTIONS = [
   { value: '', label: 'All Payment Status' },
@@ -387,45 +403,47 @@ export function AdminOrdersPage() {
     const endItem = Math.min(pagination.total, pagination.page * perPage);
 
     return (
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-xs">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <div className="flex items-center gap-2 font-medium text-slate-600">
-            <span>Per page:</span>
+      <div className="flex items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white px-3 py-2.5 text-xs sm:px-4">
+        <div className="flex items-center gap-2">
+          <div title="Items per page">
             <CustomSelect
               value={perPage}
               onChange={(val) => {
                 setPerPage(Number(val));
                 setPage(1);
               }}
-              className="w-20"
+              className="w-[72px]"
               options={[15, 25, 50, 100, 200].map((c) => ({ value: c, label: String(c) }))}
             />
           </div>
-          <span className="text-slate-500">
-            Showing <strong className="text-slate-800">{startItem}–{endItem}</strong> of{' '}
-            <strong className="text-slate-800">{pagination.total}</strong>
+          <span className="font-mono text-[11px] font-medium text-slate-500 tabular-nums">
+            {startItem}–{endItem}/{pagination.total}
           </span>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5">
           <button
             type="button"
             disabled={page <= 1}
             onClick={() => setPage((p) => Math.max(1, p - 1))}
-            className="inline-flex min-h-[38px] items-center gap-1 rounded-xl border border-slate-200 px-3 py-1.5 font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+            title="Previous page"
+            aria-label="Previous page"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 disabled:opacity-40"
           >
-            <ChevronLeft className="h-4 w-4" /> Prev
+            <ChevronLeft className="h-4 w-4" />
           </button>
-          <span className="px-1.5 font-semibold text-slate-700">
-            {pagination.page} / {Math.max(1, pagination.totalPages)}
+          <span className="px-1.5 font-mono text-[11px] font-semibold text-slate-700 tabular-nums">
+            {pagination.page}/{Math.max(1, pagination.totalPages)}
           </span>
           <button
             type="button"
             disabled={page >= pagination.totalPages}
             onClick={() => setPage((p) => p + 1)}
-            className="inline-flex min-h-[38px] items-center gap-1 rounded-xl border border-slate-200 px-3 py-1.5 font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+            title="Next page"
+            aria-label="Next page"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 disabled:opacity-40"
           >
-            Next <ChevronRight className="h-4 w-4" />
+            <ChevronRight className="h-4 w-4" />
           </button>
         </div>
       </div>
@@ -434,84 +452,88 @@ export function AdminOrdersPage() {
 
   return (
     <div className="min-w-0 space-y-5">
-      {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
-              Orders &amp; Fulfillment
-            </h1>
+      {/* Header (icon-centric) */}
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-2">
+          <h1 className="truncate text-lg font-bold tracking-tight text-slate-900 sm:text-2xl">
+            Orders
+          </h1>
+          <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 font-mono text-[11px] font-bold text-slate-700 tabular-nums">
+            {pagination.total}
+          </span>
+          <span
+            title={liveConnected ? 'Live Updates Connected' : 'Auto-Sync Mode'}
+            aria-label={liveConnected ? 'Live Updates Connected' : 'Auto-Sync Mode'}
+            className="relative flex h-2.5 w-2.5 shrink-0 items-center justify-center"
+          >
+            {liveConnected && (
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-75" />
+            )}
             <span
-              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
-                liveConnected
-                  ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
-                  : 'border-amber-200 bg-amber-50 text-amber-700'
+              className={`relative inline-flex h-2.5 w-2.5 rounded-full ${
+                liveConnected ? 'bg-emerald-500' : 'bg-amber-500'
               }`}
-            >
-              <span className="relative flex h-2 w-2">
-                {liveConnected && (
-                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-75" />
-                )}
-                <span
-                  className={`relative inline-flex h-2 w-2 rounded-full ${
-                    liveConnected ? 'bg-emerald-500' : 'bg-amber-500'
-                  }`}
-                />
-              </span>
-              {liveConnected ? 'Live Updates' : 'Auto-Sync'}
-            </span>
-          </div>
-          <p className="text-xs text-slate-500">
-            {pagination.total} matching order(s) · Inspect items, courier tracking, invoices &amp; payments
-          </p>
+            />
+          </span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex shrink-0 items-center gap-1.5">
           <button
             type="button"
             onClick={() => setColumnsModalOpen(true)}
-            className="inline-flex min-h-[40px] items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+            title={`Columns (${visibleColumns.length}/${columns.length})`}
+            aria-label={`Columns (${visibleColumns.length}/${columns.length})`}
+            className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-indigo-600 transition hover:bg-slate-50"
           >
-            <Columns3 className="h-3.5 w-3.5 text-indigo-600" />
-            Columns ({visibleColumns.length}/{columns.length})
+            <Columns3 className="h-4 w-4" />
           </button>
           <Link
             to="/admin/couriers"
-            className="inline-flex min-h-[40px] items-center gap-2 rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white transition hover:bg-indigo-600"
+            title="Courier Hub"
+            aria-label="Courier Hub"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-slate-900 text-white transition hover:bg-indigo-600"
           >
-            <Truck className="h-3.5 w-3.5" /> Courier Hub
+            <Truck className="h-4 w-4" />
           </Link>
           <Link
             to="/admin/print-templates"
-            className="inline-flex min-h-[40px] items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+            title="Print Templates"
+            aria-label="Print Templates"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 transition hover:bg-slate-50"
           >
-            <SlidersHorizontal className="h-3.5 w-3.5" /> Print Templates
+            <SlidersHorizontal className="h-4 w-4" />
           </Link>
           <button
             type="button"
             onClick={handleExportCsv}
             disabled={orders.length === 0}
-            className="inline-flex min-h-[40px] items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-40"
+            title="Export CSV"
+            aria-label="Export CSV"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 transition hover:bg-slate-50 disabled:opacity-40"
           >
-            <Download className="h-3.5 w-3.5" /> Export CSV
+            <Download className="h-4 w-4" />
           </button>
         </div>
       </div>
 
-      {/* KPI Strip */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      {/* KPI Strip (icon-centric) */}
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3">
         <button
           type="button"
           onClick={() => {
             setStatusFilter('');
             setPage(1);
           }}
-          className="rounded-2xl border border-slate-200 bg-white p-3.5 text-left transition hover:border-slate-300"
+          title="Total Orders"
+          aria-label={`Total Orders: ${stats.totalCount}`}
+          className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3 text-left transition hover:border-slate-300"
         >
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-            Total Orders
-          </p>
-          <p className="mt-1 text-xl font-bold text-slate-900">{stats.totalCount}</p>
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-700">
+            <ShoppingBag className="h-4 w-4" />
+          </span>
+          <span className="min-w-0 truncate text-lg font-bold text-slate-900 tabular-nums sm:text-xl">
+            {stats.totalCount}
+          </span>
         </button>
         <button
           type="button"
@@ -519,12 +541,16 @@ export function AdminOrdersPage() {
             setStatusFilter('PENDING');
             setPage(1);
           }}
-          className="rounded-2xl border border-slate-200 bg-white p-3.5 text-left transition hover:border-amber-300"
+          title="Pending Action"
+          aria-label={`Pending Action: ${stats.pendingCount}`}
+          className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3 text-left transition hover:border-amber-300"
         >
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-            Pending Action
-          </p>
-          <p className="mt-1 text-xl font-bold text-amber-600">{stats.pendingCount}</p>
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
+            <Clock className="h-4 w-4" />
+          </span>
+          <span className="min-w-0 truncate text-lg font-bold text-amber-600 tabular-nums sm:text-xl">
+            {stats.pendingCount}
+          </span>
         </button>
         <button
           type="button"
@@ -532,12 +558,16 @@ export function AdminOrdersPage() {
             setStatusFilter('SHIPPED');
             setPage(1);
           }}
-          className="rounded-2xl border border-slate-200 bg-white p-3.5 text-left transition hover:border-indigo-300"
+          title="In Transit / Active"
+          aria-label={`In Transit: ${stats.inTransitCount}`}
+          className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3 text-left transition hover:border-indigo-300"
         >
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-            In Transit / Active
-          </p>
-          <p className="mt-1 text-xl font-bold text-indigo-600">{stats.inTransitCount}</p>
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+            <Truck className="h-4 w-4" />
+          </span>
+          <span className="min-w-0 truncate text-lg font-bold text-indigo-600 tabular-nums sm:text-xl">
+            {stats.inTransitCount}
+          </span>
         </button>
         <button
           type="button"
@@ -545,37 +575,48 @@ export function AdminOrdersPage() {
             setStatusFilter('DELIVERED');
             setPage(1);
           }}
-          className="rounded-2xl border border-slate-200 bg-white p-3.5 text-left transition hover:border-emerald-300"
+          title={`Delivered (${stats.deliveredCount})`}
+          aria-label={`Delivered ${stats.deliveredCount}: ${formatPrice(stats.deliveredRevenue)}`}
+          className="flex min-w-0 items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3 text-left transition hover:border-emerald-300"
         >
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-            Delivered ({stats.deliveredCount})
-          </p>
-          <p className="mt-1 truncate text-xl font-bold text-emerald-600">
+          <span className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+            <CheckCircle2 className="h-4 w-4" />
+            <span className="absolute -right-1 -top-1 rounded-full bg-emerald-600 px-1 font-mono text-[9px] font-bold text-white">
+              {stats.deliveredCount}
+            </span>
+          </span>
+          <span className="min-w-0 truncate text-base font-bold text-emerald-600 tabular-nums sm:text-lg">
             {formatPrice(stats.deliveredRevenue)}
-          </p>
+          </span>
         </button>
       </div>
 
       {/* Filters & Search */}
-      <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-3.5">
-        <div className="no-scrollbar flex gap-1.5 overflow-x-auto pb-1">
-          {STATUS_TABS.map((tab) => (
-            <button
-              key={tab || 'ALL'}
-              type="button"
-              onClick={() => {
-                setStatusFilter(tab);
-                setPage(1);
-              }}
-              className={`min-h-[36px] shrink-0 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                statusFilter === tab
-                  ? 'bg-slate-900 text-white'
-                  : 'bg-slate-50 text-slate-600 hover:bg-slate-100'
-              }`}
-            >
-              {tab || 'All'}
-            </button>
-          ))}
+      <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-3 sm:p-3.5">
+        <div className="no-scrollbar flex gap-1.5 overflow-x-auto pb-0.5">
+          {STATUS_TABS.map((tab) => {
+            const meta = STATUS_TAB_META[tab] || STATUS_TAB_META[''];
+            const TabIcon = meta.Icon;
+            const active = statusFilter === tab;
+            return (
+              <button
+                key={tab || 'ALL'}
+                type="button"
+                title={meta.label}
+                aria-label={meta.label}
+                onClick={() => {
+                  setStatusFilter(tab);
+                  setPage(1);
+                }}
+                className={`inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-semibold transition ${
+                  active ? meta.activeCls : 'bg-slate-50 text-slate-600 hover:bg-slate-100'
+                }`}
+              >
+                <TabIcon className="h-4 w-4 shrink-0" />
+                {active && <span className="whitespace-nowrap">{meta.label}</span>}
+              </button>
+            );
+          })}
         </div>
 
         <div className="grid gap-2.5 sm:grid-cols-12">
@@ -631,63 +672,75 @@ export function AdminOrdersPage() {
         </div>
       </div>
 
-      {/* Bulk Action Bar */}
+      {/* Bulk Action Bar (icon-centric) */}
       {selectedIds.length > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-indigo-200 bg-indigo-50/80 px-4 py-3 text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-indigo-200 bg-indigo-50/80 px-3 py-2.5 text-xs sm:px-4">
           <div className="flex items-center gap-2">
-            <span className="font-bold text-indigo-900">
-              {selectedIds.length} order(s) selected
+            <span className="inline-flex h-7 min-w-7 items-center justify-center rounded-full bg-indigo-600 px-2 font-mono text-[11px] font-bold text-white">
+              {selectedIds.length}
             </span>
             <button
               type="button"
               onClick={() => setSelectedIds([])}
-              className="font-semibold text-indigo-600 underline"
+              title="Clear selection"
+              aria-label="Clear selection"
+              className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-indigo-200 bg-white text-indigo-700 hover:bg-indigo-100"
             >
-              Clear
+              <X className="h-3.5 w-3.5" />
             </button>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
             <CustomSelect
               value={bulkStatus}
               onChange={(val) => setBulkStatus(val)}
-              className="w-40"
-              options={ALLOWED_STATUSES.map((st) => ({ value: st, label: `Mark ${st}` }))}
+              className="w-36"
+              options={ALLOWED_STATUSES.map((st) => ({ value: st, label: st }))}
             />
             <button
               type="button"
               disabled={bulkApplying}
               onClick={handleBulkApply}
-              className="min-h-[38px] rounded-xl bg-indigo-600 px-4 py-1.5 font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+              title="Apply bulk status"
+              aria-label="Apply bulk status"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-50"
             >
-              {bulkApplying ? 'Applying...' : 'Apply Bulk Status'}
+              <Check className="h-4 w-4" />
             </button>
             <button
               type="button"
               onClick={() => setDispatchOrders(orders.filter((o) => selectedIds.includes(o._id)))}
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-slate-900 px-3.5 py-1.5 font-semibold text-white hover:bg-slate-800"
+              title={`Book Courier (${selectedIds.length})`}
+              aria-label={`Book Courier (${selectedIds.length})`}
+              className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-slate-900 text-white hover:bg-slate-800"
             >
-              <Truck className="h-3.5 w-3.5" /> Book Courier ({selectedIds.length})
+              <Truck className="h-4 w-4" />
             </button>
             <button
               type="button"
               onClick={handleBulkPrintInvoices}
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-1.5 font-semibold text-slate-800 hover:bg-slate-50"
+              title={`Print Invoices (${selectedIds.length})`}
+              aria-label={`Print Invoices (${selectedIds.length})`}
+              className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-800 hover:bg-slate-50"
             >
-              <Printer className="h-3.5 w-3.5" /> Invoices ({selectedIds.length})
+              <Printer className="h-4 w-4" />
             </button>
             <button
               type="button"
               onClick={handleBulkPrintSlips}
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-1.5 font-semibold text-slate-800 hover:bg-slate-50"
+              title={`Print Courier Slips (${selectedIds.length})`}
+              aria-label={`Print Courier Slips (${selectedIds.length})`}
+              className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-800 hover:bg-slate-50"
             >
-              <PackageCheck className="h-3.5 w-3.5" /> Courier Slips ({selectedIds.length})
+              <PackageCheck className="h-4 w-4" />
             </button>
             <button
               type="button"
               onClick={handleBulkPrintPicklist}
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-1.5 font-semibold text-slate-800 hover:bg-slate-50"
+              title={`Print Picklist (${selectedIds.length})`}
+              aria-label={`Print Picklist (${selectedIds.length})`}
+              className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-800 hover:bg-slate-50"
             >
-              <ClipboardCheck className="h-3.5 w-3.5" /> Picklist ({selectedIds.length})
+              <ClipboardCheck className="h-4 w-4" />
             </button>
           </div>
         </div>
@@ -805,21 +858,22 @@ export function AdminOrdersPage() {
                   </p>
                 )}
                 {order.tracking?.trackingNumber ? (
-                  <p className="inline-flex items-center gap-1 text-[11px] text-slate-500">
-                    <Truck className="h-3 w-3" /> {order.tracking.courierName}:{' '}
-                    {order.tracking.trackingNumber}
+                  <p className="inline-flex items-center gap-1 font-mono text-[11px] text-slate-500">
+                    <Truck className="h-3 w-3 shrink-0" /> {order.tracking.trackingNumber}
                   </p>
                 ) : (
                   !['CANCELLED', 'DELIVERED'].includes(order.orderStatus) && (
                     <button
                       type="button"
+                      title="Book Courier"
+                      aria-label="Book Courier"
                       onClick={(e) => {
                         e.stopPropagation();
                         setDispatchOrders([order]);
                       }}
-                      className="mt-1 inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-[11px] font-semibold text-indigo-700"
+                      className="mt-1 inline-flex h-8 w-8 items-center justify-center rounded-lg border border-indigo-200 bg-indigo-50 text-indigo-700"
                     >
-                      <Truck className="h-3 w-3" /> Book Courier
+                      <Truck className="h-3.5 w-3.5" />
                     </button>
                   )
                 )}
@@ -834,22 +888,29 @@ export function AdminOrdersPage() {
                   </span>
                   <OrderChannelBadge order={order} compact />
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-1.5">
                   {isOrderEditable(order) && (
                     <button
                       type="button"
+                      title="Edit order"
+                      aria-label="Edit order"
                       onClick={(e) => {
                         e.stopPropagation();
                         clearHighlight(order._id);
                         markOrderRead(order._id);
                         setEditingOrder(order);
                       }}
-                      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50"
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
                     >
-                      <Pencil className="h-3 w-3" /> Edit
+                      <Pencil className="h-3.5 w-3.5" />
                     </button>
                   )}
-                  <span className="text-xs font-semibold text-indigo-600">Inspect &rarr;</span>
+                  <span
+                    title="Inspect order"
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600"
+                  >
+                    <Eye className="h-3.5 w-3.5" />
+                  </span>
                 </div>
               </div>
             </div>
@@ -974,20 +1035,24 @@ export function AdminOrdersPage() {
                                 </span>
                               )}
                             </div>
-                            <div className="mt-0.5 flex items-center gap-2 text-[11px] text-slate-400">
-                              <span>{order.items?.length || 0} item(s)</span>
+                            <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-slate-400">
+                              <span title={`${order.items?.length || 0} item(s)`} className="inline-flex items-center gap-1 tabular-nums">
+                                <Package className="h-3 w-3" /> {order.items?.length || 0}
+                              </span>
                               {isOrderEditable(order) && (
                                 <button
                                   type="button"
+                                  title="Edit order"
+                                  aria-label="Edit order"
                                   onClick={(e) => {
                                     e.stopPropagation();
                                     clearHighlight(order._id);
                                     markOrderRead(order._id);
                                     setEditingOrder(order);
                                   }}
-                                  className="inline-flex items-center gap-0.5 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-700 transition hover:bg-indigo-100 hover:text-indigo-700"
+                                  className="inline-flex h-5 w-5 items-center justify-center rounded bg-slate-100 text-slate-600 transition hover:bg-indigo-100 hover:text-indigo-700"
                                 >
-                                  <Pencil className="h-2.5 w-2.5" /> Edit
+                                  <Pencil className="h-2.5 w-2.5" />
                                 </button>
                               )}
                             </div>
@@ -1070,7 +1135,13 @@ export function AdminOrdersPage() {
                         );
                         return (
                           <td key={col.id} className="px-4 py-3.5 text-slate-700">
-                            {qtyTotal} pcs ({order.items?.length || 0} SKU)
+                            <span
+                              title={`${qtyTotal} pcs (${order.items?.length || 0} SKU)`}
+                              className="inline-flex items-center gap-1 font-mono text-xs tabular-nums"
+                            >
+                              <Package className="h-3.5 w-3.5 text-slate-400" />
+                              {qtyTotal}
+                            </span>
                           </td>
                         );
                       }
@@ -1110,10 +1181,12 @@ export function AdminOrdersPage() {
                             ) : !['CANCELLED', 'DELIVERED'].includes(order.orderStatus) ? (
                               <button
                                 type="button"
+                                title="Book Courier"
+                                aria-label="Book Courier"
                                 onClick={() => setDispatchOrders([order])}
-                                className="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-[11px] font-semibold text-indigo-700 hover:bg-indigo-100"
+                                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100"
                               >
-                                <Truck className="h-3 w-3" /> Book
+                                <Truck className="h-3.5 w-3.5" />
                               </button>
                             ) : (
                               <span className="text-slate-400">—</span>
@@ -1145,15 +1218,23 @@ export function AdminOrdersPage() {
                         return (
                           <td key={col.id} className="px-4 py-3.5">
                             <span
-                              className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                              title={st}
+                              aria-label={`Settlement: ${st}`}
+                              className={`inline-flex h-6 w-6 items-center justify-center rounded-full ${
                                 st === 'SETTLED'
                                   ? 'bg-emerald-50 text-emerald-700'
                                   : st === 'PENDING'
                                     ? 'bg-amber-50 text-amber-700'
-                                    : 'bg-slate-100 text-slate-500'
+                                    : 'bg-slate-100 text-slate-400'
                               }`}
                             >
-                              {st}
+                              {st === 'SETTLED' ? (
+                                <CheckCircle2 className="h-3.5 w-3.5" />
+                              ) : st === 'PENDING' ? (
+                                <Clock className="h-3.5 w-3.5" />
+                              ) : (
+                                <Minus className="h-3.5 w-3.5" />
+                              )}
                             </span>
                           </td>
                         );
