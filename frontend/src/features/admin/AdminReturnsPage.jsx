@@ -488,8 +488,8 @@ export function AdminReturnsPage() {
 
       {/* Fraud Rules & Blocklist Configuration */}
       {showFraudRules && (
-        <div className="rounded-2xl border border-slate-200 bg-white p-6">
-          <div className="mb-4 flex items-center justify-between">
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-6">
+          <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
             <div>
               <h2 className="text-sm font-bold text-slate-900">Fraud Scoring Rules &amp; Blocklist</h2>
               <p className="text-xs text-slate-500">
@@ -823,7 +823,7 @@ export function AdminReturnsPage() {
             ))}
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
             <select
               value={rmaTypeFilter}
               onChange={(e) => setRmaTypeFilter(e.target.value)}
@@ -835,14 +835,14 @@ export function AdminReturnsPage() {
               <option value="REFUND_ONLY">Refund Only</option>
             </select>
 
-            <div className="relative">
+            <div className="relative min-w-[160px] flex-1 sm:w-48 sm:flex-none">
               <Search className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-slate-400" />
               <input
                 type="text"
                 value={rmaSearch}
                 onChange={(e) => setRmaSearch(e.target.value)}
                 placeholder="Search RMA#, Order#, Phone..."
-                className="w-48 rounded-lg border border-slate-200 bg-white py-1.5 pl-8 pr-3 text-xs outline-none focus:border-indigo-500"
+                className="w-full rounded-lg border border-slate-200 bg-white py-1.5 pl-8 pr-3 text-xs outline-none focus:border-indigo-500"
               />
             </div>
           </div>
@@ -940,8 +940,8 @@ export function AdminReturnsPage() {
 
       {/* Real-time Fraud & Risk Scoring Alerts */}
       <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-6 py-4">
-          <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-4 py-4 sm:px-6">
+          <div className="flex flex-wrap items-center gap-2">
             <ShieldAlert className="h-4 w-4 text-rose-600" />
             <h2 className="text-sm font-bold text-slate-900">Fraud &amp; Risk Scoring Alerts</h2>
             <span className="rounded-full bg-rose-50 px-2 py-0.5 text-[11px] font-bold text-rose-700">
@@ -1051,13 +1051,13 @@ export function AdminReturnsPage() {
 
                   <div className="flex flex-wrap items-center gap-3 pt-0.5 text-[11px] text-slate-500">
                     {alert.clientIp && (
-                      <span className="inline-flex items-center gap-1 font-mono">
-                        <Globe className="h-3 w-3" /> IP: {alert.clientIp}
+                      <span className="inline-flex min-w-0 items-center gap-1 break-all font-mono">
+                        <Globe className="h-3 w-3 shrink-0" /> IP: {alert.clientIp}
                       </span>
                     )}
                     {alert.signals?.deviceFingerprint && (
-                      <span className="inline-flex items-center gap-1 font-mono">
-                        <Cpu className="h-3 w-3" /> Device: {alert.signals.deviceFingerprint}
+                      <span className="inline-flex min-w-0 items-center gap-1 break-all font-mono">
+                        <Cpu className="h-3 w-3 shrink-0" /> Device: {alert.signals.deviceFingerprint}
                       </span>
                     )}
                     {alert.signals?.timezone && <span>TZ: {alert.signals.timezone}</span>}
@@ -1108,7 +1108,7 @@ export function AdminReturnsPage() {
       {/* Create RMA Modal */}
       {showCreateRma && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 shadow-xl">
+          <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 shadow-xl sm:p-6">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <h3 className="text-sm font-bold text-slate-900">Create Return / Exchange Request (RMA)</h3>
               <button

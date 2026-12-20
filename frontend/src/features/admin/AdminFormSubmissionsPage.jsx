@@ -59,13 +59,13 @@ export function AdminFormSubmissionsPage() {
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex gap-1.5">
+        <div className="no-scrollbar flex max-w-full gap-1.5 overflow-x-auto pb-0.5">
           {STATUS_OPTIONS.map((st) => (
             <button
               key={st}
               type="button"
               onClick={() => setStatusFilter(st)}
-              className={`rounded-full px-3.5 py-1.5 text-xs font-semibold ${
+              className={`shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-semibold ${
                 statusFilter === st
                   ? 'bg-[#1F171A] text-white'
                   : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
@@ -88,7 +88,70 @@ export function AdminFormSubmissionsPage() {
       </div>
 
       <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-        <div className="overflow-x-auto">
+        {/* Mobile card view */}
+        <div className="divide-y divide-slate-100 md:hidden">
+          {isLoading ? (
+            <div className="px-4 py-10 text-center text-xs text-slate-400">Loading submissions...</div>
+          ) : submissions.length === 0 ? (
+            <div className="px-4 py-14 text-center text-xs text-slate-400">
+              <Inbox className="mx-auto mb-2 h-6 w-6 opacity-50" />
+              No form submissions yet.
+            </div>
+          ) : (
+            submissions.map((sub) => (
+              <div key={sub._id} className="space-y-2.5 p-4 text-xs">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="font-semibold text-slate-900">{sub.customerName || 'Anonymous'}</p>
+                    <p className="break-all text-[11px] text-slate-500">
+                      {sub.customerPhone || sub.customerEmail || '—'}
+                    </p>
+                    <p className="text-[10px] text-slate-400">
+                      {sub.createdAt ? new Date(sub.createdAt).toLocaleString() : ''}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleDelete(sub)}
+                    className="shrink-0 rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                    aria-label="Delete submission"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <span className="font-medium text-slate-800">{sub.formName || 'Form'}</span>
+                    {sub.pageSlug && (
+                      <span className="ml-1.5 font-mono text-[10px] text-slate-400">/page/{sub.pageSlug}</span>
+                    )}
+                  </div>
+                  <select
+                    value={sub.status}
+                    onChange={(e) => handleStatusChange(sub._id, e.target.value)}
+                    className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-semibold text-slate-700"
+                  >
+                    <option value="NEW">NEW</option>
+                    <option value="CONTACTED">CONTACTED</option>
+                    <option value="ARCHIVED">ARCHIVED</option>
+                  </select>
+                </div>
+                {Object.keys(sub.fields || {}).length > 0 && (
+                  <div className="space-y-0.5 rounded-xl bg-slate-50 p-2.5 text-[11px] text-slate-600">
+                    {Object.entries(sub.fields || {}).map(([k, v]) => (
+                      <p key={k} className="break-words">
+                        <span className="font-semibold capitalize text-slate-800">{k}:</span>{' '}
+                        {String(v)}
+                      </p>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ))
+          )}
+        </div>
+
+        <div className="hidden overflow-x-auto md:block">
           <table className="w-full text-left text-xs">
             <thead className="border-b border-slate-100 bg-slate-50 text-[11px] font-semibold uppercase text-slate-500">
               <tr>

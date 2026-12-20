@@ -58,15 +58,44 @@ export function AdminWarehousesPage() {
 
       {/* Auto-Restock Suggestions */}
       <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-        <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-4 sm:px-6">
           <div className="flex items-center gap-2">
-            <AlertCircle className="h-4 w-4 text-amber-600" />
+            <AlertCircle className="h-4 w-4 shrink-0 text-amber-600" />
             <h2 className="text-sm font-bold text-slate-900">Auto-Restock Recommendations</h2>
           </div>
           <span className="text-xs text-slate-400">Based on 30-day sell-through rate</span>
         </div>
 
-        <div className="overflow-x-auto">
+        {/* Mobile card view */}
+        <div className="divide-y divide-slate-100 md:hidden">
+          {restockSuggestions.map((p) => (
+            <div key={p._id} className="space-y-2.5 p-4 text-xs">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="font-semibold text-slate-900">{p.title}</p>
+                  <p className="mt-0.5 truncate font-mono text-[11px] text-slate-500">{p.sku}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => toast.success(`Purchase Order drafted for +${p.suggestedQty} × ${p.sku}`)}
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 font-semibold text-slate-700 hover:bg-slate-100"
+                >
+                  <RefreshCw className="h-3 w-3" /> Draft PO
+                </button>
+              </div>
+              <div className="flex flex-wrap items-center gap-4 text-[11px]">
+                <span className="text-slate-500">
+                  Current: <strong className="tabular-nums text-amber-700">{p.totalStock} units</strong>
+                </span>
+                <span className="text-slate-500">
+                  Suggested: <strong className="tabular-nums text-indigo-700">+{p.suggestedQty} units</strong>
+                </span>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <div className="hidden overflow-x-auto md:block">
           <table className="w-full text-left text-xs">
             <thead className="border-b border-slate-100 bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
               <tr>

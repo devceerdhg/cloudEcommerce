@@ -772,7 +772,160 @@ export function AdminStaffPage() {
           </div>
 
           <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-            <div className="overflow-x-auto">
+            {/* Mobile card view */}
+            <div className="divide-y divide-slate-100 md:hidden">
+              {loadingStaff ? (
+                <div className="px-4 py-12 text-center text-xs text-slate-400">
+                  Loading team members...
+                </div>
+              ) : staffList.length === 0 ? (
+                <div className="px-4 py-12 text-center text-xs text-slate-400">
+                  No matching staff accounts found.
+                </div>
+              ) : (
+                staffList.map((member) => {
+                  const isSelf = String(member._id) === String(currentUser?.id);
+                  const isSuper = member.role === 'ADMIN';
+                  const lockedTarget = isSuper && !canManageSuperAdmins;
+                  const roleObj = resolveMemberRole(member);
+                  const roleLabel =
+                    roleObj?.name ||
+                    member.staffRoleName ||
+                    ROLE_PRESET_LABELS[member.staffRole] ||
+                    'Custom Role';
+                  const roleColorClass =
+                    ROLE_COLOR_STYLES[roleObj?.color || 'slate'] || ROLE_COLOR_STYLES.slate;
+                  const initials = (member.name || 'ST')
+                    .split(' ')
+                    .map((p) => p[0])
+                    .join('')
+                    .slice(0, 2)
+                    .toUpperCase();
+                  const memberHr = hrProfileMap.get(String(member._id)) || {};
+                  const memberPhoto = memberHr.avatarUrl || member.avatar || '';
+
+                  return (
+                    <div key={member._id} className="space-y-3 p-4 text-xs">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex min-w-0 items-center gap-2.5">
+                          {memberPhoto ? (
+                            <img
+                              src={memberPhoto}
+                              alt={member.name}
+                              className="h-9 w-9 shrink-0 rounded-full border border-slate-200 object-cover"
+                            />
+                          ) : (
+                            <span
+                              className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[11px] font-bold text-white ${
+                                isSuper ? 'bg-indigo-600' : 'bg-slate-800'
+                              }`}
+                            >
+                              {initials}
+                            </span>
+                          )}
+                          <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <p className="font-semibold text-slate-900">{member.name}</p>
+                              {isSelf && (
+                                <span className="rounded-full bg-indigo-50 px-1.5 py-0.5 text-[10px] font-bold text-indigo-700">
+                                  You
+                                </span>
+                              )}
+                            </div>
+                            <p className="truncate text-[11px] text-slate-500">{member.email}</p>
+                            {member.phone && (
+                              <p className="font-mono text-[10px] text-slate-400">{member.phone}</p>
+                            )}
+                          </div>
+                        </div>
+                        <div className="shrink-0">
+                          <StatusBadge status={member.isActive ? 'ACTIVE' : 'INACTIVE'} />
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                        {isSuper ? (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2.5 py-0.5 font-bold text-indigo-700">
+                            <ShieldCheck className="h-3 w-3" /> Super Admin
+                          </span>
+                        ) : (
+                          <span className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-semibold ${roleColorClass}`}>
+                            <Shield className="h-3 w-3" /> {roleLabel}
+                          </span>
+                        )}
+                        <span className="text-slate-500">
+                          · <strong className="tabular-nums text-slate-700">{member.actions30d || 0}</strong> edits (30d)
+                        </span>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                        <button
+                          type="button"
+                          onClick={() => setViewProfileStaffId(member._id)}
+                          className="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1.5 text-[11px] font-semibold text-indigo-700"
+                        >
+                          <Eye className="h-3 w-3" /> Profile
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setActiveTab('payroll')}
+                          title="Salary & HR"
+                          className="rounded-lg border border-amber-200 bg-amber-50 p-1.5 text-amber-700"
+                        >
+                          <Wallet className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          disabled={lockedTarget}
+                          onClick={() => openEditStaffDrawer(member)}
+                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 disabled:opacity-40"
+                        >
+                          <Pencil className="h-3 w-3" /> Edit
+                        </button>
+                        <button
+                          type="button"
+                          disabled={lockedTarget}
+                          onClick={() => {
+                            setPwModalMember(member);
+                            setNewPassword(generateStrongPassword());
+                          }}
+                          title="Reset password"
+                          className="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-600 disabled:opacity-40"
+                        >
+                          <KeyRound className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          disabled={lockedTarget}
+                          onClick={() => handleRevokeSessions(member)}
+                          title="Force logout"
+                          className="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-600 disabled:opacity-40"
+                        >
+                          <LogOut className="h-3.5 w-3.5" />
+                        </button>
+                        {!isSelf && (
+                          <button
+                            type="button"
+                            disabled={lockedTarget}
+                            onClick={() => handleToggleActive(member)}
+                            title={member.isActive ? 'Suspend account' : 'Activate account'}
+                            className={`rounded-lg border px-2 py-1.5 text-[11px] font-semibold disabled:opacity-40 ${
+                              member.isActive
+                                ? 'border-amber-200 bg-amber-50 text-amber-800'
+                                : 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                            }`}
+                          >
+                            {member.isActive ? <UserX className="h-3.5 w-3.5" /> : <UserCheck className="h-3.5 w-3.5" />}
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+
+            <div className="hidden overflow-x-auto md:block">
               <table className="w-full text-left text-xs">
                 <thead className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                   <tr>
@@ -1651,7 +1804,7 @@ export function AdminStaffPage() {
 
               {/* Full Permission Matrix */}
               <div>
-                <div className="mb-3 flex items-center justify-between">
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                   <p className="font-bold text-slate-900">
                     Role Permissions ({roleForm.permissions.length} / {totalPermissionCount} selected)
                   </p>
@@ -1754,7 +1907,7 @@ export function AdminStaffPage() {
           />
           <form
             onSubmit={handleConfirmDeleteRole}
-            className="relative z-10 w-full max-w-md space-y-4 rounded-2xl border border-slate-200 bg-white p-6 text-xs shadow-2xl"
+            className="relative z-10 max-h-[90vh] w-full max-w-md space-y-4 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 text-xs shadow-2xl sm:p-6"
           >
             <div className="flex items-center justify-between">
               <h3 className="text-base font-bold text-slate-900">
@@ -1837,7 +1990,7 @@ export function AdminStaffPage() {
           />
           <form
             onSubmit={handleResetPassword}
-            className="relative z-10 w-full max-w-md space-y-4 rounded-2xl border border-slate-200 bg-white p-6 text-xs shadow-2xl"
+            className="relative z-10 max-h-[90vh] w-full max-w-md space-y-4 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 text-xs shadow-2xl sm:p-6"
           >
             <div className="flex items-center justify-between">
               <h3 className="text-base font-bold text-slate-900">
@@ -1873,7 +2026,7 @@ export function AdminStaffPage() {
                   minLength={8}
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
-                  className="flex-1 rounded-xl border border-slate-200 px-3.5 py-2.5 font-mono outline-none focus:border-indigo-500"
+                  className="min-w-0 flex-1 rounded-xl border border-slate-200 px-3.5 py-2.5 font-mono outline-none focus:border-indigo-500"
                 />
                 <button
                   type="button"

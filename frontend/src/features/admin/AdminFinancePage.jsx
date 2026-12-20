@@ -703,7 +703,89 @@ export function AdminFinancePage() {
           </div>
 
           <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-            <div className="overflow-x-auto">
+            {/* Mobile card view */}
+            <div className="divide-y divide-slate-100 md:hidden">
+              {loadingExpenses ? (
+                <div className="px-4 py-8 text-center text-xs text-slate-400">Loading entries...</div>
+              ) : expenses.length === 0 ? (
+                <div className="px-4 py-10 text-center text-xs text-slate-400">
+                  No expenses or income entries recorded yet.
+                </div>
+              ) : (
+                expenses.map((item) => (
+                  <div key={item._id} className="space-y-2 p-4 text-xs">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="font-semibold text-slate-900">{item.title}</p>
+                        {(item.vendorOrParty || item.referenceNo) && (
+                          <p className="truncate text-[10px] text-slate-400">
+                            {item.vendorOrParty} {item.referenceNo ? `· #${item.referenceNo}` : ''}
+                          </p>
+                        )}
+                      </div>
+                      <p
+                        className={`shrink-0 font-bold tabular-nums ${
+                          item.entryType === 'INCOME' ? 'text-emerald-700' : 'text-rose-600'
+                        }`}
+                      >
+                        {item.entryType === 'INCOME' ? '+' : '-'}
+                        {formatPrice(item.amount)}
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="tabular-nums">{new Date(item.date).toLocaleDateString()}</span>
+                        <span>· {item.category}</span>
+                        <span>· {item.accountId?.name || '—'}</span>
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        <span
+                          className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                            item.status === 'APPROVED'
+                              ? 'bg-emerald-50 text-emerald-700'
+                              : item.status === 'PENDING'
+                                ? 'bg-amber-50 text-amber-700'
+                                : 'bg-rose-50 text-rose-700'
+                          }`}
+                        >
+                          {item.status}
+                        </span>
+                        {item.status === 'PENDING' && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => handleApproveReject(item._id, 'APPROVED')}
+                              title="Approve"
+                              className="rounded-lg bg-emerald-50 p-1.5 text-emerald-700 hover:bg-emerald-100"
+                            >
+                              <CheckCircle2 className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleApproveReject(item._id, 'REJECTED')}
+                              title="Reject"
+                              className="rounded-lg bg-rose-50 p-1.5 text-rose-700 hover:bg-rose-100"
+                            >
+                              <XCircle className="h-3.5 w-3.5" />
+                            </button>
+                          </>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteEntry(item)}
+                          title="Delete"
+                          className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+
+            <div className="hidden overflow-x-auto md:block">
               <table className="w-full text-left text-xs">
                 <thead className="border-b border-slate-100 bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                   <tr>
@@ -908,7 +990,60 @@ export function AdminFinancePage() {
           </div>
 
           <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-            <div className="overflow-x-auto">
+            {/* Mobile card view */}
+            <div className="divide-y divide-slate-100 md:hidden">
+              {loadingTx ? (
+                <div className="px-4 py-8 text-center text-xs text-slate-400">Loading cashbook...</div>
+              ) : transactions.length === 0 ? (
+                <div className="px-4 py-10 text-center text-xs text-slate-400">
+                  No transactions recorded yet.
+                </div>
+              ) : (
+                transactions.map((tx) => {
+                  const isCredit = ['INCOME', 'TRANSFER_IN', 'OPENING'].includes(tx.type);
+                  return (
+                    <div key={tx._id} className="space-y-2 p-4 text-xs">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span
+                              className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                                isCredit ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'
+                              }`}
+                            >
+                              {tx.type}
+                            </span>
+                            <span className="text-[11px] font-semibold text-slate-700">
+                              {tx.accountId?.name || '—'}
+                            </span>
+                          </div>
+                          <p className="mt-1 font-medium text-slate-800">{tx.description}</p>
+                        </div>
+                        <p
+                          className={`shrink-0 font-bold tabular-nums ${
+                            isCredit ? 'text-emerald-700' : 'text-rose-600'
+                          }`}
+                        >
+                          {isCredit ? '+' : '-'}
+                          {formatPrice(tx.amount)}
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
+                        <span>
+                          {new Date(tx.date).toLocaleDateString()}
+                          {tx.category ? ` · ${tx.category}` : ''}
+                        </span>
+                        <span>
+                          Bal: <strong className="tabular-nums text-slate-800">{formatPrice(tx.balanceAfter)}</strong>
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+
+            <div className="hidden overflow-x-auto md:block">
               <table className="w-full text-left text-xs">
                 <thead className="border-b border-slate-100 bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                   <tr>
@@ -996,12 +1131,50 @@ export function AdminFinancePage() {
             </Link>
           </div>
           <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-            <div className="flex items-center gap-2 border-b border-slate-100 px-6 py-4">
+            <div className="flex items-center gap-2 border-b border-slate-100 px-4 py-4 sm:px-6">
               <Landmark className="h-4 w-4 text-indigo-600" />
               <h2 className="text-sm font-bold text-slate-900">Channel Reconciliation</h2>
             </div>
 
-            <div className="overflow-x-auto">
+            {/* Mobile card view */}
+            <div className="divide-y divide-slate-100 md:hidden">
+              {ledgerLoading ? (
+                <div className="px-4 py-8 text-center text-xs text-slate-400">
+                  Loading reconciliation data...
+                </div>
+              ) : channels.length === 0 ? (
+                <div className="px-4 py-10 text-center text-xs text-slate-400">
+                  No courier or online payment settlements recorded yet.
+                </div>
+              ) : (
+                channels.map((row) => (
+                  <div key={row.id} className="space-y-2 p-4 text-xs">
+                    <div className="flex items-center justify-between gap-2">
+                      <Link to={row.link} className="font-semibold text-slate-900 hover:text-indigo-600 hover:underline">
+                        {row.channel}
+                      </Link>
+                      <span className="text-[11px] text-slate-500">{row.meta}</span>
+                    </div>
+                    <div className="grid grid-cols-3 gap-2 rounded-xl bg-slate-50 p-2.5 text-[11px]">
+                      <div>
+                        <p className="text-slate-400">Settled</p>
+                        <p className="font-semibold tabular-nums text-emerald-700">{formatPrice(row.settled)}</p>
+                      </div>
+                      <div>
+                        <p className="text-slate-400">Pending</p>
+                        <p className="font-semibold tabular-nums text-amber-600">{formatPrice(row.pending)}</p>
+                      </div>
+                      <div>
+                        <p className="text-slate-400">Fees</p>
+                        <p className="tabular-nums text-slate-600">{formatPrice(row.fee)}</p>
+                      </div>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+
+            <div className="hidden overflow-x-auto md:block">
               <table className="w-full text-left text-xs">
                 <thead className="border-b border-slate-100 bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                   <tr>
@@ -1067,7 +1240,7 @@ export function AdminFinancePage() {
           />
           <form
             onSubmit={handleCreateEntry}
-            className="animate-modal-pop relative w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl"
+            className="animate-modal-pop relative max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl"
           >
             <div className="mb-4 flex items-center justify-between">
               <h3 className="text-base font-bold text-slate-900">
@@ -1220,7 +1393,7 @@ export function AdminFinancePage() {
           />
           <form
             onSubmit={handleCreateAccount}
-            className="animate-modal-pop relative w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl"
+            className="animate-modal-pop relative max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl"
           >
             <div className="mb-4 flex items-center justify-between">
               <h3 className="text-base font-bold text-slate-900">New Cash / Bank / MFS Account</h3>
@@ -1243,7 +1416,7 @@ export function AdminFinancePage() {
                   className="min-h-[38px] w-full rounded-xl border border-slate-200 px-3"
                 />
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
                   <label className="mb-1 block font-semibold text-slate-700">Type</label>
                   <CustomSelect
@@ -1262,7 +1435,7 @@ export function AdminFinancePage() {
                   />
                 </div>
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
                   <label className="mb-1 block font-semibold text-slate-700">Bank / Provider</label>
                   <input
@@ -1312,7 +1485,7 @@ export function AdminFinancePage() {
           />
           <form
             onSubmit={handleTransfer}
-            className="animate-modal-pop relative w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl"
+            className="animate-modal-pop relative max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl"
           >
             <div className="mb-4 flex items-center justify-between">
               <h3 className="text-base font-bold text-slate-900">Transfer Between Accounts</h3>
@@ -1347,7 +1520,7 @@ export function AdminFinancePage() {
                   }))}
                 />
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
                   <label className="mb-1 block font-semibold text-slate-700">Amount (BDT)</label>
                   <input

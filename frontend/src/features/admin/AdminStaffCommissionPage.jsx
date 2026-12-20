@@ -213,12 +213,12 @@ export function AdminStaffCommissionPage() {
           </div>
           <p className="mt-2 text-2xl font-bold text-emerald-700">{summary.totalEligibleOrders}</p>
         </div>
-        <div className="rounded-2xl border border-slate-200 bg-white p-4">
-          <div className="flex items-center justify-between text-xs font-medium text-slate-500">
-            <span>Total Commission</span>
-            <DollarSign className="h-4 w-4 text-rose-500" />
+        <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4">
+          <div className="flex items-center justify-between gap-1 text-xs font-medium text-slate-500">
+            <span className="truncate">Total Commission</span>
+            <DollarSign className="h-4 w-4 shrink-0 text-rose-500" />
           </div>
-          <p className="mt-2 text-2xl font-bold text-slate-900">
+          <p className="mt-2 truncate text-xl font-bold text-slate-900 sm:text-2xl">
             {formatPrice(summary.totalCommissionPayable)}
           </p>
         </div>
@@ -233,11 +233,11 @@ export function AdminStaffCommissionPage() {
 
       {/* Tabs + Range */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
-        <div className="flex gap-2">
+        <div className="no-scrollbar flex max-w-full gap-2 overflow-x-auto pb-0.5">
           <button
             type="button"
             onClick={() => setActiveTab('report')}
-            className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold transition ${
+            className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-4 py-2 text-xs font-semibold transition ${
               activeTab === 'report'
                 ? 'bg-indigo-600 text-white shadow-sm'
                 : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
@@ -248,7 +248,7 @@ export function AdminStaffCommissionPage() {
           <button
             type="button"
             onClick={() => setActiveTab('settings')}
-            className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold transition ${
+            className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-4 py-2 text-xs font-semibold transition ${
               activeTab === 'settings'
                 ? 'bg-indigo-600 text-white shadow-sm'
                 : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
@@ -281,7 +281,48 @@ export function AdminStaffCommissionPage() {
       {/* Tab 1: Commission Report */}
       {activeTab === 'report' && (
         <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-          <div className="overflow-x-auto">
+          {/* Mobile card view */}
+          <div className="divide-y divide-slate-100 md:hidden">
+            {loadingReport ? (
+              <div className="py-10 text-center text-xs text-slate-400">Loading commission report...</div>
+            ) : rows.length === 0 ? (
+              <div className="py-10 text-center text-xs text-slate-400">No staff members found.</div>
+            ) : (
+              rows.map((r) => (
+                <div key={r.staffId} className="space-y-3 p-4 text-xs">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="truncate font-bold text-slate-900">{r.name}</p>
+                      <p className="text-[11px] text-slate-500">{r.role}</p>
+                    </div>
+                    <div className="shrink-0 text-right">
+                      <p className="text-[10px] uppercase tracking-wider text-slate-400">Commission</p>
+                      <p className="font-bold tabular-nums text-emerald-700">
+                        {formatPrice(r.earnedCommission)}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2 rounded-xl bg-slate-50 p-2.5 text-[11px]">
+                    <span>Assigned: <strong className="tabular-nums">{r.assignedOrders}</strong></span>
+                    <span>Confirmed: <strong className="tabular-nums text-indigo-700">{r.confirmed}</strong></span>
+                    <span>Delivered: <strong className="tabular-nums text-emerald-700">{r.delivered}</strong></span>
+                    <span>Cancelled: <strong className="tabular-nums text-rose-600">{r.cancelled}</strong></span>
+                    <span>Revenue: <strong className="tabular-nums">{formatPrice(r.totalRevenue)}</strong></span>
+                    <span>
+                      Rate:{' '}
+                      <strong className="tabular-nums text-slate-700">
+                        {r.commissionType === 'FIXED_PER_ORDER'
+                          ? `${formatPrice(r.commissionValue)}/order`
+                          : `${r.commissionValue}%`}
+                      </strong>
+                    </span>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+
+          <div className="hidden overflow-x-auto md:block">
             <table className="w-full text-left text-xs">
               <thead className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold uppercase text-slate-500">
                 <tr>
