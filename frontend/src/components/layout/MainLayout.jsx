@@ -16,13 +16,23 @@ const FashionNavbar = lazyWithRetry(() =>
 const FashionFooter = lazyWithRetry(() =>
   import('./FashionFooter').then((m) => ({ default: m.FashionFooter }))
 );
+const OrganicNavbar = lazyWithRetry(() =>
+  import('./OrganicNavbar').then((m) => ({ default: m.OrganicNavbar }))
+);
+const OrganicFooter = lazyWithRetry(() =>
+  import('./OrganicFooter').then((m) => ({ default: m.OrganicFooter }))
+);
 import { MobileBottomNav } from './MobileBottomNav';
 import { FloatingSupportWidget } from './FloatingSupportWidget';
 import { CartDrawer } from '../shop/CartDrawer';
 import { FlyToCartOverlay } from '../shop/FlyToCartOverlay';
 import { useAdminMockStore } from '../../store/adminMockStore';
 import { useAuthStore } from '../../store/authStore';
-import { DEFAULT_FASHION_CONFIG, DEFAULT_MARKETPLACE_CONFIG } from '../../utils/siteThemeDefaults';
+import {
+  DEFAULT_FASHION_CONFIG,
+  DEFAULT_MARKETPLACE_CONFIG,
+  DEFAULT_ORGANIC_CONFIG,
+} from '../../utils/siteThemeDefaults';
 import { isBackofficeUser } from '../../utils/permissions';
 
 const THEME_CSS_VARS = [
@@ -42,19 +52,36 @@ export function MainLayout() {
   const activeTheme = useAdminMockStore((s) => s.siteThemeConfig?.activeTheme || 'default');
   const mp = useAdminMockStore((s) => s.siteThemeConfig?.marketplace) || DEFAULT_MARKETPLACE_CONFIG;
   const fsh = useAdminMockStore((s) => s.siteThemeConfig?.fashion) || DEFAULT_FASHION_CONFIG;
+  const org = useAdminMockStore((s) => s.siteThemeConfig?.organic) || DEFAULT_ORGANIC_CONFIG;
   const user = useAuthStore((s) => s.user);
   const location = useLocation();
 
   const isMarketplace = activeTheme === 'marketplace';
   const isFashion = activeTheme === 'fashion';
+  const isOrganic = activeTheme === 'organic';
 
   useEffect(() => {
     const root = document.documentElement;
     root.setAttribute('data-site-theme', activeTheme);
-    if (!isMarketplace && !isFashion) {
+    if (!isMarketplace && !isFashion && !isOrganic) {
       THEME_CSS_VARS.forEach((v) => root.style.removeProperty(v));
       return () => {
         root.removeAttribute('data-site-theme');
+      };
+    }
+
+    if (isOrganic) {
+      root.style.setProperty('--color-canvas', org.canvasColor || '#FAF8F3');
+      root.style.setProperty('--color-ink', org.inkColor || '#1B2A22');
+      root.style.setProperty('--color-ink-muted', org.mutedColor || '#56675D');
+      root.style.setProperty('--color-line', org.lineColor || '#E2E6DE');
+      root.style.setProperty('--color-rose-brand', org.primaryColor || '#1B4332');
+      root.style.setProperty('--color-rose-deep', org.primaryDarkColor || '#122E22');
+      root.style.setProperty('--color-rose-tint', org.tintColor || '#EEF5F0');
+      root.style.removeProperty('--font-serif');
+      return () => {
+        root.removeAttribute('data-site-theme');
+        THEME_CSS_VARS.forEach((v) => root.style.removeProperty(v));
       };
     }
 
@@ -97,6 +124,7 @@ export function MainLayout() {
     activeTheme,
     isMarketplace,
     isFashion,
+    isOrganic,
     mp.canvasColor,
     mp.inkColor,
     mp.mutedColor,
@@ -112,6 +140,13 @@ export function MainLayout() {
     fsh.accentColor,
     fsh.accentDarkColor,
     fsh.tintColor,
+    org.canvasColor,
+    org.inkColor,
+    org.mutedColor,
+    org.lineColor,
+    org.primaryColor,
+    org.primaryDarkColor,
+    org.tintColor,
   ]);
 
   const isAuthRoute = location.pathname === '/login' || location.pathname === '/register';
@@ -138,9 +173,9 @@ export function MainLayout() {
     );
   }
 
-  const isFashionFullBleed = isFashion && location.pathname === '/';
+  const isFullBleedHome = (isFashion || isOrganic) && location.pathname === '/';
   const containerClass =
-    (isMarketplace && mp.containerWidth === 'wide') || isFashion
+    (isMarketplace && mp.containerWidth === 'wide') || isFashion || isOrganic
       ? 'max-w-[1400px]'
       : 'max-w-7xl';
 
@@ -154,12 +189,16 @@ export function MainLayout() {
         <Suspense fallback={<div className="h-[104px] border-b border-line bg-canvas" />}>
           <FashionNavbar />
         </Suspense>
+      ) : isOrganic ? (
+        <Suspense fallback={<div className="h-[116px] border-b border-line bg-white" />}>
+          <OrganicNavbar />
+        </Suspense>
       ) : (
         <Navbar />
       )}
       <main
         className={
-          isFashionFullBleed
+          isFullBleedHome
             ? 'w-full flex-1'
             : `mx-auto w-full ${containerClass} flex-1 px-4 ${
                 isMarketplace ? 'py-4 sm:py-6' : 'py-6 sm:py-10'
@@ -177,6 +216,10 @@ export function MainLayout() {
       ) : isFashion ? (
         <Suspense fallback={null}>
           <FashionFooter />
+        </Suspense>
+      ) : isOrganic ? (
+        <Suspense fallback={null}>
+          <OrganicFooter />
         </Suspense>
       ) : (
         <Footer />

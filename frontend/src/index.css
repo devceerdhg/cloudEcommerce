@@ -975,3 +975,30 @@ html[data-site-theme="fashion"] nav.fixed.bottom-0 {
   background-color: var(--color-canvas, #FAF8F5) !important;
   border-top-color: var(--color-line, #E5E0D8) !important;
 }
+
+/* ===== Pure Harvest Organic Food & Grocery Global Theme Rules ===== */
+html[data-site-theme="organic"] body {
+  background-color: var(--color-canvas, #FAF8F3);
+  color: var(--color-ink, #1B2A22);
+}
+
+html[data-site-theme="organic"] main .bg-rose-brand {
+  background-color: var(--color-rose-brand, #1B4332) !important;
+}
+
+html[data-site-theme="organic"] main .text-rose-brand {
+  color: var(--color-rose-brand, #1B4332) !important;
+}
+
+html[data-site-theme="organic"] main .bg-rose-tint {
+  background-color: var(--color-rose-tint, #EEF5F0) !important;
+}
+
+html[data-site-theme="organic"] main .border-line {
+  border-color: var(--color-line, #E2E6DE) !important;
+}
+
+html[data-site-theme="organic"] nav.fixed.bottom-0 {
+  background-color: #ffffff !important;
+  border-top-color: var(--color-line, #E2E6DE) !important;
+}

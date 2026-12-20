@@ -3,9 +3,11 @@ import { storeConfigApi } from '../api/storeConfig.api';
 import {
   DEFAULT_FASHION_CONFIG,
   DEFAULT_MARKETPLACE_CONFIG,
+  DEFAULT_ORGANIC_CONFIG,
   DEFAULT_SITE_THEME_CONFIG,
   FASHION_COLOR_PRESETS,
   MARKETPLACE_COLOR_PRESETS,
+  ORGANIC_COLOR_PRESETS,
   mergeSiteThemeConfig,
 } from '../utils/siteThemeDefaults';
 import {
@@ -782,7 +784,49 @@ export const useAdminMockStore = create((set, get) => ({
     updateAndSync(set, get, 'siteThemeConfig', (s) => ({
       ...(s.siteThemeConfig ?? DEFAULT_SITE_THEME_CONFIG),
       activeTheme:
-        themeId === 'marketplace' || themeId === 'fashion' ? themeId : 'default',
+        themeId === 'marketplace' || themeId === 'fashion' || themeId === 'organic'
+          ? themeId
+          : 'default',
+    })),
+
+  updateOrganicConfig: (patch) =>
+    updateAndSync(set, get, 'siteThemeConfig', (s) => {
+      const current = s.siteThemeConfig ?? DEFAULT_SITE_THEME_CONFIG;
+      return {
+        ...current,
+        organic: {
+          ...(current.organic ?? DEFAULT_ORGANIC_CONFIG),
+          ...patch,
+        },
+      };
+    }),
+
+  applyOrganicColorPreset: (presetId) =>
+    updateAndSync(set, get, 'siteThemeConfig', (s) => {
+      const preset =
+        ORGANIC_COLOR_PRESETS.find((p) => p.id === presetId) || ORGANIC_COLOR_PRESETS[0];
+      const current = s.siteThemeConfig ?? DEFAULT_SITE_THEME_CONFIG;
+      return {
+        ...current,
+        organic: {
+          ...(current.organic ?? DEFAULT_ORGANIC_CONFIG),
+          presetId: preset.id,
+          canvasColor: preset.canvasColor,
+          inkColor: preset.inkColor,
+          mutedColor: preset.mutedColor,
+          lineColor: preset.lineColor,
+          primaryColor: preset.primaryColor,
+          primaryDarkColor: preset.primaryDarkColor,
+          accentColor: preset.accentColor,
+          tintColor: preset.tintColor,
+        },
+      };
+    }),
+
+  resetOrganicConfig: () =>
+    updateAndSync(set, get, 'siteThemeConfig', (s) => ({
+      ...(s.siteThemeConfig ?? DEFAULT_SITE_THEME_CONFIG),
+      organic: DEFAULT_ORGANIC_CONFIG,
     })),
 
   updateFashionConfig: (patch) =>

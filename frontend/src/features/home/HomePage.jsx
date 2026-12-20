@@ -20,6 +20,9 @@ const MarketplaceHomePage = lazyWithRetry(() =>
 const FashionHomePage = lazyWithRetry(() =>
   import('./FashionHomePage').then((m) => ({ default: m.FashionHomePage }))
 );
+const OrganicHomePage = lazyWithRetry(() =>
+  import('./OrganicHomePage').then((m) => ({ default: m.OrganicHomePage }))
+);
 
 function DefaultBoutiqueHomePage() {
   const storefrontCms = useAdminMockStore((s) => s.storefrontCms);
@@ -227,6 +230,13 @@ export function HomePage() {
     return (
       <Suspense fallback={<div className="min-h-[60vh]" />}>
         <FashionHomePage />
+      </Suspense>
+    );
+  }
+  if (activeTheme === 'organic') {
+    return (
+      <Suspense fallback={<div className="min-h-[60vh]" />}>
+        <OrganicHomePage />
       </Suspense>
     );
   }

@@ -23,10 +23,12 @@ import { useAdminMockStore } from '../../../store/adminMockStore';
 import {
   DEFAULT_FASHION_CONFIG,
   DEFAULT_MARKETPLACE_CONFIG,
+  DEFAULT_ORGANIC_CONFIG,
   DEFAULT_THEME_ASSIGNMENTS,
   DEFAULT_THEME_CATEGORIES,
   FASHION_COLOR_PRESETS,
   MARKETPLACE_COLOR_PRESETS,
+  ORGANIC_COLOR_PRESETS,
 } from '../../../utils/siteThemeDefaults';
 import { useConfirm } from '../../../components/common/ConfirmDialog';
 
@@ -54,10 +56,14 @@ export function SiteThemeCustomizerPanel() {
   const updateFashionConfig = useAdminMockStore((s) => s.updateFashionConfig);
   const applyFashionColorPreset = useAdminMockStore((s) => s.applyFashionColorPreset);
   const resetFashionConfig = useAdminMockStore((s) => s.resetFashionConfig);
+  const updateOrganicConfig = useAdminMockStore((s) => s.updateOrganicConfig);
+  const applyOrganicColorPreset = useAdminMockStore((s) => s.applyOrganicColorPreset);
+  const resetOrganicConfig = useAdminMockStore((s) => s.resetOrganicConfig);
 
   const activeTheme = siteThemeConfig?.activeTheme || 'default';
   const mp = siteThemeConfig?.marketplace || DEFAULT_MARKETPLACE_CONFIG;
   const fsh = siteThemeConfig?.fashion || DEFAULT_FASHION_CONFIG;
+  const org = siteThemeConfig?.organic || DEFAULT_ORGANIC_CONFIG;
   const themeCategories =
     Array.isArray(siteThemeConfig?.themeCategories) && siteThemeConfig.themeCategories.length > 0
       ? siteThemeConfig.themeCategories
@@ -154,6 +160,8 @@ export function SiteThemeCustomizerPanel() {
     selectedCategoryId === 'all' || themeAssignments.marketplace === selectedCategoryId;
   const visibleFashion =
     selectedCategoryId === 'all' || themeAssignments.fashion === selectedCategoryId;
+  const visibleOrganic =
+    selectedCategoryId === 'all' || themeAssignments.organic === selectedCategoryId;
   const activeCatObj = themeCategories.find((c) => c.id === selectedCategoryId) || null;
   const getCatBadge = (themeId) =>
     themeCategories.find((c) => c.id === themeAssignments[themeId]) || null;
@@ -164,7 +172,9 @@ export function SiteThemeCustomizerPanel() {
       themeId === 'marketplace'
         ? 'Activated Marketplace Pro Theme across the storefront!'
         : themeId === 'fashion'
-        ? 'Activated Atelier Fashion & Lifestyle Theme across the storefront!'
+        ? 'Activated Atelier Noir & Ivory Theme across the storefront!'
+        : themeId === 'organic'
+        ? 'Activated Pure Harvest Organic Theme across the storefront!'
         : 'Switched back to Default Boutique (Rose Editorial) Theme!'
     );
   };
@@ -267,7 +277,7 @@ export function SiteThemeCustomizerPanel() {
                   : 'bg-slate-200 text-slate-700'
               }`}
             >
-              3
+              4
             </span>
           </button>
 
@@ -432,8 +442,8 @@ export function SiteThemeCustomizerPanel() {
           </div>
         )}
 
-        <div className="mt-5 grid gap-5 md:grid-cols-2 xl:grid-cols-3">
-          {!visibleDefault && !visibleMarketplace && !visibleFashion && activeCatObj && (
+        <div className="mt-5 grid gap-5 md:grid-cols-2">
+          {!visibleDefault && !visibleMarketplace && !visibleFashion && !visibleOrganic && activeCatObj && (
             <div className="col-span-full flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-slate-50/70 px-6 py-10 text-center">
               <span
                 className="mb-3 inline-flex h-10 w-10 items-center justify-center rounded-xl text-white shadow-2xs"
@@ -828,8 +838,275 @@ export function SiteThemeCustomizerPanel() {
             </div>
           </div>
           )}
+
+          {/* Card 4: Pure Harvest Organic Food & Grocery Theme */}
+          {visibleOrganic && (
+          <div
+            role="button"
+            tabIndex={0}
+            onClick={() => handleThemeSwitch('organic')}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') handleThemeSwitch('organic');
+            }}
+            className={`group flex cursor-pointer flex-col justify-between rounded-2xl border-2 p-5 text-left transition ${
+              activeTheme === 'organic'
+                ? 'border-indigo-600 bg-indigo-50/35 ring-2 ring-indigo-600/20'
+                : 'border-slate-200 bg-white hover:border-slate-300'
+            }`}
+          >
+            <div className="space-y-4">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span
+                      style={{ backgroundColor: org.tintColor, color: org.primaryColor }}
+                      className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider"
+                    >
+                      <Store className="h-3 w-3" /> Organic Theme
+                    </span>
+                    {getCatBadge('organic') && (
+                      <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2 py-0.5 text-[10px] font-semibold text-slate-700">
+                        <span
+                          className="h-1.5 w-1.5 rounded-full"
+                          style={{ backgroundColor: getCatBadge('organic').color || '#059669' }}
+                        />
+                        {getCatBadge('organic').name}
+                      </span>
+                    )}
+                  </div>
+                  <h3 className="mt-1.5 text-base font-bold text-slate-900">
+                    Pure Harvest (Organic Food &amp; Grocery)
+                  </h3>
+                  <p className="mt-1 text-xs text-slate-500">
+                    Forest green &amp; honey gold trust theme inspired by leading organic stores: pill search header, live category strip, purity badges, combo banners &amp; farm story.
+                  </p>
+                </div>
+
+                {activeTheme === 'organic' ? (
+                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-indigo-600 px-3 py-1 text-[11px] font-bold text-white">
+                    <Check className="h-3.5 w-3.5" /> Active
+                  </span>
+                ) : (
+                  <span className="shrink-0 rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-[11px] font-semibold text-slate-600 group-hover:border-indigo-400 group-hover:text-indigo-600">
+                    Activate
+                  </span>
+                )}
+              </div>
+
+              {/* Organic Mini Wireframe Preview */}
+              <div
+                style={{ backgroundColor: org.canvasColor, borderColor: org.lineColor }}
+                className="overflow-hidden rounded-xl border p-3"
+              >
+                <div className="mb-2 flex items-center justify-between gap-2 rounded-full bg-white px-2.5 py-1 shadow-2xs">
+                  <span className="h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: org.primaryColor }} />
+                  <div className="h-2.5 flex-1 rounded-full bg-slate-100" />
+                  <span className="h-3 w-7 rounded-full" style={{ backgroundColor: org.accentColor }} />
+                </div>
+                <div
+                  className="mb-2 rounded-xl p-2.5"
+                  style={{ backgroundColor: org.primaryColor }}
+                >
+                  <div className="h-1.5 w-10 rounded-full bg-amber-300/80" />
+                  <div className="mt-1.5 h-2.5 w-28 rounded bg-white" />
+                  <div className="mt-1.5 h-2.5 w-14 rounded-full" style={{ backgroundColor: org.accentColor }} />
+                </div>
+                <div className="grid grid-cols-4 gap-1.5">
+                  {[0, 1, 2, 3].map((n) => (
+                    <div key={n} className="rounded-lg bg-white p-1" style={{ border: `1px solid ${org.lineColor}` }}>
+                      <div className="aspect-square rounded" style={{ backgroundColor: org.tintColor }} />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 text-[11px]">
+              <div className="flex items-center gap-1.5">
+                {[org.canvasColor, org.tintColor, org.primaryColor, org.accentColor].map((hex, i) => (
+                  <span
+                    key={`${hex}-${i}`}
+                    className="h-4 w-4 rounded-full border border-slate-300"
+                    style={{ backgroundColor: hex }}
+                  />
+                ))}
+                <span className="ml-1 font-medium text-slate-500">4 Organic Palettes</span>
+              </div>
+              <div onClick={(e) => e.stopPropagation()} className="flex items-center gap-1.5">
+                <select
+                  value={themeAssignments.organic || 'organic'}
+                  onChange={(e) => {
+                    assignThemeCategory('organic', e.target.value);
+                    toast.success('Theme category updated');
+                  }}
+                  aria-label="Organic theme category"
+                  className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-[10.5px] font-semibold text-slate-700 outline-none focus:border-indigo-500"
+                >
+                  {themeCategories.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+          </div>
+          )}
         </div>
       </div>
+
+      {/* Pure Harvest Organic Theme Customizer */}
+      {(activeTheme === 'organic' || selectedCategoryId === 'organic') && (
+        <div className="space-y-5 rounded-2xl border border-slate-200 bg-white p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+            <div className="flex items-center gap-2.5">
+              <Palette className="h-5 w-5" style={{ color: org.primaryColor }} />
+              <div>
+                <h2 className="text-sm font-bold text-slate-900">
+                  Pure Harvest Organic Theme Customizer
+                </h2>
+                <p className="text-xs text-slate-500">
+                  Pick an earthy color palette, update hotline, announcement bar, hero copy, and toggle homepage sections.
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                resetOrganicConfig();
+                toast.success('Organic theme restored to defaults');
+              }}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              <span>Reset Organic Defaults</span>
+            </button>
+          </div>
+
+          <div>
+            <p className="mb-2.5 text-xs font-bold text-slate-700">Organic Color Palette</p>
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {ORGANIC_COLOR_PRESETS.map((preset) => {
+                const isSelected = org.presetId === preset.id;
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    onClick={() => {
+                      applyOrganicColorPreset(preset.id);
+                      toast.success(`Applied "${preset.name}" palette`);
+                    }}
+                    className={`rounded-xl border-2 p-3 text-left transition ${
+                      isSelected
+                        ? 'border-indigo-600 bg-indigo-50/40'
+                        : 'border-slate-200 hover:border-slate-300'
+                    }`}
+                  >
+                    <div className="flex items-center gap-1.5">
+                      {[preset.canvasColor, preset.tintColor, preset.primaryColor, preset.accentColor].map(
+                        (hex, i) => (
+                          <span
+                            key={`${hex}-${i}`}
+                            className="h-4 w-4 rounded-full border border-slate-300"
+                            style={{ backgroundColor: hex }}
+                          />
+                        )
+                      )}
+                    </div>
+                    <p className="mt-2 text-xs font-bold text-slate-900">{preset.name}</p>
+                    <p className="mt-0.5 text-[10.5px] text-slate-500">{preset.desc}</p>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="grid gap-3 md:grid-cols-2">
+            <div>
+              <label className="mb-1 block text-[11px] font-semibold text-slate-700">
+                Top Announcement Text
+              </label>
+              <input
+                value={org.announcementText || ''}
+                onChange={(e) => updateOrganicConfig({ announcementText: e.target.value })}
+                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs outline-none focus:border-indigo-500"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-[11px] font-semibold text-slate-700">
+                Hotline Number
+              </label>
+              <input
+                value={org.hotlineText || ''}
+                onChange={(e) => updateOrganicConfig({ hotlineText: e.target.value })}
+                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs outline-none focus:border-indigo-500"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-[11px] font-semibold text-slate-700">
+                Hero Eyebrow Badge
+              </label>
+              <input
+                value={org.heroEyebrow || ''}
+                onChange={(e) => updateOrganicConfig({ heroEyebrow: e.target.value })}
+                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs outline-none focus:border-indigo-500"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-[11px] font-semibold text-slate-700">
+                Hero Button Text
+              </label>
+              <input
+                value={org.heroPrimaryCta || ''}
+                onChange={(e) => updateOrganicConfig({ heroPrimaryCta: e.target.value })}
+                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs outline-none focus:border-indigo-500"
+              />
+            </div>
+            <div className="md:col-span-2">
+              <label className="mb-1 block text-[11px] font-semibold text-slate-700">
+                Hero Headline
+              </label>
+              <input
+                value={org.heroTitle || ''}
+                onChange={(e) => updateOrganicConfig({ heroTitle: e.target.value })}
+                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs outline-none focus:border-indigo-500"
+              />
+            </div>
+            <div className="md:col-span-2">
+              <label className="mb-1 block text-[11px] font-semibold text-slate-700">
+                Hero Subtitle
+              </label>
+              <textarea
+                rows={2}
+                value={org.heroSubtitle || ''}
+                onChange={(e) => updateOrganicConfig({ heroSubtitle: e.target.value })}
+                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs outline-none focus:border-indigo-500"
+              />
+            </div>
+          </div>
+
+          <div className="flex flex-wrap gap-3 pt-1">
+            {[
+              ['showTrustBar', '4-Pillar Trust Bar'],
+              ['showCategories', 'Shop by Category'],
+              ['showCombos', 'Family Combo Banners'],
+              ['showPurityStory', 'Purity Promise Story'],
+            ].map(([key, label]) => (
+              <label
+                key={key}
+                className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700"
+              >
+                <input
+                  type="checkbox"
+                  checked={org[key] !== false}
+                  onChange={(e) => updateOrganicConfig({ [key]: e.target.checked })}
+                />
+                <span>{label}</span>
+              </label>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Atelier Fashion Theme Customizer */}
       {(activeTheme === 'fashion' || selectedCategoryId === 'fashion') && (

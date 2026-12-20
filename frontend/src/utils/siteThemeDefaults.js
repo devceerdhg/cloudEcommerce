@@ -368,16 +368,142 @@ export const DEFAULT_FASHION_CONFIG = {
     'https://images.unsplash.com/photo-1441984904996-e0b6ba687e04?auto=format&fit=crop&w=1200&q=80',
 };
 
+export const ORGANIC_COLOR_PRESETS = [
+  {
+    id: 'sundarban-forest',
+    name: 'Sundarban Honey & Forest',
+    desc: 'Classic pure organic green with raw honey gold accents (GhorerBazar / Naturo inspired)',
+    canvasColor: '#FAF8F3',
+    inkColor: '#1B2A22',
+    mutedColor: '#56675D',
+    lineColor: '#E2E6DE',
+    primaryColor: '#1B4332',
+    primaryDarkColor: '#122E22',
+    accentColor: '#D97706',
+    tintColor: '#EEF5F0',
+  },
+  {
+    id: 'olive-harvest',
+    name: 'Fresh Olive & Sage',
+    desc: 'Light farm-fresh olive greens for groceries, cold-pressed oils & dry foods',
+    canvasColor: '#F8FAF5',
+    inkColor: '#1E291B',
+    mutedColor: '#596654',
+    lineColor: '#DFE6D9',
+    primaryColor: '#3F6212',
+    primaryDarkColor: '#2E490D',
+    accentColor: '#CA8A04',
+    tintColor: '#F0F5E8',
+  },
+  {
+    id: 'turmeric-clay',
+    name: 'Raw Turmeric & Earth',
+    desc: 'Warm spice amber & deep espresso tones for ghee, spices, honey & dates',
+    canvasColor: '#FCF9F2',
+    inkColor: '#2A2117',
+    mutedColor: '#6F5F4F',
+    lineColor: '#EAE0D2',
+    primaryColor: '#9A3412',
+    primaryDarkColor: '#7C2D12',
+    accentColor: '#D97706',
+    tintColor: '#FEF3E2',
+  },
+  {
+    id: 'dates-gold',
+    name: 'Ajwa Dates & Deep Teal',
+    desc: 'Rich deep botanical teal with warm desert gold for premium gift food hampers',
+    canvasColor: '#F7FAF9',
+    inkColor: '#132A27',
+    mutedColor: '#4F6965',
+    lineColor: '#D8E5E2',
+    primaryColor: '#115E59',
+    primaryDarkColor: '#0D4A46',
+    accentColor: '#C2812E',
+    tintColor: '#EBF5F3',
+  },
+];
+
+export const DEFAULT_ORGANIC_CONFIG = {
+  presetId: 'sundarban-forest',
+  canvasColor: '#FAF8F3',
+  inkColor: '#1B2A22',
+  mutedColor: '#56675D',
+  lineColor: '#E2E6DE',
+  primaryColor: '#1B4332',
+  primaryDarkColor: '#122E22',
+  accentColor: '#D97706',
+  tintColor: '#EEF5F0',
+
+  // Header & Announcement
+  announcementText: 'FREE DELIVERY OVER ৳1,500 · 100% PURE & LAB-TESTED · CASH ON DELIVERY NATIONWIDE',
+  hotlineText: '+880 1700-000000',
+  searchPlaceholder: 'Search pure honey, ghee, mustard oil, dates, organic spices...',
+
+  // Hero Copy & Visual
+  heroEyebrow: '100% PURE & FARM-DIRECT',
+  heroTitle: 'Honest, pure food straight from nature to your table.',
+  heroSubtitle:
+    'Hand-sourced honey, wood-pressed oils, desi ghee, premium dates, and everyday pantry essentials — lab-tested and sealed for freshness.',
+  heroPrimaryCta: 'Shop Pure Foods',
+  heroPrimaryUrl: '/shop',
+  heroSecondaryCta: 'View Offers & Combos',
+  heroSecondaryUrl: '/campaigns',
+  heroImageUrl:
+    'https://images.unsplash.com/photo-1587049352846-4a222e784d38?auto=format&fit=crop&w=1400&q=85',
+
+  // Section Toggles
+  showCategories: true,
+  showTrustBar: true,
+  showCombos: true,
+  showPurityStory: true,
+
+  // Dual Combo / Family Saver Banners
+  promoBanners: [
+    {
+      id: 'org-b1',
+      eyebrow: 'FAMILY SAVER COMBO',
+      title: 'Raw Honey & Desi Ghee Duo',
+      subtitle: 'Save more with hygienically sealed monthly pantry bundles.',
+      ctaText: 'Shop Combos',
+      linkUrl: '/campaigns',
+      imageUrl:
+        'https://images.unsplash.com/photo-1558642452-9d2a7deb7f62?auto=format&fit=crop&w=1000&q=80',
+    },
+    {
+      id: 'org-b2',
+      eyebrow: 'FRESH HARVEST EDIT',
+      title: 'Premium Dates, Nuts & Dry Fruits',
+      subtitle: 'Carefully graded for taste, nutrition, and everyday energy.',
+      ctaText: 'Explore Now',
+      linkUrl: '/shop?sort=newest',
+      imageUrl:
+        'https://images.unsplash.com/photo-1596040033229-a9821ebd058d?auto=format&fit=crop&w=1000&q=80',
+    },
+  ],
+
+  // Purity / Sourcing Story
+  storyEyebrow: 'OUR PURITY PROMISE',
+  storyTitle: 'Zero preservatives. Direct from trusted farmers.',
+  storyBody:
+    'Every batch is sourced directly from local farmers and apiaries, checked for purity, and packed in food-grade sealed jars before reaching your doorstep across all 64 districts.',
+  storyCta: 'Browse All Pure Products',
+  storyUrl: '/shop',
+  storyImageUrl:
+    'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=1100&q=80',
+};
+
 export const DEFAULT_THEME_ASSIGNMENTS = {
   default: 'beauty',
   marketplace: 'marketplace',
   fashion: 'fashion',
+  organic: 'organic',
 };
 
 export const DEFAULT_SITE_THEME_CONFIG = {
-  activeTheme: 'default', // 'default' | 'marketplace' | 'fashion'
+  activeTheme: 'default', // 'default' | 'marketplace' | 'fashion' | 'organic'
   marketplace: DEFAULT_MARKETPLACE_CONFIG,
   fashion: DEFAULT_FASHION_CONFIG,
+  organic: DEFAULT_ORGANIC_CONFIG,
   themeCategories: DEFAULT_THEME_CATEGORIES,
   themeAssignments: DEFAULT_THEME_ASSIGNMENTS,
 };
@@ -386,12 +512,15 @@ export function mergeSiteThemeConfig(remote) {
   if (!remote || typeof remote !== 'object') return DEFAULT_SITE_THEME_CONFIG;
   const mp = remote.marketplace || {};
   const fsh = remote.fashion || {};
+  const org = remote.organic || {};
   const cats =
     Array.isArray(remote.themeCategories) && remote.themeCategories.length > 0
       ? remote.themeCategories
       : DEFAULT_THEME_CATEGORIES;
   const active =
-    remote.activeTheme === 'marketplace' || remote.activeTheme === 'fashion'
+    remote.activeTheme === 'marketplace' ||
+    remote.activeTheme === 'fashion' ||
+    remote.activeTheme === 'organic'
       ? remote.activeTheme
       : 'default';
   return {
@@ -419,6 +548,14 @@ export function mergeSiteThemeConfig(remote) {
         Array.isArray(fsh.lookbookCards) && fsh.lookbookCards.length >= 2
           ? fsh.lookbookCards
           : DEFAULT_FASHION_CONFIG.lookbookCards,
+    },
+    organic: {
+      ...DEFAULT_ORGANIC_CONFIG,
+      ...org,
+      promoBanners:
+        Array.isArray(org.promoBanners) && org.promoBanners.length >= 2
+          ? org.promoBanners
+          : DEFAULT_ORGANIC_CONFIG.promoBanners,
     },
     themeCategories: cats,
     themeAssignments: {
