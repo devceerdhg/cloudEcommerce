@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  ArrowLeft,
   CheckCircle2,
   Clock,
   FlaskConical,
@@ -132,6 +133,7 @@ export function AdminInboxPage() {
   const debouncedSearch = useDebouncedValue(search, 250);
 
   const [activeConvId, setActiveConvId] = useState(null);
+  const [mobileView, setMobileView] = useState('list'); // 'list' | 'chat' | 'info' (mobile <lg only)
   const [replyText, setReplyText] = useState('');
   const [sending, setSending] = useState(false);
   const [streamConnected, setStreamConnected] = useState(false);
@@ -292,7 +294,10 @@ export function AdminInboxPage() {
       const res = await adminApi.simulateInboxInbound(simForm);
       toast.success('Test customer message received');
       setSimOpen(false);
-      if (res?.conversation?._id) setActiveConvId(res.conversation._id);
+      if (res?.conversation?._id) {
+        setActiveConvId(res.conversation._id);
+        setMobileView('chat');
+      }
       queryClient.invalidateQueries({ queryKey: ['inbox', 'conversations'] });
     } catch (err) {
       toast.error(err.response?.data?.message || 'Simulation failed');
@@ -307,8 +312,8 @@ export function AdminInboxPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
-              Omnichannel &amp; Live Chat Inbox
+            <h1 className="text-lg font-bold tracking-tight text-slate-900 sm:text-2xl">
+              Unified Inbox
             </h1>
             <span
               className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
@@ -352,11 +357,15 @@ export function AdminInboxPage() {
         </div>
       </div>
 
-      {/* 3-Pane Workspace */}
-      <div className="grid min-h-[70vh] overflow-hidden rounded-2xl border border-slate-200 bg-white lg:grid-cols-12">
+      {/* 3-Pane Workspace (native tab-style chat switcher on mobile <lg) */}
+      <div className="grid h-[calc(100dvh-16rem)] min-h-[460px] overflow-hidden rounded-2xl border border-slate-200 bg-white lg:h-[72vh] lg:min-h-[540px] lg:grid-cols-12">
         {/* Pane 1: Conversations List */}
-        <div className="flex flex-col border-b border-slate-200 lg:col-span-4 lg:border-r lg:border-b-0 xl:col-span-3">
-          <div className="space-y-2.5 border-b border-slate-100 p-3">
+        <div
+          className={`${
+            mobileView === 'list' ? 'flex' : 'hidden lg:flex'
+          } min-h-0 min-w-0 flex-col border-slate-200 lg:col-span-4 lg:border-r xl:col-span-3`}
+        >
+          <div className="shrink-0 space-y-2.5 border-b border-slate-100 p-3">
             <div className="grid grid-cols-6 gap-1.5 rounded-xl bg-slate-100/80 p-1">
               {CHANNEL_TABS.map((t) => {
                 const active = channelFilter === t.id;
@@ -379,7 +388,7 @@ export function AdminInboxPage() {
               })}
             </div>
             <div className="flex gap-2">
-              <div className="relative flex-1">
+              <div className="relative min-w-0 flex-1">
                 <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
                 <input
                   value={search}
@@ -391,7 +400,7 @@ export function AdminInboxPage() {
               <CustomSelect
                 value={statusFilter}
                 onChange={setStatusFilter}
-                className="w-28"
+                className="w-28 shrink-0"
                 options={[
                   { value: 'OPEN', label: 'Open' },
                   { value: 'RESOLVED', label: 'Resolved' },
@@ -401,7 +410,7 @@ export function AdminInboxPage() {
             </div>
           </div>
 
-          <div className="max-h-[42vh] flex-1 divide-y divide-slate-100 overflow-y-auto lg:max-h-[65vh]">
+          <div className="min-h-0 flex-1 divide-y divide-slate-100 overflow-y-auto">
             {loadingList ? (
               <p className="p-6 text-center text-xs text-slate-400">Loading chats...</p>
             ) : conversations.length === 0 ? (
@@ -416,7 +425,10 @@ export function AdminInboxPage() {
                   <button
                     key={conv._id}
                     type="button"
-                    onClick={() => setActiveConvId(conv._id)}
+                    onClick={() => {
+                      setActiveConvId(conv._id);
+                      setMobileView('chat');
+                    }}
                     className={`flex w-full items-start gap-2.5 p-3 text-left transition ${
                       isActive ? 'bg-indigo-50/75' : 'hover:bg-slate-50'
                     }`}
@@ -458,7 +470,11 @@ export function AdminInboxPage() {
         </div>
 
         {/* Pane 2: Active Chat Thread */}
-        <div className="flex flex-col border-b border-slate-200 bg-slate-50/50 lg:col-span-5 lg:border-r lg:border-b-0 xl:col-span-6">
+        <div
+          className={`${
+            mobileView === 'chat' ? 'flex' : 'hidden lg:flex'
+          } min-h-0 min-w-0 flex-col border-slate-200 bg-slate-50/50 lg:col-span-5 lg:border-r xl:col-span-6`}
+        >
           {!activeConv ? (
             <div className="flex flex-1 flex-col items-center justify-center p-8 text-center text-xs text-slate-400">
               <MessageCircle className="mb-2 h-8 w-8 text-slate-300" />
@@ -467,45 +483,70 @@ export function AdminInboxPage() {
           ) : (
             <>
               {/* Thread Header */}
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-white px-4 py-3">
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <p className="truncate text-sm font-bold text-slate-900">{activeConv.contactName}</p>
-                    <span
-                      className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${getChannelMeta(activeConv.channel).pill}`}
-                    >
-                      {activeConv.channel}
-                    </span>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <p className="font-mono text-[11px] text-slate-500">
-                      {activeConv.contactPhone || activeConv.contactEmail || activeConv.externalId}
-                    </p>
-                    {activeConv.contactPhone && (
-                      <CallActionButton
-                        phone={activeConv.contactPhone}
-                        label="Call"
-                        variant="pill"
-                        showDirectSoftphone
-                      />
-                    )}
+              <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-white px-3 py-2.5 sm:px-4 sm:py-3">
+                <div className="flex min-w-0 flex-1 items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setMobileView('list')}
+                    aria-label="Back to conversations"
+                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 lg:hidden"
+                  >
+                    <ArrowLeft className="h-4 w-4" />
+                  </button>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <p className="truncate text-sm font-bold text-slate-900">{activeConv.contactName}</p>
+                      <span
+                        className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${getChannelMeta(activeConv.channel).pill}`}
+                      >
+                        {activeConv.channel}
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="break-all font-mono text-[11px] text-slate-500">
+                        {activeConv.contactPhone || activeConv.contactEmail || activeConv.externalId}
+                      </p>
+                      {activeConv.contactPhone && (
+                        <CallActionButton
+                          phone={activeConv.contactPhone}
+                          label="Call"
+                          variant="pill"
+                          showDirectSoftphone
+                        />
+                      )}
+                    </div>
                   </div>
                 </div>
 
-                {canManage && (
+                <div className="flex shrink-0 items-center gap-1.5">
                   <button
                     type="button"
-                    onClick={handleToggleStatus}
-                    className={`inline-flex items-center gap-1 rounded-xl border px-3 py-1.5 text-xs font-semibold ${
-                      activeConv.status === 'OPEN'
-                        ? 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
-                        : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
-                    }`}
+                    onClick={() => setMobileView('info')}
+                    aria-label="Customer info"
+                    className="flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 lg:hidden"
                   >
-                    <CheckCircle2 className="h-3.5 w-3.5" />
-                    {activeConv.status === 'OPEN' ? 'Mark Resolved' : 'Reopen'}
+                    <User className="h-4 w-4" />
                   </button>
-                )}
+                  {canManage && (
+                    <button
+                      type="button"
+                      onClick={handleToggleStatus}
+                      className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-[11px] font-semibold sm:px-3 sm:text-xs ${
+                        activeConv.status === 'OPEN'
+                          ? 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                          : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                      }`}
+                    >
+                      <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+                      <span className="hidden sm:inline">
+                        {activeConv.status === 'OPEN' ? 'Mark Resolved' : 'Reopen'}
+                      </span>
+                      <span className="sm:hidden">
+                        {activeConv.status === 'OPEN' ? 'Resolve' : 'Reopen'}
+                      </span>
+                    </button>
+                  )}
+                </div>
               </div>
 
               {/* 24-Hour WhatsApp & Messenger Reply Window Notice */}
@@ -527,7 +568,7 @@ export function AdminInboxPage() {
               })()}
 
               {/* Messages */}
-              <div className="max-h-[45vh] flex-1 space-y-2.5 overflow-y-auto p-4 lg:max-h-[52vh]">
+              <div className="min-h-0 flex-1 space-y-2.5 overflow-y-auto p-3 sm:p-4">
                 {loadingThread ? (
                   <p className="py-8 text-center text-xs text-slate-400">Loading messages...</p>
                 ) : (
@@ -539,7 +580,7 @@ export function AdminInboxPage() {
                         className={`flex ${isOut ? 'justify-end' : 'justify-start'}`}
                       >
                         <div
-                          className={`max-w-[80%] rounded-2xl px-3.5 py-2.5 text-xs shadow-xs ${
+                          className={`min-w-0 max-w-[85%] break-words rounded-2xl px-3.5 py-2.5 text-xs shadow-xs sm:max-w-[80%] ${
                             isOut
                               ? activeConv.channel === 'WHATSAPP'
                                 ? 'bg-emerald-600 text-white'
@@ -551,10 +592,10 @@ export function AdminInboxPage() {
                             <img
                               src={m.mediaUrl}
                               alt="Attachment"
-                              className="mb-2 max-h-48 rounded-xl object-cover"
+                              className="mb-2 max-h-48 max-w-full rounded-xl object-cover"
                             />
                           )}
-                          {m.text && <p className="whitespace-pre-wrap">{m.text}</p>}
+                          {m.text && <p className="whitespace-pre-wrap break-words">{m.text}</p>}
                           <p
                             className={`mt-1 text-[9px] ${
                               isOut ? 'text-white/75' : 'text-slate-400'
@@ -576,7 +617,7 @@ export function AdminInboxPage() {
 
               {/* Quick Replies + Composer */}
               {canManage && (
-                <div className="border-t border-slate-200 bg-white p-3 space-y-2">
+                <div className="shrink-0 space-y-2 border-t border-slate-200 bg-white p-2.5 sm:p-3">
                   {quickReplies.length > 0 && (
                     <div className="no-scrollbar flex gap-1.5 overflow-x-auto pb-0.5">
                       {quickReplies.map((qr) => (
@@ -614,7 +655,18 @@ export function AdminInboxPage() {
         </div>
 
         {/* Pane 3: Live CRM Context Sidebar */}
-        <div className="flex flex-col p-4 text-xs lg:col-span-3">
+        <div
+          className={`${
+            mobileView === 'info' ? 'flex' : 'hidden lg:flex'
+          } min-h-0 min-w-0 flex-col overflow-y-auto p-4 text-xs lg:col-span-3`}
+        >
+          <button
+            type="button"
+            onClick={() => setMobileView('chat')}
+            className="mb-3 inline-flex w-fit items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-700 lg:hidden"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" /> Back to Chat
+          </button>
           {!activeConv ? (
             <div className="flex flex-1 items-center justify-center text-center text-slate-400">
               Customer 360° info appears here.
@@ -740,7 +792,7 @@ export function AdminInboxPage() {
           />
           <form
             onSubmit={handleSimulateInbound}
-            className="animate-modal-pop relative w-full max-w-md space-y-3 rounded-2xl border border-slate-200 bg-white p-5 text-xs shadow-2xl"
+            className="animate-modal-pop relative max-h-[90vh] w-full max-w-md space-y-3 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 text-xs shadow-2xl"
           >
             <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
               <h3 className="text-sm font-bold text-slate-900">Simulate Customer Message</h3>

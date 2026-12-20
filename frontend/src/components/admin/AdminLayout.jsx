@@ -115,7 +115,7 @@ const NAV_GROUPS = [
       },
       {
         to: '/admin/analytics',
-        label: 'Sales & Profit Analytics',
+        label: 'Analytics',
         keywords: 'reports revenue profit margin funnel conversion',
         icon: BarChart3,
         perm: 'analytics.view',
@@ -123,7 +123,7 @@ const NAV_GROUPS = [
     ],
   },
   {
-    group: 'Orders & Fulfillment',
+    group: 'Orders',
     items: [
       {
         to: '/admin/orders',
@@ -142,7 +142,7 @@ const NAV_GROUPS = [
       },
       {
         to: '/admin/couriers',
-        label: 'Courier Dispatch & COD',
+        label: 'Couriers & COD',
         keywords: 'steadfast pathao redx parcel tracking shipment',
         icon: Truck,
         perm: 'orders.view',
@@ -151,7 +151,7 @@ const NAV_GROUPS = [
       },
       {
         to: '/admin/couriers?tab=providers',
-        label: 'Courier API Setup',
+        label: 'Courier API',
         keywords: 'steadfast pathao redx api key webhook courier config',
         icon: PlugZap,
         perm: 'orders.view',
@@ -159,14 +159,14 @@ const NAV_GROUPS = [
       },
       {
         to: '/admin/returns',
-        label: 'Returns & Fraud Shield',
+        label: 'Returns & Fraud',
         keywords: 'rma refund exchange fake order otp blocklist',
         icon: RotateCcw,
         perm: 'orders.view',
       },
       {
         to: '/admin/print-templates',
-        label: 'Invoices & Packing Slips',
+        label: 'Invoices & Slips',
         keywords: 'print thermal label picklist invoice studio',
         icon: Printer,
         perm: 'orders.view',
@@ -174,7 +174,7 @@ const NAV_GROUPS = [
     ],
   },
   {
-    group: 'Catalog & Inventory',
+    group: 'Catalog',
     items: [
       {
         to: '/admin/products',
@@ -200,14 +200,14 @@ const NAV_GROUPS = [
       },
       {
         to: '/admin/warehouses',
-        label: 'Warehouses & Stock',
+        label: 'Warehouses',
         keywords: 'depot fulfillment hub inventory transfer',
         icon: Warehouse,
         perm: 'products.view',
       },
       {
         to: '/admin/finance?tab=suppliers',
-        label: 'Suppliers & Purchase POs',
+        label: 'Suppliers & POs',
         keywords: 'vendor restock purchase order wholesale procurement',
         icon: PackagePlus,
         perm: 'finance.view',
@@ -222,7 +222,7 @@ const NAV_GROUPS = [
       },
       {
         to: '/admin/wp-sync',
-        label: 'WooCommerce Import',
+        label: 'WC Import',
         keywords: 'wordpress migration product sync import',
         icon: CloudDownload,
         perm: 'products.edit',
@@ -230,11 +230,11 @@ const NAV_GROUPS = [
     ],
   },
   {
-    group: 'Customers & Omnichannel',
+    group: 'Customers & Chat',
     items: [
       {
         to: '/admin/users',
-        label: 'Customers (CRM)',
+        label: 'Customers',
         keywords: 'buyers client 360 profile segment',
         icon: Users,
         perm: 'customers.view',
@@ -248,7 +248,7 @@ const NAV_GROUPS = [
       },
       {
         to: '/admin/inbox/settings?tab=ai',
-        label: 'AI Chatbot & Channels',
+        label: 'AI & Channels',
         keywords: 'gemini groq ai training whatsapp messenger webhook quick replies',
         icon: Bot,
         perm: 'settings.manage',
@@ -257,7 +257,7 @@ const NAV_GROUPS = [
       },
       {
         to: '/admin/inbox/settings?tab=pbx',
-        label: 'Call Center & PBX',
+        label: 'Call Center',
         keywords: 'softphone sip voip freepbx phone call',
         icon: PhoneCall,
         perm: 'settings.manage',
@@ -265,7 +265,7 @@ const NAV_GROUPS = [
       },
       {
         to: '/admin/reviews',
-        label: 'Product Reviews',
+        label: 'Reviews',
         keywords: 'ratings feedback moderation testimonials',
         icon: MessageSquare,
         perm: 'reviews.manage',
@@ -273,60 +273,60 @@ const NAV_GROUPS = [
     ],
   },
   {
-    group: 'Marketing & Growth',
+    group: 'Marketing',
     items: [
       {
         to: '/admin/funnels',
-        label: 'Landing Pages & Funnels',
+        label: 'Funnels & Pages',
         keywords: 'single product lp cloner sales funnel',
         icon: LayoutTemplate,
         perm: 'campaigns.manage',
       },
       {
         to: '/admin/campaigns',
-        label: 'Campaigns & Offers',
+        label: 'Campaigns',
         keywords: 'promo bogo bundle cart discount',
         icon: Tag,
         perm: 'campaigns.manage',
       },
       {
         to: '/admin/coupons',
-        label: 'Coupons & Promo Codes',
+        label: 'Coupons',
         keywords: 'voucher discount code',
         icon: Ticket,
         perm: 'coupons.manage',
       },
       {
         to: '/admin/upsells',
-        label: 'Post-Purchase Upsells',
+        label: 'Upsells',
         keywords: 'one click thank you page offer cross sell',
         icon: BadgePercent,
         anyPerm: ['campaigns.manage', 'orders.view', 'settings.manage'],
       },
       {
         to: '/admin/marketing',
-        label: 'Loyalty, Gift Cards & Feeds',
+        label: 'Loyalty & Feeds',
         keywords: 'flash sale points store credit back in stock alert google facebook catalog feed sitemap',
         icon: Zap,
         anyPerm: ['campaigns.manage', 'coupons.manage'],
       },
       {
         to: '/admin/meta-ads',
-        label: 'Meta Ads Manager',
+        label: 'Meta Ads',
         keywords: 'facebook instagram ads roas spend adsets',
         icon: Megaphone,
         perm: 'campaigns.manage',
       },
       {
         to: '/admin/tracking',
-        label: 'Pixels & Server Tracking',
+        label: 'Pixel Tracking',
         keywords: 'facebook pixel capi ga4 tiktok gtm events',
         icon: Radio,
         perm: 'tracking.manage',
       },
       {
         to: '/admin/sms-automation',
-        label: 'Order SMS Automation',
+        label: 'SMS Automation',
         keywords: 'auto sms order confirmation status template',
         icon: MessageSquareText,
         anyPerm: ['settings.manage', 'campaigns.manage', 'orders.view'],
@@ -334,7 +334,7 @@ const NAV_GROUPS = [
     ],
   },
   {
-    group: 'Storefront & CMS',
+    group: 'Storefront',
     items: [
       {
         to: '/admin/appearance',
@@ -345,7 +345,7 @@ const NAV_GROUPS = [
       },
       {
         to: '/admin/theme-builder',
-        label: 'Header, Footer & Popups',
+        label: 'Theme Builder',
         keywords: 'theme builder slots wireframe announcement modal',
         icon: Blocks,
         perm: 'settings.manage',
@@ -366,14 +366,14 @@ const NAV_GROUPS = [
       },
       {
         to: '/admin/menus',
-        label: 'Navigation Menus',
+        label: 'Menus',
         keywords: 'header footer links navbar menu',
         icon: ListTree,
         perm: 'settings.manage',
       },
       {
         to: '/admin/form-submissions',
-        label: 'Form Submissions',
+        label: 'Form Leads',
         keywords: 'contact leads inquiries',
         icon: Inbox,
         perm: 'settings.manage',
@@ -381,11 +381,11 @@ const NAV_GROUPS = [
     ],
   },
   {
-    group: 'Finance & Accounting',
+    group: 'Finance',
     items: [
       {
         to: '/admin/finance',
-        label: 'Profit & Loss (P&L)',
+        label: 'Profit & Loss',
         keywords: 'net profit margin revenue cogs statement',
         icon: TrendingUp,
         perm: 'finance.view',
@@ -394,7 +394,7 @@ const NAV_GROUPS = [
       },
       {
         to: '/admin/finance?tab=cashbook',
-        label: 'Cashbook & Accounts',
+        label: 'Cashbook',
         keywords: 'bank mfs bkash nagad balance ledger transfer',
         icon: BookOpen,
         perm: 'finance.view',
@@ -402,7 +402,7 @@ const NAV_GROUPS = [
       },
       {
         to: '/admin/finance?tab=expenses',
-        label: 'Expenses & Income',
+        label: 'Expenses',
         keywords: 'bills cost spending entry voucher',
         icon: Wallet,
         perm: 'finance.view',
@@ -410,7 +410,7 @@ const NAV_GROUPS = [
       },
       {
         to: '/admin/bills-tasks',
-        label: 'Supplier Due Bills',
+        label: 'Due Bills',
         keywords: 'payable due statement vendor payment',
         icon: Receipt,
         anyPerm: ['finance.view', 'users.manage', 'orders.view'],
@@ -419,7 +419,7 @@ const NAV_GROUPS = [
       },
       {
         to: '/admin/finance?tab=reconciliation',
-        label: 'COD & Gateway Settlement',
+        label: 'Settlements',
         keywords: 'courier payout sslcommerz settlement reconciliation',
         icon: Landmark,
         perm: 'finance.view',
@@ -432,7 +432,7 @@ const NAV_GROUPS = [
     items: [
       {
         to: '/admin/staff',
-        label: 'Staff Directory',
+        label: 'Staff',
         keywords: 'employees team members backoffice users',
         icon: UserCog,
         perm: 'users.manage',
@@ -441,7 +441,7 @@ const NAV_GROUPS = [
       },
       {
         to: '/admin/staff?tab=roles',
-        label: 'Roles & Permissions',
+        label: 'Roles & Access',
         keywords: 'rbac access control security matrix',
         icon: KeyRound,
         perm: 'users.manage',
@@ -449,14 +449,14 @@ const NAV_GROUPS = [
       },
       {
         to: '/admin/staff-commissions',
-        label: 'Assign & Commissions',
+        label: 'Commissions',
         keywords: 'round robin auto order assignment agent bonus',
         icon: Award,
         anyPerm: ['users.manage', 'analytics.view', 'orders.view'],
       },
       {
         to: '/admin/staff?tab=attendance',
-        label: 'Attendance & Leaves',
+        label: 'Attendance',
         keywords: 'hr check in holiday time off leave request',
         icon: CalendarCheck,
         perm: 'users.manage',
@@ -464,7 +464,7 @@ const NAV_GROUPS = [
       },
       {
         to: '/admin/staff?tab=payroll',
-        label: 'Payroll & Salary',
+        label: 'Payroll',
         keywords: 'hr salary slip advance bonus payout',
         icon: Banknote,
         perm: 'users.manage',
@@ -481,11 +481,11 @@ const NAV_GROUPS = [
     ],
   },
   {
-    group: 'Settings & System',
+    group: 'Settings',
     items: [
       {
         to: '/admin/settings',
-        label: 'General & Branding',
+        label: 'General',
         keywords: 'store name logo favicon phone contact cache reset',
         icon: Settings,
         perm: 'settings.manage',
@@ -494,7 +494,7 @@ const NAV_GROUPS = [
       },
       {
         to: '/admin/settings?tab=checkout',
-        label: 'Checkout Form & Rules',
+        label: 'Checkout Rules',
         keywords: 'shipping fields guest login custom checkout',
         icon: SlidersHorizontal,
         perm: 'settings.manage',
@@ -502,21 +502,21 @@ const NAV_GROUPS = [
       },
       {
         to: '/admin/shipping',
-        label: 'Shipping & Delivery',
+        label: 'Shipping',
         keywords: 'zones dhaka delivery charge rates methods',
         icon: Truck,
         perm: 'settings.manage',
       },
       {
         to: '/admin/payments',
-        label: 'Payment Gateways',
+        label: 'Payments',
         keywords: 'bkash nagad sslcommerz cod online payment api setup',
         icon: CreditCard,
         perm: 'settings.manage',
       },
       {
         to: '/admin/inbox/settings?tab=sms',
-        label: 'SMS & Email Gateways',
+        label: 'SMS & Email',
         keywords: 'bulksmsbd smtp mail server sender id',
         icon: Mail,
         perm: 'settings.manage',
@@ -524,7 +524,7 @@ const NAV_GROUPS = [
       },
       {
         to: '/admin/settings?tab=seo',
-        label: 'SEO & Meta Defaults',
+        label: 'SEO Defaults',
         keywords: 'meta title description canonical robots og image',
         icon: Globe,
         perm: 'settings.manage',
@@ -532,7 +532,7 @@ const NAV_GROUPS = [
       },
       {
         to: '/admin/settings?tab=theme',
-        label: 'Admin Panel Theme',
+        label: 'Admin Theme',
         keywords: 'dark mode light sidebar color font radius',
         icon: Paintbrush,
         perm: 'settings.manage',
@@ -547,7 +547,7 @@ const NAV_GROUPS = [
       },
       {
         to: '/admin/activity',
-        label: 'Audit & Activity Log',
+        label: 'Activity Log',
         keywords: 'history trail changes staff actions',
         icon: History,
         perm: 'activity.view',
@@ -928,9 +928,9 @@ export function AdminLayout() {
               <button
                 type="button"
                 onClick={() => toggleGroupCollapse(section.group)}
-                className="flex w-full items-center justify-between rounded-md px-2.5 py-1 text-[10px] font-bold uppercase tracking-widest text-slate-400 transition hover:text-slate-500"
+                className="flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 transition hover:text-slate-500"
               >
-                <span>{section.group}</span>
+                <span className="truncate whitespace-nowrap">{section.group}</span>
                 <ChevronDown
                   className={`h-3 w-3 transition-transform duration-150 ${
                     isCollapsed ? '-rotate-90 opacity-60' : 'rotate-0 opacity-80'
@@ -965,7 +965,7 @@ export function AdminLayout() {
                     >
                       <span className="flex min-w-0 items-center gap-2.5">
                         <Icon className="h-4 w-4 shrink-0" />
-                        <span className="truncate">{item.label}</span>
+                        <span className="truncate whitespace-nowrap">{item.label}</span>
                       </span>
                       {item.to === '/admin/meta-ads' && hasActiveMetaAds && (
                         <span
@@ -1105,7 +1105,7 @@ export function AdminLayout() {
 
             {activeNavItem && (
               <div className="min-w-0 md:hidden">
-                <p className="truncate text-xs font-bold text-slate-900">{activeNavItem.label}</p>
+                <p className="truncate whitespace-nowrap text-xs font-bold text-slate-900">{activeNavItem.label}</p>
               </div>
             )}
 
