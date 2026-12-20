@@ -66,7 +66,7 @@ export function MegaBazaarFooter() {
         </div>
       </div>
 
-      <div className="border-t border-white/10 py-4 text-center text-[11px] text-slate-400">
+      <div className="border-t border-white/10 py-4 pb-24 text-center text-[11px] text-slate-400 md:pb-4">
         © {year} {storeName}. Powered by MegaBazaar Express Theme.
       </div>
     </footer>

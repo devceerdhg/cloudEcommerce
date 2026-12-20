@@ -151,7 +151,7 @@ export function CircuitProFooter() {
       </div>
 
       {/* Bottom Copyright & Payment Badges Bar */}
-      <div className="bg-[#EAEAEA]">
+      <div className="bg-[#EAEAEA] pb-24 md:pb-0">
         <div className="mx-auto flex max-w-[1400px] flex-col items-center justify-between gap-3 px-4 py-3.5 text-[12px] text-[#5A6570] sm:flex-row sm:px-6">
           <p>
             &copy; {new Date().getFullYear()} <strong className="font-bold text-[#333E48]">{storeName}</strong> — All Rights Reserved.

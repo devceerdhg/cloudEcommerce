@@ -125,7 +125,7 @@ export function KasaFooter() {
       </div>
 
       {/* Bottom Rule */}
-      <div className="border-t border-white/10">
+      <div className="border-t border-white/10 pb-24 md:pb-0">
         <div className="mx-auto flex max-w-[1440px] flex-col items-center justify-between gap-3 px-4 py-4 text-[11px] tracking-wider text-[#9D9082] sm:flex-row sm:px-8">
           <p>&copy; {new Date().getFullYear()} {storeName}. Crafted for enduring homes.</p>
           <div className="flex flex-wrap items-center justify-center gap-3 text-[10px] font-semibold uppercase tracking-[0.16em]">

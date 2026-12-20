@@ -60,27 +60,29 @@ export function TechMallNavbar() {
 
       {/* Main Obsidian Navy Command Bar */}
       <div className="border-b border-slate-800 bg-[#0F172A] text-white">
-        <div className="mx-auto flex max-w-[1400px] items-center gap-3 px-4 py-3 sm:gap-5 sm:px-6">
-          <button
-            type="button"
-            onClick={() => setMenuOpen((o) => !o)}
-            aria-label="Toggle menu"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-700 text-slate-200 lg:hidden"
-          >
-            {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-          </button>
+        <div className="mx-auto flex max-w-[1400px] flex-wrap items-center justify-between gap-2.5 px-4 py-3 sm:flex-nowrap sm:gap-5 sm:px-6">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => setMenuOpen((o) => !o)}
+              aria-label="Toggle menu"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-700 text-slate-200 lg:hidden"
+            >
+              {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            </button>
 
-          <Link to="/" className="flex shrink-0 items-center gap-2">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-[#2563EB] to-[#06B6D4] text-white shadow-xs">
-              <Cpu className="h-4.5 w-4.5" />
-            </span>
-            <span className="hidden font-mono text-base font-bold tracking-tight text-white sm:inline">
-              {storeName}
-            </span>
-          </Link>
+            <Link to="/" className="flex min-w-0 items-center gap-2">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-[#2563EB] to-[#06B6D4] text-white shadow-xs">
+                <Cpu className="h-4.5 w-4.5" />
+              </span>
+              <span className="truncate font-mono text-sm font-bold tracking-tight text-white sm:text-base">
+                {storeName}
+              </span>
+            </Link>
+          </div>
 
           {/* Command Search */}
-          <form onSubmit={handleSearch} className="relative flex-1">
+          <form onSubmit={handleSearch} className="relative order-3 w-full min-w-0 sm:order-none sm:flex-1">
             <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <input
               type="text"

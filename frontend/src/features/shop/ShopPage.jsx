@@ -218,11 +218,11 @@ export function ShopPage() {
                 {pagination.total} items live · Use code <strong className="text-white">MEGA10</strong> for instant savings
               </p>
             </div>
-            <div className="flex items-center gap-2.5">
+            <div className="flex w-full flex-wrap items-center gap-2.5 sm:w-auto">
               <button
                 type="button"
                 onClick={() => setMobileFiltersOpen(true)}
-                className="inline-flex h-10 items-center justify-center gap-2 rounded-md bg-white px-4 text-xs font-black text-[#EE4D2D] lg:hidden"
+                className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-md bg-white px-4 text-xs font-black text-[#EE4D2D] lg:hidden"
               >
                 <SlidersHorizontal className="h-3.5 w-3.5" /> Filter
               </button>
@@ -230,7 +230,7 @@ export function ShopPage() {
                 variant="pill"
                 value={filters.sort}
                 onChange={(sort) => updateFilters({ sort })}
-                className="w-48"
+                className="min-w-[140px] flex-1 sm:w-48 sm:flex-none"
                 options={[
                   { value: 'popular', label: 'Best Selling' },
                   { value: 'newest', label: 'Newest Drops' },
@@ -268,11 +268,11 @@ export function ShopPage() {
                 Showing {pagination.total} verified products · Use code <strong className="text-[#333E48]">ELECTRO10</strong>
               </p>
             </div>
-            <div className="flex items-center gap-2.5">
+            <div className="flex w-full flex-wrap items-center gap-2.5 sm:w-auto">
               <button
                 type="button"
                 onClick={() => setMobileFiltersOpen(true)}
-                className="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-[#FED700] px-4 text-xs font-extrabold text-[#333E48] lg:hidden"
+                className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-full bg-[#FED700] px-4 text-xs font-extrabold text-[#333E48] lg:hidden"
               >
                 <SlidersHorizontal className="h-3.5 w-3.5" /> Filter
               </button>
@@ -280,7 +280,7 @@ export function ShopPage() {
                 variant="pill"
                 value={filters.sort}
                 onChange={(sort) => updateFilters({ sort })}
-                className="w-48"
+                className="min-w-[140px] flex-1 sm:w-48 sm:flex-none"
                 options={[
                   { value: 'newest', label: 'Latest Releases' },
                   { value: 'popular', label: 'Most Popular' },
@@ -416,11 +416,11 @@ export function ShopPage() {
                 Cataloged {pagination.total} editions &middot; Complimentary bookmark with every order &middot; Code <strong className="text-[#E6C380]">FOLIO10</strong>
               </p>
             </div>
-            <div className="flex items-center gap-2.5">
+            <div className="flex w-full flex-wrap items-center gap-2.5 sm:w-auto">
               <button
                 type="button"
                 onClick={() => setMobileFiltersOpen(true)}
-                className="inline-flex h-10 items-center justify-center gap-2 rounded-[2px] border border-[#B8863B] bg-[#142B24] px-4 text-xs font-bold text-[#E6C380] lg:hidden"
+                className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-[2px] border border-[#B8863B] bg-[#142B24] px-4 text-xs font-bold text-[#E6C380] lg:hidden"
               >
                 <SlidersHorizontal className="h-3.5 w-3.5" /> Filter
               </button>
@@ -428,7 +428,7 @@ export function ShopPage() {
                 variant="pill"
                 value={filters.sort}
                 onChange={(sort) => updateFilters({ sort })}
-                className="w-48"
+                className="min-w-[140px] flex-1 sm:w-48 sm:flex-none"
                 options={[
                   { value: 'newest', label: 'New Releases' },
                   { value: 'popular', label: 'Bestsellers' },
@@ -483,11 +483,11 @@ export function ShopPage() {
                   {pagination.total} IN_STOCK_UNITS · OFFICIAL_WARRANTY
                 </p>
               </div>
-              <div className="flex items-center gap-2.5">
+              <div className="flex w-full flex-wrap items-center gap-2.5 sm:w-auto">
                 <button
                   type="button"
                   onClick={() => setMobileFiltersOpen(true)}
-                  className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-slate-700 bg-slate-800 px-4 text-xs font-bold text-cyan-400 lg:hidden"
+                  className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg border border-slate-700 bg-slate-800 px-4 text-xs font-bold text-cyan-400 lg:hidden"
                 >
                   <SlidersHorizontal className="h-3.5 w-3.5" /> Specs
                 </button>
@@ -495,7 +495,7 @@ export function ShopPage() {
                   variant="pill"
                   value={filters.sort}
                   onChange={(sort) => updateFilters({ sort })}
-                  className="w-48"
+                  className="min-w-[140px] flex-1 sm:w-48 sm:flex-none"
                   options={[
                     { value: 'newest', label: 'Latest Releases' },
                     { value: 'popular', label: 'Most Popular' },
@@ -534,11 +534,11 @@ export function ShopPage() {
                 {pagination.total} curated products · Free Prime delivery over ৳1,800
               </p>
             </div>
-            <div className="flex items-center gap-2.5">
+            <div className="flex w-full flex-wrap items-center gap-2.5 sm:w-auto">
               <button
                 type="button"
                 onClick={() => setMobileFiltersOpen(true)}
-                className="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-white px-4 text-xs font-bold text-[#3730A3] lg:hidden"
+                className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-full bg-white px-4 text-xs font-bold text-[#3730A3] lg:hidden"
               >
                 <SlidersHorizontal className="h-3.5 w-3.5" /> Filter
               </button>
@@ -546,7 +546,7 @@ export function ShopPage() {
                 variant="pill"
                 value={filters.sort}
                 onChange={(sort) => updateFilters({ sort })}
-                className="w-48"
+                className="min-w-[140px] flex-1 sm:w-48 sm:flex-none"
                 options={[
                   { value: 'newest', label: 'New Arrivals' },
                   { value: 'popular', label: 'Prime Favorites' },
@@ -1111,11 +1111,11 @@ export function ShopPage() {
                 {filters.q ? ` for "${filters.q}"` : ' · Verified deals & fast delivery'}
               </p>
             </div>
-            <div className="flex items-center gap-2.5">
+            <div className="flex w-full flex-wrap items-center gap-2.5 sm:w-auto">
               <button
                 type="button"
                 onClick={() => setMobileFiltersOpen(true)}
-                className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-white px-4 text-xs font-extrabold text-ink lg:hidden"
+                className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg bg-white px-4 text-xs font-extrabold text-ink lg:hidden"
               >
                 <SlidersHorizontal className="h-3.5 w-3.5 text-rose-brand" /> Filters
               </button>
@@ -1123,7 +1123,7 @@ export function ShopPage() {
                 variant="pill"
                 value={filters.sort}
                 onChange={(sort) => updateFilters({ sort })}
-                className="w-48"
+                className="min-w-[140px] flex-1 sm:w-48 sm:flex-none"
                 options={[
                   { value: 'newest', label: 'Newest Arrivals' },
                   { value: 'popular', label: 'Most Popular' },

@@ -296,7 +296,7 @@ export function MegaBazaarProductLayout({
 
       {/* Tabbed Description / Specs / Reviews Bar */}
       <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
-        <div className="flex border-b border-slate-200 bg-slate-50 text-xs font-black uppercase tracking-wider">
+        <div className="no-scrollbar flex overflow-x-auto border-b border-slate-200 bg-slate-50 text-xs font-black uppercase tracking-wider">
           {[
             { id: 'desc', label: 'Product Details' },
             { id: 'specs', label: `Specifications (${specs.length})` },
@@ -306,7 +306,7 @@ export function MegaBazaarProductLayout({
               key={t.id}
               type="button"
               onClick={() => setActiveTab(t.id)}
-              className={`border-b-2 px-5 py-3.5 transition ${
+              className={`shrink-0 whitespace-nowrap border-b-2 px-4 py-3.5 transition sm:px-5 ${
                 activeTab === t.id
                   ? 'border-[#EE4D2D] bg-white text-[#EE4D2D]'
                   : 'border-transparent text-slate-600 hover:text-slate-900'

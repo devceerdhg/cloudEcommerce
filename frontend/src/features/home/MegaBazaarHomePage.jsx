@@ -52,14 +52,14 @@ export function MegaBazaarHomePage() {
           </ul>
         </aside>
 
-        <div className="relative overflow-hidden rounded-lg bg-[#1F2937] text-white lg:col-span-7">
+        <div className="relative min-h-[260px] overflow-hidden rounded-lg bg-[#1F2937] text-white sm:min-h-[360px] lg:col-span-7">
           <img
             src={cfg.heroImageUrl}
             alt={cfg.heroTitle}
-            className="h-64 w-full object-cover opacity-65 sm:h-[360px]"
+            className="absolute inset-0 h-full w-full object-cover opacity-65"
           />
           <div className="absolute inset-0 bg-gradient-to-r from-[#111827]/95 via-[#EE4D2D]/45 to-transparent" />
-          <div className="absolute inset-0 flex flex-col justify-center p-6 sm:p-10">
+          <div className="relative z-10 flex min-h-[260px] flex-col justify-center p-5 sm:min-h-[360px] sm:p-10">
             <span className="inline-flex w-fit items-center gap-1 rounded bg-[#FDE047] px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-slate-900">
               <Zap className="h-3 w-3" /> Super Flash Drop
             </span>

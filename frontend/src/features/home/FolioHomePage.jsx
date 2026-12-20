@@ -330,11 +330,11 @@ export function FolioHomePage() {
             style={{ transform: `translate3d(0, ${parallaxY}px, 0)` }}
           >
             <div className="folio-plate-frame absolute inset-4 rounded-[2px] bg-[#FBF9F4]/80 sm:inset-6" />
-            <div className="relative z-10 flex items-end justify-center gap-4 px-6 py-8 sm:gap-6">
+            <div className="relative z-10 flex items-end justify-center gap-2.5 px-3 py-6 sm:gap-6 sm:px-6 sm:py-8">
               {heroBooks.length > 0 ? (
                 heroBooks.map((book, idx) => {
                   const meta = getFolioMeta(book);
-                  const heightClass = idx === 1 ? 'w-36 sm:w-48 -translate-y-4 z-20 folio-float-book' : 'w-28 sm:w-36 opacity-95';
+                  const heightClass = idx === 1 ? 'w-28 sm:w-48 -translate-y-4 z-20 folio-float-book' : 'w-20 sm:w-36 opacity-95';
                   return (
                     <Link
                       key={book._id}

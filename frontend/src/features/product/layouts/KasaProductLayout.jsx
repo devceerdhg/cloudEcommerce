@@ -245,11 +245,11 @@ export function KasaProductLayout({
 
             {/* Interactive White-Glove Delivery Estimator */}
             <div className="space-y-2.5 rounded-[4px] border border-[#E5DDD2] bg-[#F7F3ED] p-4">
-              <div className="flex items-center justify-between text-[10.5px] font-semibold uppercase tracking-[0.2em] text-[#2A241E]">
-                <span className="inline-flex items-center gap-1.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-[#2A241E] sm:tracking-[0.2em]">
+                <span className="inline-flex shrink-0 items-center gap-1.5">
                   <Truck className="h-3.5 w-3.5 text-[#B85D3B]" /> Delivery Estimator
                 </span>
-                <div className="flex gap-1">
+                <div className="flex shrink-0 gap-1">
                   {[
                     { id: 'dhaka', lbl: 'Dhaka' },
                     { id: 'nationwide', lbl: '64 Districts' },

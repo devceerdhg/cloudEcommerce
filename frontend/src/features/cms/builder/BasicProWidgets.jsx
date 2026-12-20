@@ -471,7 +471,7 @@ export function HtmlWidget({ content = {} }) {
 
   return (
     <div
-      className="w-full"
+      className="w-full max-w-full overflow-x-auto [&_iframe]:max-w-full [&_img]:h-auto [&_img]:max-w-full"
       onClick={handleClick}
       dangerouslySetInnerHTML={{ __html: safeHtml }}
     />

@@ -167,8 +167,8 @@ export function TechMallProductLayout({
             </div>
 
             {/* Quantity + Actions */}
-            <div className="flex items-center gap-2.5">
-              <div className="inline-flex h-12 items-center rounded-lg border border-slate-700 bg-slate-900 px-1">
+            <div className="flex flex-wrap items-center gap-2.5 sm:flex-nowrap">
+              <div className="inline-flex h-12 shrink-0 items-center rounded-lg border border-slate-700 bg-slate-900 px-1">
                 <button
                   type="button"
                   onClick={() => setQuantity((q) => Math.max(1, q - 1))}
@@ -176,7 +176,7 @@ export function TechMallProductLayout({
                 >
                   <Minus className="h-4 w-4" />
                 </button>
-                <span className="w-9 text-center font-mono text-sm font-bold text-white">{quantity}</span>
+                <span className="w-8 text-center font-mono text-sm font-bold text-white sm:w-9">{quantity}</span>
                 <button
                   type="button"
                   onClick={() => setQuantity((q) => Math.min(Math.max(1, currentStock), q + 1))}
@@ -189,9 +189,9 @@ export function TechMallProductLayout({
                 type="button"
                 disabled={currentStock <= 0}
                 onClick={onAddToCart}
-                className="flex h-12 flex-1 items-center justify-center gap-2 rounded-lg bg-[#2563EB] text-xs font-bold uppercase tracking-wider text-white transition hover:bg-[#1D4ED8] disabled:opacity-40"
+                className="flex h-12 min-w-[140px] flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-[#2563EB] px-3 text-xs font-bold uppercase tracking-wide text-white transition hover:bg-[#1D4ED8] disabled:opacity-40 sm:tracking-wider"
               >
-                <ShoppingBag className="h-4 w-4" /> Add to Cart
+                <ShoppingBag className="h-4 w-4 shrink-0" /> Add to Cart
               </button>
               <button
                 type="button"

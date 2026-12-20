@@ -88,15 +88,15 @@ export function CampaignCountdown({
         <span className="text-[10px] font-bold uppercase tracking-[0.2em] opacity-90">
           {label}
         </span>
-        <div className="flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center justify-center gap-1 sm:gap-1.5">
           {units.map((u, idx) => (
-            <div key={u.key} className="flex items-center gap-1.5">
+            <div key={u.key} className="flex items-center gap-1 sm:gap-1.5">
               <div
-                className={`flex flex-col items-center justify-center rounded-xl px-2.5 py-1.5 shadow-sm ${
-                  compact ? 'min-w-[42px]' : 'min-w-[52px]'
+                className={`flex flex-col items-center justify-center rounded-xl px-1.5 py-1.5 shadow-sm sm:px-2.5 ${
+                  compact ? 'min-w-[40px]' : 'min-w-[44px] sm:min-w-[52px]'
                 } ${themeTokens?.countdownBox || 'bg-ink text-white'}`}
               >
-                <span className={`font-mono font-extrabold tabular-nums leading-none ${compact ? 'text-base' : 'text-xl'}`}>
+                <span className={`font-mono font-extrabold tabular-nums leading-none ${compact ? 'text-base' : 'text-lg sm:text-xl'}`}>
                   {pad(u.val)}
                 </span>
                 <span className="mt-0.5 text-[9px] font-bold uppercase tracking-wider opacity-70">
@@ -118,15 +118,15 @@ export function CampaignCountdown({
         <Clock className="h-3.5 w-3.5" />
         {label}
       </span>
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2">
         {units.map((u) => (
           <div
             key={u.key}
             className={`flex flex-col items-center justify-center rounded-2xl shadow-sm ${
-              compact ? 'h-12 w-12' : 'h-15 w-15 sm:h-16 sm:w-16'
+              compact ? 'h-12 w-12' : 'h-[52px] w-[52px] sm:h-16 sm:w-16'
             } ${themeTokens?.countdownBox || 'bg-white text-ink border border-line'}`}
           >
-            <span className={`font-mono font-extrabold tabular-nums leading-none ${compact ? 'text-base' : 'text-xl sm:text-2xl'}`}>
+            <span className={`font-mono font-extrabold tabular-nums leading-none ${compact ? 'text-base' : 'text-lg sm:text-2xl'}`}>
               {pad(u.val)}
             </span>
             <span className={`mt-1 text-[9px] font-bold uppercase tracking-wider ${themeTokens?.countdownAccent || 'text-rose-brand'}`}>

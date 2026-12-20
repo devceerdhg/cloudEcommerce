@@ -60,27 +60,29 @@ export function VelvetMartNavbar() {
 
       {/* Airy Pearl White Header */}
       <div className="border-b border-indigo-100 bg-white/95 backdrop-blur-md">
-        <div className="mx-auto flex max-w-[1400px] items-center gap-3 px-4 py-3 sm:gap-6 sm:px-6">
-          <button
-            type="button"
-            onClick={() => setMenuOpen((o) => !o)}
-            aria-label="Toggle menu"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-indigo-100 text-[#3730A3] lg:hidden"
-          >
-            {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-          </button>
+        <div className="mx-auto flex max-w-[1400px] flex-wrap items-center justify-between gap-2.5 px-4 py-3 sm:flex-nowrap sm:gap-6 sm:px-6">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => setMenuOpen((o) => !o)}
+              aria-label="Toggle menu"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-indigo-100 text-[#3730A3] lg:hidden"
+            >
+              {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            </button>
 
-          <Link to="/" className="flex shrink-0 items-center gap-2">
-            <span className="flex h-9 w-9 items-center justify-center rounded-2xl bg-gradient-to-br from-[#3730A3] to-[#6366F1] text-white shadow-sm">
-              <Crown className="h-4.5 w-4.5 text-[#FCD34D]" />
-            </span>
-            <span className="hidden font-serif text-xl font-bold tracking-tight text-[#18181B] sm:inline">
-              {storeName}
-            </span>
-          </Link>
+            <Link to="/" className="flex min-w-0 items-center gap-2">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#3730A3] to-[#6366F1] text-white shadow-sm">
+                <Crown className="h-4.5 w-4.5 text-[#FCD34D]" />
+              </span>
+              <span className="truncate font-serif text-lg font-bold tracking-tight text-[#18181B] sm:text-xl">
+                {storeName}
+              </span>
+            </Link>
+          </div>
 
           {/* Pill Search */}
-          <form onSubmit={handleSearch} className="relative flex-1">
+          <form onSubmit={handleSearch} className="relative order-3 w-full min-w-0 sm:order-none sm:flex-1">
             <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-indigo-400" />
             <input
               type="text"

@@ -9,7 +9,7 @@ import { OrganicFooter } from './OrganicFooter';
 function MinimalCenterFooter() {
   const storeName = useAdminMockStore((s) => s.generalSettings.storeName) || 'Studio';
   return (
-    <footer className="mt-14 border-t border-[#E5E0D8] bg-[#FAF8F5] py-12 text-center text-[#141414]">
+    <footer className="mt-14 border-t border-[#E5E0D8] bg-[#FAF8F5] py-12 pb-28 text-center text-[#141414] md:pb-12">
       <div className="mx-auto max-w-4xl space-y-5 px-4">
         <p className="font-serif text-2xl tracking-[0.14em]">{storeName.toUpperCase()}</p>
         <div className="flex flex-wrap justify-center gap-6 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#66635E]">
@@ -59,7 +59,7 @@ function NoirEditorialFooter() {
           </ul>
         </div>
       </div>
-      <div className="border-t border-white/10 py-4 text-center text-[11px] text-[#FAF7F5]/50">
+      <div className="border-t border-white/10 py-4 pb-24 text-center text-[11px] text-[#FAF7F5]/50 md:pb-4">
         © {new Date().getFullYear()} {storeName} · Noir Editorial Footer
       </div>
     </footer>

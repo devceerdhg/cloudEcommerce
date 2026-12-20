@@ -398,7 +398,7 @@ export function FunnelLandingPage() {
           builderData={funnel.builderData}
           pageId={funnel._id}
           pageSlug={funnel.slug}
-          previewMode="desktop"
+          previewMode="auto"
           isEditing={false}
           funnelContext={{
             funnel,

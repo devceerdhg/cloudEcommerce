@@ -102,16 +102,16 @@ export function TrackOrderPage() {
           </div>
 
           {activeIdx >= 0 && (
-            <div className="grid grid-cols-5 gap-2">
+            <div className="flex flex-col gap-2.5 sm:grid sm:grid-cols-5 sm:gap-2">
               {STATUS_STEPS.map((step, i) => (
-                <div key={step} className="text-center">
+                <div key={step} className="flex items-center gap-3 text-left sm:block sm:text-center">
                   <div
-                    className={`h-1.5 ${activeTheme === 'fashion' ? 'rounded-none' : 'rounded-full'} ${
+                    className={`h-2 w-2 shrink-0 sm:h-1.5 sm:w-full ${activeTheme === 'fashion' ? 'rounded-none' : 'rounded-full'} ${
                       i <= activeIdx ? meta.progressFillClass : 'bg-line'
                     }`}
                   />
                   <p
-                    className={`mt-2 text-[10px] font-semibold uppercase tracking-wide ${
+                    className={`text-xs font-semibold uppercase tracking-wide sm:mt-2 ${
                       i <= activeIdx ? 'text-ink' : 'text-ink-muted'
                     }`}
                   >
@@ -128,7 +128,7 @@ export function TrackOrderPage() {
                 <Truck className="h-4 w-4 text-rose-brand" />
                 <div>
                   <p className="font-semibold text-ink">{result.courier.name || 'Courier'}</p>
-                  <p className="text-xs text-ink-muted">
+                  <p className="break-all text-xs text-ink-muted">
                     Tracking #: <span className="font-mono text-ink">{result.courier.trackingNumber}</span>
                   </p>
                 </div>

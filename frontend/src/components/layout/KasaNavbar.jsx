@@ -73,9 +73,9 @@ export function KasaNavbar() {
             : 'border-[#E5DDD2]/80 bg-[#F7F3ED]'
         }`}
       >
-        <div className="mx-auto grid max-w-[1440px] grid-cols-3 items-center px-4 py-4 sm:px-8 lg:py-4.5">
+        <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-2 px-4 py-3.5 sm:px-8 lg:grid lg:grid-cols-3 lg:py-4.5">
           {/* Left: Split Nav Links / Mobile Menu */}
-          <div className="flex items-center gap-6">
+          <div className="flex shrink-0 items-center gap-6">
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
@@ -101,19 +101,19 @@ export function KasaNavbar() {
           </div>
 
           {/* Center: Iconic Wide-Tracked Serif Wordmark */}
-          <div className="flex justify-center">
-            <Link to="/" className="group flex flex-col items-center leading-none">
-              <span className="kasa-serif text-[28px] font-semibold tracking-[0.24em] text-[#2A241E] transition-colors group-hover:text-[#B85D3B] sm:text-[32px]">
+          <div className="flex min-w-0 flex-1 justify-center lg:flex-none">
+            <Link to="/" className="group flex max-w-full flex-col items-center leading-none">
+              <span className="kasa-serif max-w-full truncate text-xl font-semibold tracking-[0.14em] text-[#2A241E] transition-colors group-hover:text-[#B85D3B] sm:text-[28px] sm:tracking-[0.22em] lg:text-[32px] lg:tracking-[0.24em]">
                 {brandWord}
               </span>
-              <span className="mt-0.5 text-[8.5px] font-medium uppercase tracking-[0.42em] text-[#766A5E]">
+              <span className="mt-0.5 truncate text-[8.5px] font-medium uppercase tracking-[0.3em] text-[#766A5E] sm:tracking-[0.42em]">
                 Living Atelier
               </span>
             </Link>
           </div>
 
           {/* Right: Editorial Links + Minimal Outline Icons */}
-          <div className="flex items-center justify-end gap-3 sm:gap-5">
+          <div className="flex shrink-0 items-center justify-end gap-1 sm:gap-5">
             <nav className="hidden items-center gap-5 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#4E443A] xl:flex">
               <Link to="/campaigns" className="kasa-link-underline transition hover:text-[#B85D3B]">
                 Edits

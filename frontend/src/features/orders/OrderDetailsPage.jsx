@@ -94,13 +94,13 @@ export function OrderDetailsPage() {
             <span>This order has been cancelled.</span>
           </div>
         ) : (
-          <div className="mt-6 grid grid-cols-5 gap-2">
+          <div className="mt-6 flex flex-col gap-3 sm:grid sm:grid-cols-5 sm:gap-2">
             {TRACKING_STEPS.map((step, idx) => {
               const reached = idx <= currentStepIdx;
               return (
-                <div key={step} className="flex flex-col items-center text-center">
+                <div key={step} className="flex items-center gap-3 text-left sm:flex-col sm:items-center sm:gap-0 sm:text-center">
                   <div
-                    className={`flex h-9 w-9 items-center justify-center rounded-full border-2 text-xs font-bold transition ${
+                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 text-xs font-bold transition ${
                       reached
                         ? 'border-rose-brand bg-rose-brand text-white'
                         : 'border-line bg-canvas text-ink-muted'
@@ -109,7 +109,7 @@ export function OrderDetailsPage() {
                     {reached ? <Check className="h-4 w-4" /> : idx + 1}
                   </div>
                   <span
-                    className={`mt-2 text-[10px] font-semibold uppercase tracking-wider sm:text-xs ${
+                    className={`text-xs font-semibold uppercase tracking-wider sm:mt-2 sm:text-xs ${
                       reached ? 'text-ink' : 'text-ink-muted'
                     }`}
                   >
@@ -130,11 +130,11 @@ export function OrderDetailsPage() {
               .slice()
               .reverse()
               .map((entry, idx) => (
-                <div key={idx} className="flex items-center justify-between text-xs">
-                  <span className="text-ink">
+                <div key={idx} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 text-xs">
+                  <span className="min-w-0 break-words text-ink">
                     <strong className="font-semibold">{entry.status}</strong> — {entry.note}
                   </span>
-                  <span className="text-ink-muted">
+                  <span className="shrink-0 text-ink-muted">
                     {new Date(entry.updatedAt).toLocaleString()}
                   </span>
                 </div>

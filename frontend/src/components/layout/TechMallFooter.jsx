@@ -66,7 +66,7 @@ export function TechMallFooter() {
         </div>
       </div>
 
-      <div className="border-t border-slate-900 py-4 text-center font-mono text-[11px] text-slate-500">
+      <div className="border-t border-slate-900 py-4 pb-24 text-center font-mono text-[11px] text-slate-500 md:pb-4">
         © {year} {storeName} · NexTech Mall Theme
       </div>
     </footer>

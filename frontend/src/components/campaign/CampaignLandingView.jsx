@@ -982,8 +982,8 @@ export function CampaignLandingView({
             </section>
 
             {design.showCountdown !== false && campaign.endsAt && (
-              <div className="relative z-20 -mt-7 flex justify-center px-4">
-                <div className={`${t.logicCard} px-5 py-3 shadow-xl`}>
+              <div className="relative z-20 -mt-7 flex justify-center px-3 sm:px-4">
+                <div className={`${t.logicCard} max-w-full px-3 py-3 shadow-xl sm:px-5`}>
                   <CampaignCountdown
                     endsAt={campaign.endsAt}
                     label={design.countdownLabel || 'Drop Ends In'}

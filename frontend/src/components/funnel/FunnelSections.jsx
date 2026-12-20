@@ -1204,34 +1204,71 @@ export function FunnelComparison({ palette, comparison }) {
         className="mt-7 overflow-hidden rounded-2xl border"
         style={{ backgroundColor: palette.surfaceColor, borderColor: palette.borderColor }}
       >
-        <div
-          className="grid grid-cols-12 border-b px-5 py-3.5 text-[11px] font-semibold uppercase tracking-wider sm:px-6"
-          style={{ borderColor: palette.borderColor, backgroundColor: palette.softTint }}
-        >
-          <div className="col-span-5" style={{ color: palette.mutedText }}>Standard</div>
-          <div className="col-span-4 text-center" style={{ color: palette.primaryColor }}>
-            {comparison.ourLabel || 'Our Batch'}
-          </div>
-          <div className="col-span-3 text-center" style={{ color: palette.subtleText }}>
-            {comparison.otherLabel || 'Others'}
-          </div>
+        {/* Mobile stacked comparison cards */}
+        <div className="divide-y sm:hidden" style={{ borderColor: palette.borderColor }}>
+          {rows.map((row, idx) => (
+            <div key={idx} className="space-y-2 p-4" style={{ borderColor: palette.borderColor }}>
+              <p className="text-sm font-semibold">{row.feature}</p>
+              <div className="grid grid-cols-2 gap-2.5 text-xs">
+                <div
+                  className="flex items-start gap-1.5 rounded-xl p-2.5"
+                  style={{ backgroundColor: palette.softTint }}
+                >
+                  <Check className="mt-0.5 h-3.5 w-3.5 shrink-0" style={{ color: palette.primaryColor }} />
+                  <div className="min-w-0">
+                    <p className="text-[10px] font-bold uppercase tracking-wider" style={{ color: palette.primaryColor }}>
+                      {comparison.ourLabel || 'Our Batch'}
+                    </p>
+                    <p className="mt-0.5 break-words font-semibold">{row.ours}</p>
+                  </div>
+                </div>
+                <div
+                  className="rounded-xl border p-2.5"
+                  style={{ borderColor: palette.borderColor }}
+                >
+                  <p className="text-[10px] font-bold uppercase tracking-wider" style={{ color: palette.subtleText }}>
+                    {comparison.otherLabel || 'Others'}
+                  </p>
+                  <p className="mt-0.5 break-words" style={{ color: palette.subtleText }}>
+                    {row.others}
+                  </p>
+                </div>
+              </div>
+            </div>
+          ))}
         </div>
-        {rows.map((row, idx) => (
+
+        {/* Desktop 12-col table */}
+        <div className="hidden sm:block">
           <div
-            key={idx}
-            className="grid grid-cols-12 items-center border-b px-5 py-4 text-xs last:border-none sm:px-6 sm:text-sm"
-            style={{ borderColor: palette.borderColor }}
+            className="grid grid-cols-12 border-b px-6 py-3.5 text-[11px] font-semibold uppercase tracking-wider"
+            style={{ borderColor: palette.borderColor, backgroundColor: palette.softTint }}
           >
-            <div className="col-span-5 font-medium">{row.feature}</div>
-            <div className="col-span-4 flex items-center justify-center gap-1.5 text-center font-semibold">
-              <Check className="h-4 w-4 shrink-0" style={{ color: palette.primaryColor }} />
-              <span>{row.ours}</span>
+            <div className="col-span-5" style={{ color: palette.mutedText }}>Standard</div>
+            <div className="col-span-4 text-center" style={{ color: palette.primaryColor }}>
+              {comparison.ourLabel || 'Our Batch'}
             </div>
-            <div className="col-span-3 text-center text-xs" style={{ color: palette.subtleText }}>
-              {row.others}
+            <div className="col-span-3 text-center" style={{ color: palette.subtleText }}>
+              {comparison.otherLabel || 'Others'}
             </div>
           </div>
-        ))}
+          {rows.map((row, idx) => (
+            <div
+              key={idx}
+              className="grid grid-cols-12 items-center border-b px-6 py-4 text-sm last:border-none"
+              style={{ borderColor: palette.borderColor }}
+            >
+              <div className="col-span-5 font-medium">{row.feature}</div>
+              <div className="col-span-4 flex items-center justify-center gap-1.5 text-center font-semibold">
+                <Check className="h-4 w-4 shrink-0" style={{ color: palette.primaryColor }} />
+                <span>{row.ours}</span>
+              </div>
+              <div className="col-span-3 text-center text-xs" style={{ color: palette.subtleText }}>
+                {row.others}
+              </div>
+            </div>
+          ))}
+        </div>
       </div>
     </section>
   );

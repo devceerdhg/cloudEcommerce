@@ -69,7 +69,7 @@ export function VelvetMartFooter() {
         </div>
       </div>
 
-      <div className="border-t border-white/10 py-4 text-center text-[11px] text-indigo-300">
+      <div className="border-t border-white/10 py-4 pb-24 text-center text-[11px] text-indigo-300 md:pb-4">
         © {year} {storeName} · VelvetMart Prime Theme
       </div>
     </footer>

@@ -1136,6 +1136,13 @@ function WidgetRenderer({
   }
 }
 
+function resolveViewportMode() {
+  if (typeof window === 'undefined') return 'desktop';
+  if (window.innerWidth < 640) return 'mobile';
+  if (window.innerWidth < 1024) return 'tablet';
+  return 'desktop';
+}
+
 export function PageBuilderRenderer({
   builderData,
   pageId,
@@ -1160,6 +1167,15 @@ export function PageBuilderRenderer({
   onResetWidgetStyle,
   onAddSection,
 }) {
+  const [autoMode, setAutoMode] = useState(resolveViewportMode);
+  useEffect(() => {
+    if (previewMode !== 'auto' || typeof window === 'undefined') return undefined;
+    const onResize = () => setAutoMode(resolveViewportMode());
+    onResize();
+    window.addEventListener('resize', onResize, { passive: true });
+    return () => window.removeEventListener('resize', onResize);
+  }, [previewMode]);
+  const effectivePreviewMode = previewMode === 'auto' ? autoMode : previewMode;
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const [dragOverColId, setDragOverColId] = useState(null);
   const [dropTarget, setDropTarget] = useState(null);
@@ -1168,7 +1184,7 @@ export function PageBuilderRenderer({
   const [revealedIds, setRevealedIds] = useState(() => new Set());
   const sections = Array.isArray(builderData?.sections) ? builderData.sections : [];
   const bg = builderData?.pageSettings?.background || '#FAF7F5';
-  const isStacked = previewMode === 'mobile';
+  const isStacked = effectivePreviewMode === 'mobile';
 
   // Scroll-triggered reveal observer for sections/widgets with `animation.scrollReveal: true`
   useEffect(() => {
@@ -1400,7 +1416,7 @@ export function PageBuilderRenderer({
       {sections.map((sec, sIdx) => {
         const secHidden = isHiddenInPreview(
           sec.settings?.visibility,
-          previewMode,
+          effectivePreviewMode,
           isAuthenticated,
           isEditing
         );
@@ -1409,7 +1425,7 @@ export function PageBuilderRenderer({
         const isSecSelected =
           isEditing && selection?.kind === 'SECTION' && selection.id === sec.id;
         const gap = sec.settings?.gap || '24px';
-        const secStyle = buildSectionInlineStyle(sec, previewMode);
+        const secStyle = buildSectionInlineStyle(sec, effectivePreviewMode);
         const reverseMobile = Boolean(sec.settings?.reverseMobile);
         const vAlign = sec.settings?.verticalAlign || 'stretch';
 
@@ -1520,7 +1536,7 @@ export function PageBuilderRenderer({
               <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
                 {sec.settings.floatingLayers.map((layer, lIdx) => {
                   if (!layer || layer.enabled === false) return null;
-                  if (previewMode === 'mobile' && layer.hideOnMobile) return null;
+                  if (effectivePreviewMode === 'mobile' && layer.hideOnMobile) return null;
                   const lid = layer.id || `${sec.id}_fl_${lIdx}`;
                   const lType = layer.type || 'pill';
                   const baseStyle = {
@@ -1703,7 +1719,7 @@ export function PageBuilderRenderer({
                   isEditing && selection?.kind === 'COLUMN' && selection.id === col.id;
                 const isDropTarget = dragOverColId === col.id;
                 const widgets = col.widgets || [];
-                const colStyle = buildColumnInlineStyle(col, sec, previewMode);
+                const colStyle = buildColumnInlineStyle(col, sec, effectivePreviewMode);
 
                 return (
                   <div
@@ -1743,7 +1759,7 @@ export function PageBuilderRenderer({
                     {widgets.map((w, wIdx) => {
                       const wHidden = isHiddenInPreview(
                         w.advanced?.visibility,
-                        previewMode,
+                        effectivePreviewMode,
                         isAuthenticated,
                         isEditing
                       );
@@ -1763,7 +1779,7 @@ export function PageBuilderRenderer({
                         dropTarget.colId === col.id &&
                         dropTarget.index === widgets.length;
 
-                      const wrapperStyle = buildWidgetWrapperStyle(w, previewMode);
+                      const wrapperStyle = buildWidgetWrapperStyle(w, effectivePreviewMode);
 
                       return (
                         <div
@@ -1905,7 +1921,7 @@ export function PageBuilderRenderer({
 
                           <WidgetRenderer
                             widget={w}
-                            previewMode={previewMode}
+                            previewMode={effectivePreviewMode}
                             pageId={pageId}
                             pageSlug={pageSlug}
                             isEditing={isEditing}

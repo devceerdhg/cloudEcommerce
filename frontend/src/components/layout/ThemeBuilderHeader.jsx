@@ -98,18 +98,21 @@ function SplitMonogramHeader() {
       <div className="bg-[#141414] py-1.5 text-center text-[10px] font-semibold uppercase tracking-[0.26em] text-[#FAF8F5]">
         Complimentary Courier Over ৳3,000 · Crafted For Timeless Style
       </div>
-      <div className="mx-auto grid max-w-[1400px] grid-cols-3 items-center px-4 py-4 sm:px-6">
-        <nav className="flex items-center gap-5 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#141414]">
-          <Link to="/shop" className="hover:text-[#9C7A54]">Collection</Link>
+      <div className="mx-auto flex max-w-[1400px] items-center justify-between gap-2 px-4 py-3.5 sm:px-6 lg:grid lg:grid-cols-3 lg:py-4">
+        <nav className="flex shrink-0 items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#141414] sm:gap-5 sm:tracking-[0.2em]">
+          <Link to="/shop" className="hover:text-[#9C7A54]">
+            <span className="sm:hidden">Shop</span>
+            <span className="hidden sm:inline">Collection</span>
+          </Link>
           <Link to="/campaigns" className="hidden hover:text-[#9C7A54] sm:inline">Lookbook</Link>
           <Link to="/track-order" className="hidden hover:text-[#9C7A54] md:inline">Track</Link>
         </nav>
 
-        <Link to="/" className="text-center font-serif text-xl tracking-[0.14em] text-[#141414] sm:text-2xl">
+        <Link to="/" className="min-w-0 max-w-full truncate text-center font-serif text-base tracking-[0.1em] text-[#141414] sm:text-2xl sm:tracking-[0.14em]">
           {storeName.toUpperCase()}
         </Link>
 
-        <div className="flex items-center justify-end gap-4 text-[11px] font-semibold uppercase tracking-[0.16em] text-[#141414]">
+        <div className="flex shrink-0 items-center justify-end gap-2.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-[#141414] sm:gap-4">
           <Link to={isAuth ? '/account' : '/login'} className="hidden hover:text-[#9C7A54] sm:inline">
             {isAuth ? 'Account' : 'Sign In'}
           </Link>

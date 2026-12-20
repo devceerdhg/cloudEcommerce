@@ -120,7 +120,7 @@ export function CmsPageView() {
             builderData={page.builderData}
             pageId={page._id}
             pageSlug={page.slug}
-            previewMode="desktop"
+            previewMode="auto"
             isEditing={false}
           />
         ) : (

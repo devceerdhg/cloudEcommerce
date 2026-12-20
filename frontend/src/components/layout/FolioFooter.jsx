@@ -105,7 +105,7 @@ export function FolioFooter() {
       </div>
 
       {/* Bottom Colophon Strip */}
-      <div className="border-t border-[#B8863B]/25 bg-[#0F211B]">
+      <div className="border-t border-[#B8863B]/25 bg-[#0F211B] pb-24 md:pb-0">
         <div className="mx-auto flex max-w-[1400px] flex-col items-center justify-between gap-3 px-4 py-4 text-[11.5px] text-[#B7B09E] sm:flex-row sm:px-6">
           <p className="folio-serif italic">
             Printed &amp; bound with care &middot; &copy; {new Date().getFullYear()} {storeName}

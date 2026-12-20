@@ -104,8 +104,8 @@ export function FashionNavbar() {
           </div>
 
           {/* Center: Editorial Brand Wordmark */}
-          <div className="col-span-6 flex items-center justify-center md:col-span-4">
-            <Link to="/" className="flex items-center gap-2.5 text-center">
+          <div className="col-span-6 flex min-w-0 items-center justify-center md:col-span-4">
+            <Link to="/" className="flex max-w-full items-center gap-2.5 text-center">
               {logoUrl ? (
                 <img
                   src={logoUrl}
@@ -115,7 +115,7 @@ export function FashionNavbar() {
               ) : (
                 <span
                   style={{ color: ink }}
-                  className="font-serif text-xl font-medium uppercase tracking-[0.22em] sm:text-2xl"
+                  className="max-w-full truncate font-serif text-base font-medium uppercase tracking-[0.14em] sm:text-2xl sm:tracking-[0.22em]"
                 >
                   {storeName || 'ATELIER'}
                 </span>
