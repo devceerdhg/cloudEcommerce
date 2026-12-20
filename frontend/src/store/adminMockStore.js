@@ -2,6 +2,8 @@ import { create } from 'zustand';
 import { storeConfigApi } from '../api/storeConfig.api';
 import {
   CITRUS_COLOR_PRESETS,
+  CIRCUITPRO_COLOR_PRESETS,
+  DEFAULT_CIRCUITPRO_CONFIG,
   DEFAULT_CITRUS_CONFIG,
   DEFAULT_FASHION_CONFIG,
   DEFAULT_HARVEST_CONFIG,
@@ -823,6 +825,7 @@ export const useAdminMockStore = create((set, get) => ({
         'megabazaar',
         'techmall',
         'velvetmart',
+        'circuitpro',
         'fashion',
         'organic',
         'mint',
@@ -865,6 +868,41 @@ export const useAdminMockStore = create((set, get) => ({
         velvetmart: {
           ...(current.velvetmart ?? DEFAULT_VELVETMART_CONFIG),
           ...patch,
+        },
+      };
+    }),
+
+  updateCircuitProConfig: (patch) =>
+    updateAndSync(set, get, 'siteThemeConfig', (s) => {
+      const current = s.siteThemeConfig ?? DEFAULT_SITE_THEME_CONFIG;
+      return {
+        ...current,
+        circuitpro: {
+          ...(current.circuitpro ?? DEFAULT_CIRCUITPRO_CONFIG),
+          ...patch,
+        },
+      };
+    }),
+
+  applyCircuitProPreset: (presetId) =>
+    updateAndSync(set, get, 'siteThemeConfig', (s) => {
+      const preset =
+        CIRCUITPRO_COLOR_PRESETS.find((p) => p.id === presetId) || CIRCUITPRO_COLOR_PRESETS[0];
+      const current = s.siteThemeConfig ?? DEFAULT_SITE_THEME_CONFIG;
+      return {
+        ...current,
+        circuitpro: {
+          ...(current.circuitpro ?? DEFAULT_CIRCUITPRO_CONFIG),
+          presetId: preset.id,
+          primaryColor: preset.primaryColor,
+          primaryDarkColor: preset.primaryDarkColor,
+          voltColor: preset.voltColor,
+          obsidianColor: preset.obsidianColor,
+          canvasColor: preset.canvasColor,
+          tintColor: preset.tintColor,
+          inkColor: preset.inkColor,
+          mutedColor: preset.mutedColor,
+          lineColor: preset.lineColor,
         },
       };
     }),
