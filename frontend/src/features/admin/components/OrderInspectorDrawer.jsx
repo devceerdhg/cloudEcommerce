@@ -37,6 +37,7 @@ import { OrderStatusBadge, PaymentStatusBadge } from '../../../components/admin/
 import { CustomSelect } from '../../../components/common/FormControls';
 import { useConfirm } from '../../../components/common/ConfirmDialog';
 import { CourierDispatchModal } from './CourierDispatchModal';
+import { CallActionButton } from './CallActionButton';
 import { formatPrice } from '../../../utils/formatPrice';
 import { DEFAULT_PRODUCT_IMAGE } from '../../../utils/defaultImages';
 import {
@@ -430,20 +431,19 @@ export function OrderInspectorDrawer({
                   <p className="text-sm font-bold text-slate-900">
                     {order.shippingAddress?.fullName}
                   </p>
-                  <div className="flex flex-wrap gap-3 pt-0.5">
-                    <a
-                      href={`tel:${order.shippingAddress?.phone}`}
-                      className="inline-flex items-center gap-1 font-semibold text-indigo-600 hover:underline"
-                    >
-                      <Phone className="h-3 w-3" /> {order.shippingAddress?.phone}
-                    </a>
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 pt-0.5">
+                    <CallActionButton
+                      phone={order.shippingAddress?.phone}
+                      orderId={order._id}
+                      variant="inline"
+                    />
                     {order.shippingAddress?.additionalPhone && (
-                      <a
-                        href={`tel:${order.shippingAddress.additionalPhone}`}
-                        className="inline-flex items-center gap-1 rounded-md bg-indigo-50 px-2 py-0.5 text-[11px] font-semibold text-indigo-700 hover:underline"
-                      >
-                        <Phone className="h-3 w-3" /> Alt: {order.shippingAddress.additionalPhone}
-                      </a>
+                      <CallActionButton
+                        phone={order.shippingAddress.additionalPhone}
+                        orderId={order._id}
+                        label={`Alt: ${order.shippingAddress.additionalPhone}`}
+                        variant="pill"
+                      />
                     )}
                     {order.shippingAddress?.email && (
                       <a
