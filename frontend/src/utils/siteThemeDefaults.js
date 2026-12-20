@@ -686,6 +686,67 @@ export const DEFAULT_CITRUS_CONFIG = {
   promoRightUrl: '/shop?sort=newest',
 };
 
+export const HARVEST_COLOR_PRESETS = [
+  {
+    id: 'mango-berry',
+    name: 'Mango Berry Harvest',
+    desc: 'Vibrant emerald, tropical teal, mango amber & berry coral gradients',
+    primaryColor: '#059669',
+    secondaryColor: '#0D9488',
+    accentColor: '#F59E0B',
+    coralColor: '#F43F5E',
+    canvasColor: '#FFFDF8',
+    tintColor: '#ECFDF5',
+    inkColor: '#1E1B2E',
+    mutedColor: '#5B566E',
+    lineColor: '#E6E2DC',
+  },
+  {
+    id: 'berry-citrus',
+    name: 'Berry Citrus Smoothie',
+    desc: 'Playful organic smoothie palette: raspberry, tangerine & golden lemon',
+    primaryColor: '#DB2777',
+    secondaryColor: '#F97316',
+    accentColor: '#EAB308',
+    coralColor: '#10B981',
+    canvasColor: '#FFFCF9',
+    tintColor: '#FFF1F2',
+    inkColor: '#231624',
+    mutedColor: '#665466',
+    lineColor: '#EFE0E6',
+  },
+];
+
+export const DEFAULT_HARVEST_CONFIG = {
+  presetId: 'mango-berry',
+  primaryColor: '#059669',
+  secondaryColor: '#0D9488',
+  accentColor: '#F59E0B',
+  coralColor: '#F43F5E',
+  canvasColor: '#FFFDF8',
+  tintColor: '#ECFDF5',
+  inkColor: '#1E1B2E',
+  mutedColor: '#5B566E',
+  lineColor: '#E6E2DC',
+
+  announcementText: 'COLORFUL ORGANIC HARVEST · FREE DELIVERY OVER ৳1,500 · CASH ON DELIVERY NATIONWIDE',
+  hotlineText: '+880 1700-000000',
+  heroEyebrow: 'FRESH & VIBRANT ORGANIC',
+  heroTitle: 'Pure harvest bursting with color, flavor & life.',
+  heroSubtitle:
+    'Hand-picked organic staples, raw honey, cold-pressed oils & vibrant family combos — crafted naturally with zero chemicals.',
+  heroPrimaryCta: 'Shop Harvest',
+  heroPrimaryUrl: '/shop',
+  heroSecondaryCta: 'Combo Bundles',
+  heroSecondaryUrl: '/campaigns',
+  heroImageUrl:
+    'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=1200&q=85',
+
+  showCategories: true,
+  showPromoTrio: true,
+  showBenefits: true,
+};
+
 export const DEFAULT_THEME_ASSIGNMENTS = {
   default: 'beauty',
   marketplace: 'marketplace',
@@ -693,15 +754,17 @@ export const DEFAULT_THEME_ASSIGNMENTS = {
   organic: 'organic',
   mint: 'beauty',
   citrus: 'organic',
+  harvest: 'organic',
 };
 
 export const DEFAULT_SITE_THEME_CONFIG = {
-  activeTheme: 'default', // 'default' | 'marketplace' | 'fashion' | 'organic' | 'mint' | 'citrus'
+  activeTheme: 'default', // 'default' | 'marketplace' | 'fashion' | 'organic' | 'mint' | 'citrus' | 'harvest'
   marketplace: DEFAULT_MARKETPLACE_CONFIG,
   fashion: DEFAULT_FASHION_CONFIG,
   organic: DEFAULT_ORGANIC_CONFIG,
   mint: DEFAULT_MINT_CONFIG,
   citrus: DEFAULT_CITRUS_CONFIG,
+  harvest: DEFAULT_HARVEST_CONFIG,
   themeCategories: DEFAULT_THEME_CATEGORIES,
   themeAssignments: DEFAULT_THEME_ASSIGNMENTS,
 };
@@ -713,6 +776,7 @@ export function mergeSiteThemeConfig(remote) {
   const org = remote.organic || {};
   const mnt = remote.mint || {};
   const ctr = remote.citrus || {};
+  const hrv = remote.harvest || {};
   const cats =
     Array.isArray(remote.themeCategories) && remote.themeCategories.length > 0
       ? remote.themeCategories
@@ -722,7 +786,8 @@ export function mergeSiteThemeConfig(remote) {
     remote.activeTheme === 'fashion' ||
     remote.activeTheme === 'organic' ||
     remote.activeTheme === 'mint' ||
-    remote.activeTheme === 'citrus'
+    remote.activeTheme === 'citrus' ||
+    remote.activeTheme === 'harvest'
       ? remote.activeTheme
       : 'default';
   return {
@@ -766,6 +831,10 @@ export function mergeSiteThemeConfig(remote) {
     citrus: {
       ...DEFAULT_CITRUS_CONFIG,
       ...ctr,
+    },
+    harvest: {
+      ...DEFAULT_HARVEST_CONFIG,
+      ...hrv,
     },
     themeCategories: cats,
     themeAssignments: {

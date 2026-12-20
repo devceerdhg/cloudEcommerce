@@ -29,6 +29,9 @@ const MintHomePage = lazyWithRetry(() =>
 const CitrusHomePage = lazyWithRetry(() =>
   import('./CitrusHomePage').then((m) => ({ default: m.CitrusHomePage }))
 );
+const HarvestHomePage = lazyWithRetry(() =>
+  import('./HarvestHomePage').then((m) => ({ default: m.HarvestHomePage }))
+);
 
 function DefaultBoutiqueHomePage() {
   const storefrontCms = useAdminMockStore((s) => s.storefrontCms);
@@ -257,6 +260,13 @@ export function HomePage() {
     return (
       <Suspense fallback={<div className="min-h-[60vh]" />}>
         <CitrusHomePage />
+      </Suspense>
+    );
+  }
+  if (activeTheme === 'harvest') {
+    return (
+      <Suspense fallback={<div className="min-h-[60vh]" />}>
+        <HarvestHomePage />
       </Suspense>
     );
   }

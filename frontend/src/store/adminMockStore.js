@@ -4,11 +4,13 @@ import {
   CITRUS_COLOR_PRESETS,
   DEFAULT_CITRUS_CONFIG,
   DEFAULT_FASHION_CONFIG,
+  DEFAULT_HARVEST_CONFIG,
   DEFAULT_MARKETPLACE_CONFIG,
   DEFAULT_MINT_CONFIG,
   DEFAULT_ORGANIC_CONFIG,
   DEFAULT_SITE_THEME_CONFIG,
   FASHION_COLOR_PRESETS,
+  HARVEST_COLOR_PRESETS,
   MARKETPLACE_COLOR_PRESETS,
   MINT_COLOR_PRESETS,
   ORGANIC_COLOR_PRESETS,
@@ -792,9 +794,51 @@ export const useAdminMockStore = create((set, get) => ({
         themeId === 'fashion' ||
         themeId === 'organic' ||
         themeId === 'mint' ||
-        themeId === 'citrus'
+        themeId === 'citrus' ||
+        themeId === 'harvest'
           ? themeId
           : 'default',
+    })),
+
+  updateHarvestConfig: (patch) =>
+    updateAndSync(set, get, 'siteThemeConfig', (s) => {
+      const current = s.siteThemeConfig ?? DEFAULT_SITE_THEME_CONFIG;
+      return {
+        ...current,
+        harvest: {
+          ...(current.harvest ?? DEFAULT_HARVEST_CONFIG),
+          ...patch,
+        },
+      };
+    }),
+
+  applyHarvestColorPreset: (presetId) =>
+    updateAndSync(set, get, 'siteThemeConfig', (s) => {
+      const preset =
+        HARVEST_COLOR_PRESETS.find((p) => p.id === presetId) || HARVEST_COLOR_PRESETS[0];
+      const current = s.siteThemeConfig ?? DEFAULT_SITE_THEME_CONFIG;
+      return {
+        ...current,
+        harvest: {
+          ...(current.harvest ?? DEFAULT_HARVEST_CONFIG),
+          presetId: preset.id,
+          primaryColor: preset.primaryColor,
+          secondaryColor: preset.secondaryColor,
+          accentColor: preset.accentColor,
+          coralColor: preset.coralColor,
+          canvasColor: preset.canvasColor,
+          tintColor: preset.tintColor,
+          inkColor: preset.inkColor,
+          mutedColor: preset.mutedColor,
+          lineColor: preset.lineColor,
+        },
+      };
+    }),
+
+  resetHarvestConfig: () =>
+    updateAndSync(set, get, 'siteThemeConfig', (s) => ({
+      ...(s.siteThemeConfig ?? DEFAULT_SITE_THEME_CONFIG),
+      harvest: DEFAULT_HARVEST_CONFIG,
     })),
 
   updateCitrusConfig: (patch) =>

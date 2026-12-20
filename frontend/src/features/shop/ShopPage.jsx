@@ -14,6 +14,7 @@ import { trackEvent } from '../../utils/tracker';
 import { useAdminMockStore } from '../../store/adminMockStore';
 import {
   DEFAULT_CITRUS_CONFIG,
+  DEFAULT_HARVEST_CONFIG,
   DEFAULT_MARKETPLACE_CONFIG,
   DEFAULT_MINT_CONFIG,
 } from '../../utils/siteThemeDefaults';
@@ -28,9 +29,11 @@ export function ShopPage() {
   const mp = useAdminMockStore((s) => s.siteThemeConfig?.marketplace) || DEFAULT_MARKETPLACE_CONFIG;
   const mnt = useAdminMockStore((s) => s.siteThemeConfig?.mint) || DEFAULT_MINT_CONFIG;
   const ctr = useAdminMockStore((s) => s.siteThemeConfig?.citrus) || DEFAULT_CITRUS_CONFIG;
+  const hrv = useAdminMockStore((s) => s.siteThemeConfig?.harvest) || DEFAULT_HARVEST_CONFIG;
   const isMarketplace = activeSiteTheme === 'marketplace';
   const isMint = activeSiteTheme === 'mint';
   const isCitrus = activeSiteTheme === 'citrus';
+  const isHarvest = activeSiteTheme === 'harvest';
   const isFashion = activeSiteTheme === 'fashion';
   const isOrganic = activeSiteTheme === 'organic';
 
@@ -40,6 +43,8 @@ export function ShopPage() {
     ? 'Pure Harvest Pantry'
     : isCitrus
     ? 'Citrus Meadow Market'
+    : isHarvest
+    ? 'Mango Berry Harvest'
     : isMint
     ? 'Botanica Mint Archive'
     : 'Maison Rose Catalog';
@@ -148,7 +153,97 @@ export function ShopPage() {
   return (
     <div className="space-y-6">
       {/* Visual Category / Catalog Banner */}
-      {isCitrus ? (
+      {isHarvest ? (
+        <div className="space-y-4">
+          <div
+            style={{
+              background: `linear-gradient(120deg, ${hrv.primaryColor || '#059669'} 0%, ${hrv.secondaryColor || '#0D9488'} 38%, ${hrv.accentColor || '#F59E0B'} 78%, ${hrv.coralColor || '#F43F5E'} 100%)`,
+            }}
+            className="flex flex-col gap-5 rounded-[28px] p-5 text-white shadow-[0_18px_40px_-22px_rgba(244,63,94,0.45)] sm:flex-row sm:items-center sm:justify-between sm:p-7"
+          >
+            <div className="flex items-center gap-4">
+              <div className="h-16 w-16 shrink-0 overflow-hidden rounded-2xl border-2 border-white/70 bg-white p-0.5 shadow-md sm:h-20 sm:w-20">
+                <img
+                  src={activeCategory?.image || SHOP_HEADER_IMAGE}
+                  alt={activeCategory?.name || 'Harvest Archive'}
+                  className="h-full w-full rounded-[13px] object-cover"
+                />
+              </div>
+              <div>
+                <span className="inline-block rounded-full bg-white/25 px-3 py-0.5 text-[10px] font-extrabold uppercase tracking-[0.18em] text-white backdrop-blur-xs">
+                  {catalogEyebrow}
+                </span>
+                <h1 className="mt-1.5 font-serif text-2xl font-bold drop-shadow-xs sm:text-3xl">
+                  {activeCategory?.name || 'All Fresh Harvest'}
+                </h1>
+                <p className="mt-0.5 text-xs text-white/95">
+                  {pagination.total} {pagination.total === 1 ? 'vibrant item' : 'vibrant items'}
+                  {filters.q ? ` matching "${filters.q}"` : ' ready for doorstep delivery'}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => setMobileFiltersOpen(true)}
+                className="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-white px-4 text-xs font-extrabold text-slate-900 shadow-xs lg:hidden"
+              >
+                <SlidersHorizontal className="h-3.5 w-3.5" style={{ color: hrv.primaryColor || '#059669' }} /> Filters
+              </button>
+              <CustomSelect
+                variant="pill"
+                value={filters.sort}
+                onChange={(sort) => updateFilters({ sort })}
+                className="w-48"
+                options={[
+                  { value: 'newest', label: 'Newest Drops' },
+                  { value: 'popular', label: 'Most Popular' },
+                  { value: 'price_asc', label: 'Price: Low to High' },
+                  { value: 'price_desc', label: 'Price: High to Low' },
+                  { value: 'rating', label: 'Top Rated' },
+                ]}
+              />
+            </div>
+          </div>
+
+          {categories.length > 0 && (
+            <div className="flex items-center gap-2 overflow-x-auto pb-1">
+              <Link
+                to="/shop"
+                style={
+                  !filters.category
+                    ? { background: `linear-gradient(90deg, ${hrv.primaryColor || '#059669'}, ${hrv.secondaryColor || '#0D9488'}, ${hrv.accentColor || '#F59E0B'})`, color: '#ffffff', borderColor: 'transparent' }
+                    : { borderColor: hrv.lineColor || '#E6E2DC', color: hrv.inkColor || '#1E1B2E' }
+                }
+                className="shrink-0 rounded-full border bg-white px-4 py-1.5 text-xs font-extrabold transition hover:opacity-85"
+              >
+                All Harvest ({pagination.total})
+              </Link>
+              {categories.map((cat) => {
+                const isAct = filters.category === cat.slug;
+                return (
+                  <Link
+                    key={cat._id}
+                    to={`/category/${cat.slug}`}
+                    style={
+                      isAct
+                        ? { background: `linear-gradient(90deg, ${hrv.accentColor || '#F59E0B'}, ${hrv.coralColor || '#F43F5E'})`, color: '#ffffff', borderColor: 'transparent' }
+                        : { borderColor: hrv.lineColor || '#E6E2DC', color: hrv.mutedColor || '#5B566E' }
+                    }
+                    className="inline-flex shrink-0 items-center gap-2 rounded-full border bg-white px-3 py-1 text-xs font-bold transition hover:opacity-85"
+                  >
+                    {cat.image && (
+                      <img src={cat.image} alt="" className="h-5 w-5 rounded-full object-cover" />
+                    )}
+                    <span>{cat.name}</span>
+                  </Link>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      ) : isCitrus ? (
         <div className="space-y-4">
           <div
             style={{

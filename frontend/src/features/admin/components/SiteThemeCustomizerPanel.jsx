@@ -24,12 +24,14 @@ import {
   CITRUS_COLOR_PRESETS,
   DEFAULT_CITRUS_CONFIG,
   DEFAULT_FASHION_CONFIG,
+  DEFAULT_HARVEST_CONFIG,
   DEFAULT_MARKETPLACE_CONFIG,
   DEFAULT_MINT_CONFIG,
   DEFAULT_ORGANIC_CONFIG,
   DEFAULT_THEME_ASSIGNMENTS,
   DEFAULT_THEME_CATEGORIES,
   FASHION_COLOR_PRESETS,
+  HARVEST_COLOR_PRESETS,
   MARKETPLACE_COLOR_PRESETS,
   MINT_COLOR_PRESETS,
   ORGANIC_COLOR_PRESETS,
@@ -69,6 +71,9 @@ export function SiteThemeCustomizerPanel() {
   const updateCitrusConfig = useAdminMockStore((s) => s.updateCitrusConfig);
   const applyCitrusColorPreset = useAdminMockStore((s) => s.applyCitrusColorPreset);
   const resetCitrusConfig = useAdminMockStore((s) => s.resetCitrusConfig);
+  const updateHarvestConfig = useAdminMockStore((s) => s.updateHarvestConfig);
+  const applyHarvestColorPreset = useAdminMockStore((s) => s.applyHarvestColorPreset);
+  const resetHarvestConfig = useAdminMockStore((s) => s.resetHarvestConfig);
 
   const activeTheme = siteThemeConfig?.activeTheme || 'default';
   const mp = siteThemeConfig?.marketplace || DEFAULT_MARKETPLACE_CONFIG;
@@ -76,6 +81,7 @@ export function SiteThemeCustomizerPanel() {
   const org = siteThemeConfig?.organic || DEFAULT_ORGANIC_CONFIG;
   const mnt = siteThemeConfig?.mint || DEFAULT_MINT_CONFIG;
   const ctr = siteThemeConfig?.citrus || DEFAULT_CITRUS_CONFIG;
+  const hrv = siteThemeConfig?.harvest || DEFAULT_HARVEST_CONFIG;
   const themeCategories =
     Array.isArray(siteThemeConfig?.themeCategories) && siteThemeConfig.themeCategories.length > 0
       ? siteThemeConfig.themeCategories
@@ -178,6 +184,8 @@ export function SiteThemeCustomizerPanel() {
     selectedCategoryId === 'all' || themeAssignments.mint === selectedCategoryId;
   const visibleCitrus =
     selectedCategoryId === 'all' || themeAssignments.citrus === selectedCategoryId;
+  const visibleHarvest =
+    selectedCategoryId === 'all' || themeAssignments.harvest === selectedCategoryId;
   const activeCatObj = themeCategories.find((c) => c.id === selectedCategoryId) || null;
   const getCatBadge = (themeId) =>
     themeCategories.find((c) => c.id === themeAssignments[themeId]) || null;
@@ -195,6 +203,8 @@ export function SiteThemeCustomizerPanel() {
         ? 'Activated Botanica Mint Theme across the entire storefront & archive!'
         : themeId === 'citrus'
         ? 'Activated Citrus Meadow Theme across the entire storefront & archive!'
+        : themeId === 'harvest'
+        ? 'Activated Mango Berry Harvest Theme across the entire storefront & archive!'
         : 'Switched back to Default Boutique (Rose Editorial) Theme!'
     );
   };
@@ -297,7 +307,7 @@ export function SiteThemeCustomizerPanel() {
                   : 'bg-slate-200 text-slate-700'
               }`}
             >
-              6
+              7
             </span>
           </button>
 
@@ -463,7 +473,7 @@ export function SiteThemeCustomizerPanel() {
         )}
 
         <div className="mt-5 grid gap-5 md:grid-cols-2">
-          {!visibleDefault && !visibleMarketplace && !visibleFashion && !visibleOrganic && !visibleMint && !visibleCitrus && activeCatObj && (
+          {!visibleDefault && !visibleMarketplace && !visibleFashion && !visibleOrganic && !visibleMint && !visibleCitrus && !visibleHarvest && activeCatObj && (
             <div className="col-span-full flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-slate-50/70 px-6 py-10 text-center">
               <span
                 className="mb-3 inline-flex h-10 w-10 items-center justify-center rounded-xl text-white shadow-2xs"
@@ -1213,8 +1223,231 @@ export function SiteThemeCustomizerPanel() {
             </div>
           </div>
           )}
+
+          {/* Card 7: Mango Berry Harvest (Colorful Gradient Organic) */}
+          {visibleHarvest && (
+          <div
+            role="button"
+            tabIndex={0}
+            onClick={() => handleThemeSwitch('harvest')}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') handleThemeSwitch('harvest');
+            }}
+            className={`group flex cursor-pointer flex-col justify-between rounded-2xl border-2 p-5 text-left transition ${
+              activeTheme === 'harvest'
+                ? 'border-indigo-600 bg-indigo-50/35 ring-2 ring-indigo-600/20'
+                : 'border-slate-200 bg-white hover:border-slate-300'
+            }`}
+          >
+            <div className="space-y-4">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span
+                      style={{ background: `linear-gradient(90deg, ${hrv.primaryColor}, ${hrv.accentColor}, ${hrv.coralColor})` }}
+                      className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-white"
+                    >
+                      <Palette className="h-3 w-3" /> Gradient Organic
+                    </span>
+                    {getCatBadge('harvest') && (
+                      <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2 py-0.5 text-[10px] font-semibold text-slate-700">
+                        <span
+                          className="h-1.5 w-1.5 rounded-full"
+                          style={{ backgroundColor: hrv.coralColor || '#F43F5E' }}
+                        />
+                        {getCatBadge('harvest').name}
+                      </span>
+                    )}
+                  </div>
+                  <h3 className="mt-1.5 text-base font-bold text-slate-900">
+                    Mango Berry Harvest (Colorful Gradient)
+                  </h3>
+                  <p className="mt-1 text-xs text-slate-500">
+                    Joyful emerald, teal, mango-amber &amp; berry-coral gradients with glowing orbs, gradient-ring category cards, promo trio &amp; styled archive/inner pages.
+                  </p>
+                </div>
+
+                {activeTheme === 'harvest' ? (
+                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-indigo-600 px-3 py-1 text-[11px] font-bold text-white">
+                    <Check className="h-3.5 w-3.5" /> Active
+                  </span>
+                ) : (
+                  <span className="shrink-0 rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-[11px] font-semibold text-slate-600 group-hover:border-indigo-400 group-hover:text-indigo-600">
+                    Activate
+                  </span>
+                )}
+              </div>
+
+              {/* Colorful Gradient Mini Preview */}
+              <div
+                style={{ backgroundColor: hrv.canvasColor, borderColor: hrv.lineColor }}
+                className="overflow-hidden rounded-xl border p-3"
+              >
+                <div
+                  className="mb-2 h-2 rounded-full"
+                  style={{ background: `linear-gradient(90deg, ${hrv.primaryColor}, ${hrv.secondaryColor}, ${hrv.accentColor}, ${hrv.coralColor})` }}
+                />
+                <div
+                  className="mb-2 rounded-xl p-2.5"
+                  style={{ background: `linear-gradient(125deg, ${hrv.primaryColor}, ${hrv.secondaryColor}, ${hrv.accentColor}, ${hrv.coralColor})` }}
+                >
+                  <div className="h-1.5 w-12 rounded-full bg-white/70" />
+                  <div className="mt-1.5 h-2.5 w-28 rounded bg-white" />
+                  <div className="mt-1.5 h-2.5 w-14 rounded-full bg-white" />
+                </div>
+                <div className="grid grid-cols-4 gap-1.5">
+                  {[
+                    `linear-gradient(135deg, ${hrv.primaryColor}, ${hrv.secondaryColor})`,
+                    `linear-gradient(135deg, ${hrv.accentColor}, #F97316)`,
+                    `linear-gradient(135deg, ${hrv.coralColor}, #EC4899)`,
+                    'linear-gradient(135deg, #10B981, #84CC16)',
+                  ].map((g, i) => (
+                    <div key={i} className="rounded-lg p-[2px]" style={{ background: g }}>
+                      <div className="aspect-square rounded-[6px] bg-white" />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 text-[11px]">
+              <div className="flex items-center gap-1">
+                {[hrv.primaryColor, hrv.secondaryColor, hrv.accentColor, hrv.coralColor].map((hex) => (
+                  <span
+                    key={hex}
+                    className="h-4 w-4 rounded-full border border-slate-300"
+                    style={{ backgroundColor: hex }}
+                  />
+                ))}
+                <span className="ml-1 font-medium text-slate-500">2 Gradient Presets</span>
+              </div>
+              <div onClick={(e) => e.stopPropagation()} className="flex items-center gap-1.5">
+                <select
+                  value={themeAssignments.harvest || 'organic'}
+                  onChange={(e) => {
+                    assignThemeCategory('harvest', e.target.value);
+                    toast.success('Theme category updated');
+                  }}
+                  aria-label="Harvest theme category"
+                  className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-[10.5px] font-semibold text-slate-700 outline-none focus:border-indigo-500"
+                >
+                  {themeCategories.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+          </div>
+          )}
         </div>
       </div>
+
+      {/* Mango Berry Harvest Theme Customizer */}
+      {activeTheme === 'harvest' && (
+        <div className="space-y-5 rounded-2xl border border-slate-200 bg-white p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+            <div className="flex items-center gap-2.5">
+              <Palette className="h-5 w-5" style={{ color: hrv.coralColor }} />
+              <div>
+                <h2 className="text-sm font-bold text-slate-900">
+                  Mango Berry Harvest Customizer
+                </h2>
+                <p className="text-xs text-slate-500">
+                  Switch colorful organic gradient presets and edit hero text or sections.
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                resetHarvestConfig();
+                toast.success('Harvest theme restored to defaults');
+              }}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              <span>Reset Harvest Defaults</span>
+            </button>
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            {HARVEST_COLOR_PRESETS.map((preset) => {
+              const isSelected = hrv.presetId === preset.id;
+              return (
+                <button
+                  key={preset.id}
+                  type="button"
+                  onClick={() => {
+                    applyHarvestColorPreset(preset.id);
+                    toast.success(`Applied "${preset.name}"`);
+                  }}
+                  className={`rounded-xl border-2 p-3 text-left transition ${
+                    isSelected ? 'border-indigo-600 bg-indigo-50/40' : 'border-slate-200 hover:border-slate-300'
+                  }`}
+                >
+                  <div
+                    className="h-4 w-full rounded-full"
+                    style={{
+                      background: `linear-gradient(90deg, ${preset.primaryColor}, ${preset.secondaryColor}, ${preset.accentColor}, ${preset.coralColor})`,
+                    }}
+                  />
+                  <p className="mt-2 text-xs font-bold text-slate-900">{preset.name}</p>
+                  <p className="mt-0.5 text-[10.5px] text-slate-500">{preset.desc}</p>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="grid gap-3 md:grid-cols-2">
+            <div>
+              <label className="mb-1 block text-[11px] font-semibold text-slate-700">Announcement Bar</label>
+              <input
+                value={hrv.announcementText || ''}
+                onChange={(e) => updateHarvestConfig({ announcementText: e.target.value })}
+                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs outline-none focus:border-indigo-500"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-[11px] font-semibold text-slate-700">Hotline</label>
+              <input
+                value={hrv.hotlineText || ''}
+                onChange={(e) => updateHarvestConfig({ hotlineText: e.target.value })}
+                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs outline-none focus:border-indigo-500"
+              />
+            </div>
+            <div className="md:col-span-2">
+              <label className="mb-1 block text-[11px] font-semibold text-slate-700">Hero Headline</label>
+              <input
+                value={hrv.heroTitle || ''}
+                onChange={(e) => updateHarvestConfig({ heroTitle: e.target.value })}
+                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs outline-none focus:border-indigo-500"
+              />
+            </div>
+          </div>
+
+          <div className="flex flex-wrap gap-3 pt-1">
+            {[
+              ['showCategories', 'Gradient Categories'],
+              ['showPromoTrio', 'Triple Gradient Cards'],
+              ['showBenefits', 'Benefits Row'],
+            ].map(([key, label]) => (
+              <label
+                key={key}
+                className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700"
+              >
+                <input
+                  type="checkbox"
+                  checked={hrv[key] !== false}
+                  onChange={(e) => updateHarvestConfig({ [key]: e.target.checked })}
+                />
+                <span>{label}</span>
+              </label>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Citrus Meadow Theme Customizer */}
       {activeTheme === 'citrus' && (

@@ -34,6 +34,12 @@ const CitrusNavbar = lazyWithRetry(() =>
 const CitrusFooter = lazyWithRetry(() =>
   import('./CitrusFooter').then((m) => ({ default: m.CitrusFooter }))
 );
+const HarvestNavbar = lazyWithRetry(() =>
+  import('./HarvestNavbar').then((m) => ({ default: m.HarvestNavbar }))
+);
+const HarvestFooter = lazyWithRetry(() =>
+  import('./HarvestFooter').then((m) => ({ default: m.HarvestFooter }))
+);
 import { MobileBottomNav } from './MobileBottomNav';
 import { FloatingSupportWidget } from './FloatingSupportWidget';
 import { CartDrawer } from '../shop/CartDrawer';
@@ -43,6 +49,7 @@ import { useAuthStore } from '../../store/authStore';
 import {
   DEFAULT_CITRUS_CONFIG,
   DEFAULT_FASHION_CONFIG,
+  DEFAULT_HARVEST_CONFIG,
   DEFAULT_MARKETPLACE_CONFIG,
   DEFAULT_MINT_CONFIG,
   DEFAULT_ORGANIC_CONFIG,
@@ -69,6 +76,7 @@ export function MainLayout() {
   const org = useAdminMockStore((s) => s.siteThemeConfig?.organic) || DEFAULT_ORGANIC_CONFIG;
   const mnt = useAdminMockStore((s) => s.siteThemeConfig?.mint) || DEFAULT_MINT_CONFIG;
   const ctr = useAdminMockStore((s) => s.siteThemeConfig?.citrus) || DEFAULT_CITRUS_CONFIG;
+  const hrv = useAdminMockStore((s) => s.siteThemeConfig?.harvest) || DEFAULT_HARVEST_CONFIG;
   const user = useAuthStore((s) => s.user);
   const location = useLocation();
 
@@ -77,14 +85,30 @@ export function MainLayout() {
   const isOrganic = activeTheme === 'organic';
   const isMint = activeTheme === 'mint';
   const isCitrus = activeTheme === 'citrus';
+  const isHarvest = activeTheme === 'harvest';
 
   useEffect(() => {
     const root = document.documentElement;
     root.setAttribute('data-site-theme', activeTheme);
-    if (!isMarketplace && !isFashion && !isOrganic && !isMint && !isCitrus) {
+    if (!isMarketplace && !isFashion && !isOrganic && !isMint && !isCitrus && !isHarvest) {
       THEME_CSS_VARS.forEach((v) => root.style.removeProperty(v));
       return () => {
         root.removeAttribute('data-site-theme');
+      };
+    }
+
+    if (isHarvest) {
+      root.style.setProperty('--color-canvas', hrv.canvasColor || '#FFFDF8');
+      root.style.setProperty('--color-ink', hrv.inkColor || '#1E1B2E');
+      root.style.setProperty('--color-ink-muted', hrv.mutedColor || '#5B566E');
+      root.style.setProperty('--color-line', hrv.lineColor || '#E6E2DC');
+      root.style.setProperty('--color-rose-brand', hrv.primaryColor || '#059669');
+      root.style.setProperty('--color-rose-deep', hrv.secondaryColor || '#0D9488');
+      root.style.setProperty('--color-rose-tint', hrv.tintColor || '#ECFDF5');
+      root.style.removeProperty('--font-serif');
+      return () => {
+        root.removeAttribute('data-site-theme');
+        THEME_CSS_VARS.forEach((v) => root.style.removeProperty(v));
       };
     }
 
@@ -211,6 +235,14 @@ export function MainLayout() {
     ctr.primaryColor,
     ctr.primaryDarkColor,
     ctr.tintColor,
+    isHarvest,
+    hrv.canvasColor,
+    hrv.inkColor,
+    hrv.mutedColor,
+    hrv.lineColor,
+    hrv.primaryColor,
+    hrv.secondaryColor,
+    hrv.tintColor,
   ]);
 
   const isAuthRoute = location.pathname === '/login' || location.pathname === '/register';
@@ -237,9 +269,10 @@ export function MainLayout() {
     );
   }
 
-  const isFullBleedHome = (isFashion || isOrganic || isMint || isCitrus) && location.pathname === '/';
+  const isFullBleedHome =
+    (isFashion || isOrganic || isMint || isCitrus || isHarvest) && location.pathname === '/';
   const containerClass =
-    (isMarketplace && mp.containerWidth === 'wide') || isFashion || isOrganic || isMint || isCitrus
+    (isMarketplace && mp.containerWidth === 'wide') || isFashion || isOrganic || isMint || isCitrus || isHarvest
       ? 'max-w-[1400px]'
       : 'max-w-7xl';
 
@@ -264,6 +297,10 @@ export function MainLayout() {
       ) : isCitrus ? (
         <Suspense fallback={<div className="h-[116px] border-b border-line bg-white" />}>
           <CitrusNavbar />
+        </Suspense>
+      ) : isHarvest ? (
+        <Suspense fallback={<div className="h-[118px] border-b border-line bg-white" />}>
+          <HarvestNavbar />
         </Suspense>
       ) : (
         <Navbar />
@@ -300,6 +337,10 @@ export function MainLayout() {
       ) : isCitrus ? (
         <Suspense fallback={null}>
           <CitrusFooter />
+        </Suspense>
+      ) : isHarvest ? (
+        <Suspense fallback={null}>
+          <HarvestFooter />
         </Suspense>
       ) : (
         <Footer />

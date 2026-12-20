@@ -1112,3 +1112,51 @@ html[data-site-theme="citrus"] nav.fixed.bottom-0 {
   background-color: #FAFBF2 !important;
   border-top-color: #D6E4C9 !important;
 }
+
+/* ===== Mango Berry Harvest (Colorful Gradient Organic) Global Theme ===== */
+html[data-site-theme="harvest"] body {
+  background-color: var(--color-canvas, #FFFDF8);
+  background-image:
+    radial-gradient(circle at 0% 0%, rgba(16, 185, 129, 0.08), transparent 40%),
+    radial-gradient(circle at 100% 20%, rgba(245, 158, 11, 0.09), transparent 36%),
+    radial-gradient(circle at 50% 100%, rgba(244, 63, 94, 0.07), transparent 40%);
+  color: var(--color-ink, #1E1B2E);
+}
+
+html[data-site-theme="harvest"] main .bg-rose-brand {
+  background-image: linear-gradient(90deg, #059669 0%, #0D9488 52%, #F59E0B 100%) !important;
+  background-color: #059669 !important;
+}
+
+html[data-site-theme="harvest"] main .text-rose-brand {
+  color: #059669 !important;
+}
+
+html[data-site-theme="harvest"] main .bg-rose-tint {
+  background-image: linear-gradient(120deg, #ECFDF5 0%, #FEF3C7 100%) !important;
+}
+
+/* Vibrant gradient discount badges across archive & product cards */
+html[data-site-theme="harvest"] main .bg-gradient-to-r.from-rose-brand.to-rose-deep {
+  background-image: linear-gradient(90deg, #F59E0B 0%, #F43F5E 100%) !important;
+  color: #FFFFFF !important;
+}
+
+/* Soft colorful hover glow on archive product cards */
+html[data-site-theme="harvest"] main a.group {
+  border-color: #E6E2DC;
+  transition: transform 220ms ease, box-shadow 220ms ease, border-color 220ms ease;
+}
+
+html[data-site-theme="harvest"] main a.group:hover {
+  border-color: #0D9488 !important;
+  box-shadow: 0 16px 34px -18px rgba(13, 148, 136, 0.35), 0 8px 20px -14px rgba(244, 63, 94, 0.2) !important;
+}
+
+/* Mobile bottom bar with colorful gradient hairline */
+html[data-site-theme="harvest"] nav.fixed.bottom-0 {
+  background-color: rgba(255, 253, 248, 0.96) !important;
+  border-top: 2px solid transparent !important;
+  border-image: linear-gradient(90deg, #059669, #0D9488, #F59E0B, #F43F5E) 1 !important;
+  backdrop-filter: blur(12px);
+}
