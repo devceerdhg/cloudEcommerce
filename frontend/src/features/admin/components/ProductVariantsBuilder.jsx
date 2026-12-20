@@ -229,13 +229,13 @@ export function ProductVariantsBuilder({ form, setForm }) {
         {attributes.length > 0 && (
           <div className="mt-3 space-y-2">
             {attributes.map((attr, idx) => (
-              <div key={idx} className="grid grid-cols-12 gap-2">
+              <div key={idx} className="flex items-center gap-2">
                 <input
                   type="text"
                   value={attr.name}
                   onChange={(e) => updateAttribute(idx, 'name', e.target.value)}
                   placeholder="Attribute (e.g. RAM)"
-                  className="col-span-4 min-h-[38px] rounded-xl border border-indigo-200 bg-white px-3 py-1.5 outline-none focus:border-indigo-500"
+                  className="min-h-[38px] min-w-0 flex-1 rounded-xl border border-indigo-200 bg-white px-3 py-1.5 outline-none focus:border-indigo-500"
                 />
                 <input
                   type="text"
@@ -246,12 +246,12 @@ export function ProductVariantsBuilder({ form, setForm }) {
                   }
                   onChange={(e) => updateAttribute(idx, 'valuesText', e.target.value)}
                   placeholder="Values comma-separated (e.g. 8GB, 12GB)"
-                  className="col-span-7 min-h-[38px] rounded-xl border border-indigo-200 bg-white px-3 py-1.5 outline-none focus:border-indigo-500"
+                  className="min-h-[38px] min-w-0 flex-[1.5] rounded-xl border border-indigo-200 bg-white px-3 py-1.5 outline-none focus:border-indigo-500"
                 />
                 <button
                   type="button"
                   onClick={() => removeAttribute(idx)}
-                  className="col-span-1 flex items-center justify-center rounded-xl border border-rose-200 bg-white text-rose-600 hover:bg-rose-50"
+                  className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-xl border border-rose-200 bg-white text-rose-600 hover:bg-rose-50"
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>

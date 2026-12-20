@@ -321,17 +321,17 @@ export function AdminUsersPage() {
           <span className="font-semibold text-indigo-900">
             {selectedKeys.length} customer(s) selected
           </span>
-          <div className="flex items-center gap-2">
+          <div className="flex w-full items-center gap-2 sm:w-auto">
             <input
               value={bulkTagInput}
               onChange={(e) => setBulkTagInput(e.target.value)}
               placeholder="Tag name (e.g. VIP)"
-              className="min-h-[34px] rounded-xl border border-indigo-200 bg-white px-3"
+              className="min-h-[34px] min-w-0 flex-1 rounded-xl border border-indigo-200 bg-white px-3"
             />
             <button
               type="button"
               onClick={handleBulkTag}
-              className="inline-flex min-h-[34px] items-center gap-1 rounded-xl bg-slate-900 px-3.5 font-semibold text-white hover:bg-indigo-600"
+              className="inline-flex min-h-[34px] shrink-0 items-center gap-1 rounded-xl bg-slate-900 px-3.5 font-semibold text-white hover:bg-indigo-600"
             >
               <Tag className="h-3.5 w-3.5" /> Apply Tag
             </button>
@@ -358,12 +358,12 @@ export function AdminUsersPage() {
               className="space-y-2.5 rounded-2xl border border-slate-200 bg-white p-4 text-xs"
             >
               <div className="flex items-start justify-between gap-2">
-                <div>
-                  <p className="font-bold text-slate-900">{c.name}</p>
-                  <p className="font-mono text-[11px] text-slate-500">{c.phone || c.email}</p>
+                <div className="min-w-0">
+                  <p className="truncate font-bold text-slate-900">{c.name}</p>
+                  <p className="truncate font-mono text-[11px] text-slate-500">{c.phone || c.email}</p>
                 </div>
                 <span
-                  className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${
+                  className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-bold ${
                     SEGMENT_BADGES[c.segment] || SEGMENT_BADGES.NEW
                   }`}
                 >
@@ -530,7 +530,7 @@ export function AdminUsersPage() {
 
       {/* Pagination */}
       {pagination.totalPages > 1 && (
-        <div className="flex items-center justify-between rounded-2xl border border-slate-200 bg-white px-4 py-3 text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-xs">
           <span className="text-slate-500">
             Showing page <strong>{pagination.page}</strong> of{' '}
             <strong>{pagination.totalPages}</strong> ({pagination.total} customers)

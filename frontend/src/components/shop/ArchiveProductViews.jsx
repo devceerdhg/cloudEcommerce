@@ -191,7 +191,7 @@ export function KasaEditorialCard({ product }) {
           className={`absolute right-3 top-3 inline-flex h-8 w-8 items-center justify-center rounded-full border backdrop-blur-xs transition ${
             isWishlisted
               ? 'border-[#B85D3B] bg-[#B85D3B] text-[#FFFDF9]'
-              : 'border-white/70 bg-[#FFFDF9]/85 text-[#2A241E] opacity-0 group-hover:opacity-100'
+              : 'border-white/70 bg-[#FFFDF9]/85 text-[#2A241E] opacity-100 sm:opacity-0 sm:group-hover:opacity-100'
           }`}
         >
           <Heart className="h-3.5 w-3.5" fill={isWishlisted ? 'currentColor' : 'none'} />
@@ -334,7 +334,7 @@ export function MegaBazaarListRow({ product }) {
         </div>
       </div>
 
-      <div className="flex shrink-0 items-center justify-between gap-4 border-t border-slate-100 pt-2.5 sm:flex-col sm:items-end sm:border-l sm:border-t-0 sm:pl-4 sm:pt-0">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2.5 sm:flex-col sm:items-end sm:gap-4 sm:border-l sm:border-t-0 sm:pl-4 sm:pt-0">
         <div className="sm:text-right">
           <p className="text-lg font-black text-[#EE4D2D]">{formatPrice(effectivePrice)}</p>
           {discountPct > 0 && (

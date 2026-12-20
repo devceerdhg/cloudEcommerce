@@ -318,7 +318,7 @@ export function CircuitProProductLayout({
           )}
 
           {activeTab === 'specs' && (
-            <div className="overflow-hidden rounded-xl border border-[#EAEAEA]">
+            <div className="overflow-x-auto rounded-xl border border-[#EAEAEA]">
               <table className="w-full text-left text-[13.5px]">
                 <tbody>
                   {specs.map((row, idx) => (

@@ -587,7 +587,7 @@ export function AdminCategoriesPage() {
                       <div className="space-y-3">
                         {/* Clickable Full Image Focal Picker */}
                         <div className="space-y-1.5">
-                          <div className="flex items-center justify-between text-[10px] font-semibold text-slate-600">
+                          <div className="flex flex-wrap items-center justify-between gap-1.5 text-[10px] font-semibold text-slate-600">
                             <span>Click on image to set focal point ({fx}%, {fy}%)</span>
                             <div className="flex gap-1">
                               {[

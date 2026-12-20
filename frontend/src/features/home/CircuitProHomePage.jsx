@@ -159,7 +159,7 @@ function ElectroGridCard({ product, onAdd, onWish, isWished }) {
             className={`absolute right-2 top-2 inline-flex h-8 w-8 items-center justify-center rounded-full border bg-white/95 shadow-2xs transition ${
               isWished
                 ? 'border-[#D9381E] text-[#D9381E]'
-                : 'border-[#EAEAEA] text-[#76808A] opacity-0 group-hover:opacity-100 hover:border-[#FED700] hover:text-[#333E48]'
+                : 'border-[#EAEAEA] text-[#76808A] opacity-100 sm:opacity-0 sm:group-hover:opacity-100 hover:border-[#FED700] hover:text-[#333E48]'
             }`}
           >
             <Heart className="h-3.5 w-3.5" fill={isWished ? 'currentColor' : 'none'} />

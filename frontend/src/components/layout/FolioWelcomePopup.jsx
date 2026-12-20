@@ -39,7 +39,7 @@ export function FolioWelcomePopup({ suppressed = false }) {
 
   return (
     <div className="fixed inset-0 z-[9990] flex items-center justify-center bg-[#142B24]/65 p-4 backdrop-blur-xs">
-      <div className="folio-modal-in folio-plate-frame relative w-full max-w-lg rounded-[3px] bg-[#FBF9F4] p-8 text-center shadow-[0_32px_76px_-22px_rgba(15,33,27,0.6)] sm:p-10">
+      <div className="folio-modal-in folio-plate-frame relative max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-[3px] bg-[#FBF9F4] p-6 text-center shadow-[0_32px_76px_-22px_rgba(15,33,27,0.6)] sm:p-10">
         <button
           type="button"
           onClick={dismiss}

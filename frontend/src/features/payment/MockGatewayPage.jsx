@@ -26,9 +26,9 @@ export function MockGatewayPage() {
           <span className="text-ink-muted">Order</span>
           <span className="font-semibold text-ink">{orderNumber}</span>
         </div>
-        <div className="flex justify-between">
+        <div className="flex flex-wrap justify-between gap-2">
           <span className="text-ink-muted">Transaction ID</span>
-          <span className="font-mono text-xs text-ink">{tranId}</span>
+          <span className="break-all font-mono text-xs text-ink">{tranId}</span>
         </div>
         <div className="flex justify-between border-t border-line pt-2 text-base font-bold text-ink">
           <span>Amount</span>

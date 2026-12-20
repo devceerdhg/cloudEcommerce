@@ -107,7 +107,7 @@ export function ThemeBuilderPopupHost({ popups = [] }) {
       <div className="animate-backdrop-in fixed inset-0 bg-black/55 backdrop-blur-xs" onClick={handleClose} />
       <div
         style={{ backgroundColor: surface, color: ink }}
-        className="animate-modal-pop relative w-full max-w-md overflow-hidden rounded-3xl border border-black/10 p-7 text-center shadow-2xl sm:p-9"
+        className="animate-modal-pop relative max-h-[90vh] w-full max-w-md overflow-y-auto rounded-3xl border border-black/10 p-6 text-center shadow-2xl sm:p-9"
       >
         <button
           type="button"

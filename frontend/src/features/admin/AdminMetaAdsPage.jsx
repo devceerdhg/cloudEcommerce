@@ -1668,7 +1668,7 @@ export function AdminMetaAdsPage() {
                             </div>
 
                             <div className="sm:col-span-2">
-                              <div className="mb-1.5 flex items-center justify-between">
+                              <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
                                 <label className="text-xs font-semibold text-slate-700">
                                   Placements
                                 </label>
@@ -2105,7 +2105,7 @@ export function AdminMetaAdsPage() {
                 />
               </div>
 
-              <div className="flex items-center justify-between gap-3 border-t border-slate-200 pt-3 sm:col-span-2">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-3 sm:col-span-2">
                 <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-700">
                   <input
                     type="checkbox"

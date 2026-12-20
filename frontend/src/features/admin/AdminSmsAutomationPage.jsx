@@ -559,7 +559,7 @@ export function AdminSmsAutomationPage() {
 
       {/* Floating Save Bar when modified */}
       {draft && (
-        <div className="fixed bottom-4 left-1/2 z-40 flex -translate-x-1/2 items-center gap-3 rounded-2xl border border-indigo-200 bg-white px-5 py-3 shadow-xl">
+        <div className="fixed bottom-16 left-1/2 z-40 flex max-w-[calc(100vw-1.5rem)] -translate-x-1/2 flex-wrap items-center justify-center gap-2 rounded-2xl border border-indigo-200 bg-white px-4 py-2.5 shadow-xl sm:gap-3 sm:px-5 sm:py-3 lg:bottom-4">
           <CheckCircle2 className="h-4 w-4 text-indigo-600" />
           <span className="text-xs font-semibold text-slate-800">Unsaved SMS changes</span>
           <button

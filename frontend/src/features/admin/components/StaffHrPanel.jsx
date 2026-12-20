@@ -905,7 +905,7 @@ export function StaffHrPanel({ mode }) {
       {markModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-3">
           <div className="fixed inset-0 bg-slate-900/50" onClick={() => setMarkModalOpen(false)} />
-          <form onSubmit={handleMarkAttendance} className="relative w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl">
+          <form onSubmit={handleMarkAttendance} className="relative max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl">
             <div className="mb-3 flex items-center justify-between">
               <h3 className="text-sm font-bold text-slate-900">Mark Staff Attendance</h3>
               <button type="button" onClick={() => setMarkModalOpen(false)}>
@@ -921,7 +921,7 @@ export function StaffHrPanel({ mode }) {
                   options={staffProfiles.map((s) => ({ value: s._id, label: s.name }))}
                 />
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
                   <label className="mb-1 block font-semibold text-slate-700">Date</label>
                   <CustomDatePicker
@@ -969,7 +969,7 @@ export function StaffHrPanel({ mode }) {
       {leaveModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-3">
           <div className="fixed inset-0 bg-slate-900/50" onClick={() => setLeaveModalOpen(false)} />
-          <form onSubmit={handleSubmitLeave} className="relative w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl">
+          <form onSubmit={handleSubmitLeave} className="relative max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl">
             <div className="mb-3 flex items-center justify-between">
               <h3 className="text-sm font-bold text-slate-900">Submit Leave Request</h3>
               <button type="button" onClick={() => setLeaveModalOpen(false)}>
@@ -990,7 +990,7 @@ export function StaffHrPanel({ mode }) {
                   ]}
                 />
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
                   <label className="mb-1 block font-semibold text-slate-700">From</label>
                   <CustomDatePicker
@@ -1517,7 +1517,7 @@ export function StaffHrPanel({ mode }) {
       {editPayroll && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-3">
           <div className="fixed inset-0 bg-slate-900/50" onClick={() => setEditPayroll(null)} />
-          <form onSubmit={handleSavePayrollEdit} className="relative w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl">
+          <form onSubmit={handleSavePayrollEdit} className="relative max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl">
             <div className="mb-3 flex items-center justify-between">
               <h3 className="text-sm font-bold text-slate-900">Adjust Payroll · {editPayroll.staffId?.name}</h3>
               <button type="button" onClick={() => setEditPayroll(null)}>
@@ -1534,7 +1534,7 @@ export function StaffHrPanel({ mode }) {
                   className="min-h-[36px] w-full rounded-xl border border-slate-200 px-3 font-mono"
                 />
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
                   <label className="mb-1 block font-semibold text-slate-700">Deductions (BDT)</label>
                   <input
@@ -1579,7 +1579,7 @@ export function StaffHrPanel({ mode }) {
       {payModalPayroll && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-3">
           <div className="fixed inset-0 bg-slate-900/50" onClick={() => setPayModalPayroll(null)} />
-          <form onSubmit={handlePayPayroll} className="relative w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl">
+          <form onSubmit={handlePayPayroll} className="relative max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl">
             <div className="mb-3 flex items-center justify-between">
               <h3 className="text-sm font-bold text-slate-900">
                 Pay Salary · {payModalPayroll.staffId?.name} ({formatPrice(payModalPayroll.netPayable)})

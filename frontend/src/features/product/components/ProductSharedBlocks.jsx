@@ -71,7 +71,7 @@ export function ProductDescription({ description, className = '' }) {
     const clean = sanitizeHtml(description);
     return (
       <div
-        className={`prose-rose max-w-none text-sm leading-relaxed text-ink-muted [&_a]:text-rose-brand [&_a]:underline [&_h2]:mt-4 [&_h2]:font-serif [&_h2]:text-lg [&_h2]:font-semibold [&_h2]:text-ink [&_h3]:mt-3 [&_h3]:font-semibold [&_h3]:text-ink [&_li]:ml-5 [&_ol]:list-decimal [&_p+p]:mt-2.5 [&_strong]:text-ink [&_ul]:list-disc ${className}`}
+        className={`prose-rose max-w-none overflow-x-auto text-sm leading-relaxed text-ink-muted [&_a]:text-rose-brand [&_a]:underline [&_h2]:mt-4 [&_h2]:font-serif [&_h2]:text-lg [&_h2]:font-semibold [&_h2]:text-ink [&_h3]:mt-3 [&_h3]:font-semibold [&_h3]:text-ink [&_iframe]:max-w-full [&_img]:h-auto [&_img]:max-w-full [&_li]:ml-5 [&_ol]:list-decimal [&_p+p]:mt-2.5 [&_strong]:text-ink [&_table]:block [&_table]:overflow-x-auto [&_ul]:list-disc ${className}`}
         dangerouslySetInnerHTML={{ __html: clean }}
       />
     );

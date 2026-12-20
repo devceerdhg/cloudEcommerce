@@ -1474,7 +1474,7 @@ export function FunnelEditorStudio({ initialFunnel = null, onBack, onSaved }) {
                       </button>
                     </div>
                     {(form.content.benefits?.items || []).map((b, i) => (
-                      <div key={i} className="grid grid-cols-12 gap-1.5 rounded-lg bg-slate-50 p-2">
+                      <div key={i} className="grid grid-cols-1 gap-1.5 rounded-lg bg-slate-50 p-2 sm:grid-cols-12">
                         <select
                           value={b.icon || 'sparkles'}
                           onChange={(e) => {
@@ -1620,7 +1620,7 @@ export function FunnelEditorStudio({ initialFunnel = null, onBack, onSaved }) {
                       </button>
                     </div>
                     {(form.content.comparison?.rows || []).map((r, i) => (
-                      <div key={i} className="grid grid-cols-12 gap-1.5">
+                      <div key={i} className="grid grid-cols-1 gap-1.5 rounded-lg bg-slate-50 p-2 sm:grid-cols-12 sm:rounded-none sm:bg-transparent sm:p-0">
                         <input
                           type="text"
                           value={r.feature}
@@ -1686,7 +1686,7 @@ export function FunnelEditorStudio({ initialFunnel = null, onBack, onSaved }) {
                       </button>
                     </div>
                     {(form.content.timeline?.steps || []).map((st, i) => (
-                      <div key={i} className="grid grid-cols-12 gap-1.5">
+                      <div key={i} className="grid grid-cols-1 gap-1.5 rounded-lg bg-slate-50 p-2 sm:grid-cols-12 sm:rounded-none sm:bg-transparent sm:p-0">
                         <input
                           type="text"
                           value={st.stepLabel}
@@ -1902,7 +1902,7 @@ export function FunnelEditorStudio({ initialFunnel = null, onBack, onSaved }) {
                     />
                   </div>
 
-                  <div className="grid grid-cols-3 gap-2.5">
+                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
                     <div>
                       <label className="mb-1 block font-bold">Inside Dhaka (৳)</label>
                       <input
@@ -2151,7 +2151,7 @@ export function FunnelEditorStudio({ initialFunnel = null, onBack, onSaved }) {
               </span>
             </div>
             <div
-              className={`funnel-preview-canvas mx-auto max-h-[calc(100vh-180px)] overflow-y-auto rounded-xl border border-zinc-200 bg-white shadow-sm transition-all ${
+              className={`funnel-preview-canvas mx-auto max-h-[calc(100vh-180px)] max-w-full overflow-y-auto rounded-xl border border-zinc-200 bg-white shadow-sm transition-all ${
                 previewDevice === 'mobile' ? 'w-[390px]' : 'w-full'
               }`}
             >

@@ -245,7 +245,7 @@ export function TechMallProductLayout({
 
         <div className="p-6">
           {activeTab === 'specs' && (
-            <div className="overflow-hidden rounded-lg border border-slate-200">
+            <div className="overflow-x-auto rounded-lg border border-slate-200">
               <table className="w-full text-left text-sm">
                 <tbody className="divide-y divide-slate-200">
                   {specs.map((spec, idx) => (

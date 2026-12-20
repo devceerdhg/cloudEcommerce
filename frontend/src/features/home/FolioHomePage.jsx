@@ -120,7 +120,7 @@ function FolioBookCard({ product, onAdd, onWish, isWished }) {
             className={`absolute right-4 top-5 z-10 inline-flex h-8 w-8 items-center justify-center rounded-[2px] border shadow-xs transition ${
               isWished
                 ? 'border-[#9B2C2C] bg-[#9B2C2C] text-white'
-                : 'border-[#DFD9CC] bg-[#FBF9F4]/95 text-[#1E3F35] opacity-0 group-hover:opacity-100 hover:border-[#9B2C2C]'
+                : 'border-[#DFD9CC] bg-[#FBF9F4]/95 text-[#1E3F35] opacity-100 sm:opacity-0 sm:group-hover:opacity-100 hover:border-[#9B2C2C]'
             }`}
           >
             <Bookmark className="h-3.5 w-3.5" fill={isWished ? 'currentColor' : 'none'} />

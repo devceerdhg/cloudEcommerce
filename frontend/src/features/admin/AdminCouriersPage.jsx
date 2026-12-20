@@ -764,7 +764,7 @@ export function AdminCouriersPage() {
                           </div>
                         </div>
 
-                        <div className="flex items-center justify-between gap-2 pt-0.5">
+                        <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
                           <span
                             className={`inline-flex rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
                               t.settlementStatus === 'SETTLED'
@@ -960,7 +960,7 @@ export function AdminCouriersPage() {
             </div>
 
             {pagination.totalPages > 1 && (
-              <div className="flex items-center justify-between border-t border-slate-100 px-4 py-3 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 px-4 py-3 text-xs">
                 <span className="text-slate-500">
                   Page <strong>{pagination.page}</strong> of <strong>{pagination.totalPages}</strong> (
                   {pagination.total} shipments)

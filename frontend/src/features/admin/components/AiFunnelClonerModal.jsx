@@ -928,7 +928,7 @@ export function AiFunnelClonerModal({
                       title="Standalone HTML Preview"
                       srcDoc={result.rawHtml}
                       sandbox="allow-same-origin"
-                      className={`h-[460px] rounded-lg border border-slate-200 bg-white shadow-sm transition-all ${
+                      className={`h-[460px] max-w-full rounded-lg border border-slate-200 bg-white shadow-sm transition-all ${
                         rawPreviewDevice === 'mobile' ? 'w-[390px]' : 'w-full'
                       }`}
                     />

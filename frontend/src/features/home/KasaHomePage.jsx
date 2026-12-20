@@ -180,7 +180,7 @@ function KasaProductCard({ product, onAdd, onWish, isWished }) {
             className={`absolute right-3 top-3 inline-flex h-8.5 w-8.5 items-center justify-center rounded-full border backdrop-blur-xs transition ${
               isWished
                 ? 'border-[#B85D3B] bg-[#B85D3B] text-[#FFFDF9]'
-                : 'border-white/70 bg-[#FFFDF9]/85 text-[#2A241E] opacity-0 group-hover:opacity-100 hover:border-[#B85D3B]'
+                : 'border-white/70 bg-[#FFFDF9]/85 text-[#2A241E] opacity-100 sm:opacity-0 sm:group-hover:opacity-100 hover:border-[#B85D3B]'
             }`}
           >
             <Heart className="h-3.5 w-3.5" strokeWidth={1.6} fill={isWished ? 'currentColor' : 'none'} />

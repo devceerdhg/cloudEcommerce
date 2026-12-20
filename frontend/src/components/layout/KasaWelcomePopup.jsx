@@ -42,7 +42,7 @@ export function KasaWelcomePopup({ suppressed = false }) {
 
   return (
     <div className="fixed inset-0 z-[9990] flex items-center justify-center bg-[#231F1B]/60 p-4 backdrop-blur-xs">
-      <div className="kasa-modal-in relative grid w-full max-w-2xl overflow-hidden rounded-[6px] border border-[#E5DDD2] bg-[#F7F3ED] shadow-[0_32px_80px_-24px_rgba(35,31,27,0.55)] md:grid-cols-12">
+      <div className="kasa-modal-in relative grid max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-[6px] border border-[#E5DDD2] bg-[#F7F3ED] shadow-[0_32px_80px_-24px_rgba(35,31,27,0.55)] md:grid-cols-12 md:overflow-hidden">
         <button
           type="button"
           onClick={dismiss}

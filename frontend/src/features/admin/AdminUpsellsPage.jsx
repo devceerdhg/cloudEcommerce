@@ -570,7 +570,7 @@ export function AdminUpsellsPage() {
                     )}
                   </div>
 
-                  <div className="grid grid-cols-4 divide-x divide-slate-100 border-t border-slate-100 text-center text-[11px]">
+                  <div className="grid grid-cols-2 divide-x divide-y divide-slate-100 border-t border-slate-100 text-center text-[11px] sm:grid-cols-4 sm:divide-y-0">
                     <div className="py-2">
                       <p className="font-bold text-slate-900">{item.stats?.impressions || 0}</p>
                       <p className="text-[10px] text-slate-400">Views</p>
@@ -1104,9 +1104,9 @@ export function AdminUpsellsPage() {
 
               {/* Product Picker */}
               <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-semibold text-slate-800">Select Upsell Product *</span>
-                  <div className="relative w-48">
+                  <div className="relative w-full sm:w-48">
                     <Search className="absolute left-2.5 top-2 h-3.5 w-3.5 text-slate-400" />
                     <input
                       type="text"
@@ -1301,7 +1301,7 @@ export function AdminUpsellsPage() {
               </details>
             </div>
 
-            <div className="flex items-center justify-between border-t border-slate-200 bg-slate-50 px-5 py-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 bg-slate-50 px-5 py-3">
               <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold text-slate-700">
                 <input
                   type="checkbox"

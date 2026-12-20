@@ -66,7 +66,7 @@ export function NotFoundPage() {
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Search title, author, or stationery..."
-            className="h-11 flex-1 px-4 text-sm text-[#1C2321] outline-none"
+            className="h-11 min-w-0 flex-1 px-4 text-sm text-[#1C2321] outline-none"
           />
           <button type="submit" className="bg-[#1E3F35] px-5 text-[11px] font-bold uppercase tracking-[0.18em] text-[#FBF9F4] hover:bg-[#9B2C2C]">
             Find
@@ -114,7 +114,7 @@ export function NotFoundPage() {
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Search chairs, ceramics, lamps..."
-            className="kasa-serif flex-1 bg-transparent text-xl text-[#2A241E] placeholder:text-[#A49788] outline-none"
+            className="kasa-serif min-w-0 flex-1 bg-transparent text-xl text-[#2A241E] placeholder:text-[#A49788] outline-none"
           />
           <button type="submit" className="ml-3 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#B85D3B] hover:text-[#2A241E]">
             Find
@@ -158,7 +158,7 @@ export function NotFoundPage() {
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Search for Products..."
-            className="h-11 flex-1 px-5 text-sm text-[#333E48] outline-none"
+            className="h-11 min-w-0 flex-1 px-5 text-sm text-[#333E48] outline-none"
           />
           <button type="submit" className="inline-flex h-11 items-center gap-1.5 bg-[#FED700] px-6 text-xs font-extrabold text-[#333E48] hover:bg-[#E5C200]">
             <Search className="h-4 w-4" /> Search
@@ -210,7 +210,7 @@ export function NotFoundPage() {
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Search products, flash deals..."
-            className="h-11 flex-1 rounded-md border border-slate-300 bg-white px-4 text-sm outline-none focus:border-[#EE4D2D]"
+            className="h-11 min-w-0 flex-1 rounded-md border border-slate-300 bg-white px-4 text-sm outline-none focus:border-[#EE4D2D]"
           />
           <button type="submit" className="inline-flex h-11 items-center gap-1.5 rounded-md bg-[#EE4D2D] px-5 text-xs font-black text-white">
             <Search className="h-4 w-4" /> Search

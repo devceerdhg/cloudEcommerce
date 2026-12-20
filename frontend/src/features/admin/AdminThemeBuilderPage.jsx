@@ -352,7 +352,7 @@ export function AdminThemeBuilderPage() {
                       </div>
                     </div>
 
-                    <div className="mt-4 flex items-center justify-between gap-2 border-t border-slate-100 pt-3">
+                    <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
                       <span className="truncate font-mono text-[10px] text-slate-400">
                         {(tpl.displayConditions?.include || ['ENTIRE_SITE']).join(', ')}
                       </span>
@@ -587,7 +587,7 @@ export function AdminThemeBuilderPage() {
       {previewTpl && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs" onClick={() => setPreviewTpl(null)} />
-          <div className="relative w-full max-w-2xl space-y-4 rounded-2xl bg-white p-6 shadow-2xl">
+          <div className="relative max-h-[90vh] w-full max-w-2xl space-y-4 overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl sm:p-6">
             <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-3">
               <div>
                 <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-[10px] font-bold text-indigo-700">
@@ -653,7 +653,7 @@ export function AdminThemeBuilderPage() {
           <div className="fixed inset-0 bg-slate-900/50" onClick={() => setModal(null)} />
           <form
             onSubmit={handleSaveTemplate}
-            className="relative w-full max-w-lg space-y-3 rounded-2xl bg-white p-5 text-xs shadow-2xl"
+            className="relative max-h-[90vh] w-full max-w-lg space-y-3 overflow-y-auto rounded-2xl bg-white p-5 text-xs shadow-2xl"
           >
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <h3 className="text-sm font-bold text-slate-900">

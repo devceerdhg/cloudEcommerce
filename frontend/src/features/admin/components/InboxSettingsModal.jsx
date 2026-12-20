@@ -1630,7 +1630,7 @@ export function InboxSettingsForm({
                               { value: 'gemini-3.7-flash', label: 'Gemini 3.7 Flash (Paid/Low Load)' },
                               { value: 'gemini-3.5-flash', label: 'Gemini 3.5 Flash (Paid/Low Load)' },
                             ]}
-                            className="min-w-[260px]"
+                            className="w-full sm:w-auto sm:min-w-[260px]"
                           />
                           <input
                             value={form.aiGeminiModel}
@@ -1638,7 +1638,7 @@ export function InboxSettingsForm({
                               setForm((p) => ({ ...p, aiGeminiModel: e.target.value }))
                             }
                             placeholder="Custom model ID..."
-                            className="min-h-[38px] w-48 rounded-xl border border-slate-200 px-3 font-mono text-[11px]"
+                            className="min-h-[38px] w-full rounded-xl border border-slate-200 px-3 font-mono text-[11px] sm:w-48"
                           />
                         </div>
                       ) : (
@@ -1652,7 +1652,7 @@ export function InboxSettingsForm({
                               { value: 'openai/gpt-oss-20b', label: 'OpenAI GPT-OSS 20B (Fast)' },
                               { value: 'allam-2-7b', label: 'ALLaM 2 7B' },
                             ]}
-                            className="min-w-[260px]"
+                            className="w-full sm:w-auto sm:min-w-[260px]"
                           />
                           <input
                             value={form[section.modelField]}
@@ -1660,7 +1660,7 @@ export function InboxSettingsForm({
                               setForm((p) => ({ ...p, [section.modelField]: e.target.value }))
                             }
                             placeholder={section.modelPlaceholder}
-                            className="min-h-[38px] w-48 rounded-xl border border-slate-200 px-3 font-mono text-[11px]"
+                            className="min-h-[38px] w-full rounded-xl border border-slate-200 px-3 font-mono text-[11px] sm:w-48"
                           />
                         </div>
                       )}

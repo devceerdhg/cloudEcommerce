@@ -115,6 +115,7 @@ export function AdminPageBuilderPage({ mode = 'PAGE' }) {
   const [uploading, setUploading] = useState(false);
 
   const [leftTab, setLeftTab] = useState('WIDGETS'); // WIDGETS | NAVIGATOR
+  const [mobilePanel, setMobilePanel] = useState(null); // null | 'left' | 'right'
   const [inspectorTab, setInspectorTab] = useState('CONTENT'); // CONTENT | STYLE | ADVANCED
   const [widgetQuery, setWidgetQuery] = useState('');
   const [previewMode, setPreviewMode] = useState('desktop'); // desktop | tablet | mobile
@@ -616,7 +617,7 @@ export function AdminPageBuilderPage({ mode = 'PAGE' }) {
     previewMode === 'mobile' ? '390px' : previewMode === 'tablet' ? '768px' : '100%';
 
   return (
-    <div className="flex h-screen w-screen flex-col overflow-hidden bg-[#EFECE9]">
+    <div className="flex h-screen w-full flex-col overflow-hidden bg-[#EFECE9]">
       {/* TOP BAR */}
       <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-slate-200 bg-white px-3 sm:px-4">
         <div className="flex min-w-0 items-center gap-2.5">
@@ -889,10 +890,48 @@ export function AdminPageBuilderPage({ mode = 'PAGE' }) {
         </div>
       )}
 
+      {/* Mobile drawer toggle strip */}
+      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold xl:hidden">
+        <button
+          type="button"
+          onClick={() => setMobilePanel((p) => (p === 'left' ? null : 'left'))}
+          className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 lg:hidden ${
+            mobilePanel === 'left'
+              ? 'border-[#B76E79] bg-[#F9EEF1] text-[#1F171A]'
+              : 'border-slate-200 bg-slate-50 text-slate-700'
+          }`}
+        >
+          <LayoutGrid className="h-3.5 w-3.5" /> Widgets
+        </button>
+        <button
+          type="button"
+          onClick={() => setMobilePanel((p) => (p === 'right' ? null : 'right'))}
+          className={`ml-auto inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 ${
+            mobilePanel === 'right'
+              ? 'border-[#B76E79] bg-[#F9EEF1] text-[#1F171A]'
+              : 'border-slate-200 bg-slate-50 text-slate-700'
+          }`}
+        >
+          Inspector
+        </button>
+      </div>
+
       {/* 3-PANEL STUDIO BODY */}
-      <div className="flex min-h-0 flex-1 overflow-hidden">
+      <div className="relative flex min-h-0 flex-1 overflow-hidden">
+        {mobilePanel && (
+          <div
+            className="fixed inset-0 z-30 bg-slate-900/40 xl:hidden"
+            onClick={() => setMobilePanel(null)}
+          />
+        )}
         {/* LEFT PANEL: WIDGETS / NAVIGATOR */}
-        <aside className="hidden w-64 shrink-0 flex-col border-r border-slate-200 bg-white lg:flex">
+        <aside
+          className={`${
+            mobilePanel === 'left'
+              ? 'fixed inset-y-0 left-0 z-40 flex w-[85vw] max-w-[300px] shadow-2xl lg:static lg:z-auto lg:w-64 lg:shadow-none'
+              : 'hidden lg:flex lg:w-64'
+          } shrink-0 flex-col border-r border-slate-200 bg-white`}
+        >
           <div className="grid grid-cols-2 border-b border-slate-200 text-xs font-semibold">
             <button
               type="button"
@@ -1154,7 +1193,13 @@ export function AdminPageBuilderPage({ mode = 'PAGE' }) {
         </main>
 
         {/* RIGHT INSPECTOR PANEL */}
-        <aside className="hidden w-72 shrink-0 flex-col border-l border-slate-200 bg-white xl:flex">
+        <aside
+          className={`${
+            mobilePanel === 'right'
+              ? 'fixed inset-y-0 right-0 z-40 flex w-[88vw] max-w-[320px] shadow-2xl xl:static xl:z-auto xl:w-72 xl:shadow-none'
+              : 'hidden xl:flex xl:w-72'
+          } shrink-0 flex-col border-l border-slate-200 bg-white`}
+        >
           <div className="border-b border-slate-200 px-3.5 py-2.5">
             <p className="text-[10px] font-bold uppercase tracking-wider text-[#C25972]">
               {selected ? `${selected.kind} Inspector` : isFunnelMode ? 'Funnel Settings' : 'Page Settings'}

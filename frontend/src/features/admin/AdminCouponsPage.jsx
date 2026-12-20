@@ -286,9 +286,9 @@ export function AdminCouponsPage() {
                 key={c._id}
                 className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 text-xs"
               >
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
                       <button
                         type="button"
                         onClick={() => handleCopyCode(c.code)}
@@ -304,7 +304,7 @@ export function AdminCouponsPage() {
                       <p className="mt-1 text-[11px] text-slate-500">{c.title || c.description}</p>
                     )}
                   </div>
-                  <span className="rounded-full bg-indigo-50 px-2.5 py-1 text-[11px] font-bold text-indigo-700">
+                  <span className="shrink-0 rounded-full bg-indigo-50 px-2.5 py-1 text-[11px] font-bold text-indigo-700">
                     {formatDiscountSummary(c)}
                   </span>
                 </div>
@@ -322,7 +322,7 @@ export function AdminCouponsPage() {
                   </div>
                 )}
 
-                <div className="flex items-center justify-between border-t border-slate-100 pt-2.5 text-[11px] text-slate-500">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2.5 text-[11px] text-slate-500">
                   <span>
                     Used: <strong className="text-slate-800">{c.usedCount}</strong> /{' '}
                     {c.usageLimit ?? '∞'} · Exp: {new Date(c.expiresAt).toLocaleDateString()}

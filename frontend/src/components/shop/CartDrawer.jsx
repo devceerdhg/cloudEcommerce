@@ -373,7 +373,7 @@ export function CartDrawer() {
                     value={couponInput}
                     onChange={(e) => setCouponInput(e.target.value)}
                     placeholder={`Coupon code (e.g. ${meta.couponHint})`}
-                    className={`flex-1 px-4 py-2 text-xs uppercase outline-none ${meta.inputPillClass}`}
+                    className={`min-w-0 flex-1 px-4 py-2 text-xs uppercase outline-none ${meta.inputPillClass}`}
                   />
                   <button
                     type="submit"

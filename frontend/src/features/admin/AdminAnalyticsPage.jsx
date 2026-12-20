@@ -210,9 +210,9 @@ export function AdminAnalyticsPage() {
               <p className="mt-1 text-2xl font-bold text-slate-900 tabular-nums">{abandoned.carts}</p>
               <p className="text-[11px] text-slate-400">{abandoned.within24h} in last 24h</p>
             </div>
-            <div className="rounded-xl bg-slate-50 p-4">
+            <div className="min-w-0 rounded-xl bg-slate-50 p-3.5 sm:p-4">
               <p className="text-[11px] text-slate-500">Recoverable value</p>
-              <p className="mt-1 text-2xl font-bold text-slate-900 tabular-nums">{formatPrice(abandoned.value)}</p>
+              <p className="mt-1 truncate text-lg font-bold text-slate-900 tabular-nums sm:text-2xl">{formatPrice(abandoned.value)}</p>
               <p className="text-[11px] text-slate-400">at current prices</p>
             </div>
           </div>
@@ -340,7 +340,25 @@ export function AdminAnalyticsPage() {
             <h2 className="text-sm font-bold text-slate-900">Top Products</h2>
             <p className="text-[11px] text-slate-400">Revenue and gross profit · {rangeText}</p>
           </div>
-          <div className="overflow-x-auto">
+          {/* Mobile card view */}
+          <div className="divide-y divide-slate-100 md:hidden">
+            {topProducts.length === 0 ? (
+              <div className="py-10 text-center text-xs text-slate-400">No sales in this period.</div>
+            ) : (
+              topProducts.map((p, i) => (
+                <div key={p.productId || i} className="space-y-1.5 p-4 text-xs">
+                  <p className="font-semibold text-slate-900">{p.title}</p>
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
+                    <span>Units: <strong className="tabular-nums text-slate-800">{p.units}</strong></span>
+                    <span>Rev: <strong className="tabular-nums text-slate-800">{formatPrice(p.revenue)}</strong></span>
+                    <span>Profit: <strong className="tabular-nums text-emerald-700">{formatPrice(p.profit)}</strong></span>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+
+          <div className="hidden overflow-x-auto md:block">
             <table className="w-full min-w-[460px] text-left text-xs">
               <thead className="bg-slate-50/70 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                 <tr>

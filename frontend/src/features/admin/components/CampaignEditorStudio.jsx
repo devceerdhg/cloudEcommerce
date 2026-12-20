@@ -645,7 +645,7 @@ export function CampaignEditorStudio({
                     </div>
 
                     {form.offer.tiers.map((tier, idx) => (
-                      <div key={idx} className="grid grid-cols-12 items-center gap-2 rounded-lg bg-white p-2 border border-slate-200">
+                      <div key={idx} className="grid grid-cols-2 items-center gap-2 rounded-lg border border-slate-200 bg-white p-2 sm:grid-cols-12">
                         <input
                           type="number"
                           value={tier.minSpend}
@@ -923,7 +923,7 @@ export function CampaignEditorStudio({
                   <label className="mb-1.5 block text-xs font-bold text-slate-700">
                     Qualifying Products Scope
                   </label>
-                  <div className="grid grid-cols-3 gap-2">
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                     {[
                       { id: 'SELECTED_PRODUCTS', label: 'Selected Products' },
                       { id: 'CATEGORIES', label: 'Categories' },

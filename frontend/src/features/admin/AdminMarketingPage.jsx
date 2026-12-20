@@ -139,10 +139,10 @@ export function AdminMarketingPage() {
             {flashSales.map((fs) => (
               <div
                 key={fs.id}
-                className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs"
               >
-                <div>
-                  <div className="flex items-center gap-2">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
                     <span className="font-bold text-slate-900">{fs.title}</span>
                     <StatusBadge status={fs.active ? 'ACTIVE' : 'INACTIVE'} />
                   </div>
@@ -271,7 +271,7 @@ export function AdminMarketingPage() {
                 key={card._id}
                 className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3"
               >
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center gap-2 sm:gap-3">
                   <code className="rounded-lg bg-white px-2.5 py-1 font-mono font-bold text-slate-900">
                     {card.code}
                   </code>
@@ -285,7 +285,7 @@ export function AdminMarketingPage() {
                   </button>
                   {card.recipientName && <span className="text-slate-500">{card.recipientName}</span>}
                 </div>
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center gap-2 sm:gap-3">
                   <span className="font-semibold text-slate-900">
                     {formatPrice(card.balance)} / {formatPrice(card.initialBalance)}
                   </span>

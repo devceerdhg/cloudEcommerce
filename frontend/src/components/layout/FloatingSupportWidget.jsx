@@ -409,10 +409,10 @@ export function FloatingSupportWidget() {
           )}
 
           {/* Header */}
-          <div className="flex shrink-0 items-center justify-between bg-gradient-to-r from-rose-brand to-rose-deep px-4 py-3 text-white">
-            <div className={!isMobile ? 'pl-2' : ''}>
+          <div className="flex shrink-0 items-center justify-between gap-2 bg-gradient-to-r from-rose-brand to-rose-deep px-4 py-3 text-white">
+            <div className={`min-w-0 flex-1 ${!isMobile ? 'pl-2' : ''}`}>
               <p className="flex items-center gap-1.5 font-serif text-sm font-semibold">
-                {storeName} Support
+                <span className="truncate">{storeName} Support</span>
                 {aiEnabled && (
                   <span className="inline-flex items-center gap-0.5 rounded-full bg-white/20 px-1.5 py-0.5 font-sans text-[9px] font-bold uppercase tracking-wider">
                     <Sparkles className="h-2.5 w-2.5" /> AI
@@ -580,7 +580,7 @@ export function FloatingSupportWidget() {
               onChange={(e) => setInput(e.target.value)}
               placeholder="Write a message..."
               disabled={sending}
-              className="h-9 flex-1 rounded-full border border-line bg-canvas px-3.5 text-xs text-ink outline-none focus:border-rose-brand disabled:opacity-60"
+              className="h-9 min-w-0 flex-1 rounded-full border border-line bg-canvas px-3.5 text-xs text-ink outline-none focus:border-rose-brand disabled:opacity-60"
             />
             <button
               type="submit"

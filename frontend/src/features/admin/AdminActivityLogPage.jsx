@@ -421,7 +421,7 @@ export function AdminActivityLogPage() {
 
                 {/* Expandable Field-Level Before -> After Diffs */}
                 {hasChanges && expanded && (
-                  <div className="mt-3 ml-11 space-y-1.5 rounded-xl border border-slate-200 bg-slate-50 p-3 text-[11px]">
+                  <div className="mt-3 space-y-1.5 rounded-xl border border-slate-200 bg-slate-50 p-3 text-[11px] sm:ml-11">
                     {log.changes.map((c, idx) => (
                       <div
                         key={idx}
@@ -430,12 +430,12 @@ export function AdminActivityLogPage() {
                         <span className="font-semibold text-slate-700 sm:col-span-3">
                           {c.label || c.field}
                         </span>
-                        <div className="flex flex-wrap items-center gap-2 sm:col-span-9">
-                          <span className="rounded bg-rose-50 px-2 py-0.5 font-mono text-rose-700 line-through">
+                        <div className="flex min-w-0 flex-wrap items-center gap-2 sm:col-span-9">
+                          <span className="max-w-full break-all rounded bg-rose-50 px-2 py-0.5 font-mono text-rose-700 line-through">
                             {formatValue(c.from)}
                           </span>
                           <span className="text-slate-400">&rarr;</span>
-                          <span className="rounded bg-emerald-50 px-2 py-0.5 font-mono font-semibold text-emerald-700">
+                          <span className="max-w-full break-all rounded bg-emerald-50 px-2 py-0.5 font-mono font-semibold text-emerald-700">
                             {formatValue(c.to)}
                           </span>
                         </div>
@@ -451,7 +451,7 @@ export function AdminActivityLogPage() {
 
       {/* Pagination */}
       {pagination.totalPages > 1 && (
-        <div className="flex items-center justify-between text-xs text-slate-600">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
           <span>
             Showing page <strong>{pagination.page}</strong> of{' '}
             <strong>{pagination.totalPages}</strong> ({pagination.total} events)

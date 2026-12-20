@@ -442,7 +442,7 @@ export const ProductCard = memo(function ProductCard({ product }) {
           'aspect-[4/5]',
           'rounded-none',
           inStock ? (
-            <div className="absolute inset-x-3 bottom-8 z-10 translate-y-2 opacity-0 transition duration-300 group-hover:translate-y-0 group-hover:opacity-100">
+            <div className="absolute inset-x-3 bottom-8 z-10 translate-y-0 opacity-100 transition duration-300 sm:translate-y-2 sm:opacity-0 sm:group-hover:translate-y-0 sm:group-hover:opacity-100">
               <button
                 type="button"
                 onClick={handleAddToCart}

@@ -1192,7 +1192,7 @@ export function CheckoutPage() {
                           }
                         }}
                         placeholder="Promo / Voucher code"
-                        className="min-h-[38px] flex-1 rounded-full border border-line bg-canvas px-3.5 text-xs uppercase text-ink outline-none focus:border-rose-brand"
+                        className="min-h-[38px] min-w-0 flex-1 rounded-full border border-line bg-canvas px-3.5 text-xs uppercase text-ink outline-none focus:border-rose-brand"
                       />
                       <button
                         type="button"

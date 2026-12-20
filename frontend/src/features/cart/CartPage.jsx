@@ -274,9 +274,9 @@ export function CartPage() {
                 />
               </Link>
 
-              <div className="flex flex-1 flex-col">
+              <div className="flex min-w-0 flex-1 flex-col">
                 <div className="flex items-start justify-between gap-3">
-                  <div>
+                  <div className="min-w-0">
                     <p className={`text-[10px] font-bold uppercase tracking-wider text-rose-brand`}>
                       {item.brand}
                     </p>
@@ -394,7 +394,7 @@ export function CartPage() {
                     value={couponCode}
                     onChange={(e) => setCouponCode(e.target.value)}
                     placeholder={`Promo code (e.g. ${meta.couponHint})`}
-                    className={`flex-1 px-4 py-2.5 text-xs uppercase outline-none ${meta.inputPillClass}`}
+                    className={`min-w-0 flex-1 px-4 py-2.5 text-xs uppercase outline-none ${meta.inputPillClass}`}
                   />
                   <button
                     type="submit"

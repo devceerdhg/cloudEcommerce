@@ -151,6 +151,7 @@ export function AdminHtmlEditorPage({ mode = 'FUNNEL' }) {
   const [copied, setCopied] = useState(false);
   const [selectedItems, setSelectedItems] = useState([]);
   const [showHistory, setShowHistory] = useState(false);
+  const [mobileInspectorOpen, setMobileInspectorOpen] = useState(false);
   const [historyMeta, setHistoryMeta] = useState({ index: -1, length: 0 });
   const [mediaTarget, setMediaTarget] = useState(''); // '' | 'element' | 'og'
 
@@ -1593,9 +1594,9 @@ export function AdminHtmlEditorPage({ mode = 'FUNNEL' }) {
       )}
 
       {/* MAIN WORKSPACE */}
-      <div className="flex min-h-0 flex-1 overflow-hidden">
+      <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden md:flex-row">
         {editorMode === 'code' && (
-          <div className="flex w-full flex-col border-r border-[#E6DCDF] bg-[#1E1E1E] md:w-[48%] md:min-w-[380px]">
+          <div className="flex h-[46vh] w-full shrink-0 flex-col border-b border-[#E6DCDF] bg-[#1E1E1E] md:h-auto md:w-[48%] md:min-w-[380px] md:border-b-0 md:border-r">
             <div className="flex items-center justify-between border-b border-white/10 px-3 py-1.5 text-[11px] font-semibold text-slate-300">
               <span className="inline-flex items-center gap-1.5">
                 <Code2 className="h-3.5 w-3.5 text-[#E390A3]" /> index.html (Monaco Editor)
@@ -1653,7 +1654,27 @@ export function AdminHtmlEditorPage({ mode = 'FUNNEL' }) {
 
         {/* RIGHT INSPECTOR (Visual Mode) */}
         {editorMode === 'visual' && (
-          <aside className="hidden w-80 shrink-0 flex-col border-l border-[#E6DCDF] bg-white lg:flex">
+          <>
+            <button
+              type="button"
+              onClick={() => setMobileInspectorOpen(true)}
+              className="fixed bottom-4 right-4 z-30 inline-flex items-center gap-1.5 rounded-full bg-[#1F171A] px-4 py-2.5 text-xs font-semibold text-white shadow-xl lg:hidden"
+            >
+              <Layers className="h-3.5 w-3.5" /> Inspector
+            </button>
+            {mobileInspectorOpen && (
+              <div
+                className="fixed inset-0 z-30 bg-slate-900/40 lg:hidden"
+                onClick={() => setMobileInspectorOpen(false)}
+              />
+            )}
+            <aside
+              className={`${
+                mobileInspectorOpen
+                  ? 'fixed inset-y-0 right-0 z-40 flex w-[88vw] max-w-[340px] shadow-2xl lg:static lg:z-auto lg:w-80 lg:shadow-none'
+                  : 'hidden lg:flex lg:w-80'
+              } shrink-0 flex-col border-l border-[#E6DCDF] bg-white`}
+            >
             {/* Inspector Tabs */}
             <div className="grid grid-cols-3 border-b border-[#E6DCDF] bg-[#FAF7F5] p-1 text-[11px] font-bold">
               {[
@@ -2170,6 +2191,7 @@ export function AdminHtmlEditorPage({ mode = 'FUNNEL' }) {
               </>
             )}
           </aside>
+          </>
         )}
       </div>
 

@@ -42,12 +42,16 @@ function greeting() {
 
 function KpiCard({ icon: Icon, tone, label, value, delta, foot, spark, sparkColor }) {
   return (
-    <div className="rounded-xl border border-zinc-200/90 bg-white p-4 transition hover:border-zinc-300 sm:p-5">
-      <div className="flex items-center justify-between">
-        <span className={`flex h-9 w-9 items-center justify-center rounded-lg ${tone}`}>
+    <div className="min-w-0 rounded-xl border border-zinc-200/90 bg-white p-4 transition hover:border-zinc-300 sm:p-5">
+      <div className="flex items-center justify-between gap-2">
+        <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${tone}`}>
           <Icon className="h-4 w-4" />
         </span>
-        {spark ? <Sparkline points={spark} color={sparkColor} /> : null}
+        {spark ? (
+          <span className="hidden sm:inline-flex">
+            <Sparkline points={spark} color={sparkColor} />
+          </span>
+        ) : null}
       </div>
       <p className="mt-4 text-xs font-medium text-slate-500">{label}</p>
       <p className="mt-1 truncate text-xl font-bold tracking-tight text-slate-900 tabular-nums sm:text-2xl">
