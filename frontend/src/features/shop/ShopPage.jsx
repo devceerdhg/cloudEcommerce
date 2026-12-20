@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { useParams, useSearchParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { SlidersHorizontal, X, Search } from 'lucide-react';
 import { categoryApi } from '../../api/category.api';
@@ -12,7 +12,7 @@ import { CustomSelect } from '../../components/common/FormControls';
 import { SHOP_HEADER_IMAGE } from '../../utils/defaultImages';
 import { trackEvent } from '../../utils/tracker';
 import { useAdminMockStore } from '../../store/adminMockStore';
-import { DEFAULT_MARKETPLACE_CONFIG } from '../../utils/siteThemeDefaults';
+import { DEFAULT_MARKETPLACE_CONFIG, DEFAULT_MINT_CONFIG } from '../../utils/siteThemeDefaults';
 
 export function ShopPage() {
   const { slug: routeCategorySlug } = useParams();
@@ -22,7 +22,19 @@ export function ShopPage() {
 
   const activeSiteTheme = useAdminMockStore((s) => s.siteThemeConfig?.activeTheme || 'default');
   const mp = useAdminMockStore((s) => s.siteThemeConfig?.marketplace) || DEFAULT_MARKETPLACE_CONFIG;
+  const mnt = useAdminMockStore((s) => s.siteThemeConfig?.mint) || DEFAULT_MINT_CONFIG;
   const isMarketplace = activeSiteTheme === 'marketplace';
+  const isMint = activeSiteTheme === 'mint';
+  const isFashion = activeSiteTheme === 'fashion';
+  const isOrganic = activeSiteTheme === 'organic';
+
+  const catalogEyebrow = isFashion
+    ? 'Atelier Collection'
+    : isOrganic
+    ? 'Pure Harvest Pantry'
+    : isMint
+    ? 'Botanica Mint Archive'
+    : 'Maison Rose Catalog';
 
   const filters = {
     q: searchParams.get('q') || '',
@@ -128,7 +140,147 @@ export function ShopPage() {
   return (
     <div className="space-y-6">
       {/* Visual Category / Catalog Banner */}
-      {isMarketplace ? (
+      {isMint ? (
+        <div className="space-y-4">
+          <div
+            style={{ backgroundColor: mnt.tintColor || '#DCEEE6', borderColor: mnt.lineColor || '#CBE0D5' }}
+            className="flex flex-col gap-5 rounded-[28px] border p-5 sm:flex-row sm:items-center sm:justify-between sm:p-7"
+          >
+            <div className="flex items-center gap-4">
+              <div
+                style={{ borderColor: mnt.lineColor || '#CBE0D5' }}
+                className="h-16 w-16 shrink-0 overflow-hidden rounded-2xl border bg-white p-1 shadow-2xs sm:h-20 sm:w-20"
+              >
+                <img
+                  src={activeCategory?.image || SHOP_HEADER_IMAGE}
+                  alt={activeCategory?.name || 'Archive'}
+                  className="h-full w-full rounded-xl object-cover"
+                />
+              </div>
+              <div>
+                <span
+                  style={{ color: mnt.primaryColor || '#1C5B47' }}
+                  className="inline-block rounded-full bg-white/90 px-3 py-0.5 text-[10px] font-bold uppercase tracking-[0.18em]"
+                >
+                  {catalogEyebrow}
+                </span>
+                <h1
+                  style={{ color: mnt.inkColor || '#132A22' }}
+                  className="mt-1.5 font-serif text-2xl font-semibold sm:text-3xl"
+                >
+                  {activeCategory?.name || 'All Products'}
+                </h1>
+                <p style={{ color: mnt.mutedColor || '#4A685D' }} className="mt-0.5 text-xs">
+                  {pagination.total} {pagination.total === 1 ? 'curated item' : 'curated items'}
+                  {filters.q ? ` matching "${filters.q}"` : ' available right now'}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => setMobileFiltersOpen(true)}
+                style={{ borderColor: mnt.lineColor || '#CBE0D5', color: mnt.inkColor || '#132A22' }}
+                className="inline-flex h-10 items-center justify-center gap-2 rounded-full border bg-white px-4 text-xs font-bold shadow-2xs lg:hidden"
+              >
+                <SlidersHorizontal className="h-3.5 w-3.5" style={{ color: mnt.accentColor || '#2B9D77' }} /> Filters
+              </button>
+              <CustomSelect
+                variant="pill"
+                value={filters.sort}
+                onChange={(sort) => updateFilters({ sort })}
+                className="w-48"
+                options={[
+                  { value: 'newest', label: 'Newest Arrivals' },
+                  { value: 'popular', label: 'Most Popular' },
+                  { value: 'price_asc', label: 'Price: Low to High' },
+                  { value: 'price_desc', label: 'Price: High to Low' },
+                  { value: 'rating', label: 'Top Rated' },
+                ]}
+              />
+            </div>
+          </div>
+
+          {/* Archive Quick Category Chips */}
+          {categories.length > 0 && (
+            <div className="flex items-center gap-2 overflow-x-auto pb-1">
+              <Link
+                to="/shop"
+                style={
+                  !filters.category
+                    ? { backgroundColor: mnt.primaryColor || '#1C5B47', color: '#ffffff', borderColor: mnt.primaryColor || '#1C5B47' }
+                    : { borderColor: mnt.lineColor || '#CBE0D5', color: mnt.inkColor || '#132A22' }
+                }
+                className="shrink-0 rounded-full border bg-white px-4 py-1.5 text-xs font-semibold transition hover:opacity-85"
+              >
+                All ({pagination.total})
+              </Link>
+              {categories.map((cat) => {
+                const isAct = filters.category === cat.slug;
+                return (
+                  <Link
+                    key={cat._id}
+                    to={`/category/${cat.slug}`}
+                    style={
+                      isAct
+                        ? { backgroundColor: mnt.primaryColor || '#1C5B47', color: '#ffffff', borderColor: mnt.primaryColor || '#1C5B47' }
+                        : { borderColor: mnt.lineColor || '#CBE0D5', color: mnt.mutedColor || '#4A685D' }
+                    }
+                    className="inline-flex shrink-0 items-center gap-2 rounded-full border bg-white px-3 py-1 text-xs font-semibold transition hover:opacity-85"
+                  >
+                    {cat.image && (
+                      <img src={cat.image} alt="" className="h-5 w-5 rounded-full object-cover" />
+                    )}
+                    <span>{cat.name}</span>
+                  </Link>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Active Filter Pills */}
+          {(filters.q || filters.brand || filters.minPrice || filters.maxPrice || filters.inStock) && (
+            <div className="flex flex-wrap items-center gap-2">
+              {filters.q && (
+                <button
+                  type="button"
+                  onClick={() => updateFilters({ q: '' })}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs font-semibold text-ink border border-line"
+                >
+                  Search: &ldquo;{filters.q}&rdquo; <X className="h-3 w-3" />
+                </button>
+              )}
+              {filters.brand && (
+                <button
+                  type="button"
+                  onClick={() => updateFilters({ brand: '' })}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs font-semibold text-ink border border-line"
+                >
+                  Brand: {filters.brand} <X className="h-3 w-3" />
+                </button>
+              )}
+              {filters.inStock && (
+                <button
+                  type="button"
+                  onClick={() => updateFilters({ inStock: '' })}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs font-semibold text-ink border border-line"
+                >
+                  In Stock Only <X className="h-3 w-3" />
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={resetFilters}
+                style={{ color: mnt.primaryColor || '#1C5B47' }}
+                className="text-xs font-bold underline underline-offset-2"
+              >
+                Clear All Filters
+              </button>
+            </div>
+          )}
+        </div>
+      ) : isMarketplace ? (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-white px-5 py-4 shadow-2xs">
           <div>
             <p className="text-[11px] font-bold uppercase tracking-wider text-rose-brand">
@@ -179,7 +331,7 @@ export function ShopPage() {
             <div className="absolute inset-0 bg-gradient-to-r from-ink/85 via-ink/50 to-transparent" />
             <div className="absolute inset-0 flex flex-col justify-center px-6 text-canvas sm:px-10">
               <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-rose-tint">
-                Maison Rose Catalog
+                {catalogEyebrow}
               </p>
               <h1 className="mt-1 font-serif text-3xl font-semibold sm:text-4xl">
                 {activeCategory?.name || 'All Products'}

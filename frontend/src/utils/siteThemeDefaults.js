@@ -492,18 +492,129 @@ export const DEFAULT_ORGANIC_CONFIG = {
     'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=1100&q=80',
 };
 
+export const MINT_COLOR_PRESETS = [
+  {
+    id: 'botanica-mint',
+    name: 'Botanica Mint',
+    desc: 'Cool airy mint-tinted canvas with deep eucalyptus & emerald accents',
+    canvasColor: '#F1F7F4',
+    surfaceColor: '#FFFFFF',
+    tintColor: '#DCEEE6',
+    inkColor: '#132A22',
+    mutedColor: '#4A685D',
+    lineColor: '#CBE0D5',
+    primaryColor: '#1C5B47',
+    primaryDarkColor: '#134233',
+    accentColor: '#2B9D77',
+  },
+  {
+    id: 'matcha-dew',
+    name: 'Matcha Dew',
+    desc: 'Soft serene matcha-green tint for wellness, skincare & organic lifestyle',
+    canvasColor: '#F4F8F2',
+    surfaceColor: '#FFFFFF',
+    tintColor: '#E3EEE0',
+    inkColor: '#1B2918',
+    mutedColor: '#556851',
+    lineColor: '#D1E0CC',
+    primaryColor: '#365B2D',
+    primaryDarkColor: '#26421F',
+    accentColor: '#5B8C49',
+  },
+  {
+    id: 'eucalyptus-mist',
+    name: 'Eucalyptus Mist',
+    desc: 'Crisp seafoam & slate-green tint with calm Scandinavian minimalism',
+    canvasColor: '#EFF6F6',
+    surfaceColor: '#FFFFFF',
+    tintColor: '#D8EBE9',
+    inkColor: '#122929',
+    mutedColor: '#4B6767',
+    lineColor: '#C6DFDC',
+    primaryColor: '#14585A',
+    primaryDarkColor: '#0E4042',
+    accentColor: '#268C8A',
+  },
+  {
+    id: 'pistachio-calm',
+    name: 'Pistachio Calm',
+    desc: 'Gentle sunlit pistachio tint with warm sage & leaf-green buttons',
+    canvasColor: '#F6F9F1',
+    surfaceColor: '#FFFFFF',
+    tintColor: '#E7F0D9',
+    inkColor: '#222B18',
+    mutedColor: '#5E6B4F',
+    lineColor: '#D7E2C5',
+    primaryColor: '#426120',
+    primaryDarkColor: '#2F4616',
+    accentColor: '#6E9936',
+  },
+];
+
+export const DEFAULT_MINT_CONFIG = {
+  presetId: 'botanica-mint',
+  canvasColor: '#F1F7F4',
+  surfaceColor: '#FFFFFF',
+  tintColor: '#DCEEE6',
+  inkColor: '#132A22',
+  mutedColor: '#4A685D',
+  lineColor: '#CBE0D5',
+  primaryColor: '#1C5B47',
+  primaryDarkColor: '#134233',
+  accentColor: '#2B9D77',
+
+  // Header & Copy
+  announcementText: 'FRESH ARRIVALS LIVE · FREE DELIVERY OVER ৳2,000 · CASH ON DELIVERY NATIONWIDE',
+  heroEyebrow: 'FRESH EDIT · 2026',
+  heroTitle: 'Calm, everyday essentials bathed in fresh minimalism.',
+  heroSubtitle:
+    'Thoughtfully curated pieces designed for clean aesthetics, lasting quality, and effortless comfort — delivered swiftly to your doorstep.',
+  heroPrimaryCta: 'Explore Collection',
+  heroPrimaryUrl: '/shop',
+  heroSecondaryCta: 'View Highlights',
+  heroSecondaryUrl: '/campaigns',
+  heroImageUrl:
+    'https://images.unsplash.com/photo-1556228578-0d85b1a4d571?auto=format&fit=crop&w=1200&q=85',
+
+  // Side Bento Highlight Cards
+  bentoTopTitle: 'New Arrivals',
+  bentoTopSub: 'Curated weekly drops',
+  bentoTopUrl: '/shop?sort=newest',
+  bentoBottomTitle: 'Best Value Sets',
+  bentoBottomSub: 'Bundle & save up to 25%',
+  bentoBottomUrl: '/campaigns',
+
+  // Section toggles
+  showCategories: true,
+  showBenefits: true,
+  showSpotlight: true,
+  showNewsletter: true,
+
+  // Spotlight Split
+  spotlightEyebrow: 'SIGNATURE PICK',
+  spotlightTitle: 'Naturally refined for your daily routine.',
+  spotlightBody:
+    'Soft tones, authentic quality, and careful packaging on every single order across all 64 districts.',
+  spotlightCta: 'Shop All Items',
+  spotlightUrl: '/shop',
+  spotlightImageUrl:
+    'https://images.unsplash.com/photo-1540555700478-4be289fbecef?auto=format&fit=crop&w=1100&q=80',
+};
+
 export const DEFAULT_THEME_ASSIGNMENTS = {
   default: 'beauty',
   marketplace: 'marketplace',
   fashion: 'fashion',
   organic: 'organic',
+  mint: 'beauty',
 };
 
 export const DEFAULT_SITE_THEME_CONFIG = {
-  activeTheme: 'default', // 'default' | 'marketplace' | 'fashion' | 'organic'
+  activeTheme: 'default', // 'default' | 'marketplace' | 'fashion' | 'organic' | 'mint'
   marketplace: DEFAULT_MARKETPLACE_CONFIG,
   fashion: DEFAULT_FASHION_CONFIG,
   organic: DEFAULT_ORGANIC_CONFIG,
+  mint: DEFAULT_MINT_CONFIG,
   themeCategories: DEFAULT_THEME_CATEGORIES,
   themeAssignments: DEFAULT_THEME_ASSIGNMENTS,
 };
@@ -513,6 +624,7 @@ export function mergeSiteThemeConfig(remote) {
   const mp = remote.marketplace || {};
   const fsh = remote.fashion || {};
   const org = remote.organic || {};
+  const mnt = remote.mint || {};
   const cats =
     Array.isArray(remote.themeCategories) && remote.themeCategories.length > 0
       ? remote.themeCategories
@@ -520,7 +632,8 @@ export function mergeSiteThemeConfig(remote) {
   const active =
     remote.activeTheme === 'marketplace' ||
     remote.activeTheme === 'fashion' ||
-    remote.activeTheme === 'organic'
+    remote.activeTheme === 'organic' ||
+    remote.activeTheme === 'mint'
       ? remote.activeTheme
       : 'default';
   return {
@@ -556,6 +669,10 @@ export function mergeSiteThemeConfig(remote) {
         Array.isArray(org.promoBanners) && org.promoBanners.length >= 2
           ? org.promoBanners
           : DEFAULT_ORGANIC_CONFIG.promoBanners,
+    },
+    mint: {
+      ...DEFAULT_MINT_CONFIG,
+      ...mnt,
     },
     themeCategories: cats,
     themeAssignments: {

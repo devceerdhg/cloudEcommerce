@@ -3,10 +3,12 @@ import { storeConfigApi } from '../api/storeConfig.api';
 import {
   DEFAULT_FASHION_CONFIG,
   DEFAULT_MARKETPLACE_CONFIG,
+  DEFAULT_MINT_CONFIG,
   DEFAULT_ORGANIC_CONFIG,
   DEFAULT_SITE_THEME_CONFIG,
   FASHION_COLOR_PRESETS,
   MARKETPLACE_COLOR_PRESETS,
+  MINT_COLOR_PRESETS,
   ORGANIC_COLOR_PRESETS,
   mergeSiteThemeConfig,
 } from '../utils/siteThemeDefaults';
@@ -784,9 +786,53 @@ export const useAdminMockStore = create((set, get) => ({
     updateAndSync(set, get, 'siteThemeConfig', (s) => ({
       ...(s.siteThemeConfig ?? DEFAULT_SITE_THEME_CONFIG),
       activeTheme:
-        themeId === 'marketplace' || themeId === 'fashion' || themeId === 'organic'
+        themeId === 'marketplace' ||
+        themeId === 'fashion' ||
+        themeId === 'organic' ||
+        themeId === 'mint'
           ? themeId
           : 'default',
+    })),
+
+  updateMintConfig: (patch) =>
+    updateAndSync(set, get, 'siteThemeConfig', (s) => {
+      const current = s.siteThemeConfig ?? DEFAULT_SITE_THEME_CONFIG;
+      return {
+        ...current,
+        mint: {
+          ...(current.mint ?? DEFAULT_MINT_CONFIG),
+          ...patch,
+        },
+      };
+    }),
+
+  applyMintColorPreset: (presetId) =>
+    updateAndSync(set, get, 'siteThemeConfig', (s) => {
+      const preset =
+        MINT_COLOR_PRESETS.find((p) => p.id === presetId) || MINT_COLOR_PRESETS[0];
+      const current = s.siteThemeConfig ?? DEFAULT_SITE_THEME_CONFIG;
+      return {
+        ...current,
+        mint: {
+          ...(current.mint ?? DEFAULT_MINT_CONFIG),
+          presetId: preset.id,
+          canvasColor: preset.canvasColor,
+          surfaceColor: preset.surfaceColor,
+          tintColor: preset.tintColor,
+          inkColor: preset.inkColor,
+          mutedColor: preset.mutedColor,
+          lineColor: preset.lineColor,
+          primaryColor: preset.primaryColor,
+          primaryDarkColor: preset.primaryDarkColor,
+          accentColor: preset.accentColor,
+        },
+      };
+    }),
+
+  resetMintConfig: () =>
+    updateAndSync(set, get, 'siteThemeConfig', (s) => ({
+      ...(s.siteThemeConfig ?? DEFAULT_SITE_THEME_CONFIG),
+      mint: DEFAULT_MINT_CONFIG,
     })),
 
   updateOrganicConfig: (patch) =>

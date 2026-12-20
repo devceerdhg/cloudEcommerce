@@ -1002,3 +1002,57 @@ html[data-site-theme="organic"] nav.fixed.bottom-0 {
   background-color: #ffffff !important;
   border-top-color: var(--color-line, #E2E6DE) !important;
 }
+
+/* ===== Botanica Mint (Greenish Tint) Global Archive & Inner Pages Theme ===== */
+html[data-site-theme="mint"] body {
+  background-color: var(--color-canvas, #F1F7F4);
+  color: var(--color-ink, #132A22);
+}
+
+/* Soft mint-tinted cards across Archive, Product Details, Cart, Checkout, Account & Campaigns */
+html[data-site-theme="mint"] main aside > div,
+html[data-site-theme="mint"] main .bg-white.border {
+  border-color: var(--color-line, #CBE0D5) !important;
+  box-shadow: 0 8px 26px -18px rgba(28, 91, 71, 0.2);
+}
+
+/* Harmonize rose tokens → fresh emerald-mint palette everywhere */
+html[data-site-theme="mint"] main .bg-rose-brand {
+  background-color: var(--color-rose-brand, #1C5B47) !important;
+}
+
+html[data-site-theme="mint"] main .text-rose-brand {
+  color: var(--color-rose-brand, #1C5B47) !important;
+}
+
+html[data-site-theme="mint"] main .bg-rose-tint {
+  background-color: var(--color-rose-tint, #DCEEE6) !important;
+}
+
+html[data-site-theme="mint"] main .border-line {
+  border-color: var(--color-line, #CBE0D5) !important;
+}
+
+/* Crisp mint hover lift on product archive cards */
+html[data-site-theme="mint"] main a.group {
+  border-color: var(--color-line, #CBE0D5);
+}
+
+html[data-site-theme="mint"] main a.group:hover {
+  border-color: #2B9D77 !important;
+  box-shadow: 0 14px 32px -18px rgba(28, 91, 71, 0.28) !important;
+}
+
+/* Focus rings & inputs inside Cart, Checkout, Account & Track Order */
+html[data-site-theme="mint"] main input:focus,
+html[data-site-theme="mint"] main textarea:focus,
+html[data-site-theme="mint"] main select:focus {
+  border-color: #2B9D77 !important;
+}
+
+/* Soft tinted bottom navigation bar on mobile */
+html[data-site-theme="mint"] nav.fixed.bottom-0 {
+  background-color: rgba(241, 247, 244, 0.96) !important;
+  border-top-color: var(--color-line, #CBE0D5) !important;
+  backdrop-filter: blur(12px);
+}

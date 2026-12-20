@@ -23,11 +23,13 @@ import { useAdminMockStore } from '../../../store/adminMockStore';
 import {
   DEFAULT_FASHION_CONFIG,
   DEFAULT_MARKETPLACE_CONFIG,
+  DEFAULT_MINT_CONFIG,
   DEFAULT_ORGANIC_CONFIG,
   DEFAULT_THEME_ASSIGNMENTS,
   DEFAULT_THEME_CATEGORIES,
   FASHION_COLOR_PRESETS,
   MARKETPLACE_COLOR_PRESETS,
+  MINT_COLOR_PRESETS,
   ORGANIC_COLOR_PRESETS,
 } from '../../../utils/siteThemeDefaults';
 import { useConfirm } from '../../../components/common/ConfirmDialog';
@@ -59,11 +61,15 @@ export function SiteThemeCustomizerPanel() {
   const updateOrganicConfig = useAdminMockStore((s) => s.updateOrganicConfig);
   const applyOrganicColorPreset = useAdminMockStore((s) => s.applyOrganicColorPreset);
   const resetOrganicConfig = useAdminMockStore((s) => s.resetOrganicConfig);
+  const updateMintConfig = useAdminMockStore((s) => s.updateMintConfig);
+  const applyMintColorPreset = useAdminMockStore((s) => s.applyMintColorPreset);
+  const resetMintConfig = useAdminMockStore((s) => s.resetMintConfig);
 
   const activeTheme = siteThemeConfig?.activeTheme || 'default';
   const mp = siteThemeConfig?.marketplace || DEFAULT_MARKETPLACE_CONFIG;
   const fsh = siteThemeConfig?.fashion || DEFAULT_FASHION_CONFIG;
   const org = siteThemeConfig?.organic || DEFAULT_ORGANIC_CONFIG;
+  const mnt = siteThemeConfig?.mint || DEFAULT_MINT_CONFIG;
   const themeCategories =
     Array.isArray(siteThemeConfig?.themeCategories) && siteThemeConfig.themeCategories.length > 0
       ? siteThemeConfig.themeCategories
@@ -162,6 +168,8 @@ export function SiteThemeCustomizerPanel() {
     selectedCategoryId === 'all' || themeAssignments.fashion === selectedCategoryId;
   const visibleOrganic =
     selectedCategoryId === 'all' || themeAssignments.organic === selectedCategoryId;
+  const visibleMint =
+    selectedCategoryId === 'all' || themeAssignments.mint === selectedCategoryId;
   const activeCatObj = themeCategories.find((c) => c.id === selectedCategoryId) || null;
   const getCatBadge = (themeId) =>
     themeCategories.find((c) => c.id === themeAssignments[themeId]) || null;
@@ -175,6 +183,8 @@ export function SiteThemeCustomizerPanel() {
         ? 'Activated Atelier Noir & Ivory Theme across the storefront!'
         : themeId === 'organic'
         ? 'Activated Pure Harvest Organic Theme across the storefront!'
+        : themeId === 'mint'
+        ? 'Activated Botanica Mint Theme across the entire storefront & archive!'
         : 'Switched back to Default Boutique (Rose Editorial) Theme!'
     );
   };
@@ -277,7 +287,7 @@ export function SiteThemeCustomizerPanel() {
                   : 'bg-slate-200 text-slate-700'
               }`}
             >
-              4
+              5
             </span>
           </button>
 
@@ -443,7 +453,7 @@ export function SiteThemeCustomizerPanel() {
         )}
 
         <div className="mt-5 grid gap-5 md:grid-cols-2">
-          {!visibleDefault && !visibleMarketplace && !visibleFashion && !visibleOrganic && activeCatObj && (
+          {!visibleDefault && !visibleMarketplace && !visibleFashion && !visibleOrganic && !visibleMint && activeCatObj && (
             <div className="col-span-full flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-slate-50/70 px-6 py-10 text-center">
               <span
                 className="mb-3 inline-flex h-10 w-10 items-center justify-center rounded-xl text-white shadow-2xs"
@@ -952,8 +962,264 @@ export function SiteThemeCustomizerPanel() {
             </div>
           </div>
           )}
+
+          {/* Card 5: Botanica Mint (Greenish Tint) Theme */}
+          {visibleMint && (
+          <div
+            role="button"
+            tabIndex={0}
+            onClick={() => handleThemeSwitch('mint')}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') handleThemeSwitch('mint');
+            }}
+            className={`group flex cursor-pointer flex-col justify-between rounded-2xl border-2 p-5 text-left transition ${
+              activeTheme === 'mint'
+                ? 'border-indigo-600 bg-indigo-50/35 ring-2 ring-indigo-600/20'
+                : 'border-slate-200 bg-white hover:border-slate-300'
+            }`}
+          >
+            <div className="space-y-4">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span
+                      style={{ backgroundColor: mnt.tintColor, color: mnt.primaryColor }}
+                      className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider"
+                    >
+                      <Palette className="h-3 w-3" /> Mint Theme
+                    </span>
+                    {getCatBadge('mint') && (
+                      <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2 py-0.5 text-[10px] font-semibold text-slate-700">
+                        <span
+                          className="h-1.5 w-1.5 rounded-full"
+                          style={{ backgroundColor: getCatBadge('mint').color || '#2B9D77' }}
+                        />
+                        {getCatBadge('mint').name}
+                      </span>
+                    )}
+                  </div>
+                  <h3 className="mt-1.5 text-base font-bold text-slate-900">
+                    Botanica Mint (Greenish Tint)
+                  </h3>
+                  <p className="mt-1 text-xs text-slate-500">
+                    Fresh airy mint-tinted theme with floating pill navbar, bento hero, circular categories, sage-tinted footer &amp; redesigned archive/category pages.
+                  </p>
+                </div>
+
+                {activeTheme === 'mint' ? (
+                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-indigo-600 px-3 py-1 text-[11px] font-bold text-white">
+                    <Check className="h-3.5 w-3.5" /> Active
+                  </span>
+                ) : (
+                  <span className="shrink-0 rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-[11px] font-semibold text-slate-600 group-hover:border-indigo-400 group-hover:text-indigo-600">
+                    Activate
+                  </span>
+                )}
+              </div>
+
+              {/* Mint Mini Wireframe Preview */}
+              <div
+                style={{ backgroundColor: mnt.canvasColor, borderColor: mnt.lineColor }}
+                className="overflow-hidden rounded-xl border p-3"
+              >
+                <div className="mb-2 flex items-center justify-between gap-2">
+                  <span className="h-3 w-3 rounded-full" style={{ backgroundColor: mnt.accentColor }} />
+                  <div className="flex gap-1 rounded-full bg-white px-2 py-1 shadow-2xs">
+                    <span className="h-1.5 w-5 rounded-full" style={{ backgroundColor: mnt.primaryColor }} />
+                    <span className="h-1.5 w-5 rounded-full bg-slate-200" />
+                    <span className="h-1.5 w-5 rounded-full bg-slate-200" />
+                  </div>
+                  <span className="h-3 w-7 rounded-full" style={{ backgroundColor: mnt.primaryColor }} />
+                </div>
+                <div className="mb-2 grid grid-cols-12 gap-1.5">
+                  <div
+                    className="col-span-9 rounded-lg p-2.5"
+                    style={{ backgroundColor: mnt.tintColor, border: `1px solid ${mnt.lineColor}` }}
+                  >
+                    <div className="h-1.5 w-10 rounded-full bg-white" />
+                    <div className="mt-1.5 h-2.5 w-24 rounded" style={{ backgroundColor: mnt.inkColor }} />
+                    <div className="mt-1.5 h-2.5 w-12 rounded-full" style={{ backgroundColor: mnt.primaryColor }} />
+                  </div>
+                  <div className="col-span-3 space-y-1.5">
+                    <div className="h-6 rounded-lg bg-white" style={{ border: `1px solid ${mnt.lineColor}` }} />
+                    <div className="h-6 rounded-lg" style={{ backgroundColor: mnt.primaryColor }} />
+                  </div>
+                </div>
+                <div className="grid grid-cols-4 gap-1.5">
+                  {[0, 1, 2, 3].map((n) => (
+                    <div key={n} className="rounded-lg bg-white p-1" style={{ border: `1px solid ${mnt.lineColor}` }}>
+                      <div className="mx-auto aspect-square w-3/4 rounded-full" style={{ backgroundColor: mnt.tintColor }} />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 text-[11px]">
+              <div className="flex items-center gap-1.5">
+                {[mnt.canvasColor, mnt.tintColor, mnt.accentColor, mnt.primaryColor].map((hex, i) => (
+                  <span
+                    key={`${hex}-${i}`}
+                    className="h-4 w-4 rounded-full border border-slate-300"
+                    style={{ backgroundColor: hex }}
+                  />
+                ))}
+                <span className="ml-1 font-medium text-slate-500">4 Greenish-Tint Palettes</span>
+              </div>
+              <div onClick={(e) => e.stopPropagation()} className="flex items-center gap-1.5">
+                <select
+                  value={themeAssignments.mint || 'beauty'}
+                  onChange={(e) => {
+                    assignThemeCategory('mint', e.target.value);
+                    toast.success('Theme category updated');
+                  }}
+                  aria-label="Mint theme category"
+                  className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-[10.5px] font-semibold text-slate-700 outline-none focus:border-indigo-500"
+                >
+                  {themeCategories.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+          </div>
+          )}
         </div>
       </div>
+
+      {/* Botanica Mint Theme Customizer */}
+      {activeTheme === 'mint' && (
+        <div className="space-y-5 rounded-2xl border border-slate-200 bg-white p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+            <div className="flex items-center gap-2.5">
+              <Palette className="h-5 w-5" style={{ color: mnt.accentColor }} />
+              <div>
+                <h2 className="text-sm font-bold text-slate-900">
+                  Botanica Mint Theme Customizer
+                </h2>
+                <p className="text-xs text-slate-500">
+                  Choose a greenish-tint palette and customize hero copy, announcement bar, and sections.
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                resetMintConfig();
+                toast.success('Botanica Mint theme restored to defaults');
+              }}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              <span>Reset Mint Defaults</span>
+            </button>
+          </div>
+
+          <div>
+            <p className="mb-2.5 text-xs font-bold text-slate-700">Greenish-Tint Palette</p>
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {MINT_COLOR_PRESETS.map((preset) => {
+                const isSelected = mnt.presetId === preset.id;
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    onClick={() => {
+                      applyMintColorPreset(preset.id);
+                      toast.success(`Applied "${preset.name}" palette`);
+                    }}
+                    className={`rounded-xl border-2 p-3 text-left transition ${
+                      isSelected
+                        ? 'border-indigo-600 bg-indigo-50/40'
+                        : 'border-slate-200 hover:border-slate-300'
+                    }`}
+                  >
+                    <div className="flex items-center gap-1.5">
+                      {[preset.canvasColor, preset.tintColor, preset.accentColor, preset.primaryColor].map(
+                        (hex, i) => (
+                          <span
+                            key={`${hex}-${i}`}
+                            className="h-4 w-4 rounded-full border border-slate-300"
+                            style={{ backgroundColor: hex }}
+                          />
+                        )
+                      )}
+                    </div>
+                    <p className="mt-2 text-xs font-bold text-slate-900">{preset.name}</p>
+                    <p className="mt-0.5 text-[10.5px] text-slate-500">{preset.desc}</p>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="grid gap-3 md:grid-cols-2">
+            <div>
+              <label className="mb-1 block text-[11px] font-semibold text-slate-700">
+                Announcement Strip
+              </label>
+              <input
+                value={mnt.announcementText || ''}
+                onChange={(e) => updateMintConfig({ announcementText: e.target.value })}
+                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs outline-none focus:border-indigo-500"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-[11px] font-semibold text-slate-700">
+                Hero Eyebrow
+              </label>
+              <input
+                value={mnt.heroEyebrow || ''}
+                onChange={(e) => updateMintConfig({ heroEyebrow: e.target.value })}
+                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs outline-none focus:border-indigo-500"
+              />
+            </div>
+            <div className="md:col-span-2">
+              <label className="mb-1 block text-[11px] font-semibold text-slate-700">
+                Hero Headline
+              </label>
+              <input
+                value={mnt.heroTitle || ''}
+                onChange={(e) => updateMintConfig({ heroTitle: e.target.value })}
+                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs outline-none focus:border-indigo-500"
+              />
+            </div>
+            <div className="md:col-span-2">
+              <label className="mb-1 block text-[11px] font-semibold text-slate-700">
+                Hero Subtitle
+              </label>
+              <textarea
+                rows={2}
+                value={mnt.heroSubtitle || ''}
+                onChange={(e) => updateMintConfig({ heroSubtitle: e.target.value })}
+                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs outline-none focus:border-indigo-500"
+              />
+            </div>
+          </div>
+
+          <div className="flex flex-wrap gap-3 pt-1">
+            {[
+              ['showCategories', 'Circular Categories'],
+              ['showSpotlight', 'Botanical Spotlight'],
+              ['showBenefits', 'Benefits Row'],
+            ].map(([key, label]) => (
+              <label
+                key={key}
+                className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700"
+              >
+                <input
+                  type="checkbox"
+                  checked={mnt[key] !== false}
+                  onChange={(e) => updateMintConfig({ [key]: e.target.checked })}
+                />
+                <span>{label}</span>
+              </label>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Pure Harvest Organic Theme Customizer */}
       {(activeTheme === 'organic' || selectedCategoryId === 'organic') && (

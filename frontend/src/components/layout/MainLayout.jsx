@@ -22,6 +22,12 @@ const OrganicNavbar = lazyWithRetry(() =>
 const OrganicFooter = lazyWithRetry(() =>
   import('./OrganicFooter').then((m) => ({ default: m.OrganicFooter }))
 );
+const MintNavbar = lazyWithRetry(() =>
+  import('./MintNavbar').then((m) => ({ default: m.MintNavbar }))
+);
+const MintFooter = lazyWithRetry(() =>
+  import('./MintFooter').then((m) => ({ default: m.MintFooter }))
+);
 import { MobileBottomNav } from './MobileBottomNav';
 import { FloatingSupportWidget } from './FloatingSupportWidget';
 import { CartDrawer } from '../shop/CartDrawer';
@@ -31,6 +37,7 @@ import { useAuthStore } from '../../store/authStore';
 import {
   DEFAULT_FASHION_CONFIG,
   DEFAULT_MARKETPLACE_CONFIG,
+  DEFAULT_MINT_CONFIG,
   DEFAULT_ORGANIC_CONFIG,
 } from '../../utils/siteThemeDefaults';
 import { isBackofficeUser } from '../../utils/permissions';
@@ -53,20 +60,37 @@ export function MainLayout() {
   const mp = useAdminMockStore((s) => s.siteThemeConfig?.marketplace) || DEFAULT_MARKETPLACE_CONFIG;
   const fsh = useAdminMockStore((s) => s.siteThemeConfig?.fashion) || DEFAULT_FASHION_CONFIG;
   const org = useAdminMockStore((s) => s.siteThemeConfig?.organic) || DEFAULT_ORGANIC_CONFIG;
+  const mnt = useAdminMockStore((s) => s.siteThemeConfig?.mint) || DEFAULT_MINT_CONFIG;
   const user = useAuthStore((s) => s.user);
   const location = useLocation();
 
   const isMarketplace = activeTheme === 'marketplace';
   const isFashion = activeTheme === 'fashion';
   const isOrganic = activeTheme === 'organic';
+  const isMint = activeTheme === 'mint';
 
   useEffect(() => {
     const root = document.documentElement;
     root.setAttribute('data-site-theme', activeTheme);
-    if (!isMarketplace && !isFashion && !isOrganic) {
+    if (!isMarketplace && !isFashion && !isOrganic && !isMint) {
       THEME_CSS_VARS.forEach((v) => root.style.removeProperty(v));
       return () => {
         root.removeAttribute('data-site-theme');
+      };
+    }
+
+    if (isMint) {
+      root.style.setProperty('--color-canvas', mnt.canvasColor || '#F1F7F4');
+      root.style.setProperty('--color-ink', mnt.inkColor || '#132A22');
+      root.style.setProperty('--color-ink-muted', mnt.mutedColor || '#4A685D');
+      root.style.setProperty('--color-line', mnt.lineColor || '#CBE0D5');
+      root.style.setProperty('--color-rose-brand', mnt.primaryColor || '#1C5B47');
+      root.style.setProperty('--color-rose-deep', mnt.primaryDarkColor || '#134233');
+      root.style.setProperty('--color-rose-tint', mnt.tintColor || '#DCEEE6');
+      root.style.removeProperty('--font-serif');
+      return () => {
+        root.removeAttribute('data-site-theme');
+        THEME_CSS_VARS.forEach((v) => root.style.removeProperty(v));
       };
     }
 
@@ -147,6 +171,14 @@ export function MainLayout() {
     org.primaryColor,
     org.primaryDarkColor,
     org.tintColor,
+    isMint,
+    mnt.canvasColor,
+    mnt.inkColor,
+    mnt.mutedColor,
+    mnt.lineColor,
+    mnt.primaryColor,
+    mnt.primaryDarkColor,
+    mnt.tintColor,
   ]);
 
   const isAuthRoute = location.pathname === '/login' || location.pathname === '/register';
@@ -173,9 +205,9 @@ export function MainLayout() {
     );
   }
 
-  const isFullBleedHome = (isFashion || isOrganic) && location.pathname === '/';
+  const isFullBleedHome = (isFashion || isOrganic || isMint) && location.pathname === '/';
   const containerClass =
-    (isMarketplace && mp.containerWidth === 'wide') || isFashion || isOrganic
+    (isMarketplace && mp.containerWidth === 'wide') || isFashion || isOrganic || isMint
       ? 'max-w-[1400px]'
       : 'max-w-7xl';
 
@@ -192,6 +224,10 @@ export function MainLayout() {
       ) : isOrganic ? (
         <Suspense fallback={<div className="h-[116px] border-b border-line bg-white" />}>
           <OrganicNavbar />
+        </Suspense>
+      ) : isMint ? (
+        <Suspense fallback={<div className="h-[106px] border-b border-line bg-canvas" />}>
+          <MintNavbar />
         </Suspense>
       ) : (
         <Navbar />
@@ -220,6 +256,10 @@ export function MainLayout() {
       ) : isOrganic ? (
         <Suspense fallback={null}>
           <OrganicFooter />
+        </Suspense>
+      ) : isMint ? (
+        <Suspense fallback={null}>
+          <MintFooter />
         </Suspense>
       ) : (
         <Footer />
