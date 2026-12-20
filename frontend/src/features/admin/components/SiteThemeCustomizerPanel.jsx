@@ -214,7 +214,7 @@ export function SiteThemeCustomizerPanel() {
             <Store className="h-5 w-5 text-indigo-600" />
             <div>
               <h2 className="text-sm font-bold text-slate-900">
-                Global Website Theme Selector (সাইট থিম নির্বাচন)
+                Global Website Theme Selector
               </h2>
               <p className="text-xs text-slate-500">
                 Switch the entire storefront between the signature Default Boutique look and the high-density Marketplace Pro theme
@@ -317,7 +317,7 @@ export function SiteThemeCustomizerPanel() {
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="text-xs font-bold uppercase tracking-wider text-slate-800">
-                  Theme Business Categories (থিম ক্যাটাগরি ম্যানেজমেন্ট)
+                  Theme Business Categories
                 </h3>
                 <p className="text-[11px] text-slate-500">
                   Create, edit, or organize business categories for storefront themes.
@@ -348,7 +348,7 @@ export function SiteThemeCustomizerPanel() {
               <input
                 value={catForm.nameBn}
                 onChange={(e) => setCatForm((f) => ({ ...f, nameBn: e.target.value }))}
-                placeholder="বাংলা নাম (ঐচ্ছিক)"
+                placeholder="Secondary name (optional)"
                 className="rounded-lg border border-slate-200 px-3 py-2 text-xs outline-none focus:border-indigo-500 md:col-span-3"
               />
               <input

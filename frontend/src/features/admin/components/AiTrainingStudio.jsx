@@ -40,7 +40,7 @@ export function AiTrainingStudio({
     {
       id: 'welcome',
       sender: 'bot',
-      text: 'আসসালামু আলাইকুম! আমি আপনার AI সাপোর্ট ট্রেইনি। আমাকে সাধারণ বাংলা বা ইংরেজিতে চ্যাট করে নিয়ম-কানুন শেখান — আমি সেগুলো আপনার স্থায়ী Training File-এ সেভ করে নেবো। চাইলে "Test as Customer" মোডে গিয়ে পরীক্ষাও করতে পারেন।',
+      text: 'Assalamu Alaikum! I am your AI Support Trainer. Chat with me naturally to teach your store policies and reply rules — I will save them to your permanent Training File. You can also switch to "Test as Customer" mode to preview replies.',
       extractedRule: null,
       savedRuleId: null,
     },
@@ -313,7 +313,7 @@ export function AiTrainingStudio({
             }}
             placeholder={
               mode === 'train'
-                ? 'Teach a rule (e.g. "রিটার্ন ৭ দিনের মধ্যে ফ্রি এক্সচেঞ্জ হবে")...'
+                ? 'Teach a rule (e.g. "Free exchange is available within 7 days of delivery")...'
                 : 'Ask a test question as a customer...'
             }
             className="min-h-[38px] flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs outline-none focus:border-indigo-500 focus:bg-white"

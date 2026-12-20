@@ -463,7 +463,7 @@ export function AdminPrintStudioPage() {
                 <div className="grid gap-3 sm:grid-cols-2">
                   {[
                     ['companyName', 'Store / Company Name'],
-                    ['documentTitle', 'Document Title (e.g. INVOICE / চালান)'],
+                    ['documentTitle', 'Document Title (e.g. INVOICE)'],
                     ['tagline', 'Tagline / Subtitle'],
                     ['taxId', 'BIN / VAT / Trade License ID'],
                     ['phone', 'Phone Number'],
@@ -521,7 +521,7 @@ export function AdminPrintStudioPage() {
                 <div className="space-y-2.5 pt-2">
                   <div>
                     <label className="mb-1 block text-[11px] font-semibold text-slate-600">
-                      Thank-You Note (English or বাংলা)
+                      Thank-You Note
                     </label>
                     <input
                       type="text"

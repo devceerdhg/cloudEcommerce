@@ -4,14 +4,14 @@ import { BookOpen, CheckSquare, ChevronDown, ChevronUp, ExternalLink } from 'luc
 const STEPS = [
   {
     num: '1',
-    title: 'Meta App তৈরি করুন (Development Mode-ই যথেষ্ট)',
+    title: 'Create a Meta App (Development Mode is enough)',
     subtitle: 'developers.facebook.com → My Apps → Create App',
     link: 'https://developers.facebook.com/',
     linkLabel: 'Open Meta Developers',
     points: [
-      'developers.facebook.com → উপরে My Apps → Create App-এ ক্লিক করুন।',
-      'App Name দিন (যেমন: DT Collection Panel) → Use Case: "Other" → Next → App Type: "Business" → Create।',
-      'App Dashboard-এ Add Product → "Marketing API" → Set Up করুন। নিজের Business-এর Ad Account-এর জন্য App Live করতে হবে না, Development Mode-এই ১০০% কাজ করবে।',
+      'Go to developers.facebook.com → My Apps → Create App.',
+      'Enter an App Name (e.g. Store Ads Panel) → Use Case: "Other" → Next → App Type: "Business" → Create.',
+      'In App Dashboard, click Add Product → "Marketing API" → Set Up. For your own Business Ad Account, you do not need to take the app Live — Development Mode works 100%.',
     ],
     mockup: (
       <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-[11px]">
@@ -36,14 +36,14 @@ const STEPS = [
   },
   {
     num: '2',
-    title: 'App-টি আপনার Business-এ Add করুন',
+    title: 'Add the App to Your Business Portfolio',
     subtitle: 'Business Settings → Accounts → Apps → Add an App',
     link: 'https://business.facebook.com/',
     linkLabel: 'Open Business Settings',
     points: [
-      'এটি না করলে Token নেওয়ার সময় Dropdown-এ App দেখাবে না।',
-      'developers.facebook.com → My Apps → আপনার App → Settings → Basic থেকে উপরে থাকা App ID কপি করুন।',
-      'business.facebook.com → Business Settings → Accounts → Apps → Add → "Add an App"-এ ক্লিক করে App ID পেস্ট করে Add করুন।',
+      'If you skip this, the app will not appear in the dropdown when generating a token.',
+      'Copy the App ID from developers.facebook.com → My Apps → Your App → Settings → Basic.',
+      'Go to business.facebook.com → Business Settings → Accounts → Apps → Add → "Add an App", paste your App ID, and click Add.',
     ],
     mockup: (
       <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-[11px]">
@@ -58,7 +58,7 @@ const STEPS = [
             App ID: Settings → Basic → Paste ID
           </div>
           <p className="text-[10px] text-emerald-700 font-medium">
-            ✓ App আপনার Business Portfolio-তে যুক্ত হবে
+            ✓ App will be linked to your Business Portfolio
           </p>
         </div>
       </div>
@@ -66,14 +66,14 @@ const STEPS = [
   },
   {
     num: '3',
-    title: 'System User তৈরি করুন',
+    title: 'Create a System User',
     subtitle: 'Business Settings → Users → System Users → Add',
     link: 'https://business.facebook.com/',
     linkLabel: 'Open System Users',
     points: [
-      'পার্সোনাল Facebook ID নয়, System User দিয়েই Token বানাবেন।',
-      'business.facebook.com → Business Settings → Users → System Users → Add ক্লিক করুন।',
-      'System User Name দিন (যেমন: Panel System User) এবং Role: "Admin" সিলেক্ট করে Create করুন।',
+      'Always generate tokens with a System User instead of a personal Facebook ID.',
+      'Go to business.facebook.com → Business Settings → Users → System Users → Add.',
+      'Enter a System User Name (e.g. Panel System User), select Role: "Admin", and click Create.',
     ],
     mockup: (
       <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-[11px]">
@@ -94,14 +94,14 @@ const STEPS = [
   },
   {
     num: '4',
-    title: 'System User-কে ২ জায়গায় Assets Permission দিন',
-    subtitle: 'সবচেয়ে গুরুত্বপূর্ণ ধাপ (Apps + Ad Accounts দুটোই)',
+    title: 'Assign Assets to the System User (2 Places)',
+    subtitle: 'Most important step (both Apps & Ad Accounts)',
     link: 'https://business.facebook.com/',
     linkLabel: 'Assign Assets',
     points: [
-      'এটি না করলে "No permissions available" আসবে। লিস্ট থেকে Panel System User সিলেক্ট করে "Add Assets" ক্লিক করুন:',
-      'A) Apps: Add Assets → Apps → আপনার App টিক দিন → Role: Admin (Full Control) → Save।',
-      'B) Ad Accounts: আবার Add Assets → Ad Accounts → আপনার Ad Account টিক দিন → Role: Admin (Full Control) → Save (সাথে Page-ও অ্যাসাইন করুন)।',
+      'Skipping this causes "No permissions available". Select your System User and click "Add Assets":',
+      'A) Apps: Add Assets → Apps → select your App → Role: Admin (Full Control) → Save.',
+      'B) Ad Accounts: Add Assets → Ad Accounts → select your Ad Account → Role: Admin (Full Control) → Save (also assign your Page).',
     ],
     mockup: (
       <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-[11px]">
@@ -130,14 +130,14 @@ const STEPS = [
   },
   {
     num: '5',
-    title: 'Permanent Token Generate করুন',
+    title: 'Generate a Permanent Token',
     subtitle: 'Generate New Token → 4-Step Popup',
     link: 'https://business.facebook.com/',
     linkLabel: 'Generate Token',
     points: [
-      'System Users → আপনার System User সিলেক্ট করে "Generate New Token" ক্লিক করুন।',
-      'Step 1: Dropdown থেকে আপনার App সিলেক্ট করুন → Next। Step 2: Expiration "Never" দিন → Next।',
-      'Step 3: ads_management (এডিট/বাজেট/On-Off-এর জন্য), ads_read (রিপোর্ট) ও business_management টিক দিয়ে Generate Token ক্লিক করুন ও Token (EAA...) কপি করুন।',
+      'Go to System Users → select your System User → click "Generate New Token".',
+      'Step 1: Select your App from the dropdown → Next. Step 2: Set Expiration to "Never" → Next.',
+      'Step 3: Check ads_management (edit/budget/on-off), ads_read (reporting), and business_management, then click Generate Token and copy the token (EAA...).',
     ],
     mockup: (
       <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-[11px]">
@@ -156,20 +156,20 @@ const STEPS = [
           ))}
         </div>
         <div className="mt-2 rounded border border-slate-200 bg-white px-2 py-1 font-mono text-[10px] text-slate-500">
-          EAAQx7...9zK2 (একবারই দেখাবে—কপি করুন)
+          EAAQx7...9zK2 (shown once — copy it now)
         </div>
       </div>
     ),
   },
   {
     num: '6',
-    title: 'Token টেস্ট করে এখানে কানেক্ট করুন',
+    title: 'Verify & Connect Your Token Here',
     subtitle: 'developers.facebook.com/tools/debug/',
     link: 'https://developers.facebook.com/tools/debug/',
     linkLabel: 'Open Token Debugger',
     points: [
-      'Token Debugger-এ টোকেনটি পেস্ট করে Debug করুন: Scopes-এ ads_management এবং Expires: Never দেখাচ্ছে কিনা নিশ্চিত হোন।',
-      'এরপর উপরের ফর্মে Token পেস্ট করে "Save Settings" এবং "Test & Discover Accounts" ক্লিক করুন—আপনার Ad Account ও Page অটোমেটিক সেট হয়ে যাবে!',
+      'Paste the token into the Token Debugger and click Debug: verify that Scopes includes ads_management and Expires shows Never.',
+      'Then paste the token in the form above, click "Save Settings", and click "Test & Discover Accounts" to auto-link your Ad Account and Page.',
     ],
     mockup: (
       <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-[11px]">
@@ -208,10 +208,10 @@ export function MetaAdsSetupGuide({ defaultOpen = false }) {
           </span>
           <div>
             <p className="text-xs font-semibold text-slate-900 sm:text-sm">
-              Step-by-Step Setup Tutorial (Token পাওয়া পর্যন্ত সম্পূর্ণ ৬ ধাপ)
+              Step-by-Step Setup Tutorial (6 Steps to Generate Token)
             </p>
             <p className="text-[11px] text-slate-500">
-              App তৈরি, Business-এ Add, System User + ২ জায়গায় Assets Permission ও Permanent Token গাইড
+              Create App, add to Business, configure System User &amp; asset permissions, and generate a permanent token
             </p>
           </div>
         </div>

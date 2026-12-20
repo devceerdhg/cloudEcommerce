@@ -458,7 +458,7 @@ export const sendWebchatMessage = asyncHandler(async (req, res) => {
   const cfg = await getOmnichannelConfig({ includeSecrets: true });
 
   let replyText =
-    'আপনার মেসেজটি আমাদের লাইভ সাপোর্ট টিমের কাছে পাঠানো হয়েছে। আমাদের একজন প্রতিনিধি আপনার চ্যাট হিস্ট্রি দেখে খুব দ্রুত এখানেই রিপ্লাই দেবেন।';
+    'Your message has been forwarded to our live support team. One of our agents will review your chat history and reply shortly.';
   let aiMeta = { provider: null, model: null, usedAi: false, needsHandoff: false };
 
   if (cfg.aiChatEnabled) {

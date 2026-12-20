@@ -86,7 +86,7 @@ export function HrAdvancesSection({ staffList = [] }) {
           </div>
           <div>
             <h3 className="text-sm font-bold text-slate-900">
-              Salary Advances &amp; Loans (এডভান্সড বেতন)
+              Salary Advances &amp; Loans
             </h3>
             <p className="text-[11px] text-slate-500">
               Outstanding: <strong className="text-rose-600">{formatPrice(summary.totalRemaining)}</strong> ·{' '}

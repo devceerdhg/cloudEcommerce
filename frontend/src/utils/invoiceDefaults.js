@@ -218,16 +218,16 @@ export const SAMPLE_PREVIEW_ORDERS = [
     shippingFee: 70,
     discountAmount: 200,
     totalAmount: 3320,
-    notes: 'ডেলিভারির আগে দয়া করে কল দিবেন।',
+    notes: 'Please call before delivery.',
     tracking: {
       courierName: 'Steadfast',
       trackingNumber: 'SF-9928410',
     },
     shippingAddress: {
-      fullName: 'তাসনিম তাবাসসুম',
+      fullName: 'Tasnim Tabassum',
       phone: '+8801712345678',
       email: 'tasnim@example.com',
-      street: 'বাড়ি ১২, রোড ৪, ধানমন্ডি',
+      street: 'House 12, Road 4, Dhanmondi',
       city: 'Dhaka',
       postalCode: '1205',
       customFields: { 'Alternative Phone': '01811-223344' },
@@ -235,7 +235,7 @@ export const SAMPLE_PREVIEW_ORDERS = [
     items: [
       {
         product: 'prod-1',
-        titleSnapshot: 'জামদানি কটন থ্রি-পিস (প্যাস্টেল রোজ)',
+        titleSnapshot: 'Jamdani Cotton Three-Piece (Pastel Rose)',
         variantLabel: 'Color: Pastel Rose · Size: M',
         skuSnapshot: 'MR-JMD-01',
         imageSnapshot: 'https://images.unsplash.com/photo-1583391733956-6c78276477e2?auto=format&fit=crop&w=200&q=70',

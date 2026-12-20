@@ -1309,8 +1309,8 @@ export function AdminHtmlEditorPage({ mode = 'FUNNEL' }) {
                   isMultiSelect && aiScope === 'selected'
                     ? `Ask AI to edit ALL ${selectedItems.length} Shift-selected elements together...`
                     : selectedInfo && aiScope === 'selected'
-                    ? `Ask AI to edit ONLY selected <${selectedInfo.tag}> (paste image or type "আগের অবস্থায় আনো")...`
-                    : 'Ask AI to edit (বাংলা/English, paste screenshot, or type "আগের অবস্থায় আনো")...'
+                    ? `Ask AI to edit ONLY selected <${selectedInfo.tag}> (paste image or type "undo")...`
+                    : 'Ask AI to edit (paste screenshot, or type "undo")...'
                 }
                 className="w-full bg-transparent text-xs text-[#1F171A] outline-none placeholder:text-[#8E7B82] disabled:opacity-60"
               />
@@ -1446,7 +1446,7 @@ export function AdminHtmlEditorPage({ mode = 'FUNNEL' }) {
             )}
             <span className="mx-1 h-3 w-px bg-[#E8CBD3]" />
             {[
-              'Translate all text into natural Bengali (বাংলা)',
+              'Translate all text into natural Bengali',
               'Change CTA button background to rich green (#16a34a)',
               'Make text bolder and increase contrast',
               'Highlight Cash on Delivery badge',
@@ -1902,7 +1902,7 @@ export function AdminHtmlEditorPage({ mode = 'FUNNEL' }) {
                           disabled={aiEditing}
                           value={aiSectionInstruction}
                           onChange={(e) => setAiSectionInstruction(e.target.value)}
-                          placeholder="e.g. সবগুলো বাংলায় অনুবাদ করো, অথবা সব বাটন সবুজ করে দাও..."
+                          placeholder="e.g. Change all buttons to green, or tighten section spacing..."
                           className="w-full rounded-xl border border-[#DFC4CC] bg-white p-2 text-[11px] outline-none focus:border-[#C25972]"
                         />
                         <button

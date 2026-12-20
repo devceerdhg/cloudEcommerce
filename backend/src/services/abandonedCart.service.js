@@ -17,12 +17,12 @@ export const DEFAULT_ABANDONED_CART_CONFIG = {
   autoWhatsappEnabled: false,
   step1DelayMinutes: 30,
   step1Template:
-    'আসসালামু আলাইকুম {{customerName}}, {{storeName}}-এ আপনার পছন্দের {{itemsSummary}} (৳{{totalAmount}}) অর্ডারটি এখনো অসম্পূর্ণ আছে। সহজে অর্ডার শেষ করতে এই লিংকে ক্লিক করুন: {{recoveryUrl}}',
+    'Assalamu Alaikum {{customerName}}, your {{itemsSummary}} (৳{{totalAmount}}) cart at {{storeName}} is waiting for you. Complete your order here: {{recoveryUrl}}',
   step2Enabled: false,
   step2DelayMinutes: 360,
   step2CouponCode: '',
   step2Template:
-    '{{customerName}}, আপনার {{itemsSummary}} এখনো স্টকে আছে! এখনই অর্ডার করলে {{couponCode}} কোড ব্যবহার করে বিশেষ ছাড় পাবেন। লিংক: {{recoveryUrl}}',
+    '{{customerName}}, your {{itemsSummary}} is still in stock! Use code {{couponCode}} at checkout for a special discount: {{recoveryUrl}}',
   emailSubject: 'Complete your order at {{storeName}}',
 };
 
@@ -50,11 +50,11 @@ function buildRecoveryUrl(doc, baseClientUrl = '') {
 
 function buildItemsSummary(items = [], funnelTitle = '') {
   if (!Array.isArray(items) || items.length === 0) {
-    return funnelTitle || 'আপনার পছন্দের প্রোডাক্ট';
+    return funnelTitle || 'your selected item';
   }
   const first = items[0]?.title || 'Product';
   if (items.length === 1) return first;
-  return `${first} + আরও ${items.length - 1}টি`;
+  return `${first} + ${items.length - 1} more`;
 }
 
 export function renderRecoveryTemplate(template = '', vars = {}) {
@@ -397,7 +397,7 @@ export async function sendRecoveryMessage(
   ).trim().toUpperCase();
 
   const vars = {
-    customerName: doc.customer?.fullName || 'সম্মানিত গ্রাহক',
+    customerName: doc.customer?.fullName || 'Valued Customer',
     storeName: recoveryCfg.storeName || 'Maison Rose',
     itemsSummary,
     totalAmount: Math.round(doc.totalAmount || doc.subtotal || 0),

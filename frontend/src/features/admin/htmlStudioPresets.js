@@ -1,13 +1,13 @@
 export const GOOGLE_FONT_PRESETS = [
   {
     id: 'hind-siliguri',
-    label: 'Hind Siliguri (বাংলা)',
+    label: 'Hind Siliguri (Bengali)',
     family: 'Hind Siliguri',
     href: 'https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap',
   },
   {
     id: 'noto-sans-bengali',
-    label: 'Noto Sans Bengali (বাংলা)',
+    label: 'Noto Sans Bengali (Bengali)',
     family: 'Noto Sans Bengali',
     href: 'https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap',
   },
