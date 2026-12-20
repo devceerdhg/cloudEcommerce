@@ -947,6 +947,72 @@ export const DEFAULT_KASA_CONFIG = {
     'https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?auto=format&fit=crop&w=1600&q=85',
 };
 
+export const FOLIO_COLOR_PRESETS = [
+  {
+    id: 'oxford-parchment',
+    name: 'Oxford Forest & Parchment (Default)',
+    desc: 'Cream rag paper #FBF9F4, bookcloth forest #1E3F35, wax-seal burgundy #9B2C2C & gold foil',
+    primaryColor: '#1E3F35',
+    primaryDarkColor: '#142B24',
+    ribbonColor: '#9B2C2C',
+    goldColor: '#B8863B',
+    canvasColor: '#FBF9F4',
+    surfaceColor: '#FFFFFF',
+    inkColor: '#1C2321',
+    mutedColor: '#666B66',
+    lineColor: '#DFD9CC',
+  },
+  {
+    id: 'bodleian-navy',
+    name: 'Bodleian Navy & Ochre',
+    desc: 'Classic academic navy clothbound cover with warm parchment and ochre bookmark',
+    primaryColor: '#1B2D45',
+    primaryDarkColor: '#121E2F',
+    ribbonColor: '#A1462F',
+    goldColor: '#C59A4B',
+    canvasColor: '#FAF8F3',
+    surfaceColor: '#FFFFFF',
+    inkColor: '#19212B',
+    mutedColor: '#616A73',
+    lineColor: '#DDD7C9',
+  },
+  {
+    id: 'plum-edition',
+    name: 'Penguin Plum & Ivory',
+    desc: 'Vintage paperback plum spine with crisp ivory leaves and brushed brass rule',
+    primaryColor: '#4A2545',
+    primaryDarkColor: '#341831',
+    ribbonColor: '#9B2C2C',
+    goldColor: '#C2934A',
+    canvasColor: '#FCF9F5',
+    surfaceColor: '#FFFFFF',
+    inkColor: '#241A22',
+    mutedColor: '#6D626B',
+    lineColor: '#E3DAD1',
+  },
+];
+
+export const DEFAULT_FOLIO_CONFIG = {
+  presetId: 'oxford-parchment',
+  primaryColor: '#1E3F35',
+  primaryDarkColor: '#142B24',
+  ribbonColor: '#9B2C2C',
+  goldColor: '#B8863B',
+  canvasColor: '#FBF9F4',
+  surfaceColor: '#FFFFFF',
+  inkColor: '#1C2321',
+  mutedColor: '#666B66',
+  lineColor: '#DFD9CC',
+  hotlineText: '+880 1700-000000',
+  announcementText: 'Complimentary Brass Bookmark With Every Order · Free Gift Wrapping · Code FOLIO10',
+  heroEyebrow: 'EX LIBRIS · CURATED BOOKSHOP & PAPER GOODS',
+  heroTitle: 'Stories worth keeping on every shelf.',
+  heroSubtitle:
+    'Discover clothbound editions, thought-provoking non-fiction, fountain-pen friendly notebooks, and desk instruments chosen by avid readers.',
+  stationeryImageUrl:
+    'https://images.unsplash.com/photo-1517842645767-c639042777db?auto=format&fit=crop&w=1200&q=85',
+};
+
 export const DEFAULT_THEME_ASSIGNMENTS = {
   default: 'beauty',
   marketplace: 'marketplace',
@@ -955,6 +1021,7 @@ export const DEFAULT_THEME_ASSIGNMENTS = {
   velvetmart: 'marketplace',
   circuitpro: 'electronics',
   kasa: 'home',
+  folio: 'books',
   fashion: 'fashion',
   organic: 'organic',
   mint: 'beauty',
@@ -963,13 +1030,14 @@ export const DEFAULT_THEME_ASSIGNMENTS = {
 };
 
 export const DEFAULT_SITE_THEME_CONFIG = {
-  activeTheme: 'default', // 'default' | 'marketplace' | 'megabazaar' | 'techmall' | 'velvetmart' | 'circuitpro' | 'kasa' | 'fashion' | 'organic' | 'mint' | 'citrus' | 'harvest'
+  activeTheme: 'default', // 'default' | 'marketplace' | 'megabazaar' | 'techmall' | 'velvetmart' | 'circuitpro' | 'kasa' | 'folio' | 'fashion' | 'organic' | 'mint' | 'citrus' | 'harvest'
   marketplace: DEFAULT_MARKETPLACE_CONFIG,
   megabazaar: DEFAULT_MEGABAZAAR_CONFIG,
   techmall: DEFAULT_TECHMALL_CONFIG,
   velvetmart: DEFAULT_VELVETMART_CONFIG,
   circuitpro: DEFAULT_CIRCUITPRO_CONFIG,
   kasa: DEFAULT_KASA_CONFIG,
+  folio: DEFAULT_FOLIO_CONFIG,
   fashion: DEFAULT_FASHION_CONFIG,
   organic: DEFAULT_ORGANIC_CONFIG,
   mint: DEFAULT_MINT_CONFIG,
@@ -987,6 +1055,7 @@ export function mergeSiteThemeConfig(remote) {
   const vm = remote.velvetmart || {};
   const cp = remote.circuitpro || {};
   const ks = remote.kasa || {};
+  const fl = remote.folio || {};
   const fsh = remote.fashion || {};
   const org = remote.organic || {};
   const mnt = remote.mint || {};
@@ -1004,6 +1073,7 @@ export function mergeSiteThemeConfig(remote) {
     'velvetmart',
     'circuitpro',
     'kasa',
+    'folio',
     'fashion',
     'organic',
     'mint',
@@ -1048,6 +1118,10 @@ export function mergeSiteThemeConfig(remote) {
     kasa: {
       ...DEFAULT_KASA_CONFIG,
       ...ks,
+    },
+    folio: {
+      ...DEFAULT_FOLIO_CONFIG,
+      ...fl,
     },
     fashion: {
       ...DEFAULT_FASHION_CONFIG,

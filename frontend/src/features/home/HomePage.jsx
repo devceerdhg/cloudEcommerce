@@ -47,6 +47,9 @@ const CircuitProHomePage = lazyWithRetry(() =>
 const KasaHomePage = lazyWithRetry(() =>
   import('./KasaHomePage').then((m) => ({ default: m.KasaHomePage }))
 );
+const FolioHomePage = lazyWithRetry(() =>
+  import('./FolioHomePage').then((m) => ({ default: m.FolioHomePage }))
+);
 
 function DefaultBoutiqueHomePage() {
   const storefrontCms = useAdminMockStore((s) => s.storefrontCms);
@@ -317,6 +320,13 @@ export function HomePage() {
     return (
       <Suspense fallback={<div className="min-h-[60vh] bg-[#F7F3ED]" />}>
         <KasaHomePage />
+      </Suspense>
+    );
+  }
+  if (activeTheme === 'folio') {
+    return (
+      <Suspense fallback={<div className="min-h-[60vh] bg-[#FBF9F4]" />}>
+        <FolioHomePage />
       </Suspense>
     );
   }

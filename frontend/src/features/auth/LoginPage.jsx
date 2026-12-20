@@ -31,6 +31,7 @@ export function LoginPage() {
   const isTechMall = activeTheme === 'techmall';
   const isCircuitPro = activeTheme === 'circuitpro';
   const isKasa = activeTheme === 'kasa';
+  const isFolio = activeTheme === 'folio';
   const isVelvetMart = activeTheme === 'velvetmart';
   const from = location.state?.from?.pathname || '/account';
 
@@ -357,6 +358,31 @@ export function LoginPage() {
       </p>
     </>
   );
+
+  // Folio & Quill: Clothbound Forest & Cream Rag-Paper Split Auth Card
+  if (isFolio) {
+    return (
+      <div className="mx-auto grid max-w-4xl overflow-hidden rounded-[3px] border border-[#B8863B] bg-[#FBF9F4] shadow-[0_24px_56px_-28px_rgba(20,43,36,0.35)] md:grid-cols-12">
+        <div className="folio-plate-frame hidden flex-col justify-between bg-[#1E3F35] p-9 text-[#FBF9F4] md:col-span-5 md:flex">
+          <div className="space-y-3">
+            <span className="text-[10px] font-bold uppercase tracking-[0.28em] text-[#E6C380]">
+              Ex Libris &middot; Member Card
+            </span>
+            <h3 className="folio-serif text-3xl font-bold leading-tight">
+              {meta.brandLabel}
+            </h3>
+            <p className="text-[13px] leading-relaxed text-[#DFD4BC]">{meta.tagline}</p>
+          </div>
+          <div className="mt-6 overflow-hidden rounded-[2px] border border-[#B8863B]/60 p-1">
+            <img loading="lazy" decoding="async" src={meta.loginImage} alt={meta.brandLabel} className="h-44 w-full object-cover" />
+          </div>
+        </div>
+        <div className="bg-[#FBF9F4] p-8 sm:p-10 md:col-span-7">
+          {formInner}
+        </div>
+      </div>
+    );
+  }
 
   // KASA Atelier: Warm Travertine Arched Editorial Split Card
   if (isKasa) {

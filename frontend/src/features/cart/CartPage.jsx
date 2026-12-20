@@ -46,6 +46,7 @@ export function CartPage() {
   const isTechMall = activeTheme === 'techmall';
   const isCircuitPro = activeTheme === 'circuitpro';
   const isKasa = activeTheme === 'kasa';
+  const isFolio = activeTheme === 'folio';
   const isVelvetMart = activeTheme === 'velvetmart';
 
   const {
@@ -110,6 +111,8 @@ export function CartPage() {
     ? 'Shopping Cart'
     : isKasa
     ? 'Your Room Selection'
+    : isFolio
+    ? 'Your Reading Stack'
     : isTechMall
     ? 'Your Tech Order Cart'
     : isVelvetMart

@@ -22,6 +22,7 @@ import { TechMallProductLayout } from './layouts/TechMallProductLayout';
 import { VelvetMartProductLayout } from './layouts/VelvetMartProductLayout';
 import { CircuitProProductLayout } from './layouts/CircuitProProductLayout';
 import { KasaProductLayout } from './layouts/KasaProductLayout';
+import { FolioProductLayout } from './layouts/FolioProductLayout';
 import { SizeGuideButton } from './SizeGuideButton';
 import { useActiveThemeParts } from '../../hooks/useActiveThemeParts';
 
@@ -286,6 +287,8 @@ export function ProductDetailsPage() {
                 ? CircuitProProductLayout
                 : activeSiteTheme === 'kasa'
                   ? KasaProductLayout
+                  : activeSiteTheme === 'folio'
+                    ? FolioProductLayout
                 : activeSiteTheme === 'megabazaar'
                 ? MegaBazaarProductLayout
                 : activeSiteTheme === 'techmall'

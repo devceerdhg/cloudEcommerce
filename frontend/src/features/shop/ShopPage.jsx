@@ -8,6 +8,7 @@ import { productApi } from '../../api/product.api';
 import { ProductCard } from '../../components/shop/ProductCard';
 import {
   ElectroListRow,
+  FolioLedgerRow,
   KasaEditorialCard,
   MegaBazaarListRow,
   TechMallSpecRow,
@@ -38,6 +39,7 @@ export function ShopPage() {
   const [cpView, setCpView] = useState('grid'); // 'grid' | 'list'
   const [kasaView, setKasaView] = useState('gallery'); // 'gallery' | 'pair'
   const [kasaFilterOpen, setKasaFilterOpen] = useState(false);
+  const [folioView, setFolioView] = useState('ledger'); // 'ledger' | 'grid'
   const loadMoreRef = useRef(null);
 
   const activeSiteTheme = useAdminMockStore((s) => s.siteThemeConfig?.activeTheme || 'default');
@@ -71,6 +73,7 @@ export function ShopPage() {
   const isTechMall = effectiveTheme === 'techmall';
   const isCircuitPro = effectiveTheme === 'circuitpro';
   const isKasa = effectiveTheme === 'kasa';
+  const isFolio = effectiveTheme === 'folio';
   const isVelvetMart = effectiveTheme === 'velvetmart';
 
   const catalogEyebrow = isFashion
@@ -87,6 +90,8 @@ export function ShopPage() {
     ? 'Electro Electronics Store'
     : isKasa
     ? 'KASA Living Archive'
+    : isFolio
+    ? 'Folio & Quill Catalog'
     : isMegaBazaar
     ? 'MegaBazaar Flash Catalog'
     : isTechMall
@@ -394,6 +399,71 @@ export function ShopPage() {
                 onChange={updateFilters}
                 onReset={resetFilters}
               />
+            </div>
+          )}
+        </div>
+      ) : isFolio ? (
+        <div className="space-y-4">
+          <div className="folio-plate-frame flex flex-wrap items-center justify-between gap-4 rounded-[3px] bg-[#1E3F35] px-6 py-6 text-[#FBF9F4] sm:px-8">
+            <div>
+              <span className="text-[10px] font-bold uppercase tracking-[0.28em] text-[#E6C380]">
+                {catalogEyebrow}
+              </span>
+              <h1 className="folio-serif mt-1.5 text-3xl font-bold sm:text-4xl">
+                {activeCategory?.name || 'All Volumes & Paper Goods'}
+              </h1>
+              <p className="mt-1 text-xs text-[#DFD4BC]">
+                Cataloged {pagination.total} editions &middot; Complimentary bookmark with every order &middot; Code <strong className="text-[#E6C380]">FOLIO10</strong>
+              </p>
+            </div>
+            <div className="flex items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => setMobileFiltersOpen(true)}
+                className="inline-flex h-10 items-center justify-center gap-2 rounded-[2px] border border-[#B8863B] bg-[#142B24] px-4 text-xs font-bold text-[#E6C380] lg:hidden"
+              >
+                <SlidersHorizontal className="h-3.5 w-3.5" /> Filter
+              </button>
+              <CustomSelect
+                variant="pill"
+                value={filters.sort}
+                onChange={(sort) => updateFilters({ sort })}
+                className="w-48"
+                options={[
+                  { value: 'newest', label: 'New Releases' },
+                  { value: 'popular', label: 'Bestsellers' },
+                  { value: 'price_asc', label: 'Price: Low to High' },
+                  { value: 'price_desc', label: 'Price: High to Low' },
+                  { value: 'rating', label: 'Reader Favorites' },
+                ]}
+              />
+            </div>
+          </div>
+          {categories.length > 0 && (
+            <div className="folio-no-scrollbar flex items-center gap-2 overflow-x-auto pb-1">
+              <Link
+                to="/shop"
+                className={`shrink-0 rounded-[2px] border px-4 py-1.5 text-[11px] font-bold uppercase tracking-[0.16em] transition ${
+                  !filters.category
+                    ? 'border-[#1E3F35] bg-[#1E3F35] text-[#FBF9F4]'
+                    : 'border-[#DFD9CC] bg-white text-[#585E58] hover:border-[#1E3F35]'
+                }`}
+              >
+                All Shelves ({pagination.total})
+              </Link>
+              {categories.map((cat) => (
+                <Link
+                  key={cat._id}
+                  to={`/category/${cat.slug}`}
+                  className={`shrink-0 rounded-[2px] border px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] transition ${
+                    filters.category === cat.slug
+                      ? 'border-[#9B2C2C] bg-[#9B2C2C] text-[#FBF9F4]'
+                      : 'border-[#DFD9CC] bg-white text-[#585E58] hover:border-[#1E3F35]'
+                  }`}
+                >
+                  {cat.name}
+                </Link>
+              ))}
             </div>
           )}
         </div>
@@ -1455,6 +1525,109 @@ export function ShopPage() {
                 End of Archive · {products.length} Pieces
               </p>
             ) : null}
+          </div>
+        </div>
+      ) : isFolio ? (
+        /* Folio & Quill: Library Index Sidebar + Catalog Ledger (default) / Bookshelf Grid Toggle */
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <aside className="hidden lg:sticky lg:top-28 lg:col-span-3 lg:block lg:max-h-[calc(100vh-8rem)] lg:self-start lg:overflow-y-auto lg:pr-1">
+            <FilterSidebar
+              categories={categories}
+              brands={brands}
+              filters={filters}
+              onChange={updateFilters}
+              onReset={resetFilters}
+            />
+          </aside>
+
+          <div className="space-y-4 lg:col-span-9">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-[3px] border border-[#DFD9CC] bg-[#F6F1E5] px-4 py-2.5 text-xs">
+              <div className="flex items-center gap-3">
+                <span className="font-bold uppercase tracking-[0.14em] text-[#1E3F35]">
+                  Showing {products.length} of {pagination.total} Editions
+                </span>
+                {(filters.category || filters.brand || filters.q || filters.minPrice || filters.maxPrice || filters.inStock) && (
+                  <button
+                    type="button"
+                    onClick={resetFilters}
+                    className="font-bold text-[#9B2C2C] hover:underline"
+                  >
+                    Clear ×
+                  </button>
+                )}
+              </div>
+              <div className="flex items-center gap-1 rounded-[2px] border border-[#DFD9CC] bg-white p-0.5">
+                <button
+                  type="button"
+                  onClick={() => setFolioView('ledger')}
+                  className={`inline-flex items-center gap-1 rounded-[2px] px-3 py-1 font-bold uppercase tracking-[0.12em] transition ${
+                    folioView === 'ledger' ? 'bg-[#1E3F35] text-[#FBF9F4]' : 'text-[#585E58] hover:text-[#1E3F35]'
+                  }`}
+                >
+                  <List className="h-3.5 w-3.5" /> Ledger
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setFolioView('grid')}
+                  className={`inline-flex items-center gap-1 rounded-[2px] px-3 py-1 font-bold uppercase tracking-[0.12em] transition ${
+                    folioView === 'grid' ? 'bg-[#1E3F35] text-[#FBF9F4]' : 'text-[#585E58] hover:text-[#1E3F35]'
+                  }`}
+                >
+                  <LayoutGrid className="h-3.5 w-3.5" /> Shelf
+                </button>
+              </div>
+            </div>
+
+            {isLoading ? (
+              <div className="space-y-3">
+                {[...Array(5)].map((_, i) => <div key={i} className="h-36 animate-pulse rounded-[3px] bg-[#EDE7D9]" />)}
+              </div>
+            ) : isError ? (
+              <div className="rounded-[3px] border border-[#DFD9CC] bg-[#F6F1E5] p-8 text-center text-sm text-[#1E3F35]">
+                Unable to reach the catalog shelves right now. Please refresh shortly.
+              </div>
+            ) : products.length === 0 ? (
+              <div className="folio-plate-frame rounded-[3px] bg-white p-12 text-center">
+                <p className="folio-serif text-2xl font-bold text-[#1E3F35]">No volumes matched your query.</p>
+                <p className="mt-1 text-xs text-[#666B66]">Try clearing filters or browsing another genre.</p>
+                <button
+                  type="button"
+                  onClick={resetFilters}
+                  className="mt-5 rounded-[2px] bg-[#1E3F35] px-6 py-2.5 text-[11px] font-bold uppercase tracking-[0.2em] text-[#FBF9F4] hover:bg-[#9B2C2C]"
+                >
+                  Reset Catalog Filters
+                </button>
+              </div>
+            ) : folioView === 'ledger' ? (
+              <div className="space-y-3">
+                {products.map((product) => (
+                  <FolioLedgerRow key={product._id} product={product} />
+                ))}
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+                {products.map((product) => (
+                  <ProductCard key={product._id} product={product} />
+                ))}
+              </div>
+            )}
+
+            <div ref={loadMoreRef} className="mt-6 flex justify-center">
+              {hasNextPage ? (
+                <button
+                  type="button"
+                  disabled={isFetchingNextPage}
+                  onClick={() => fetchNextPage()}
+                  className="rounded-[2px] bg-[#1E3F35] px-7 py-2.5 text-[11px] font-bold uppercase tracking-[0.2em] text-[#FBF9F4] hover:bg-[#9B2C2C] disabled:opacity-50"
+                >
+                  {isFetchingNextPage ? 'Fetching Shelves...' : 'Load More Editions'}
+                </button>
+              ) : products.length > 0 ? (
+                <p className="folio-serif text-xs italic text-[#666B66]">
+                  Showing all {products.length} cataloged {products.length === 1 ? 'edition' : 'editions'}
+                </p>
+              ) : null}
+            </div>
           </div>
         </div>
       ) : isTechMall ? (

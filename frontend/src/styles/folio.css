@@ -1,0 +1,205 @@
+/* ============================================================================
+   Folio & Quill — Literary Bookshop & Fine Stationery Theme
+   Cream Parchment (#FBF9F4) · Oxford Bookcloth Forest (#1E3F35)
+   Midnight Library (#142B24) · Wax-Seal Burgundy (#9B2C2C) · Foil Gold (#B8863B)
+   ============================================================================ */
+
+@keyframes folio-page-rise {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes folio-float-book {
+  0%, 100% { transform: translateY(0px) rotate(-1.5deg); }
+  50% { transform: translateY(-9px) rotate(-0.3deg); }
+}
+
+@keyframes folio-ribbon-sway {
+  0%, 100% { transform: rotate(-1.2deg); }
+  50% { transform: rotate(1.2deg); }
+}
+
+@keyframes folio-marquee {
+  0% { transform: translateX(0%); }
+  100% { transform: translateX(-50%); }
+}
+
+@keyframes folio-modal-open {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+/* Display literary serif */
+.folio-serif {
+  font-family: "Playfair Display", "Cormorant Garamond", Georgia, serif;
+}
+
+/* Fine horizontal ruled notebook paper background */
+.folio-ruled-bg {
+  background-color: #fbf9f4;
+  background-image:
+    repeating-linear-gradient(
+      to bottom,
+      transparent 0px,
+      transparent 31px,
+      rgba(184, 134, 59, 0.14) 32px
+    );
+}
+
+/* Classic subtle cream rag paper dots */
+.folio-paper-bg {
+  background-color: #fbf9f4;
+  background-image: radial-gradient(rgba(30, 63, 53, 0.04) 1px, transparent 0);
+  background-size: 24px 24px;
+}
+
+/* Double-framed Ex-Libris bookplate border */
+.folio-plate-frame {
+  position: relative;
+  border: 1px solid #b8863b;
+}
+
+.folio-plate-frame::after {
+  content: '';
+  position: absolute;
+  inset: 5px;
+  border: 1px solid rgba(184, 134, 59, 0.45);
+  pointer-events: none;
+}
+
+/* Hanging V-notch burgundy bookmark ribbon */
+.folio-ribbon {
+  position: relative;
+  background-color: #9b2c2c;
+  color: #fbf9f4;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%);
+  transform-origin: top center;
+  animation: folio-ribbon-sway 4.5s ease-in-out infinite;
+}
+
+/* 3D Hardcover Book Tilt & Stacked Paper Edges on Hover */
+.folio-book-stage {
+  perspective: 1100px;
+}
+
+.folio-book-3d {
+  position: relative;
+  transform-style: preserve-3d;
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+              box-shadow 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  box-shadow:
+    6px 0 0 -1px #f3eee3,
+    7px 0 0 -1px #dcd4c4,
+    11px 0 0 -2px #efe9dc,
+    12px 0 0 -2px #d5ccba,
+    0 18px 34px -20px rgba(20, 43, 36, 0.35);
+}
+
+.group:hover .folio-book-3d,
+.folio-book-3d:hover {
+  transform: rotateY(-11deg) rotateX(2deg) translateY(-5px);
+  box-shadow:
+    9px 2px 0 -1px #f3eee3,
+    10px 2px 0 -1px #d6cebd,
+    15px 4px 0 -2px #ece5d6,
+    16px 4px 0 -2px #cdc3b0,
+    18px 26px 40px -22px rgba(20, 43, 36, 0.45);
+}
+
+/* Hero floating hardcover animation */
+.folio-float-book {
+  animation: folio-float-book 6s ease-in-out infinite;
+}
+
+/* Scroll-reveal utility (paired with useFolioReveal + guaranteed fallback) */
+.folio-reveal {
+  opacity: 0;
+  transform: translateY(22px);
+  transition: opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1),
+              transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
+}
+
+.folio-revealed {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.folio-delay-1 { transition-delay: 80ms; }
+.folio-delay-2 { transition-delay: 160ms; }
+.folio-delay-3 { transition-delay: 240ms; }
+
+.folio-hero-enter {
+  animation: folio-page-rise 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.folio-modal-in {
+  animation: folio-modal-open 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Smooth infinite marquee */
+.folio-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: folio-marquee 40s linear infinite;
+}
+
+.folio-marquee-track:hover {
+  animation-play-state: paused;
+}
+
+/* Scroll reel hide scrollbar */
+.folio-no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.folio-no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Active Folio global paper feel */
+html[data-site-theme="folio"] body {
+  background-color: #fbf9f4;
+  color: #1c2321;
+}
+
+html[data-site-theme="folio"] .folio-chapter-dropcap::first-letter {
+  font-family: "Playfair Display", Georgia, serif;
+  float: left;
+  font-size: 3.1rem;
+  line-height: 0.85;
+  padding-right: 0.45rem;
+  padding-top: 0.15rem;
+  font-weight: 700;
+  color: #9b2c2c;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .folio-float-book,
+  .folio-ribbon,
+  .folio-marquee-track,
+  .folio-hero-enter,
+  .folio-modal-in {
+    animation: none !important;
+  }
+  .folio-reveal {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+  .folio-book-3d {
+    transform: none !important;
+  }
+}

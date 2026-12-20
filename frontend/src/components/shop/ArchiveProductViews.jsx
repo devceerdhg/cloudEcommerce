@@ -71,6 +71,85 @@ function useQuickActions(product) {
   return { primaryImage, effectivePrice, discountPct, inStock, isWishlisted, handleAdd, handleBuy, handleWish };
 }
 
+// 6. Folio & Quill: Library Catalog Ledger Horizontal Row (Books & Stationery)
+export function FolioLedgerRow({ product }) {
+  const { primaryImage, effectivePrice, discountPct, inStock, isWishlisted, handleAdd, handleBuy, handleWish } =
+    useQuickActions(product);
+  const catName = product.category?.name || product.categories?.[0]?.name || 'Edition';
+  const sku = product.sku || product._id?.slice(-6)?.toUpperCase();
+  const rating = Number(product.ratingsAvg || 0);
+
+  return (
+    <div className="group flex flex-col gap-4 rounded-[3px] border border-[#DFD9CC] bg-white p-4 transition hover:border-[#1E3F35] hover:shadow-[0_14px_30px_-24px_rgba(20,43,36,0.28)] sm:flex-row sm:items-center">
+      <Link to={`/product/${product.slug}`} className="folio-book-stage relative h-32 w-24 shrink-0">
+        <div className="folio-book-3d h-full w-full overflow-hidden rounded-[2px] border border-[#DFD9CC] bg-white">
+          <img loading="lazy" decoding="async" src={primaryImage} alt={product.title} className="h-full w-full object-cover" />
+        </div>
+        {discountPct > 0 && (
+          <span className="folio-ribbon absolute left-2 top-0 px-1.5 pb-2 pt-1 text-[9px] font-bold">
+            -{discountPct}%
+          </span>
+        )}
+      </Link>
+
+      <div className="min-w-0 flex-1 space-y-1.5">
+        <div className="flex flex-wrap items-center gap-2.5 text-[10.5px] font-bold uppercase tracking-[0.18em]">
+          <span className="text-[#9B2C2C]">{catName}</span>
+          <span className="rounded-[2px] bg-[#F6F1E5] px-2 py-0.5 text-[#1E3F35]">REF {sku}</span>
+          {rating > 0 && (
+            <span className="inline-flex items-center gap-0.5 text-[#B8863B]">
+              <Star className="h-3 w-3 fill-[#B8863B]" /> {rating.toFixed(1)}
+            </span>
+          )}
+        </div>
+        <Link to={`/product/${product.slug}`} className="folio-serif line-clamp-2 block text-xl font-bold text-[#1E3F35] hover:text-[#9B2C2C]">
+          {product.title}
+        </Link>
+        <p className={`text-[11.5px] font-semibold ${inStock ? 'text-[#1E3F35]' : 'text-[#9B2C2C]'}`}>
+          {inStock ? 'Available on the Shelf · Ready to Ship' : 'Currently Out of Stock'}
+        </p>
+      </div>
+
+      <div className="flex shrink-0 flex-row items-center justify-between gap-3 sm:flex-col sm:items-end">
+        <div className="text-left sm:text-right">
+          <p className="folio-serif text-2xl font-bold leading-none text-[#1E3F35]">{formatPrice(effectivePrice)}</p>
+          {discountPct > 0 && (
+            <p className="mt-0.5 text-xs text-[#8E918D] line-through">{formatPrice(product.basePrice)}</p>
+          )}
+        </div>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={handleWish}
+            aria-label="Save to reading list"
+            className={`inline-flex h-9 w-9 items-center justify-center rounded-[2px] border transition ${
+              isWishlisted ? 'border-[#9B2C2C] bg-[#9B2C2C] text-white' : 'border-[#DFD9CC] text-[#1E3F35] hover:border-[#9B2C2C]'
+            }`}
+          >
+            <Heart className="h-4 w-4" fill={isWishlisted ? 'currentColor' : 'none'} />
+          </button>
+          <button
+            type="button"
+            disabled={!inStock}
+            onClick={handleAdd}
+            className="inline-flex h-9 items-center gap-1.5 rounded-[2px] bg-[#1E3F35] px-4 text-[11px] font-bold uppercase tracking-[0.14em] text-[#FBF9F4] transition hover:bg-[#9B2C2C] disabled:opacity-40"
+          >
+            <ShoppingCart className="h-3.5 w-3.5" /> {inStock ? 'Add' : 'Out'}
+          </button>
+          <button
+            type="button"
+            disabled={!inStock}
+            onClick={handleBuy}
+            className="hidden h-9 items-center rounded-[2px] border border-[#9B2C2C] px-3 text-[11px] font-bold uppercase tracking-[0.14em] text-[#9B2C2C] transition hover:bg-[#9B2C2C] hover:text-white disabled:opacity-40 sm:inline-flex"
+          >
+            Buy
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // 5. KASA Atelier: Architectural Editorial Gallery Card (Home Decor & Furniture)
 export function KasaEditorialCard({ product }) {
   const { primaryImage, effectivePrice, discountPct, inStock, isWishlisted, handleAdd, handleWish } =

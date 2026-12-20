@@ -19,6 +19,8 @@ export function NotFoundPage() {
       ? 'electro-yellow'
       : activeSiteTheme === 'kasa'
       ? 'kasa-editorial'
+      : activeSiteTheme === 'folio'
+      ? 'folio-missing-chapter'
       : activeSiteTheme === 'techmall'
       ? 'dark-glitch'
       : activeSiteTheme === 'megabazaar'
@@ -32,7 +34,7 @@ export function NotFoundPage() {
   const { data: catData = [] } = useQuery({
     queryKey: ['categories', '404-cats'],
     queryFn: () => categoryApi.getCategories(),
-    enabled: variant === 'search-rescue' || variant === 'electro-yellow' || variant === 'kasa-editorial',
+    enabled: variant === 'search-rescue' || variant === 'electro-yellow' || variant === 'kasa-editorial' || variant === 'folio-missing-chapter',
   });
 
   const { data: prodData } = useQuery({
@@ -45,6 +47,52 @@ export function NotFoundPage() {
     e.preventDefault();
     navigate(q.trim() ? `/shop?q=${encodeURIComponent(q.trim())}` : '/shop');
   };
+
+  if (variant === 'folio-missing-chapter') {
+    return (
+      <div className="folio-plate-frame mx-auto max-w-2xl space-y-6 rounded-[3px] bg-[#FBF9F4] px-6 py-16 text-center shadow-[0_24px_56px_-28px_rgba(20,43,36,0.28)] sm:px-12">
+        <p className="text-[10.5px] font-bold uppercase tracking-[0.28em] text-[#9B2C2C]">
+          Folio &amp; Quill &middot; Index Error
+        </p>
+        <h1 className="folio-serif text-6xl font-bold text-[#1E3F35] sm:text-7xl">404</h1>
+        <p className="folio-serif text-2xl italic text-[#9B2C2C] sm:text-3xl">
+          Chapter Not Found
+        </p>
+        <p className="mx-auto max-w-md text-sm text-[#666B66]">
+          This leaf seems to have been misplaced between shelves. Search the catalog below or return to the main reading room.
+        </p>
+        <form onSubmit={handleSearch} className="mx-auto flex max-w-md overflow-hidden rounded-[2px] border border-[#1E3F35]/50 bg-white">
+          <input
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Search title, author, or stationery..."
+            className="h-11 flex-1 px-4 text-sm text-[#1C2321] outline-none"
+          />
+          <button type="submit" className="bg-[#1E3F35] px-5 text-[11px] font-bold uppercase tracking-[0.18em] text-[#FBF9F4] hover:bg-[#9B2C2C]">
+            Find
+          </button>
+        </form>
+        {catData.length > 0 && (
+          <div className="flex flex-wrap justify-center gap-2 pt-2">
+            {catData.slice(0, 6).map((c) => (
+              <Link
+                key={c._id}
+                to={`/category/${c.slug}`}
+                className="rounded-[2px] border border-[#DFD9CC] bg-white px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-[#1E3F35] transition hover:border-[#9B2C2C] hover:text-[#9B2C2C]"
+              >
+                {c.name}
+              </Link>
+            ))}
+          </div>
+        )}
+        <div className="pt-2">
+          <Link to="/" className="inline-flex items-center gap-2 rounded-[2px] bg-[#1E3F35] px-7 py-3 text-[11px] font-bold uppercase tracking-[0.2em] text-[#FBF9F4] transition hover:bg-[#9B2C2C]">
+            <Home className="h-3.5 w-3.5" /> Return to Bookshop
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   if (variant === 'kasa-editorial') {
     return (

@@ -6,6 +6,8 @@ import {
   DEFAULT_CIRCUITPRO_CONFIG,
   DEFAULT_KASA_CONFIG,
   KASA_COLOR_PRESETS,
+  DEFAULT_FOLIO_CONFIG,
+  FOLIO_COLOR_PRESETS,
   DEFAULT_CITRUS_CONFIG,
   DEFAULT_FASHION_CONFIG,
   DEFAULT_HARVEST_CONFIG,
@@ -829,6 +831,7 @@ export const useAdminMockStore = create((set, get) => ({
         'velvetmart',
         'circuitpro',
         'kasa',
+        'folio',
         'fashion',
         'organic',
         'mint',
@@ -936,6 +939,40 @@ export const useAdminMockStore = create((set, get) => ({
           sageColor: preset.sageColor,
           brassColor: preset.brassColor,
           timberColor: preset.timberColor,
+          canvasColor: preset.canvasColor,
+          surfaceColor: preset.surfaceColor,
+          inkColor: preset.inkColor,
+          mutedColor: preset.mutedColor,
+          lineColor: preset.lineColor,
+        },
+      };
+    }),
+
+  updateFolioConfig: (patch) =>
+    updateAndSync(set, get, 'siteThemeConfig', (s) => {
+      const current = s.siteThemeConfig ?? DEFAULT_SITE_THEME_CONFIG;
+      return {
+        ...current,
+        folio: {
+          ...(current.folio ?? DEFAULT_FOLIO_CONFIG),
+          ...patch,
+        },
+      };
+    }),
+
+  applyFolioPreset: (presetId) =>
+    updateAndSync(set, get, 'siteThemeConfig', (s) => {
+      const preset = FOLIO_COLOR_PRESETS.find((p) => p.id === presetId) || FOLIO_COLOR_PRESETS[0];
+      const current = s.siteThemeConfig ?? DEFAULT_SITE_THEME_CONFIG;
+      return {
+        ...current,
+        folio: {
+          ...(current.folio ?? DEFAULT_FOLIO_CONFIG),
+          presetId: preset.id,
+          primaryColor: preset.primaryColor,
+          primaryDarkColor: preset.primaryDarkColor,
+          ribbonColor: preset.ribbonColor,
+          goldColor: preset.goldColor,
           canvasColor: preset.canvasColor,
           surfaceColor: preset.surfaceColor,
           inkColor: preset.inkColor,
