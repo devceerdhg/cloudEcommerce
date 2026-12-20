@@ -2,10 +2,15 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { SlidersHorizontal, X, Search } from 'lucide-react';
+import { SlidersHorizontal, X, Search, LayoutGrid, List } from 'lucide-react';
 import { categoryApi } from '../../api/category.api';
 import { productApi } from '../../api/product.api';
 import { ProductCard } from '../../components/shop/ProductCard';
+import {
+  MegaBazaarListRow,
+  TechMallSpecRow,
+  VelvetMartSpotlightCard,
+} from '../../components/shop/ArchiveProductViews';
 import { ProductSkeleton } from '../../components/shop/ProductSkeleton';
 import { FilterSidebar } from '../../components/shop/FilterSidebar';
 import { CustomSelect } from '../../components/common/FormControls';
@@ -25,6 +30,8 @@ export function ShopPage() {
   const { slug: routeCategorySlug } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const [mbView, setMbView] = useState('grid'); // 'grid' | 'list'
+  const [tmView, setTmView] = useState('spec'); // 'spec' | 'grid'
   const loadMoreRef = useRef(null);
 
   const activeSiteTheme = useAdminMockStore((s) => s.siteThemeConfig?.activeTheme || 'default');
@@ -963,7 +970,258 @@ export function ShopPage() {
         </>
       )}
 
-      {/* Layout */}
+      {/* Layout — Distinct structural architecture per Marketplace theme */}
+      {isMegaBazaar ? (
+        /* MegaBazaar: NO Sidebar · Full-Width Top Filter Bar + 5-Col Dense Grid OR Flash Deal List */
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-xs">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="mr-1 font-black uppercase tracking-wider text-slate-400">Quick:</span>
+              {[
+                { label: 'Under ৳500', min: '', max: '500' },
+                { label: '৳500 – ৳1,500', min: '500', max: '1500' },
+                { label: '৳1,500+', min: '1500', max: '' },
+              ].map((r) => {
+                const active = filters.minPrice === r.min && filters.maxPrice === r.max;
+                return (
+                  <button
+                    key={r.label}
+                    type="button"
+                    onClick={() =>
+                      updateFilters({
+                        minPrice: active ? '' : r.min,
+                        maxPrice: active ? '' : r.max,
+                      })
+                    }
+                    className={`rounded-md border px-2.5 py-1 font-bold transition ${
+                      active
+                        ? 'border-[#EE4D2D] bg-[#EE4D2D] text-white'
+                        : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-[#EE4D2D]'
+                    }`}
+                  >
+                    {r.label}
+                  </button>
+                );
+              })}
+              <button
+                type="button"
+                onClick={() => updateFilters({ inStock: filters.inStock === 'true' ? '' : 'true' })}
+                className={`rounded-md border px-2.5 py-1 font-bold transition ${
+                  filters.inStock === 'true'
+                    ? 'border-emerald-600 bg-emerald-600 text-white'
+                    : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-emerald-500'
+                }`}
+              >
+                In Stock Only
+              </button>
+              {(filters.minPrice || filters.maxPrice || filters.inStock || filters.q || filters.brand) && (
+                <button type="button" onClick={resetFilters} className="ml-1 font-black text-[#EE4D2D] hover:underline">
+                  Reset
+                </button>
+              )}
+            </div>
+            <div className="flex items-center gap-1 rounded-md border border-slate-200 bg-slate-100 p-0.5">
+              <button
+                type="button"
+                onClick={() => setMbView('grid')}
+                className={`inline-flex items-center gap-1 rounded px-2.5 py-1 font-bold ${
+                  mbView === 'grid' ? 'bg-[#EE4D2D] text-white' : 'text-slate-600'
+                }`}
+              >
+                <LayoutGrid className="h-3.5 w-3.5" /> 5-Col
+              </button>
+              <button
+                type="button"
+                onClick={() => setMbView('list')}
+                className={`inline-flex items-center gap-1 rounded px-2.5 py-1 font-bold ${
+                  mbView === 'list' ? 'bg-[#EE4D2D] text-white' : 'text-slate-600'
+                }`}
+              >
+                <List className="h-3.5 w-3.5" /> Flash List
+              </button>
+            </div>
+          </div>
+
+          {isLoading ? (
+            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5">
+              {[...Array(10)].map((_, i) => <ProductSkeleton key={i} />)}
+            </div>
+          ) : products.length === 0 ? (
+            <div className="rounded-lg border border-slate-200 bg-white p-12 text-center">
+              <Search className="mx-auto mb-3 h-10 w-10 text-[#EE4D2D]/60" />
+              <h3 className="text-lg font-black text-slate-900">No flash deals match</h3>
+              <button type="button" onClick={resetFilters} className="mt-4 rounded-md bg-[#EE4D2D] px-6 py-2 text-xs font-black text-white">
+                Reset Filters
+              </button>
+            </div>
+          ) : mbView === 'list' ? (
+            <div className="space-y-2.5">
+              {products.map((product) => <MegaBazaarListRow key={product._id} product={product} />)}
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5">
+              {products.map((product) => <ProductCard key={product._id} product={product} />)}
+            </div>
+          )}
+
+          <div ref={loadMoreRef} className="mt-6 flex flex-col items-center justify-center gap-3">
+            {hasNextPage && (
+              <button type="button" disabled={isFetchingNextPage} onClick={() => fetchNextPage()} className="rounded-md bg-[#EE4D2D] px-7 py-2.5 text-xs font-black uppercase text-white">
+                {isFetchingNextPage ? 'Loading...' : 'Load More Flash Deals'}
+              </button>
+            )}
+          </div>
+        </div>
+      ) : isTechMall ? (
+        /* NexTech Mall: Dark Sticky Left Spec Sidebar + Spec-Sheet Comparison Rows (default) / Grid toggle */
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <aside className="hidden lg:sticky lg:top-28 lg:col-span-3 lg:block lg:self-start">
+            <div className="overflow-hidden rounded-xl border border-slate-800 bg-[#0F172A] p-4 text-slate-200 [&_button]:text-slate-300 [&_div.bg-white]:border-0 [&_div.bg-white]:bg-transparent [&_div.bg-white]:p-0 [&_h3]:text-cyan-400 [&_h4]:text-slate-400 [&_input]:border-slate-700 [&_input]:bg-slate-900 [&_input]:text-white [&_label]:text-slate-300">
+              <FilterSidebar
+                categories={categories}
+                brands={brands}
+                filters={filters}
+                onChange={updateFilters}
+                onReset={resetFilters}
+              />
+            </div>
+          </aside>
+
+          <div className="space-y-4 lg:col-span-9">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 font-mono text-xs">
+              <span className="font-bold text-slate-700">
+                DISPLAYING {products.length} / {pagination.total} UNITS
+              </span>
+              <div className="flex items-center gap-1 rounded-lg bg-slate-100 p-0.5">
+                <button
+                  type="button"
+                  onClick={() => setTmView('spec')}
+                  className={`inline-flex items-center gap-1 rounded-md px-3 py-1 font-bold ${
+                    tmView === 'spec' ? 'bg-[#0F172A] text-cyan-400' : 'text-slate-600'
+                  }`}
+                >
+                  <List className="h-3.5 w-3.5" /> Spec Sheet
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTmView('grid')}
+                  className={`inline-flex items-center gap-1 rounded-md px-3 py-1 font-bold ${
+                    tmView === 'grid' ? 'bg-[#0F172A] text-cyan-400' : 'text-slate-600'
+                  }`}
+                >
+                  <LayoutGrid className="h-3.5 w-3.5" /> Grid
+                </button>
+              </div>
+            </div>
+
+            {isLoading ? (
+              <div className="space-y-3">
+                {[...Array(4)].map((_, i) => <div key={i} className="h-40 animate-pulse rounded-xl bg-slate-200" />)}
+              </div>
+            ) : products.length === 0 ? (
+              <div className="rounded-xl border border-slate-300 bg-white p-12 text-center">
+                <Search className="mx-auto mb-3 h-10 w-10 text-[#2563EB]/60" />
+                <h3 className="font-mono text-base font-bold text-[#0F172A]">NO_MATCHING_SPECS</h3>
+                <button type="button" onClick={resetFilters} className="mt-4 rounded-lg bg-[#2563EB] px-6 py-2 font-mono text-xs font-bold text-white">
+                  RESET_QUERY
+                </button>
+              </div>
+            ) : tmView === 'spec' ? (
+              <div className="space-y-3">
+                {products.map((product) => <TechMallSpecRow key={product._id} product={product} />)}
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3">
+                {products.map((product) => <ProductCard key={product._id} product={product} />)}
+              </div>
+            )}
+
+            <div ref={loadMoreRef} className="mt-6 flex justify-center">
+              {hasNextPage && (
+                <button type="button" disabled={isFetchingNextPage} onClick={() => fetchNextPage()} className="rounded-lg bg-[#0F172A] px-7 py-2.5 font-mono text-xs font-bold text-cyan-400">
+                  {isFetchingNextPage ? 'LOADING...' : 'LOAD_MORE_UNITS'}
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      ) : isVelvetMart ? (
+        /* VelvetMart Prime: NO Sidebar · Visual Circular Strip + 2-Col Spotlight Featured + 4-Col Grid */
+        <div className="space-y-8">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-full border border-indigo-100 bg-white px-5 py-2.5 shadow-2xs text-xs">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => updateFilters({ inStock: filters.inStock === 'true' ? '' : 'true' })}
+                className={`rounded-full px-3.5 py-1 font-bold transition ${
+                  filters.inStock === 'true' ? 'bg-[#3730A3] text-white' : 'bg-[#F8F9FC] text-zinc-700 hover:bg-[#EEF2FF]'
+                }`}
+              >
+                Ready to Ship
+              </button>
+              <button
+                type="button"
+                onClick={() => updateFilters({ sort: 'popular' })}
+                className={`rounded-full px-3.5 py-1 font-bold transition ${
+                  filters.sort === 'popular' ? 'bg-[#D97706] text-white' : 'bg-[#F8F9FC] text-zinc-700 hover:bg-[#FEF3C7]'
+                }`}
+              >
+                Prime Favorites
+              </button>
+              <button
+                type="button"
+                onClick={() => updateFilters({ sort: 'price_asc' })}
+                className={`rounded-full px-3.5 py-1 font-bold transition ${
+                  filters.sort === 'price_asc' ? 'bg-[#3730A3] text-white' : 'bg-[#F8F9FC] text-zinc-700 hover:bg-[#EEF2FF]'
+                }`}
+              >
+                Lowest Price
+              </button>
+            </div>
+            <span className="font-semibold text-zinc-500">{pagination.total} Curated Picks</span>
+          </div>
+
+          {isLoading ? (
+            <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+              {[...Array(8)].map((_, i) => <ProductSkeleton key={i} />)}
+            </div>
+          ) : products.length === 0 ? (
+            <div className="rounded-[28px] border border-indigo-100 bg-white p-12 text-center">
+              <Search className="mx-auto mb-3 h-10 w-10 text-[#3730A3]/50" />
+              <h3 className="font-serif text-xl font-bold text-zinc-900">No items match your search</h3>
+              <button type="button" onClick={resetFilters} className="mt-4 rounded-full bg-[#3730A3] px-6 py-2.5 text-xs font-bold text-white">
+                Show All Picks
+              </button>
+            </div>
+          ) : (
+            <>
+              {/* First 2 items displayed as Wide Editorial Spotlight Cards */}
+              {products.length >= 2 && (
+                <div className="grid gap-5 lg:grid-cols-2">
+                  {products.slice(0, 2).map((product) => (
+                    <VelvetMartSpotlightCard key={product._id} product={product} />
+                  ))}
+                </div>
+              )}
+
+              {/* Remaining items in spacious 4-column boutique grid */}
+              <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+                {(products.length >= 2 ? products.slice(2) : products).map((product) => (
+                  <ProductCard key={product._id} product={product} />
+                ))}
+              </div>
+            </>
+          )}
+
+          <div ref={loadMoreRef} className="mt-6 flex justify-center">
+            {hasNextPage && (
+              <button type="button" disabled={isFetchingNextPage} onClick={() => fetchNextPage()} className="rounded-full bg-[#3730A3] px-8 py-3 text-xs font-bold uppercase tracking-wider text-white">
+                {isFetchingNextPage ? 'Loading...' : 'Explore More'}
+              </button>
+            )}
+          </div>
+        </div>
+      ) : (
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-4">
         <aside className="hidden lg:sticky lg:top-24 lg:block lg:max-h-[calc(100vh-7rem)] lg:self-start lg:overflow-y-auto lg:pr-1">
           <FilterSidebar
@@ -1037,6 +1295,7 @@ export function ShopPage() {
           )}
         </div>
       </div>
+      )}
 
       {/* Mobile Filter Drawer via Portal */}
       {mobileFiltersOpen &&

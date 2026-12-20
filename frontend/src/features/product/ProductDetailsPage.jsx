@@ -11,11 +11,15 @@ import { useAdminMockStore } from '../../store/adminMockStore';
 import { getDiscountPercent } from '../../utils/formatPrice';
 import { DEFAULT_PRODUCT_IMAGE } from '../../utils/defaultImages';
 import { ProductSeo } from './components/ProductSeo';
+import { BackInStockAlertForm } from './components/BackInStockAlertForm';
 import { getVariantLabel, recordRecentlyViewed } from '../../utils/productHelpers';
 import { trackEvent } from '../../utils/tracker';
 import { DefaultProductLayout } from './layouts/DefaultProductLayout';
 import { TrustShowcaseLayout } from './layouts/TrustShowcaseLayout';
 import { MinimalBoutiqueLayout } from './layouts/MinimalBoutiqueLayout';
+import { MegaBazaarProductLayout } from './layouts/MegaBazaarProductLayout';
+import { TechMallProductLayout } from './layouts/TechMallProductLayout';
+import { VelvetMartProductLayout } from './layouts/VelvetMartProductLayout';
 import { SizeGuideButton } from './SizeGuideButton';
 
 export function ProductDetailsPage() {
@@ -34,6 +38,7 @@ export function ProductDetailsPage() {
   const isWishlisted = useWishlistStore((s) => s.isWishlisted);
   const toggleWishlist = useWishlistStore((s) => s.toggleItem);
   const productPageStyle = useAdminMockStore((s) => s.storefrontCms?.productPageStyle || 'default');
+  const activeSiteTheme = useAdminMockStore((s) => s.siteThemeConfig?.activeTheme || 'default');
   const lowStockThreshold = useAdminMockStore((s) => s.generalSettings?.lowStockThreshold ?? 8);
 
   const { data, isLoading, isError, error, refetch } = useQuery({
@@ -262,11 +267,17 @@ export function ProductDetailsPage() {
   };
 
   const LayoutComponent =
-    productPageStyle === 'trust-showcase'
-      ? TrustShowcaseLayout
-      : productPageStyle === 'minimal-boutique'
-        ? MinimalBoutiqueLayout
-        : DefaultProductLayout;
+    activeSiteTheme === 'megabazaar'
+      ? MegaBazaarProductLayout
+      : activeSiteTheme === 'techmall'
+        ? TechMallProductLayout
+        : activeSiteTheme === 'velvetmart'
+          ? VelvetMartProductLayout
+          : productPageStyle === 'trust-showcase'
+            ? TrustShowcaseLayout
+            : productPageStyle === 'minimal-boutique'
+              ? MinimalBoutiqueLayout
+              : DefaultProductLayout;
 
   return (
     <>
@@ -278,6 +289,13 @@ export function ProductDetailsPage() {
         primaryImage={images[selectedImageIdx]?.url || images[0]?.url}
       />
       <LayoutComponent {...layoutProps} />
+      {currentStock <= 0 && (
+        <BackInStockAlertForm
+          productId={product._id}
+          variantId={selectedVariant?._id || ''}
+          productName={product.name}
+        />
+      )}
       <SizeGuideButton
         productId={product._id}
         categoryId={product.category?._id || product.category}
