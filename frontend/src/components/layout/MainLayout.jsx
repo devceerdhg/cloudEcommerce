@@ -16,7 +16,7 @@ import { CartDrawer } from '../shop/CartDrawer';
 import { FlyToCartOverlay } from '../shop/FlyToCartOverlay';
 import { useAdminMockStore } from '../../store/adminMockStore';
 import { useAuthStore } from '../../store/authStore';
-import { DEFAULT_MARKETPLACE_CONFIG } from '../../utils/siteThemeDefaults';
+import { DEFAULT_FASHION_CONFIG, DEFAULT_MARKETPLACE_CONFIG } from '../../utils/siteThemeDefaults';
 import { isBackofficeUser } from '../../utils/permissions';
 
 const THEME_CSS_VARS = [
@@ -35,16 +35,32 @@ export function MainLayout() {
   const storeName = useAdminMockStore((s) => s.generalSettings.storeName);
   const activeTheme = useAdminMockStore((s) => s.siteThemeConfig?.activeTheme || 'default');
   const mp = useAdminMockStore((s) => s.siteThemeConfig?.marketplace) || DEFAULT_MARKETPLACE_CONFIG;
+  const fsh = useAdminMockStore((s) => s.siteThemeConfig?.fashion) || DEFAULT_FASHION_CONFIG;
   const user = useAuthStore((s) => s.user);
   const location = useLocation();
 
   const isMarketplace = activeTheme === 'marketplace';
+  const isFashion = activeTheme === 'fashion';
 
   useEffect(() => {
     const root = document.documentElement;
-    if (!isMarketplace) {
+    if (!isMarketplace && !isFashion) {
       THEME_CSS_VARS.forEach((v) => root.style.removeProperty(v));
       return undefined;
+    }
+
+    if (isFashion) {
+      root.style.setProperty('--color-canvas', fsh.canvasColor || '#FAF8F5');
+      root.style.setProperty('--color-ink', fsh.inkColor || '#141414');
+      root.style.setProperty('--color-ink-muted', fsh.mutedColor || '#66635E');
+      root.style.setProperty('--color-line', fsh.lineColor || '#E5E0D8');
+      root.style.setProperty('--color-rose-brand', fsh.accentColor || '#9C7A54');
+      root.style.setProperty('--color-rose-deep', fsh.accentDarkColor || '#7C5E3C');
+      root.style.setProperty('--color-rose-tint', fsh.tintColor || '#F3EDE4');
+      root.style.removeProperty('--font-serif');
+      return () => {
+        THEME_CSS_VARS.forEach((v) => root.style.removeProperty(v));
+      };
     }
 
     root.style.setProperty('--color-canvas', mp.canvasColor || '#F3F4F6');
@@ -68,6 +84,7 @@ export function MainLayout() {
     };
   }, [
     isMarketplace,
+    isFashion,
     mp.canvasColor,
     mp.inkColor,
     mp.mutedColor,
@@ -76,6 +93,13 @@ export function MainLayout() {
     mp.primaryDarkColor,
     mp.tintColor,
     mp.headingFont,
+    fsh.canvasColor,
+    fsh.inkColor,
+    fsh.mutedColor,
+    fsh.lineColor,
+    fsh.accentColor,
+    fsh.accentDarkColor,
+    fsh.tintColor,
   ]);
 
   const isAuthRoute = location.pathname === '/login' || location.pathname === '/register';

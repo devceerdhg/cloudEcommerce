@@ -249,14 +249,135 @@ export const DEFAULT_THEME_CATEGORIES = [
   },
 ];
 
+export const FASHION_COLOR_PRESETS = [
+  {
+    id: 'noir-ivory',
+    name: 'Noir & Ivory',
+    desc: 'Timeless monochrome luxury with warm champagne accent',
+    canvasColor: '#FAF8F5',
+    inkColor: '#141414',
+    mutedColor: '#66635E',
+    lineColor: '#E5E0D8',
+    accentColor: '#9C7A54',
+    accentDarkColor: '#7C5E3C',
+    tintColor: '#F3EDE4',
+  },
+  {
+    id: 'sand-atelier',
+    name: 'Warm Sand Atelier',
+    desc: 'Soft linen & terracotta tones for effortless resort & ethnic fashion',
+    canvasColor: '#FBF7F2',
+    inkColor: '#2B2118',
+    mutedColor: '#7A6A5B',
+    lineColor: '#E8DDD0',
+    accentColor: '#B85D3B',
+    accentDarkColor: '#92452A',
+    tintColor: '#F4E8DE',
+  },
+  {
+    id: 'burgundy-couture',
+    name: 'Burgundy Couture',
+    desc: 'Deep wine accents tailored for festive sarees, panjabis & eveningwear',
+    canvasColor: '#FAF7F7',
+    inkColor: '#1C1417',
+    mutedColor: '#6A5B60',
+    lineColor: '#E6DCDE',
+    accentColor: '#7A1F3D',
+    accentDarkColor: '#5B152C',
+    tintColor: '#F5EAED',
+  },
+  {
+    id: 'sage-editorial',
+    name: 'Sage Editorial',
+    desc: 'Calm botanical neutral palette for modern minimal streetwear & linen',
+    canvasColor: '#F7F8F6',
+    inkColor: '#1A201D',
+    mutedColor: '#5F6963',
+    lineColor: '#DDE2DD',
+    accentColor: '#3F6254',
+    accentDarkColor: '#2E493E',
+    tintColor: '#EBF0EC',
+  },
+];
+
+export const DEFAULT_FASHION_CONFIG = {
+  presetId: 'noir-ivory',
+  canvasColor: '#FAF8F5',
+  inkColor: '#141414',
+  mutedColor: '#66635E',
+  lineColor: '#E5E0D8',
+  accentColor: '#9C7A54',
+  accentDarkColor: '#7C5E3C',
+  tintColor: '#F3EDE4',
+
+  // Hero & Editorial Copy
+  heroEyebrow: 'ATELIER EDIT · 2026',
+  heroTitle: 'Timeless silhouettes for modern living.',
+  heroSubtitle:
+    'Discover curated seasonal collections crafted for everyday poise, festive occasions, and effortless elegance.',
+  heroPrimaryCta: 'Shop Collection',
+  heroPrimaryUrl: '/shop',
+  heroSecondaryCta: 'Explore Lookbook',
+  heroSecondaryUrl: '/campaigns',
+  heroImageUrl:
+    'https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=1400&q=85',
+  heroSideImageUrl:
+    'https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=900&q=80',
+
+  // Ticker / Marquee
+  showMarquee: true,
+  marqueeText:
+    'NEW SEASON ARRIVALS  ·  EXPRESS NATIONWIDE DELIVERY  ·  CASH ON DELIVERY AVAILABLE  ·  7-DAY EASY EXCHANGE  ·  CRAFTED FOR TIMELESS STYLE',
+
+  // Sections & Lookbook
+  showCategories: true,
+  showLookbook: true,
+  showStoryBanner: true,
+  showTrustBar: true,
+
+  lookbookCards: [
+    {
+      id: 'lb-1',
+      eyebrow: 'CAPSULE 01',
+      title: 'Refined Everyday Wardrobe',
+      subtitle: 'Breathable linen, tailored cuts & neutral staples',
+      ctaText: 'Shop Essentials',
+      linkUrl: '/shop?sort=newest',
+      imageUrl:
+        'https://images.unsplash.com/photo-1469334031218-e382a71b716b?auto=format&fit=crop&w=1000&q=80',
+    },
+    {
+      id: 'lb-2',
+      eyebrow: 'CAPSULE 02',
+      title: 'Festive & Evening Edit',
+      subtitle: 'Statement pieces designed for memorable gatherings',
+      ctaText: 'View Edit',
+      linkUrl: '/campaigns',
+      imageUrl:
+        'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=1000&q=80',
+    },
+  ],
+
+  storyEyebrow: 'THE HOUSE PHILOSOPHY',
+  storyTitle: 'Designed to be worn season after season.',
+  storyBody:
+    'Every piece is thoughtfully selected for fabric drape, clean tailoring, and lasting comfort — delivered directly to your doorstep across all 64 districts.',
+  storyCta: 'Explore All Pieces',
+  storyUrl: '/shop',
+  storyImageUrl:
+    'https://images.unsplash.com/photo-1441984904996-e0b6ba687e04?auto=format&fit=crop&w=1200&q=80',
+};
+
 export const DEFAULT_THEME_ASSIGNMENTS = {
-  default: 'fashion',
+  default: 'beauty',
   marketplace: 'marketplace',
+  fashion: 'fashion',
 };
 
 export const DEFAULT_SITE_THEME_CONFIG = {
-  activeTheme: 'default', // 'default' | 'marketplace'
+  activeTheme: 'default', // 'default' | 'marketplace' | 'fashion'
   marketplace: DEFAULT_MARKETPLACE_CONFIG,
+  fashion: DEFAULT_FASHION_CONFIG,
   themeCategories: DEFAULT_THEME_CATEGORIES,
   themeAssignments: DEFAULT_THEME_ASSIGNMENTS,
 };
@@ -264,12 +385,17 @@ export const DEFAULT_SITE_THEME_CONFIG = {
 export function mergeSiteThemeConfig(remote) {
   if (!remote || typeof remote !== 'object') return DEFAULT_SITE_THEME_CONFIG;
   const mp = remote.marketplace || {};
+  const fsh = remote.fashion || {};
   const cats =
     Array.isArray(remote.themeCategories) && remote.themeCategories.length > 0
       ? remote.themeCategories
       : DEFAULT_THEME_CATEGORIES;
+  const active =
+    remote.activeTheme === 'marketplace' || remote.activeTheme === 'fashion'
+      ? remote.activeTheme
+      : 'default';
   return {
-    activeTheme: remote.activeTheme === 'marketplace' ? 'marketplace' : 'default',
+    activeTheme: active,
     marketplace: {
       ...DEFAULT_MARKETPLACE_CONFIG,
       ...mp,
@@ -285,6 +411,14 @@ export function mergeSiteThemeConfig(remote) {
         Array.isArray(mp.trustBadges) && mp.trustBadges.length >= 4
           ? mp.trustBadges
           : DEFAULT_MARKETPLACE_CONFIG.trustBadges,
+    },
+    fashion: {
+      ...DEFAULT_FASHION_CONFIG,
+      ...fsh,
+      lookbookCards:
+        Array.isArray(fsh.lookbookCards) && fsh.lookbookCards.length >= 2
+          ? fsh.lookbookCards
+          : DEFAULT_FASHION_CONFIG.lookbookCards,
     },
     themeCategories: cats,
     themeAssignments: {

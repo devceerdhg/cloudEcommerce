@@ -1,8 +1,10 @@
 import { create } from 'zustand';
 import { storeConfigApi } from '../api/storeConfig.api';
 import {
+  DEFAULT_FASHION_CONFIG,
   DEFAULT_MARKETPLACE_CONFIG,
   DEFAULT_SITE_THEME_CONFIG,
+  FASHION_COLOR_PRESETS,
   MARKETPLACE_COLOR_PRESETS,
   mergeSiteThemeConfig,
 } from '../utils/siteThemeDefaults';
@@ -779,7 +781,57 @@ export const useAdminMockStore = create((set, get) => ({
   setActiveSiteTheme: (themeId) =>
     updateAndSync(set, get, 'siteThemeConfig', (s) => ({
       ...(s.siteThemeConfig ?? DEFAULT_SITE_THEME_CONFIG),
-      activeTheme: themeId === 'marketplace' ? 'marketplace' : 'default',
+      activeTheme:
+        themeId === 'marketplace' || themeId === 'fashion' ? themeId : 'default',
+    })),
+
+  updateFashionConfig: (patch) =>
+    updateAndSync(set, get, 'siteThemeConfig', (s) => {
+      const current = s.siteThemeConfig ?? DEFAULT_SITE_THEME_CONFIG;
+      return {
+        ...current,
+        fashion: {
+          ...(current.fashion ?? DEFAULT_FASHION_CONFIG),
+          ...patch,
+        },
+      };
+    }),
+
+  applyFashionColorPreset: (presetId) =>
+    updateAndSync(set, get, 'siteThemeConfig', (s) => {
+      const preset =
+        FASHION_COLOR_PRESETS.find((p) => p.id === presetId) || FASHION_COLOR_PRESETS[0];
+      const current = s.siteThemeConfig ?? DEFAULT_SITE_THEME_CONFIG;
+      return {
+        ...current,
+        fashion: {
+          ...(current.fashion ?? DEFAULT_FASHION_CONFIG),
+          presetId: preset.id,
+          canvasColor: preset.canvasColor,
+          inkColor: preset.inkColor,
+          mutedColor: preset.mutedColor,
+          lineColor: preset.lineColor,
+          accentColor: preset.accentColor,
+          accentDarkColor: preset.accentDarkColor,
+          tintColor: preset.tintColor,
+        },
+      };
+    }),
+
+  updateFashionLookbookCard: (index, patch) =>
+    updateAndSync(set, get, 'siteThemeConfig', (s) => {
+      const current = s.siteThemeConfig ?? DEFAULT_SITE_THEME_CONFIG;
+      const fsh = current.fashion ?? DEFAULT_FASHION_CONFIG;
+      const lookbookCards = (fsh.lookbookCards || DEFAULT_FASHION_CONFIG.lookbookCards).map(
+        (item, idx) => (idx === index ? { ...item, ...patch } : item)
+      );
+      return { ...current, fashion: { ...fsh, lookbookCards } };
+    }),
+
+  resetFashionConfig: () =>
+    updateAndSync(set, get, 'siteThemeConfig', (s) => ({
+      ...(s.siteThemeConfig ?? DEFAULT_SITE_THEME_CONFIG),
+      fashion: DEFAULT_FASHION_CONFIG,
     })),
 
   updateMarketplaceConfig: (patch) =>

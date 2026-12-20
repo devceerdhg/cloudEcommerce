@@ -17,6 +17,9 @@ import { lazyWithRetry } from '../../utils/lazyWithRetry';
 const MarketplaceHomePage = lazyWithRetry(() =>
   import('./MarketplaceHomePage').then((m) => ({ default: m.MarketplaceHomePage }))
 );
+const FashionHomePage = lazyWithRetry(() =>
+  import('./FashionHomePage').then((m) => ({ default: m.FashionHomePage }))
+);
 
 function DefaultBoutiqueHomePage() {
   const storefrontCms = useAdminMockStore((s) => s.storefrontCms);
@@ -217,6 +220,13 @@ export function HomePage() {
     return (
       <Suspense fallback={<div className="min-h-[60vh]" />}>
         <MarketplaceHomePage />
+      </Suspense>
+    );
+  }
+  if (activeTheme === 'fashion') {
+    return (
+      <Suspense fallback={<div className="min-h-[60vh]" />}>
+        <FashionHomePage />
       </Suspense>
     );
   }
