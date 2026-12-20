@@ -2,6 +2,8 @@ import { create } from 'zustand';
 import { storeConfigApi } from '../api/storeConfig.api';
 import {
   CITRUS_COLOR_PRESETS,
+  CIRCUITPRO_COLOR_PRESETS,
+  DEFAULT_CIRCUITPRO_CONFIG,
   DEFAULT_CITRUS_CONFIG,
   DEFAULT_FASHION_CONFIG,
   DEFAULT_HARVEST_CONFIG,
@@ -242,12 +244,28 @@ const INITIAL_STATE = {
     },
     {
       id: 'sslcommerz',
-      name: 'SSLCommerz (bKash, Nagad, Visa/Mastercard)',
+      name: 'SSLCommerz (Cards, MFS & Net Banking)',
       description: 'Accept mobile wallets and local/international cards.',
       enabled: true,
       mode: 'SANDBOX',
       feePercent: 2.5,
       storeId: 'maisonrose_sandbox',
+    },
+    {
+      id: 'bkash',
+      name: 'bKash (Direct Tokenized Checkout)',
+      description: 'Pay directly with your bKash account — instant verification.',
+      enabled: false,
+      mode: 'SANDBOX',
+      feePercent: 1.5,
+    },
+    {
+      id: 'nagad',
+      name: 'Nagad (Direct Checkout)',
+      description: 'Pay directly with your Nagad mobile wallet.',
+      enabled: false,
+      mode: 'SANDBOX',
+      feePercent: 1.5,
     },
     {
       id: 'bank',
@@ -406,7 +424,16 @@ function mergeRemoteConfig(base, remote) {
   if (!remote || typeof remote !== 'object') return {};
   return {
     ...(remote.shippingZones ? { shippingZones: remote.shippingZones } : {}),
-    ...(remote.paymentGateways ? { paymentGateways: remote.paymentGateways } : {}),
+    ...(remote.paymentGateways
+      ? {
+          paymentGateways: [
+            ...remote.paymentGateways,
+            ...base.paymentGateways.filter(
+              (def) => !remote.paymentGateways.some((gw) => gw.id === def.id)
+            ),
+          ],
+        }
+      : {}),
     ...(remote.deliveryMethods ? { deliveryMethods: remote.deliveryMethods } : {}),
     ...(remote.checkoutConfig
       ? {
@@ -798,6 +825,7 @@ export const useAdminMockStore = create((set, get) => ({
         'megabazaar',
         'techmall',
         'velvetmart',
+        'circuitpro',
         'fashion',
         'organic',
         'mint',
@@ -840,6 +868,41 @@ export const useAdminMockStore = create((set, get) => ({
         velvetmart: {
           ...(current.velvetmart ?? DEFAULT_VELVETMART_CONFIG),
           ...patch,
+        },
+      };
+    }),
+
+  updateCircuitProConfig: (patch) =>
+    updateAndSync(set, get, 'siteThemeConfig', (s) => {
+      const current = s.siteThemeConfig ?? DEFAULT_SITE_THEME_CONFIG;
+      return {
+        ...current,
+        circuitpro: {
+          ...(current.circuitpro ?? DEFAULT_CIRCUITPRO_CONFIG),
+          ...patch,
+        },
+      };
+    }),
+
+  applyCircuitProPreset: (presetId) =>
+    updateAndSync(set, get, 'siteThemeConfig', (s) => {
+      const preset =
+        CIRCUITPRO_COLOR_PRESETS.find((p) => p.id === presetId) || CIRCUITPRO_COLOR_PRESETS[0];
+      const current = s.siteThemeConfig ?? DEFAULT_SITE_THEME_CONFIG;
+      return {
+        ...current,
+        circuitpro: {
+          ...(current.circuitpro ?? DEFAULT_CIRCUITPRO_CONFIG),
+          presetId: preset.id,
+          primaryColor: preset.primaryColor,
+          primaryDarkColor: preset.primaryDarkColor,
+          voltColor: preset.voltColor,
+          obsidianColor: preset.obsidianColor,
+          canvasColor: preset.canvasColor,
+          tintColor: preset.tintColor,
+          inkColor: preset.inkColor,
+          mutedColor: preset.mutedColor,
+          lineColor: preset.lineColor,
         },
       };
     }),

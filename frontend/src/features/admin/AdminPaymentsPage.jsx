@@ -1,20 +1,33 @@
-import { useState } from 'react';
-import { CreditCard, Banknote, Landmark, Pencil, Check, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { CreditCard, Banknote, Landmark, Smartphone, Pencil, Check, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAdminMockStore } from '../../store/adminMockStore';
+import { paymentApi } from '../../api/payment.api';
 import { StatusBadge } from '../../components/admin/StatusBadge';
 import { CustomSelect } from '../../components/common/FormControls';
 
 const ICON_MAP = {
   cod: Banknote,
   sslcommerz: CreditCard,
+  bkash: Smartphone,
+  nagad: Smartphone,
   bank: Landmark,
 };
+
+const ONLINE_GATEWAY_IDS = ['sslcommerz', 'bkash', 'nagad'];
 
 export function AdminPaymentsPage() {
   const { paymentGateways, toggleGateway, updateGateway } = useAdminMockStore();
   const [editingId, setEditingId] = useState(null);
   const [editForm, setEditForm] = useState({ name: '', description: '' });
+  const [serverMethods, setServerMethods] = useState(null);
+
+  useEffect(() => {
+    paymentApi
+      .getAvailableMethods()
+      .then((data) => setServerMethods(data))
+      .catch(() => setServerMethods(null));
+  }, []);
 
   const startEdit = (gw) => {
     setEditingId(gw.id);
@@ -111,7 +124,7 @@ export function AdminPaymentsPage() {
                       </>
                     )}
 
-                    {gw.id === 'sslcommerz' && (
+                    {ONLINE_GATEWAY_IDS.includes(gw.id) && (
                       <div className="mt-3 flex flex-wrap items-center gap-3 text-xs">
                         <div className="flex items-center gap-2 text-slate-600">
                           <span>Mode:</span>
@@ -120,7 +133,7 @@ export function AdminPaymentsPage() {
                             className="w-32"
                             onChange={(mode) => {
                               updateGateway(gw.id, { mode });
-                              toast.success(`SSLCommerz switched to ${mode}`);
+                              toast.success(`${gw.name} switched to ${mode}`);
                             }}
                             options={[
                               { value: 'SANDBOX', label: 'SANDBOX' },
@@ -128,7 +141,22 @@ export function AdminPaymentsPage() {
                             ]}
                           />
                         </div>
-                        <span className="text-slate-400">Store ID: {gw.storeId}</span>
+                        {gw.id === 'sslcommerz' && gw.storeId && (
+                          <span className="text-slate-400">Store ID: {gw.storeId}</span>
+                        )}
+                        {serverMethods && (
+                          <span
+                            className={`rounded-md px-2 py-0.5 text-[10px] font-bold ${
+                              serverMethods[gw.id]
+                                ? 'bg-emerald-50 text-emerald-700'
+                                : 'bg-amber-50 text-amber-700'
+                            }`}
+                          >
+                            {serverMethods[gw.id]
+                              ? 'Server Ready'
+                              : `Set ${gw.id === 'bkash' ? 'BKASH_*' : gw.id === 'nagad' ? 'NAGAD_*' : 'SSLCZ_*'} in .env`}
+                          </span>
+                        )}
                       </div>
                     )}
                   </div>
