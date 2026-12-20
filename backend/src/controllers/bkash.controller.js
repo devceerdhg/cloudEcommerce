@@ -19,7 +19,7 @@ export const initBkashPayment = asyncHandler(async (req, res) => {
   const { orderNumber } = req.body;
   if (!orderNumber) throw new ApiError(400, 'Order number is required');
 
-  if (!isBkashConfigured()) {
+  if (!(await isBkashConfigured())) {
     throw new ApiError(503, 'bKash direct payment is not configured yet');
   }
 

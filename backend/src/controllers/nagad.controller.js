@@ -14,7 +14,7 @@ export const initNagadPayment = asyncHandler(async (req, res) => {
   const { orderNumber } = req.body;
   if (!orderNumber) throw new ApiError(400, 'Order number is required');
 
-  if (!isNagadConfigured()) {
+  if (!(await isNagadConfigured())) {
     throw new ApiError(503, 'Nagad direct payment is not configured yet');
   }
 

@@ -8,9 +8,9 @@ import { logSystemActivity } from '../services/audit.service.js';
 import {
   confirmSslcommerzNotPaid,
   isMockGatewayAllowed,
-  isSslcommerzConfigured,
   verifySslcommerzCallback,
 } from '../services/sslcommerz.service.js';
+import { getSslcommerzCreds } from '../services/paymentConfig.service.js';
 import { ApiError } from '../utils/ApiError.js';
 import { ApiResponse } from '../utils/ApiResponse.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
@@ -34,7 +34,9 @@ export const initSSLCommerzPayment = asyncHandler(async (req, res) => {
     throw new ApiError(400, 'This order has been cancelled');
   }
 
-  if (!isSslcommerzConfigured() && !isMockGatewayAllowed()) {
+  const sslCreds = await getSslcommerzCreds();
+  const mockAllowed = await isMockGatewayAllowed();
+  if (!sslCreds.configured && !mockAllowed) {
     throw new ApiError(503, 'Online payment is not available right now');
   }
 
@@ -50,16 +52,16 @@ export const initSSLCommerzPayment = asyncHandler(async (req, res) => {
     status: 'INITIATED',
   });
 
-  if (isSslcommerzConfigured()) {
-    const sslUrl = env.sslczIsLive
+  if (sslCreds.configured) {
+    const sslUrl = sslCreds.isLive
       ? 'https://securepay.sslcommerz.com/gwprocess/v4/api.php'
       : 'https://sandbox.sslcommerz.com/gwprocess/v4/api.php';
 
     const customerEmail = req.user?.email || order.shippingAddress?.email || order.guestEmail || 'customer@example.com';
 
     const formBody = new URLSearchParams({
-      store_id: env.sslczStoreId,
-      store_passwd: env.sslczStorePasswd,
+      store_id: sslCreds.storeId,
+      store_passwd: sslCreds.storePasswd,
       total_amount: String(order.totalAmount),
       currency: 'BDT',
       tran_id: tranId,
@@ -103,7 +105,7 @@ export const initSSLCommerzPayment = asyncHandler(async (req, res) => {
         {
           gatewayUrl: sslData.GatewayPageURL,
           transactionId: tranId,
-          mode: env.sslczIsLive ? 'LIVE' : 'SANDBOX',
+          mode: sslCreds.mode,
         },
         'Payment session initialized'
       )
@@ -294,7 +296,8 @@ export const sslcommerzIpn = asyncHandler(async (req, res) => {
   }
 
   // IPN must never be trusted in mock mode — only a real gateway can confirm via IPN.
-  if (!isSslcommerzConfigured()) {
+  const sslCredsIpn = await getSslcommerzCreds();
+  if (!sslCredsIpn.configured) {
     flagSuspiciousCallback(payment, 'ipn_without_gateway', req.body, 'SSLCommerz IPN');
     return res.status(200).json({ received: true });
   }

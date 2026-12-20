@@ -1,20 +1,19 @@
-import { env } from '../config/env.js';
+import { getBkashCreds } from './paymentConfig.service.js';
 
 const SANDBOX_BASE = 'https://tokenized.sandbox.bka.sh/v1.2.0-beta';
 const LIVE_BASE = 'https://tokenized.pay.bka.sh/v1.2.0-beta';
 
-let cachedToken = { idToken: '', expiresAt: 0 };
+let cachedToken = { idToken: '', expiresAt: 0, cacheKey: '' };
 
-export const isBkashConfigured = () =>
-  Boolean(env.bkashAppKey && env.bkashAppSecret && env.bkashUsername && env.bkashPassword);
+export const isBkashConfigured = async () => (await getBkashCreds()).configured;
 
-const baseUrl = () => (env.bkashIsLive ? LIVE_BASE : SANDBOX_BASE);
+const baseUrl = (isLive) => (isLive ? LIVE_BASE : SANDBOX_BASE);
 
-const bkashFetch = async (path, { headers = {}, body, timeoutMs = 15000 } = {}) => {
+const bkashFetch = async (isLive, path, { headers = {}, body, timeoutMs = 15000 } = {}) => {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const res = await fetch(`${baseUrl()}${path}`, {
+    const res = await fetch(`${baseUrl(isLive)}${path}`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -34,19 +33,21 @@ const bkashFetch = async (path, { headers = {}, body, timeoutMs = 15000 } = {}) 
   }
 };
 
-export async function getBkashIdToken() {
-  if (cachedToken.idToken && Date.now() < cachedToken.expiresAt - 60_000) {
-    return cachedToken.idToken;
+export async function getBkashIdToken({ forceRefresh = false } = {}) {
+  const creds = await getBkashCreds();
+  const key = `${creds.mode}:${creds.appKey}:${creds.username}`;
+  if (!forceRefresh && cachedToken.idToken && cachedToken.cacheKey === key && Date.now() < cachedToken.expiresAt - 60_000) {
+    return { idToken: cachedToken.idToken, creds };
   }
 
-  const data = await bkashFetch('/tokenized/checkout/token/grant', {
+  const data = await bkashFetch(creds.isLive, '/tokenized/checkout/token/grant', {
     headers: {
-      username: env.bkashUsername,
-      password: env.bkashPassword,
+      username: creds.username,
+      password: creds.password,
     },
     body: {
-      app_key: env.bkashAppKey,
-      app_secret: env.bkashAppSecret,
+      app_key: creds.appKey,
+      app_secret: creds.appSecret,
     },
   });
 
@@ -56,17 +57,18 @@ export async function getBkashIdToken() {
 
   cachedToken = {
     idToken: data.id_token,
+    cacheKey: key,
     expiresAt: Date.now() + Number(data.expires_in || 3600) * 1000,
   };
-  return cachedToken.idToken;
+  return { idToken: cachedToken.idToken, creds };
 }
 
 export async function createBkashPayment({ amount, invoiceNumber, payerReference, callbackUrl }) {
-  const idToken = await getBkashIdToken();
-  return bkashFetch('/tokenized/checkout/create', {
+  const { idToken, creds } = await getBkashIdToken();
+  return bkashFetch(creds.isLive, '/tokenized/checkout/create', {
     headers: {
       Authorization: idToken,
-      'X-APP-Key': env.bkashAppKey,
+      'X-APP-Key': creds.appKey,
     },
     body: {
       mode: '0011',
@@ -81,22 +83,22 @@ export async function createBkashPayment({ amount, invoiceNumber, payerReference
 }
 
 export async function executeBkashPayment(paymentID) {
-  const idToken = await getBkashIdToken();
-  return bkashFetch('/tokenized/checkout/execute', {
+  const { idToken, creds } = await getBkashIdToken();
+  return bkashFetch(creds.isLive, '/tokenized/checkout/execute', {
     headers: {
       Authorization: idToken,
-      'X-APP-Key': env.bkashAppKey,
+      'X-APP-Key': creds.appKey,
     },
     body: { paymentID },
   });
 }
 
 export async function queryBkashPayment(paymentID) {
-  const idToken = await getBkashIdToken();
-  return bkashFetch('/tokenized/checkout/payment/status', {
+  const { idToken, creds } = await getBkashIdToken();
+  return bkashFetch(creds.isLive, '/tokenized/checkout/payment/status', {
     headers: {
       Authorization: idToken,
-      'X-APP-Key': env.bkashAppKey,
+      'X-APP-Key': creds.appKey,
     },
     body: { paymentID },
   });
@@ -105,5 +107,5 @@ export async function queryBkashPayment(paymentID) {
 export const amountsMatch = (a, b) => Math.abs(Number(a) - Number(b)) < 0.01;
 
 export const resetBkashTokenCache = () => {
-  cachedToken = { idToken: '', expiresAt: 0 };
+  cachedToken = { idToken: '', expiresAt: 0, cacheKey: '' };
 };
