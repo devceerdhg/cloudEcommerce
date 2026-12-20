@@ -289,7 +289,7 @@ export function SiteThemeCustomizerPanel() {
                   className="h-2 w-2 rounded-full shrink-0"
                   style={{ backgroundColor: cat.color || '#C25972' }}
                 />
-                <span>{cat.nameBn || cat.name}</span>
+                <span>{cat.name}</span>
                 <span
                   className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
                     active ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-500'
