@@ -129,7 +129,7 @@ export function CheckoutPage() {
   const isHarvest = activeTheme === 'harvest';
   const isOrganic = activeTheme === 'organic';
   const isMegaBazaar = activeTheme === 'megabazaar';
-  const isTechMall = activeTheme === 'techmall';
+  const isTechMall = activeTheme === 'techmall' || activeTheme === 'circuitpro';
   const isVelvetMart = activeTheme === 'velvetmart';
   const stepDoneBg = isFashion
     ? 'bg-ink text-canvas'

@@ -30,7 +30,8 @@ export function RegisterPage() {
   const isMarketplace = activeTheme === 'marketplace';
   const isOrganic = activeTheme === 'organic';
   const isMegaBazaar = activeTheme === 'megabazaar';
-  const isTechMall = activeTheme === 'techmall';
+  const isTechMall = activeTheme === 'techmall' || activeTheme === 'circuitpro';
+  const isCircuitPro = activeTheme === 'circuitpro';
   const isVelvetMart = activeTheme === 'velvetmart';
 
   const {
@@ -130,18 +131,19 @@ export function RegisterPage() {
 
   if (isTechMall) {
     return (
-      <div className="mx-auto grid max-w-4xl overflow-hidden rounded-xl border border-slate-800 bg-[#0F172A] text-white shadow-2xl md:grid-cols-12">
+      <div className={`mx-auto grid max-w-4xl overflow-hidden rounded-2xl border border-zinc-800 bg-[#09090B] text-white shadow-2xl md:grid-cols-12 ${isCircuitPro ? 'cp-dot-grid' : ''}`}>
         <div className="relative hidden md:col-span-5 md:block">
           <img loading="lazy" decoding="async" src={meta.registerImage} alt={meta.brandLabel} className="h-full w-full object-cover opacity-50" />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#020617] via-[#0F172A]/60 to-transparent" />
-          <div className="absolute bottom-6 left-6 right-6">
-            <span className="inline-block rounded border border-cyan-500/40 bg-cyan-500/10 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-cyan-400">
+          <div className="absolute inset-0 bg-gradient-to-t from-[#050507] via-[#09090B]/65 to-transparent" />
+          <div className="absolute bottom-6 left-6 right-6 space-y-2">
+            <span className="inline-flex items-center gap-1.5 rounded border border-[#00D4FF]/40 bg-[#00D4FF]/10 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[#00D4FF]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#00D4FF] cp-led-cyan" />
               {meta.brandLabel}
             </span>
-            <p className="mt-2 font-sans text-xl font-black leading-snug">{meta.registerTagline}</p>
+            <p className="font-sans text-xl font-black leading-snug">{meta.registerTagline}</p>
           </div>
         </div>
-        <div className="bg-[#0F172A] p-7 sm:p-10 md:col-span-7 [&_h2]:text-white [&_label]:text-slate-300 [&_p.text-ink-muted]:text-slate-400 [&_input]:border-slate-700 [&_input]:bg-slate-900 [&_input]:text-white">
+        <div className="bg-[#09090B]/95 p-7 sm:p-10 md:col-span-7 [&_h2]:text-white [&_label]:text-zinc-300 [&_p.text-ink-muted]:text-zinc-400 [&_input]:border-zinc-700 [&_input]:bg-zinc-900 [&_input]:text-white">
           {formContent}
         </div>
       </div>

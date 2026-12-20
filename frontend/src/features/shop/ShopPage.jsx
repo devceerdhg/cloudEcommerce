@@ -63,7 +63,8 @@ export function ShopPage() {
   const isFashion = effectiveTheme === 'fashion';
   const isOrganic = effectiveTheme === 'organic';
   const isMegaBazaar = effectiveTheme === 'megabazaar';
-  const isTechMall = effectiveTheme === 'techmall';
+  const isTechMall = effectiveTheme === 'techmall' || effectiveTheme === 'circuitpro';
+  const isCircuitPro = effectiveTheme === 'circuitpro';
   const isVelvetMart = effectiveTheme === 'velvetmart';
 
   const catalogEyebrow = isFashion
@@ -76,6 +77,8 @@ export function ShopPage() {
     ? 'Mango Berry Harvest'
     : isMint
     ? 'Botanica Mint Archive'
+    : isCircuitPro
+    ? 'CircuitPro Hardware Index'
     : isMegaBazaar
     ? 'MegaBazaar Flash Catalog'
     : isTechMall

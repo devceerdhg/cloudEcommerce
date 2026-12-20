@@ -6,12 +6,24 @@ import { productApi } from '../../api/product.api';
 import { categoryApi } from '../../api/category.api';
 import { ProductCard } from '../../components/shop/ProductCard';
 import { useActiveThemeParts } from '../../hooks/useActiveThemeParts';
+import { useAdminMockStore } from '../../store/adminMockStore';
 
 export function NotFoundPage() {
   const navigate = useNavigate();
   const [q, setQ] = useState('');
+  const activeSiteTheme = useAdminMockStore((s) => s.siteThemeConfig?.activeTheme || 'default');
   const { getSlotVariant } = useActiveThemeParts();
-  const variant = getSlotVariant('NOT_FOUND_404', '/404') || 'minimal-serif';
+  const variant =
+    getSlotVariant('NOT_FOUND_404', '/404') ||
+    (activeSiteTheme === 'circuitpro' || activeSiteTheme === 'techmall'
+      ? 'dark-glitch'
+      : activeSiteTheme === 'megabazaar'
+      ? 'search-rescue'
+      : activeSiteTheme === 'velvetmart'
+      ? 'bestsellers'
+      : activeSiteTheme === 'harvest'
+      ? 'playful-gradient'
+      : 'minimal-serif');
 
   const { data: catData = [] } = useQuery({
     queryKey: ['categories', '404-cats'],

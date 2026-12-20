@@ -58,6 +58,12 @@ const VelvetMartNavbar = lazyWithRetry(() =>
 const VelvetMartFooter = lazyWithRetry(() =>
   import('./VelvetMartFooter').then((m) => ({ default: m.VelvetMartFooter }))
 );
+const CircuitProNavbar = lazyWithRetry(() =>
+  import('./CircuitProNavbar').then((m) => ({ default: m.CircuitProNavbar }))
+);
+const CircuitProFooter = lazyWithRetry(() =>
+  import('./CircuitProFooter').then((m) => ({ default: m.CircuitProFooter }))
+);
 import { MobileBottomNav } from './MobileBottomNav';
 import { FloatingSupportWidget } from './FloatingSupportWidget';
 import { CartDrawer } from '../shop/CartDrawer';
@@ -74,6 +80,7 @@ const ThemeBuilderFooter = lazyWithRetry(() =>
 );
 import { useAuthStore } from '../../store/authStore';
 import {
+  DEFAULT_CIRCUITPRO_CONFIG,
   DEFAULT_CITRUS_CONFIG,
   DEFAULT_FASHION_CONFIG,
   DEFAULT_HARVEST_CONFIG,
@@ -110,6 +117,7 @@ export function MainLayout() {
   const mb = useAdminMockStore((s) => s.siteThemeConfig?.megabazaar) || DEFAULT_MEGABAZAAR_CONFIG;
   const tm = useAdminMockStore((s) => s.siteThemeConfig?.techmall) || DEFAULT_TECHMALL_CONFIG;
   const vm = useAdminMockStore((s) => s.siteThemeConfig?.velvetmart) || DEFAULT_VELVETMART_CONFIG;
+  const cp = useAdminMockStore((s) => s.siteThemeConfig?.circuitpro) || DEFAULT_CIRCUITPRO_CONFIG;
   const user = useAuthStore((s) => s.user);
   const location = useLocation();
   const { popups: activePopups, getSlotVariant } = useActiveThemeParts();
@@ -120,6 +128,7 @@ export function MainLayout() {
   const isMegaBazaar = activeTheme === 'megabazaar';
   const isTechMall = activeTheme === 'techmall';
   const isVelvetMart = activeTheme === 'velvetmart';
+  const isCircuitPro = activeTheme === 'circuitpro';
   const isFashion = activeTheme === 'fashion';
   const isOrganic = activeTheme === 'organic';
   const isMint = activeTheme === 'mint';
@@ -129,10 +138,25 @@ export function MainLayout() {
   useEffect(() => {
     const root = document.documentElement;
     root.setAttribute('data-site-theme', activeTheme);
-    if (!isMarketplace && !isMegaBazaar && !isTechMall && !isVelvetMart && !isFashion && !isOrganic && !isMint && !isCitrus && !isHarvest) {
+    if (!isMarketplace && !isMegaBazaar && !isTechMall && !isVelvetMart && !isCircuitPro && !isFashion && !isOrganic && !isMint && !isCitrus && !isHarvest) {
       THEME_CSS_VARS.forEach((v) => root.style.removeProperty(v));
       return () => {
         root.removeAttribute('data-site-theme');
+      };
+    }
+
+    if (isCircuitPro) {
+      root.style.setProperty('--color-canvas', cp.canvasColor || '#F4F5F7');
+      root.style.setProperty('--color-ink', cp.inkColor || '#09090B');
+      root.style.setProperty('--color-ink-muted', cp.mutedColor || '#52525B');
+      root.style.setProperty('--color-line', cp.lineColor || '#E2E5EC');
+      root.style.setProperty('--color-rose-brand', cp.primaryColor || '#2563EB');
+      root.style.setProperty('--color-rose-deep', cp.primaryDarkColor || '#1D4ED8');
+      root.style.setProperty('--color-rose-tint', cp.tintColor || '#EFF6FF');
+      root.style.setProperty('--font-serif', '"Plus Jakarta Sans", system-ui, sans-serif');
+      return () => {
+        root.removeAttribute('data-site-theme');
+        THEME_CSS_VARS.forEach((v) => root.style.removeProperty(v));
       };
     }
 
@@ -323,6 +347,9 @@ export function MainLayout() {
     isMegaBazaar,
     isTechMall,
     isVelvetMart,
+    isCircuitPro,
+    cp.canvasColor,
+    cp.primaryColor,
     mb.canvasColor,
     mb.primaryColor,
     tm.canvasColor,
@@ -363,9 +390,9 @@ export function MainLayout() {
   }
 
   const isFullBleedHome =
-    (isFashion || isOrganic || isMint || isCitrus || isHarvest) && location.pathname === '/';
+    (isFashion || isOrganic || isMint || isCitrus || isHarvest || isCircuitPro) && location.pathname === '/';
   const containerClass =
-    (isMarketplace && mp.containerWidth === 'wide') || isMegaBazaar || isTechMall || isVelvetMart || isFashion || isOrganic || isMint || isCitrus || isHarvest
+    (isMarketplace && mp.containerWidth === 'wide') || isMegaBazaar || isTechMall || isVelvetMart || isCircuitPro || isFashion || isOrganic || isMint || isCitrus || isHarvest
       ? 'max-w-[1400px]'
       : 'max-w-7xl';
 
@@ -390,6 +417,10 @@ export function MainLayout() {
       ) : isVelvetMart ? (
         <Suspense fallback={<div className="h-28 border-b border-indigo-100 bg-white" />}>
           <VelvetMartNavbar />
+        </Suspense>
+      ) : isCircuitPro ? (
+        <Suspense fallback={<div className="h-28 bg-[#09090B]" />}>
+          <CircuitProNavbar />
         </Suspense>
       ) : isFashion ? (
         <Suspense fallback={<div className="h-[104px] border-b border-line bg-canvas" />}>
@@ -446,6 +477,10 @@ export function MainLayout() {
       ) : isVelvetMart ? (
         <Suspense fallback={null}>
           <VelvetMartFooter />
+        </Suspense>
+      ) : isCircuitPro ? (
+        <Suspense fallback={null}>
+          <CircuitProFooter />
         </Suspense>
       ) : isFashion ? (
         <Suspense fallback={null}>

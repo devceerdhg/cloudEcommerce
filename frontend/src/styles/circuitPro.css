@@ -1,0 +1,211 @@
+/* ===== CircuitPro Flagship Electronics & Tech Motion System ===== */
+
+@keyframes cp-grid-drift {
+  0% { background-position: 0px 0px; }
+  100% { background-position: 40px 40px; }
+}
+
+@keyframes cp-orb-float {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(18px, -22px, 0) scale(1.06); }
+}
+
+@keyframes cp-orb-float-alt {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(-20px, 16px, 0) scale(1.08); }
+}
+
+@keyframes cp-led-pulse {
+  0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(0, 212, 255, 0.7); }
+  50% { opacity: 0.7; box-shadow: 0 0 0 6px rgba(0, 212, 255, 0); }
+}
+
+@keyframes cp-led-green {
+  0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.75); }
+  50% { opacity: 0.75; box-shadow: 0 0 0 5px rgba(16, 185, 129, 0); }
+}
+
+@keyframes cp-sheen {
+  0% { transform: translateX(-140%) skewX(-18deg); }
+  100% { transform: translateX(260%) skewX(-18deg); }
+}
+
+@keyframes cp-ticker {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+
+@keyframes cp-scan-line {
+  0% { transform: translateY(-100%); opacity: 0; }
+  30% { opacity: 0.55; }
+  100% { transform: translateY(420%); opacity: 0; }
+}
+
+@keyframes cp-fade-slide-up {
+  from { opacity: 0; transform: translate3d(0, 22px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+.cp-dot-grid {
+  background-image:
+    radial-gradient(rgba(0, 212, 255, 0.14) 1px, transparent 1px),
+    linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+  background-size: 24px 24px, 48px 48px, 48px 48px;
+  animation: cp-grid-drift 18s linear infinite;
+}
+
+.cp-orb-blue {
+  animation: cp-orb-float 9s ease-in-out infinite;
+}
+
+.cp-orb-cyan {
+  animation: cp-orb-float-alt 11s ease-in-out infinite;
+}
+
+.cp-led-cyan {
+  animation: cp-led-pulse 2s ease-in-out infinite;
+}
+
+.cp-led-green {
+  animation: cp-led-green 2.2s ease-in-out infinite;
+}
+
+.cp-ticker-track {
+  display: flex;
+  width: max-content;
+  animation: cp-ticker 32s linear infinite;
+}
+
+.cp-ticker-track:hover {
+  animation-play-state: paused;
+}
+
+/* Scroll-triggered reveal transitions */
+.cp-reveal {
+  opacity: 0;
+  transform: translate3d(0, 26px, 0) scale(0.985);
+  transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
+}
+
+.cp-reveal.cp-revealed {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
+.cp-reveal-delay-1 { transition-delay: 80ms; }
+.cp-reveal-delay-2 { transition-delay: 160ms; }
+.cp-reveal-delay-3 { transition-delay: 240ms; }
+.cp-reveal-delay-4 { transition-delay: 320ms; }
+
+/* Card sheen hover sweep */
+.cp-sheen-card {
+  position: relative;
+  overflow: hidden;
+}
+
+.cp-sheen-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(0, 212, 255, 0.14),
+    rgba(255, 255, 255, 0.18),
+    transparent
+  );
+  transform: translateX(-140%) skewX(-18deg);
+  pointer-events: none;
+}
+
+.cp-sheen-card:hover::after {
+  animation: cp-sheen 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Subtle scan line for hero hardware frames */
+.cp-scan-wrap {
+  position: relative;
+  overflow: hidden;
+}
+
+.cp-scan-wrap::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 28%;
+  background: linear-gradient(to bottom, transparent, rgba(0, 212, 255, 0.12), transparent);
+  pointer-events: none;
+  z-index: 2;
+  animation: cp-scan-line 5.5s ease-in-out infinite;
+}
+
+/* Global CircuitPro storefront overrides */
+html[data-site-theme="circuitpro"] body {
+  background-color: var(--color-canvas, #F4F5F7);
+  color: var(--color-ink, #09090B);
+}
+
+html[data-site-theme="circuitpro"] main .bg-rose-brand {
+  background-color: #2563EB !important;
+}
+
+html[data-site-theme="circuitpro"] main .text-rose-brand {
+  color: #2563EB !important;
+}
+
+html[data-site-theme="circuitpro"] main .bg-rose-tint {
+  background-color: #EFF6FF !important;
+}
+
+html[data-site-theme="circuitpro"] main .bg-gradient-to-r.from-rose-brand.to-rose-deep {
+  background-image: linear-gradient(90deg, #09090B 0%, #2563EB 65%, #00D4FF 100%) !important;
+  color: #FFFFFF !important;
+}
+
+html[data-site-theme="circuitpro"] main a.group {
+  border-color: #E2E5EC;
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 240ms ease,
+    box-shadow 240ms ease;
+}
+
+html[data-site-theme="circuitpro"] main a.group:hover {
+  border-color: #2563EB !important;
+  transform: translateY(-3px);
+  box-shadow: 0 0 0 1px rgba(0, 212, 255, 0.35), 0 18px 36px -20px rgba(37, 99, 235, 0.4) !important;
+}
+
+html[data-site-theme="circuitpro"] main input:focus,
+html[data-site-theme="circuitpro"] main textarea:focus,
+html[data-site-theme="circuitpro"] main select:focus {
+  border-color: #2563EB !important;
+  box-shadow: 0 0 0 3px rgba(0, 212, 255, 0.18) !important;
+}
+
+html[data-site-theme="circuitpro"] nav.fixed.bottom-0 {
+  background-color: rgba(9, 9, 11, 0.96) !important;
+  border-top: 1px solid rgba(0, 212, 255, 0.25) !important;
+  color: #E4E4E7 !important;
+  backdrop-filter: blur(14px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cp-dot-grid,
+  .cp-orb-blue,
+  .cp-orb-cyan,
+  .cp-led-cyan,
+  .cp-led-green,
+  .cp-ticker-track,
+  .cp-scan-wrap::before {
+    animation: none !important;
+  }
+  .cp-reveal {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}

@@ -41,6 +41,9 @@ const TechMallHomePage = lazyWithRetry(() =>
 const VelvetMartHomePage = lazyWithRetry(() =>
   import('./VelvetMartHomePage').then((m) => ({ default: m.VelvetMartHomePage }))
 );
+const CircuitProHomePage = lazyWithRetry(() =>
+  import('./CircuitProHomePage').then((m) => ({ default: m.CircuitProHomePage }))
+);
 
 function DefaultBoutiqueHomePage() {
   const storefrontCms = useAdminMockStore((s) => s.storefrontCms);
@@ -297,6 +300,13 @@ export function HomePage() {
     return (
       <Suspense fallback={<div className="min-h-[60vh]" />}>
         <VelvetMartHomePage />
+      </Suspense>
+    );
+  }
+  if (activeTheme === 'circuitpro') {
+    return (
+      <Suspense fallback={<div className="min-h-[60vh] bg-[#09090B]" />}>
+        <CircuitProHomePage />
       </Suspense>
     );
   }

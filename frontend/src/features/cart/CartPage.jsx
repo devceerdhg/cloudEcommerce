@@ -43,7 +43,8 @@ export function CartPage() {
   const isCitrus = activeTheme === 'citrus';
   const isHarvest = activeTheme === 'harvest';
   const isMegaBazaar = activeTheme === 'megabazaar';
-  const isTechMall = activeTheme === 'techmall';
+  const isTechMall = activeTheme === 'techmall' || activeTheme === 'circuitpro';
+  const isCircuitPro = activeTheme === 'circuitpro';
   const isVelvetMart = activeTheme === 'velvetmart';
 
   const {
@@ -104,6 +105,8 @@ export function CartPage() {
     ? 'Your Shopping Bag'
     : isMegaBazaar
     ? 'MegaBazaar Flash Cart'
+    : isCircuitPro
+    ? 'CircuitPro Hardware Cart'
     : isTechMall
     ? 'Your Tech Order Cart'
     : isVelvetMart

@@ -20,6 +20,7 @@ import { MinimalBoutiqueLayout } from './layouts/MinimalBoutiqueLayout';
 import { MegaBazaarProductLayout } from './layouts/MegaBazaarProductLayout';
 import { TechMallProductLayout } from './layouts/TechMallProductLayout';
 import { VelvetMartProductLayout } from './layouts/VelvetMartProductLayout';
+import { CircuitProProductLayout } from './layouts/CircuitProProductLayout';
 import { SizeGuideButton } from './SizeGuideButton';
 import { useActiveThemeParts } from '../../hooks/useActiveThemeParts';
 
@@ -280,7 +281,9 @@ export function ProductDetailsPage() {
             ? TrustShowcaseLayout
             : tbSingleVariant === 'split-classic'
               ? DefaultProductLayout
-              : activeSiteTheme === 'megabazaar'
+              : activeSiteTheme === 'circuitpro'
+                ? CircuitProProductLayout
+                : activeSiteTheme === 'megabazaar'
                 ? MegaBazaarProductLayout
                 : activeSiteTheme === 'techmall'
                   ? TechMallProductLayout

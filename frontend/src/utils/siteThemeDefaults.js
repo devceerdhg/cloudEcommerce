@@ -808,12 +808,66 @@ export const DEFAULT_VELVETMART_CONFIG = {
     'https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=1300&q=80',
 };
 
+export const CIRCUITPRO_COLOR_PRESETS = [
+  {
+    id: 'volt-obsidian',
+    name: 'Volt Obsidian (Default)',
+    desc: 'Deep carbon #09090B with electric cobalt #2563EB & volt cyan #00D4FF',
+    primaryColor: '#2563EB',
+    primaryDarkColor: '#1D4ED8',
+    voltColor: '#00D4FF',
+    obsidianColor: '#09090B',
+    canvasColor: '#F4F5F7',
+    tintColor: '#EFF6FF',
+    inkColor: '#09090B',
+    mutedColor: '#52525B',
+    lineColor: '#E2E5EC',
+  },
+  {
+    id: 'emerald-core',
+    name: 'Emerald Core Studio',
+    desc: 'Precision titanium dark with neon emerald telemetry accents',
+    primaryColor: '#059669',
+    primaryDarkColor: '#047857',
+    voltColor: '#34D399',
+    obsidianColor: '#070A09',
+    canvasColor: '#F3F6F5',
+    tintColor: '#ECFDF5',
+    inkColor: '#09090B',
+    mutedColor: '#4B5563',
+    lineColor: '#DCE4E1',
+  },
+];
+
+export const DEFAULT_CIRCUITPRO_CONFIG = {
+  presetId: 'volt-obsidian',
+  primaryColor: '#2563EB',
+  primaryDarkColor: '#1D4ED8',
+  voltColor: '#00D4FF',
+  obsidianColor: '#09090B',
+  canvasColor: '#F4F5F7',
+  tintColor: '#EFF6FF',
+  inkColor: '#09090B',
+  mutedColor: '#52525B',
+  lineColor: '#E2E5EC',
+  hotlineText: '+880 1700-000000',
+  announcementText: 'LIVE DISPATCH: SAME-DAY DHAKA · 0% EMI ON SELECT HARDWARE · OFFICIAL SEALED WARRANTY',
+  searchPlaceholder: 'Search gear, models, specs, or SKU (e.g. USB-C, ANC, Pro)...',
+  heroEyebrow: 'SERIES 2026 · FLAGSHIP HARDWARE',
+  heroTitle: 'Engineered for performance. Built to last.',
+  heroSubtitle:
+    'Discover verified electronics, precision audio, smart wearables & pro accessories — serial-checked with official warranty and express nationwide dispatch.',
+  heroImageUrl:
+    'https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=1400&q=85',
+};
+
 export const DEFAULT_THEME_ASSIGNMENTS = {
   default: 'beauty',
   marketplace: 'marketplace',
   megabazaar: 'marketplace',
   techmall: 'marketplace',
   velvetmart: 'marketplace',
+  circuitpro: 'electronics',
   fashion: 'fashion',
   organic: 'organic',
   mint: 'beauty',
@@ -822,11 +876,12 @@ export const DEFAULT_THEME_ASSIGNMENTS = {
 };
 
 export const DEFAULT_SITE_THEME_CONFIG = {
-  activeTheme: 'default', // 'default' | 'marketplace' | 'megabazaar' | 'techmall' | 'velvetmart' | 'fashion' | 'organic' | 'mint' | 'citrus' | 'harvest'
+  activeTheme: 'default', // 'default' | 'marketplace' | 'megabazaar' | 'techmall' | 'velvetmart' | 'circuitpro' | 'fashion' | 'organic' | 'mint' | 'citrus' | 'harvest'
   marketplace: DEFAULT_MARKETPLACE_CONFIG,
   megabazaar: DEFAULT_MEGABAZAAR_CONFIG,
   techmall: DEFAULT_TECHMALL_CONFIG,
   velvetmart: DEFAULT_VELVETMART_CONFIG,
+  circuitpro: DEFAULT_CIRCUITPRO_CONFIG,
   fashion: DEFAULT_FASHION_CONFIG,
   organic: DEFAULT_ORGANIC_CONFIG,
   mint: DEFAULT_MINT_CONFIG,
@@ -842,6 +897,7 @@ export function mergeSiteThemeConfig(remote) {
   const mb = remote.megabazaar || {};
   const tm = remote.techmall || {};
   const vm = remote.velvetmart || {};
+  const cp = remote.circuitpro || {};
   const fsh = remote.fashion || {};
   const org = remote.organic || {};
   const mnt = remote.mint || {};
@@ -857,6 +913,7 @@ export function mergeSiteThemeConfig(remote) {
     'megabazaar',
     'techmall',
     'velvetmart',
+    'circuitpro',
     'fashion',
     'organic',
     'mint',
@@ -893,6 +950,10 @@ export function mergeSiteThemeConfig(remote) {
     velvetmart: {
       ...DEFAULT_VELVETMART_CONFIG,
       ...vm,
+    },
+    circuitpro: {
+      ...DEFAULT_CIRCUITPRO_CONFIG,
+      ...cp,
     },
     fashion: {
       ...DEFAULT_FASHION_CONFIG,
