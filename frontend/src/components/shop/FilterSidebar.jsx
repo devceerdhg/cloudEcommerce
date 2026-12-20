@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { RotateCcw } from 'lucide-react';
 import { useAdminMockStore } from '../../store/adminMockStore';
 import { getThemePageMeta } from '../../utils/themePageStyles';
@@ -15,6 +15,11 @@ export function FilterSidebar({
   const isFashion = activeTheme === 'fashion';
   const [minInput, setMinInput] = useState(filters.minPrice || '');
   const [maxInput, setMaxInput] = useState(filters.maxPrice || '');
+
+  useEffect(() => {
+    setMinInput(filters.minPrice || '');
+    setMaxInput(filters.maxPrice || '');
+  }, [filters.minPrice, filters.maxPrice]);
 
   const selectedBrands = filters.brand ? filters.brand.split(',').filter(Boolean) : [];
 

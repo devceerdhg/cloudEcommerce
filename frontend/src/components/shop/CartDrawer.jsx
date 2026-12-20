@@ -171,7 +171,7 @@ export function CartDrawer() {
 
       <aside className={`animate-drawer-right relative flex h-full w-full max-w-md flex-col shadow-2xl ${meta.drawerBodyClass}`}>
         {/* Theme Accent Top Hairline */}
-        {(isHarvest || isCitrus || isOrganic || isMint || isMegaBazaar || isTechMall || isVelvetMart) && (
+        {(isHarvest || isCitrus || isOrganic || isMint || isMegaBazaar || isTechMall || isCircuitPro || isVelvetMart) && (
           <div className={`h-1 w-full shrink-0 ${meta.drawerAccentBar}`} />
         )}
 

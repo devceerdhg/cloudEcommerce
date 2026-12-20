@@ -82,21 +82,33 @@ export function CircuitProFooter() {
 
             <div className="flex items-center gap-2.5">
               {[
-                { Icon: Globe, label: 'Website' },
-                { Icon: Share2, label: 'Social' },
-                { Icon: Mail, label: 'Email' },
-                { Icon: PhoneCall, label: 'Call' },
-              ].map(({ Icon, label }) => (
-                <a
-                  key={label}
-                  href="#top"
-                  onClick={(e) => e.preventDefault()}
-                  aria-label={label}
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#EAEAEA] text-[#5A6570] transition hover:border-[#FED700] hover:bg-[#FED700] hover:text-[#333E48]"
-                >
-                  <Icon className="h-4 w-4" />
-                </a>
-              ))}
+                { Icon: Globe, label: 'Browse Shop', to: '/shop' },
+                { Icon: Share2, label: 'Super Deals', to: '/campaigns' },
+                { Icon: Mail, label: 'Track Order', to: '/track-order' },
+                { Icon: PhoneCall, label: 'Call Hotline', href: `tel:${(cfg.hotlineText || '').replace(/\s+/g, '')}` },
+              ].map(({ Icon, label, to, href }) =>
+                to ? (
+                  <Link
+                    key={label}
+                    to={to}
+                    title={label}
+                    aria-label={label}
+                    className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#EAEAEA] text-[#5A6570] transition hover:border-[#FED700] hover:bg-[#FED700] hover:text-[#333E48]"
+                  >
+                    <Icon className="h-4 w-4" />
+                  </Link>
+                ) : (
+                  <a
+                    key={label}
+                    href={href}
+                    title={label}
+                    aria-label={label}
+                    className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#EAEAEA] text-[#5A6570] transition hover:border-[#FED700] hover:bg-[#FED700] hover:text-[#333E48]"
+                  >
+                    <Icon className="h-4 w-4" />
+                  </a>
+                )
+              )}
             </div>
           </div>
 

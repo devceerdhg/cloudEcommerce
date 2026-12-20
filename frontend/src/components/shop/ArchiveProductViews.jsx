@@ -71,6 +71,84 @@ function useQuickActions(product) {
   return { primaryImage, effectivePrice, discountPct, inStock, isWishlisted, handleAdd, handleBuy, handleWish };
 }
 
+// 4. CircuitPro Electro: Crisp White Horizontal List Row with #FED700 Accents
+export function ElectroListRow({ product }) {
+  const { primaryImage, effectivePrice, discountPct, inStock, isWishlisted, handleAdd, handleBuy, handleWish } =
+    useQuickActions(product);
+  const catName = product.category?.name || product.brand || 'Electronics';
+  const rating = Number(product.ratingsAvg || 0);
+
+  return (
+    <div className="cp-electro-card flex flex-col gap-4 rounded-xl p-4 sm:flex-row sm:items-center">
+      <Link to={`/product/${product.slug}`} className="relative h-28 w-28 shrink-0 overflow-hidden rounded-lg border border-[#EAEAEA] bg-[#FAFAFA] p-1.5">
+        <img loading="lazy" decoding="async" src={primaryImage} alt={product.title} className="h-full w-full object-contain" />
+        {discountPct > 0 && (
+          <span className="absolute left-1.5 top-1.5 rounded-full bg-[#FED700] px-2 py-0.5 text-[10px] font-black text-[#333E48]">
+            -{discountPct}%
+          </span>
+        )}
+      </Link>
+
+      <div className="min-w-0 flex-1 space-y-1.5">
+        <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#76808A]">
+          <span className="font-semibold">{catName}</span>
+          {rating > 0 && (
+            <span className="inline-flex items-center gap-0.5 font-bold text-amber-500">
+              <Star className="h-3 w-3 fill-amber-400" /> {rating.toFixed(1)}
+            </span>
+          )}
+          <span className={`font-bold ${inStock ? 'text-emerald-600' : 'text-rose-600'}`}>
+            {inStock ? 'In Stock' : 'Out of Stock'}
+          </span>
+        </div>
+        <Link to={`/product/${product.slug}`} className="line-clamp-2 text-[15px] font-bold text-[#0062BD] hover:underline">
+          {product.title}
+        </Link>
+        {product.shortDescription && (
+          <p className="line-clamp-1 text-xs text-[#6B7680]">{product.shortDescription}</p>
+        )}
+      </div>
+
+      <div className="flex shrink-0 flex-row items-center justify-between gap-3 sm:flex-col sm:items-end">
+        <div className="text-left sm:text-right">
+          <p className="text-[20px] font-black leading-none text-[#333E48]">{formatPrice(effectivePrice)}</p>
+          {discountPct > 0 && (
+            <p className="mt-0.5 text-xs text-[#9AA2A9] line-through">{formatPrice(product.basePrice)}</p>
+          )}
+        </div>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={handleWish}
+            aria-label="Wishlist"
+            className={`inline-flex h-9 w-9 items-center justify-center rounded-full border transition ${
+              isWishlisted ? 'border-[#D9381E] text-[#D9381E]' : 'border-[#EAEAEA] text-[#76808A] hover:border-[#FED700] hover:text-[#333E48]'
+            }`}
+          >
+            <Heart className="h-4 w-4" fill={isWishlisted ? 'currentColor' : 'none'} />
+          </button>
+          <button
+            type="button"
+            disabled={!inStock}
+            onClick={handleAdd}
+            className="cp-btn-electro inline-flex h-9 items-center gap-1.5 rounded-full px-4 text-xs font-extrabold disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <ShoppingCart className="h-3.5 w-3.5" /> {inStock ? 'Add' : 'Sold Out'}
+          </button>
+          <button
+            type="button"
+            disabled={!inStock}
+            onClick={handleBuy}
+            className="hidden h-9 items-center gap-1 rounded-full bg-[#333E48] px-3.5 text-xs font-bold text-white transition hover:bg-[#1E262D] disabled:opacity-40 sm:inline-flex"
+          >
+            <Zap className="h-3 w-3 text-[#FED700]" /> Buy
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // 1. MegaBazaar: Compact Flash-Deal Horizontal Row (Daraz / AliExpress list mode)
 export function MegaBazaarListRow({ product }) {
   const { primaryImage, effectivePrice, discountPct, inStock, handleAdd, handleBuy } =

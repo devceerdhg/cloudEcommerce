@@ -7,6 +7,7 @@ import { categoryApi } from '../../api/category.api';
 import { productApi } from '../../api/product.api';
 import { ProductCard } from '../../components/shop/ProductCard';
 import {
+  ElectroListRow,
   MegaBazaarListRow,
   TechMallSpecRow,
   VelvetMartSpotlightCard,
@@ -33,6 +34,7 @@ export function ShopPage() {
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [mbView, setMbView] = useState('grid'); // 'grid' | 'list'
   const [tmView, setTmView] = useState('spec'); // 'spec' | 'grid'
+  const [cpView, setCpView] = useState('grid'); // 'grid' | 'list'
   const loadMoreRef = useRef(null);
 
   const activeSiteTheme = useAdminMockStore((s) => s.siteThemeConfig?.activeTheme || 'default');
@@ -1156,69 +1158,119 @@ export function ShopPage() {
           </div>
         </div>
       ) : isCircuitPro ? (
-        <div className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#EAEAEA] border-t-4 border-t-[#FED700] bg-[#F7F7F7] px-5 py-5 text-[#333E48] sm:px-7">
-            <div>
-              <span className="inline-block rounded-full bg-[#FED700] px-3 py-0.5 text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#333E48]">
-                {catalogEyebrow}
-              </span>
-              <h1 className="mt-1.5 text-2xl font-extrabold tracking-tight sm:text-3xl">
-                {activeCategory?.name || 'All Electronics & Gadgets'}
-              </h1>
-              <p className="mt-0.5 text-xs text-[#6B7680]">
-                Showing {pagination.total} verified products · Use code <strong className="text-[#333E48]">ELECTRO10</strong>
-              </p>
-            </div>
-            <div className="flex items-center gap-2.5">
-              <button
-                type="button"
-                onClick={() => setMobileFiltersOpen(true)}
-                className="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-[#FED700] px-4 text-xs font-extrabold text-[#333E48] lg:hidden"
-              >
-                <SlidersHorizontal className="h-3.5 w-3.5" /> Filter
-              </button>
-              <CustomSelect
-                variant="pill"
-                value={filters.sort}
-                onChange={(sort) => updateFilters({ sort })}
-                className="w-48"
-                options={[
-                  { value: 'newest', label: 'Latest Releases' },
-                  { value: 'popular', label: 'Most Popular' },
-                  { value: 'price_asc', label: 'Price: Low to High' },
-                  { value: 'price_desc', label: 'Price: High to Low' },
-                  { value: 'rating', label: 'Top Rated' },
-                ]}
-              />
-            </div>
-          </div>
-          {categories.length > 0 && (
-            <div className="flex items-center gap-2 overflow-x-auto pb-1 cp-scroll-rail">
-              <Link
-                to="/shop"
-                className={`shrink-0 rounded-full border px-4 py-1.5 text-xs font-bold transition ${
-                  !filters.category
-                    ? 'border-[#FED700] bg-[#FED700] text-[#333E48]'
-                    : 'border-[#EAEAEA] bg-white text-[#5A6570] hover:border-[#FED700]'
-                }`}
-              >
-                All ({pagination.total})
-              </Link>
-              {categories.map((cat) => (
-                <Link
-                  key={cat._id}
-                  to={`/category/${cat.slug}`}
-                  className={`shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${
-                    filters.category === cat.slug
-                      ? 'border-[#333E48] bg-[#333E48] text-white'
-                      : 'border-[#EAEAEA] bg-white text-[#5A6570] hover:border-[#FED700]'
+        /* CircuitPro Electro: Crisp White Sticky Filter Sidebar + Grid / List Archive */
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <aside className="hidden lg:sticky lg:top-28 lg:col-span-3 lg:block lg:max-h-[calc(100vh-8rem)] lg:self-start lg:overflow-y-auto lg:pr-1">
+            <FilterSidebar
+              categories={categories}
+              brands={brands}
+              filters={filters}
+              onChange={updateFilters}
+              onReset={resetFilters}
+            />
+          </aside>
+
+          <div className="space-y-4 lg:col-span-9">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#EAEAEA] bg-[#F8F8F8] px-4 py-2.5 text-xs">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-bold text-[#333E48]">
+                  Showing {products.length} of {pagination.total} results
+                </span>
+                {(filters.category || filters.brand || filters.q || filters.minPrice || filters.maxPrice || filters.inStock) && (
+                  <button
+                    type="button"
+                    onClick={resetFilters}
+                    className="rounded-full border border-[#EAEAEA] bg-white px-2.5 py-0.5 font-bold text-[#0062BD] hover:border-[#FED700] hover:bg-[#FFFBEB]"
+                  >
+                    Clear Filters ×
+                  </button>
+                )}
+              </div>
+              <div className="flex items-center gap-1 rounded-full border border-[#EAEAEA] bg-white p-0.5">
+                <button
+                  type="button"
+                  onClick={() => setCpView('grid')}
+                  className={`inline-flex items-center gap-1 rounded-full px-3 py-1 font-bold transition ${
+                    cpView === 'grid' ? 'bg-[#FED700] text-[#333E48]' : 'text-[#5A6570] hover:text-[#333E48]'
                   }`}
                 >
-                  {cat.name}
-                </Link>
-              ))}
+                  <LayoutGrid className="h-3.5 w-3.5" /> Grid
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCpView('list')}
+                  className={`inline-flex items-center gap-1 rounded-full px-3 py-1 font-bold transition ${
+                    cpView === 'list' ? 'bg-[#FED700] text-[#333E48]' : 'text-[#5A6570] hover:text-[#333E48]'
+                  }`}
+                >
+                  <List className="h-3.5 w-3.5" /> List
+                </button>
+              </div>
             </div>
-          )}
+
+            {isLoading ? (
+              <div className={shopGridClass}>
+                {[...Array(8)].map((_, i) => <ProductSkeleton key={i} />)}
+              </div>
+            ) : isError ? (
+              <div className="rounded-xl border border-[#EAEAEA] bg-[#FFFBEB] p-8 text-center text-sm text-[#333E48]">
+                Unable to load products right now. Please try refreshing the page.
+              </div>
+            ) : products.length === 0 ? (
+              <div className="rounded-2xl border border-[#EAEAEA] bg-white p-12 text-center">
+                <Search className="mx-auto mb-3 h-10 w-10 text-[#FED700]" />
+                <h3 className="text-lg font-extrabold text-[#333E48]">No matching products found</h3>
+                <p className="mt-1 text-sm text-[#76808A]">
+                  Try adjusting your category, price range, or search keyword.
+                </p>
+                <button
+                  type="button"
+                  onClick={resetFilters}
+                  className="cp-btn-electro mt-5 rounded-full px-6 py-2.5 text-xs font-extrabold"
+                >
+                  Reset All Filters
+                </button>
+              </div>
+            ) : cpView === 'list' ? (
+              <div className="space-y-3">
+                {products.map((product) => (
+                  <ElectroListRow key={product._id} product={product} />
+                ))}
+              </div>
+            ) : (
+              <>
+                <div className={shopGridClass}>
+                  {products.map((product) => (
+                    <ProductCard key={product._id} product={product} />
+                  ))}
+                </div>
+                {isFetchingNextPage && (
+                  <div className={`mt-5 ${shopGridClass}`}>
+                    {[...Array(4)].map((_, i) => (
+                      <ProductSkeleton key={`cp-next-${i}`} />
+                    ))}
+                  </div>
+                )}
+              </>
+            )}
+
+            <div ref={loadMoreRef} className="mt-6 flex flex-col items-center justify-center gap-3">
+              {hasNextPage ? (
+                <button
+                  type="button"
+                  disabled={isFetchingNextPage}
+                  onClick={() => fetchNextPage()}
+                  className="cp-btn-electro rounded-full px-7 py-2.5 text-xs font-extrabold uppercase tracking-wider disabled:opacity-50"
+                >
+                  {isFetchingNextPage ? 'Loading more...' : 'Load More Products'}
+                </button>
+              ) : products.length > 0 ? (
+                <p className="text-xs font-medium text-[#76808A]">
+                  Showing all {products.length} {products.length === 1 ? 'product' : 'products'}
+                </p>
+              ) : null}
+            </div>
+          </div>
         </div>
       ) : isTechMall ? (
         /* NexTech Mall: Dark Sticky Left Spec Sidebar + Spec-Sheet Comparison Rows (default) / Grid toggle */

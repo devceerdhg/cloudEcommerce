@@ -99,22 +99,41 @@ function getProdImg(p) {
   return p?.images?.find((i) => i?.isPrimary)?.url || p?.images?.[0]?.url || p?.image || DEFAULT_PRODUCT_IMAGE;
 }
 
-function ElectroGridCard({ product, onAdd, onWish, isWished }) {
-  const price = product.salePrice ?? product.price ?? 0;
-  const compare = product.compareAtPrice || (product.salePrice && product.price > product.salePrice ? product.price : null);
+// Matches backend MongoDB schema: basePrice, discountPrice, totalStock, ratingsAvg, soldCount
+function getProdMeta(p) {
+  const base = Number(p?.basePrice ?? p?.price ?? 0);
+  const hasDisc =
+    p?.discountPrice !== null &&
+    p?.discountPrice !== undefined &&
+    Number(p.discountPrice) > 0 &&
+    Number(p.discountPrice) < base;
+  const price = hasDisc ? Number(p.discountPrice) : base;
+  const compare = hasDisc ? base : null;
   const disc = compare ? getDiscountPercent(compare, price) : 0;
-  const catName = product.category?.name || product.categories?.[0]?.name || 'Electronics';
+  const stock = Number(p?.totalStock ?? p?.stock ?? 0);
+  const rating = Number(p?.ratingsAvg ?? p?.ratingAvg ?? 0);
+  const sold = Number(p?.soldCount ?? 0);
+  const catName = p?.category?.name || p?.categories?.[0]?.name || 'Electronics';
+  return { price, compare, disc, stock, inStock: stock > 0, rating, sold, catName };
+}
+
+function ElectroGridCard({ product, onAdd, onWish, isWished }) {
+  const { price, compare, disc, inStock, rating, catName } = getProdMeta(product);
 
   return (
     <div className="cp-electro-card group flex flex-col justify-between rounded-xl p-4">
       <div>
         <div className="mb-1 flex items-center justify-between gap-2">
           <span className="truncate text-[11px] font-medium text-[#76808A]">{catName}</span>
-          {disc > 0 && (
+          {!inStock ? (
+            <span className="shrink-0 rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-rose-600">
+              Out of Stock
+            </span>
+          ) : disc > 0 ? (
             <span className="shrink-0 rounded-full bg-[#FED700] px-2 py-0.5 text-[10px] font-black text-[#333E48]">
               -{disc}%
             </span>
-          )}
+          ) : null}
         </div>
         <Link
           to={`/product/${product.slug}`}
@@ -133,6 +152,7 @@ function ElectroGridCard({ product, onAdd, onWish, isWished }) {
             type="button"
             onClick={(e) => {
               e.preventDefault();
+              e.stopPropagation();
               onWish(product);
             }}
             aria-label="Toggle wishlist"
@@ -159,21 +179,33 @@ function ElectroGridCard({ product, onAdd, onWish, isWished }) {
           </div>
           <button
             type="button"
-            onClick={() => onAdd(product)}
-            aria-label={`Add ${product.title} to cart`}
-            className="inline-flex h-9.5 w-9.5 shrink-0 items-center justify-center rounded-full bg-[#EAEAEA] text-[#333E48] transition duration-200 group-hover:bg-[#FED700] hover:!bg-[#E5C200]"
+            disabled={!inStock}
+            onClick={(e) => onAdd(product, e)}
+            aria-label={inStock ? `Add ${product.title} to cart` : 'Out of stock'}
+            title={inStock ? 'Add to Cart' : 'Out of Stock'}
+            className={`inline-flex h-9.5 w-9.5 shrink-0 items-center justify-center rounded-full transition duration-200 ${
+              inStock
+                ? 'bg-[#EAEAEA] text-[#333E48] group-hover:bg-[#FED700] hover:!bg-[#E5C200]'
+                : 'cursor-not-allowed bg-[#F3F4F6] text-[#B0B7BF]'
+            }`}
           >
             <ShoppingCart className="h-4 w-4" strokeWidth={2.2} />
           </button>
         </div>
 
-        <div className="flex items-center justify-between border-t border-[#F2F2F2] pt-2 text-[11px] text-[#76808A] opacity-70 transition group-hover:opacity-100">
+        <div className="flex items-center justify-between border-t border-[#F2F2F2] pt-2 text-[11px] text-[#76808A] opacity-80 transition group-hover:opacity-100">
           <Link to={`/product/${product.slug}`} className="inline-flex items-center gap-1 hover:text-[#0062BD]">
             <Eye className="h-3 w-3" /> Quick View
           </Link>
-          <span className="inline-flex items-center gap-0.5 text-amber-500 font-bold">
-            <Star className="h-3 w-3 fill-amber-400" /> {Number(product.ratingAvg || 4.8).toFixed(1)}
-          </span>
+          {rating > 0 ? (
+            <span className="inline-flex items-center gap-0.5 font-bold text-amber-500">
+              <Star className="h-3 w-3 fill-amber-400" /> {rating.toFixed(1)}
+            </span>
+          ) : (
+            <span className="text-[10.5px] font-semibold text-[#9AA2A9]">
+              {inStock ? 'In Stock' : 'Sold Out'}
+            </span>
+          )}
         </div>
       </div>
     </div>
@@ -181,9 +213,7 @@ function ElectroGridCard({ product, onAdd, onWish, isWished }) {
 }
 
 function ElectroHorizontalCard({ product, onAdd }) {
-  const price = product.salePrice ?? product.price ?? 0;
-  const compare = product.compareAtPrice || (product.salePrice && product.price > product.salePrice ? product.price : null);
-  const catName = product.category?.name || 'Tech';
+  const { price, compare, inStock, catName, rating } = getProdMeta(product);
 
   return (
     <div className="cp-electro-card group flex items-center gap-3.5 rounded-xl p-3">
@@ -196,7 +226,14 @@ function ElectroHorizontalCard({ product, onAdd }) {
         />
       </Link>
       <div className="min-w-0 flex-1 space-y-1">
-        <span className="block truncate text-[10.5px] font-medium text-[#76808A]">{catName}</span>
+        <div className="flex items-center justify-between gap-2">
+          <span className="truncate text-[10.5px] font-medium text-[#76808A]">{catName}</span>
+          {rating > 0 && (
+            <span className="inline-flex shrink-0 items-center gap-0.5 text-[10.5px] font-bold text-amber-500">
+              <Star className="h-2.5 w-2.5 fill-amber-400" /> {rating.toFixed(1)}
+            </span>
+          )}
+        </div>
         <Link
           to={`/product/${product.slug}`}
           className="line-clamp-2 text-[13px] font-bold leading-snug text-[#0062BD] hover:underline"
@@ -212,9 +249,14 @@ function ElectroHorizontalCard({ product, onAdd }) {
           </div>
           <button
             type="button"
-            onClick={() => onAdd(product)}
-            aria-label="Add to cart"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#EFEFEF] text-[#333E48] transition group-hover:bg-[#FED700]"
+            disabled={!inStock}
+            onClick={(e) => onAdd(product, e)}
+            aria-label={inStock ? 'Add to cart' : 'Out of stock'}
+            className={`inline-flex h-8 w-8 items-center justify-center rounded-full transition ${
+              inStock
+                ? 'bg-[#EFEFEF] text-[#333E48] group-hover:bg-[#FED700]'
+                : 'cursor-not-allowed bg-[#F3F4F6] text-[#B0B7BF]'
+            }`}
           >
             <ShoppingCart className="h-3.5 w-3.5" />
           </button>
@@ -225,7 +267,9 @@ function ElectroHorizontalCard({ product, onAdd }) {
 }
 
 function ElectroMiniRow({ product }) {
-  const price = product.salePrice ?? product.price ?? 0;
+  const { price, compare, rating } = getProdMeta(product);
+  const fullStars = Math.round(rating);
+
   return (
     <Link
       to={`/product/${product.slug}`}
@@ -243,12 +287,24 @@ function ElectroMiniRow({ product }) {
         <p className="line-clamp-2 text-[12.5px] font-bold leading-snug text-[#0062BD] group-hover:underline">
           {product.title}
         </p>
-        <div className="flex items-center gap-0.5 text-amber-400">
-          {[...Array(5)].map((_, i) => (
-            <Star key={i} className="h-3 w-3 fill-amber-400" />
+        <div className="flex items-center gap-0.5">
+          {[1, 2, 3, 4, 5].map((n) => (
+            <Star
+              key={n}
+              className={`h-3 w-3 ${
+                rating > 0 && n <= fullStars
+                  ? 'fill-amber-400 text-amber-400'
+                  : 'fill-[#E5E7EB] text-[#E5E7EB]'
+              }`}
+            />
           ))}
         </div>
-        <p className="text-[14px] font-extrabold text-[#333E48]">{formatPrice(price)}</p>
+        <div className="flex items-baseline gap-2">
+          <p className="text-[14px] font-extrabold text-[#333E48]">{formatPrice(price)}</p>
+          {compare && (
+            <p className="text-[11px] text-[#9AA2A9] line-through">{formatPrice(compare)}</p>
+          )}
+        </div>
       </div>
     </Link>
   );
@@ -264,10 +320,11 @@ export function CircuitProHomePage() {
 
   const cfg = useAdminMockStore((s) => s.siteThemeConfig?.circuitpro) || DEFAULT_CIRCUITPRO_CONFIG;
   const addItem = useCartStore((s) => s.addItem);
+  const triggerFly = useCartStore((s) => s.triggerFly);
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const wishlistItems = useWishlistStore((s) => s.items);
   const toggleWishlist = useWishlistStore((s) => s.toggleItem);
-  const countdown = useFlashCountdown(14);
+  const countdown = useFlashCountdown(14); // returns { h, m, s }
 
   const { data: categories = [] } = useQuery({
     queryKey: ['categories', 'home-electro'],
@@ -287,37 +344,70 @@ export function CircuitProHomePage() {
     staleTime: 30000,
   });
 
+  const { data: ratedResp } = useQuery({
+    queryKey: ['products', 'home-electro-rated'],
+    queryFn: () => productApi.getProducts({ limit: 12, sort: 'rating' }),
+    staleTime: 30000,
+  });
+
+  // Live API query for Best Sellers category filter pills
+  const { data: bestResp, isFetching: bestFetching } = useQuery({
+    queryKey: ['products', 'home-electro-best', bestCat],
+    queryFn: () =>
+      productApi.getProducts({
+        limit: 6,
+        sort: 'popular',
+        ...(bestCat !== 'all' ? { category: bestCat } : {}),
+      }),
+    staleTime: 30000,
+  });
+
   const products = allResp?.products || [];
   const popular = popResp?.products || products;
-  const onSale = products.filter((p) => (p.compareAtPrice && p.compareAtPrice > (p.salePrice ?? p.price)) || (p.salePrice && p.price > p.salePrice));
-  const specialOffer = onSale[0] || popular[0] || products[0] || null;
+  const topRated = ratedResp?.products || popular;
+  const bestProducts = bestResp?.products || [];
+  const onSale = products.filter((p) => getProdMeta(p).disc > 0);
+  const specialOffer =
+    onSale.find((p) => getProdMeta(p).inStock) ||
+    products.find((p) => getProdMeta(p).inStock) ||
+    onSale[0] ||
+    products[0] ||
+    null;
 
-  useCircuitReveal(rootRef, [products.length, mainTab, bestCat]);
+  useCircuitReveal(rootRef, [products.length]);
 
   const tabProducts =
     mainTab === 'sale'
       ? (onSale.length ? onSale : products).slice(0, 8)
       : mainTab === 'rated'
-        ? [...popular].sort((a, b) => (b.ratingAvg || 4.8) - (a.ratingAvg || 4.8)).slice(0, 8)
+        ? topRated.slice(0, 8)
         : products.slice(0, 8);
 
-  const bestFiltered =
-    bestCat === 'all'
-      ? popular.slice(0, 6)
-      : products.filter((p) => p.category?.slug === bestCat || p.categories?.some((c) => c.slug === bestCat)).slice(0, 6);
-
-  const handleAdd = async (product) => {
+  const handleAdd = async (product, e) => {
+    const { inStock } = getProdMeta(product);
+    if (!inStock) {
+      toast.error('This product is currently out of stock');
+      return;
+    }
+    const defaultVariant =
+      product.variants?.find((v) => v.stock > 0) || product.variants?.[0] || null;
+    const sourceRect = e?.currentTarget?.getBoundingClientRect();
     try {
-      await addItem({ product, variant: product.variants?.[0] || null, quantity: 1 }, isAuthenticated);
+      await addItem({ product, variant: defaultVariant, quantity: 1 }, isAuthenticated);
+      if (sourceRect) triggerFly({ image: getProdImg(product), sourceRect });
       toast.success(`Added ${product.title} to cart`);
-    } catch {
-      toast.error('Could not add item');
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'Could not add item to cart');
     }
   };
 
-  const handleWish = (product) => {
-    toggleWishlist?.(product);
-    toast.success('Wishlist updated');
+  const handleWish = async (product) => {
+    try {
+      const added = await toggleWishlist(product, isAuthenticated);
+      toast.success(added ? 'Saved to wishlist' : 'Removed from wishlist');
+    } catch {
+      toast.error('Unable to update wishlist');
+    }
   };
 
   const isWished = (id) => wishlistItems?.some((w) => (w._id || w.product?._id) === id);
@@ -328,11 +418,12 @@ export function CircuitProHomePage() {
     railRef.current?.scrollBy({ left: dir * 320, behavior: 'smooth' });
   };
 
-  const specialPrice = specialOffer ? (specialOffer.salePrice ?? specialOffer.price ?? 0) : 0;
-  const specialCompare = specialOffer
-    ? specialOffer.compareAtPrice || (specialOffer.salePrice && specialOffer.price > specialOffer.salePrice ? specialOffer.price : Math.round(specialPrice * 1.25))
-    : 0;
-  const specialSave = Math.max(0, specialCompare - specialPrice);
+  const specialMeta = specialOffer ? getProdMeta(specialOffer) : null;
+  const specialSave = specialMeta?.compare ? Math.max(0, specialMeta.compare - specialMeta.price) : 0;
+  const specialTotalPool = Math.max(1, (specialMeta?.stock || 0) + (specialMeta?.sold || 0));
+  const specialSoldPct = specialMeta?.sold
+    ? Math.min(95, Math.max(10, Math.round((specialMeta.sold / specialTotalPool) * 100)))
+    : 35;
 
   return (
     <div ref={rootRef} className="bg-white text-[#333E48]">
@@ -340,7 +431,7 @@ export function CircuitProHomePage() {
       <section className="cp-electro-grid border-b border-[#EAEAEA]">
         <div className="mx-auto max-w-[1400px] px-4 sm:px-6">
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-[250px_1fr]">
-            {/* Left Floating All Departments Sidebar (desktop signature Electro) */}
+            {/* Left Floating All Departments Sidebar */}
             <aside className="hidden overflow-hidden rounded-b-xl border border-t-0 border-[#EAEAEA] bg-white shadow-[0_10px_28px_-18px_rgba(51,62,72,0.2)] lg:block">
               <ul className="divide-y divide-[#F1F1F1] py-1">
                 <li>
@@ -388,10 +479,7 @@ export function CircuitProHomePage() {
 
             {/* Right Bright Studio Hero Slider */}
             <div className="relative flex min-h-[380px] flex-col justify-center overflow-hidden py-8 sm:min-h-[430px] lg:py-10">
-              <div
-                key={heroIdx}
-                className="grid items-center gap-6 md:grid-cols-12"
-              >
+              <div key={heroIdx} className="grid items-center gap-6 md:grid-cols-12">
                 <div className="cp-hero-enter space-y-4 md:col-span-7">
                   <span className="inline-flex items-center gap-2 rounded-full bg-[#FED700] px-3.5 py-1 text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#333E48]">
                     <span className="h-1.5 w-1.5 rounded-full bg-[#333E48] cp-pulse-dot" />
@@ -516,7 +604,7 @@ export function CircuitProHomePage() {
         <section className="cp-reveal grid gap-6 lg:grid-cols-12">
           {/* Left: Signature Special Offer Box */}
           <div className="lg:col-span-4">
-            {specialOffer ? (
+            {specialOffer && specialMeta ? (
               <div className="relative flex h-full flex-col justify-between rounded-2xl border-2 border-[#FED700] bg-white p-6 shadow-[0_14px_34px_-22px_rgba(254,215,0,0.65)]">
                 <div className="flex items-start justify-between gap-2">
                   <h2 className="text-[20px] font-semibold leading-tight text-[#333E48]">
@@ -527,7 +615,7 @@ export function CircuitProHomePage() {
                   {specialSave > 0 && (
                     <div className="flex h-16 w-16 shrink-0 flex-col items-center justify-center rounded-full bg-[#FED700] text-center text-[#333E48] shadow-xs">
                       <span className="text-[10px] font-bold leading-none">Save</span>
-                      <span className="text-[13px] font-black leading-tight">{formatPrice(specialSave)}</span>
+                      <span className="text-[12.5px] font-black leading-tight">{formatPrice(specialSave)}</span>
                     </div>
                   )}
                 </div>
@@ -549,32 +637,37 @@ export function CircuitProHomePage() {
                   </Link>
                   <div className="flex items-baseline justify-center gap-2.5">
                     <span className="text-[26px] font-black tracking-tight text-[#D9381E]">
-                      {formatPrice(specialPrice)}
+                      {formatPrice(specialMeta.price)}
                     </span>
-                    {specialCompare > specialPrice && (
-                      <span className="text-[15px] text-[#9AA2A9] line-through">{formatPrice(specialCompare)}</span>
+                    {specialMeta.compare && (
+                      <span className="text-[15px] text-[#9AA2A9] line-through">
+                        {formatPrice(specialMeta.compare)}
+                      </span>
                     )}
                   </div>
 
-                  {/* Stock Progress Bar */}
+                  {/* Real Stock Progress Bar */}
                   <div className="space-y-1.5 pt-1">
                     <div className="flex justify-between text-[12px] text-[#5A6570]">
-                      <span>Available: <strong className="text-[#333E48]">{Math.max(4, specialOffer.stock || 12)}</strong></span>
-                      <span>Already Sold: <strong className="text-[#333E48]">28</strong></span>
+                      <span>Available: <strong className="text-[#333E48]">{specialMeta.stock}</strong></span>
+                      <span>Already Sold: <strong className="text-[#333E48]">{specialMeta.sold}</strong></span>
                     </div>
                     <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#EFEFEF]">
-                      <div className="h-full w-[70%] rounded-full bg-[#FED700]" />
+                      <div
+                        className="h-full rounded-full bg-[#FED700] transition-all duration-500"
+                        style={{ width: `${specialSoldPct}%` }}
+                      />
                     </div>
                   </div>
 
-                  {/* Countdown Boxes */}
+                  {/* Live Countdown Boxes ({ h, m, s } from useFlashCountdown) */}
                   <div className="pt-2">
                     <p className="mb-2 text-[12px] font-semibold text-[#5A6570]">Hurry Up! Offer ends in:</p>
                     <div className="flex items-center justify-center gap-2">
                       {[
-                        { val: countdown.hours, lbl: 'HOURS' },
-                        { val: countdown.minutes, lbl: 'MINS' },
-                        { val: countdown.seconds, lbl: 'SECS' },
+                        { val: countdown.h, lbl: 'HOURS' },
+                        { val: countdown.m, lbl: 'MINS' },
+                        { val: countdown.s, lbl: 'SECS' },
                       ].map((u, idx) => (
                         <div key={u.lbl} className="flex items-center gap-2">
                           <div className="min-w-[58px] rounded-lg bg-[#EFEFEF] px-2.5 py-2 text-center">
@@ -593,10 +686,16 @@ export function CircuitProHomePage() {
 
                   <button
                     type="button"
-                    onClick={() => handleAdd(specialOffer)}
-                    className="cp-btn-electro mt-3 inline-flex w-full items-center justify-center gap-2 rounded-full py-3 text-[13px] font-extrabold"
+                    disabled={!specialMeta.inStock}
+                    onClick={(e) => handleAdd(specialOffer, e)}
+                    className={`mt-3 inline-flex w-full items-center justify-center gap-2 rounded-full py-3 text-[13px] font-extrabold ${
+                      specialMeta.inStock
+                        ? 'cp-btn-electro'
+                        : 'cursor-not-allowed bg-[#EFEFEF] text-[#9AA2A9]'
+                    }`}
                   >
-                    <ShoppingCart className="h-4 w-4" /> Add Offer to Cart
+                    <ShoppingCart className="h-4 w-4" />
+                    {specialMeta.inStock ? 'Add Offer to Cart' : 'Out of Stock'}
                   </button>
                 </div>
               </div>
@@ -611,7 +710,7 @@ export function CircuitProHomePage() {
               <div className="flex items-center gap-7">
                 {[
                   { id: 'featured', label: 'Featured' },
-                  { id: 'sale', label: 'On Sale' },
+                  { id: 'sale', label: `On Sale${onSale.length ? ` (${onSale.length})` : ''}` },
                   { id: 'rated', label: 'Top Rated' },
                 ].map((tab) => (
                   <button
@@ -641,7 +740,7 @@ export function CircuitProHomePage() {
               <div className="grid flex-1 grid-cols-2 gap-3.5 md:grid-cols-3 xl:grid-cols-4">
                 {tabProducts.map((product) => (
                   <ElectroGridCard
-                    key={product._id}
+                    key={`${mainTab}-${product._id}`}
                     product={product}
                     onAdd={handleAdd}
                     onWish={handleWish}
@@ -653,8 +752,8 @@ export function CircuitProHomePage() {
           </div>
         </section>
 
-        {/* 5. Best Sellers / Deals Horizontal Micro-Card Band */}
-        <section className="cp-reveal -mx-4 bg-[#F7F7F7] px-4 py-10 sm:-mx-6 sm:px-6 lg:rounded-2xl lg:mx-0">
+        {/* 5. Best Sellers / Deals Horizontal Micro-Card Band (Live API category filter!) */}
+        <section className="cp-reveal -mx-4 bg-[#F7F7F7] px-4 py-10 sm:-mx-6 sm:px-6 lg:mx-0 lg:rounded-2xl">
           <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-[#E3E3E3]">
             <h2 className="cp-tab-active pb-3 text-[20px]">Best Sellers</h2>
             <div className="flex items-center gap-2 overflow-x-auto pb-2.5 cp-scroll-rail">
@@ -667,7 +766,7 @@ export function CircuitProHomePage() {
               >
                 All Top Picks
               </button>
-              {categories.slice(0, 6).map((cat) => (
+              {categories.slice(0, 8).map((cat) => (
                 <button
                   key={cat._id}
                   type="button"
@@ -682,11 +781,32 @@ export function CircuitProHomePage() {
             </div>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {(bestFiltered.length ? bestFiltered : popular.slice(0, 6)).map((product) => (
-              <ElectroHorizontalCard key={product._id} product={product} onAdd={handleAdd} />
-            ))}
-          </div>
+          {bestFetching ? (
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {[...Array(6)].map((_, i) => (
+                <div key={i} className="h-32 animate-pulse rounded-xl bg-white" />
+              ))}
+            </div>
+          ) : bestProducts.length === 0 ? (
+            <div className="rounded-xl border border-dashed border-[#D6D6D6] bg-white px-6 py-10 text-center">
+              <p className="text-sm font-bold text-[#333E48]">
+                No products listed in this category yet.
+              </p>
+              <button
+                type="button"
+                onClick={() => setBestCat('all')}
+                className="cp-btn-electro mt-3 rounded-full px-5 py-2 text-xs font-extrabold"
+              >
+                Show All Top Picks
+              </button>
+            </div>
+          ) : (
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {bestProducts.map((product) => (
+                <ElectroHorizontalCard key={product._id} product={product} onAdd={handleAdd} />
+              ))}
+            </div>
+          )}
         </section>
 
         {/* 6. Signature Full-Width Thin Promo Callout */}
@@ -727,7 +847,7 @@ export function CircuitProHomePage() {
             </div>
           </div>
 
-          <div ref={railRef} className="cp-scroll-rail flex gap-4 overflow-x-auto pb-2 snap-x">
+          <div ref={railRef} className="cp-scroll-rail flex snap-x gap-4 overflow-x-auto pb-2">
             {products.slice(0, 10).map((product) => (
               <div key={product._id} className="w-[240px] shrink-0 snap-start sm:w-[260px]">
                 <ElectroGridCard
@@ -746,7 +866,7 @@ export function CircuitProHomePage() {
           {[
             { title: 'Featured Products', list: products.slice(0, 3) },
             { title: 'Onsale Products', list: (onSale.length >= 3 ? onSale : popular).slice(0, 3) },
-            { title: 'Top Rated Products', list: popular.slice(0, 3) },
+            { title: 'Top Rated Products', list: topRated.slice(0, 3) },
           ].map((col) => (
             <div key={col.title} className="space-y-4">
               <div className="border-b border-[#EAEAEA]">

@@ -80,12 +80,13 @@ export function CircuitProProductLayout({
               </span>
             )}
             <SwipeableProductImage
-              ref={mainImageRef}
+              mainImageRef={mainImageRef}
               images={images}
-              selectedIndex={selectedImageIdx}
-              onSelectIndex={setSelectedImageIdx}
+              selectedIdx={selectedImageIdx}
+              onSelectIdx={setSelectedImageIdx}
               alt={product.title}
-              className="aspect-square w-full object-contain p-4"
+              className="aspect-square w-full bg-[#FAFAFA]"
+              imgClassName="h-full w-full object-contain p-4"
             />
           </div>
 
@@ -119,12 +120,19 @@ export function CircuitProProductLayout({
           </div>
 
           <div className="flex flex-wrap items-center gap-3 border-b border-[#EAEAEA] pb-3.5 text-[12.5px]">
-            <span className="inline-flex items-center gap-1 text-amber-400">
-              {[...Array(5)].map((_, i) => (
-                <Star key={i} className="h-3.5 w-3.5 fill-amber-400" />
+            <span className="inline-flex items-center gap-1">
+              {[1, 2, 3, 4, 5].map((n) => (
+                <Star
+                  key={n}
+                  className={`h-3.5 w-3.5 ${
+                    (product.ratingsAvg || 0) > 0 && n <= Math.round(product.ratingsAvg || 0)
+                      ? 'fill-amber-400 text-amber-400'
+                      : 'fill-[#E5E7EB] text-[#E5E7EB]'
+                  }`}
+                />
               ))}
               <strong className="ml-1 text-[#333E48]">
-                {Number(product.ratingAvg || 4.8).toFixed(1)}
+                {(product.ratingsAvg || 0) > 0 ? Number(product.ratingsAvg).toFixed(1) : 'No reviews'}
               </strong>
             </span>
             <span className="text-[#EAEAEA]">|</span>
@@ -162,13 +170,13 @@ export function CircuitProProductLayout({
               <VariantSelector
                 variants={product.variants}
                 selectedVariant={selectedVariant}
-                onSelect={setSelectedVariant}
+                onSelectVariant={setSelectedVariant}
               />
             </div>
           )}
 
           <div className="pt-2">
-            <ProductShareBar title={product.title} />
+            <ProductShareBar title={product.title} displayPrice={displayPrice} />
           </div>
         </div>
 
@@ -227,8 +235,8 @@ export function CircuitProProductLayout({
                 onClick={onAddToCart}
                 className="cp-btn-electro inline-flex w-full items-center justify-center gap-2 rounded-full py-3.5 text-[13.5px] font-extrabold disabled:opacity-50"
               >
-                <ShoppingCart className="h-4 w-4" strokeWidth={2.3} />
-                Add to Cart
+            <ShoppingCart className="h-4 w-4" strokeWidth={2.3} />
+            {currentStock > 0 ? 'Add to Cart' : 'Out of Stock'}
               </button>
               <button
                 type="button"
@@ -324,7 +332,13 @@ export function CircuitProProductLayout({
             </div>
           )}
 
-          {activeTab === 'reviews' && <ProductReviews productId={product._id} />}
+          {activeTab === 'reviews' && (
+            <ProductReviews
+              productId={product._id}
+              ratingsAvg={product.ratingsAvg || 0}
+              ratingsCount={product.ratingsCount || 0}
+            />
+          )}
 
           {activeTab === 'warranty' && (
             <div className="grid gap-4 sm:grid-cols-3">
@@ -345,7 +359,7 @@ export function CircuitProProductLayout({
       </section>
 
       <RelatedProductsSection products={relatedProducts} />
-      <RecentlyViewedSection currentId={product._id} />
+      <RecentlyViewedSection currentProductId={product._id} />
 
       {/* Desktop Floating Sticky Buy Bar on Scroll */}
       {showFloatingBar && (
@@ -371,10 +385,11 @@ export function CircuitProProductLayout({
       )}
 
       <StickyMobileAddBar
-        title={product.title}
-        price={displayPrice}
-        inStock={currentStock > 0}
+        displayPrice={displayPrice}
+        quantity={quantity}
+        currentStock={currentStock}
         onAddToCart={onAddToCart}
+        onQuickOrder={onQuickOrder}
       />
     </div>
   );

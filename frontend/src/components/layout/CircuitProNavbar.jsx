@@ -62,11 +62,11 @@ export function CircuitProNavbar() {
 
   return (
     <header className="sticky top-0 z-40 bg-white shadow-[0_6px_24px_-18px_rgba(51,62,72,0.22)]">
-      {/* Live Yellow Scroll Progress Bar */}
+      {/* Live Yellow Scroll Progress Bar (useScrollProgress returns 0..1) */}
       <div className="h-[3px] w-full bg-[#F5F5F5]">
         <div
           className="h-full origin-left bg-[#FED700] transition-transform duration-150"
-          style={{ transform: `scaleX(${Math.max(0, Math.min(1, scrollPct / 100))})` }}
+          style={{ transform: `scaleX(${Math.max(0, Math.min(1, scrollPct))})` }}
         />
       </div>
 
