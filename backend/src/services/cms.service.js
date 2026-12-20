@@ -13,6 +13,7 @@ import {
   createEmptyBuilderData,
   createLegacyPageBuilderData,
 } from '../utils/cmsBuilderTemplates.js';
+import { THEME_BUILDER_40_PRESETS } from '../utils/themeBuilderPresets.js';
 
 const VALID_LAYOUT_MODES = ['DEFAULT', 'CANVAS', 'HEADER_ONLY', 'FOOTER_ONLY'];
 const VALID_TEMPLATE_TYPES = [
@@ -74,15 +75,21 @@ function ensurePageBuilderData(page) {
 }
 
 export async function ensureDefaultBuilderTemplates() {
-  const count = await CmsThemeTemplate.countDocuments();
-  if (count > 0) return;
-  const docs = STARTER_BUILDER_TEMPLATES.map((tpl) => ({
-    ...cloneJson(tpl),
-    isSystemPreset: tpl.isSystemPreset !== undefined ? Boolean(tpl.isSystemPreset) : true,
-    status: tpl.status || 'ACTIVE',
-    createdBy: tpl.createdBy || 'System',
-  }));
-  await CmsThemeTemplate.insertMany(docs, { ordered: false }).catch(() => {});
+  const allPresets = [...STARTER_BUILDER_TEMPLATES, ...THEME_BUILDER_40_PRESETS];
+  const existingSlugs = new Set(
+    (await CmsThemeTemplate.find({}, { slug: 1 }).lean()).map((d) => d.slug)
+  );
+  const missing = allPresets
+    .filter((tpl) => tpl?.slug && !existingSlugs.has(tpl.slug))
+    .map((tpl) => ({
+      ...cloneJson(tpl),
+      isSystemPreset: tpl.isSystemPreset !== undefined ? Boolean(tpl.isSystemPreset) : true,
+      status: tpl.status || 'ACTIVE',
+      createdBy: tpl.createdBy || 'System',
+    }));
+  if (missing.length > 0) {
+    await CmsThemeTemplate.insertMany(missing, { ordered: false }).catch(() => {});
+  }
 }
 
 export async function ensureDefaultCmsData() {

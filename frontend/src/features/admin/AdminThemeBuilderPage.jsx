@@ -7,11 +7,17 @@ import {
   Save,
   Trash2,
   X,
+  Eye,
+  LayoutGrid,
+  List,
+  CheckCircle2,
+  Sparkles,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { adminApi } from '../../api/admin.api';
 import { CustomSelect } from '../../components/common/FormControls';
 import { useConfirm } from '../../components/common/ConfirmDialog';
+import { ThemeTemplatePreview } from '../../components/admin/ThemeTemplatePreview';
 
 const THEME_TYPES = [
   { value: 'HEADER', label: 'Header' },
@@ -38,7 +44,9 @@ export function AdminThemeBuilderPage() {
   const { confirm } = useConfirm();
   const [section, setSection] = useState('PARTS'); // PARTS | GLOBAL_KIT
   const [typeFilter, setTypeFilter] = useState('ALL');
+  const [viewMode, setViewMode] = useState('GRID'); // GRID | TABLE
   const [modal, setModal] = useState(null);
+  const [previewTpl, setPreviewTpl] = useState(null);
   const [savingTpl, setSavingTpl] = useState(false);
 
   const { data: templates = [], isLoading } = useQuery({
@@ -60,11 +68,27 @@ export function AdminThemeBuilderPage() {
     }
   }, [serverKit, kitDraft]);
 
-  const themeParts = templates.filter((t) => {
-    if (t.type === 'PAGE_TEMPLATE' || t.type === 'SECTION_BLOCK') return false;
+  const allThemeParts = templates.filter(
+    (t) => t.type !== 'PAGE_TEMPLATE' && t.type !== 'SECTION_BLOCK'
+  );
+
+  const countByType = (type) => allThemeParts.filter((t) => t.type === type).length;
+
+  const themeParts = allThemeParts.filter((t) => {
     if (typeFilter !== 'ALL' && t.type !== typeFilter) return false;
     return true;
   });
+
+  const handleToggleStatus = async (tpl) => {
+    const nextStatus = tpl.status === 'ACTIVE' ? 'DRAFT' : 'ACTIVE';
+    try {
+      await adminApi.updateAdminCmsTemplate(tpl._id, { status: nextStatus });
+      toast.success(`"${tpl.name}" set to ${nextStatus}`);
+      queryClient.invalidateQueries({ queryKey: ['cms', 'admin', 'templates'] });
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to update status');
+    }
+  };
 
   const handleSaveTemplate = async (e) => {
     e.preventDefault();
@@ -147,7 +171,7 @@ export function AdminThemeBuilderPage() {
             Theme Builder &amp; Global Kit
           </h1>
           <p className="text-xs text-slate-500">
-            Configure site-wide Headers, Footers, Popups, Display Conditions, and global design tokens.
+            40 ready designs across Header, Footer, Single Product, Shop Archive, Cart, Checkout, 404 &amp; Popup Modal.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -160,7 +184,7 @@ export function AdminThemeBuilderPage() {
                 : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
             }`}
           >
-            <LayoutTemplate className="h-3.5 w-3.5" /> Theme Parts &amp; Popups
+            <LayoutTemplate className="h-3.5 w-3.5" /> Theme Parts ({allThemeParts.length})
           </button>
           <button
             type="button"
@@ -178,86 +202,194 @@ export function AdminThemeBuilderPage() {
 
       {section === 'PARTS' && (
         <div className="space-y-4">
+          {/* Type Filter Pills with Live Counts + View Switcher + New Button */}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap gap-1.5">
               <button
                 type="button"
                 onClick={() => setTypeFilter('ALL')}
-                className={`rounded-full px-3 py-1 text-[11px] font-semibold ${
+                className={`rounded-full px-3 py-1.5 text-[11px] font-semibold transition ${
                   typeFilter === 'ALL'
                     ? 'bg-[#1F171A] text-white'
-                    : 'bg-white text-slate-600 border border-slate-200'
+                    : 'border border-slate-200 bg-white text-slate-600 hover:border-slate-300'
                 }`}
               >
-                All Parts
+                All Parts ({allThemeParts.length})
               </button>
               {THEME_TYPES.map((t) => (
                 <button
                   key={t.value}
                   type="button"
                   onClick={() => setTypeFilter(t.value)}
-                  className={`rounded-full px-3 py-1 text-[11px] font-semibold ${
+                  className={`rounded-full px-3 py-1.5 text-[11px] font-semibold transition ${
                     typeFilter === t.value
                       ? 'bg-[#1F171A] text-white'
-                      : 'bg-white text-slate-600 border border-slate-200'
+                      : 'border border-slate-200 bg-white text-slate-600 hover:border-slate-300'
                   }`}
                 >
-                  {t.label}
+                  {t.label} ({countByType(t.value)})
                 </button>
               ))}
             </div>
 
-            <button
-              type="button"
-              onClick={() =>
-                setModal({
-                  name: '',
-                  type: 'POPUP',
-                  category: 'Theme',
-                  status: 'ACTIVE',
-                  includeCondition: 'ENTIRE_SITE',
-                  description: '',
-                  popupConfig: {
-                    trigger: 'EXIT_INTENT',
-                    delaySec: 5,
-                    scrollPct: 50,
-                    frequencyHours: 24,
-                  },
-                })
-              }
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#1F171A] px-4 py-2 text-xs font-semibold text-white hover:bg-[#B76E79]"
-            >
-              <Plus className="h-3.5 w-3.5" /> New Theme Part / Popup
-            </button>
+            <div className="flex items-center gap-2">
+              <div className="inline-flex rounded-xl border border-slate-200 bg-white p-0.5">
+                <button
+                  type="button"
+                  onClick={() => setViewMode('GRID')}
+                  className={`rounded-lg p-1.5 ${viewMode === 'GRID' ? 'bg-slate-900 text-white' : 'text-slate-500'}`}
+                  title="Gallery View"
+                >
+                  <LayoutGrid className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewMode('TABLE')}
+                  className={`rounded-lg p-1.5 ${viewMode === 'TABLE' ? 'bg-slate-900 text-white' : 'text-slate-500'}`}
+                  title="Table View"
+                >
+                  <List className="h-3.5 w-3.5" />
+                </button>
+              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  setModal({
+                    name: '',
+                    type: typeFilter === 'ALL' ? 'POPUP' : typeFilter,
+                    category: 'Theme',
+                    status: 'ACTIVE',
+                    includeCondition: 'ENTIRE_SITE',
+                    description: '',
+                    popupConfig: {
+                      trigger: 'EXIT_INTENT',
+                      delaySec: 5,
+                      scrollPct: 50,
+                      frequencyHours: 24,
+                    },
+                  })
+                }
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#1F171A] px-4 py-2 text-xs font-semibold text-white hover:bg-[#B76E79]"
+              >
+                <Plus className="h-3.5 w-3.5" /> New Design
+              </button>
+            </div>
           </div>
 
-          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead className="border-b border-slate-100 bg-slate-50 text-[11px] font-semibold uppercase text-slate-500">
-                  <tr>
-                    <th className="px-5 py-3">Name</th>
-                    <th className="px-5 py-3">Type</th>
-                    <th className="px-5 py-3">Display Rule</th>
-                    <th className="px-5 py-3">Trigger / Status</th>
-                    <th className="px-5 py-3 text-right">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {isLoading ? (
+          {isLoading ? (
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {[...Array(6)].map((_, i) => (
+                <div key={i} className="h-64 animate-pulse rounded-2xl bg-slate-200/70" />
+              ))}
+            </div>
+          ) : themeParts.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-slate-300 bg-white py-14 text-center text-xs text-slate-500">
+              No designs in this category yet. Click &ldquo;New Design&rdquo; to create one.
+            </div>
+          ) : viewMode === 'GRID' ? (
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              {themeParts.map((tpl) => {
+                const dm = tpl.builderData?.pageSettings?.designMeta || {};
+                const typeLabel = THEME_TYPES.find((t) => t.value === tpl.type)?.label || tpl.type;
+                return (
+                  <div
+                    key={tpl._id}
+                    className="group flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs transition hover:border-indigo-300 hover:shadow-md"
+                  >
+                    <div className="space-y-3">
+                      <ThemeTemplatePreview template={tpl} />
+
+                      <div>
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="rounded-full bg-[#FAF7F5] px-2.5 py-0.5 text-[10px] font-bold text-[#B76E79]">
+                              {typeLabel}
+                            </span>
+                            {dm.tag && (
+                              <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">
+                                {dm.tag}
+                              </span>
+                            )}
+                            {tpl.isSystemPreset && (
+                              <span className="inline-flex items-center gap-0.5 rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-semibold text-indigo-700">
+                                <Sparkles className="h-2.5 w-2.5" /> Preset
+                              </span>
+                            )}
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => handleToggleStatus(tpl)}
+                            className={`rounded-full px-2 py-0.5 text-[10px] font-bold transition ${
+                              tpl.status === 'ACTIVE'
+                                ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                                : 'bg-slate-100 text-slate-500 hover:bg-slate-200'
+                            }`}
+                          >
+                            {tpl.status}
+                          </button>
+                        </div>
+
+                        <h3 className="mt-2 text-sm font-bold text-slate-900">{tpl.name}</h3>
+                        <p className="mt-0.5 line-clamp-2 text-[11px] text-slate-500">
+                          {tpl.description}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="mt-4 flex items-center justify-between gap-2 border-t border-slate-100 pt-3">
+                      <span className="truncate font-mono text-[10px] text-slate-400">
+                        {(tpl.displayConditions?.include || ['ENTIRE_SITE']).join(', ')}
+                      </span>
+                      <div className="flex shrink-0 items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => setPreviewTpl(tpl)}
+                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100"
+                        >
+                          <Eye className="h-3 w-3" /> Preview
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setModal({
+                              ...tpl,
+                              includeCondition: tpl.displayConditions?.include?.[0] || 'ENTIRE_SITE',
+                            })
+                          }
+                          className="rounded-lg bg-slate-900 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-indigo-600"
+                        >
+                          Configure
+                        </button>
+                        {!tpl.isSystemPreset && (
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteTemplate(tpl)}
+                            className="rounded-lg p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="border-b border-slate-100 bg-slate-50 text-[11px] font-semibold uppercase text-slate-500">
                     <tr>
-                      <td colSpan={5} className="px-5 py-10 text-center text-slate-400">
-                        Loading theme parts...
-                      </td>
+                      <th className="px-5 py-3">Name</th>
+                      <th className="px-5 py-3">Type</th>
+                      <th className="px-5 py-3">Display Rule</th>
+                      <th className="px-5 py-3">Trigger / Status</th>
+                      <th className="px-5 py-3 text-right">Actions</th>
                     </tr>
-                  ) : themeParts.length === 0 ? (
-                    <tr>
-                      <td colSpan={5} className="px-5 py-12 text-center text-slate-400">
-                        No theme parts or popups yet. Click &ldquo;New Theme Part / Popup&rdquo; to create one.
-                      </td>
-                    </tr>
-                  ) : (
-                    themeParts.map((tpl) => (
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {themeParts.map((tpl) => (
                       <tr key={tpl._id} className="hover:bg-slate-50/70">
                         <td className="px-5 py-3 font-semibold text-slate-900">{tpl.name}</td>
                         <td className="px-5 py-3">
@@ -269,12 +401,14 @@ export function AdminThemeBuilderPage() {
                           {(tpl.displayConditions?.include || ['ENTIRE_SITE']).join(', ')}
                         </td>
                         <td className="px-5 py-3 text-slate-600">
-                          {tpl.type === 'POPUP' ? (
+                          {tpl.type === 'POPUP' && (
                             <span className="mr-2 rounded bg-indigo-50 px-2 py-0.5 text-[10px] font-semibold text-indigo-700">
                               {tpl.popupConfig?.trigger || 'ON_LOAD'}
                             </span>
-                          ) : null}
-                          <span
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => handleToggleStatus(tpl)}
                             className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
                               tpl.status === 'ACTIVE'
                                 ? 'bg-emerald-50 text-emerald-700'
@@ -282,10 +416,17 @@ export function AdminThemeBuilderPage() {
                             }`}
                           >
                             {tpl.status}
-                          </span>
+                          </button>
                         </td>
                         <td className="px-5 py-3 text-right">
                           <div className="inline-flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => setPreviewTpl(tpl)}
+                              className="rounded-lg border border-slate-200 px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100"
+                            >
+                              Preview
+                            </button>
                             <button
                               type="button"
                               onClick={() =>
@@ -298,24 +439,15 @@ export function AdminThemeBuilderPage() {
                             >
                               Configure
                             </button>
-                            {!tpl.isSystemPreset && (
-                              <button
-                                type="button"
-                                onClick={() => handleDeleteTemplate(tpl)}
-                                className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
-                              >
-                                <Trash2 className="h-3.5 w-3.5" />
-                              </button>
-                            )}
                           </div>
                         </td>
                       </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
-          </div>
+          )}
         </div>
       )}
 
@@ -435,6 +567,71 @@ export function AdminThemeBuilderPage() {
         </div>
       )}
 
+      {/* Large Preview Modal */}
+      {previewTpl && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs" onClick={() => setPreviewTpl(null)} />
+          <div className="relative w-full max-w-2xl space-y-4 rounded-2xl bg-white p-6 shadow-2xl">
+            <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-3">
+              <div>
+                <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-[10px] font-bold text-indigo-700">
+                  {THEME_TYPES.find((t) => t.value === previewTpl.type)?.label || previewTpl.type}
+                </span>
+                <h3 className="mt-1.5 text-lg font-bold text-slate-900">{previewTpl.name}</h3>
+                <p className="text-xs text-slate-500">{previewTpl.description}</p>
+              </div>
+              <button type="button" onClick={() => setPreviewTpl(null)} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100">
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <ThemeTemplatePreview template={previewTpl} large />
+
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-slate-50 px-4 py-3 text-xs">
+              <div className="flex flex-wrap items-center gap-3 text-slate-600">
+                <span>
+                  <strong className="text-slate-800">Condition:</strong>{' '}
+                  {(previewTpl.displayConditions?.include || ['ENTIRE_SITE']).join(', ')}
+                </span>
+                {previewTpl.type === 'POPUP' && (
+                  <span>
+                    <strong className="text-slate-800">Trigger:</strong>{' '}
+                    {previewTpl.popupConfig?.trigger || 'ON_LOAD'}
+                  </span>
+                )}
+              </div>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    handleToggleStatus(previewTpl);
+                    setPreviewTpl((p) => (p ? { ...p, status: p.status === 'ACTIVE' ? 'DRAFT' : 'ACTIVE' } : null));
+                  }}
+                  className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3.5 py-1.5 font-semibold text-slate-800 hover:border-emerald-400"
+                >
+                  <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+                  {previewTpl.status === 'ACTIVE' ? 'Active (Click to Draft)' : 'Activate Design'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setModal({
+                      ...previewTpl,
+                      includeCondition: previewTpl.displayConditions?.include?.[0] || 'ENTIRE_SITE',
+                    });
+                    setPreviewTpl(null);
+                  }}
+                  className="rounded-xl bg-slate-900 px-4 py-1.5 font-semibold text-white hover:bg-indigo-600"
+                >
+                  Configure
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Configure / Create Modal */}
       {modal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-3">
           <div className="fixed inset-0 bg-slate-900/50" onClick={() => setModal(null)} />
