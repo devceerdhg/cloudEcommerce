@@ -23,6 +23,10 @@ import {
   StickyNote,
   Lock,
   Send,
+  BadgeCheck,
+  XCircle,
+  CreditCard,
+  RotateCcw,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { adminApi } from '../../../api/admin.api';
@@ -43,6 +47,23 @@ import {
 
 const ALLOWED_STATUSES = ['PENDING', 'CONFIRMED', 'PROCESSING', 'SHIPPED', 'DELIVERED', 'CANCELLED'];
 const PAYMENT_STATUSES = ['PENDING', 'PAID', 'FAILED', 'REFUNDED', 'CANCELLED'];
+
+const ORDER_STATUS_ICON_MAP = {
+  PENDING: { Icon: Clock, cls: 'border-amber-200 bg-amber-50 text-amber-700' },
+  CONFIRMED: { Icon: BadgeCheck, cls: 'border-sky-200 bg-sky-50 text-sky-700' },
+  PROCESSING: { Icon: Package, cls: 'border-violet-200 bg-violet-50 text-violet-700' },
+  SHIPPED: { Icon: Truck, cls: 'border-indigo-200 bg-indigo-50 text-indigo-700' },
+  DELIVERED: { Icon: PackageCheck, cls: 'border-emerald-200 bg-emerald-50 text-emerald-700' },
+  CANCELLED: { Icon: XCircle, cls: 'border-rose-200 bg-rose-50 text-rose-700' },
+};
+
+const PAYMENT_STATUS_ICON_MAP = {
+  PAID: { Icon: CheckCircle2, cls: 'border-emerald-200 bg-emerald-50 text-emerald-700' },
+  PENDING: { Icon: CreditCard, cls: 'border-slate-200 bg-slate-100 text-slate-600' },
+  FAILED: { Icon: XCircle, cls: 'border-rose-200 bg-rose-50 text-rose-700' },
+  REFUNDED: { Icon: RotateCcw, cls: 'border-sky-200 bg-sky-50 text-sky-700' },
+  CANCELLED: { Icon: XCircle, cls: 'border-rose-200 bg-rose-50 text-rose-700' },
+};
 const COURIER_PRESETS = ['Steadfast', 'Pathao', 'RedX', 'Sundarban', 'SA Paribahan', 'eCourier'];
 
 export function OrderInspectorDrawer({
@@ -284,8 +305,33 @@ export function OrderInspectorDrawer({
               <h2 className="font-mono text-base font-bold tracking-tight text-slate-900 sm:text-lg">
                 {order.orderNumber}
               </h2>
-              <StatusBadge status={order.orderStatus} />
-              <StatusBadge status={order.paymentStatus} />
+              {(() => {
+                const ordMeta = ORDER_STATUS_ICON_MAP[order.orderStatus] || ORDER_STATUS_ICON_MAP.PENDING;
+                const payMeta = PAYMENT_STATUS_ICON_MAP[order.paymentStatus] || PAYMENT_STATUS_ICON_MAP.PENDING;
+                const OrdIcon = ordMeta.Icon;
+                const PayIcon = payMeta.Icon;
+                return (
+                  <div className="inline-flex items-center gap-1.5">
+                    <span
+                      title={`Order: ${order.orderStatus}`}
+                      aria-label={`Order status: ${order.orderStatus}`}
+                      className={`inline-flex h-7 w-7 items-center justify-center rounded-full border ${ordMeta.cls}`}
+                    >
+                      <OrdIcon className="h-3.5 w-3.5" />
+                    </span>
+                    <span
+                      title={`Payment (${order.paymentMethod}): ${order.paymentStatus}`}
+                      aria-label={`Payment status: ${order.paymentStatus}`}
+                      className={`relative inline-flex h-7 w-7 items-center justify-center rounded-full border ${payMeta.cls}`}
+                    >
+                      <PayIcon className="h-3.5 w-3.5" />
+                      {order.paymentStatus === 'PENDING' && (
+                        <span className="absolute -bottom-0.5 -right-0.5 h-2 w-2 rounded-full bg-amber-500 ring-2 ring-white" />
+                      )}
+                    </span>
+                  </div>
+                );
+              })()}
             </div>
             <p className="mt-1 text-[11px] text-slate-400">
               {new Date(order.createdAt).toLocaleString()} · {order.paymentMethod}
