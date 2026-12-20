@@ -1,14 +1,16 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Minus, Plus, Trash2, Tag, ShoppingBag, ArrowRight, Truck } from 'lucide-react';
+import { Minus, Plus, Trash2, Tag, ShoppingBag, ArrowRight, Truck, ShieldCheck, Sparkles } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useCartStore } from '../../store/cartStore';
 import { useAuthStore } from '../../store/authStore';
+import { useAdminMockStore } from '../../store/adminMockStore';
 import { couponApi } from '../../api/coupon.api';
 import { formatPrice } from '../../utils/formatPrice';
 import { DEFAULT_PRODUCT_IMAGE } from '../../utils/defaultImages';
 import { useCartCampaignEvaluation } from '../../hooks/useCartCampaignEvaluation';
+import { getThemePageMeta } from '../../utils/themePageStyles';
 import {
   AppliedCampaignsSummaryRows,
   CheckoutBlockersBanner,
@@ -17,6 +19,15 @@ import {
 
 export function CartPage() {
   const queryClient = useQueryClient();
+  const activeTheme = useAdminMockStore((s) => s.siteThemeConfig?.activeTheme || 'default');
+  const meta = getThemePageMeta(activeTheme);
+  const isFashion = activeTheme === 'fashion';
+  const isMarketplace = activeTheme === 'marketplace';
+  const isOrganic = activeTheme === 'organic';
+  const isMint = activeTheme === 'mint';
+  const isCitrus = activeTheme === 'citrus';
+  const isHarvest = activeTheme === 'harvest';
+
   const {
     items,
     itemCount,
@@ -55,6 +66,35 @@ export function CartPage() {
     subtotal - Math.min(subtotal, effectiveCouponDiscount + effectiveCampaignDiscount)
   );
   const hasBlockers = (campaignEval?.checkoutBlockers?.length || 0) > 0;
+
+  const freeShipGoal = meta.freeShipThreshold || 2500;
+  const remainingForFreeShip = Math.max(0, freeShipGoal - subtotal);
+  const freeShipPct = Math.min(100, Math.round((subtotal / freeShipGoal) * 100));
+  const freeShipUnlocked = Boolean(
+    campaignEval?.freeShippingUnlocked || appliedCoupon?.freeShippingUnlocked || remainingForFreeShip === 0
+  );
+
+  const thumbShape = isFashion
+    ? 'rounded-none'
+    : isMarketplace
+    ? 'rounded-lg'
+    : isMint || isCitrus || isHarvest
+    ? 'rounded-2xl'
+    : 'rounded-xl';
+
+  const cartTitle = isFashion
+    ? 'Your Shopping Bag'
+    : isMarketplace
+    ? 'Shopping Cart'
+    : isOrganic
+    ? 'Pure Pantry Basket'
+    : isMint
+    ? 'Your Curated Bag'
+    : isCitrus
+    ? 'Fresh Meadow Basket'
+    : isHarvest
+    ? 'Harvest Basket'
+    : 'Shopping Bag';
 
   const handleAddSpecialProduct = async (prod) => {
     if (!prod) return;
@@ -107,57 +147,94 @@ export function CartPage() {
 
   if (items.length === 0) {
     return (
-      <div className="mx-auto max-w-lg rounded-3xl border border-line bg-white p-12 text-center">
-        <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-rose-tint text-rose-brand">
-          <ShoppingBag className="h-7 w-7" />
+      <div className={`mx-auto max-w-lg p-12 text-center ${meta.cardClass}`}>
+        <div className={`mx-auto mb-5 flex h-18 w-18 items-center justify-center ${meta.emptyIconClass}`}>
+          <ShoppingBag className="h-8 w-8" />
         </div>
-        <h1 className="font-serif text-3xl font-semibold text-ink">Your bag is empty</h1>
-        <p className="mt-2 text-sm text-ink-muted">
-          Looks like you haven&apos;t added anything to your bag yet.
-        </p>
+        <h1 className={`text-3xl ${meta.headingClass}`}>
+          {isOrganic || isCitrus || isHarvest ? 'Your basket is empty' : 'Your bag is empty'}
+        </h1>
+        <p className="mt-2 text-sm text-ink-muted">{meta.tagline}</p>
         <Link
           to="/shop"
-          className="mt-6 inline-flex items-center gap-2 rounded-full bg-ink px-7 py-3 text-xs font-semibold uppercase tracking-[0.14em] text-canvas transition hover:bg-rose-brand"
+          className={`mt-6 inline-flex h-12 items-center gap-2 px-7 text-xs font-semibold uppercase tracking-[0.14em] transition ${meta.buttonPrimary}`}
         >
-          Browse Collection <ArrowRight className="h-4 w-4" />
+          {isFashion ? 'Explore Collection' : 'Browse Products'} <ArrowRight className="h-4 w-4" />
         </Link>
       </div>
     );
   }
 
   return (
-    <div className="space-y-8">
-      <div className="flex items-end justify-between border-b border-line pb-5">
+    <div className="space-y-6 sm:space-y-8">
+      {/* Theme-Specific Header */}
+      <div className={`flex flex-wrap items-end justify-between gap-4 ${isFashion || isDefaultHeader(activeTheme) ? 'border-b border-line pb-5' : meta.heroHeaderClass}`}>
         <div>
-          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-rose-brand">
-            Review Items
+          <p className={isFashion || isDefaultHeader(activeTheme) ? meta.eyebrowClass : meta.heroEyebrowClass}>
+            {meta.brandLabel} · Review Items
           </p>
-          <h1 className="mt-1 font-serif text-3xl font-semibold text-ink">
-            Shopping Bag ({itemCount})
+          <h1 className={`mt-1 ${isFashion || isDefaultHeader(activeTheme) ? `text-3xl sm:text-4xl ${meta.headingClass}` : meta.heroTitleClass}`}>
+            {cartTitle} ({itemCount})
           </h1>
+          <p className={`mt-1 text-xs ${isFashion || isDefaultHeader(activeTheme) ? 'text-ink-muted' : meta.heroMetaClass}`}>
+            {meta.shippingNotePrefix} · Fast Cash on Delivery across 64 districts
+          </p>
         </div>
         <button
           type="button"
           onClick={() => clearCart(isAuthenticated)}
-          className="text-xs font-semibold uppercase tracking-wider text-ink-muted hover:text-rose-brand"
+          className={`px-4 py-2 text-xs font-semibold uppercase tracking-wider transition ${
+            isFashion || isDefaultHeader(activeTheme)
+              ? 'text-ink-muted hover:text-rose-brand'
+              : isMint
+              ? 'rounded-full border border-[#CBE0D5] bg-white text-[#1C5B47] hover:bg-[#1C5B47] hover:text-white'
+              : isCitrus
+              ? 'rounded-full bg-[#FFE134] text-[#1F3314] hover:bg-[#FFF347]'
+              : 'rounded-full bg-white/15 text-white hover:bg-white/25'
+          }`}
         >
-          Clear Bag
+          Clear {isOrganic || isCitrus || isHarvest ? 'Basket' : 'Bag'}
         </button>
       </div>
 
-      <div className="grid gap-8 lg:grid-cols-12">
+      {/* Free Shipping Progress Card */}
+      <div className={`p-4 sm:px-6 ${meta.softCardClass}`}>
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-ink">
+          <span className="inline-flex items-center gap-2">
+            {freeShipUnlocked ? (
+              <Sparkles className="h-4 w-4 text-rose-brand" />
+            ) : (
+              <Truck className="h-4 w-4 text-rose-brand" />
+            )}
+            {freeShipUnlocked
+              ? 'Awesome! You unlocked free delivery on this order.'
+              : `Add ${formatPrice(remainingForFreeShip)} more to unlock free delivery (${formatPrice(freeShipGoal)} threshold).`}
+          </span>
+          <span className="font-bold text-rose-brand">{freeShipPct}%</span>
+        </div>
+        <div className={`mt-2 h-2 w-full overflow-hidden ${isFashion ? 'rounded-none' : 'rounded-full'} ${meta.progressTrackClass}`}>
+          <div
+            style={{ width: `${freeShipPct}%` }}
+            className={`h-full transition-all duration-300 ${isFashion ? 'rounded-none' : 'rounded-full'} ${meta.progressFillClass}`}
+          />
+        </div>
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-12 lg:gap-8">
         {/* Items */}
         <div className="space-y-4 lg:col-span-8">
           {items.map((item) => (
             <div
               key={item._id}
-              className="flex gap-4 rounded-2xl border border-line bg-white p-4 sm:p-5"
+              className={`flex gap-4 p-4 sm:p-5 ${meta.panelClass}`}
             >
               <Link
                 to={`/product/${item.slug}`}
-                className="h-28 w-24 shrink-0 overflow-hidden rounded-xl bg-rose-tint/40"
+                className={`h-28 w-24 shrink-0 overflow-hidden bg-rose-tint/40 ${thumbShape}`}
               >
-                <img loading="lazy" decoding="async"
+                <img
+                  loading="lazy"
+                  decoding="async"
                   src={item.image || DEFAULT_PRODUCT_IMAGE}
                   alt={item.title}
                   className="h-full w-full object-cover"
@@ -167,12 +244,12 @@ export function CartPage() {
               <div className="flex flex-1 flex-col">
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-rose-brand">
+                    <p className={`text-[10px] font-bold uppercase tracking-wider text-rose-brand`}>
                       {item.brand}
                     </p>
                     <Link
                       to={`/product/${item.slug}`}
-                      className="mt-0.5 block font-semibold text-ink hover:text-rose-brand"
+                      className={`mt-0.5 block text-ink hover:text-rose-brand ${isFashion ? 'font-serif text-lg font-normal' : 'font-semibold'}`}
                     >
                       {item.title}
                     </Link>
@@ -183,14 +260,15 @@ export function CartPage() {
                   <button
                     type="button"
                     onClick={() => removeItem(item._id, isAuthenticated)}
-                    className="rounded-full p-2 text-ink-muted transition hover:bg-rose-tint hover:text-rose-brand"
+                    aria-label="Remove item"
+                    className={`p-2 text-ink-muted transition hover:bg-rose-tint hover:text-rose-brand ${isFashion ? 'rounded-none' : 'rounded-full'}`}
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>
                 </div>
 
                 <div className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-4">
-                  <div className="inline-flex items-center rounded-full border border-line bg-canvas px-1">
+                  <div className={`inline-flex items-center px-1 ${meta.qtyWrapClass}`}>
                     <button
                       type="button"
                       onClick={() => handleQty(item._id, item.quantity - 1)}
@@ -211,7 +289,9 @@ export function CartPage() {
                   </div>
 
                   <div className="text-right">
-                    <p className="text-base font-bold text-ink">{formatPrice(item.lineTotal)}</p>
+                    <p className={`text-base text-ink ${isFashion ? 'font-medium' : 'font-extrabold'}`}>
+                      {formatPrice(item.lineTotal)}
+                    </p>
                     <p className="text-[11px] text-ink-muted">
                       {formatPrice(item.unitPrice)} each
                     </p>
@@ -234,16 +314,21 @@ export function CartPage() {
 
         {/* Summary */}
         <div className="lg:col-span-4">
-          <div className="sticky top-24 space-y-5 rounded-3xl border border-line bg-white p-6">
-            <h2 className="font-serif text-xl font-semibold text-ink">Order Summary</h2>
+          <div className={`sticky top-24 space-y-5 p-6 ${meta.cardClass}`}>
+            <div className="flex items-center justify-between border-b border-line pb-3">
+              <h2 className={`text-xl ${meta.headingClass}`}>Order Summary</h2>
+              <span className={`px-2.5 py-0.5 text-[10px] ${meta.badgeClass}`}>
+                {itemCount} {itemCount === 1 ? 'item' : 'items'}
+              </span>
+            </div>
 
             <CheckoutBlockersBanner blockers={campaignEval?.checkoutBlockers} />
 
             {appliedCoupon ? (
               <div className="space-y-1.5">
-                <div className="flex items-center justify-between rounded-xl border border-rose-brand/30 bg-rose-tint px-3.5 py-2.5 text-xs">
-                  <span className="flex flex-wrap items-center gap-1.5 font-semibold text-rose-deep">
-                    <Tag className="h-3.5 w-3.5" />
+                <div className={`flex items-center justify-between px-3.5 py-2.5 text-xs ${isFashion ? 'rounded-none border border-ink/20 bg-rose-tint' : 'rounded-xl border border-rose-brand/30 bg-rose-tint'}`}>
+                  <span className="flex flex-wrap items-center gap-1.5 font-semibold text-ink">
+                    <Tag className="h-3.5 w-3.5 text-rose-brand" />
                     <span>{appliedCoupon.code}</span>
                     {effectiveCouponDiscount > 0 && (
                       <span>(-{formatPrice(effectiveCouponDiscount)})</span>
@@ -275,13 +360,13 @@ export function CartPage() {
                     type="text"
                     value={couponCode}
                     onChange={(e) => setCouponCode(e.target.value)}
-                    placeholder="Promo code (e.g. ROSE10)"
-                    className="flex-1 rounded-full border border-line bg-canvas px-4 py-2.5 text-xs uppercase text-ink outline-none focus:border-rose-brand"
+                    placeholder={`Promo code (e.g. ${meta.couponHint})`}
+                    className={`flex-1 px-4 py-2.5 text-xs uppercase outline-none ${meta.inputPillClass}`}
                   />
                   <button
                     type="submit"
                     disabled={applying}
-                    className="rounded-full border border-ink px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-ink transition hover:bg-ink hover:text-canvas disabled:opacity-50"
+                    className={`px-4 py-2.5 text-xs font-semibold uppercase tracking-wider transition disabled:opacity-50 ${meta.buttonSecondary}`}
                   >
                     {applying ? '...' : 'Apply'}
                   </button>
@@ -300,7 +385,7 @@ export function CartPage() {
                           disabled={applying}
                           onClick={() => applyPromoCode(v.code)}
                           title={v.description || v.title || v.code}
-                          className="inline-flex items-center gap-1 rounded-full border border-rose-brand/30 bg-rose-tint/70 px-2.5 py-1 text-[11px] font-semibold text-rose-deep transition hover:bg-rose-tint"
+                          className={`inline-flex items-center gap-1 px-2.5 py-1 text-[11px] transition hover:opacity-85 ${meta.badgeClass}`}
                         >
                           <Tag className="h-3 w-3" />
                           <span>{v.code}</span>
@@ -323,7 +408,7 @@ export function CartPage() {
                 <span>{formatPrice(subtotal)}</span>
               </div>
               {effectiveCouponDiscount > 0 && (
-                <div className="flex justify-between text-rose-brand">
+                <div className="flex justify-between font-semibold text-rose-brand">
                   <span>Promo Discount</span>
                   <span>-{formatPrice(effectiveCouponDiscount)}</span>
                 </div>
@@ -336,12 +421,8 @@ export function CartPage() {
               />
               <div className="flex justify-between text-ink-muted">
                 <span>Estimated Delivery</span>
-                <span>
-                  {campaignEval?.freeShippingUnlocked ||
-                  appliedCoupon?.freeShippingUnlocked ||
-                  subtotal >= 2500
-                    ? 'Free'
-                    : 'Calculated at checkout'}
+                <span className={freeShipUnlocked ? 'font-bold text-rose-brand' : ''}>
+                  {freeShipUnlocked ? 'Free' : 'Calculated at checkout'}
                 </span>
               </div>
               <div className="flex justify-between border-t border-line pt-3 text-lg font-bold text-ink">
@@ -354,21 +435,30 @@ export function CartPage() {
               <button
                 type="button"
                 onClick={() => toast.error(campaignEval.checkoutBlockers[0].message)}
-                className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-ink/40 text-xs font-semibold uppercase tracking-[0.14em] text-white cursor-not-allowed"
+                className={`flex h-12 w-full cursor-not-allowed items-center justify-center gap-2 bg-ink/40 text-xs font-semibold uppercase tracking-[0.14em] text-white ${isFashion ? 'rounded-none' : isMarketplace ? 'rounded-lg' : 'rounded-full'}`}
               >
                 Checkout Locked by Rule
               </button>
             ) : (
               <Link
                 to="/checkout"
-                className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-ink text-xs font-semibold uppercase tracking-[0.14em] text-canvas transition hover:bg-rose-brand"
+                className={`flex h-12 w-full items-center justify-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] transition ${meta.buttonPrimary}`}
               >
                 Proceed to Checkout <ArrowRight className="h-4 w-4" />
               </Link>
             )}
+
+            <div className="flex items-center justify-center gap-2 pt-1 text-[11px] text-ink-muted">
+              <ShieldCheck className="h-3.5 w-3.5 text-rose-brand" />
+              <span>100% Secure Checkout · Cash on Delivery Available</span>
+            </div>
           </div>
         </div>
       </div>
     </div>
   );
+}
+
+function isDefaultHeader(activeTheme) {
+  return !activeTheme || activeTheme === 'default';
 }

@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { RotateCcw } from 'lucide-react';
+import { useAdminMockStore } from '../../store/adminMockStore';
+import { getThemePageMeta } from '../../utils/themePageStyles';
 
 export function FilterSidebar({
   categories = [],
@@ -8,6 +10,9 @@ export function FilterSidebar({
   onChange,
   onReset,
 }) {
+  const activeTheme = useAdminMockStore((s) => s.siteThemeConfig?.activeTheme || 'default');
+  const meta = getThemePageMeta(activeTheme);
+  const isFashion = activeTheme === 'fashion';
   const [minInput, setMinInput] = useState(filters.minPrice || '');
   const [maxInput, setMaxInput] = useState(filters.maxPrice || '');
 
@@ -36,9 +41,11 @@ export function FilterSidebar({
   };
 
   return (
-    <div className="space-y-6 rounded-2xl border border-line bg-white p-5">
+    <div className={`space-y-6 p-5 ${meta.filterCardClass}`}>
       <div className="flex items-center justify-between border-b border-line pb-3.5">
-        <h3 className="text-xs font-bold uppercase tracking-[0.16em] text-ink">Refine By</h3>
+        <h3 className={`text-xs font-bold uppercase text-ink ${isFashion ? 'tracking-[0.22em]' : 'tracking-[0.16em]'}`}>
+          Refine By
+        </h3>
         <button
           type="button"
           onClick={handleReset}
@@ -58,10 +65,8 @@ export function FilterSidebar({
             <button
               type="button"
               onClick={() => onChange({ category: '', page: 1 })}
-              className={`w-full rounded-xl px-3 py-2 text-left transition ${
-                !filters.category
-                  ? 'bg-rose-tint font-semibold text-rose-brand'
-                  : 'text-ink-muted hover:bg-canvas hover:text-ink'
+              className={`w-full px-3 py-2 text-left transition ${
+                !filters.category ? meta.filterItemActive : meta.filterItemInactive
               }`}
             >
               All Collections
@@ -72,10 +77,8 @@ export function FilterSidebar({
               <button
                 type="button"
                 onClick={() => onChange({ category: cat.slug, page: 1 })}
-                className={`w-full rounded-xl px-3 py-2 text-left transition ${
-                  filters.category === cat.slug
-                    ? 'bg-rose-tint font-semibold text-rose-brand'
-                    : 'text-ink-muted hover:bg-canvas hover:text-ink'
+                className={`w-full px-3 py-2 text-left transition ${
+                  filters.category === cat.slug ? meta.filterItemActive : meta.filterItemInactive
                 }`}
               >
                 {cat.name}
@@ -98,7 +101,7 @@ export function FilterSidebar({
               placeholder="Min"
               value={minInput}
               onChange={(e) => setMinInput(e.target.value)}
-              className="w-full rounded-xl border border-line bg-canvas px-3 py-2 text-sm text-ink outline-none focus:border-rose-brand"
+              className={`w-full px-3 py-2 text-sm outline-none ${meta.inputClass}`}
             />
             <input
               type="number"
@@ -106,12 +109,12 @@ export function FilterSidebar({
               placeholder="Max"
               value={maxInput}
               onChange={(e) => setMaxInput(e.target.value)}
-              className="w-full rounded-xl border border-line bg-canvas px-3 py-2 text-sm text-ink outline-none focus:border-rose-brand"
+              className={`w-full px-3 py-2 text-sm outline-none ${meta.inputClass}`}
             />
           </div>
           <button
             type="submit"
-            className="w-full rounded-full bg-ink py-2 text-xs font-semibold uppercase tracking-wider text-canvas transition hover:bg-rose-brand"
+            className={`w-full py-2 text-xs font-semibold uppercase tracking-wider transition ${meta.buttonPrimary}`}
           >
             Apply Price
           </button>

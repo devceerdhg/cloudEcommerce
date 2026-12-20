@@ -39,6 +39,7 @@ import {
   CheckoutBlockersBanner,
   OrderBumpsSection,
 } from '../../components/campaign/CartCampaignWidgets';
+import { getThemePageMeta } from '../../utils/themePageStyles';
 import { getAttributionSnapshot, trackEvent } from '../../utils/tracker';
 import { collectFraudSignals } from '../../utils/fraudSignals';
 import {
@@ -68,6 +69,14 @@ const checkoutSchema = z.object({
 const GATEWAY_CODE_MAP = {
   cod: 'COD',
   sslcommerz: 'SSLCOMMERZ',
+  bkash: 'BKASH',
+  nagad: 'NAGAD',
+};
+
+const initOnlinePayment = (method, orderNumber) => {
+  if (method === 'BKASH') return paymentApi.initBkash(orderNumber);
+  if (method === 'NAGAD') return paymentApi.initNagad(orderNumber);
+  return paymentApi.initSSLCommerz(orderNumber);
 };
 
 export function CheckoutPage() {
@@ -95,6 +104,26 @@ export function CheckoutPage() {
   } = useCartStore();
 
   const rawDeliveryMethods = useAdminMockStore((s) => s.deliveryMethods);
+  const activeTheme = useAdminMockStore((s) => s.siteThemeConfig?.activeTheme || 'default');
+  const meta = getThemePageMeta(activeTheme);
+  const isDefaultTheme = activeTheme === 'default';
+  const isFashion = activeTheme === 'fashion';
+  const isMarketplace = activeTheme === 'marketplace';
+  const isCitrus = activeTheme === 'citrus';
+  const isMint = activeTheme === 'mint';
+  const isHarvest = activeTheme === 'harvest';
+  const isOrganic = activeTheme === 'organic';
+  const stepDoneBg = isFashion
+    ? 'bg-ink text-canvas'
+    : isHarvest
+    ? 'bg-gradient-to-r from-[#059669] to-[#F59E0B] text-white'
+    : isCitrus
+    ? 'bg-[#FFE134] text-[#1F3314]'
+    : isOrganic
+    ? 'bg-[#1B4332] text-white'
+    : isMint
+    ? 'bg-[#1C5B47] text-white'
+    : 'bg-rose-brand text-white';
   const allDeliveryMethods = rawDeliveryMethods ?? DEFAULT_DELIVERY_METHODS;
   const deliveryMethods = allDeliveryMethods.filter((m) => m.enabled !== false);
   const fallbackStandardRule =
@@ -609,7 +638,7 @@ export function CheckoutPage() {
       }
 
       if (requiresPayment) {
-        const paymentInit = await paymentApi.initSSLCommerz(order.orderNumber);
+        const paymentInit = await initOnlinePayment(paymentMethod, order.orderNumber);
         window.location.href = paymentInit.gatewayUrl;
         return;
       }
@@ -627,24 +656,51 @@ export function CheckoutPage() {
 
   return (
     <div className="min-w-0 space-y-5 pb-24 sm:space-y-8 md:pb-6">
-      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-line pb-4 sm:pb-5">
+      <div
+        className={`flex flex-wrap items-end justify-between gap-4 ${
+          isDefaultTheme || isFashion ? 'border-b border-line pb-4 sm:pb-5' : meta.heroHeaderClass
+        }`}
+      >
         <div>
-          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-rose-brand">
-            Final Step
+          <p className={isDefaultTheme || isFashion ? meta.eyebrowClass : meta.heroEyebrowClass}>
+            {meta.brandLabel} · Final Step
           </p>
-          <h1 className="mt-1 font-serif text-2xl font-semibold text-ink sm:text-3xl">
+          <h1
+            className={`mt-1 ${
+              isDefaultTheme || isFashion
+                ? `text-2xl sm:text-3xl ${meta.headingClass}`
+                : meta.heroTitleClass
+            }`}
+          >
             {quickOrderItem ? 'Quick Order Checkout' : 'Checkout'}
           </h1>
+          <div className="mt-2.5 flex flex-wrap items-center gap-2 text-[10px] font-bold uppercase tracking-[0.14em]">
+            <span className={`px-2.5 py-1 ${isFashion ? 'rounded-none' : 'rounded-full'} ${stepDoneBg}`}>
+              1. Shipping
+            </span>
+            <span className={`opacity-60 ${isDefaultTheme || isFashion ? 'text-ink-muted' : 'text-white'}`}>→</span>
+            <span className={`px-2.5 py-1 ${isFashion ? 'rounded-none' : 'rounded-full'} ${isDefaultTheme || isFashion ? 'bg-rose-tint text-ink' : 'bg-white/20 text-white'}`}>
+              2. Payment
+            </span>
+            <span className={`opacity-60 ${isDefaultTheme || isFashion ? 'text-ink-muted' : 'text-white'}`}>→</span>
+            <span className={`px-2.5 py-1 ${isFashion ? 'rounded-none' : 'rounded-full'} ${isDefaultTheme || isFashion ? 'bg-rose-tint text-ink-muted' : 'bg-white/15 text-white/90'}`}>
+              3. Confirm
+            </span>
+          </div>
         </div>
         {quickOrderItem && (
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-tint px-3.5 py-1.5 text-xs font-semibold text-rose-deep">
-            <Zap className="h-3.5 w-3.5 shrink-0" /> Direct Single-Item Order
+          <span
+            className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-bold ${
+              isDefaultTheme || isFashion ? meta.badgeClass : 'rounded-full bg-white text-ink shadow-xs'
+            }`}
+          >
+            <Zap className="h-3.5 w-3.5 shrink-0 text-rose-brand" /> Direct Single-Item Order
           </span>
         )}
       </div>
 
       {/* Mobile Collapsible Order Summary */}
-      <div className="overflow-hidden rounded-2xl border border-line bg-white lg:hidden">
+      <div className={`overflow-hidden lg:hidden ${meta.panelClass}`}>
         <button
           type="button"
           onClick={() => setMobileSummaryOpen((o) => !o)}
@@ -702,7 +758,7 @@ export function CheckoutPage() {
 
       {/* Guest Auth Option Banner (Sign In / Sign Up links) */}
       {!isAuthenticated && (
-        <div className="flex flex-col justify-between gap-3 rounded-2xl border border-line bg-rose-tint/50 p-4 text-xs sm:flex-row sm:items-center sm:px-5 sm:py-3.5">
+        <div className={`flex flex-col justify-between gap-3 p-4 text-xs sm:flex-row sm:items-center sm:px-5 sm:py-3.5 ${meta.softCardClass}`}>
           <div>
             <p className="font-semibold text-ink">Checking out as a Guest</p>
             <p className="mt-0.5 text-ink-muted">
@@ -713,14 +769,14 @@ export function CheckoutPage() {
             <Link
               to="/login"
               state={{ from: '/checkout' }}
-              className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full border border-line bg-white px-4 font-semibold text-ink transition hover:border-rose-brand hover:text-rose-brand sm:min-h-[36px]"
+              className={`inline-flex min-h-[44px] items-center justify-center gap-1.5 px-4 font-semibold transition sm:min-h-[36px] ${meta.buttonSecondary}`}
             >
               <LogIn className="h-3.5 w-3.5" /> Sign In
             </Link>
             <Link
               to="/register"
               state={{ from: '/checkout' }}
-              className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full bg-ink px-4 font-semibold text-canvas transition hover:bg-rose-brand sm:min-h-[36px]"
+              className={`inline-flex min-h-[44px] items-center justify-center gap-1.5 px-4 font-semibold transition sm:min-h-[36px] ${meta.buttonPrimary}`}
             >
               <UserPlus className="h-3.5 w-3.5" /> Sign Up
             </Link>
@@ -732,9 +788,9 @@ export function CheckoutPage() {
         {/* Left Form */}
         <div className="min-w-0 space-y-5 sm:space-y-6 lg:col-span-7">
           {/* Shipping Address */}
-          <section className="rounded-2xl border border-line bg-white p-4 sm:rounded-3xl sm:p-8">
+          <section className={`p-4 sm:p-8 ${meta.cardClass}`}>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="font-serif text-lg font-semibold text-ink sm:text-xl">
+              <h2 className={`text-lg sm:text-xl ${meta.headingClass}`}>
                 Shipping Details
               </h2>
               {isAuthenticated && (
@@ -945,8 +1001,8 @@ export function CheckoutPage() {
 
           {/* Delivery Method (Optional UI — Shipping Fee still applies when hidden) */}
           {showDeliverySection && (
-            <section className="rounded-2xl border border-line bg-white p-4 sm:rounded-3xl sm:p-8">
-              <h2 className="font-serif text-lg font-semibold text-ink sm:text-xl">
+            <section className={`p-4 sm:p-8 ${meta.cardClass}`}>
+              <h2 className={`text-lg sm:text-xl ${meta.headingClass}`}>
                 Delivery Method
               </h2>
               <div className="mt-3.5 grid gap-3 sm:mt-4 sm:grid-cols-2">
@@ -958,7 +1014,9 @@ export function CheckoutPage() {
                       key={method.id}
                       type="button"
                       onClick={() => setDeliveryMethod(method.id)}
-                      className={`flex items-start gap-3 rounded-2xl border p-4 text-left transition ${
+                      className={`flex items-start gap-3 border p-4 text-left transition ${
+                        isFashion ? 'rounded-none' : isMarketplace ? 'rounded-lg' : 'rounded-2xl'
+                      } ${
                         isSelected
                           ? 'border-rose-brand bg-rose-tint/50'
                           : 'border-line bg-canvas hover:border-ink'
@@ -984,8 +1042,8 @@ export function CheckoutPage() {
           )}
 
           {/* Payment Method */}
-          <section className="rounded-2xl border border-line bg-white p-4 sm:rounded-3xl sm:p-8">
-            <h2 className="font-serif text-lg font-semibold text-ink sm:text-xl">Payment Method</h2>
+          <section className={`p-4 sm:p-8 ${meta.cardClass}`}>
+            <h2 className={`text-lg sm:text-xl ${meta.headingClass}`}>Payment Method</h2>
             {enabledPayments.length > 0 ? (
               <div className="mt-3.5 grid gap-3 sm:mt-4 sm:grid-cols-2">
                 {enabledPayments.map((gw) => {
@@ -996,7 +1054,9 @@ export function CheckoutPage() {
                       key={gw.id}
                       type="button"
                       onClick={() => setPaymentMethod(gw.code)}
-                      className={`flex items-start gap-3 rounded-2xl border p-4 text-left transition ${
+                      className={`flex items-start gap-3 border p-4 text-left transition ${
+                        isFashion ? 'rounded-none' : isMarketplace ? 'rounded-lg' : 'rounded-2xl'
+                      } ${
                         isSelected
                           ? 'border-rose-brand bg-rose-tint/50'
                           : 'border-line bg-canvas hover:border-ink'
@@ -1023,8 +1083,8 @@ export function CheckoutPage() {
 
         {/* Right Summary */}
         <div className="min-w-0 lg:col-span-5">
-          <div className="space-y-5 rounded-2xl border border-line bg-white p-4 sm:rounded-3xl sm:p-8 lg:sticky lg:top-24">
-            <h2 className="font-serif text-lg font-semibold text-ink sm:text-xl">Order Summary</h2>
+          <div className={`space-y-5 p-4 sm:p-8 lg:sticky lg:top-24 ${meta.cardClass}`}>
+            <h2 className={`text-lg sm:text-xl ${meta.headingClass}`}>Order Summary</h2>
 
             <CheckoutBlockersBanner blockers={campaignEval?.checkoutBlockers} />
 
@@ -1159,13 +1219,17 @@ export function CheckoutPage() {
             <button
               type="submit"
               disabled={isSubmitting || enabledPayments.length === 0 || hasCampaignBlockers}
-              className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-ink text-xs font-semibold uppercase tracking-[0.14em] text-canvas transition hover:bg-rose-brand disabled:opacity-60"
+              className={`flex h-12 w-full items-center justify-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] transition disabled:opacity-60 ${meta.buttonPrimary}`}
             >
               {isSubmitting
                 ? 'Processing...'
                 : paymentMethod === 'SSLCOMMERZ'
                   ? `Pay ${formatPrice(grandTotal)} via SSLCommerz`
-                  : `Place Order (${formatPrice(grandTotal)})`}
+                  : paymentMethod === 'BKASH'
+                    ? `Pay ${formatPrice(grandTotal)} via bKash`
+                    : paymentMethod === 'NAGAD'
+                      ? `Pay ${formatPrice(grandTotal)} via Nagad`
+                      : `Place Order (${formatPrice(grandTotal)})`}
             </button>
 
             <div className="flex items-center justify-center gap-2 text-xs text-ink-muted">
@@ -1236,7 +1300,7 @@ export function CheckoutPage() {
                       resetLocalCart();
                     }
                     if (res.requiresPayment) {
-                      const paymentInit = await paymentApi.initSSLCommerz(otpOrder.orderNumber);
+                      const paymentInit = await initOnlinePayment(paymentMethod, otpOrder.orderNumber);
                       window.location.href = paymentInit.gatewayUrl;
                       return;
                     }

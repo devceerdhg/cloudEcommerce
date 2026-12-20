@@ -4,6 +4,8 @@ import { useQuery } from '@tanstack/react-query';
 import { CheckCircle2, Package, ArrowRight } from 'lucide-react';
 import { orderApi } from '../../api/order.api';
 import { useCartStore } from '../../store/cartStore';
+import { useAdminMockStore } from '../../store/adminMockStore';
+import { getThemePageMeta } from '../../utils/themePageStyles';
 import { formatPrice } from '../../utils/formatPrice';
 import { trackEvent } from '../../utils/tracker';
 import { PostPurchaseUpsellWidget } from './PostPurchaseUpsellWidget';
@@ -11,6 +13,8 @@ import { PostPurchaseUpsellWidget } from './PostPurchaseUpsellWidget';
 export function OrderSuccessPage() {
   const { orderNumber } = useParams();
   const resetLocalCart = useCartStore((s) => s.resetLocalCart);
+  const activeTheme = useAdminMockStore((s) => s.siteThemeConfig?.activeTheme || 'default');
+  const meta = getThemePageMeta(activeTheme);
 
   useEffect(() => {
     resetLocalCart();
@@ -90,15 +94,15 @@ export function OrderSuccessPage() {
       {/* After-Confirm Post-Purchase Upsell Offer */}
       <PostPurchaseUpsellWidget orderNumber={orderNumber} onOrderUpdated={() => refetch()} />
 
-      <div className="rounded-3xl border border-line bg-white p-8 sm:p-10">
+      <div className={`p-8 sm:p-10 ${meta.cardClass}`}>
       <div className="text-center">
-        <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-rose-tint text-rose-brand">
+        <div className={`mx-auto mb-4 flex h-16 w-16 items-center justify-center ${meta.emptyIconClass}`}>
           <CheckCircle2 className="h-8 w-8" />
         </div>
-        <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-rose-brand">
-          Thank You
+        <p className={meta.eyebrowClass}>
+          {meta.brandLabel} · Thank You
         </p>
-        <h1 className="mt-1 font-serif text-3xl font-semibold text-ink sm:text-4xl">
+        <h1 className={`mt-1 text-3xl sm:text-4xl ${meta.headingClass}`}>
           Order Confirmed
         </h1>
         <p className="mt-2 text-sm text-ink-muted">
@@ -107,7 +111,7 @@ export function OrderSuccessPage() {
       </div>
 
       {order && (
-        <div className="mt-8 space-y-4 rounded-2xl border border-line bg-canvas p-5 text-sm">
+        <div className={`mt-8 space-y-4 p-5 text-sm ${meta.softCardClass}`}>
           <div className="flex justify-between">
             <span className="text-ink-muted">Payment Method</span>
             <span className="font-semibold text-ink">{order.paymentMethod}</span>
@@ -150,13 +154,13 @@ export function OrderSuccessPage() {
       <div className="mt-8 flex flex-wrap justify-center gap-3">
         <Link
           to={`/orders/${orderNumber}`}
-          className="inline-flex items-center gap-2 rounded-full bg-ink px-7 py-3 text-xs font-semibold uppercase tracking-[0.14em] text-canvas transition hover:bg-rose-brand"
+          className={`inline-flex items-center gap-2 px-7 py-3 text-xs font-semibold uppercase tracking-[0.14em] transition ${meta.buttonPrimary}`}
         >
           <Package className="h-4 w-4" /> Track Order
         </Link>
         <Link
           to="/shop"
-          className="inline-flex items-center gap-2 rounded-full border border-line bg-white px-6 py-3 text-xs font-semibold uppercase tracking-[0.14em] text-ink transition hover:border-ink"
+          className={`inline-flex items-center gap-2 px-6 py-3 text-xs font-semibold uppercase tracking-[0.14em] transition ${meta.buttonSecondary}`}
         >
           Continue Shopping <ArrowRight className="h-4 w-4" />
         </Link>

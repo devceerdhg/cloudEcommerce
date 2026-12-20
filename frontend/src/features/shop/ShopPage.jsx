@@ -14,9 +14,11 @@ import { trackEvent } from '../../utils/tracker';
 import { useAdminMockStore } from '../../store/adminMockStore';
 import {
   DEFAULT_CITRUS_CONFIG,
+  DEFAULT_FASHION_CONFIG,
   DEFAULT_HARVEST_CONFIG,
   DEFAULT_MARKETPLACE_CONFIG,
   DEFAULT_MINT_CONFIG,
+  DEFAULT_ORGANIC_CONFIG,
 } from '../../utils/siteThemeDefaults';
 
 export function ShopPage() {
@@ -27,6 +29,8 @@ export function ShopPage() {
 
   const activeSiteTheme = useAdminMockStore((s) => s.siteThemeConfig?.activeTheme || 'default');
   const mp = useAdminMockStore((s) => s.siteThemeConfig?.marketplace) || DEFAULT_MARKETPLACE_CONFIG;
+  const fsh = useAdminMockStore((s) => s.siteThemeConfig?.fashion) || DEFAULT_FASHION_CONFIG;
+  const org = useAdminMockStore((s) => s.siteThemeConfig?.organic) || DEFAULT_ORGANIC_CONFIG;
   const mnt = useAdminMockStore((s) => s.siteThemeConfig?.mint) || DEFAULT_MINT_CONFIG;
   const ctr = useAdminMockStore((s) => s.siteThemeConfig?.citrus) || DEFAULT_CITRUS_CONFIG;
   const hrv = useAdminMockStore((s) => s.siteThemeConfig?.harvest) || DEFAULT_HARVEST_CONFIG;
@@ -517,42 +521,233 @@ export function ShopPage() {
             </div>
           )}
         </div>
+      ) : isFashion ? (
+        <div className="space-y-5">
+          <div className="grid overflow-hidden border border-line bg-ink text-canvas md:grid-cols-12">
+            <div className="flex flex-col justify-center gap-3 p-6 sm:p-10 md:col-span-7">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.3em] text-rose-tint">
+                {catalogEyebrow}
+              </p>
+              <h1 className="font-serif text-3xl font-normal tracking-tight sm:text-5xl">
+                {activeCategory?.name || 'All Collections'}
+              </h1>
+              <p className="max-w-lg text-xs text-canvas/70 sm:text-sm">
+                {pagination.total} {pagination.total === 1 ? 'curated silhouette' : 'curated silhouettes'}
+                {filters.q ? ` matching "${filters.q}"` : ' — thoughtfully crafted for effortless elegance.'}
+              </p>
+              <div className="mt-2 flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => setMobileFiltersOpen(true)}
+                  className="inline-flex h-10 items-center justify-center gap-2 border border-white/30 px-5 text-[11px] font-semibold uppercase tracking-[0.2em] text-canvas lg:hidden"
+                >
+                  <SlidersHorizontal className="h-3.5 w-3.5" /> Filter
+                </button>
+                <CustomSelect
+                  variant="pill"
+                  value={filters.sort}
+                  onChange={(sort) => updateFilters({ sort })}
+                  className="w-48"
+                  options={[
+                    { value: 'newest', label: 'New Arrivals' },
+                    { value: 'popular', label: 'Most Coveted' },
+                    { value: 'price_asc', label: 'Price: Low to High' },
+                    { value: 'price_desc', label: 'Price: High to Low' },
+                    { value: 'rating', label: 'Top Rated' },
+                  ]}
+                />
+              </div>
+            </div>
+            <div className="relative hidden min-h-[220px] md:col-span-5 md:block">
+              <img
+                loading="lazy"
+                decoding="async"
+                src={activeCategory?.coverImage || activeCategory?.image || fsh.heroImageUrl || SHOP_HEADER_IMAGE}
+                alt={activeCategory?.name || 'Atelier Collection'}
+                className="h-full w-full object-cover opacity-85"
+              />
+              <div className="absolute inset-0 bg-gradient-to-r from-ink/70 to-transparent" />
+            </div>
+          </div>
+
+          {categories.length > 0 && (
+            <div className="flex items-center gap-2 overflow-x-auto border-b border-line pb-3">
+              <Link
+                to="/shop"
+                className={`shrink-0 border px-4 py-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] transition ${
+                  !filters.category
+                    ? 'border-ink bg-ink text-canvas'
+                    : 'border-line bg-white text-ink-muted hover:border-ink hover:text-ink'
+                }`}
+              >
+                All ({pagination.total})
+              </Link>
+              {categories.map((cat) => (
+                <Link
+                  key={cat._id}
+                  to={`/category/${cat.slug}`}
+                  className={`shrink-0 border px-4 py-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] transition ${
+                    filters.category === cat.slug
+                      ? 'border-ink bg-ink text-canvas'
+                      : 'border-line bg-white text-ink-muted hover:border-ink hover:text-ink'
+                  }`}
+                >
+                  {cat.name}
+                </Link>
+              ))}
+            </div>
+          )}
+        </div>
+      ) : isOrganic ? (
+        <div className="space-y-4">
+          <div
+            style={{
+              background: `linear-gradient(125deg, ${org.primaryColor || '#1B4332'} 0%, ${org.primaryDarkColor || '#122E22'} 100%)`,
+            }}
+            className="flex flex-col gap-5 rounded-3xl p-5 text-[#FAF8F3] shadow-[0_16px_38px_-22px_rgba(27,67,50,0.45)] sm:flex-row sm:items-center sm:justify-between sm:p-7"
+          >
+            <div className="flex items-center gap-4">
+              <div className="h-16 w-16 shrink-0 overflow-hidden rounded-2xl border-2 border-[#FCD34D]/60 bg-white p-0.5 sm:h-20 sm:w-20">
+                <img
+                  src={activeCategory?.image || org.heroImageUrl || SHOP_HEADER_IMAGE}
+                  alt={activeCategory?.name || 'Pure Pantry'}
+                  className="h-full w-full rounded-[13px] object-cover"
+                />
+              </div>
+              <div>
+                <span className="inline-block rounded-full bg-[#D97706] px-3 py-0.5 text-[10px] font-bold uppercase tracking-[0.18em] text-white">
+                  {catalogEyebrow}
+                </span>
+                <h1 className="mt-1.5 font-serif text-2xl font-semibold sm:text-3xl">
+                  {activeCategory?.name || 'All Pure Farm Foods'}
+                </h1>
+                <p className="mt-0.5 text-xs text-[#D8E9DF]">
+                  {pagination.total} {pagination.total === 1 ? 'pure item' : 'pure items'}
+                  {filters.q ? ` matching "${filters.q}"` : ' · 100% lab-tested & hygienically sealed'}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => setMobileFiltersOpen(true)}
+                className="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-white px-4 text-xs font-bold text-[#1B4332] lg:hidden"
+              >
+                <SlidersHorizontal className="h-3.5 w-3.5" /> Filters
+              </button>
+              <CustomSelect
+                variant="pill"
+                value={filters.sort}
+                onChange={(sort) => updateFilters({ sort })}
+                className="w-48"
+                options={[
+                  { value: 'newest', label: 'Fresh Arrivals' },
+                  { value: 'popular', label: 'Best Sellers' },
+                  { value: 'price_asc', label: 'Price: Low to High' },
+                  { value: 'price_desc', label: 'Price: High to Low' },
+                  { value: 'rating', label: 'Top Rated' },
+                ]}
+              />
+            </div>
+          </div>
+
+          {categories.length > 0 && (
+            <div className="flex items-center gap-2 overflow-x-auto pb-1">
+              <Link
+                to="/shop"
+                className={`shrink-0 rounded-full border px-4 py-1.5 text-xs font-bold transition ${
+                  !filters.category
+                    ? 'border-[#1B4332] bg-[#1B4332] text-white'
+                    : 'border-[#DCE4D8] bg-white text-[#1B2A22] hover:border-[#1B4332]'
+                }`}
+              >
+                All Pantry ({pagination.total})
+              </Link>
+              {categories.map((cat) => (
+                <Link
+                  key={cat._id}
+                  to={`/category/${cat.slug}`}
+                  className={`inline-flex shrink-0 items-center gap-2 rounded-full border px-3 py-1 text-xs font-bold transition ${
+                    filters.category === cat.slug
+                      ? 'border-[#D97706] bg-[#D97706] text-white'
+                      : 'border-[#DCE4D8] bg-white text-[#56675D] hover:border-[#1B4332] hover:text-[#1B4332]'
+                  }`}
+                >
+                  {cat.image && (
+                    <img src={cat.image} alt="" className="h-5 w-5 rounded-full object-cover" />
+                  )}
+                  <span>{cat.name}</span>
+                </Link>
+              ))}
+            </div>
+          )}
+        </div>
       ) : isMarketplace ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-white px-5 py-4 shadow-2xs">
-          <div>
-            <p className="text-[11px] font-bold uppercase tracking-wider text-rose-brand">
-              Marketplace Catalog
-            </p>
-            <h1 className="text-xl font-extrabold text-ink sm:text-2xl">
-              {activeCategory?.name || 'All Products'}
-            </h1>
-            <p className="text-xs text-ink-muted">
-              Showing {pagination.total} {pagination.total === 1 ? 'product' : 'products'}
-              {filters.q ? ` for "${filters.q}"` : ''}
-            </p>
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-rose-brand px-5 py-4 text-white shadow-sm">
+            <div>
+              <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-white/85">
+                SuperMart Catalog
+              </p>
+              <h1 className="text-xl font-extrabold sm:text-2xl">
+                {activeCategory?.name || 'All Products'}
+              </h1>
+              <p className="text-xs text-white/85">
+                Showing {pagination.total} {pagination.total === 1 ? 'product' : 'products'}
+                {filters.q ? ` for "${filters.q}"` : ' · Verified deals & fast delivery'}
+              </p>
+            </div>
+            <div className="flex items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => setMobileFiltersOpen(true)}
+                className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-white px-4 text-xs font-extrabold text-ink lg:hidden"
+              >
+                <SlidersHorizontal className="h-3.5 w-3.5 text-rose-brand" /> Filters
+              </button>
+              <CustomSelect
+                variant="pill"
+                value={filters.sort}
+                onChange={(sort) => updateFilters({ sort })}
+                className="w-48"
+                options={[
+                  { value: 'newest', label: 'Newest Arrivals' },
+                  { value: 'popular', label: 'Most Popular' },
+                  { value: 'price_asc', label: 'Price: Low to High' },
+                  { value: 'price_desc', label: 'Price: High to Low' },
+                  { value: 'rating', label: 'Top Rated' },
+                ]}
+              />
+            </div>
           </div>
-          <div className="flex items-center gap-2.5">
-            <button
-              type="button"
-              onClick={() => setMobileFiltersOpen(true)}
-              className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-line bg-canvas px-4 text-xs font-bold text-ink lg:hidden"
-            >
-              <SlidersHorizontal className="h-3.5 w-3.5 text-rose-brand" /> Filters
-            </button>
-            <CustomSelect
-              variant="pill"
-              value={filters.sort}
-              onChange={(sort) => updateFilters({ sort })}
-              className="w-48"
-              options={[
-                { value: 'newest', label: 'Newest Arrivals' },
-                { value: 'popular', label: 'Most Popular' },
-                { value: 'price_asc', label: 'Price: Low to High' },
-                { value: 'price_desc', label: 'Price: High to Low' },
-                { value: 'rating', label: 'Top Rated' },
-              ]}
-            />
-          </div>
+          {categories.length > 0 && (
+            <div className="flex items-center gap-2 overflow-x-auto pb-1">
+              <Link
+                to="/shop"
+                className={`shrink-0 rounded-lg border px-3.5 py-1.5 text-xs font-bold transition ${
+                  !filters.category
+                    ? 'border-rose-brand bg-rose-brand text-white'
+                    : 'border-line bg-white text-ink hover:border-rose-brand hover:text-rose-brand'
+                }`}
+              >
+                All Deals ({pagination.total})
+              </Link>
+              {categories.map((cat) => (
+                <Link
+                  key={cat._id}
+                  to={`/category/${cat.slug}`}
+                  className={`shrink-0 rounded-lg border px-3 py-1.5 text-xs font-bold transition ${
+                    filters.category === cat.slug
+                      ? 'border-rose-brand bg-rose-brand text-white'
+                      : 'border-line bg-white text-ink-muted hover:border-rose-brand hover:text-rose-brand'
+                  }`}
+                >
+                  {cat.name}
+                </Link>
+              ))}
+            </div>
+          )}
         </div>
       ) : (
         <>

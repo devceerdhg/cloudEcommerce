@@ -1160,3 +1160,48 @@ html[data-site-theme="harvest"] nav.fixed.bottom-0 {
   border-image: linear-gradient(90deg, #059669, #0D9488, #F59E0B, #F43F5E) 1 !important;
   backdrop-filter: blur(12px);
 }
+
+/* ===== Marketplace Global Inner Page Polish ===== */
+html[data-site-theme="marketplace"] body {
+  background-color: var(--color-canvas, #F3F4F6);
+  color: var(--color-ink, #0F172A);
+}
+
+html[data-site-theme="marketplace"] main .rounded-3xl {
+  border-radius: 14px;
+}
+
+html[data-site-theme="marketplace"] main input:focus,
+html[data-site-theme="marketplace"] main textarea:focus,
+html[data-site-theme="marketplace"] main select:focus {
+  border-color: var(--color-rose-brand, #EA580C) !important;
+}
+
+html[data-site-theme="marketplace"] nav.fixed.bottom-0 {
+  background-color: #FFFFFF !important;
+  border-top-color: var(--color-line, #E2E8F0) !important;
+}
+
+/* Drawer & portal harmonization outside <main> */
+html[data-site-theme="fashion"] [data-drawer-theme="fashion"] .rounded-xl,
+html[data-site-theme="fashion"] [data-drawer-theme="fashion"] .rounded-2xl,
+html[data-site-theme="fashion"] [data-drawer-theme="fashion"] .rounded-full {
+  border-radius: 0px !important;
+}
+
+html[data-site-theme="citrus"] [data-drawer-theme="citrus"] input:focus,
+html[data-site-theme="organic"] [data-drawer-theme="organic"] input:focus,
+html[data-site-theme="mint"] [data-drawer-theme="mint"] input:focus,
+html[data-site-theme="harvest"] [data-drawer-theme="harvest"] input:focus {
+  border-color: var(--color-rose-brand) !important;
+}
+
+/* Distinct hover states across product cards in Organic & Fashion */
+html[data-site-theme="organic"] main a.group:hover {
+  border-color: #1B4332 !important;
+  box-shadow: 0 14px 30px -18px rgba(27, 67, 50, 0.28) !important;
+}
+
+html[data-site-theme="fashion"] main a.group:hover {
+  border-color: #141414 !important;
+}

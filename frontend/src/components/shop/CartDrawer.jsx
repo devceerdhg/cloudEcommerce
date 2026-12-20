@@ -1,13 +1,15 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { X, ShoppingBag, Minus, Plus, Trash2, Tag } from 'lucide-react';
+import { X, ShoppingBag, Minus, Plus, Trash2, Tag, Truck, Sparkles } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useCartStore } from '../../store/cartStore';
 import { useAuthStore } from '../../store/authStore';
+import { useAdminMockStore } from '../../store/adminMockStore';
 import { formatPrice } from '../../utils/formatPrice';
 import { DEFAULT_PRODUCT_IMAGE } from '../../utils/defaultImages';
 import { useCartCampaignEvaluation } from '../../hooks/useCartCampaignEvaluation';
+import { getThemePageMeta } from '../../utils/themePageStyles';
 import {
   AppliedCampaignsSummaryRows,
   CheckoutBlockersBanner,
@@ -16,6 +18,15 @@ import {
 
 export function CartDrawer() {
   const queryClient = useQueryClient();
+  const activeTheme = useAdminMockStore((s) => s.siteThemeConfig?.activeTheme || 'default');
+  const meta = getThemePageMeta(activeTheme);
+  const isFashion = activeTheme === 'fashion';
+  const isMarketplace = activeTheme === 'marketplace';
+  const isOrganic = activeTheme === 'organic';
+  const isMint = activeTheme === 'mint';
+  const isCitrus = activeTheme === 'citrus';
+  const isHarvest = activeTheme === 'harvest';
+
   const {
     items,
     itemCount,
@@ -49,6 +60,41 @@ export function CartDrawer() {
     0,
     subtotal - Math.min(subtotal, effectiveCouponDiscount + effectiveCampaignDiscount)
   );
+
+  const freeShipGoal = meta.freeShipThreshold || 2500;
+  const remainingForFreeShip = Math.max(0, freeShipGoal - subtotal);
+  const freeShipPct = Math.min(100, Math.round((subtotal / freeShipGoal) * 100));
+  const freeShipUnlocked = Boolean(
+    campaignEval?.freeShippingUnlocked || appliedCoupon?.freeShippingUnlocked || remainingForFreeShip === 0
+  );
+
+  const drawerHeading = isFashion
+    ? 'Shopping Bag'
+    : isMarketplace
+    ? 'My Cart'
+    : isOrganic
+    ? 'Pantry Basket'
+    : isMint
+    ? 'Your Curated Bag'
+    : isCitrus
+    ? 'Fresh Basket'
+    : isHarvest
+    ? 'Harvest Basket'
+    : 'Your Bag';
+
+  const thumbShape = isFashion
+    ? 'rounded-none'
+    : isMarketplace
+    ? 'rounded-lg'
+    : isMint || isCitrus || isHarvest
+    ? 'rounded-2xl'
+    : 'rounded-xl';
+
+  const btnShape = isFashion
+    ? 'rounded-none'
+    : isMarketplace
+    ? 'rounded-lg'
+    : 'rounded-full';
 
   const handleAddSpecialProduct = async (prod) => {
     if (!prod) return;
@@ -104,60 +150,104 @@ export function CartDrawer() {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end">
+    <div className="fixed inset-0 z-50 flex justify-end" data-drawer-theme={activeTheme}>
       <div className="animate-backdrop-in fixed inset-0 bg-ink/45 backdrop-blur-xs" onClick={closeDrawer} />
 
-      <aside className="animate-drawer-right relative flex h-full w-full max-w-md flex-col bg-canvas shadow-2xl">
+      <aside className={`animate-drawer-right relative flex h-full w-full max-w-md flex-col shadow-2xl ${meta.drawerBodyClass}`}>
+        {/* Theme Accent Top Hairline */}
+        {(isHarvest || isCitrus || isOrganic || isMint) && (
+          <div className={`h-1 w-full shrink-0 ${meta.drawerAccentBar}`} />
+        )}
+
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-line bg-white px-5 py-4">
-          <div className="flex items-center gap-2.5">
-            <ShoppingBag className="h-5 w-5 text-rose-brand" />
-            <h2 className="font-serif text-xl font-semibold text-ink">
-              Your Bag <span className="text-sm font-sans text-ink-muted">({itemCount})</span>
-            </h2>
+        <div className={`flex items-center justify-between px-5 py-4 ${meta.drawerHeaderClass}`}>
+          <div className="flex items-center gap-3">
+            <div className={`flex h-9 w-9 items-center justify-center ${meta.drawerIconWrap}`}>
+              <ShoppingBag className="h-4.5 w-4.5" />
+            </div>
+            <div>
+              <h2 className={meta.drawerTitleClass}>
+                {drawerHeading}{' '}
+                <span className={`font-sans text-xs font-semibold ${meta.drawerSubtitleClass}`}>
+                  ({itemCount})
+                </span>
+              </h2>
+              <p className={`text-[10px] font-semibold uppercase tracking-[0.16em] ${meta.drawerSubtitleClass}`}>
+                {meta.brandLabel}
+              </p>
+            </div>
           </div>
           <button
             type="button"
             onClick={closeDrawer}
             aria-label="Close bag"
-            className="flex h-9 w-9 items-center justify-center rounded-full text-ink transition hover:bg-rose-tint"
+            className={`flex h-9 w-9 items-center justify-center transition ${meta.drawerCloseClass}`}
           >
-            <X className="h-5 w-5" />
+            <X className="h-4.5 w-4.5" />
           </button>
         </div>
+
+        {/* Free Shipping Progress Strip */}
+        {items.length > 0 && (
+          <div className={`border-b border-line px-5 py-3 ${isFashion ? 'bg-white' : isCitrus ? 'bg-[#FFFCE0]' : isHarvest ? 'bg-gradient-to-r from-[#ECFDF5] via-[#FEF3C7]/70 to-[#FFF1F2]/70' : isOrganic ? 'bg-[#EEF5F0]' : isMint ? 'bg-[#ECF5F1]' : 'bg-white'}`}>
+            <div className="flex items-center justify-between gap-2 text-[11px] font-semibold">
+              <span className="inline-flex items-center gap-1.5 text-ink">
+                {freeShipUnlocked ? (
+                  <Sparkles className="h-3.5 w-3.5 text-rose-brand" />
+                ) : (
+                  <Truck className="h-3.5 w-3.5 text-rose-brand" />
+                )}
+                {freeShipUnlocked
+                  ? 'Free delivery unlocked!'
+                  : `Add ${formatPrice(remainingForFreeShip)} more for free delivery`}
+              </span>
+              <span className="text-ink-muted">{freeShipPct}%</span>
+            </div>
+            <div className={`mt-1.5 h-1.5 w-full overflow-hidden ${isFashion ? 'rounded-none' : 'rounded-full'} ${meta.progressTrackClass}`}>
+              <div
+                style={{ width: `${freeShipPct}%` }}
+                className={`h-full transition-all duration-300 ${isFashion ? 'rounded-none' : 'rounded-full'} ${meta.progressFillClass}`}
+              />
+            </div>
+          </div>
+        )}
 
         {/* Body */}
         {items.length === 0 ? (
           <div className="flex flex-1 flex-col items-center justify-center px-6 text-center">
-            <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-rose-tint text-rose-brand">
-              <ShoppingBag className="h-7 w-7" />
+            <div className={`mb-5 flex h-18 w-18 items-center justify-center ${meta.emptyIconClass}`}>
+              <ShoppingBag className="h-8 w-8" />
             </div>
-            <h3 className="font-serif text-xl font-semibold text-ink">Your bag is empty</h3>
-            <p className="mt-1 text-sm text-ink-muted">
-              Discover our curated collection and add your favorites.
+            <h3 className={`text-2xl ${meta.headingClass}`}>
+              {isFashion ? 'Your Bag Is Empty' : isOrganic || isCitrus || isHarvest ? 'Your basket is empty' : 'Your bag is empty'}
+            </h3>
+            <p className="mt-1.5 max-w-xs text-sm text-ink-muted">
+              {meta.tagline}
             </p>
             <Link
               to="/shop"
               onClick={closeDrawer}
-              className="mt-6 rounded-full bg-ink px-7 py-3 text-xs font-semibold uppercase tracking-[0.14em] text-canvas transition hover:bg-rose-brand"
+              className={`mt-6 inline-flex h-11 items-center justify-center px-7 text-xs font-semibold uppercase tracking-[0.14em] transition ${meta.buttonPrimary}`}
             >
-              Start Shopping
+              {isFashion ? 'Explore Edit' : isOrganic || isCitrus || isHarvest ? 'Shop Fresh Now' : 'Start Shopping'}
             </Link>
           </div>
         ) : (
           <>
-            <div className="flex-1 space-y-3 overflow-y-auto p-5">
+            <div className="flex-1 space-y-3 overflow-y-auto p-4 sm:p-5">
               {items.map((item) => (
                 <div
                   key={item._id}
-                  className="flex gap-3.5 rounded-2xl border border-line bg-white p-3.5"
+                  className={`flex gap-3.5 p-3.5 transition ${meta.drawerCardClass}`}
                 >
                   <Link
                     to={`/product/${item.slug}`}
                     onClick={closeDrawer}
-                    className="h-24 w-20 shrink-0 overflow-hidden rounded-xl bg-rose-tint/40"
+                    className={`h-24 w-20 shrink-0 overflow-hidden bg-rose-tint/40 ${thumbShape}`}
                   >
-                    <img loading="lazy" decoding="async"
+                    <img
+                      loading="lazy"
+                      decoding="async"
                       src={item.image || DEFAULT_PRODUCT_IMAGE}
                       alt={item.title}
                       className="h-full w-full object-cover"
@@ -166,18 +256,25 @@ export function CartDrawer() {
 
                   <div className="flex flex-1 flex-col">
                     <div className="flex items-start justify-between gap-2">
-                      <Link
-                        to={`/product/${item.slug}`}
-                        onClick={closeDrawer}
-                        className="line-clamp-2 text-sm font-semibold text-ink hover:text-rose-brand"
-                      >
-                        {item.title}
-                      </Link>
+                      <div className="min-w-0">
+                        {item.brand && (isFashion || isMarketplace || isOrganic) && (
+                          <p className={`text-[9px] font-bold uppercase tracking-[0.16em] text-rose-brand`}>
+                            {item.brand}
+                          </p>
+                        )}
+                        <Link
+                          to={`/product/${item.slug}`}
+                          onClick={closeDrawer}
+                          className={`line-clamp-2 text-sm text-ink hover:text-rose-brand ${isFashion ? 'font-normal tracking-wide' : 'font-semibold'}`}
+                        >
+                          {item.title}
+                        </Link>
+                      </div>
                       <button
                         type="button"
                         onClick={() => handleRemove(item._id)}
                         aria-label="Remove item"
-                        className="text-ink-muted transition hover:text-rose-brand"
+                        className="shrink-0 text-ink-muted transition hover:text-rose-brand"
                       >
                         <Trash2 className="h-4 w-4" />
                       </button>
@@ -188,7 +285,7 @@ export function CartDrawer() {
                     )}
 
                     <div className="mt-auto flex items-center justify-between pt-2">
-                      <div className="inline-flex items-center rounded-full border border-line bg-canvas px-1">
+                      <div className={`inline-flex items-center px-1 ${meta.qtyWrapClass}`}>
                         <button
                           type="button"
                           onClick={() => handleQtyChange(item._id, item.quantity - 1)}
@@ -208,7 +305,7 @@ export function CartDrawer() {
                         </button>
                       </div>
 
-                      <span className="text-sm font-bold text-ink">
+                      <span className={`text-sm text-ink ${isFashion ? 'font-medium' : 'font-extrabold'}`}>
                         {formatPrice(item.lineTotal)}
                       </span>
                     </div>
@@ -230,12 +327,12 @@ export function CartDrawer() {
             </div>
 
             {/* Footer / Summary */}
-            <div className="space-y-4 border-t border-line bg-white p-5">
+            <div className={`space-y-4 p-5 ${meta.drawerFooterClass}`}>
               {/* Coupon */}
               {appliedCoupon ? (
-                <div className="flex items-center justify-between rounded-xl border border-rose-brand/30 bg-rose-tint px-3.5 py-2 text-xs">
-                  <span className="flex items-center gap-1.5 font-semibold text-rose-deep">
-                    <Tag className="h-3.5 w-3.5" />
+                <div className={`flex items-center justify-between px-3.5 py-2 text-xs ${isFashion ? 'rounded-none border border-ink/20 bg-rose-tint' : 'rounded-xl border border-rose-brand/30 bg-rose-tint'}`}>
+                  <span className="flex items-center gap-1.5 font-semibold text-ink">
+                    <Tag className="h-3.5 w-3.5 text-rose-brand" />
                     Code <span className="uppercase">{appliedCoupon.code}</span> applied (-
                     {formatPrice(effectiveCouponDiscount)})
                   </span>
@@ -253,13 +350,13 @@ export function CartDrawer() {
                     type="text"
                     value={couponInput}
                     onChange={(e) => setCouponInput(e.target.value)}
-                    placeholder="Coupon code (e.g. ROSE10)"
-                    className="flex-1 rounded-full border border-line bg-canvas px-4 py-2 text-xs uppercase text-ink outline-none focus:border-rose-brand"
+                    placeholder={`Coupon code (e.g. ${meta.couponHint})`}
+                    className={`flex-1 px-4 py-2 text-xs uppercase outline-none ${meta.inputPillClass}`}
                   />
                   <button
                     type="submit"
                     disabled={applyingCoupon}
-                    className="rounded-full border border-ink px-4 py-2 text-xs font-semibold uppercase tracking-wider text-ink transition hover:bg-ink hover:text-canvas disabled:opacity-50"
+                    className={`px-4 py-2 text-xs font-semibold uppercase tracking-wider transition disabled:opacity-50 ${meta.buttonSecondary}`}
                   >
                     Apply
                   </button>
@@ -272,7 +369,7 @@ export function CartDrawer() {
                   <span>{formatPrice(subtotal)}</span>
                 </div>
                 {effectiveCouponDiscount > 0 && (
-                  <div className="flex justify-between text-rose-brand">
+                  <div className="flex justify-between text-rose-brand font-semibold">
                     <span>Coupon Discount</span>
                     <span>-{formatPrice(effectiveCouponDiscount)}</span>
                   </div>
@@ -291,14 +388,14 @@ export function CartDrawer() {
                 <Link
                   to="/cart"
                   onClick={closeDrawer}
-                  className="flex h-11 items-center justify-center rounded-full border border-line bg-canvas text-xs font-semibold uppercase tracking-wider text-ink transition hover:border-ink"
+                  className={`flex h-11 items-center justify-center text-xs font-semibold uppercase tracking-wider transition ${btnShape} ${meta.buttonSecondary}`}
                 >
-                  View Bag
+                  {isFashion ? 'View Bag' : isOrganic || isCitrus || isHarvest ? 'View Basket' : 'View Cart'}
                 </Link>
                 <Link
                   to="/checkout"
                   onClick={closeDrawer}
-                  className="flex h-11 items-center justify-center rounded-full bg-ink text-xs font-semibold uppercase tracking-wider text-canvas transition hover:bg-rose-brand"
+                  className={`flex h-11 items-center justify-center text-xs font-semibold uppercase tracking-wider transition ${btnShape} ${meta.buttonPrimary}`}
                 >
                   Checkout
                 </Link>

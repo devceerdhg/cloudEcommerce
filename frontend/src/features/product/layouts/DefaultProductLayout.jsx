@@ -1,5 +1,7 @@
-import { Heart, Minus, Plus, ShoppingBag, Star, Zap } from 'lucide-react';
+import { Heart, Minus, Plus, ShoppingBag, Star, Zap, ShieldCheck, Truck, RotateCcw } from 'lucide-react';
 import { formatPrice } from '../../../utils/formatPrice';
+import { useAdminMockStore } from '../../../store/adminMockStore';
+import { getThemePageMeta } from '../../../utils/themePageStyles';
 import { ProductReviews } from '../../../components/shop/ProductReviews';
 import { StickyMobileAddBar } from '../components/StickyMobileAddBar';
 import { SwipeableProductImage } from '../components/SwipeableProductImage';
@@ -35,27 +37,114 @@ export function DefaultProductLayout({
   onQuickOrder,
   onToggleWishlist,
 }) {
+  const activeTheme = useAdminMockStore((s) => s.siteThemeConfig?.activeTheme || 'default');
+  const meta = getThemePageMeta(activeTheme);
+  const isFashion = activeTheme === 'fashion';
+  const isMarketplace = activeTheme === 'marketplace';
+  const isOrganic = activeTheme === 'organic';
+  const isMint = activeTheme === 'mint';
+  const isCitrus = activeTheme === 'citrus';
+  const isHarvest = activeTheme === 'harvest';
+
   const sku = selectedVariant?.sku || product.sku;
   const specs = [
     ...(product.specifications || []),
     ...(sku ? [{ key: 'Product Code', value: sku }] : []),
   ];
 
+  const thumbRadius = isFashion
+    ? 'rounded-none'
+    : isMarketplace
+    ? 'rounded-lg'
+    : isMint || isCitrus || isHarvest
+    ? 'rounded-2xl'
+    : 'rounded-xl';
+
+  const thumbActiveBorder = isFashion
+    ? 'border-ink opacity-100'
+    : isHarvest
+    ? 'border-[#0D9488] ring-2 ring-[#F59E0B]/40 opacity-100'
+    : isCitrus
+    ? 'border-[#5F9C3F] ring-2 ring-[#FFE134] opacity-100'
+    : 'border-rose-brand opacity-100';
+
+  const priceBoxClass = isFashion
+    ? 'rounded-none border-y border-ink/20 bg-transparent px-0 py-4'
+    : isMarketplace
+    ? 'rounded-xl border border-line bg-canvas px-4 py-3.5'
+    : isOrganic
+    ? 'rounded-2xl border border-[#DCE4D8] bg-[#EEF5F0] px-5 py-4'
+    : isMint
+    ? 'rounded-[24px] border border-[#CBE0D5] bg-gradient-to-r from-[#DCEEE6]/80 to-[#ECF5F1] px-5 py-4'
+    : isCitrus
+    ? 'rounded-[24px] border-2 border-[#D6E4C9] bg-[#FFFCE0] px-5 py-4'
+    : isHarvest
+    ? 'rounded-[24px] border border-[#FDE68A] bg-gradient-to-r from-[#ECFDF5] via-[#FEF3C7]/75 to-[#FFF1F2]/75 px-5 py-4'
+    : 'rounded-2xl border border-line bg-rose-tint/45 px-5 py-4';
+
+  const infoWrapClass = isMarketplace
+    ? 'space-y-5 rounded-xl border border-line bg-white p-5 shadow-2xs lg:col-span-6'
+    : isHarvest
+    ? 'space-y-5 rounded-[30px] border border-[#E6E2DC] bg-white p-5 shadow-[0_18px_40px_-24px_rgba(13,148,136,0.25)] sm:p-7 lg:col-span-6'
+    : isMint
+    ? 'space-y-5 rounded-[30px] border border-[#CBE0D5] bg-white/95 p-5 shadow-[0_16px_36px_-22px_rgba(28,91,71,0.22)] sm:p-7 lg:col-span-6'
+    : isCitrus
+    ? 'space-y-5 rounded-[30px] border-2 border-[#D6E4C9] bg-white p-5 sm:p-7 lg:col-span-6'
+    : isOrganic
+    ? 'space-y-5 rounded-3xl border border-[#DCE4D8] bg-white p-5 sm:p-7 lg:col-span-6'
+    : 'space-y-5 lg:col-span-6';
+
+  const buyNowClass = isFashion
+    ? 'rounded-none border border-ink bg-transparent text-ink hover:bg-ink hover:text-canvas'
+    : isMarketplace
+    ? 'rounded-lg bg-ink text-white hover:bg-ink/90'
+    : isOrganic
+    ? 'rounded-full bg-[#D97706] text-white hover:bg-[#B45309]'
+    : isMint
+    ? 'rounded-full border border-[#1C5B47] bg-[#DCEEE6] text-[#1C5B47] hover:bg-[#1C5B47] hover:text-white'
+    : isCitrus
+    ? 'rounded-full bg-[#FFE134] text-[#1F3314] font-extrabold hover:bg-[#F5BD1E]'
+    : isHarvest
+    ? 'rounded-full bg-gradient-to-r from-[#F59E0B] to-[#F43F5E] text-white font-extrabold hover:opacity-95'
+    : 'rounded-full border border-rose-brand bg-rose-brand text-white hover:bg-rose-deep';
+
+  const wishlistBtnShape = isFashion
+    ? 'rounded-none border border-line bg-white hover:border-ink'
+    : isMarketplace
+    ? 'rounded-lg border border-line bg-white hover:border-rose-brand'
+    : 'rounded-full border border-line bg-white hover:border-rose-brand';
+
+  const themePerks = isOrganic
+    ? ['100% Pure & Lab-Tested', 'Sealed Fresh Jar', 'Cash on Delivery']
+    : isCitrus
+    ? ['Farm-Direct Freshness', 'Zero Chemicals', 'Express Delivery']
+    : isHarvest
+    ? ['Pure Organic Batch', '7-Day Replacement', '64 Districts COD']
+    : isFashion
+    ? ['Tailored Finish', 'Signature Packaging', '7-Day Exchange']
+    : isMint
+    ? ['Curated Quality', 'Hygienic Packing', 'Fast COD']
+    : isMarketplace
+    ? ['100% Authentic', 'Rapid Dispatch', 'Easy Return']
+    : [];
+
   return (
-    <div className="space-y-14 pb-20 md:pb-4">
+    <div className="space-y-12 pb-20 md:pb-4">
       <ProductBreadcrumb product={product} />
 
       {/* Product Main */}
-      <div className="grid gap-8 lg:grid-cols-12 lg:gap-12">
+      <div className="grid gap-8 lg:grid-cols-12 lg:gap-10">
         {/* Image Gallery */}
         <div className="space-y-3 lg:col-span-6">
-          <SwipeableProductImage
-            images={images}
-            selectedIdx={selectedImageIdx}
-            onSelectIdx={setSelectedImageIdx}
-            alt={product.title}
-            mainImageRef={mainImageRef}
-          />
+          <div className={isFashion ? 'border border-line bg-white p-1' : isCitrus ? 'rounded-[28px] border-2 border-[#D6E4C9] bg-white p-1.5' : isHarvest ? 'rounded-[30px] bg-gradient-to-br from-[#059669]/25 via-[#F59E0B]/20 to-[#F43F5E]/25 p-1.5' : ''}>
+            <SwipeableProductImage
+              images={images}
+              selectedIdx={selectedImageIdx}
+              onSelectIdx={setSelectedImageIdx}
+              alt={product.title}
+              mainImageRef={mainImageRef}
+            />
+          </div>
 
           {images.length > 1 && (
             <div className="flex gap-3 overflow-x-auto pb-1">
@@ -64,9 +153,9 @@ export function DefaultProductLayout({
                   key={idx}
                   type="button"
                   onClick={() => setSelectedImageIdx(idx)}
-                  className={`h-20 w-16 shrink-0 overflow-hidden rounded-xl border-2 transition ${
+                  className={`h-20 w-16 shrink-0 overflow-hidden border-2 transition ${thumbRadius} ${
                     selectedImageIdx === idx
-                      ? 'border-rose-brand'
+                      ? thumbActiveBorder
                       : 'border-line opacity-70 hover:opacity-100'
                   }`}
                 >
@@ -84,10 +173,10 @@ export function DefaultProductLayout({
         </div>
 
         {/* Details */}
-        <div className="space-y-5 lg:col-span-6">
+        <div className={infoWrapClass}>
           <div>
-            <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-rose-brand">
-              <span>{product.brand || 'Maison Rose'}</span>
+            <div className={`flex flex-wrap items-center gap-2 ${meta.eyebrowClass}`}>
+              <span>{product.brand || meta.brandLabel}</span>
               {product.category?.name && (
                 <>
                   <span className="text-line">/</span>
@@ -96,13 +185,13 @@ export function DefaultProductLayout({
               )}
             </div>
 
-            <h1 className="mt-2 font-serif text-2xl font-semibold leading-tight text-ink sm:text-4xl">
+            <h1 className={`mt-2 text-2xl leading-tight sm:text-4xl ${meta.headingClass}`}>
               {product.title}
             </h1>
 
             <div className="mt-3 flex flex-wrap items-center gap-3 text-xs">
               <div className="flex items-center gap-1 font-semibold text-ink">
-                <Star className="h-3.5 w-3.5 fill-rose-brand text-rose-brand" />
+                <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
                 <span>{product.ratingsAvg?.toFixed(1) || '0.0'}</span>
                 <span className="text-ink-muted">({product.ratingsCount || 0} reviews)</span>
               </div>
@@ -112,8 +201,8 @@ export function DefaultProductLayout({
           </div>
 
           {/* Price Box */}
-          <div className="flex flex-wrap items-baseline gap-3 rounded-2xl border border-line bg-rose-tint/45 px-5 py-4">
-            <span className="text-2xl font-bold text-ink sm:text-3xl">
+          <div className={`flex flex-wrap items-baseline gap-3 ${priceBoxClass}`}>
+            <span className={`text-2xl text-ink sm:text-3xl ${isFashion ? 'font-serif font-normal' : 'font-extrabold'}`}>
               {formatPrice(displayPrice)}
             </span>
             {discountPct > 0 && compareAtPrice && (
@@ -121,12 +210,30 @@ export function DefaultProductLayout({
                 <span className="text-base text-ink-muted line-through">
                   {formatPrice(compareAtPrice)}
                 </span>
-                <span className="rounded-full bg-rose-brand px-2.5 py-0.5 text-[11px] font-semibold text-white">
+                <span className={`px-2.5 py-0.5 text-[11px] font-bold ${meta.badgeClass}`}>
                   Save {discountPct}%
                 </span>
               </>
             )}
           </div>
+
+          {/* Theme Trust Perks Strip */}
+          {themePerks.length > 0 && (
+            <div className="grid grid-cols-3 gap-2">
+              {themePerks.map((perk, idx) => {
+                const Icon = idx === 0 ? ShieldCheck : idx === 1 ? RotateCcw : Truck;
+                return (
+                  <div
+                    key={perk}
+                    className={`flex flex-col items-center gap-1 px-2 py-2.5 text-center text-[10px] font-bold text-ink ${meta.softCardClass}`}
+                  >
+                    <Icon className="h-3.5 w-3.5 text-rose-brand" />
+                    <span className="leading-tight">{perk}</span>
+                  </div>
+                );
+              })}
+            </div>
+          )}
 
           <ProductDescription description={product.description} />
 
@@ -138,7 +245,7 @@ export function DefaultProductLayout({
 
           {/* Mobile Quantity + Quick Actions */}
           <div className="flex items-center gap-2.5 sm:hidden">
-            <div className="inline-flex h-11 items-center rounded-full border border-line bg-white px-1.5">
+            <div className={`inline-flex h-11 items-center px-1.5 ${meta.qtyWrapClass}`}>
               <button
                 type="button"
                 onClick={() => setQuantity((q) => Math.max(1, q - 1))}
@@ -162,7 +269,7 @@ export function DefaultProductLayout({
               type="button"
               disabled={currentStock <= 0}
               onClick={onQuickOrder}
-              className="inline-flex h-11 flex-1 items-center justify-center gap-1.5 rounded-full bg-rose-brand px-4 text-xs font-semibold uppercase tracking-[0.12em] text-white transition hover:bg-rose-deep disabled:opacity-40"
+              className={`inline-flex h-11 flex-1 items-center justify-center gap-1.5 px-4 text-xs font-semibold uppercase tracking-[0.12em] transition disabled:opacity-40 ${buyNowClass}`}
             >
               <Zap className="h-4 w-4" />
               Buy Now
@@ -172,7 +279,7 @@ export function DefaultProductLayout({
               type="button"
               onClick={onToggleWishlist}
               aria-label="Save to wishlist"
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-line bg-white text-ink transition hover:border-rose-brand"
+              className={`flex h-11 w-11 shrink-0 items-center justify-center text-ink transition ${wishlistBtnShape}`}
             >
               <Heart className={`h-5 w-5 ${saved ? 'fill-rose-brand text-rose-brand' : ''}`} />
             </button>
@@ -180,12 +287,12 @@ export function DefaultProductLayout({
 
           {/* Desktop Quantity, Add to Bag, Buy Now & Wishlist */}
           <div className="hidden items-center gap-3 pt-1 sm:flex">
-            <div className="inline-flex h-12 items-center rounded-full border border-line bg-white px-2">
+            <div className={`inline-flex h-12 items-center px-2 ${meta.qtyWrapClass}`}>
               <button
                 type="button"
                 onClick={() => setQuantity((q) => Math.max(1, q - 1))}
                 aria-label="Decrease quantity"
-                className="flex h-9 w-9 items-center justify-center rounded-full text-ink hover:bg-rose-tint"
+                className="flex h-9 w-9 items-center justify-center text-ink hover:text-rose-brand"
               >
                 <Minus className="h-4 w-4" />
               </button>
@@ -194,7 +301,7 @@ export function DefaultProductLayout({
                 type="button"
                 onClick={() => setQuantity((q) => Math.min(Math.max(1, currentStock), q + 1))}
                 aria-label="Increase quantity"
-                className="flex h-9 w-9 items-center justify-center rounded-full text-ink hover:bg-rose-tint"
+                className="flex h-9 w-9 items-center justify-center text-ink hover:text-rose-brand"
               >
                 <Plus className="h-4 w-4" />
               </button>
@@ -204,17 +311,21 @@ export function DefaultProductLayout({
               type="button"
               disabled={currentStock <= 0}
               onClick={onAddToCart}
-              className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-ink px-6 text-xs font-semibold uppercase tracking-[0.14em] text-canvas transition hover:bg-rose-brand disabled:cursor-not-allowed disabled:opacity-40"
+              className={`inline-flex h-12 flex-1 items-center justify-center gap-2 px-6 text-xs font-semibold uppercase tracking-[0.14em] transition disabled:cursor-not-allowed disabled:opacity-40 ${meta.buttonPrimary}`}
             >
               <ShoppingBag className="h-4 w-4" />
-              {currentStock > 0 ? 'Add to Bag' : 'Out of Stock'}
+              {currentStock > 0
+                ? isOrganic || isCitrus || isHarvest
+                  ? 'Add to Basket'
+                  : 'Add to Bag'
+                : 'Out of Stock'}
             </button>
 
             <button
               type="button"
               disabled={currentStock <= 0}
               onClick={onQuickOrder}
-              className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-full border border-rose-brand bg-rose-brand px-6 text-xs font-semibold uppercase tracking-[0.14em] text-white transition hover:bg-rose-deep disabled:cursor-not-allowed disabled:opacity-40"
+              className={`inline-flex h-12 flex-1 items-center justify-center gap-2 px-6 text-xs font-semibold uppercase tracking-[0.14em] transition disabled:cursor-not-allowed disabled:opacity-40 ${buyNowClass}`}
             >
               <Zap className="h-4 w-4" />
               Buy Now
@@ -224,7 +335,7 @@ export function DefaultProductLayout({
               type="button"
               onClick={onToggleWishlist}
               aria-label="Save to wishlist"
-              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-line bg-white text-ink transition hover:border-rose-brand"
+              className={`flex h-12 w-12 shrink-0 items-center justify-center text-ink transition ${wishlistBtnShape}`}
             >
               <Heart className={`h-5 w-5 ${saved ? 'fill-rose-brand text-rose-brand' : ''}`} />
             </button>
@@ -236,7 +347,7 @@ export function DefaultProductLayout({
 
           {/* Specifications */}
           {specs.length > 0 && (
-            <div className="rounded-2xl border border-line bg-white p-5">
+            <div className={`p-5 ${meta.panelClass}`}>
               <h3 className="mb-3 text-xs font-bold uppercase tracking-[0.14em] text-ink">
                 Specifications
               </h3>

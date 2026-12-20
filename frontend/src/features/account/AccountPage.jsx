@@ -14,6 +14,8 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuthStore } from '../../store/authStore';
+import { useAdminMockStore } from '../../store/adminMockStore';
+import { getThemePageMeta } from '../../utils/themePageStyles';
 import { firstAllowedAdminRoute, isBackofficeUser } from '../../utils/permissions';
 import { useWishlistStore } from '../../store/wishlistStore';
 import { orderApi } from '../../api/order.api';
@@ -40,6 +42,10 @@ export function AccountPage() {
   const user = useAuthStore((s) => s.user);
   const logout = useAuthStore((s) => s.logout);
   const wishlistItems = useWishlistStore((s) => s.items);
+  const activeTheme = useAdminMockStore((s) => s.siteThemeConfig?.activeTheme || 'default');
+  const meta = getThemePageMeta(activeTheme);
+  const isLightHero = activeTheme === 'default' || activeTheme === 'mint';
+  const isFashion = activeTheme === 'fashion';
 
   const [ordersPage, setOrdersPage] = useState(1);
 
@@ -81,13 +87,17 @@ export function AccountPage() {
 
   return (
     <div className="mx-auto min-w-0 max-w-6xl space-y-5 overflow-x-hidden pb-24 sm:space-y-6 md:pb-8">
-      {/* Profile Hero Header */}
-      <div className="min-w-0 rounded-2xl border border-line bg-white p-4 sm:rounded-3xl sm:p-8">
+      {/* Profile Hero Header — Distinct per theme */}
+      <div className={`min-w-0 ${meta.heroHeaderClass}`}>
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex min-w-0 items-center gap-3.5 sm:gap-4">
-            <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full border border-line bg-rose-tint font-serif text-xl font-semibold text-rose-deep sm:h-20 sm:w-20 sm:text-2xl">
+            <div
+              className={`flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden font-serif text-xl font-semibold sm:h-20 sm:w-20 sm:text-2xl ${meta.avatarClass}`}
+            >
               {user?.avatar ? (
-                <img loading="lazy" decoding="async"
+                <img
+                  loading="lazy"
+                  decoding="async"
                   src={user.avatar}
                   alt={user.name}
                   className="h-full w-full object-cover"
@@ -97,13 +107,13 @@ export function AccountPage() {
               )}
             </div>
             <div className="min-w-0">
-              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-rose-brand">
-                Member Account
+              <p className={meta.heroEyebrowClass}>
+                {meta.brandLabel} · Member Account
               </p>
-              <h1 className="mt-0.5 truncate font-serif text-2xl font-semibold text-ink sm:text-3xl">
+              <h1 className={`mt-1 truncate ${meta.heroTitleClass}`}>
                 {user?.name}
               </h1>
-              <p className="truncate text-xs text-ink-muted sm:text-sm">
+              <p className={`truncate text-xs sm:text-sm ${meta.heroMetaClass}`}>
                 {user?.email}
                 {user?.createdAt
                   ? ` · Member since ${new Date(user.createdAt).toLocaleDateString('en-US', {
@@ -119,7 +129,13 @@ export function AccountPage() {
             {isBackofficeUser(user) && (
               <Link
                 to={firstAllowedAdminRoute(user)}
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-ink px-5 py-2.5 text-xs font-semibold uppercase tracking-wider text-canvas transition hover:bg-rose-brand"
+                className={`inline-flex min-h-[44px] items-center gap-2 px-5 py-2.5 text-xs font-semibold uppercase tracking-wider transition ${
+                  isLightHero
+                    ? meta.buttonPrimary
+                    : isFashion
+                    ? 'rounded-none border border-white/40 bg-white text-ink hover:bg-rose-tint'
+                    : 'rounded-full bg-white text-ink hover:opacity-90'
+                }`}
               >
                 Admin Console &rarr;
               </Link>
@@ -127,7 +143,13 @@ export function AccountPage() {
             <button
               type="button"
               onClick={handleLogout}
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-line bg-canvas px-5 py-2.5 text-xs font-semibold uppercase tracking-wider text-ink transition hover:border-rose-brand hover:text-rose-brand"
+              className={`inline-flex min-h-[44px] items-center gap-2 px-5 py-2.5 text-xs font-semibold uppercase tracking-wider transition ${
+                isLightHero
+                  ? meta.buttonSecondary
+                  : isFashion
+                  ? 'rounded-none border border-white/30 bg-transparent text-white hover:bg-white/10'
+                  : 'rounded-full border border-white/35 bg-white/15 text-white hover:bg-white/25'
+              }`}
             >
               <LogOut className="h-3.5 w-3.5" /> Sign Out
             </button>
@@ -139,38 +161,38 @@ export function AccountPage() {
           <button
             type="button"
             onClick={() => setActiveTab('orders')}
-            className="rounded-2xl border border-line bg-canvas p-4 text-left transition hover:border-rose-brand"
+            className={`p-4 text-left transition hover:opacity-90 ${meta.kpiCardClass}`}
           >
-            <p className="text-[10px] font-bold uppercase tracking-wider text-ink-muted">
+            <p className={`text-[10px] font-bold uppercase tracking-wider ${isLightHero ? 'text-ink-muted' : 'opacity-80'}`}>
               Total Orders
             </p>
-            <p className="mt-1 font-serif text-2xl font-semibold text-ink">{totalOrdersCount}</p>
+            <p className={`mt-1 ${meta.kpiValueClass}`}>{totalOrdersCount}</p>
           </button>
-          <div className="rounded-2xl border border-line bg-canvas p-4">
-            <p className="text-[10px] font-bold uppercase tracking-wider text-ink-muted">
+          <div className={`p-4 ${meta.kpiCardClass}`}>
+            <p className={`text-[10px] font-bold uppercase tracking-wider ${isLightHero ? 'text-ink-muted' : 'opacity-80'}`}>
               Active Orders
             </p>
-            <p className="mt-1 font-serif text-2xl font-semibold text-rose-brand">
+            <p className={`mt-1 ${meta.kpiValueClass} ${isLightHero ? 'text-rose-brand' : ''}`}>
               {activeOrdersCount}
             </p>
           </div>
-          <div className="rounded-2xl border border-line bg-canvas p-3.5 sm:p-4">
-            <p className="text-[10px] font-bold uppercase tracking-wider text-ink-muted">
+          <div className={`p-3.5 sm:p-4 ${meta.kpiCardClass}`}>
+            <p className={`text-[10px] font-bold uppercase tracking-wider ${isLightHero ? 'text-ink-muted' : 'opacity-80'}`}>
               Total Spent
             </p>
-            <p className="mt-1 truncate font-serif text-xl font-semibold text-ink sm:text-2xl">
+            <p className={`mt-1 truncate text-xl sm:text-2xl ${meta.kpiValueClass}`}>
               {formatPrice(totalSpent)}
             </p>
           </div>
           <button
             type="button"
             onClick={() => setActiveTab('wishlist')}
-            className="rounded-2xl border border-line bg-canvas p-4 text-left transition hover:border-rose-brand"
+            className={`p-4 text-left transition hover:opacity-90 ${meta.kpiCardClass}`}
           >
-            <p className="text-[10px] font-bold uppercase tracking-wider text-ink-muted">
+            <p className={`text-[10px] font-bold uppercase tracking-wider ${isLightHero ? 'text-ink-muted' : 'opacity-80'}`}>
               Saved Wishlist
             </p>
-            <p className="mt-1 font-serif text-2xl font-semibold text-ink">
+            <p className={`mt-1 ${meta.kpiValueClass}`}>
               {wishlistItems.length}
             </p>
           </button>
@@ -181,10 +203,7 @@ export function AccountPage() {
       <div className="grid min-w-0 gap-5 lg:grid-cols-12 lg:gap-6">
         {/* Sidebar (Desktop) / Horizontal Scroll Tabs (Mobile) */}
         <aside className="min-w-0 lg:col-span-3">
-          <nav
-            aria-label="Account sections"
-            className="no-scrollbar flex gap-2 overflow-x-auto pb-1 lg:flex-col lg:rounded-3xl lg:border lg:border-line lg:bg-white lg:p-3"
-          >
+          <nav aria-label="Account sections" className={meta.tabWrapClass}>
             {TABS.map((tab) => {
               const Icon = tab.icon;
               const isActive = activeTab === tab.id;
@@ -193,18 +212,16 @@ export function AccountPage() {
                   key={tab.id}
                   type="button"
                   onClick={() => setActiveTab(tab.id)}
-                  className={`flex min-h-[44px] shrink-0 items-center gap-2.5 rounded-full px-4 py-2.5 text-xs font-semibold transition lg:w-full lg:rounded-2xl ${
-                    isActive
-                      ? 'bg-ink text-canvas'
-                      : 'border border-line bg-white text-ink-muted hover:border-rose-brand hover:text-ink lg:border-transparent'
+                  className={`flex min-h-[44px] shrink-0 items-center gap-2.5 px-4 py-2.5 text-xs font-semibold transition lg:w-full ${
+                    isActive ? meta.tabActiveClass : meta.tabInactiveClass
                   }`}
                 >
-                  <Icon className={`h-4 w-4 shrink-0 ${isActive ? 'text-rose-tint' : 'text-rose-brand'}`} />
+                  <Icon className="h-4 w-4 shrink-0" />
                   <span>{tab.label}</span>
                   {tab.id === 'wishlist' && wishlistItems.length > 0 && (
                     <span
                       className={`ml-auto rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                        isActive ? 'bg-white/20 text-white' : 'bg-rose-tint text-rose-deep'
+                        isActive ? 'bg-white/25 text-white' : meta.badgeClass
                       }`}
                     >
                       {wishlistItems.length}
@@ -217,15 +234,15 @@ export function AccountPage() {
             <div className="hidden border-t border-line pt-3 lg:block">
               <Link
                 to="/shop"
-                className="flex min-h-[44px] items-center gap-2.5 rounded-2xl px-4 py-2.5 text-xs font-semibold text-rose-brand transition hover:bg-rose-tint"
+                className={`flex min-h-[44px] items-center gap-2.5 px-4 py-2.5 text-xs font-semibold text-rose-brand transition hover:bg-rose-tint ${isFashion ? 'rounded-none' : 'rounded-2xl'}`}
               >
                 <ShoppingBag className="h-4 w-4" /> Continue Shopping
               </Link>
               <Link
                 to="/cart"
-                className="flex min-h-[44px] items-center gap-2.5 rounded-2xl px-4 py-2.5 text-xs font-semibold text-ink-muted transition hover:bg-canvas hover:text-ink"
+                className={`flex min-h-[44px] items-center gap-2.5 px-4 py-2.5 text-xs font-semibold text-ink-muted transition hover:bg-canvas hover:text-ink ${isFashion ? 'rounded-none' : 'rounded-2xl'}`}
               >
-                <ShoppingCart className="h-4 w-4 text-rose-brand" /> View Shopping Bag
+                <ShoppingCart className="h-4 w-4 text-rose-brand" /> View Bag
               </Link>
             </div>
           </nav>
@@ -255,12 +272,12 @@ export function AccountPage() {
           {activeTab === 'addresses' && <AccountAddressesTab />}
 
           {activeTab === 'wishlist' && (
-            <div className="rounded-2xl border border-line bg-white p-5 sm:rounded-3xl sm:p-7">
+            <div className={`p-5 sm:p-7 ${meta.cardClass}`}>
               <div className="flex items-center justify-between border-b border-line pb-4">
                 <div className="flex items-center gap-2.5">
                   <Heart className="h-5 w-5 text-rose-brand" />
                   <div>
-                    <h3 className="font-serif text-xl font-semibold text-ink sm:text-2xl">
+                    <h3 className={`text-xl sm:text-2xl ${meta.headingClass}`}>
                       Saved Wishlist ({wishlistItems.length})
                     </h3>
                     <p className="text-xs text-ink-muted">Pieces you&apos;ve saved for later.</p>
@@ -279,7 +296,7 @@ export function AccountPage() {
                   <p className="text-sm text-ink-muted">Your wishlist is currently empty.</p>
                   <Link
                     to="/shop"
-                    className="mt-4 inline-flex min-h-[44px] items-center rounded-full bg-ink px-6 py-2.5 text-xs font-semibold uppercase tracking-wider text-canvas transition hover:bg-rose-brand"
+                    className={`mt-4 inline-flex min-h-[44px] items-center px-6 py-2.5 text-xs font-semibold uppercase tracking-wider transition ${meta.buttonPrimary}`}
                   >
                     Browse Catalog
                   </Link>
