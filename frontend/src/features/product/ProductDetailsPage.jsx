@@ -11,7 +11,6 @@ import { useAdminMockStore } from '../../store/adminMockStore';
 import { getDiscountPercent } from '../../utils/formatPrice';
 import { DEFAULT_PRODUCT_IMAGE } from '../../utils/defaultImages';
 import { ProductSeo } from './components/ProductSeo';
-import { BackInStockAlertForm } from './components/BackInStockAlertForm';
 import { getVariantLabel, recordRecentlyViewed } from '../../utils/productHelpers';
 import { trackEvent } from '../../utils/tracker';
 import { DefaultProductLayout } from './layouts/DefaultProductLayout';
@@ -289,13 +288,6 @@ export function ProductDetailsPage() {
         primaryImage={images[selectedImageIdx]?.url || images[0]?.url}
       />
       <LayoutComponent {...layoutProps} />
-      {currentStock <= 0 && (
-        <BackInStockAlertForm
-          productId={product._id}
-          variantId={selectedVariant?._id || ''}
-          productName={product.name}
-        />
-      )}
       <SizeGuideButton
         productId={product._id}
         categoryId={product.category?._id || product.category}
