@@ -483,57 +483,6 @@ export function OrderInspectorDrawer({
                 </div>
               </div>
 
-              {(order.attribution?.utmSource ||
-                order.attribution?.utmCampaign ||
-                order.attribution?.fbclid ||
-                order.attribution?.gclid ||
-                order.attribution?.ttclid) && (
-                <div className="rounded-2xl border border-slate-200 bg-white p-4 text-xs">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                      Ad Attribution &amp; Conversion Source
-                    </p>
-                    {order.attribution?.capiPurchaseSentAt && (
-                      <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
-                        Server CAPI Sent
-                      </span>
-                    )}
-                  </div>
-                  <div className="mt-2 flex flex-wrap gap-2">
-                    {order.attribution.utmSource && (
-                      <span className="rounded-lg bg-slate-100 px-2.5 py-1 font-semibold text-slate-800">
-                        Source: {order.attribution.utmSource}
-                      </span>
-                    )}
-                    {order.attribution.utmMedium && (
-                      <span className="rounded-lg bg-slate-100 px-2.5 py-1 text-slate-600">
-                        Medium: {order.attribution.utmMedium}
-                      </span>
-                    )}
-                    {order.attribution.utmCampaign && (
-                      <span className="rounded-lg bg-rose-50 px-2.5 py-1 font-semibold text-rose-700">
-                        Campaign: {order.attribution.utmCampaign}
-                      </span>
-                    )}
-                    {order.attribution.fbclid && (
-                      <span className="rounded-lg bg-blue-50 px-2.5 py-1 font-medium text-blue-700">
-                        Meta fbclid
-                      </span>
-                    )}
-                    {order.attribution.gclid && (
-                      <span className="rounded-lg bg-amber-50 px-2.5 py-1 font-medium text-amber-800">
-                        Google gclid
-                      </span>
-                    )}
-                    {order.attribution.ttclid && (
-                      <span className="rounded-lg bg-slate-900 px-2.5 py-1 font-medium text-white">
-                        TikTok ttclid
-                      </span>
-                    )}
-                  </div>
-                </div>
-              )}
-
               {customFieldEntries.length > 0 && (
                 <div className="rounded-2xl border border-slate-200 bg-white p-4">
                   <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">
@@ -644,122 +593,64 @@ export function OrderInspectorDrawer({
                   </button>
                 </form>
               )}
+
+              {(order.attribution?.utmSource ||
+                order.attribution?.utmCampaign ||
+                order.attribution?.fbclid ||
+                order.attribution?.gclid ||
+                order.attribution?.ttclid) && (
+                <div className="rounded-2xl border border-slate-100 bg-white p-4 text-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                      Ad Attribution &amp; Conversion Source
+                    </p>
+                    {order.attribution?.capiPurchaseSentAt && (
+                      <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
+                        Server CAPI Sent
+                      </span>
+                    )}
+                  </div>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {order.attribution.utmSource && (
+                      <span className="rounded-lg bg-slate-100 px-2.5 py-1 font-semibold text-slate-800">
+                        Source: {order.attribution.utmSource}
+                      </span>
+                    )}
+                    {order.attribution.utmMedium && (
+                      <span className="rounded-lg bg-slate-100 px-2.5 py-1 text-slate-600">
+                        Medium: {order.attribution.utmMedium}
+                      </span>
+                    )}
+                    {order.attribution.utmCampaign && (
+                      <span className="rounded-lg bg-rose-50 px-2.5 py-1 font-semibold text-rose-700">
+                        Campaign: {order.attribution.utmCampaign}
+                      </span>
+                    )}
+                    {order.attribution.fbclid && (
+                      <span className="rounded-lg bg-blue-50 px-2.5 py-1 font-medium text-blue-700">
+                        Meta fbclid
+                      </span>
+                    )}
+                    {order.attribution.gclid && (
+                      <span className="rounded-lg bg-amber-50 px-2.5 py-1 font-medium text-amber-800">
+                        Google gclid
+                      </span>
+                    )}
+                    {order.attribution.ttclid && (
+                      <span className="rounded-lg bg-slate-900 px-2.5 py-1 font-medium text-white">
+                        TikTok ttclid
+                      </span>
+                    )}
+                  </div>
+                </div>
+              )}
             </div>
           )}
 
           {/* TAB 2: CUSTOMER, COURIER & EDIT */}
           {tab === 'customer' && canEditDetails && (
             <form onSubmit={handleSaveDetails} className="space-y-4">
-              {/* Payment Status & Notes */}
-              <div className="space-y-3 rounded-2xl border border-slate-100 bg-white p-4">
-                <div className="sm:w-1/2">
-                  <label className="mb-1 block font-bold text-slate-800">Payment Status</label>
-                  <CustomSelect
-                    value={detailsForm.paymentStatus}
-                    onChange={(paymentStatus) =>
-                      setDetailsForm((p) => ({ ...p, paymentStatus }))
-                    }
-                    options={PAYMENT_STATUSES.map((s) => ({ value: s, label: s }))}
-                  />
-                </div>
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <div>
-                    <label className="mb-1 block font-bold text-slate-800">
-                      Customer / Delivery Note
-                    </label>
-                    <textarea
-                      rows={2}
-                      value={detailsForm.notes}
-                      onChange={(e) => setDetailsForm((p) => ({ ...p, notes: e.target.value }))}
-                      placeholder="Customer note (shown on invoice)..."
-                      className="w-full rounded-xl border border-slate-200 px-3 py-2"
-                    />
-                  </div>
-                  <div>
-                    <label className="mb-1 block font-bold text-indigo-800">
-                      Internal Admin Notes
-                    </label>
-                    <textarea
-                      rows={2}
-                      value={detailsForm.adminNotes}
-                      onChange={(e) => setDetailsForm((p) => ({ ...p, adminNotes: e.target.value }))}
-                      placeholder="Private staff notes (extra requests, verification)..."
-                      className="w-full rounded-xl border border-indigo-200 bg-indigo-50/20 px-3 py-2"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* Editable Shipping Address */}
-              <div className="space-y-3 rounded-2xl border border-slate-100 bg-white p-4">
-                <p className="font-bold text-slate-900">Edit Customer &amp; Shipping Address</p>
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <div>
-                    <label className="mb-1 block font-medium text-slate-600">Full Name</label>
-                    <input
-                      value={detailsForm.fullName}
-                      onChange={(e) => setDetailsForm((p) => ({ ...p, fullName: e.target.value }))}
-                      className="min-h-[38px] w-full rounded-xl border border-slate-200 px-3 py-1.5"
-                    />
-                  </div>
-                  <div>
-                    <label className="mb-1 block font-medium text-slate-600">Primary Phone</label>
-                    <input
-                      value={detailsForm.phone}
-                      onChange={(e) => setDetailsForm((p) => ({ ...p, phone: e.target.value }))}
-                      className="min-h-[38px] w-full rounded-xl border border-slate-200 px-3 py-1.5 font-mono"
-                    />
-                  </div>
-                  <div>
-                    <label className="mb-1 block font-medium text-indigo-700">
-                      Additional / Backup Phone
-                    </label>
-                    <input
-                      value={detailsForm.additionalPhone}
-                      onChange={(e) =>
-                        setDetailsForm((p) => ({ ...p, additionalPhone: e.target.value }))
-                      }
-                      placeholder="Optional extra number..."
-                      className="min-h-[38px] w-full rounded-xl border border-indigo-200 bg-indigo-50/20 px-3 py-1.5 font-mono"
-                    />
-                  </div>
-                  <div>
-                    <label className="mb-1 block font-medium text-slate-600">Email</label>
-                    <input
-                      type="email"
-                      value={detailsForm.email}
-                      onChange={(e) => setDetailsForm((p) => ({ ...p, email: e.target.value }))}
-                      className="min-h-[38px] w-full rounded-xl border border-slate-200 px-3 py-1.5"
-                    />
-                  </div>
-                  <div>
-                    <label className="mb-1 block font-medium text-slate-600">City</label>
-                    <input
-                      value={detailsForm.city}
-                      onChange={(e) => setDetailsForm((p) => ({ ...p, city: e.target.value }))}
-                      className="min-h-[38px] w-full rounded-xl border border-slate-200 px-3 py-1.5"
-                    />
-                  </div>
-                  <div>
-                    <label className="mb-1 block font-medium text-slate-600">Postal Code</label>
-                    <input
-                      value={detailsForm.postalCode}
-                      onChange={(e) => setDetailsForm((p) => ({ ...p, postalCode: e.target.value }))}
-                      className="min-h-[38px] w-full rounded-xl border border-slate-200 px-3 py-1.5"
-                    />
-                  </div>
-                  <div className="sm:col-span-2">
-                    <label className="mb-1 block font-medium text-slate-600">Street Address</label>
-                    <input
-                      value={detailsForm.street}
-                      onChange={(e) => setDetailsForm((p) => ({ ...p, street: e.target.value }))}
-                      className="min-h-[38px] w-full rounded-xl border border-slate-200 px-3 py-1.5"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* Courier & Tracking (Bottom Section) */}
+              {/* Courier & Tracking */}
               <div className="space-y-3 rounded-2xl border border-slate-100 bg-white p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-bold text-slate-900">Courier &amp; Shipment Tracking</span>
@@ -895,6 +786,115 @@ export function OrderInspectorDrawer({
                         </a>
                       )}
                     </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Payment Status & Notes */}
+              <div className="space-y-3 rounded-2xl border border-slate-100 bg-white p-4">
+                <div className="sm:w-1/2">
+                  <label className="mb-1 block font-bold text-slate-800">Payment Status</label>
+                  <CustomSelect
+                    value={detailsForm.paymentStatus}
+                    onChange={(paymentStatus) =>
+                      setDetailsForm((p) => ({ ...p, paymentStatus }))
+                    }
+                    options={PAYMENT_STATUSES.map((s) => ({ value: s, label: s }))}
+                  />
+                </div>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-1 block font-bold text-slate-800">
+                      Customer / Delivery Note
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={detailsForm.notes}
+                      onChange={(e) => setDetailsForm((p) => ({ ...p, notes: e.target.value }))}
+                      placeholder="Customer note (shown on invoice)..."
+                      className="w-full rounded-xl border border-slate-200 px-3 py-2"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block font-bold text-indigo-800">
+                      Internal Admin Notes
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={detailsForm.adminNotes}
+                      onChange={(e) => setDetailsForm((p) => ({ ...p, adminNotes: e.target.value }))}
+                      placeholder="Private staff notes (extra requests, verification)..."
+                      className="w-full rounded-xl border border-indigo-200 bg-indigo-50/20 px-3 py-2"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Editable Shipping Address */}
+              <div className="space-y-3 rounded-2xl border border-slate-100 bg-white p-4">
+                <p className="font-bold text-slate-900">Edit Customer &amp; Shipping Address</p>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-1 block font-medium text-slate-600">Full Name</label>
+                    <input
+                      value={detailsForm.fullName}
+                      onChange={(e) => setDetailsForm((p) => ({ ...p, fullName: e.target.value }))}
+                      className="min-h-[38px] w-full rounded-xl border border-slate-200 px-3 py-1.5"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block font-medium text-slate-600">Primary Phone</label>
+                    <input
+                      value={detailsForm.phone}
+                      onChange={(e) => setDetailsForm((p) => ({ ...p, phone: e.target.value }))}
+                      className="min-h-[38px] w-full rounded-xl border border-slate-200 px-3 py-1.5 font-mono"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block font-medium text-indigo-700">
+                      Additional / Backup Phone
+                    </label>
+                    <input
+                      value={detailsForm.additionalPhone}
+                      onChange={(e) =>
+                        setDetailsForm((p) => ({ ...p, additionalPhone: e.target.value }))
+                      }
+                      placeholder="Optional extra number..."
+                      className="min-h-[38px] w-full rounded-xl border border-indigo-200 bg-indigo-50/20 px-3 py-1.5 font-mono"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block font-medium text-slate-600">Email</label>
+                    <input
+                      type="email"
+                      value={detailsForm.email}
+                      onChange={(e) => setDetailsForm((p) => ({ ...p, email: e.target.value }))}
+                      className="min-h-[38px] w-full rounded-xl border border-slate-200 px-3 py-1.5"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block font-medium text-slate-600">City</label>
+                    <input
+                      value={detailsForm.city}
+                      onChange={(e) => setDetailsForm((p) => ({ ...p, city: e.target.value }))}
+                      className="min-h-[38px] w-full rounded-xl border border-slate-200 px-3 py-1.5"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block font-medium text-slate-600">Postal Code</label>
+                    <input
+                      value={detailsForm.postalCode}
+                      onChange={(e) => setDetailsForm((p) => ({ ...p, postalCode: e.target.value }))}
+                      className="min-h-[38px] w-full rounded-xl border border-slate-200 px-3 py-1.5"
+                    />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label className="mb-1 block font-medium text-slate-600">Street Address</label>
+                    <input
+                      value={detailsForm.street}
+                      onChange={(e) => setDetailsForm((p) => ({ ...p, street: e.target.value }))}
+                      className="min-h-[38px] w-full rounded-xl border border-slate-200 px-3 py-1.5"
+                    />
                   </div>
                 </div>
               </div>
