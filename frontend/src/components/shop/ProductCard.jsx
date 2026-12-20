@@ -299,7 +299,7 @@ export const ProductCard = memo(function ProductCard({ product }) {
           <p className="truncate text-[10px] font-semibold uppercase tracking-wider text-ink-muted">
             {categoryLabel}
           </p>
-          <h3 className="mt-0.5 line-clamp-2 min-h-[2.1rem] text-xs font-semibold leading-snug text-ink transition group-hover:text-rose-brand sm:min-h-[2.4rem] sm:text-[13px]">
+          <h3 className="mt-0.5 line-clamp-2 min-h-[2.5rem] text-sm font-semibold leading-snug text-ink transition group-hover:text-rose-brand sm:min-h-[2.75rem] sm:text-[15px]">
             {product.title}
           </h3>
 
@@ -397,7 +397,7 @@ export const ProductCard = memo(function ProductCard({ product }) {
         {renderMediaBox('aspect-square', 'rounded-xl')}
 
         <div className="flex flex-1 flex-col pt-3">
-          <h3 className="line-clamp-2 min-h-[2.25rem] overflow-hidden text-xs font-semibold leading-snug text-ink transition group-hover:text-rose-brand sm:min-h-[2.6rem] sm:text-sm">
+          <h3 className="line-clamp-2 min-h-[2.6rem] overflow-hidden text-sm font-semibold leading-snug text-ink transition group-hover:text-rose-brand sm:min-h-[2.85rem] sm:text-[15.5px]">
             {product.title}
           </h3>
           <p className="mt-1 text-[11px] text-ink-muted">{categoryLabel}</p>
@@ -487,7 +487,7 @@ export const ProductCard = memo(function ProductCard({ product }) {
             </span>
           </div>
 
-          <h3 className="mt-1 line-clamp-2 min-h-[2.25rem] overflow-hidden text-xs font-semibold leading-snug text-ink group-hover:text-rose-brand sm:min-h-[2.6rem] sm:text-sm">
+          <h3 className="mt-1 line-clamp-2 min-h-[2.6rem] overflow-hidden text-sm font-semibold leading-snug text-ink group-hover:text-rose-brand sm:min-h-[2.85rem] sm:text-[15.5px]">
             {product.title}
           </h3>
 
@@ -498,20 +498,20 @@ export const ProductCard = memo(function ProductCard({ product }) {
             </span>
           </div>
 
-          <div className="mt-auto grid grid-cols-2 gap-1.5 pt-3">
+          <div className="mt-auto grid grid-cols-2 gap-2 pt-3">
             <button
               type="button"
               disabled={!inStock}
               onClick={handleAddToCart}
-              className="flex h-8 items-center justify-center gap-1 rounded-full bg-rose-tint text-[11px] font-semibold text-rose-deep transition hover:bg-rose-brand hover:text-white disabled:opacity-40"
+              className="flex h-9 items-center justify-center gap-1 rounded-full bg-rose-tint text-xs font-semibold text-rose-deep transition hover:bg-rose-brand hover:text-white disabled:opacity-40"
             >
-              <ShoppingCart className="h-3 w-3" /> Bag
+              <ShoppingCart className="h-3.5 w-3.5" /> Bag
             </button>
             <button
               type="button"
               disabled={!inStock}
               onClick={handleQuickOrder}
-              className="flex h-8 items-center justify-center gap-1 rounded-full bg-ink text-[11px] font-semibold text-canvas transition hover:bg-rose-brand disabled:opacity-40"
+              className="flex h-9 items-center justify-center gap-1 rounded-full bg-ink text-xs font-semibold text-canvas transition hover:bg-rose-brand disabled:opacity-40"
             >
               Buy Now
             </button>
@@ -532,7 +532,7 @@ export const ProductCard = memo(function ProductCard({ product }) {
       {renderMediaBox('aspect-square', 'rounded-xl')}
 
       <div className="flex flex-1 flex-col pt-3">
-        <h3 className="line-clamp-2 min-h-[2.25rem] overflow-hidden text-xs font-semibold leading-snug text-ink transition group-hover:text-rose-brand sm:min-h-[2.6rem] sm:text-sm">
+        <h3 className="line-clamp-2 min-h-[2.6rem] overflow-hidden text-sm font-semibold leading-snug text-ink transition group-hover:text-rose-brand sm:min-h-[2.85rem] sm:text-[15.5px]">
           {product.title}
         </h3>
 
@@ -546,9 +546,9 @@ export const ProductCard = memo(function ProductCard({ product }) {
             disabled={!inStock}
             onClick={handleAddToCart}
             aria-label="Quick add to bag"
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-rose-brand to-rose-deep text-white shadow-2xs transition hover:from-rose-deep hover:to-ink disabled:cursor-not-allowed disabled:bg-line sm:h-9 sm:w-9"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-rose-brand to-rose-deep text-white shadow-2xs transition hover:from-rose-deep hover:to-ink disabled:cursor-not-allowed disabled:bg-line sm:h-10 sm:w-10"
           >
-            <ShoppingCart strokeWidth={1.5} className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+            <ShoppingCart strokeWidth={1.6} className="h-4 w-4" />
           </button>
         </div>
       </div>

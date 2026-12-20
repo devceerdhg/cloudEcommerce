@@ -609,6 +609,7 @@ export function AdminLayout() {
   const notifRef = useRef(null);
 
   const adminThemeRaw = useAdminMockStore((s) => s.adminThemeConfig);
+  const storeName = useAdminMockStore((s) => s.generalSettings?.storeName || 'Maison Rose');
   const updateAdminThemeConfig = useAdminMockStore((s) => s.updateAdminThemeConfig);
   const adminTheme = mergeAdminThemeConfig(adminThemeRaw);
   const admColors = adminTheme.colors;
@@ -733,7 +734,7 @@ export function AdminLayout() {
   };
 
   const getNavLinkClass = (isActive) =>
-    `group flex items-center justify-between px-3 py-1.5 text-[12.5px] font-medium transition ${
+    `group flex items-center justify-between px-3 py-2 text-[13.5px] font-medium transition ${
       isActive
         ? 'text-white shadow-xs'
         : isDarkSidebar
@@ -848,10 +849,10 @@ export function AdminLayout() {
           </span>
           <div className="leading-tight">
             <span
-              className="block text-sm font-semibold tracking-tight"
+              className="block truncate text-sm font-semibold tracking-tight"
               style={{ color: isDarkSidebar ? '#F8FAFC' : admColors.textColor }}
             >
-              Maison Rose
+              {storeName}
             </span>
             <span
               className="block text-[10px] font-medium uppercase tracking-wider opacity-65"
@@ -1062,7 +1063,7 @@ export function AdminLayout() {
   return (
     <div
       data-admin-mode={adminTheme.mode}
-      className="admin-shell flex min-h-screen antialiased"
+      className="admin-shell flex min-h-screen"
       style={{
         '--adm-bg': admColors.bgColor,
         '--adm-surface': admColors.surfaceColor,
@@ -1077,7 +1078,7 @@ export function AdminLayout() {
       }}
     >
       {/* Desktop Sidebar */}
-      <aside className="hidden w-64 shrink-0 lg:sticky lg:top-0 lg:block lg:h-screen">
+      <aside className="hidden w-[268px] shrink-0 lg:sticky lg:top-0 lg:block lg:h-screen">
         {SidebarContent}
       </aside>
 

@@ -4,20 +4,38 @@
 @import "./styles/folio.css";
 
 @theme {
-  --color-canvas: #FAF7F5;
+  --color-canvas: #FAF8F6;
   --color-surface: #FFFFFF;
-  --color-ink: #1F171A;
-  --color-ink-muted: #6B5B61;
-  --color-line: #E6DCDF;
-  --color-rose-brand: #C25972;
-  --color-rose-deep: #A44259;
-  --color-rose-tint: #F9EEF1;
+  --color-ink: #272023;
+  --color-ink-muted: #5C4F54;
+  --color-line: #E8E0E3;
+  --color-rose-brand: #BA566F;
+  --color-rose-deep: #9C4258;
+  --color-rose-tint: #F9F0F2;
 
-  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
-  --font-serif: "Playfair Display", Georgia, serif;
-  --font-editorial: "Cormorant Garamond", Georgia, serif;
-  --font-inter: "Inter", system-ui, -apple-system, sans-serif;
-  --font-grotesk: "Space Grotesk", system-ui, sans-serif;
+  --font-sans: "DM Sans", "Hind Siliguri", "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-serif: "Lora", "Hind Siliguri", Georgia, serif;
+  --font-editorial: "Lora", "Cormorant Garamond", "Hind Siliguri", Georgia, serif;
+  --font-inter: "DM Sans", "Hind Siliguri", "Inter", system-ui, -apple-system, sans-serif;
+  --font-grotesk: "DM Sans", "Hind Siliguri", "Space Grotesk", system-ui, sans-serif;
+
+  /* Comfortable, eye-friendly typography scale across Storefront & Admin */
+  --text-xs: 0.84375rem;
+  --text-xs--line-height: 1.52;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.58;
+  --text-base: 1.03125rem;
+  --text-base--line-height: 1.65;
+  --text-lg: 1.15625rem;
+  --text-lg--line-height: 1.55;
+
+  /* Smooth variable-font weights (eliminates thin wispy strokes & harsh heavy bolds) */
+  --font-weight-normal: 420;
+  --font-weight-medium: 510;
+  --font-weight-semibold: 580;
+  --font-weight-bold: 640;
+  --font-weight-extrabold: 680;
+  --font-weight-black: 720;
 }
 
 @layer base {
@@ -62,20 +80,26 @@
   html {
     scroll-behavior: smooth;
     overflow-x: clip;
+    font-size: 16px;
   }
 
   body {
-    @apply bg-canvas font-sans text-ink antialiased selection:bg-rose-tint selection:text-ink;
-    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    @apply bg-canvas font-sans text-ink selection:bg-rose-tint selection:text-ink;
+    font-optical-sizing: auto;
+    -webkit-font-smoothing: auto;
+    -moz-osx-font-smoothing: auto;
+    text-rendering: optimizeLegibility;
+    line-height: 1.6;
     overflow-x: clip;
   }
 
-  h1, h2, h3 {
-    letter-spacing: -0.02em;
+  h1, h2, h3, h4 {
+    letter-spacing: -0.01em;
+    line-height: 1.28;
   }
 
   svg.lucide {
-    stroke-width: 1.45;
+    stroke-width: 1.6;
   }
 
   /* Subtle global transition defaults (overridable by Tailwind utilities) */
@@ -457,9 +481,18 @@
 
 /* ── Admin Console Theme Engine (Light / Semi-Dark / Soft Dark) ── */
 .admin-shell {
-  background-color: var(--adm-bg, #F5F6F8);
-  color: var(--adm-text, #1E293B);
-  font-family: var(--adm-font, "Inter", system-ui, sans-serif);
+  background-color: var(--adm-bg, #F6F7F9);
+  color: var(--adm-text, #243042);
+  font-family: var(--adm-font, "DM Sans", "Hind Siliguri", "Plus Jakarta Sans", system-ui, sans-serif);
+  font-optical-sizing: auto;
+  -webkit-font-smoothing: auto;
+  -moz-osx-font-smoothing: auto;
+}
+
+.admin-shell[data-admin-mode="dark"],
+.admin-shell[data-admin-mode="semi-dark"] .admin-sidebar {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 .admin-shell :where(h1, h2, h3, h4, p, span, button, input, select, textarea, th, td, label, a):not(.font-mono) {
@@ -1322,4 +1355,74 @@ html[data-site-theme="velvetmart"] nav.fixed.bottom-0 {
   background-color: rgba(248, 249, 252, 0.96) !important;
   border-top-color: #E0E7FF !important;
   backdrop-filter: blur(12px);
+}
+
+/* ============================================================================
+   Global Eye-Comfort Typography & Micro-Size Uplift (Storefront + All Admin Pages)
+   Eliminates microscopic 8px-11px eye-strain and overly harsh tracking/contrast.
+   ============================================================================ */
+
+.text-\[8px\]:not(.h-3\.5):not(.h-4),
+.text-\[9px\]:not(.h-3\.5):not(.h-4),
+.text-\[9\.5px\]:not(.h-3\.5):not(.h-4) {
+  font-size: 0.71875rem; /* 11.5px */
+  line-height: 1.42;
+}
+
+.text-\[10px\]:not(.h-3\.5):not(.h-4):not(.h-\[18px\]),
+.text-\[10\.5px\] {
+  font-size: 0.78125rem; /* 12.5px */
+  line-height: 1.46;
+}
+
+.text-\[11px\],
+.text-\[11\.5px\] {
+  font-size: 0.8125rem; /* 13px */
+  line-height: 1.5;
+}
+
+.text-\[12px\],
+.text-\[12\.5px\] {
+  font-size: 0.859375rem; /* 13.75px */
+  line-height: 1.52;
+}
+
+.text-\[13px\],
+.text-\[13\.5px\] {
+  font-size: 0.90625rem; /* 14.5px */
+  line-height: 1.55;
+}
+
+/* Soften wide-spaced micro-uppercase labels so they feel calm instead of sharp */
+.uppercase:where(
+  .tracking-widest,
+  .tracking-\[0\.2em\],
+  .tracking-\[0\.18em\],
+  .tracking-\[0\.16em\],
+  .tracking-\[0\.14em\],
+  .tracking-\[0\.13em\]
+) {
+  letter-spacing: 0.065em;
+}
+
+/* Softer, easier-to-read ink & secondary slate tones in Admin Light & Semi-Dark modes */
+.admin-shell:not([data-admin-mode="dark"]) .admin-main :where(.text-slate-900, .text-zinc-900, .text-gray-900):not(.funnel-preview-canvas *) {
+  color: var(--adm-text, #243042);
+}
+
+.admin-shell:not([data-admin-mode="dark"]) .admin-main :where(.text-slate-700, .text-zinc-700):not(.funnel-preview-canvas *) {
+  color: #36455A;
+}
+
+.admin-shell:not([data-admin-mode="dark"]) .admin-main :where(.text-slate-500, .text-zinc-500, .text-gray-500):not(.funnel-preview-canvas *) {
+  color: var(--adm-muted, #55657A);
+}
+
+.admin-shell:not([data-admin-mode="dark"]) .admin-main :where(.text-slate-400, .text-zinc-400):not(.funnel-preview-canvas *) {
+  color: #6B7A90;
+}
+
+/* Comfortable breathing room in Admin table cells */
+.admin-main :where(tbody td):not(.funnel-preview-canvas *) {
+  line-height: 1.52;
 }

@@ -177,7 +177,7 @@ export function MainLayout() {
       root.style.setProperty('--color-rose-brand', fl.primaryColor || '#1E3F35');
       root.style.setProperty('--color-rose-deep', fl.primaryDarkColor || '#142B24');
       root.style.setProperty('--color-rose-tint', '#F6F1E5');
-      root.style.setProperty('--font-serif', '"Playfair Display", "Cormorant Garamond", Georgia, serif');
+      root.style.setProperty('--font-serif', '"Lora", "Cormorant Garamond", "Hind Siliguri", Georgia, serif');
       return () => {
         root.removeAttribute('data-site-theme');
         THEME_CSS_VARS.forEach((v) => root.style.removeProperty(v));
@@ -192,7 +192,7 @@ export function MainLayout() {
       root.style.setProperty('--color-rose-brand', ks.primaryColor || '#B85D3B');
       root.style.setProperty('--color-rose-deep', ks.primaryDarkColor || '#984729');
       root.style.setProperty('--color-rose-tint', '#EFE9DF');
-      root.style.setProperty('--font-serif', '"Cormorant Garamond", "Playfair Display", Georgia, serif');
+      root.style.setProperty('--font-serif', '"Lora", "Cormorant Garamond", "Hind Siliguri", Georgia, serif');
       return () => {
         root.removeAttribute('data-site-theme');
         THEME_CSS_VARS.forEach((v) => root.style.removeProperty(v));
@@ -207,7 +207,7 @@ export function MainLayout() {
       root.style.setProperty('--color-rose-brand', cp.voltColor || '#0062BD');
       root.style.setProperty('--color-rose-deep', '#004E98');
       root.style.setProperty('--color-rose-tint', cp.tintColor || '#FFFBEB');
-      root.style.setProperty('--font-serif', '"Plus Jakarta Sans", system-ui, sans-serif');
+      root.style.setProperty('--font-serif', '"DM Sans", "Hind Siliguri", "Plus Jakarta Sans", system-ui, sans-serif');
       return () => {
         root.removeAttribute('data-site-theme');
         THEME_CSS_VARS.forEach((v) => root.style.removeProperty(v));
@@ -222,7 +222,7 @@ export function MainLayout() {
       root.style.setProperty('--color-rose-brand', mb.primaryColor || '#EE4D2D');
       root.style.setProperty('--color-rose-deep', mb.primaryDarkColor || '#C83B1F');
       root.style.setProperty('--color-rose-tint', mb.tintColor || '#FFF1EE');
-      root.style.setProperty('--font-serif', '"Plus Jakarta Sans", system-ui, sans-serif');
+      root.style.setProperty('--font-serif', '"DM Sans", "Hind Siliguri", "Plus Jakarta Sans", system-ui, sans-serif');
       return () => {
         root.removeAttribute('data-site-theme');
         THEME_CSS_VARS.forEach((v) => root.style.removeProperty(v));
@@ -237,7 +237,7 @@ export function MainLayout() {
       root.style.setProperty('--color-rose-brand', tm.primaryColor || '#2563EB');
       root.style.setProperty('--color-rose-deep', tm.primaryDarkColor || '#1D4ED8');
       root.style.setProperty('--color-rose-tint', tm.tintColor || '#EFF6FF');
-      root.style.setProperty('--font-serif', '"Plus Jakarta Sans", system-ui, sans-serif');
+      root.style.setProperty('--font-serif', '"DM Sans", "Hind Siliguri", "Plus Jakarta Sans", system-ui, sans-serif');
       return () => {
         root.removeAttribute('data-site-theme');
         THEME_CSS_VARS.forEach((v) => root.style.removeProperty(v));
@@ -344,7 +344,7 @@ export function MainLayout() {
     if (mp.headingFont === 'sans') {
       root.style.setProperty(
         '--font-serif',
-        '"Plus Jakarta Sans", system-ui, -apple-system, sans-serif'
+        '"DM Sans", "Hind Siliguri", "Plus Jakarta Sans", system-ui, -apple-system, sans-serif'
       );
     } else {
       root.style.removeProperty('--font-serif');
