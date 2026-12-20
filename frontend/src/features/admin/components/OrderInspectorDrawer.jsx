@@ -294,8 +294,8 @@ export function OrderInspectorDrawer({
         </button>
 
         {/* Header */}
-        <div className="flex shrink-0 flex-wrap items-start justify-between gap-2.5 border-b border-slate-100 py-3.5 pl-4 pr-13 sm:items-center sm:py-4 sm:pl-6 sm:pr-16">
-          <div className="min-w-0">
+        <div className="flex shrink-0 flex-col gap-2.5 border-b border-slate-100 py-3.5 pl-4 pr-14 sm:flex-row sm:items-center sm:justify-between sm:py-4 sm:pl-6 sm:pr-16">
+          <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="font-mono text-base font-bold tracking-tight text-slate-900 sm:text-lg">
                 {order.orderNumber}
@@ -317,7 +317,7 @@ export function OrderInspectorDrawer({
             )}
           </div>
 
-          <div className="flex shrink-0 items-center gap-1.5">
+          <div className="flex shrink-0 items-center gap-1.5 self-start sm:self-center">
             {canEditOrder && onEditOrder && (
               <button
                 type="button"
