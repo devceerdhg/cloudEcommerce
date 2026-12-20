@@ -10,6 +10,12 @@ const MarketplaceNavbar = lazyWithRetry(() =>
 const MarketplaceFooter = lazyWithRetry(() =>
   import('./MarketplaceFooter').then((m) => ({ default: m.MarketplaceFooter }))
 );
+const FashionNavbar = lazyWithRetry(() =>
+  import('./FashionNavbar').then((m) => ({ default: m.FashionNavbar }))
+);
+const FashionFooter = lazyWithRetry(() =>
+  import('./FashionFooter').then((m) => ({ default: m.FashionFooter }))
+);
 import { MobileBottomNav } from './MobileBottomNav';
 import { FloatingSupportWidget } from './FloatingSupportWidget';
 import { CartDrawer } from '../shop/CartDrawer';
@@ -44,9 +50,12 @@ export function MainLayout() {
 
   useEffect(() => {
     const root = document.documentElement;
+    root.setAttribute('data-site-theme', activeTheme);
     if (!isMarketplace && !isFashion) {
       THEME_CSS_VARS.forEach((v) => root.style.removeProperty(v));
-      return undefined;
+      return () => {
+        root.removeAttribute('data-site-theme');
+      };
     }
 
     if (isFashion) {
@@ -59,6 +68,7 @@ export function MainLayout() {
       root.style.setProperty('--color-rose-tint', fsh.tintColor || '#F3EDE4');
       root.style.removeProperty('--font-serif');
       return () => {
+        root.removeAttribute('data-site-theme');
         THEME_CSS_VARS.forEach((v) => root.style.removeProperty(v));
       };
     }
@@ -80,9 +90,11 @@ export function MainLayout() {
     }
 
     return () => {
+      root.removeAttribute('data-site-theme');
       THEME_CSS_VARS.forEach((v) => root.style.removeProperty(v));
     };
   }, [
+    activeTheme,
     isMarketplace,
     isFashion,
     mp.canvasColor,
@@ -126,8 +138,11 @@ export function MainLayout() {
     );
   }
 
+  const isFashionFullBleed = isFashion && location.pathname === '/';
   const containerClass =
-    isMarketplace && mp.containerWidth === 'wide' ? 'max-w-[1400px]' : 'max-w-7xl';
+    (isMarketplace && mp.containerWidth === 'wide') || isFashion
+      ? 'max-w-[1400px]'
+      : 'max-w-7xl';
 
   return (
     <div className="flex min-h-screen flex-col bg-canvas text-ink">
@@ -135,13 +150,21 @@ export function MainLayout() {
         <Suspense fallback={<div className="h-24 border-b border-line bg-white" />}>
           <MarketplaceNavbar />
         </Suspense>
+      ) : isFashion ? (
+        <Suspense fallback={<div className="h-[104px] border-b border-line bg-canvas" />}>
+          <FashionNavbar />
+        </Suspense>
       ) : (
         <Navbar />
       )}
       <main
-        className={`mx-auto w-full ${containerClass} flex-1 px-4 ${
-          isMarketplace ? 'py-4 sm:py-6' : 'py-6 sm:py-10'
-        } sm:px-6 lg:px-8`}
+        className={
+          isFashionFullBleed
+            ? 'w-full flex-1'
+            : `mx-auto w-full ${containerClass} flex-1 px-4 ${
+                isMarketplace ? 'py-4 sm:py-6' : 'py-6 sm:py-10'
+              } sm:px-6 lg:px-8`
+        }
       >
         <div key={location.pathname} className="animate-page-enter">
           <Outlet />
@@ -150,6 +173,10 @@ export function MainLayout() {
       {isMarketplace ? (
         <Suspense fallback={null}>
           <MarketplaceFooter />
+        </Suspense>
+      ) : isFashion ? (
+        <Suspense fallback={null}>
+          <FashionFooter />
         </Suspense>
       ) : (
         <Footer />

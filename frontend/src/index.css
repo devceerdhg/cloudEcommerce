@@ -922,3 +922,56 @@
   0% { transform: translateX(0); }
   100% { transform: translateX(-33.333%); }
 }
+
+/* ===== Atelier Fashion & Lifestyle Global Theme Rules ===== */
+/* Transforms inner pages (/shop, /category, /product, /cart, /checkout, /account, /campaigns) */
+html[data-site-theme="fashion"] body {
+  background-color: var(--color-canvas, #FAF8F5);
+  color: var(--color-ink, #141414);
+}
+
+/* Architectural editorial corners instead of soft boutique pills across inner storefront */
+html[data-site-theme="fashion"] main .rounded-2xl,
+html[data-site-theme="fashion"] main .rounded-3xl {
+  border-radius: 2px !important;
+}
+
+html[data-site-theme="fashion"] main .rounded-xl {
+  border-radius: 2px !important;
+}
+
+html[data-site-theme="fashion"] main button.rounded-full,
+html[data-site-theme="fashion"] main a.rounded-full {
+  border-radius: 2px !important;
+  letter-spacing: 0.08em;
+}
+
+/* Crisp hairline borders & clean white product cards */
+html[data-site-theme="fashion"] main .border-line {
+  border-color: var(--color-line, #E5E0D8) !important;
+}
+
+/* Harmonize editorial serif titles across inner pages */
+html[data-site-theme="fashion"] main h1,
+html[data-site-theme="fashion"] main h2 {
+  letter-spacing: -0.015em;
+}
+
+/* Soft editorial hover on primary CTAs inside inner pages */
+html[data-site-theme="fashion"] main .bg-rose-brand {
+  background-color: var(--color-rose-brand, #9C7A54) !important;
+}
+
+html[data-site-theme="fashion"] main .text-rose-brand {
+  color: var(--color-rose-brand, #9C7A54) !important;
+}
+
+html[data-site-theme="fashion"] main .bg-rose-tint {
+  background-color: var(--color-rose-tint, #F3EDE4) !important;
+}
+
+/* Mobile bottom bar harmonization */
+html[data-site-theme="fashion"] nav.fixed.bottom-0 {
+  background-color: var(--color-canvas, #FAF8F5) !important;
+  border-top-color: var(--color-line, #E5E0D8) !important;
+}
