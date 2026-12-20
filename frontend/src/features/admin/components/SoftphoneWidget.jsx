@@ -121,14 +121,14 @@ export function SoftphoneWidget() {
     <>
       <audio ref={audioRef} autoPlay playsInline className="hidden" />
 
-      {drawerOpenCount > 0 ? null : !isOpen ? (
+      {drawerOpenCount > 0 ? null : !isOpen && (callState !== 'IDLE' || pbxConfig?.pbxEnabled) ? (
         <button
           type="button"
           onClick={toggleOpen}
-          className={`fixed right-5 bottom-5 z-40 inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-xs font-bold shadow-lg transition hover:scale-105 ${
+          className={`fixed right-4 bottom-20 z-40 items-center gap-2 rounded-full px-4 py-2.5 text-xs font-bold shadow-lg transition hover:scale-105 lg:right-5 lg:bottom-5 ${
             callState !== 'IDLE'
-              ? 'animate-pulse bg-emerald-600 text-white'
-              : 'bg-slate-900 text-white hover:bg-indigo-600'
+              ? 'inline-flex animate-pulse bg-emerald-600 text-white'
+              : 'hidden bg-slate-900 text-white hover:bg-indigo-600 lg:inline-flex'
           }`}
         >
           <span className={`h-2 w-2 rounded-full ${pill.dot}`} />
@@ -145,7 +145,7 @@ export function SoftphoneWidget() {
 
       {/* Expanded Softphone Panel */}
       {drawerOpenCount === 0 && isOpen && (
-        <div className="fixed right-4 bottom-4 z-50 flex w-[calc(100vw-2rem)] max-w-[340px] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
+        <div className="fixed right-3 bottom-20 z-50 flex w-[calc(100vw-1.5rem)] max-w-[340px] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl lg:right-4 lg:bottom-4">
           {/* Header */}
           <div className="flex items-center justify-between bg-slate-900 px-4 py-3 text-white">
             <div className="min-w-0">

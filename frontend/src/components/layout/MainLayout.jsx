@@ -456,8 +456,15 @@ export function MainLayout() {
       ? 'max-w-[1400px]'
       : 'max-w-7xl';
 
+  const isDistractionFreeMobile =
+    location.pathname.startsWith('/checkout') || location.pathname.startsWith('/payment');
+
   return (
-    <div className="flex min-h-screen flex-col bg-canvas text-ink">
+    <div
+      className={`flex min-h-screen flex-col bg-canvas text-ink ${
+        isDistractionFreeMobile ? '' : 'pb-24 md:pb-0'
+      }`}
+    >
       {tbHeaderVariant ? (
         <Suspense fallback={<div className="h-20 border-b border-line bg-white" />}>
           <ThemeBuilderHeader variant={tbHeaderVariant} />

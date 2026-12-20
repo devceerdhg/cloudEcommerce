@@ -556,15 +556,23 @@ const NAV_GROUPS = [
   },
 ];
 
-const COLLAPSED_STORAGE_KEY = 'maison_admin_collapsed_groups_v1';
+const COLLAPSED_STORAGE_KEY = 'maison_admin_collapsed_groups_v2';
+
+const DEFAULT_COLLAPSED_GROUPS = {
+  'Marketing & Growth': true,
+  'Storefront & CMS': true,
+  'Finance & Accounting': true,
+  'Team & HR': true,
+  'Settings & System': true,
+};
 
 const readCollapsedGroups = () => {
   try {
     const raw = localStorage.getItem(COLLAPSED_STORAGE_KEY);
     const parsed = raw ? JSON.parse(raw) : null;
-    return parsed && typeof parsed === 'object' ? parsed : {};
+    return parsed && typeof parsed === 'object' ? parsed : DEFAULT_COLLAPSED_GROUPS;
   } catch {
-    return {};
+    return DEFAULT_COLLAPSED_GROUPS;
   }
 };
 
@@ -626,6 +634,8 @@ export function AdminLayout() {
   };
 
   const canViewOrders = hasPermission(user, 'orders.view');
+  const toggleSoftphone = useSoftphoneStore((s) => s.toggleOpen);
+  const softphoneCallState = useSoftphoneStore((s) => s.callState);
   useLiveOrdersStream(canViewOrders);
 
   const {
@@ -758,6 +768,53 @@ export function AdminLayout() {
     : visibleGroups;
 
   const visibleNavItems = visibleGroups.flatMap((g) => g.items);
+  const activeNavItem = visibleNavItems.find((it) => isNavItemActive(it, location));
+  const anyGroupCollapsed = visibleGroups.some((g) => Boolean(collapsedGroups[g.group]));
+
+  const toggleAllGroups = () => {
+    const next = anyGroupCollapsed
+      ? {}
+      : Object.fromEntries(
+          visibleGroups
+            .filter((g) => g.group !== 'Overview')
+            .map((g) => [g.group, true])
+        );
+    setCollapsedGroups(next);
+    try {
+      localStorage.setItem(COLLAPSED_STORAGE_KEY, JSON.stringify(next));
+    } catch {
+      // ignore
+    }
+  };
+
+  const mobileQuickTabs = [
+    {
+      to: '/admin/dashboard',
+      label: 'Home',
+      icon: LayoutDashboard,
+      anyPerm: ['dashboard.view', 'analytics.view'],
+    },
+    {
+      to: '/admin/orders',
+      label: 'Orders',
+      icon: ShoppingCart,
+      badge: pendingOrders,
+      perm: 'orders.view',
+    },
+    {
+      to: '/admin/inbox',
+      label: 'Inbox',
+      icon: MessageCircle,
+      perm: 'customers.view',
+    },
+    {
+      to: '/admin/products',
+      label: 'Products',
+      icon: Package,
+      dot: lowStockCount > 0,
+      perm: 'products.view',
+    },
+  ].filter((tab) => canSeeItem(user, tab));
 
   const filteredCommands = visibleNavItems.filter((item) =>
     matchesSearch(item, item.group, commandQuery.trim())
@@ -817,29 +874,43 @@ export function AdminLayout() {
         className="px-3 pt-2.5 pb-1.5"
         style={{ borderColor: isDarkSidebar ? 'rgba(255,255,255,0.08)' : admColors.borderColor }}
       >
-        <div className="relative">
-          <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 opacity-45" />
-          <input
-            type="text"
-            value={sidebarFilter}
-            onChange={(e) => setSidebarFilter(e.target.value)}
-            placeholder="Filter menu..."
-            className={`w-full rounded-lg border py-1.5 pl-8 pr-7 text-xs outline-none transition ${
+        <div className="flex items-center gap-1.5">
+          <div className="relative flex-1">
+            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 opacity-45" />
+            <input
+              type="text"
+              value={sidebarFilter}
+              onChange={(e) => setSidebarFilter(e.target.value)}
+              placeholder="Filter menu..."
+              className={`w-full rounded-lg border py-1.5 pl-8 pr-7 text-xs outline-none transition ${
+                isDarkSidebar
+                  ? 'border-white/10 bg-white/5 text-white placeholder:text-slate-400 focus:border-white/25'
+                  : 'border-slate-200 bg-slate-50/80 text-slate-800 placeholder:text-slate-400 focus:border-slate-300 focus:bg-white'
+              }`}
+            />
+            {sidebarFilter && (
+              <button
+                type="button"
+                onClick={() => setSidebarFilter('')}
+                className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-0.5 opacity-60 hover:opacity-100"
+                aria-label="Clear filter"
+              >
+                <X className="h-3 w-3" />
+              </button>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={toggleAllGroups}
+            title={anyGroupCollapsed ? 'Expand all menu groups' : 'Compact view'}
+            className={`shrink-0 rounded-lg border px-2 py-1.5 text-[10px] font-semibold transition ${
               isDarkSidebar
-                ? 'border-white/10 bg-white/5 text-white placeholder:text-slate-400 focus:border-white/25'
-                : 'border-slate-200 bg-slate-50/80 text-slate-800 placeholder:text-slate-400 focus:border-slate-300 focus:bg-white'
+                ? 'border-white/10 bg-white/5 text-slate-300 hover:bg-white/10 hover:text-white'
+                : 'border-slate-200 bg-slate-50/80 text-slate-600 hover:bg-slate-100'
             }`}
-          />
-          {sidebarFilter && (
-            <button
-              type="button"
-              onClick={() => setSidebarFilter('')}
-              className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-0.5 opacity-60 hover:opacity-100"
-              aria-label="Clear filter"
-            >
-              <X className="h-3 w-3" />
-            </button>
-          )}
+          >
+            {anyGroupCollapsed ? 'All' : 'Compact'}
+          </button>
         </div>
       </div>
 
@@ -929,10 +1000,37 @@ export function AdminLayout() {
         })}
       </nav>
 
-      <div className="border-t border-slate-100 p-3.5 space-y-2.5">
+      <div className="border-t border-slate-100 p-3.5 space-y-2">
+        {/* Mobile-only quick controls (kept out of top bar on small screens to reduce clutter) */}
+        <div className="grid grid-cols-2 gap-1.5 sm:hidden">
+          <button
+            type="button"
+            onClick={cycleAdminMode}
+            className="flex min-h-[36px] items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-semibold text-slate-700"
+          >
+            {adminTheme.mode === 'dark' ? (
+              <Moon className="h-3.5 w-3.5" />
+            ) : adminTheme.mode === 'semi-dark' ? (
+              <Contrast className="h-3.5 w-3.5" />
+            ) : (
+              <Sun className="h-3.5 w-3.5" />
+            )}
+            <span className="capitalize">{adminTheme.mode}</span>
+          </button>
+          <button
+            type="button"
+            disabled={clearingCache}
+            onClick={handleClearCache}
+            className="flex min-h-[36px] items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-semibold text-slate-700 disabled:opacity-50"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${clearingCache ? 'animate-spin' : ''}`} />
+            <span>Refresh</span>
+          </button>
+        </div>
+
         <Link
           to="/"
-          className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-xs font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-100"
+          className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-100"
         >
           <span>View Storefront</span>
           <ArrowUpRight className="h-3.5 w-3.5 text-slate-400" />
@@ -993,20 +1091,28 @@ export function AdminLayout() {
 
       {/* Main Content */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="admin-header sticky top-0 z-30 flex h-14 items-center justify-between gap-4 border-b px-4 backdrop-blur-sm sm:px-6">
-          <div className="flex items-center gap-3">
+        <header className="admin-header sticky top-0 z-30 flex h-14 items-center justify-between gap-2.5 border-b px-3.5 backdrop-blur-sm sm:gap-4 sm:px-6">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
             <button
               type="button"
               onClick={() => setSidebarOpen(true)}
-              className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 lg:hidden"
+              aria-label="Open menu"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-slate-600 hover:bg-slate-100 lg:hidden"
             >
               <Menu className="h-5 w-5" />
             </button>
 
+            {activeNavItem && (
+              <div className="min-w-0 md:hidden">
+                <p className="truncate text-xs font-bold text-slate-900">{activeNavItem.label}</p>
+              </div>
+            )}
+
             <button
               type="button"
               onClick={() => setCommandOpen(true)}
-              className="flex items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50/80 px-3.5 py-2 text-xs text-slate-500 transition hover:border-slate-300 hover:bg-white sm:w-72"
+              aria-label="Search or jump"
+              className="hidden items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50/80 px-3.5 py-2 text-xs text-slate-500 transition hover:border-slate-300 hover:bg-white sm:flex sm:w-64 md:w-72"
             >
               <Search className="h-3.5 w-3.5 text-slate-400" />
               <span className="flex-1 text-left">Search or jump to...</span>
@@ -1016,7 +1122,17 @@ export function AdminLayout() {
             </button>
           </div>
 
-          <div className="flex items-center gap-2 sm:gap-2.5">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+            {/* Compact Search Icon on Mobile */}
+            <button
+              type="button"
+              onClick={() => setCommandOpen(true)}
+              aria-label="Quick search"
+              className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 sm:hidden"
+            >
+              <Search className="h-4 w-4" />
+            </button>
+
             {/* Live New Order Alert Pill in Header */}
             {canViewOrders && unreadOrders.length > 0 && (
               <button
@@ -1026,13 +1142,13 @@ export function AdminLayout() {
                   markOrderRead(latest._id);
                   navigate(`/admin/orders?inspect=${encodeURIComponent(latest.orderNumber)}`);
                 }}
-                className="animate-new-order-pill inline-flex h-9 items-center gap-2 rounded-xl border border-amber-300 border-l-4 border-l-amber-500 bg-gradient-to-r from-amber-50 via-orange-50 to-rose-50 px-2.5 text-xs font-semibold text-amber-950 shadow-xs transition hover:from-amber-100 hover:to-orange-100 sm:px-3"
+                className="animate-new-order-pill inline-flex h-9 items-center gap-1.5 rounded-xl border border-amber-300 border-l-4 border-l-amber-500 bg-gradient-to-r from-amber-50 via-orange-50 to-rose-50 px-2.5 text-xs font-semibold text-amber-950 shadow-xs transition hover:from-amber-100 hover:to-orange-100 sm:px-3"
               >
                 <span className="relative flex h-2 w-2">
                   <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-orange-500 opacity-75" />
                   <span className="relative inline-flex h-2 w-2 rounded-full bg-amber-600" />
                 </span>
-                <ShoppingBag className="h-3.5 w-3.5 shrink-0 text-orange-600" />
+                <ShoppingBag className="hidden h-3.5 w-3.5 shrink-0 text-orange-600 sm:inline" />
                 <span>{unreadOrders.length} New</span>
                 <span className="hidden font-mono text-[11px] text-orange-800 md:inline">
                   {unreadOrders[0].orderNumber} · {formatPrice(unreadOrders[0].totalAmount)}
@@ -1040,13 +1156,27 @@ export function AdminLayout() {
               </button>
             )}
 
-            {/* Sound Mute / Unmute Toggle */}
+            {/* Softphone Dialpad Toggle */}
+            <button
+              type="button"
+              onClick={toggleSoftphone}
+              title="Open Call Center Softphone"
+              className={`flex h-9 w-9 items-center justify-center rounded-xl border transition ${
+                softphoneCallState !== 'IDLE'
+                  ? 'animate-pulse border-emerald-300 bg-emerald-50 text-emerald-700'
+                  : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+              }`}
+            >
+              <PhoneCall className="h-4 w-4" />
+            </button>
+
+            {/* Sound Mute / Unmute Toggle (sm+) */}
             {canViewOrders && (
               <button
                 type="button"
                 onClick={toggleSound}
                 title={soundEnabled ? 'Order alert sound: ON (click to mute)' : 'Order alert sound: MUTED (click to unmute)'}
-                className={`flex h-9 w-9 items-center justify-center rounded-xl border transition ${
+                className={`hidden h-9 w-9 items-center justify-center rounded-xl border transition sm:flex ${
                   soundEnabled
                     ? 'border-emerald-200 bg-emerald-50/70 text-emerald-700 hover:bg-emerald-100'
                     : 'border-slate-200 bg-white text-slate-400 hover:bg-slate-50 hover:text-slate-600'
@@ -1056,12 +1186,12 @@ export function AdminLayout() {
               </button>
             )}
 
-            {/* Quick Light / Semi-Dark / Dark Mode Switch */}
+            {/* Quick Light / Semi-Dark / Dark Mode Switch (sm+) */}
             <button
               type="button"
               onClick={cycleAdminMode}
               title={`Mode: ${adminTheme.mode} (click to switch)`}
-              className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50"
+              className="hidden h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50 sm:inline-flex"
             >
               {adminTheme.mode === 'dark' ? (
                 <Moon className="h-3.5 w-3.5" />
@@ -1073,16 +1203,16 @@ export function AdminLayout() {
               <span className="hidden capitalize md:inline">{adminTheme.mode}</span>
             </button>
 
-            {/* Quick Clear Cache */}
+            {/* Quick Clear Cache (sm+) */}
             <button
               type="button"
               disabled={clearingCache}
               onClick={handleClearCache}
               title="Clear API & browser cache"
-              className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 transition hover:border-indigo-300 hover:bg-indigo-50/60 hover:text-indigo-700 disabled:opacity-50 sm:px-3"
+              className="hidden h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 transition hover:border-indigo-300 hover:bg-indigo-50/60 hover:text-indigo-700 disabled:opacity-50 sm:inline-flex sm:px-3"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${clearingCache ? 'animate-spin' : ''}`} />
-              <span className="hidden sm:inline">Clear Cache</span>
+              <span className="hidden md:inline">Clear Cache</span>
             </button>
 
             {/* Notification Bell */}
@@ -1227,11 +1357,64 @@ export function AdminLayout() {
           </div>
         </header>
 
-        <main className={`admin-main mx-auto w-full flex-1 px-4 py-5 sm:px-6 lg:px-8 ${admWidthClass}`}>
+        <main className={`admin-main mx-auto w-full flex-1 px-4 pt-4 pb-24 sm:px-6 sm:pt-5 lg:px-8 lg:pb-8 ${admWidthClass}`}>
           <div key={location.pathname} className="animate-page-enter">
             <Outlet />
           </div>
         </main>
+      </div>
+
+      {/* Mobile Bottom Quick-Access Bar (lg:hidden) for 1-tap everyday operations */}
+      <div
+        className="fixed inset-x-0 bottom-0 z-30 border-t pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden"
+        style={{
+          backgroundColor: admColors.surfaceColor,
+          borderColor: admColors.borderColor,
+        }}
+      >
+        <nav className="mx-auto flex h-14 max-w-lg items-center justify-around px-1">
+          {mobileQuickTabs.map((tab) => {
+            const Icon = tab.icon;
+            const active = location.pathname === tab.to;
+            return (
+              <Link
+                key={tab.to}
+                to={tab.to}
+                className="relative flex min-h-[46px] flex-1 flex-col items-center justify-center gap-0.5 py-1 text-[10px] font-semibold transition"
+                style={{
+                  color: active ? admColors.primaryColor : admColors.mutedTextColor,
+                }}
+              >
+                <div className="relative">
+                  <Icon className="h-4.5 w-4.5" strokeWidth={active ? 2 : 1.6} />
+                  {tab.badge > 0 && (
+                    <span
+                      className="absolute -right-2.5 -top-1.5 flex h-4 min-w-[16px] items-center justify-center rounded-full px-1 text-[9px] font-bold text-white"
+                      style={{ backgroundColor: admColors.primaryColor }}
+                    >
+                      {tab.badge > 99 ? '99+' : tab.badge}
+                    </span>
+                  )}
+                  {tab.dot && !tab.badge && (
+                    <span className="absolute -right-1 -top-0.5 h-2 w-2 rounded-full bg-amber-500" />
+                  )}
+                </div>
+                <span>{tab.label}</span>
+              </Link>
+            );
+          })}
+          <button
+            type="button"
+            onClick={() => setSidebarOpen(true)}
+            className="flex min-h-[46px] flex-1 flex-col items-center justify-center gap-0.5 py-1 text-[10px] font-semibold transition"
+            style={{
+              color: sidebarOpen ? admColors.primaryColor : admColors.mutedTextColor,
+            }}
+          >
+            <Menu className="h-4.5 w-4.5" strokeWidth={1.6} />
+            <span>More</span>
+          </button>
+        </nav>
       </div>
 
       {/* Quick Command Palette */}

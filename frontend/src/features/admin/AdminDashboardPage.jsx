@@ -14,6 +14,9 @@ import {
   ShoppingCart,
   Clock,
   RefreshCw,
+  MessageCircle,
+  Truck,
+  BookOpen,
 } from 'lucide-react';
 import { adminApi } from '../../api/admin.api';
 import { StatusBadge } from '../../components/admin/StatusBadge';
@@ -139,6 +142,50 @@ export function AdminDashboardPage() {
             <Plus className="h-3.5 w-3.5" /> Add Product
           </Link>
         </div>
+      </div>
+
+      {/* Quick Daily Shortcuts (1-tap access on mobile & desktop) */}
+      <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-0.5">
+        <Link
+          to="/admin/orders"
+          className="inline-flex min-h-[38px] shrink-0 items-center gap-2 rounded-xl border border-zinc-200 bg-white px-3.5 text-xs font-semibold text-slate-800 transition hover:border-indigo-300 hover:bg-indigo-50/40"
+        >
+          <ShoppingCart className="h-3.5 w-3.5 text-indigo-600" />
+          <span>Orders</span>
+          {(kpis.pendingOrders || 0) > 0 && (
+            <span className="rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">
+              {kpis.pendingOrders}
+            </span>
+          )}
+        </Link>
+        <Link
+          to="/admin/inbox"
+          className="inline-flex min-h-[38px] shrink-0 items-center gap-2 rounded-xl border border-zinc-200 bg-white px-3.5 text-xs font-semibold text-slate-800 transition hover:border-indigo-300 hover:bg-indigo-50/40"
+        >
+          <MessageCircle className="h-3.5 w-3.5 text-emerald-600" />
+          <span>Unified Inbox</span>
+        </Link>
+        <Link
+          to="/admin/couriers"
+          className="inline-flex min-h-[38px] shrink-0 items-center gap-2 rounded-xl border border-zinc-200 bg-white px-3.5 text-xs font-semibold text-slate-800 transition hover:border-indigo-300 hover:bg-indigo-50/40"
+        >
+          <Truck className="h-3.5 w-3.5 text-sky-600" />
+          <span>Courier &amp; COD</span>
+        </Link>
+        <Link
+          to="/admin/finance?tab=cashbook"
+          className="inline-flex min-h-[38px] shrink-0 items-center gap-2 rounded-xl border border-zinc-200 bg-white px-3.5 text-xs font-semibold text-slate-800 transition hover:border-indigo-300 hover:bg-indigo-50/40"
+        >
+          <BookOpen className="h-3.5 w-3.5 text-violet-600" />
+          <span>Cashbook</span>
+        </Link>
+        <Link
+          to="/admin/abandoned-carts"
+          className="inline-flex min-h-[38px] shrink-0 items-center gap-2 rounded-xl border border-zinc-200 bg-white px-3.5 text-xs font-semibold text-slate-800 transition hover:border-indigo-300 hover:bg-indigo-50/40"
+        >
+          <ShoppingBag className="h-3.5 w-3.5 text-rose-600" />
+          <span>Abandoned ({abandoned.carts || 0})</span>
+        </Link>
       </div>
 
       {/* Primary KPIs */}

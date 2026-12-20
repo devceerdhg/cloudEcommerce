@@ -657,8 +657,132 @@ export function AdminAbandonedCartsPage() {
               </p>
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[920px] text-left text-xs">
+            <>
+              {/* Mobile Cards (md:hidden) — 1-tap Call, WhatsApp & Remind */}
+              <div className="divide-y divide-slate-100 md:hidden">
+                {items.map((item) => {
+                  const waUrl = buildWaDeepLink(item, configData?.step2CouponCode || '');
+                  const firstItem = item.items?.[0];
+                  return (
+                    <div key={item._id} className="space-y-3 p-4 text-xs">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <p className="font-bold text-slate-900">
+                              {item.customer?.fullName || 'Guest Visitor'}
+                            </p>
+                            <span
+                              className={`inline-flex rounded-full border px-2 py-0.5 text-[10px] font-bold ${getStatusBadgeClass(
+                                item.status
+                              )}`}
+                            >
+                              {item.status}
+                            </span>
+                          </div>
+                          <div className="mt-1 flex flex-wrap items-center gap-2">
+                            {item.customer?.phone && (
+                              <CallActionButton
+                                phone={item.customer.phone}
+                                variant="inline"
+                                showDirectSoftphone
+                              />
+                            )}
+                            {item.customer?.city && (
+                              <span className="text-[11px] text-slate-400">
+                                {item.customer.city}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                        <div className="shrink-0 text-right">
+                          <p className="text-sm font-bold text-slate-900 tabular-nums">
+                            {formatPrice(item.totalAmount || item.subtotal || 0)}
+                          </p>
+                          <p className="mt-0.5 inline-flex items-center gap-1 text-[10px] text-slate-400">
+                            <Clock className="h-2.5 w-2.5" /> {formatIdleTime(item.lastActivityAt)}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2.5 rounded-xl bg-slate-50 p-2.5">
+                        {firstItem?.image && (
+                          <img
+                            src={firstItem.image}
+                            alt={firstItem.title}
+                            className="h-10 w-10 shrink-0 rounded-lg border border-slate-200 object-cover"
+                          />
+                        )}
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate font-medium text-slate-800">
+                            {firstItem?.title || item.funnelTitle || 'Checkout Items'}
+                          </p>
+                          <p className="text-[11px] text-slate-500">
+                            {item.items?.length || 0} item(s) · {item.source}
+                            {item.reminderCount > 0 ? ` · ${item.reminderCount} reminder(s)` : ''}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {waUrl && (
+                            <a
+                              href={waUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 text-xs font-semibold text-emerald-700"
+                            >
+                              <MessageCircle className="h-3.5 w-3.5" /> WhatsApp
+                            </a>
+                          )}
+                          {item.status !== 'RECOVERED' && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                openSendModal(item, item.customer?.phone ? 'SMS' : 'EMAIL')
+                              }
+                              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-3 text-xs font-semibold text-indigo-700"
+                            >
+                              <Send className="h-3.5 w-3.5" /> Remind
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => copyRecoveryLink(item)}
+                            title="Copy recovery link"
+                            className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600"
+                          >
+                            <Copy className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+
+                        <div className="flex items-center gap-1">
+                          {item.status !== 'DISMISSED' && item.status !== 'RECOVERED' && (
+                            <button
+                              type="button"
+                              onClick={() => handleStatusChange(item, 'DISMISSED')}
+                              className="inline-flex min-h-[36px] items-center rounded-xl border border-slate-200 bg-white px-2.5 text-[11px] font-semibold text-slate-500"
+                            >
+                              Dismiss
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => handleDelete(item)}
+                            aria-label="Delete"
+                            className="inline-flex h-9 w-9 items-center justify-center rounded-xl text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="hidden overflow-x-auto md:block">
+                <table className="w-full min-w-[920px] text-left text-xs">
                 <thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                   <tr>
                     <th className="px-4 py-3">Customer</th>
@@ -852,7 +976,8 @@ export function AdminAbandonedCartsPage() {
                   })}
                 </tbody>
               </table>
-            </div>
+              </div>
+            </>
           )}
 
           {/* Pagination */}

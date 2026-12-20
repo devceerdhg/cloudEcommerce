@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useLocation } from 'react-router-dom';
 import {
   FileText,
   Loader2,
@@ -13,6 +14,7 @@ import {
 import { apiClient } from '../../api/axios';
 import { useAdminMockStore } from '../../store/adminMockStore';
 import { useAuthStore } from '../../store/authStore';
+import { useCartStore } from '../../store/cartStore';
 
 const QUICK_TOPICS = [
   'Order tracking & delivery time',
@@ -117,6 +119,8 @@ export function FloatingSupportWidget() {
   );
   const storeName = useAdminMockStore((s) => s.generalSettings?.storeName || 'Maison Rose');
   const user = useAuthStore((s) => s.user);
+  const isCartDrawerOpen = useCartStore((s) => s.isDrawerOpen);
+  const location = useLocation();
 
   const [chatOpen, setChatOpen] = useState(false);
   const [input, setInput] = useState('');
@@ -420,14 +424,26 @@ export function FloatingSupportWidget() {
                 {aiEnabled ? 'Instant AI + Live Support' : 'Typically replies in a few minutes'}
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => setChatOpen(false)}
-              aria-label="Close chat"
-              className="flex h-8 w-8 items-center justify-center rounded-full bg-white/15 text-white transition hover:bg-white/25"
-            >
-              <X className="h-4 w-4" />
-            </button>
+            <div className="flex items-center gap-1.5">
+              {cleanPhone && (
+                <a
+                  href={`tel:${cleanPhone}`}
+                  title={`Call ${supportPhone}`}
+                  className="inline-flex h-8 items-center gap-1 rounded-full bg-white/18 px-3 text-[11px] font-semibold text-white transition hover:bg-white/28"
+                >
+                  <Phone className="h-3.5 w-3.5" />
+                  <span>Call</span>
+                </a>
+              )}
+              <button
+                type="button"
+                onClick={() => setChatOpen(false)}
+                aria-label="Close chat"
+                className="flex h-8 w-8 items-center justify-center rounded-full bg-white/15 text-white transition hover:bg-white/25"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
           </div>
 
           {/* Messages */}
@@ -578,27 +594,27 @@ export function FloatingSupportWidget() {
         </div>
       )}
 
-      {/* Floating Call & Chat Action Buttons */}
-      <div className="fixed bottom-[144px] right-3.5 z-40 flex flex-col items-center gap-2.5 md:bottom-6 md:right-6">
-        <a
-          href={`tel:${cleanPhone}`}
-          aria-label={`Call ${supportPhone}`}
-          title={`Call ${supportPhone}`}
-          className="flex h-11 w-11 items-center justify-center rounded-full border border-[#E5C7D0] bg-gradient-to-br from-[#FDF8FA] to-[#F7DCE4] text-rose-deep shadow-[0_8px_20px_rgba(194,89,114,0.22)] transition hover:scale-105 hover:border-rose-brand md:h-12 md:w-12"
-        >
-          <Phone className="h-4 w-4 md:h-5 md:w-5" />
-        </a>
-
-        <button
-          type="button"
-          onClick={() => setChatOpen((o) => !o)}
-          aria-label="Open live chat"
-          title="Live Chat"
-          className="flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-br from-rose-brand to-rose-deep text-white shadow-[0_10px_22px_rgba(194,89,114,0.42)] transition hover:scale-105 active:scale-95 md:h-12 md:w-12"
-        >
-          {chatOpen ? <X className="h-5 w-5" /> : <MessageCircle className="h-5 w-5" />}
-        </button>
-      </div>
+      {/* Single Calm Floating Help Trigger (hidden on checkout/auth forms & when cart drawer is open) */}
+      {!isCartDrawerOpen &&
+        !/^\/(checkout|payment|login|register|forgot-password|reset-password)/.test(
+          location.pathname
+        ) && (
+          <div
+            className={`fixed right-3.5 z-40 md:bottom-6 md:right-6 ${
+              location.pathname.startsWith('/product/') ? 'bottom-[138px]' : 'bottom-[82px]'
+            }`}
+          >
+            <button
+              type="button"
+              onClick={() => setChatOpen((o) => !o)}
+              aria-label="Help & live chat"
+              title="Live Chat & Call Support"
+              className="flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-br from-rose-brand to-rose-deep text-white shadow-[0_8px_20px_rgba(194,89,114,0.34)] transition hover:scale-105 active:scale-95 md:h-12 md:w-12"
+            >
+              {chatOpen ? <X className="h-5 w-5" /> : <MessageCircle className="h-5 w-5" />}
+            </button>
+          </div>
+        )}
     </>,
     document.body
   );
