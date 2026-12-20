@@ -7,14 +7,12 @@ import {
   Clock,
   Inbox,
   Link2,
-  Mail,
   MessageCircle,
   MessageSquare,
   Phone,
   Search,
   Send,
   Settings,
-  Smartphone,
   Sparkles,
   User,
 } from 'lucide-react';
@@ -37,8 +35,6 @@ const CHANNEL_TABS = [
   { id: 'WHATSAPP', label: 'WhatsApp' },
   { id: 'MESSENGER', label: 'Messenger' },
   { id: 'WEBCHAT', label: 'AI Live Chat' },
-  { id: 'SMS', label: 'SMS' },
-  { id: 'EMAIL', label: 'Email' },
 ];
 
 function ChannelLogoIcon({ channel, className = 'h-4 w-4' }) {
@@ -67,24 +63,12 @@ function ChannelLogoIcon({ channel, className = 'h-4 w-4' }) {
   if (channel === 'WEBCHAT') {
     return <Sparkles className={`${className} text-indigo-600`} />;
   }
-  if (channel === 'SMS') {
-    return <Smartphone className={`${className} text-sky-600`} />;
-  }
-  if (channel === 'EMAIL') {
-    return <Mail className={`${className} text-rose-600`} />;
-  }
   return <Inbox className={className} />;
 }
 
 function getChannelMeta(channel) {
   if (channel === 'WHATSAPP') {
     return { label: 'WhatsApp', bg: 'bg-emerald-100 text-emerald-700', pill: 'bg-emerald-50 text-emerald-700', Icon: MessageCircle };
-  }
-  if (channel === 'SMS') {
-    return { label: 'SMS', bg: 'bg-sky-100 text-sky-700', pill: 'bg-sky-50 text-sky-700', Icon: Smartphone };
-  }
-  if (channel === 'EMAIL') {
-    return { label: 'Email', bg: 'bg-rose-100 text-rose-700', pill: 'bg-rose-50 text-rose-700', Icon: Mail };
   }
   if (channel === 'WEBCHAT') {
     return { label: 'Live Chat', bg: 'bg-indigo-100 text-indigo-700', pill: 'bg-indigo-50 text-indigo-700', Icon: MessageCircle };
@@ -99,7 +83,7 @@ function getReplyWindowInfo(conv) {
       active: false,
       label: `24-hour Meta reply window inactive — Customer hasn't messaged on ${
         conv.channel === 'WHATSAPP' ? 'WhatsApp' : 'Messenger'
-      } yet. Free-form replies are restricted until they reply (use SMS or Call).`,
+      } yet. Free-form replies are restricted until they reply (use Call).`,
     };
   }
   const diffMs = 24 * 60 * 60 * 1000 - (Date.now() - new Date(conv.lastInboundAt).getTime());
@@ -108,7 +92,7 @@ function getReplyWindowInfo(conv) {
       active: false,
       label: `24-hour Meta reply window expired — Free-form ${
         conv.channel === 'WHATSAPP' ? 'WhatsApp' : 'Messenger'
-      } replies are blocked after 24h of the customer's last message. Use an approved template, SMS, or Call.`,
+      } replies are blocked after 24h of the customer's last message. Use an approved template or Call.`,
     };
   }
   const hrs = Math.floor(diffMs / (60 * 60 * 1000));
@@ -327,7 +311,7 @@ export function AdminInboxPage() {
           } min-h-0 min-w-0 flex-col border-slate-200 lg:col-span-4 lg:border-r xl:col-span-3`}
         >
           <div className="shrink-0 space-y-2.5 border-b border-slate-100 p-3">
-            <div className="grid grid-cols-6 gap-1.5 rounded-xl bg-slate-100/80 p-1">
+            <div className="grid grid-cols-4 gap-1.5 rounded-xl bg-slate-100/80 p-1">
               {CHANNEL_TABS.map((t) => {
                 const active = channelFilter === t.id;
                 return (

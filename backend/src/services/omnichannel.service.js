@@ -560,24 +560,6 @@ export async function sendOutboundMessage({ conversationId, text, mediaUrl = '',
       deliveryStatus = 'FAILED';
       errorMessage = err.message || 'Network error calling Messenger API';
     }
-  } else if (conv.channel === 'SMS' && cfg.smsEnabled) {
-    const resSms = await sendSmsViaGateway(cfg, {
-      to: conv.contactPhone || conv.externalId,
-      message: cleanText,
-    });
-    deliveryStatus = resSms.status;
-    externalMessageId = resSms.externalMessageId || externalMessageId;
-    errorMessage = resSms.errorMessage || '';
-  } else if (conv.channel === 'EMAIL' && cfg.emailEnabled) {
-    const resMail = await sendEmailViaSmtp(cfg, {
-      to: conv.contactEmail || conv.externalId,
-      subject: `Message from ${cfg.smtpFromName || 'Store'}`,
-      text: cleanText,
-      storeName: cfg.smtpFromName || 'Maison Rose',
-    });
-    deliveryStatus = resMail.status;
-    externalMessageId = resMail.externalMessageId || externalMessageId;
-    errorMessage = resMail.errorMessage || '';
   } else if (conv.channel === 'WEBCHAT') {
     deliveryStatus = 'SENT';
     externalMessageId = `webchat_${Date.now()}`;
@@ -1051,64 +1033,6 @@ export async function sendEmailViaSmtp(cfg, { to, subject, text, storeName = 'Ma
   }
 }
 
-async function recordAutomatedChannelLog({
-  channel,
-  externalId,
-  customerKey,
-  contactName,
-  contactPhone = '',
-  contactEmail = '',
-  text,
-  subject = '',
-  deliveryStatus,
-  externalMessageId,
-  errorMessage = '',
-  senderName,
-}) {
-  const now = new Date();
-  let conv = await CrmConversation.findOne({ channel, externalId });
-  if (conv) {
-    conv.lastMessageText = text.slice(0, 200);
-    conv.lastMessageAt = now;
-    if (!conv.customerKey && customerKey) conv.customerKey = customerKey;
-    if (!conv.contactPhone && contactPhone) conv.contactPhone = contactPhone;
-    if (!conv.contactEmail && contactEmail) conv.contactEmail = contactEmail;
-    await conv.save();
-  } else {
-    conv = await CrmConversation.create({
-      channel,
-      externalId,
-      customerKey,
-      contactName,
-      contactPhone,
-      contactEmail,
-      lastMessageText: text.slice(0, 200),
-      lastMessageAt: now,
-      unreadCount: 0,
-      status: 'OPEN',
-    });
-  }
-
-  const message = (
-    await CrmMessage.create({
-      conversationId: conv._id,
-      channel,
-      direction: 'OUTBOUND',
-      messageType: 'TEMPLATE',
-      text,
-      subject,
-      externalMessageId,
-      status: deliveryStatus,
-      errorMessage,
-      senderName,
-    })
-  ).toObject();
-
-  const conversation = conv.toObject();
-  publishInboxEvent({ type: 'message:new', conversation, message });
-  return { conversation, message, status: deliveryStatus };
-}
-
 export async function dispatchAdminOrderSmsAlert(order) {
   try {
     if (!order?._id) return { skipped: true, reason: 'no_order' };
@@ -1133,21 +1057,7 @@ export async function dispatchAdminOrderSmsAlert(order) {
     const renderedText = renderOrderTemplate(tplBody, order, storeName).trim();
 
     const results = await Promise.allSettled(
-      uniquePhones.map(async (phone) => {
-        const resSms = await sendSmsViaGateway(cfg, { to: phone, message: renderedText });
-        return recordAutomatedChannelLog({
-          channel: 'SMS',
-          externalId: phone,
-          customerKey: `admin:${phone}`,
-          contactName: `Admin Alert (${order.orderNumber})`,
-          contactPhone: phone,
-          text: renderedText,
-          deliveryStatus: resSms.status,
-          externalMessageId: resSms.externalMessageId || `sms_admin_${Date.now()}`,
-          errorMessage: resSms.errorMessage || '',
-          senderName: 'Admin SMS Alert',
-        });
-      })
+      uniquePhones.map(async (phone) => sendSmsViaGateway(cfg, { to: phone, message: renderedText }))
     );
     return { ok: true, count: results.length };
   } catch {
@@ -1187,18 +1097,12 @@ export async function dispatchAutomatedOrderSms(order, eventKey = 'ORDER_PLACED'
     const renderedText = renderOrderTemplate(tpl.smsBody, order, storeName).trim();
 
     const resSms = await sendSmsViaGateway(cfg, { to: normPhone, message: renderedText });
-    return recordAutomatedChannelLog({
-      channel: 'SMS',
-      externalId: normPhone,
-      customerKey: `phone:${normPhone}`,
-      contactName: order.shippingAddress?.fullName || normPhone,
-      contactPhone: normPhone,
-      text: renderedText,
-      deliveryStatus: resSms.status,
-      externalMessageId: resSms.externalMessageId || `sms_${Date.now()}`,
+    return {
+      ok: resSms.status === 'SENT',
+      status: resSms.status,
+      externalMessageId: resSms.externalMessageId || '',
       errorMessage: resSms.errorMessage || '',
-      senderName: 'Auto SMS Gateway',
-    });
+    };
   } catch {
     return { skipped: true, reason: 'unexpected_error' };
   }
@@ -1235,9 +1139,6 @@ export async function dispatchAutomatedOrderEmail(order, eventKey = 'ORDER_PLACE
     ).trim();
     const renderedBody = renderOrderTemplate(tpl.emailBody, order, storeName).trim();
 
-    const normPhone = normalizePhoneDigits(order.shippingAddress?.phone || '');
-    const customerKey = normPhone ? `phone:${normPhone}` : `email:${recipientEmail}`;
-
     const resMail = await sendEmailViaSmtp(cfg, {
       to: recipientEmail,
       subject: renderedSubject,
@@ -1245,20 +1146,12 @@ export async function dispatchAutomatedOrderEmail(order, eventKey = 'ORDER_PLACE
       storeName,
     });
 
-    return recordAutomatedChannelLog({
-      channel: 'EMAIL',
-      externalId: recipientEmail,
-      customerKey,
-      contactName: order.shippingAddress?.fullName || recipientEmail,
-      contactPhone: normPhone,
-      contactEmail: recipientEmail,
-      subject: renderedSubject,
-      text: renderedBody,
-      deliveryStatus: resMail.status,
-      externalMessageId: resMail.externalMessageId || `mail_${Date.now()}`,
+    return {
+      ok: resMail.status === 'SENT',
+      status: resMail.status,
+      externalMessageId: resMail.externalMessageId || '',
       errorMessage: resMail.errorMessage || '',
-      senderName: 'Auto Mail Server',
-    });
+    };
   } catch {
     return { skipped: true, reason: 'unexpected_error' };
   }

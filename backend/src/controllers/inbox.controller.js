@@ -121,8 +121,11 @@ export const streamInbox = (req, res) => {
 
 export const listConversations = asyncHandler(async (req, res) => {
   const { channel, status, unreadOnly, q } = req.query;
-  const filter = {};
-  if (channel && ['WHATSAPP', 'MESSENGER', 'SMS', 'EMAIL'].includes(channel)) filter.channel = channel;
+  const ALLOWED_CHANNELS = ['WHATSAPP', 'MESSENGER', 'WEBCHAT'];
+  const filter = {
+    channel:
+      channel && ALLOWED_CHANNELS.includes(channel) ? channel : { $in: ALLOWED_CHANNELS },
+  };
   if (status && ['OPEN', 'RESOLVED'].includes(status)) filter.status = status;
   if (unreadOnly === 'true') filter.unreadCount = { $gt: 0 };
   if (q && q.trim()) {
@@ -130,16 +133,14 @@ export const listConversations = asyncHandler(async (req, res) => {
     filter.$or = [{ contactName: rx }, { contactPhone: rx }, { contactEmail: rx }, { lastMessageText: rx }];
   }
 
-  const [conversations, totalUnreadAgg, waCount, fbCount, smsCount, emailCount] = await Promise.all([
+  const [conversations, totalUnreadAgg, waCount, fbCount] = await Promise.all([
     CrmConversation.find(filter).sort({ lastMessageAt: -1 }).limit(80).lean(),
     CrmConversation.aggregate([
-      { $match: { unreadCount: { $gt: 0 } } },
+      { $match: { channel: { $in: ALLOWED_CHANNELS }, unreadCount: { $gt: 0 } } },
       { $group: { _id: null, total: { $sum: '$unreadCount' } } },
     ]),
     CrmConversation.countDocuments({ channel: 'WHATSAPP', status: 'OPEN' }),
     CrmConversation.countDocuments({ channel: 'MESSENGER', status: 'OPEN' }),
-    CrmConversation.countDocuments({ channel: 'SMS', status: 'OPEN' }),
-    CrmConversation.countDocuments({ channel: 'EMAIL', status: 'OPEN' }),
   ]);
 
   return res.status(200).json(
@@ -151,8 +152,6 @@ export const listConversations = asyncHandler(async (req, res) => {
           unreadTotal: totalUnreadAgg[0]?.total || 0,
           whatsappOpen: waCount,
           messengerOpen: fbCount,
-          smsOpen: smsCount,
-          emailOpen: emailCount,
         },
       },
       'Conversations fetched'
