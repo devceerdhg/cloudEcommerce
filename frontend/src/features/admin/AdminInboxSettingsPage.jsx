@@ -7,7 +7,7 @@ import { InboxSettingsForm } from './components/InboxSettingsModal';
 export function AdminInboxSettingsPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const initialTab = searchParams.get('tab') || 'channels';
 
   const { data: config, isLoading } = useQuery({
@@ -56,6 +56,17 @@ export function AdminInboxSettingsPage() {
             key={config.webhookVerifyToken || 'cfg'}
             initialConfig={config}
             initialTab={initialTab}
+            onTabChange={(nextTab) =>
+              setSearchParams(
+                (prev) => {
+                  const next = new URLSearchParams(prev);
+                  if (!nextTab || nextTab === 'channels') next.delete('tab');
+                  else next.set('tab', nextTab);
+                  return next;
+                },
+                { replace: true }
+              )
+            }
             cancelLabel="Back to Inbox"
             onClose={() => navigate('/admin/inbox')}
             onSaved={() => queryClient.invalidateQueries({ queryKey: ['inbox', 'settings'] })}

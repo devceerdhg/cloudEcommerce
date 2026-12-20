@@ -7,6 +7,7 @@ import { DEFAULT_CHECKOUT_CONFIG, useAdminMockStore } from '../../store/adminMoc
 import { clearAppCache } from '../../utils/clearCache';
 import { CustomSelect } from '../../components/common/FormControls';
 import { useConfirm } from '../../components/common/ConfirmDialog';
+import { useUrlTab } from '../../hooks/useUrlTab';
 import { AdminThemeCustomizer } from './components/AdminThemeCustomizer';
 
 const CUSTOM_FIELD_TYPES = [
@@ -46,7 +47,7 @@ export function AdminSettingsPage() {
     required: false,
   });
   const [form, setForm] = useState(generalSettings);
-  const [activeTab, setActiveTab] = useState('theme');
+  const [activeTab, setActiveTab] = useUrlTab(['general', 'checkout', 'seo', 'theme', 'cache'], 'general');
   const queryClient = useQueryClient();
   const [clearingCache, setClearingCache] = useState(false);
   const [uploadingField, setUploadingField] = useState('');
@@ -125,10 +126,10 @@ export function AdminSettingsPage() {
 
         <div className="flex flex-wrap gap-1.5">
           {[
-            { id: 'theme', label: 'Admin Theme', icon: Palette },
             { id: 'general', label: 'General & Brand', icon: Save },
-            { id: 'seo', label: 'Site SEO & Meta', icon: Globe },
             { id: 'checkout', label: 'Checkout Fields', icon: ShieldCheck },
+            { id: 'seo', label: 'Site SEO & Meta', icon: Globe },
+            { id: 'theme', label: 'Admin Theme', icon: Palette },
             { id: 'cache', label: 'Cache & Reset', icon: RefreshCw },
           ].map((tab) => {
             const Icon = tab.icon;

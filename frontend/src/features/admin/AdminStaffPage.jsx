@@ -31,6 +31,7 @@ import toast from 'react-hot-toast';
 import { adminApi } from '../../api/admin.api';
 import { useAuthStore } from '../../store/authStore';
 import { useDebouncedValue } from '../../hooks/useDebouncedValue';
+import { useUrlTab } from '../../hooks/useUrlTab';
 import { useConfirm } from '../../components/common/ConfirmDialog';
 import { StatusBadge } from '../../components/admin/StatusBadge';
 import { CustomSelect } from '../../components/common/FormControls';
@@ -85,12 +86,14 @@ const generateStrongPassword = () => {
   return out;
 };
 
+const STAFF_TAB_IDS = ['members', 'roles', 'attendance', 'leaves', 'payroll', 'tasks'];
+
 export function AdminStaffPage() {
   const currentUser = useAuthStore((s) => s.user);
   const queryClient = useQueryClient();
   const { confirm } = useConfirm();
 
-  const [activeTab, setActiveTab] = useState('members');
+  const [activeTab, setActiveTab] = useUrlTab(STAFF_TAB_IDS, 'members');
   const [viewProfileStaffId, setViewProfileStaffId] = useState(null);
 
   const { data: hrProfilesList = [] } = useQuery({

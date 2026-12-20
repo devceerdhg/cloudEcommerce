@@ -27,6 +27,7 @@ import { StatusBadge } from '../../components/admin/StatusBadge';
 import { CustomDatePicker, CustomSelect } from '../../components/common/FormControls';
 import { useConfirm } from '../../components/common/ConfirmDialog';
 import { useDebouncedValue } from '../../hooks/useDebouncedValue';
+import { useUrlTab } from '../../hooks/useUrlTab';
 import { formatPrice } from '../../utils/formatPrice';
 import { printCourierPackingSlips } from '../../utils/invoicePrinter';
 
@@ -294,9 +295,11 @@ function ProviderConfigCard({ provider, onSaved, onDeleted, onBalanceChecked }) 
   );
 }
 
+const COURIER_TAB_IDS = ['shipments', 'accounts', 'providers'];
+
 export function AdminCouriersPage() {
   const queryClient = useQueryClient();
-  const [activeTab, setActiveTab] = useState('shipments');
+  const [activeTab, setActiveTab] = useUrlTab(COURIER_TAB_IDS, 'shipments');
 
   // Filters for Shipments & Reconciliation
   const [providerFilter, setProviderFilter] = useState('');

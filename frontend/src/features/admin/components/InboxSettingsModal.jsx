@@ -96,9 +96,13 @@ export function InboxSettingsForm({
   onClose,
   onSaved,
   initialTab = 'channels',
+  onTabChange,
   cancelLabel = 'Cancel',
 }) {
   const [tab, setTab] = useState(initialTab);
+  useEffect(() => {
+    if (initialTab) setTab(initialTab);
+  }, [initialTab]);
   const [selectedTplKey, setSelectedTplKey] = useState('ORDER_PLACED');
   const [tplChannel, setTplChannel] = useState('whatsapp');
   const [testSmsPhone, setTestSmsPhone] = useState('');
@@ -402,7 +406,10 @@ export function InboxSettingsForm({
             <button
               key={item.id}
               type="button"
-              onClick={() => setTab(item.id)}
+              onClick={() => {
+                setTab(item.id);
+                onTabChange?.(item.id);
+              }}
               className={`inline-flex min-h-[34px] shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold transition ${
                 active ? 'bg-slate-900 text-white' : 'bg-white text-slate-600 hover:bg-slate-100'
               }`}

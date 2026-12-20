@@ -25,6 +25,7 @@ import { courierApi } from '../../api/courier.api';
 import { CustomDatePicker, CustomSelect } from '../../components/common/FormControls';
 import { useConfirm } from '../../components/common/ConfirmDialog';
 import { useDebouncedValue } from '../../hooks/useDebouncedValue';
+import { useUrlTab } from '../../hooks/useUrlTab';
 import { formatPrice } from '../../utils/formatPrice';
 import { SupplierPurchasePanel } from './components/SupplierPurchasePanel';
 
@@ -59,10 +60,12 @@ function getMonthRange() {
   return { from, to };
 }
 
+const FINANCE_TAB_IDS = ['pnl', 'expenses', 'accounts', 'cashbook', 'suppliers', 'reconciliation'];
+
 export function AdminFinancePage() {
   const queryClient = useQueryClient();
   const { confirm } = useConfirm();
-  const [activeTab, setActiveTab] = useState('pnl');
+  const [activeTab, setActiveTab] = useUrlTab(FINANCE_TAB_IDS, 'pnl');
 
   // Date range for P&L
   const defaultRange = useMemo(() => getMonthRange(), []);

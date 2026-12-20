@@ -1,5 +1,5 @@
 import { Suspense, useEffect, useRef, useState } from 'react';
-import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { SoftphoneWidget } from '../../features/admin/components/SoftphoneWidget';
 import { lazyWithRetry } from '../../utils/lazyWithRetry';
 import { useSoftphoneStore } from '../../store/softphoneStore';
@@ -15,6 +15,7 @@ import {
   ShoppingCart,
   ShoppingBag,
   Package,
+  PackagePlus,
   FolderTree,
   Ticket,
   Users,
@@ -33,7 +34,11 @@ import {
   Truck,
   CreditCard,
   Palette,
+  Paintbrush,
+  Blocks,
   Settings,
+  SlidersHorizontal,
+  PlugZap,
   Warehouse,
   RotateCcw,
   Zap,
@@ -50,6 +55,18 @@ import {
   LayoutTemplate,
   Inbox,
   UserCog,
+  KeyRound,
+  CalendarCheck,
+  Banknote,
+  CheckSquare,
+  TrendingUp,
+  BookOpen,
+  Wallet,
+  Bot,
+  PhoneCall,
+  Mail,
+  Globe,
+  ChevronDown,
   History,
   Sun,
   Moon,
@@ -89,68 +106,479 @@ const NAV_GROUPS = [
   {
     group: 'Overview',
     items: [
-      { to: '/admin/dashboard', label: 'Dashboard', icon: LayoutDashboard, anyPerm: ['dashboard.view', 'analytics.view'] },
-      { to: '/admin/analytics', label: 'Analytics & Profit', icon: BarChart3, perm: 'analytics.view' },
+      {
+        to: '/admin/dashboard',
+        label: 'Dashboard',
+        keywords: 'home kpi summary revenue overview',
+        icon: LayoutDashboard,
+        anyPerm: ['dashboard.view', 'analytics.view'],
+      },
+      {
+        to: '/admin/analytics',
+        label: 'Sales & Profit Analytics',
+        keywords: 'reports revenue profit margin funnel conversion',
+        icon: BarChart3,
+        perm: 'analytics.view',
+      },
     ],
   },
   {
-    group: 'Commerce & Fulfillment',
+    group: 'Orders & Fulfillment',
     items: [
-      { to: '/admin/orders', label: 'Orders', icon: ShoppingCart, badgeKey: 'pendingOrders', perm: 'orders.view' },
-      { to: '/admin/abandoned-carts', label: 'Abandoned Carts', icon: RotateCcw, anyPerm: ['orders.view', 'campaigns.manage'] },
-      { to: '/admin/couriers', label: 'Couriers & COD', icon: Truck, perm: 'orders.view' },
-      { to: '/admin/print-templates', label: 'Invoices & Print', icon: Printer, perm: 'orders.view' },
-      { to: '/admin/returns', label: 'Returns & Fraud', icon: RotateCcw, perm: 'orders.view' },
-      { to: '/admin/products', label: 'Products', icon: Package, perm: 'products.view' },
-      { to: '/admin/warehouses', label: 'Warehouses', icon: Warehouse, perm: 'products.view' },
-      { to: '/admin/categories', label: 'Categories', icon: FolderTree, anyPerm: ['products.view', 'categories.manage'] },
-      { to: '/admin/size-charts', label: 'Size Charts', icon: Ruler, anyPerm: ['products.view', 'products.edit', 'settings.manage'] },
-      { to: '/admin/media', label: 'Media & WebP', icon: ImageIcon, anyPerm: ['media.manage', 'products.edit'] },
-      { to: '/admin/wp-sync', label: 'WordPress Sync', icon: CloudDownload, perm: 'products.edit' },
+      {
+        to: '/admin/orders',
+        label: 'All Orders',
+        keywords: 'sales orders pending dispatch invoice',
+        icon: ShoppingCart,
+        badgeKey: 'pendingOrders',
+        perm: 'orders.view',
+      },
+      {
+        to: '/admin/abandoned-carts',
+        label: 'Abandoned Carts',
+        keywords: 'incomplete checkout recovery reminder',
+        icon: ShoppingBag,
+        anyPerm: ['orders.view', 'campaigns.manage'],
+      },
+      {
+        to: '/admin/couriers',
+        label: 'Courier Dispatch & COD',
+        keywords: 'steadfast pathao redx parcel tracking shipment',
+        icon: Truck,
+        perm: 'orders.view',
+        isDefaultTab: true,
+        matchTabs: ['shipments', 'accounts'],
+      },
+      {
+        to: '/admin/couriers?tab=providers',
+        label: 'Courier API Setup',
+        keywords: 'steadfast pathao redx api key webhook courier config',
+        icon: PlugZap,
+        perm: 'orders.view',
+        matchTabs: ['providers'],
+      },
+      {
+        to: '/admin/returns',
+        label: 'Returns & Fraud Shield',
+        keywords: 'rma refund exchange fake order otp blocklist',
+        icon: RotateCcw,
+        perm: 'orders.view',
+      },
+      {
+        to: '/admin/print-templates',
+        label: 'Invoices & Packing Slips',
+        keywords: 'print thermal label picklist invoice studio',
+        icon: Printer,
+        perm: 'orders.view',
+      },
     ],
   },
   {
-    group: 'Growth & CRM',
+    group: 'Catalog & Inventory',
     items: [
-      { to: '/admin/funnels', label: 'Landing & Funnels', icon: LayoutTemplate, perm: 'campaigns.manage' },
-      { to: '/admin/campaigns', label: 'Campaign Builder', icon: Tag, perm: 'campaigns.manage' },
-      { to: '/admin/upsells', label: 'Post-Order Upsells', icon: BadgePercent, anyPerm: ['campaigns.manage', 'orders.view', 'settings.manage'] },
-      { to: '/admin/sms-automation', label: 'SMS Automation', icon: MessageSquareText, anyPerm: ['settings.manage', 'campaigns.manage', 'orders.view'] },
-      { to: '/admin/tracking', label: 'Pixels & Tracking', icon: Radio, perm: 'tracking.manage' },
-      { to: '/admin/meta-ads', label: 'Meta Ads Manager', icon: Megaphone, perm: 'campaigns.manage' },
-      { to: '/admin/coupons', label: 'Coupons', icon: Ticket, perm: 'coupons.manage' },
-      { to: '/admin/marketing', label: 'Flash Sales & Loyalty', icon: Zap, anyPerm: ['campaigns.manage', 'coupons.manage'] },
-      { to: '/admin/users', label: 'Customers (CRM)', icon: Users, perm: 'customers.view' },
-      { to: '/admin/inbox', label: 'WhatsApp & Messenger', icon: MessageCircle, perm: 'customers.view' },
-      { to: '/admin/reviews', label: 'Reviews', icon: MessageSquare, perm: 'reviews.manage' },
+      {
+        to: '/admin/products',
+        label: 'Products',
+        keywords: 'items sku variants stock price inventory',
+        icon: Package,
+        badgeKey: 'lowStock',
+        perm: 'products.view',
+      },
+      {
+        to: '/admin/categories',
+        label: 'Categories',
+        keywords: 'collections department tree hierarchy',
+        icon: FolderTree,
+        anyPerm: ['products.view', 'categories.manage'],
+      },
+      {
+        to: '/admin/size-charts',
+        label: 'Size Guides',
+        keywords: 'measurements chart apparel fitting',
+        icon: Ruler,
+        anyPerm: ['products.view', 'products.edit', 'settings.manage'],
+      },
+      {
+        to: '/admin/warehouses',
+        label: 'Warehouses & Stock',
+        keywords: 'depot fulfillment hub inventory transfer',
+        icon: Warehouse,
+        perm: 'products.view',
+      },
+      {
+        to: '/admin/finance?tab=suppliers',
+        label: 'Suppliers & Purchase POs',
+        keywords: 'vendor restock purchase order wholesale procurement',
+        icon: PackagePlus,
+        perm: 'finance.view',
+        matchTabs: ['suppliers'],
+      },
+      {
+        to: '/admin/media',
+        label: 'Media Library',
+        keywords: 'images upload webp s3 gallery assets',
+        icon: ImageIcon,
+        anyPerm: ['media.manage', 'products.edit'],
+      },
+      {
+        to: '/admin/wp-sync',
+        label: 'WooCommerce Import',
+        keywords: 'wordpress migration product sync import',
+        icon: CloudDownload,
+        perm: 'products.edit',
+      },
     ],
   },
   {
-    group: 'CMS & Content',
+    group: 'Customers & Omnichannel',
     items: [
-      { to: '/admin/pages', label: 'Pages', icon: FileText, perm: 'settings.manage' },
-      { to: '/admin/posts', label: 'Posts & Updates', icon: Newspaper, perm: 'settings.manage' },
-      { to: '/admin/menus', label: 'Navigation Menus', icon: ListTree, perm: 'settings.manage' },
-      { to: '/admin/theme-builder', label: 'Theme Builder', icon: LayoutTemplate, perm: 'settings.manage' },
-      { to: '/admin/form-submissions', label: 'Form Submissions', icon: Inbox, perm: 'settings.manage' },
-      { to: '/admin/appearance', label: 'Themes & Appearance', icon: Palette, perm: 'settings.manage' },
+      {
+        to: '/admin/users',
+        label: 'Customers (CRM)',
+        keywords: 'buyers client 360 profile segment',
+        icon: Users,
+        perm: 'customers.view',
+      },
+      {
+        to: '/admin/inbox',
+        label: 'Unified Inbox',
+        keywords: 'whatsapp messenger live chat messages support',
+        icon: MessageCircle,
+        perm: 'customers.view',
+      },
+      {
+        to: '/admin/inbox/settings?tab=ai',
+        label: 'AI Chatbot & Channels',
+        keywords: 'gemini groq ai training whatsapp messenger webhook quick replies',
+        icon: Bot,
+        perm: 'settings.manage',
+        isDefaultTab: true,
+        matchTabs: ['channels', 'ai', 'ai-training', 'templates', 'quick'],
+      },
+      {
+        to: '/admin/inbox/settings?tab=pbx',
+        label: 'Call Center & PBX',
+        keywords: 'softphone sip voip freepbx phone call',
+        icon: PhoneCall,
+        perm: 'settings.manage',
+        matchTabs: ['pbx'],
+      },
+      {
+        to: '/admin/reviews',
+        label: 'Product Reviews',
+        keywords: 'ratings feedback moderation testimonials',
+        icon: MessageSquare,
+        perm: 'reviews.manage',
+      },
     ],
   },
   {
-    group: 'Finance & System',
+    group: 'Marketing & Growth',
     items: [
-      { to: '/admin/finance', label: 'Finance & Payouts', icon: Landmark, perm: 'finance.view' },
-      { to: '/admin/staff', label: 'Team & Staff', icon: UserCog, perm: 'users.manage' },
-      { to: '/admin/staff-commissions', label: 'Assign & Commission', icon: Award, anyPerm: ['users.manage', 'analytics.view', 'orders.view'] },
-      { to: '/admin/bills-tasks', label: 'Due Bills & Tasks', icon: Receipt, anyPerm: ['finance.view', 'users.manage', 'orders.view'] },
-      { to: '/admin/activity', label: 'Activity Log', icon: History, perm: 'activity.view' },
-      { to: '/admin/shipping', label: 'Shipping Zones', icon: Truck, perm: 'settings.manage' },
-      { to: '/admin/payments', label: 'Payment Gateways', icon: CreditCard, perm: 'settings.manage' },
-      { to: '/admin/security', label: 'Security & Automation', icon: ShieldCheck, perm: 'settings.manage' },
-      { to: '/admin/settings', label: 'Settings', icon: Settings, perm: 'settings.manage' },
+      {
+        to: '/admin/funnels',
+        label: 'Landing Pages & Funnels',
+        keywords: 'single product lp cloner sales funnel',
+        icon: LayoutTemplate,
+        perm: 'campaigns.manage',
+      },
+      {
+        to: '/admin/campaigns',
+        label: 'Campaigns & Offers',
+        keywords: 'promo bogo bundle cart discount',
+        icon: Tag,
+        perm: 'campaigns.manage',
+      },
+      {
+        to: '/admin/coupons',
+        label: 'Coupons & Promo Codes',
+        keywords: 'voucher discount code',
+        icon: Ticket,
+        perm: 'coupons.manage',
+      },
+      {
+        to: '/admin/upsells',
+        label: 'Post-Purchase Upsells',
+        keywords: 'one click thank you page offer cross sell',
+        icon: BadgePercent,
+        anyPerm: ['campaigns.manage', 'orders.view', 'settings.manage'],
+      },
+      {
+        to: '/admin/marketing',
+        label: 'Loyalty, Gift Cards & Feeds',
+        keywords: 'flash sale points store credit back in stock alert google facebook catalog feed sitemap',
+        icon: Zap,
+        anyPerm: ['campaigns.manage', 'coupons.manage'],
+      },
+      {
+        to: '/admin/meta-ads',
+        label: 'Meta Ads Manager',
+        keywords: 'facebook instagram ads roas spend adsets',
+        icon: Megaphone,
+        perm: 'campaigns.manage',
+      },
+      {
+        to: '/admin/tracking',
+        label: 'Pixels & Server Tracking',
+        keywords: 'facebook pixel capi ga4 tiktok gtm events',
+        icon: Radio,
+        perm: 'tracking.manage',
+      },
+      {
+        to: '/admin/sms-automation',
+        label: 'Order SMS Automation',
+        keywords: 'auto sms order confirmation status template',
+        icon: MessageSquareText,
+        anyPerm: ['settings.manage', 'campaigns.manage', 'orders.view'],
+      },
+    ],
+  },
+  {
+    group: 'Storefront & CMS',
+    items: [
+      {
+        to: '/admin/appearance',
+        label: 'Store Themes',
+        keywords: 'design template color preset homepage layout',
+        icon: Palette,
+        perm: 'settings.manage',
+      },
+      {
+        to: '/admin/theme-builder',
+        label: 'Header, Footer & Popups',
+        keywords: 'theme builder slots wireframe announcement modal',
+        icon: Blocks,
+        perm: 'settings.manage',
+      },
+      {
+        to: '/admin/pages',
+        label: 'Custom Pages',
+        keywords: 'cms page builder about policy terms',
+        icon: FileText,
+        perm: 'settings.manage',
+      },
+      {
+        to: '/admin/posts',
+        label: 'Blog & Updates',
+        keywords: 'articles news stories content',
+        icon: Newspaper,
+        perm: 'settings.manage',
+      },
+      {
+        to: '/admin/menus',
+        label: 'Navigation Menus',
+        keywords: 'header footer links navbar menu',
+        icon: ListTree,
+        perm: 'settings.manage',
+      },
+      {
+        to: '/admin/form-submissions',
+        label: 'Form Submissions',
+        keywords: 'contact leads inquiries',
+        icon: Inbox,
+        perm: 'settings.manage',
+      },
+    ],
+  },
+  {
+    group: 'Finance & Accounting',
+    items: [
+      {
+        to: '/admin/finance',
+        label: 'Profit & Loss (P&L)',
+        keywords: 'net profit margin revenue cogs statement',
+        icon: TrendingUp,
+        perm: 'finance.view',
+        isDefaultTab: true,
+        matchTabs: ['pnl'],
+      },
+      {
+        to: '/admin/finance?tab=cashbook',
+        label: 'Cashbook & Accounts',
+        keywords: 'bank mfs bkash nagad balance ledger transfer',
+        icon: BookOpen,
+        perm: 'finance.view',
+        matchTabs: ['cashbook', 'accounts'],
+      },
+      {
+        to: '/admin/finance?tab=expenses',
+        label: 'Expenses & Income',
+        keywords: 'bills cost spending entry voucher',
+        icon: Wallet,
+        perm: 'finance.view',
+        matchTabs: ['expenses'],
+      },
+      {
+        to: '/admin/bills-tasks',
+        label: 'Supplier Due Bills',
+        keywords: 'payable due statement vendor payment',
+        icon: Receipt,
+        anyPerm: ['finance.view', 'users.manage', 'orders.view'],
+        isDefaultTab: true,
+        matchTabs: ['bills'],
+      },
+      {
+        to: '/admin/finance?tab=reconciliation',
+        label: 'COD & Gateway Settlement',
+        keywords: 'courier payout sslcommerz settlement reconciliation',
+        icon: Landmark,
+        perm: 'finance.view',
+        matchTabs: ['reconciliation'],
+      },
+    ],
+  },
+  {
+    group: 'Team & HR',
+    items: [
+      {
+        to: '/admin/staff',
+        label: 'Staff Directory',
+        keywords: 'employees team members backoffice users',
+        icon: UserCog,
+        perm: 'users.manage',
+        isDefaultTab: true,
+        matchTabs: ['members'],
+      },
+      {
+        to: '/admin/staff?tab=roles',
+        label: 'Roles & Permissions',
+        keywords: 'rbac access control security matrix',
+        icon: KeyRound,
+        perm: 'users.manage',
+        matchTabs: ['roles'],
+      },
+      {
+        to: '/admin/staff-commissions',
+        label: 'Assign & Commissions',
+        keywords: 'round robin auto order assignment agent bonus',
+        icon: Award,
+        anyPerm: ['users.manage', 'analytics.view', 'orders.view'],
+      },
+      {
+        to: '/admin/staff?tab=attendance',
+        label: 'Attendance & Leaves',
+        keywords: 'hr check in holiday time off leave request',
+        icon: CalendarCheck,
+        perm: 'users.manage',
+        matchTabs: ['attendance', 'leaves'],
+      },
+      {
+        to: '/admin/staff?tab=payroll',
+        label: 'Payroll & Salary',
+        keywords: 'hr salary slip advance bonus payout',
+        icon: Banknote,
+        perm: 'users.manage',
+        matchTabs: ['payroll'],
+      },
+      {
+        to: '/admin/bills-tasks?tab=tasks',
+        label: 'Team Tasks',
+        keywords: 'todo checklist work assignment deadline',
+        icon: CheckSquare,
+        anyPerm: ['finance.view', 'users.manage', 'orders.view'],
+        matchTabs: ['tasks'],
+      },
+    ],
+  },
+  {
+    group: 'Settings & System',
+    items: [
+      {
+        to: '/admin/settings',
+        label: 'General & Branding',
+        keywords: 'store name logo favicon phone contact cache reset',
+        icon: Settings,
+        perm: 'settings.manage',
+        isDefaultTab: true,
+        matchTabs: ['general', 'cache'],
+      },
+      {
+        to: '/admin/settings?tab=checkout',
+        label: 'Checkout Form & Rules',
+        keywords: 'shipping fields guest login custom checkout',
+        icon: SlidersHorizontal,
+        perm: 'settings.manage',
+        matchTabs: ['checkout'],
+      },
+      {
+        to: '/admin/shipping',
+        label: 'Shipping & Delivery',
+        keywords: 'zones dhaka delivery charge rates methods',
+        icon: Truck,
+        perm: 'settings.manage',
+      },
+      {
+        to: '/admin/payments',
+        label: 'Payment Gateways',
+        keywords: 'bkash nagad sslcommerz cod online payment api setup',
+        icon: CreditCard,
+        perm: 'settings.manage',
+      },
+      {
+        to: '/admin/inbox/settings?tab=sms',
+        label: 'SMS & Email Gateways',
+        keywords: 'bulksmsbd smtp mail server sender id',
+        icon: Mail,
+        perm: 'settings.manage',
+        matchTabs: ['sms', 'email'],
+      },
+      {
+        to: '/admin/settings?tab=seo',
+        label: 'SEO & Meta Defaults',
+        keywords: 'meta title description canonical robots og image',
+        icon: Globe,
+        perm: 'settings.manage',
+        matchTabs: ['seo'],
+      },
+      {
+        to: '/admin/settings?tab=theme',
+        label: 'Admin Panel Theme',
+        keywords: 'dark mode light sidebar color font radius',
+        icon: Paintbrush,
+        perm: 'settings.manage',
+        matchTabs: ['theme'],
+      },
+      {
+        to: '/admin/security',
+        label: 'Security & 2FA',
+        keywords: 'two factor authenticator totp backup codes automation rules',
+        icon: ShieldCheck,
+        perm: 'settings.manage',
+      },
+      {
+        to: '/admin/activity',
+        label: 'Audit & Activity Log',
+        keywords: 'history trail changes staff actions',
+        icon: History,
+        perm: 'activity.view',
+      },
     ],
   },
 ];
+
+const COLLAPSED_STORAGE_KEY = 'maison_admin_collapsed_groups_v1';
+
+const readCollapsedGroups = () => {
+  try {
+    const raw = localStorage.getItem(COLLAPSED_STORAGE_KEY);
+    const parsed = raw ? JSON.parse(raw) : null;
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
+};
+
+const isNavItemActive = (item, location) => {
+  const [itemPath, itemQuery = ''] = item.to.split('?');
+  if (location.pathname !== itemPath) {
+    return !itemQuery && location.pathname.startsWith(`${itemPath}/`) && itemPath !== '/admin/inbox';
+  }
+  if (!item.matchTabs && !itemQuery) return true;
+  const currentTab = new URLSearchParams(location.search).get('tab');
+  if (!currentTab) return Boolean(item.isDefaultTab);
+  if (Array.isArray(item.matchTabs)) return item.matchTabs.includes(currentTab);
+  return new URLSearchParams(itemQuery).get('tab') === currentTab;
+};
 
 const canSeeItem = (user, item) => {
   if (item.perm) return hasPermission(user, item.perm);
@@ -167,6 +595,8 @@ export function AdminLayout() {
   const [commandOpen, setCommandOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [commandQuery, setCommandQuery] = useState('');
+  const [sidebarFilter, setSidebarFilter] = useState('');
+  const [collapsedGroups, setCollapsedGroups] = useState(() => readCollapsedGroups());
   const [clearingCache, setClearingCache] = useState(false);
   const notifRef = useRef(null);
 
@@ -280,8 +710,20 @@ export function AdminLayout() {
 
   const isDarkSidebar = adminTheme.mode === 'semi-dark' || adminTheme.mode === 'dark';
 
-  const navLinkClass = ({ isActive }) =>
-    `group flex items-center justify-between px-3 py-2 text-[13px] font-medium transition ${
+  const toggleGroupCollapse = (groupName) => {
+    setCollapsedGroups((prev) => {
+      const next = { ...prev, [groupName]: !prev[groupName] };
+      try {
+        localStorage.setItem(COLLAPSED_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  };
+
+  const getNavLinkClass = (isActive) =>
+    `group flex items-center justify-between px-3 py-1.5 text-[12.5px] font-medium transition ${
       isActive
         ? 'text-white shadow-xs'
         : isDarkSidebar
@@ -289,15 +731,36 @@ export function AdminLayout() {
           : 'hover:bg-black/5'
     }`;
 
+  const matchesSearch = (item, groupName, q) => {
+    if (!q) return true;
+    const haystack = `${item.label} ${groupName} ${item.keywords || ''}`.toLowerCase();
+    return q
+      .toLowerCase()
+      .split(/\s+/)
+      .every((word) => haystack.includes(word));
+  };
+
   const visibleGroups = NAV_GROUPS.map((g) => ({
     ...g,
-    items: g.items.filter((item) => canSeeItem(user, item)),
+    items: g.items
+      .filter((item) => canSeeItem(user, item))
+      .map((item) => ({ ...item, group: g.group })),
   })).filter((g) => g.items.length > 0);
+
+  const filterTerm = sidebarFilter.trim();
+  const sidebarGroups = filterTerm
+    ? visibleGroups
+        .map((g) => ({
+          ...g,
+          items: g.items.filter((item) => matchesSearch(item, g.group, filterTerm)),
+        }))
+        .filter((g) => g.items.length > 0)
+    : visibleGroups;
 
   const visibleNavItems = visibleGroups.flatMap((g) => g.items);
 
   const filteredCommands = visibleNavItems.filter((item) =>
-    item.label.toLowerCase().includes(commandQuery.trim().toLowerCase())
+    matchesSearch(item, item.group, commandQuery.trim())
   );
 
   const initials = (user?.name || 'AD')
@@ -350,33 +813,87 @@ export function AdminLayout() {
         </button>
       </div>
 
-      <nav className="flex-1 space-y-5 overflow-y-auto p-3.5">
-        {visibleGroups.map((section) => (
-          <div key={section.group} className="space-y-1">
-            <p className="px-3 pb-1 text-[10px] font-bold uppercase tracking-widest text-slate-400">
-              {section.group}
-            </p>
-            {section.items.map((item) => {
-              const Icon = item.icon;
-              const badgeVal = item.badgeKey === 'pendingOrders' ? pendingOrders : 0;
-              return (
-                <NavLink
-                  key={item.to}
-                  to={item.to}
-                  onClick={() => setSidebarOpen(false)}
-                  className={navLinkClass}
-                  style={({ isActive }) => ({
-                    borderRadius: admRadiusPx,
-                    ...(isActive
-                      ? { backgroundColor: admColors.primaryColor, color: '#FFFFFF' }
-                      : { color: admColors.sidebarTextColor }),
-                  })}
-                >
-                  {({ isActive }) => (
-                    <>
-                      <span className="flex items-center gap-2.5">
+      <div
+        className="px-3 pt-2.5 pb-1.5"
+        style={{ borderColor: isDarkSidebar ? 'rgba(255,255,255,0.08)' : admColors.borderColor }}
+      >
+        <div className="relative">
+          <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 opacity-45" />
+          <input
+            type="text"
+            value={sidebarFilter}
+            onChange={(e) => setSidebarFilter(e.target.value)}
+            placeholder="Filter menu..."
+            className={`w-full rounded-lg border py-1.5 pl-8 pr-7 text-xs outline-none transition ${
+              isDarkSidebar
+                ? 'border-white/10 bg-white/5 text-white placeholder:text-slate-400 focus:border-white/25'
+                : 'border-slate-200 bg-slate-50/80 text-slate-800 placeholder:text-slate-400 focus:border-slate-300 focus:bg-white'
+            }`}
+          />
+          {sidebarFilter && (
+            <button
+              type="button"
+              onClick={() => setSidebarFilter('')}
+              className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-0.5 opacity-60 hover:opacity-100"
+              aria-label="Clear filter"
+            >
+              <X className="h-3 w-3" />
+            </button>
+          )}
+        </div>
+      </div>
+
+      <nav className="flex-1 space-y-3.5 overflow-y-auto px-3 py-2">
+        {sidebarGroups.length === 0 && (
+          <p className="px-3 py-6 text-center text-xs opacity-60">No matching menu items</p>
+        )}
+        {sidebarGroups.map((section) => {
+          const hasActiveChild = section.items.some((it) => isNavItemActive(it, location));
+          const isCollapsed = !filterTerm && !hasActiveChild && Boolean(collapsedGroups[section.group]);
+
+          return (
+            <div key={section.group} className="space-y-0.5">
+              <button
+                type="button"
+                onClick={() => toggleGroupCollapse(section.group)}
+                className="flex w-full items-center justify-between rounded-md px-2.5 py-1 text-[10px] font-bold uppercase tracking-widest text-slate-400 transition hover:text-slate-500"
+              >
+                <span>{section.group}</span>
+                <ChevronDown
+                  className={`h-3 w-3 transition-transform duration-150 ${
+                    isCollapsed ? '-rotate-90 opacity-60' : 'rotate-0 opacity-80'
+                  }`}
+                />
+              </button>
+
+              {!isCollapsed &&
+                section.items.map((item) => {
+                  const Icon = item.icon;
+                  const isActive = isNavItemActive(item, location);
+                  const badgeVal =
+                    item.badgeKey === 'pendingOrders'
+                      ? pendingOrders
+                      : item.badgeKey === 'lowStock'
+                        ? lowStockCount
+                        : 0;
+                  const isWarningBadge = item.badgeKey === 'lowStock';
+
+                  return (
+                    <Link
+                      key={item.to}
+                      to={item.to}
+                      onClick={() => setSidebarOpen(false)}
+                      className={getNavLinkClass(isActive)}
+                      style={{
+                        borderRadius: admRadiusPx,
+                        ...(isActive
+                          ? { backgroundColor: admColors.primaryColor, color: '#FFFFFF' }
+                          : { color: admColors.sidebarTextColor }),
+                      }}
+                    >
+                      <span className="flex min-w-0 items-center gap-2.5">
                         <Icon className="h-4 w-4 shrink-0" />
-                        <span>{item.label}</span>
+                        <span className="truncate">{item.label}</span>
                       </span>
                       {item.to === '/admin/meta-ads' && hasActiveMetaAds && (
                         <span
@@ -396,19 +913,20 @@ export function AdminLayout() {
                           className={`rounded-full px-2 py-0.5 text-[10px] font-bold tabular-nums ${
                             isActive
                               ? 'bg-white/20 text-white'
-                              : 'bg-indigo-50 text-indigo-600'
+                              : isWarningBadge
+                                ? 'bg-amber-50 text-amber-700'
+                                : 'bg-indigo-50 text-indigo-600'
                           }`}
                         >
                           {badgeVal}
                         </span>
                       )}
-                    </>
-                  )}
-                </NavLink>
-              );
-            })}
-          </div>
-        ))}
+                    </Link>
+                  );
+                })}
+            </div>
+          );
+        })}
       </nav>
 
       <div className="border-t border-slate-100 p-3.5 space-y-2.5">
@@ -461,7 +979,7 @@ export function AdminLayout() {
       }}
     >
       {/* Desktop Sidebar */}
-      <aside className="hidden w-60 shrink-0 lg:sticky lg:top-0 lg:block lg:h-screen">
+      <aside className="hidden w-64 shrink-0 lg:sticky lg:top-0 lg:block lg:h-screen">
         {SidebarContent}
       </aside>
 
@@ -751,10 +1269,15 @@ export function AdminLayout() {
                       setCommandOpen(false);
                       setCommandQuery('');
                     }}
-                    className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-slate-700 transition hover:bg-indigo-50 hover:text-indigo-700"
+                    className="flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-slate-700 transition hover:bg-indigo-50 hover:text-indigo-700"
                   >
-                    <Icon className="h-4 w-4" />
-                    <span>{item.label}</span>
+                    <span className="flex min-w-0 items-center gap-3">
+                      <Icon className="h-4 w-4 shrink-0" />
+                      <span className="truncate">{item.label}</span>
+                    </span>
+                    <span className="shrink-0 rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-500">
+                      {item.group}
+                    </span>
                   </button>
                 );
               })}

@@ -17,6 +17,7 @@ import {
 import toast from 'react-hot-toast';
 import { apiClient } from '../../api/axios';
 import { useConfirm } from '../../components/common/ConfirmDialog';
+import { useUrlTab } from '../../hooks/useUrlTab';
 import { formatPrice } from '../../utils/formatPrice';
 
 const BILL_STATUS_CLS = {
@@ -33,10 +34,12 @@ const PRIORITY_CLS = {
   LOW: 'bg-slate-100 text-slate-600',
 };
 
+const BILLS_TAB_IDS = ['bills', 'tasks'];
+
 export function AdminBillsTasksPage() {
   const queryClient = useQueryClient();
   const { confirm } = useConfirm();
-  const [activeTab, setActiveTab] = useState('bills'); // 'bills' | 'tasks'
+  const [activeTab, setActiveTab] = useUrlTab(BILLS_TAB_IDS, 'bills');
 
   // Bills state
   const [billModalOpen, setBillModalOpen] = useState(false);
