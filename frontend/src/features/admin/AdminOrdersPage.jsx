@@ -412,7 +412,8 @@ export function AdminOrdersPage() {
                 setPerPage(Number(val));
                 setPage(1);
               }}
-              className="w-[72px]"
+              className="w-[76px]"
+              triggerClassName="h-9 rounded-xl px-2.5 gap-1"
               options={[15, 25, 50, 100, 200].map((c) => ({ value: c, label: String(c) }))}
             />
           </div>
@@ -629,7 +630,8 @@ export function AdminOrdersPage() {
                   setPerPage(Number(val));
                   setPage(1);
                 }}
-                className="w-[62px]"
+                className="w-[72px]"
+                triggerClassName="h-8 rounded-lg px-2.5 gap-1"
                 options={[15, 25, 50, 100, 200].map((c) => ({ value: c, label: String(c) }))}
               />
             </div>
@@ -673,7 +675,7 @@ export function AdminOrdersPage() {
                 setPage(1);
               }}
               placeholder="Search order #, phone, city..."
-              className="h-8 w-full rounded-lg border border-slate-200 bg-slate-50 pl-8 pr-2.5 text-xs text-slate-900 outline-none focus:border-indigo-500 focus:bg-white"
+              className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 pl-8 pr-3 text-xs text-slate-900 outline-none focus:border-indigo-500 focus:bg-white"
             />
           </div>
 
