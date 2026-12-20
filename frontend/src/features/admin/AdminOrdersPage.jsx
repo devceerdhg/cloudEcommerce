@@ -451,7 +451,7 @@ export function AdminOrdersPage() {
   };
 
   return (
-    <div className="min-w-0 space-y-5">
+    <div className="min-w-0 space-y-3">
       {/* Header (icon-centric) */}
       <div className="flex items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
@@ -591,37 +591,80 @@ export function AdminOrdersPage() {
         </button>
       </div>
 
-      {/* Filters & Search */}
-      <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-3 sm:p-3.5">
-        <div className="no-scrollbar flex gap-1.5 overflow-x-auto pb-0.5">
-          {STATUS_TABS.map((tab) => {
-            const meta = STATUS_TAB_META[tab] || STATUS_TAB_META[''];
-            const TabIcon = meta.Icon;
-            const active = statusFilter === tab;
-            return (
-              <button
-                key={tab || 'ALL'}
-                type="button"
-                title={meta.label}
-                aria-label={meta.label}
-                onClick={() => {
-                  setStatusFilter(tab);
+      {/* Compact Filters, Tabs & Pagination Toolbar */}
+      <div className="space-y-2 rounded-2xl border border-slate-200 bg-white p-2.5 sm:p-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="no-scrollbar flex max-w-full gap-1 overflow-x-auto">
+            {STATUS_TABS.map((tab) => {
+              const meta = STATUS_TAB_META[tab] || STATUS_TAB_META[''];
+              const TabIcon = meta.Icon;
+              const active = statusFilter === tab;
+              return (
+                <button
+                  key={tab || 'ALL'}
+                  type="button"
+                  title={meta.label}
+                  aria-label={meta.label}
+                  onClick={() => {
+                    setStatusFilter(tab);
+                    setPage(1);
+                  }}
+                  className={`inline-flex h-8 shrink-0 items-center justify-center gap-1 rounded-lg px-2.5 text-[11px] font-semibold transition ${
+                    active ? meta.activeCls : 'bg-slate-50 text-slate-600 hover:bg-slate-100'
+                  }`}
+                >
+                  <TabIcon className="h-3.5 w-3.5 shrink-0" />
+                  {active && <span className="whitespace-nowrap">{meta.label}</span>}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Inline compact pagination */}
+          <div className="flex shrink-0 items-center gap-1.5 text-[11px]">
+            <div title="Items per page">
+              <CustomSelect
+                value={perPage}
+                onChange={(val) => {
+                  setPerPage(Number(val));
                   setPage(1);
                 }}
-                className={`inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-semibold transition ${
-                  active ? meta.activeCls : 'bg-slate-50 text-slate-600 hover:bg-slate-100'
-                }`}
-              >
-                <TabIcon className="h-4 w-4 shrink-0" />
-                {active && <span className="whitespace-nowrap">{meta.label}</span>}
-              </button>
-            );
-          })}
+                className="w-[62px]"
+                options={[15, 25, 50, 100, 200].map((c) => ({ value: c, label: String(c) }))}
+              />
+            </div>
+            <span className="hidden font-mono text-slate-500 tabular-nums sm:inline">
+              {pagination.total === 0 ? 0 : (pagination.page - 1) * perPage + 1}–{Math.min(pagination.total, pagination.page * perPage)}/{pagination.total}
+            </span>
+            <button
+              type="button"
+              disabled={page <= 1}
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              title="Previous page"
+              aria-label="Previous page"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+            >
+              <ChevronLeft className="h-3.5 w-3.5" />
+            </button>
+            <span className="font-mono font-semibold text-slate-700 tabular-nums">
+              {pagination.page}/{Math.max(1, pagination.totalPages)}
+            </span>
+            <button
+              type="button"
+              disabled={page >= pagination.totalPages}
+              onClick={() => setPage((p) => p + 1)}
+              title="Next page"
+              aria-label="Next page"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+            >
+              <ChevronRight className="h-3.5 w-3.5" />
+            </button>
+          </div>
         </div>
 
-        <div className="grid gap-2.5 sm:grid-cols-12">
-          <div className="relative sm:col-span-4">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+        <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-12 sm:gap-2">
+          <div className="relative col-span-2 sm:col-span-5">
+            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
             <input
               type="search"
               value={search}
@@ -629,12 +672,12 @@ export function AdminOrdersPage() {
                 setSearch(e.target.value);
                 setPage(1);
               }}
-              placeholder="Search order #, name, phone, city..."
-              className="min-h-[40px] w-full rounded-xl border border-slate-200 bg-slate-50 py-1.5 pl-8 pr-3 text-xs text-slate-900 outline-none focus:border-indigo-500 focus:bg-white"
+              placeholder="Search order #, phone, city..."
+              className="h-8 w-full rounded-lg border border-slate-200 bg-slate-50 pl-8 pr-2.5 text-xs text-slate-900 outline-none focus:border-indigo-500 focus:bg-white"
             />
           </div>
 
-          <div className="sm:col-span-3">
+          <div className="col-span-1 sm:col-span-2">
             <CustomSelect
               value={paymentStatusFilter}
               onChange={(val) => {
@@ -645,7 +688,7 @@ export function AdminOrdersPage() {
             />
           </div>
 
-          <div className="sm:col-span-3">
+          <div className="col-span-1 sm:col-span-3">
             <CustomSelect
               value={paymentMethodFilter}
               onChange={(val) => {
@@ -656,7 +699,7 @@ export function AdminOrdersPage() {
             />
           </div>
 
-          <div className="sm:col-span-2">
+          <div className="col-span-2 sm:col-span-2">
             <CustomSelect
               value={activePresetSort}
               align="right"
@@ -745,9 +788,6 @@ export function AdminOrdersPage() {
           </div>
         </div>
       )}
-
-      {/* Top Pagination */}
-      {renderPaginationBar()}
 
       {/* Mobile Cards View (md:hidden) */}
       <div className="space-y-3 md:hidden">
