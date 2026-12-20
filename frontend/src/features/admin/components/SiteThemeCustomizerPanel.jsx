@@ -399,11 +399,6 @@ export function SiteThemeCustomizerPanel() {
                       />
                       <span className="truncate text-xs font-bold text-slate-900">{cat.name}</span>
                     </div>
-                    {cat.nameBn && (
-                      <p className="mt-0.5 truncate text-[11px] font-medium text-slate-600">
-                        {cat.nameBn}
-                      </p>
-                    )}
                     {cat.desc && (
                       <p className="mt-0.5 line-clamp-2 text-[10.5px] text-slate-400">
                         {cat.desc}
@@ -447,7 +442,7 @@ export function SiteThemeCustomizerPanel() {
                 <Tag className="h-5 w-5" />
               </span>
               <h3 className="text-sm font-bold text-slate-900">
-                {activeCatObj.name} {activeCatObj.nameBn ? `(${activeCatObj.nameBn})` : ''}
+                {activeCatObj.name}
               </h3>
               <p className="mt-1 max-w-md text-xs text-slate-500">
                 {activeCatObj.desc || 'No themes are assigned to this business category yet.'}
