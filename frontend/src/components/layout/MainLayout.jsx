@@ -28,6 +28,12 @@ const MintNavbar = lazyWithRetry(() =>
 const MintFooter = lazyWithRetry(() =>
   import('./MintFooter').then((m) => ({ default: m.MintFooter }))
 );
+const CitrusNavbar = lazyWithRetry(() =>
+  import('./CitrusNavbar').then((m) => ({ default: m.CitrusNavbar }))
+);
+const CitrusFooter = lazyWithRetry(() =>
+  import('./CitrusFooter').then((m) => ({ default: m.CitrusFooter }))
+);
 import { MobileBottomNav } from './MobileBottomNav';
 import { FloatingSupportWidget } from './FloatingSupportWidget';
 import { CartDrawer } from '../shop/CartDrawer';
@@ -35,6 +41,7 @@ import { FlyToCartOverlay } from '../shop/FlyToCartOverlay';
 import { useAdminMockStore } from '../../store/adminMockStore';
 import { useAuthStore } from '../../store/authStore';
 import {
+  DEFAULT_CITRUS_CONFIG,
   DEFAULT_FASHION_CONFIG,
   DEFAULT_MARKETPLACE_CONFIG,
   DEFAULT_MINT_CONFIG,
@@ -61,6 +68,7 @@ export function MainLayout() {
   const fsh = useAdminMockStore((s) => s.siteThemeConfig?.fashion) || DEFAULT_FASHION_CONFIG;
   const org = useAdminMockStore((s) => s.siteThemeConfig?.organic) || DEFAULT_ORGANIC_CONFIG;
   const mnt = useAdminMockStore((s) => s.siteThemeConfig?.mint) || DEFAULT_MINT_CONFIG;
+  const ctr = useAdminMockStore((s) => s.siteThemeConfig?.citrus) || DEFAULT_CITRUS_CONFIG;
   const user = useAuthStore((s) => s.user);
   const location = useLocation();
 
@@ -68,14 +76,30 @@ export function MainLayout() {
   const isFashion = activeTheme === 'fashion';
   const isOrganic = activeTheme === 'organic';
   const isMint = activeTheme === 'mint';
+  const isCitrus = activeTheme === 'citrus';
 
   useEffect(() => {
     const root = document.documentElement;
     root.setAttribute('data-site-theme', activeTheme);
-    if (!isMarketplace && !isFashion && !isOrganic && !isMint) {
+    if (!isMarketplace && !isFashion && !isOrganic && !isMint && !isCitrus) {
       THEME_CSS_VARS.forEach((v) => root.style.removeProperty(v));
       return () => {
         root.removeAttribute('data-site-theme');
+      };
+    }
+
+    if (isCitrus) {
+      root.style.setProperty('--color-canvas', ctr.canvasColor || '#FAFBF2');
+      root.style.setProperty('--color-ink', ctr.inkColor || '#1F3314');
+      root.style.setProperty('--color-ink-muted', ctr.mutedColor || '#4E6542');
+      root.style.setProperty('--color-line', ctr.lineColor || '#D6E4C9');
+      root.style.setProperty('--color-rose-brand', ctr.primaryColor || '#5F9C3F');
+      root.style.setProperty('--color-rose-deep', ctr.primaryDarkColor || '#45782B');
+      root.style.setProperty('--color-rose-tint', ctr.tintColor || '#EFF5E8');
+      root.style.removeProperty('--font-serif');
+      return () => {
+        root.removeAttribute('data-site-theme');
+        THEME_CSS_VARS.forEach((v) => root.style.removeProperty(v));
       };
     }
 
@@ -179,6 +203,14 @@ export function MainLayout() {
     mnt.primaryColor,
     mnt.primaryDarkColor,
     mnt.tintColor,
+    isCitrus,
+    ctr.canvasColor,
+    ctr.inkColor,
+    ctr.mutedColor,
+    ctr.lineColor,
+    ctr.primaryColor,
+    ctr.primaryDarkColor,
+    ctr.tintColor,
   ]);
 
   const isAuthRoute = location.pathname === '/login' || location.pathname === '/register';
@@ -205,9 +237,9 @@ export function MainLayout() {
     );
   }
 
-  const isFullBleedHome = (isFashion || isOrganic || isMint) && location.pathname === '/';
+  const isFullBleedHome = (isFashion || isOrganic || isMint || isCitrus) && location.pathname === '/';
   const containerClass =
-    (isMarketplace && mp.containerWidth === 'wide') || isFashion || isOrganic || isMint
+    (isMarketplace && mp.containerWidth === 'wide') || isFashion || isOrganic || isMint || isCitrus
       ? 'max-w-[1400px]'
       : 'max-w-7xl';
 
@@ -228,6 +260,10 @@ export function MainLayout() {
       ) : isMint ? (
         <Suspense fallback={<div className="h-[106px] border-b border-line bg-canvas" />}>
           <MintNavbar />
+        </Suspense>
+      ) : isCitrus ? (
+        <Suspense fallback={<div className="h-[116px] border-b border-line bg-white" />}>
+          <CitrusNavbar />
         </Suspense>
       ) : (
         <Navbar />
@@ -260,6 +296,10 @@ export function MainLayout() {
       ) : isMint ? (
         <Suspense fallback={null}>
           <MintFooter />
+        </Suspense>
+      ) : isCitrus ? (
+        <Suspense fallback={null}>
+          <CitrusFooter />
         </Suspense>
       ) : (
         <Footer />

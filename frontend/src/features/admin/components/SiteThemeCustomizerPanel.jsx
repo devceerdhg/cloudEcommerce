@@ -21,6 +21,8 @@ import { CustomDateTimePicker, CustomSelect } from '../../../components/common/F
 import { adminApi } from '../../../api/admin.api';
 import { useAdminMockStore } from '../../../store/adminMockStore';
 import {
+  CITRUS_COLOR_PRESETS,
+  DEFAULT_CITRUS_CONFIG,
   DEFAULT_FASHION_CONFIG,
   DEFAULT_MARKETPLACE_CONFIG,
   DEFAULT_MINT_CONFIG,
@@ -64,12 +66,16 @@ export function SiteThemeCustomizerPanel() {
   const updateMintConfig = useAdminMockStore((s) => s.updateMintConfig);
   const applyMintColorPreset = useAdminMockStore((s) => s.applyMintColorPreset);
   const resetMintConfig = useAdminMockStore((s) => s.resetMintConfig);
+  const updateCitrusConfig = useAdminMockStore((s) => s.updateCitrusConfig);
+  const applyCitrusColorPreset = useAdminMockStore((s) => s.applyCitrusColorPreset);
+  const resetCitrusConfig = useAdminMockStore((s) => s.resetCitrusConfig);
 
   const activeTheme = siteThemeConfig?.activeTheme || 'default';
   const mp = siteThemeConfig?.marketplace || DEFAULT_MARKETPLACE_CONFIG;
   const fsh = siteThemeConfig?.fashion || DEFAULT_FASHION_CONFIG;
   const org = siteThemeConfig?.organic || DEFAULT_ORGANIC_CONFIG;
   const mnt = siteThemeConfig?.mint || DEFAULT_MINT_CONFIG;
+  const ctr = siteThemeConfig?.citrus || DEFAULT_CITRUS_CONFIG;
   const themeCategories =
     Array.isArray(siteThemeConfig?.themeCategories) && siteThemeConfig.themeCategories.length > 0
       ? siteThemeConfig.themeCategories
@@ -170,6 +176,8 @@ export function SiteThemeCustomizerPanel() {
     selectedCategoryId === 'all' || themeAssignments.organic === selectedCategoryId;
   const visibleMint =
     selectedCategoryId === 'all' || themeAssignments.mint === selectedCategoryId;
+  const visibleCitrus =
+    selectedCategoryId === 'all' || themeAssignments.citrus === selectedCategoryId;
   const activeCatObj = themeCategories.find((c) => c.id === selectedCategoryId) || null;
   const getCatBadge = (themeId) =>
     themeCategories.find((c) => c.id === themeAssignments[themeId]) || null;
@@ -185,6 +193,8 @@ export function SiteThemeCustomizerPanel() {
         ? 'Activated Pure Harvest Organic Theme across the storefront!'
         : themeId === 'mint'
         ? 'Activated Botanica Mint Theme across the entire storefront & archive!'
+        : themeId === 'citrus'
+        ? 'Activated Citrus Meadow Theme across the entire storefront & archive!'
         : 'Switched back to Default Boutique (Rose Editorial) Theme!'
     );
   };
@@ -287,7 +297,7 @@ export function SiteThemeCustomizerPanel() {
                   : 'bg-slate-200 text-slate-700'
               }`}
             >
-              5
+              6
             </span>
           </button>
 
@@ -453,7 +463,7 @@ export function SiteThemeCustomizerPanel() {
         )}
 
         <div className="mt-5 grid gap-5 md:grid-cols-2">
-          {!visibleDefault && !visibleMarketplace && !visibleFashion && !visibleOrganic && !visibleMint && activeCatObj && (
+          {!visibleDefault && !visibleMarketplace && !visibleFashion && !visibleOrganic && !visibleMint && !visibleCitrus && activeCatObj && (
             <div className="col-span-full flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-slate-50/70 px-6 py-10 text-center">
               <span
                 className="mb-3 inline-flex h-10 w-10 items-center justify-center rounded-xl text-white shadow-2xs"
@@ -1086,8 +1096,244 @@ export function SiteThemeCustomizerPanel() {
             </div>
           </div>
           )}
+
+          {/* Card 6: Citrus Meadow (#5F9C3F · #7BB662 · #F5BD1E · #FFE134 · #FFF347) */}
+          {visibleCitrus && (
+          <div
+            role="button"
+            tabIndex={0}
+            onClick={() => handleThemeSwitch('citrus')}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') handleThemeSwitch('citrus');
+            }}
+            className={`group flex cursor-pointer flex-col justify-between rounded-2xl border-2 p-5 text-left transition ${
+              activeTheme === 'citrus'
+                ? 'border-indigo-600 bg-indigo-50/35 ring-2 ring-indigo-600/20'
+                : 'border-slate-200 bg-white hover:border-slate-300'
+            }`}
+          >
+            <div className="space-y-4">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span
+                      style={{ backgroundColor: ctr.sunColor, color: ctr.inkColor }}
+                      className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider"
+                    >
+                      <Palette className="h-3 w-3" /> Organic Palette
+                    </span>
+                    {getCatBadge('citrus') && (
+                      <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2 py-0.5 text-[10px] font-semibold text-slate-700">
+                        <span
+                          className="h-1.5 w-1.5 rounded-full"
+                          style={{ backgroundColor: ctr.primaryColor || '#5F9C3F' }}
+                        />
+                        {getCatBadge('citrus').name}
+                      </span>
+                    )}
+                  </div>
+                  <h3 className="mt-1.5 text-base font-bold text-slate-900">
+                    Citrus Meadow (Leaf Green &amp; Honey Gold)
+                  </h3>
+                  <p className="mt-1 text-xs text-slate-500">
+                    Built with your exact 5-color palette: vibrant leaf-green hero &amp; footer, sunlit honey CTAs, ticker strip, redesigned archive &amp; inner pages.
+                  </p>
+                </div>
+
+                {activeTheme === 'citrus' ? (
+                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-indigo-600 px-3 py-1 text-[11px] font-bold text-white">
+                    <Check className="h-3.5 w-3.5" /> Active
+                  </span>
+                ) : (
+                  <span className="shrink-0 rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-[11px] font-semibold text-slate-600 group-hover:border-indigo-400 group-hover:text-indigo-600">
+                    Activate
+                  </span>
+                )}
+              </div>
+
+              {/* Exact 5-color strip mini preview */}
+              <div
+                style={{ backgroundColor: ctr.canvasColor, borderColor: ctr.lineColor }}
+                className="overflow-hidden rounded-xl border p-3"
+              >
+                <div className="mb-2 flex h-2.5 overflow-hidden rounded-full">
+                  <span className="flex-1" style={{ backgroundColor: ctr.primaryColor }} />
+                  <span className="flex-1" style={{ backgroundColor: ctr.secondaryColor }} />
+                  <span className="flex-1" style={{ backgroundColor: ctr.accentColor }} />
+                  <span className="flex-1" style={{ backgroundColor: ctr.sunColor }} />
+                  <span className="flex-1" style={{ backgroundColor: ctr.glowColor }} />
+                </div>
+                <div
+                  className="mb-2 rounded-xl p-2.5"
+                  style={{ background: `linear-gradient(120deg, ${ctr.primaryColor}, ${ctr.secondaryColor})` }}
+                >
+                  <div className="h-1.5 w-10 rounded-full" style={{ backgroundColor: ctr.sunColor }} />
+                  <div className="mt-1.5 h-2.5 w-28 rounded bg-white" />
+                  <div className="mt-1.5 h-2.5 w-14 rounded-full" style={{ backgroundColor: ctr.accentColor }} />
+                </div>
+                <div className="grid grid-cols-4 gap-1.5">
+                  {[0, 1, 2, 3].map((n) => (
+                    <div key={n} className="rounded-lg bg-white p-1" style={{ border: `1px solid ${ctr.lineColor}` }}>
+                      <div className="aspect-square rounded" style={{ backgroundColor: ctr.tintColor }} />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 text-[11px]">
+              <div className="flex items-center gap-1">
+                {['#5F9C3F', '#7BB662', '#F5BD1E', '#FFE134', '#FFF347'].map((hex) => (
+                  <span
+                    key={hex}
+                    className="h-4 w-4 rounded-full border border-slate-300"
+                    style={{ backgroundColor: hex }}
+                    title={hex}
+                  />
+                ))}
+                <span className="ml-1 font-medium text-slate-500">Exact Palette</span>
+              </div>
+              <div onClick={(e) => e.stopPropagation()} className="flex items-center gap-1.5">
+                <select
+                  value={themeAssignments.citrus || 'organic'}
+                  onChange={(e) => {
+                    assignThemeCategory('citrus', e.target.value);
+                    toast.success('Theme category updated');
+                  }}
+                  aria-label="Citrus theme category"
+                  className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-[10.5px] font-semibold text-slate-700 outline-none focus:border-indigo-500"
+                >
+                  {themeCategories.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+          </div>
+          )}
         </div>
       </div>
+
+      {/* Citrus Meadow Theme Customizer */}
+      {activeTheme === 'citrus' && (
+        <div className="space-y-5 rounded-2xl border border-slate-200 bg-white p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+            <div className="flex items-center gap-2.5">
+              <Palette className="h-5 w-5" style={{ color: ctr.primaryColor }} />
+              <div>
+                <h2 className="text-sm font-bold text-slate-900">
+                  Citrus Meadow Theme Customizer
+                </h2>
+                <p className="text-xs text-slate-500">
+                  Fine-tune hero copy, announcement bar, ticker strip, and balance between leaf green and honey gold.
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                resetCitrusConfig();
+                toast.success('Citrus Meadow restored to defaults');
+              }}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              <span>Reset Citrus Defaults</span>
+            </button>
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            {CITRUS_COLOR_PRESETS.map((preset) => {
+              const isSelected = ctr.presetId === preset.id;
+              return (
+                <button
+                  key={preset.id}
+                  type="button"
+                  onClick={() => {
+                    applyCitrusColorPreset(preset.id);
+                    toast.success(`Applied "${preset.name}"`);
+                  }}
+                  className={`rounded-xl border-2 p-3 text-left transition ${
+                    isSelected ? 'border-indigo-600 bg-indigo-50/40' : 'border-slate-200 hover:border-slate-300'
+                  }`}
+                >
+                  <div className="flex items-center gap-1.5">
+                    {[preset.primaryColor, preset.secondaryColor, preset.accentColor, preset.sunColor, preset.glowColor].map(
+                      (hex) => (
+                        <span
+                          key={hex}
+                          className="h-4 w-4 rounded-full border border-slate-300"
+                          style={{ backgroundColor: hex }}
+                        />
+                      )
+                    )}
+                  </div>
+                  <p className="mt-2 text-xs font-bold text-slate-900">{preset.name}</p>
+                  <p className="mt-0.5 text-[10.5px] text-slate-500">{preset.desc}</p>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="grid gap-3 md:grid-cols-2">
+            <div>
+              <label className="mb-1 block text-[11px] font-semibold text-slate-700">Announcement Strip</label>
+              <input
+                value={ctr.announcementText || ''}
+                onChange={(e) => updateCitrusConfig({ announcementText: e.target.value })}
+                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs outline-none focus:border-indigo-500"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-[11px] font-semibold text-slate-700">Hotline Number</label>
+              <input
+                value={ctr.hotlineText || ''}
+                onChange={(e) => updateCitrusConfig({ hotlineText: e.target.value })}
+                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs outline-none focus:border-indigo-500"
+              />
+            </div>
+            <div className="md:col-span-2">
+              <label className="mb-1 block text-[11px] font-semibold text-slate-700">Hero Headline</label>
+              <input
+                value={ctr.heroTitle || ''}
+                onChange={(e) => updateCitrusConfig({ heroTitle: e.target.value })}
+                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs outline-none focus:border-indigo-500"
+              />
+            </div>
+            <div className="md:col-span-2">
+              <label className="mb-1 block text-[11px] font-semibold text-slate-700">Ticker Strip Text</label>
+              <input
+                value={ctr.tickerText || ''}
+                onChange={(e) => updateCitrusConfig({ tickerText: e.target.value })}
+                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs outline-none focus:border-indigo-500"
+              />
+            </div>
+          </div>
+
+          <div className="flex flex-wrap gap-3 pt-1">
+            {[
+              ['showTicker', 'Honey-Gold Ticker'],
+              ['showCategories', 'Market Categories'],
+              ['showPromoCards', 'Dual Promo Cards'],
+              ['showGuarantees', 'Guarantee Strip'],
+            ].map(([key, label]) => (
+              <label
+                key={key}
+                className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700"
+              >
+                <input
+                  type="checkbox"
+                  checked={ctr[key] !== false}
+                  onChange={(e) => updateCitrusConfig({ [key]: e.target.checked })}
+                />
+                <span>{label}</span>
+              </label>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Botanica Mint Theme Customizer */}
       {activeTheme === 'mint' && (

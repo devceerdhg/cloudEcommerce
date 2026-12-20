@@ -601,20 +601,107 @@ export const DEFAULT_MINT_CONFIG = {
     'https://images.unsplash.com/photo-1540555700478-4be289fbecef?auto=format&fit=crop&w=1100&q=80',
 };
 
+export const CITRUS_COLOR_PRESETS = [
+  {
+    id: 'citrus-meadow',
+    name: 'Citrus Meadow (Uploaded)',
+    desc: 'Your exact 5-color palette: #5F9C3F · #7BB662 · #F5BD1E · #FFE134 · #FFF347',
+    primaryColor: '#5F9C3F',
+    primaryDarkColor: '#45782B',
+    secondaryColor: '#7BB662',
+    accentColor: '#F5BD1E',
+    sunColor: '#FFE134',
+    glowColor: '#FFF347',
+    canvasColor: '#FAFBF2',
+    tintColor: '#EFF5E8',
+    inkColor: '#1F3314',
+    mutedColor: '#4E6542',
+    lineColor: '#D6E4C9',
+  },
+  {
+    id: 'golden-harvest',
+    name: 'Golden Honey Emphasis',
+    desc: 'Warmer honey-gold forward balance using the same sunlit palette',
+    primaryColor: '#4D8231',
+    primaryDarkColor: '#375E22',
+    secondaryColor: '#7BB662',
+    accentColor: '#F5BD1E',
+    sunColor: '#FFE134',
+    glowColor: '#FFF347',
+    canvasColor: '#FFFDF2',
+    tintColor: '#FFF7CC',
+    inkColor: '#253118',
+    mutedColor: '#5C6643',
+    lineColor: '#EAE0B0',
+  },
+];
+
+export const DEFAULT_CITRUS_CONFIG = {
+  presetId: 'citrus-meadow',
+  primaryColor: '#5F9C3F',
+  primaryDarkColor: '#45782B',
+  secondaryColor: '#7BB662',
+  accentColor: '#F5BD1E',
+  sunColor: '#FFE134',
+  glowColor: '#FFF347',
+  canvasColor: '#FAFBF2',
+  tintColor: '#EFF5E8',
+  inkColor: '#1F3314',
+  mutedColor: '#4E6542',
+  lineColor: '#D6E4C9',
+
+  // Header & Copy
+  announcementText: 'FRESH FARM HARVEST · FREE DELIVERY OVER ৳1,500 · 100% ORGANIC & NATURAL',
+  hotlineText: '+880 1700-000000',
+  searchPlaceholder: 'Search fresh honey, organic oils, seasonal picks, spices...',
+  tickerText: '100% NATURAL SOURCE  ·  SUN-RIPENED & PURE  ·  SEALED FRESH PACKAGING  ·  CASH ON DELIVERY ACROSS BANGLADESH',
+
+  // Hero Copy
+  heroEyebrow: 'SUNLIT ORGANIC MARKET',
+  heroTitle: 'Naturally bright, pure goodness every single day.',
+  heroSubtitle:
+    'Freshly sourced farm essentials packed with real flavor and zero chemicals — straight from trusted growers to your kitchen.',
+  heroPrimaryCta: 'Shop Fresh Now',
+  heroPrimaryUrl: '/shop',
+  heroSecondaryCta: 'Hot Combo Deals',
+  heroSecondaryUrl: '/campaigns',
+  heroBadgeText: '100% Pure',
+  heroImageUrl:
+    'https://images.unsplash.com/photo-1610832958506-aa56368176cf?auto=format&fit=crop&w=1200&q=85',
+
+  // Section Toggles
+  showTicker: true,
+  showCategories: true,
+  showPromoCards: true,
+  showGuarantees: true,
+
+  // Dual Promo Cards
+  promoLeftEyebrow: 'HONEY & GOLD EDIT',
+  promoLeftTitle: 'Weekly Saver Bundles',
+  promoLeftSub: 'Pick family combo packs and save more on daily pantry favorites.',
+  promoLeftUrl: '/campaigns',
+  promoRightEyebrow: 'MEADOW FRESH',
+  promoRightTitle: 'New Season Arrivals',
+  promoRightSub: 'Freshly restocked pure essentials ready for fast delivery.',
+  promoRightUrl: '/shop?sort=newest',
+};
+
 export const DEFAULT_THEME_ASSIGNMENTS = {
   default: 'beauty',
   marketplace: 'marketplace',
   fashion: 'fashion',
   organic: 'organic',
   mint: 'beauty',
+  citrus: 'organic',
 };
 
 export const DEFAULT_SITE_THEME_CONFIG = {
-  activeTheme: 'default', // 'default' | 'marketplace' | 'fashion' | 'organic' | 'mint'
+  activeTheme: 'default', // 'default' | 'marketplace' | 'fashion' | 'organic' | 'mint' | 'citrus'
   marketplace: DEFAULT_MARKETPLACE_CONFIG,
   fashion: DEFAULT_FASHION_CONFIG,
   organic: DEFAULT_ORGANIC_CONFIG,
   mint: DEFAULT_MINT_CONFIG,
+  citrus: DEFAULT_CITRUS_CONFIG,
   themeCategories: DEFAULT_THEME_CATEGORIES,
   themeAssignments: DEFAULT_THEME_ASSIGNMENTS,
 };
@@ -625,6 +712,7 @@ export function mergeSiteThemeConfig(remote) {
   const fsh = remote.fashion || {};
   const org = remote.organic || {};
   const mnt = remote.mint || {};
+  const ctr = remote.citrus || {};
   const cats =
     Array.isArray(remote.themeCategories) && remote.themeCategories.length > 0
       ? remote.themeCategories
@@ -633,7 +721,8 @@ export function mergeSiteThemeConfig(remote) {
     remote.activeTheme === 'marketplace' ||
     remote.activeTheme === 'fashion' ||
     remote.activeTheme === 'organic' ||
-    remote.activeTheme === 'mint'
+    remote.activeTheme === 'mint' ||
+    remote.activeTheme === 'citrus'
       ? remote.activeTheme
       : 'default';
   return {
@@ -673,6 +762,10 @@ export function mergeSiteThemeConfig(remote) {
     mint: {
       ...DEFAULT_MINT_CONFIG,
       ...mnt,
+    },
+    citrus: {
+      ...DEFAULT_CITRUS_CONFIG,
+      ...ctr,
     },
     themeCategories: cats,
     themeAssignments: {

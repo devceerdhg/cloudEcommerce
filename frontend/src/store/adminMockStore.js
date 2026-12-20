@@ -1,6 +1,8 @@
 import { create } from 'zustand';
 import { storeConfigApi } from '../api/storeConfig.api';
 import {
+  CITRUS_COLOR_PRESETS,
+  DEFAULT_CITRUS_CONFIG,
   DEFAULT_FASHION_CONFIG,
   DEFAULT_MARKETPLACE_CONFIG,
   DEFAULT_MINT_CONFIG,
@@ -789,9 +791,53 @@ export const useAdminMockStore = create((set, get) => ({
         themeId === 'marketplace' ||
         themeId === 'fashion' ||
         themeId === 'organic' ||
-        themeId === 'mint'
+        themeId === 'mint' ||
+        themeId === 'citrus'
           ? themeId
           : 'default',
+    })),
+
+  updateCitrusConfig: (patch) =>
+    updateAndSync(set, get, 'siteThemeConfig', (s) => {
+      const current = s.siteThemeConfig ?? DEFAULT_SITE_THEME_CONFIG;
+      return {
+        ...current,
+        citrus: {
+          ...(current.citrus ?? DEFAULT_CITRUS_CONFIG),
+          ...patch,
+        },
+      };
+    }),
+
+  applyCitrusColorPreset: (presetId) =>
+    updateAndSync(set, get, 'siteThemeConfig', (s) => {
+      const preset =
+        CITRUS_COLOR_PRESETS.find((p) => p.id === presetId) || CITRUS_COLOR_PRESETS[0];
+      const current = s.siteThemeConfig ?? DEFAULT_SITE_THEME_CONFIG;
+      return {
+        ...current,
+        citrus: {
+          ...(current.citrus ?? DEFAULT_CITRUS_CONFIG),
+          presetId: preset.id,
+          primaryColor: preset.primaryColor,
+          primaryDarkColor: preset.primaryDarkColor,
+          secondaryColor: preset.secondaryColor,
+          accentColor: preset.accentColor,
+          sunColor: preset.sunColor,
+          glowColor: preset.glowColor,
+          canvasColor: preset.canvasColor,
+          tintColor: preset.tintColor,
+          inkColor: preset.inkColor,
+          mutedColor: preset.mutedColor,
+          lineColor: preset.lineColor,
+        },
+      };
+    }),
+
+  resetCitrusConfig: () =>
+    updateAndSync(set, get, 'siteThemeConfig', (s) => ({
+      ...(s.siteThemeConfig ?? DEFAULT_SITE_THEME_CONFIG),
+      citrus: DEFAULT_CITRUS_CONFIG,
     })),
 
   updateMintConfig: (patch) =>

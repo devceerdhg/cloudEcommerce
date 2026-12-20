@@ -26,6 +26,9 @@ const OrganicHomePage = lazyWithRetry(() =>
 const MintHomePage = lazyWithRetry(() =>
   import('./MintHomePage').then((m) => ({ default: m.MintHomePage }))
 );
+const CitrusHomePage = lazyWithRetry(() =>
+  import('./CitrusHomePage').then((m) => ({ default: m.CitrusHomePage }))
+);
 
 function DefaultBoutiqueHomePage() {
   const storefrontCms = useAdminMockStore((s) => s.storefrontCms);
@@ -247,6 +250,13 @@ export function HomePage() {
     return (
       <Suspense fallback={<div className="min-h-[60vh]" />}>
         <MintHomePage />
+      </Suspense>
+    );
+  }
+  if (activeTheme === 'citrus') {
+    return (
+      <Suspense fallback={<div className="min-h-[60vh]" />}>
+        <CitrusHomePage />
       </Suspense>
     );
   }
