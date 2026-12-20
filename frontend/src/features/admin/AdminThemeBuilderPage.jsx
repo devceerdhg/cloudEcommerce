@@ -18,6 +18,7 @@ import { adminApi } from '../../api/admin.api';
 import { CustomSelect } from '../../components/common/FormControls';
 import { useConfirm } from '../../components/common/ConfirmDialog';
 import { ThemeTemplatePreview } from '../../components/admin/ThemeTemplatePreview';
+import { ACTIVE_THEME_PARTS_KEY } from '../../hooks/useActiveThemeParts';
 
 const THEME_TYPES = [
   { value: 'HEADER', label: 'Header' },
@@ -83,8 +84,16 @@ export function AdminThemeBuilderPage() {
     const nextStatus = tpl.status === 'ACTIVE' ? 'DRAFT' : 'ACTIVE';
     try {
       await adminApi.updateAdminCmsTemplate(tpl._id, { status: nextStatus });
-      toast.success(`"${tpl.name}" set to ${nextStatus}`);
+      const isExclusive = tpl.type !== 'POPUP';
+      toast.success(
+        nextStatus === 'ACTIVE'
+          ? isExclusive
+            ? `"${tpl.name}" is now LIVE on storefront! Other ${tpl.type} designs set to DRAFT.`
+            : `"${tpl.name}" popup is now ACTIVE!`
+          : `"${tpl.name}" set to DRAFT (falls back to Appearance Theme).`
+      );
       queryClient.invalidateQueries({ queryKey: ['cms', 'admin', 'templates'] });
+      queryClient.invalidateQueries({ queryKey: ACTIVE_THEME_PARTS_KEY });
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to update status');
     }
@@ -114,6 +123,7 @@ export function AdminThemeBuilderPage() {
       }
       setModal(null);
       queryClient.invalidateQueries({ queryKey: ['cms', 'admin', 'templates'] });
+      queryClient.invalidateQueries({ queryKey: ACTIVE_THEME_PARTS_KEY });
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to save template');
     } finally {
@@ -133,6 +143,7 @@ export function AdminThemeBuilderPage() {
       await adminApi.deleteAdminCmsTemplate(tpl._id);
       toast.success('Template deleted');
       queryClient.invalidateQueries({ queryKey: ['cms', 'admin', 'templates'] });
+      queryClient.invalidateQueries({ queryKey: ACTIVE_THEME_PARTS_KEY });
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to delete');
     }
@@ -291,10 +302,15 @@ export function AdminThemeBuilderPage() {
               {themeParts.map((tpl) => {
                 const dm = tpl.builderData?.pageSettings?.designMeta || {};
                 const typeLabel = THEME_TYPES.find((t) => t.value === tpl.type)?.label || tpl.type;
+                const isLive = tpl.status === 'ACTIVE';
                 return (
                   <div
                     key={tpl._id}
-                    className="group flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs transition hover:border-indigo-300 hover:shadow-md"
+                    className={`group flex flex-col justify-between overflow-hidden rounded-2xl border-2 bg-white p-4 shadow-2xs transition hover:shadow-md ${
+                      isLive
+                        ? 'border-emerald-500 ring-2 ring-emerald-500/15'
+                        : 'border-slate-200 hover:border-indigo-300'
+                    }`}
                   >
                     <div className="space-y-3">
                       <ThemeTemplatePreview template={tpl} />
@@ -319,13 +335,13 @@ export function AdminThemeBuilderPage() {
                           <button
                             type="button"
                             onClick={() => handleToggleStatus(tpl)}
-                            className={`rounded-full px-2 py-0.5 text-[10px] font-bold transition ${
+                            className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold transition ${
                               tpl.status === 'ACTIVE'
-                                ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
-                                : 'bg-slate-100 text-slate-500 hover:bg-slate-200'
+                                ? 'bg-emerald-600 text-white hover:bg-emerald-700'
+                                : 'bg-slate-100 text-slate-600 hover:bg-emerald-50 hover:text-emerald-700'
                             }`}
                           >
-                            {tpl.status}
+                            {tpl.status === 'ACTIVE' ? '● LIVE ON SITE' : 'Activate'}
                           </button>
                         </div>
 

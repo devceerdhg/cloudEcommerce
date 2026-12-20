@@ -11,6 +11,7 @@ import { formatPrice } from '../../utils/formatPrice';
 import { DEFAULT_PRODUCT_IMAGE } from '../../utils/defaultImages';
 import { useCartCampaignEvaluation } from '../../hooks/useCartCampaignEvaluation';
 import { getThemePageMeta } from '../../utils/themePageStyles';
+import { useActiveThemeParts } from '../../hooks/useActiveThemeParts';
 import {
   AppliedCampaignsSummaryRows,
   CheckoutBlockersBanner,
@@ -19,7 +20,21 @@ import {
 
 export function CartPage() {
   const queryClient = useQueryClient();
-  const activeTheme = useAdminMockStore((s) => s.siteThemeConfig?.activeTheme || 'default');
+  const siteTheme = useAdminMockStore((s) => s.siteThemeConfig?.activeTheme || 'default');
+  const { getSlotVariant } = useActiveThemeParts();
+  const tbCartVariant = getSlotVariant('CART_PAGE', '/cart');
+  const activeTheme =
+    tbCartVariant === 'progress-bar'
+      ? 'harvest'
+      : tbCartVariant === 'compact-table'
+        ? 'megabazaar'
+        : tbCartVariant === 'prime-card'
+          ? 'velvetmart'
+          : tbCartVariant === 'dark-express'
+            ? 'techmall'
+            : tbCartVariant === 'classic-split'
+              ? 'default'
+              : siteTheme;
   const meta = getThemePageMeta(activeTheme);
   const isFashion = activeTheme === 'fashion';
   const isMarketplace = activeTheme === 'marketplace';

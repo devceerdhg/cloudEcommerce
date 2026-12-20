@@ -35,6 +35,12 @@ const RegisterPage = lazyWithRetry(() =>
 const LoginPage = lazyWithRetry(() =>
   import('./features/auth/LoginPage').then((m) => ({ default: m.LoginPage }))
 );
+const ForgotPasswordPage = lazyWithRetry(() =>
+  import('./features/auth/ForgotPasswordPage').then((m) => ({ default: m.ForgotPasswordPage }))
+);
+const ResetPasswordPage = lazyWithRetry(() =>
+  import('./features/auth/ResetPasswordPage').then((m) => ({ default: m.ResetPasswordPage }))
+);
 const WishlistPage = lazyWithRetry(() =>
   import('./features/wishlist/WishlistPage').then((m) => ({ default: m.WishlistPage }))
 );
@@ -53,6 +59,9 @@ const CartPage = lazyWithRetry(() =>
 const OrderSuccessPage = lazyWithRetry(() =>
   import('./features/orders/OrderSuccessPage').then((m) => ({ default: m.OrderSuccessPage }))
 );
+const TrackOrderPage = lazyWithRetry(() =>
+  import('./features/orders/TrackOrderPage').then((m) => ({ default: m.TrackOrderPage }))
+);
 const PaymentStatusPage = lazyWithRetry(() =>
   import('./features/payment/PaymentStatusPage').then((m) => ({ default: m.PaymentStatusPage }))
 );
@@ -63,6 +72,7 @@ const CampaignPage = lazyWithRetry(() =>
   import('./features/campaign/CampaignPage').then((m) => ({ default: m.CampaignPage }))
 );
 const FunnelLandingPage = lazyWithRetry(() => import('./features/funnel/FunnelLandingPage').then((m) => ({ default: m.FunnelLandingPage })));
+const NotFoundPage = lazyWithRetry(() => import('./features/common/NotFoundPage').then((m) => ({ default: m.NotFoundPage })));
 const CmsPageView = lazyWithRetry(() => import('./features/cms/CmsPageView').then((m) => ({ default: m.CmsPageView })));
 const CmsUpdatesPage = lazyWithRetry(() => import('./features/cms/CmsUpdatesPage').then((m) => ({ default: m.CmsUpdatesPage })));
 const AdminFunnelsPage = lazyWithRetry(() => import('./features/admin/AdminFunnelsPage').then((m) => ({ default: m.AdminFunnelsPage })));
@@ -302,16 +312,20 @@ export default function App() {
             <Route path="/cart" element={<PageSuspense><CartPage /></PageSuspense>} />
             <Route path="/wishlist" element={<PageSuspense><WishlistPage /></PageSuspense>} />
             <Route path="/login" element={<PageSuspense><LoginPage /></PageSuspense>} />
+            <Route path="/forgot-password" element={<PageSuspense><ForgotPasswordPage /></PageSuspense>} />
+            <Route path="/reset-password" element={<PageSuspense><ResetPasswordPage /></PageSuspense>} />
             <Route path="/register" element={<PageSuspense><RegisterPage /></PageSuspense>} />
             <Route path="/payment/mock-gateway" element={<PageSuspense><MockGatewayPage /></PageSuspense>} />
             <Route path="/payment/status" element={<PageSuspense><PaymentStatusPage /></PageSuspense>} />
             <Route path="/checkout" element={<PageSuspense><CheckoutPage /></PageSuspense>} />
             <Route path="/order-success/:orderNumber" element={<PageSuspense><OrderSuccessPage /></PageSuspense>} />
+            <Route path="/track-order" element={<PageSuspense><TrackOrderPage /></PageSuspense>} />
 
             <Route element={<ProtectedRoute />}>
               <Route path="/account" element={<PageSuspense><AccountPage /></PageSuspense>} />
               <Route path="/orders/:orderNumber" element={<PageSuspense><OrderDetailsPage /></PageSuspense>} />
             </Route>
+            <Route path="*" element={<PageSuspense><NotFoundPage /></PageSuspense>} />
           </Route>
 
           {/* Code-split Admin Console */}

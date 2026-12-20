@@ -20,6 +20,7 @@ import { MegaBazaarProductLayout } from './layouts/MegaBazaarProductLayout';
 import { TechMallProductLayout } from './layouts/TechMallProductLayout';
 import { VelvetMartProductLayout } from './layouts/VelvetMartProductLayout';
 import { SizeGuideButton } from './SizeGuideButton';
+import { useActiveThemeParts } from '../../hooks/useActiveThemeParts';
 
 export function ProductDetailsPage() {
   const { slug } = useParams();
@@ -38,6 +39,8 @@ export function ProductDetailsPage() {
   const toggleWishlist = useWishlistStore((s) => s.toggleItem);
   const productPageStyle = useAdminMockStore((s) => s.storefrontCms?.productPageStyle || 'default');
   const activeSiteTheme = useAdminMockStore((s) => s.siteThemeConfig?.activeTheme || 'default');
+  const { getSlotVariant } = useActiveThemeParts();
+  const tbSingleVariant = getSlotVariant('SINGLE_PRODUCT', `/product/${slug}`);
   const lowStockThreshold = useAdminMockStore((s) => s.generalSettings?.lowStockThreshold ?? 8);
 
   const { data, isLoading, isError, error, refetch } = useQuery({
@@ -266,17 +269,27 @@ export function ProductDetailsPage() {
   };
 
   const LayoutComponent =
-    activeSiteTheme === 'megabazaar'
+    tbSingleVariant === '3col-market'
       ? MegaBazaarProductLayout
-      : activeSiteTheme === 'techmall'
+      : tbSingleVariant === 'dark-stage'
         ? TechMallProductLayout
-        : activeSiteTheme === 'velvetmart'
+        : tbSingleVariant === 'mosaic-prime'
           ? VelvetMartProductLayout
-          : productPageStyle === 'trust-showcase'
+          : tbSingleVariant === 'story-funnel'
             ? TrustShowcaseLayout
-            : productPageStyle === 'minimal-boutique'
-              ? MinimalBoutiqueLayout
-              : DefaultProductLayout;
+            : tbSingleVariant === 'split-classic'
+              ? DefaultProductLayout
+              : activeSiteTheme === 'megabazaar'
+                ? MegaBazaarProductLayout
+                : activeSiteTheme === 'techmall'
+                  ? TechMallProductLayout
+                  : activeSiteTheme === 'velvetmart'
+                    ? VelvetMartProductLayout
+                    : productPageStyle === 'trust-showcase'
+                      ? TrustShowcaseLayout
+                      : productPageStyle === 'minimal-boutique'
+                        ? MinimalBoutiqueLayout
+                        : DefaultProductLayout;
 
   return (
     <>

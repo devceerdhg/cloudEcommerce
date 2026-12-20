@@ -62,7 +62,16 @@ import { MobileBottomNav } from './MobileBottomNav';
 import { FloatingSupportWidget } from './FloatingSupportWidget';
 import { CartDrawer } from '../shop/CartDrawer';
 import { FlyToCartOverlay } from '../shop/FlyToCartOverlay';
+import { ThemeBuilderPopupHost } from './ThemeBuilderPopupHost';
+import { useActiveThemeParts } from '../../hooks/useActiveThemeParts';
 import { useAdminMockStore } from '../../store/adminMockStore';
+
+const ThemeBuilderHeader = lazyWithRetry(() =>
+  import('./ThemeBuilderHeader').then((m) => ({ default: m.ThemeBuilderHeader }))
+);
+const ThemeBuilderFooter = lazyWithRetry(() =>
+  import('./ThemeBuilderFooter').then((m) => ({ default: m.ThemeBuilderFooter }))
+);
 import { useAuthStore } from '../../store/authStore';
 import {
   DEFAULT_CITRUS_CONFIG,
@@ -103,6 +112,9 @@ export function MainLayout() {
   const vm = useAdminMockStore((s) => s.siteThemeConfig?.velvetmart) || DEFAULT_VELVETMART_CONFIG;
   const user = useAuthStore((s) => s.user);
   const location = useLocation();
+  const { popups: activePopups, getSlotVariant } = useActiveThemeParts();
+  const tbHeaderVariant = getSlotVariant('HEADER', location.pathname);
+  const tbFooterVariant = getSlotVariant('FOOTER', location.pathname);
 
   const isMarketplace = activeTheme === 'marketplace';
   const isMegaBazaar = activeTheme === 'megabazaar';
@@ -359,7 +371,11 @@ export function MainLayout() {
 
   return (
     <div className="flex min-h-screen flex-col bg-canvas text-ink">
-      {isMarketplace ? (
+      {tbHeaderVariant ? (
+        <Suspense fallback={<div className="h-20 border-b border-line bg-white" />}>
+          <ThemeBuilderHeader variant={tbHeaderVariant} />
+        </Suspense>
+      ) : isMarketplace ? (
         <Suspense fallback={<div className="h-24 border-b border-line bg-white" />}>
           <MarketplaceNavbar />
         </Suspense>
@@ -411,7 +427,11 @@ export function MainLayout() {
           <Outlet />
         </div>
       </main>
-      {isMarketplace ? (
+      {tbFooterVariant ? (
+        <Suspense fallback={null}>
+          <ThemeBuilderFooter variant={tbFooterVariant} />
+        </Suspense>
+      ) : isMarketplace ? (
         <Suspense fallback={null}>
           <MarketplaceFooter />
         </Suspense>
@@ -454,6 +474,7 @@ export function MainLayout() {
       <FloatingSupportWidget />
       <CartDrawer />
       <FlyToCartOverlay />
+      <ThemeBuilderPopupHost popups={activePopups} />
     </div>
   );
 }

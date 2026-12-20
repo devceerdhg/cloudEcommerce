@@ -28,6 +28,17 @@ const VALID_TEMPLATE_TYPES = [
   'NOT_FOUND_404',
   'POPUP',
 ];
+// Exclusive single-active slot types (only 1 template per type can be ACTIVE at once).
+// POPUP allows multiple ACTIVE simultaneously.
+const EXCLUSIVE_SLOT_TYPES = [
+  'HEADER',
+  'FOOTER',
+  'SINGLE_PRODUCT',
+  'PRODUCT_ARCHIVE',
+  'CART_PAGE',
+  'CHECKOUT_PAGE',
+  'NOT_FOUND_404',
+];
 const MAX_REVISIONS = 10;
 
 function makeSlug(raw = '', fallback = 'item') {
@@ -456,6 +467,27 @@ export async function getPublicHomepage() {
   };
 }
 
+export async function getPublicActiveThemeParts() {
+  await ensureDefaultBuilderTemplates();
+  const activeDocs = await CmsThemeTemplate.find({
+    status: 'ACTIVE',
+    type: { $in: [...EXCLUSIVE_SLOT_TYPES, 'POPUP'] },
+  })
+    .sort({ updatedAt: -1 })
+    .lean();
+
+  const slots = {};
+  const popups = [];
+  for (const doc of activeDocs) {
+    if (doc.type === 'POPUP') {
+      popups.push(doc);
+    } else if (!slots[doc.type]) {
+      slots[doc.type] = doc;
+    }
+  }
+  return { slots, popups };
+}
+
 // --- THEME & TEMPLATE LIBRARY ---
 export async function listAdminTemplates({ q, type, category, status } = {}) {
   await ensureDefaultBuilderTemplates();
@@ -484,6 +516,14 @@ export async function createAdminTemplate(payload = {}, actor = null) {
       ? cloneJson(payload.builderData)
       : createEmptyBuilderData(layoutMode);
 
+  const nextStatus = payload.status === 'DRAFT' ? 'DRAFT' : 'ACTIVE';
+  if (nextStatus === 'ACTIVE' && EXCLUSIVE_SLOT_TYPES.includes(type)) {
+    await CmsThemeTemplate.updateMany(
+      { type, status: 'ACTIVE' },
+      { $set: { status: 'DRAFT' } }
+    );
+  }
+
   const doc = await CmsThemeTemplate.create({
     name,
     slug,
@@ -495,7 +535,7 @@ export async function createAdminTemplate(payload = {}, actor = null) {
     popupConfig: payload.popupConfig || undefined,
     thumbnailUrl: String(payload.thumbnailUrl || '').trim(),
     isSystemPreset: false,
-    status: payload.status === 'DRAFT' ? 'DRAFT' : 'ACTIVE',
+    status: nextStatus,
     builderData,
     createdBy: actor?.name || 'Admin',
   });
@@ -527,6 +567,12 @@ export async function updateAdminTemplate(id, payload = {}) {
   if (payload.builderData && typeof payload.builderData === 'object') {
     tpl.builderData = cloneJson(payload.builderData);
     tpl.markModified('builderData');
+  }
+  if (tpl.status === 'ACTIVE' && EXCLUSIVE_SLOT_TYPES.includes(tpl.type)) {
+    await CmsThemeTemplate.updateMany(
+      { type: tpl.type, _id: { $ne: tpl._id }, status: 'ACTIVE' },
+      { $set: { status: 'DRAFT' } }
+    );
   }
   await tpl.save();
   return tpl.toObject();

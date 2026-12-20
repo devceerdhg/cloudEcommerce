@@ -9,6 +9,7 @@ import {
   deleteAdminPostHandler,
   deleteAdminTemplateHandler,
   getAdminGlobalKitHandler,
+  getPublicActiveThemePartsHandler,
   getPublicBootstrapHandler,
   getPublicGlobalKitHandler,
   getPublicHomepageHandler,
@@ -38,6 +39,7 @@ const router = Router();
 router.get('/public/bootstrap', publicCache(60), getPublicBootstrapHandler);
 router.get('/public/homepage', publicCache(60), getPublicHomepageHandler);
 router.get('/public/global-kit', publicCache(60), getPublicGlobalKitHandler);
+router.get('/public/active-theme-parts', getPublicActiveThemePartsHandler);
 router.get('/public/pages/:slug', publicCache(60), getPublicPageHandler);
 router.get('/public/posts', publicCache(60), listPublicPostsHandler);
 router.get('/public/posts/:slug', publicCache(60), getPublicPostHandler);

@@ -8,6 +8,7 @@ import {
   deleteAdminPost,
   deleteAdminTemplate,
   getGlobalKit,
+  getPublicActiveThemeParts,
   getPublicCmsBootstrap,
   getPublicHomepage,
   getPublicPageBySlug,
@@ -44,6 +45,12 @@ export const getPublicHomepageHandler = asyncHandler(async (_req, res) => {
 export const getPublicGlobalKitHandler = asyncHandler(async (_req, res) => {
   const globalKit = await getGlobalKit();
   return res.status(200).json(new ApiResponse(200, { globalKit }, 'Global kit fetched'));
+});
+
+export const getPublicActiveThemePartsHandler = asyncHandler(async (_req, res) => {
+  const data = await getPublicActiveThemeParts();
+  res.set('Cache-Control', 'no-store');
+  return res.status(200).json(new ApiResponse(200, data, 'Active theme parts fetched'));
 });
 
 export const getPublicPageHandler = asyncHandler(async (req, res) => {

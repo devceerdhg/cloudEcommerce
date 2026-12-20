@@ -17,6 +17,7 @@ import { CustomSelect } from '../../components/common/FormControls';
 import { SHOP_HEADER_IMAGE } from '../../utils/defaultImages';
 import { trackEvent } from '../../utils/tracker';
 import { useAdminMockStore } from '../../store/adminMockStore';
+import { useActiveThemeParts } from '../../hooks/useActiveThemeParts';
 import {
   DEFAULT_CITRUS_CONFIG,
   DEFAULT_FASHION_CONFIG,
@@ -35,21 +36,35 @@ export function ShopPage() {
   const loadMoreRef = useRef(null);
 
   const activeSiteTheme = useAdminMockStore((s) => s.siteThemeConfig?.activeTheme || 'default');
+  const { getSlotVariant } = useActiveThemeParts();
+  const tbArchiveVariant = getSlotVariant('PRODUCT_ARCHIVE', '/shop');
+  const effectiveTheme =
+    tbArchiveVariant === 'flash-5col'
+      ? 'megabazaar'
+      : tbArchiveVariant === 'spec-list'
+        ? 'techmall'
+        : tbArchiveVariant === 'spotlight-mix'
+          ? 'velvetmart'
+          : tbArchiveVariant === 'lookbook'
+            ? 'fashion'
+            : tbArchiveVariant === 'sidebar-grid'
+              ? 'default'
+              : activeSiteTheme;
   const mp = useAdminMockStore((s) => s.siteThemeConfig?.marketplace) || DEFAULT_MARKETPLACE_CONFIG;
   const fsh = useAdminMockStore((s) => s.siteThemeConfig?.fashion) || DEFAULT_FASHION_CONFIG;
   const org = useAdminMockStore((s) => s.siteThemeConfig?.organic) || DEFAULT_ORGANIC_CONFIG;
   const mnt = useAdminMockStore((s) => s.siteThemeConfig?.mint) || DEFAULT_MINT_CONFIG;
   const ctr = useAdminMockStore((s) => s.siteThemeConfig?.citrus) || DEFAULT_CITRUS_CONFIG;
   const hrv = useAdminMockStore((s) => s.siteThemeConfig?.harvest) || DEFAULT_HARVEST_CONFIG;
-  const isMarketplace = activeSiteTheme === 'marketplace';
-  const isMint = activeSiteTheme === 'mint';
-  const isCitrus = activeSiteTheme === 'citrus';
-  const isHarvest = activeSiteTheme === 'harvest';
-  const isFashion = activeSiteTheme === 'fashion';
-  const isOrganic = activeSiteTheme === 'organic';
-  const isMegaBazaar = activeSiteTheme === 'megabazaar';
-  const isTechMall = activeSiteTheme === 'techmall';
-  const isVelvetMart = activeSiteTheme === 'velvetmart';
+  const isMarketplace = effectiveTheme === 'marketplace';
+  const isMint = effectiveTheme === 'mint';
+  const isCitrus = effectiveTheme === 'citrus';
+  const isHarvest = effectiveTheme === 'harvest';
+  const isFashion = effectiveTheme === 'fashion';
+  const isOrganic = effectiveTheme === 'organic';
+  const isMegaBazaar = effectiveTheme === 'megabazaar';
+  const isTechMall = effectiveTheme === 'techmall';
+  const isVelvetMart = effectiveTheme === 'velvetmart';
 
   const catalogEyebrow = isFashion
     ? 'Atelier Collection'
