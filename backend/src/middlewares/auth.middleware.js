@@ -5,6 +5,10 @@ import { User } from '../models/user.model.js';
 import { ApiError } from '../utils/ApiError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 
+/** A token is stale if it was issued before the user's last password change. */
+export const isTokenStale = (decoded, user) =>
+  Boolean(user?.passwordChangedAt && decoded?.iat && decoded.iat * 1000 < user.passwordChangedAt.getTime());
+
 export const protect = asyncHandler(async (req, _res, next) => {
   const authHeader = req.headers.authorization;
   const token =
@@ -26,6 +30,9 @@ export const protect = asyncHandler(async (req, _res, next) => {
   if (!user || !user.isActive) {
     throw new ApiError(401, 'User account not found or inactive');
   }
+  if (isTokenStale(decoded, user)) {
+    throw new ApiError(401, 'Session expired after a password change. Please sign in again.');
+  }
 
   req.user = user;
   next();
@@ -45,7 +52,7 @@ export const optionalProtect = asyncHandler(async (req, _res, next) => {
   try {
     const decoded = jwt.verify(token, env.jwtAccessSecret);
     const user = await User.findById(decoded.sub);
-    req.user = user && user.isActive ? user : null;
+    req.user = user && user.isActive && !isTokenStale(decoded, user) ? user : null;
   } catch {
     req.user = null;
   }

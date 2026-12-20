@@ -71,6 +71,22 @@ const userSchema = new mongoose.Schema(
       type: String,
       select: false,
     },
+    // --- Security ---
+    emailVerified: { type: Boolean, default: false },
+    phoneVerified: { type: Boolean, default: false },
+    loyaltyPoints: { type: Number, default: 0, min: 0 },
+    storeCredit: { type: Number, default: 0, min: 0 },
+    failedLoginAttempts: { type: Number, default: 0, select: false },
+    lockUntil: { type: Date, default: null, select: false },
+    passwordChangedAt: { type: Date, default: null },
+    twoFactor: {
+      enabled: { type: Boolean, default: false },
+      secretEnc: { type: String, default: '', select: false },
+      pendingSecretEnc: { type: String, default: '', select: false },
+      backupCodeHashes: { type: [String], default: [], select: false },
+      lastUsedCounter: { type: Number, default: 0, select: false },
+      enabledAt: { type: Date, default: null },
+    },
     isActive: {
       type: Boolean,
       default: true,
@@ -79,10 +95,20 @@ const userSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+userSchema.index({ phone: 1 });
+
 userSchema.pre('save', async function () {
   if (!this.isModified('passwordHash')) return;
   this.passwordHash = await bcrypt.hash(this.passwordHash, 10);
+  if (!this.isNew) {
+    // Invalidate access tokens issued before this moment (1s grace for same-second reissue).
+    this.passwordChangedAt = new Date(Date.now() - 1000);
+  }
 });
+
+userSchema.methods.isLocked = function () {
+  return Boolean(this.lockUntil && this.lockUntil.getTime() > Date.now());
+};
 
 userSchema.methods.comparePassword = async function (candidatePassword) {
   return bcrypt.compare(candidatePassword, this.passwordHash);
@@ -101,6 +127,11 @@ userSchema.methods.toSafeObject = function () {
     staffRoleName: this.staffRoleName || '',
     permissions: getEffectivePermissions(this),
     addresses: this.addresses,
+    emailVerified: Boolean(this.emailVerified),
+    phoneVerified: Boolean(this.phoneVerified),
+    twoFactorEnabled: Boolean(this.twoFactor?.enabled),
+    loyaltyPoints: Number(this.loyaltyPoints || 0),
+    storeCredit: Number(this.storeCredit || 0),
     preferences: {
       orderEmails: this.preferences?.orderEmails ?? true,
       orderSms: this.preferences?.orderSms ?? true,

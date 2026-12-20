@@ -1,4 +1,5 @@
 import { env } from '../config/env.js';
+import { captureException } from '../config/monitoring.js';
 
 export const notFoundHandler = (req, res) => {
   res.status(404).json({
@@ -7,7 +8,7 @@ export const notFoundHandler = (req, res) => {
   });
 };
 
-export const errorHandler = (err, _req, res, _next) => {
+export const errorHandler = (err, req, res, _next) => {
   let statusCode = err.statusCode || 500;
   let message = err.message || 'Internal Server Error';
 
@@ -23,6 +24,15 @@ export const errorHandler = (err, _req, res, _next) => {
     message = Object.values(err.errors)
       .map((item) => item.message)
       .join(', ');
+  }
+
+  if (statusCode >= 500) {
+    captureException(err, {
+      method: req?.method,
+      url: req?.originalUrl,
+      statusCode,
+      userId: req?.user?._id ? String(req.user._id) : undefined,
+    });
   }
 
   res.status(statusCode).json({

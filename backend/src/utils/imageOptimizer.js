@@ -1,15 +1,12 @@
-import fs from 'fs';
 import path from 'path';
 import sharp from 'sharp';
 import { Category } from '../models/category.model.js';
 import { Product } from '../models/product.model.js';
 import { StoreConfig } from '../models/storeConfig.model.js';
 import { User } from '../models/user.model.js';
+import { deleteObject, saveObject, UPLOAD_DIR } from '../services/storage.service.js';
 
-export const UPLOAD_DIR = path.resolve('uploads');
-if (!fs.existsSync(UPLOAD_DIR)) {
-  fs.mkdirSync(UPLOAD_DIR, { recursive: true });
-}
+export { UPLOAD_DIR };
 
 export const IMAGE_PRESETS = {
   product: { width: 1000, height: 1250, defaultFit: 'cover' },
@@ -37,9 +34,8 @@ export async function optimizeBufferToWebp(buffer, options = {}) {
   const clampedQuality = Math.min(95, Math.max(35, Number(quality) || 78));
 
   const filename = `${prefix}-${Date.now()}-${Math.round(Math.random() * 1e6)}.webp`;
-  const outputPath = path.join(UPLOAD_DIR, filename);
 
-  const info = await sharp(buffer)
+  const { data: webpBuffer, info } = await sharp(buffer)
     .rotate()
     .resize(config.width, config.height, {
       fit: resolvedFit,
@@ -47,11 +43,14 @@ export async function optimizeBufferToWebp(buffer, options = {}) {
       withoutEnlargement: true,
     })
     .webp({ quality: clampedQuality, effort: 4 })
-    .toFile(outputPath);
+    .toBuffer({ resolveWithObject: true });
+
+  const stored = await saveObject({ filename, buffer: webpBuffer, contentType: 'image/webp' });
 
   return {
-    url: `/uploads/${filename}`,
+    url: stored.url,
     publicId: filename,
+    storageDriver: stored.driver,
     format: 'webp',
     width: info.width,
     size: info.size,
@@ -166,14 +165,11 @@ export async function cleanupUnusedUploadedImages(candidateUrls = []) {
       continue;
     }
 
-    const filePath = path.join(UPLOAD_DIR, filename);
     try {
-      if (fs.existsSync(filePath)) {
-        await fs.promises.unlink(filePath);
-        deletedFiles += 1;
-      }
+      const removed = await deleteObject(filename);
+      if (removed) deletedFiles += 1;
     } catch {
-      // Ignore filesystem race errors
+      // Ignore storage race errors
     }
   }
 

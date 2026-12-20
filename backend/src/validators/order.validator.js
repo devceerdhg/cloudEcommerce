@@ -25,7 +25,7 @@ export const createOrderSchema = z.object({
       customFields: z.record(z.string(), z.any()).optional(),
     }),
     deliveryMethod: z.enum(['STANDARD', 'EXPRESS']).default('STANDARD'),
-    paymentMethod: z.enum(['COD', 'SSLCOMMERZ']),
+    paymentMethod: z.enum(['COD', 'SSLCOMMERZ', 'BKASH', 'NAGAD']),
     notes: z.string().trim().max(500).optional(),
     couponCode: z.string().trim().nullable().optional(),
     campaignSlug: z.string().trim().nullable().optional(),
@@ -149,7 +149,7 @@ export const editOrderSchema = z.object({
       })
       .optional(),
     deliveryMethod: z.enum(['STANDARD', 'EXPRESS']).optional(),
-    paymentMethod: z.enum(['COD', 'SSLCOMMERZ']).optional(),
+    paymentMethod: z.enum(['COD', 'SSLCOMMERZ', 'BKASH', 'NAGAD']).optional(),
     paymentStatus: z.enum(['PENDING', 'PAID', 'FAILED', 'CANCELLED', 'REFUNDED']).optional(),
     shippingFee: z.coerce.number().min(0).optional(),
     discountAmount: z.coerce.number().min(0).optional(),

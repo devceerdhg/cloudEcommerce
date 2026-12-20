@@ -21,7 +21,7 @@ const paymentSchema = new mongoose.Schema(
     },
     gateway: {
       type: String,
-      enum: ['COD', 'SSLCOMMERZ'],
+      enum: ['COD', 'SSLCOMMERZ', 'BKASH', 'NAGAD'],
       required: true,
     },
     amount: {

@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { formatPrice } from '../../../utils/formatPrice';
 import { DEFAULT_PRODUCT_IMAGE } from '../../../utils/defaultImages';
+import { RewardsWalletCard } from './RewardsWalletCard';
 
 export function AccountOverviewTab({ user, orders, wishlistItems, onSelectTab }) {
   const defaultAddress =
@@ -19,6 +20,7 @@ export function AccountOverviewTab({ user, orders, wishlistItems, onSelectTab })
 
   return (
     <div className="space-y-6">
+      <RewardsWalletCard />
       {/* Recent Orders Snapshot */}
       <section className="rounded-2xl border border-line bg-white p-5 sm:rounded-3xl sm:p-7">
         <div className="flex items-center justify-between gap-3 border-b border-line pb-4">

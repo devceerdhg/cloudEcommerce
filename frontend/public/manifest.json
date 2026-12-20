@@ -1,0 +1,17 @@
+{
+  "name": "Maison Rose — Everyday Essentials & Modern Living",
+  "short_name": "Maison Rose",
+  "description": "Fast, mobile-first shopping across Bangladesh with cash on delivery and secure online payments.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FAF7F5",
+  "theme_color": "#1F171A",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

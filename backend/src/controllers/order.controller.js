@@ -18,6 +18,8 @@ import {
   generateOrderNumber,
   restoreStock,
 } from '../services/order.service.js';
+import { getOrderCreationNote, isOnlinePaymentMethod } from '../services/orderHelpers.service.js';
+import { earnPointsForOrder } from '../services/loyalty.service.js';
 import { publishOrderCreated, subscribeToOrderEvents } from '../services/orderEvents.service.js';
 import { dispatchAutomatedOrderNotifications } from '../services/omnichannel.service.js';
 import { markAbandonedAsRecovered } from '../services/abandonedCart.service.js';
@@ -251,10 +253,7 @@ export const createOrder = asyncHandler(async (req, res) => {
       statusHistory: [
         {
           status: 'PENDING',
-          note:
-            paymentMethod === 'COD'
-              ? 'Order placed with Cash on Delivery'
-              : 'Order created, awaiting SSLCommerz payment',
+          note: getOrderCreationNote({ otpRequired: false, paymentMethod }),
           by: actorSnapshot(req),
         },
       ],
@@ -388,7 +387,7 @@ export const createOrder = asyncHandler(async (req, res) => {
       201,
       {
         order: safeOrder,
-        requiresPayment: !fraudEval.otpRequired && paymentMethod === 'SSLCOMMERZ',
+        requiresPayment: !fraudEval.otpRequired && isOnlinePaymentMethod(paymentMethod),
         otpRequired: Boolean(fraudEval.otpRequired),
       },
       fraudEval.otpRequired ? 'OTP verification required to confirm order' : 'Order placed successfully'
@@ -407,7 +406,7 @@ export const verifyOrderFraudOtp = asyncHandler(async (req, res) => {
 
   if (!order.fraudCheck?.otpRequired) {
     return res.status(200).json(
-      new ApiResponse(200, { order, verified: true, requiresPayment: order.paymentMethod === 'SSLCOMMERZ' }, 'Order already cleared')
+      new ApiResponse(200, { order, verified: true, requiresPayment: isOnlinePaymentMethod(order.paymentMethod) }, 'Order already cleared')
     );
   }
 
@@ -419,7 +418,7 @@ export const verifyOrderFraudOtp = asyncHandler(async (req, res) => {
     const safeOrder = order.toObject();
     delete safeOrder.fraudCheck?.otpCodeHash;
     return res.status(200).json(
-      new ApiResponse(200, { order: safeOrder, verified: true, requiresPayment: order.paymentMethod === 'SSLCOMMERZ' }, 'OTP already verified')
+      new ApiResponse(200, { order: safeOrder, verified: true, requiresPayment: isOnlinePaymentMethod(order.paymentMethod) }, 'OTP already verified')
     );
   }
 
@@ -471,7 +470,7 @@ export const verifyOrderFraudOtp = asyncHandler(async (req, res) => {
       {
         order: safeOrder,
         verified: true,
-        requiresPayment: order.paymentMethod === 'SSLCOMMERZ',
+        requiresPayment: isOnlinePaymentMethod(order.paymentMethod),
       },
       'OTP verified and order confirmed'
     )
@@ -743,6 +742,15 @@ export const updateOrderStatus = asyncHandler(async (req, res) => {
   });
 
   await order.save();
+
+  if (orderStatus === 'DELIVERED' && order.user) {
+    earnPointsForOrder({
+      userId: order.user,
+      orderNumber: order.orderNumber,
+      orderTotal: order.totalAmount,
+      createdBy: req.user?._id || null,
+    }).catch(() => {});
+  }
 
   if (
     orderStatus !== prevStatus &&

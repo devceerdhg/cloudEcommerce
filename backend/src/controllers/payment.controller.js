@@ -5,6 +5,12 @@ import { Payment } from '../models/payment.model.js';
 import { restoreStock } from '../services/order.service.js';
 import { dispatchOrderPurchaseTracking } from '../services/tracking.service.js';
 import { logSystemActivity } from '../services/audit.service.js';
+import {
+  confirmSslcommerzNotPaid,
+  isMockGatewayAllowed,
+  isSslcommerzConfigured,
+  verifySslcommerzCallback,
+} from '../services/sslcommerz.service.js';
 import { ApiError } from '../utils/ApiError.js';
 import { ApiResponse } from '../utils/ApiResponse.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
@@ -24,8 +30,15 @@ export const initSSLCommerzPayment = asyncHandler(async (req, res) => {
   if (order.paymentStatus === 'PAID') {
     throw new ApiError(400, 'This order is already paid');
   }
+  if (order.orderStatus === 'CANCELLED') {
+    throw new ApiError(400, 'This order has been cancelled');
+  }
 
-  const tranId = `TXN-${order.orderNumber}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
+  if (!isSslcommerzConfigured() && !isMockGatewayAllowed()) {
+    throw new ApiError(503, 'Online payment is not available right now');
+  }
+
+  const tranId = `TXN-${order.orderNumber}-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
 
   await Payment.create({
     order: order._id,
@@ -37,11 +50,12 @@ export const initSSLCommerzPayment = asyncHandler(async (req, res) => {
     status: 'INITIATED',
   });
 
-  // If real SSLCommerz store credentials are configured in .env, call SSLCommerz API
-  if (env.sslczStoreId && env.sslczStorePasswd) {
+  if (isSslcommerzConfigured()) {
     const sslUrl = env.sslczIsLive
       ? 'https://securepay.sslcommerz.com/gwprocess/v4/api.php'
       : 'https://sandbox.sslcommerz.com/gwprocess/v4/api.php';
+
+    const customerEmail = req.user?.email || order.shippingAddress?.email || order.guestEmail || 'customer@example.com';
 
     const formBody = new URLSearchParams({
       store_id: env.sslczStoreId,
@@ -53,12 +67,12 @@ export const initSSLCommerzPayment = asyncHandler(async (req, res) => {
       fail_url: `${env.serverUrl}/api/v1/payments/sslcommerz/fail`,
       cancel_url: `${env.serverUrl}/api/v1/payments/sslcommerz/cancel`,
       ipn_url: `${env.serverUrl}/api/v1/payments/sslcommerz/ipn`,
-      shipping_method: order.deliveryMethod,
-      product_name: `Maison Rose Order ${order.orderNumber}`,
+      shipping_method: order.deliveryMethod || 'Courier',
+      product_name: `Order ${order.orderNumber}`,
       product_category: 'eCommerce',
       product_profile: 'general',
       cus_name: order.shippingAddress.fullName,
-      cus_email: req.user.email,
+      cus_email: customerEmail,
       cus_add1: order.shippingAddress.street,
       cus_city: order.shippingAddress.city,
       cus_postcode: order.shippingAddress.postalCode || '1200',
@@ -69,6 +83,7 @@ export const initSSLCommerzPayment = asyncHandler(async (req, res) => {
       ship_city: order.shippingAddress.city,
       ship_postcode: order.shippingAddress.postalCode || '1200',
       ship_country: order.shippingAddress.country || 'Bangladesh',
+      value_a: order.orderNumber,
     });
 
     const response = await fetch(sslUrl, {
@@ -76,7 +91,7 @@ export const initSSLCommerzPayment = asyncHandler(async (req, res) => {
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: formBody.toString(),
     });
-    const sslData = await response.json();
+    const sslData = await response.json().catch(() => null);
 
     if (sslData?.status !== 'SUCCESS' || !sslData?.GatewayPageURL) {
       throw new ApiError(502, sslData?.failedreason || 'SSLCommerz session initialization failed');
@@ -95,7 +110,7 @@ export const initSSLCommerzPayment = asyncHandler(async (req, res) => {
     );
   }
 
-  // Built-in interactive Mock SSLCommerz Sandbox when store credentials are omitted in dev
+  // Built-in interactive mock sandbox (development only, never in production)
   const mockParams = new URLSearchParams({
     tran_id: tranId,
     order: order.orderNumber,
@@ -115,10 +130,72 @@ export const initSSLCommerzPayment = asyncHandler(async (req, res) => {
   );
 });
 
-export const sslcommerzSuccess = asyncHandler(async (req, res) => {
-  const { tran_id, val_id = 'MOCK_VAL_ID', bank_tran_id = '', card_type = 'bKash/Card' } = req.body;
+/**
+ * Idempotently mark a payment + its order as paid. Safe to call from both the browser
+ * success redirect and the IPN, in any order, any number of times.
+ */
+const markPaymentPaid = async ({ payment, gatewayData, actorName }) => {
+  const cardType = gatewayData?.card_type || 'Online';
 
-  const payment = await Payment.findOne({ transactionId: tran_id });
+  await Payment.updateOne(
+    { _id: payment._id, status: { $ne: 'VALIDATED' } },
+    {
+      $set: {
+        status: 'VALIDATED',
+        valId: gatewayData?.val_id || '',
+        bankTranId: gatewayData?.bank_tran_id || '',
+        cardType,
+        rawResponse: gatewayData || null,
+      },
+    }
+  );
+
+  const order = await Order.findOneAndUpdate(
+    { _id: payment.order, paymentStatus: { $ne: 'PAID' } },
+    { $set: { paymentStatus: 'PAID' } },
+    { returnDocument: 'after' }
+  );
+
+  if (!order) {
+    // Already paid by a previous callback
+    return Order.findById(payment.order);
+  }
+
+  await Order.updateOne(
+    { _id: order._id },
+    { $push: { statusHistory: { status: order.orderStatus, note: `Payment verified via SSLCommerz (${cardType})` } } }
+  );
+
+  dispatchOrderPurchaseTracking(order, { baseClientUrl: env.clientUrl }).catch(() => {});
+  logSystemActivity({
+    actorName,
+    action: 'order.payment_paid',
+    category: 'order',
+    entityType: 'order',
+    entityId: order._id,
+    entityLabel: order.orderNumber,
+    summary: `Payment verified via SSLCommerz (${cardType}) for order ${order.orderNumber}`,
+    changes: [{ field: 'paymentStatus', label: 'Payment Status', from: 'PENDING', to: 'PAID' }],
+  });
+  return order;
+};
+
+const flagSuspiciousCallback = (payment, reason, body, source) => {
+  logSystemActivity({
+    actorName: source,
+    action: 'order.payment_verification_failed',
+    category: 'order',
+    entityType: 'payment',
+    entityId: payment?._id,
+    entityLabel: payment?.transactionId || body?.tran_id || 'unknown',
+    summary: `Payment callback rejected (${reason}) for transaction ${payment?.transactionId || body?.tran_id || 'unknown'}`,
+  });
+};
+
+export const sslcommerzSuccess = asyncHandler(async (req, res) => {
+  const { tran_id } = req.body || {};
+
+  const payment = tran_id ? await Payment.findOne({ transactionId: String(tran_id) }) : null;
   if (!payment) {
     return res.redirect(`${env.clientUrl}/payment/status?status=failed&reason=not_found`);
   }
@@ -128,142 +205,106 @@ export const sslcommerzSuccess = asyncHandler(async (req, res) => {
     return res.redirect(`${env.clientUrl}/payment/status?status=failed&reason=order_missing`);
   }
 
-  payment.status = 'VALIDATED';
-  payment.valId = val_id;
-  payment.bankTranId = bank_tran_id;
-  payment.cardType = card_type;
-  payment.rawResponse = req.body;
-  await payment.save();
-
-  if (order.paymentStatus !== 'PAID') {
-    order.paymentStatus = 'PAID';
-    order.statusHistory.push({
-      status: order.orderStatus,
-      note: `Payment verified via SSLCommerz (${card_type})`,
-    });
-    await order.save();
-    dispatchOrderPurchaseTracking(order, { baseClientUrl: env.clientUrl }).catch(() => {});
-    logSystemActivity({
-      actorName: 'SSLCommerz Gateway',
-      action: 'order.payment_paid',
-      category: 'order',
-      entityType: 'order',
-      entityId: order._id,
-      entityLabel: order.orderNumber,
-      summary: `Payment verified via SSLCommerz (${card_type || 'Online'}) for order ${order.orderNumber}`,
-      changes: [{ field: 'paymentStatus', label: 'Payment Status', from: 'PENDING', to: 'PAID' }],
-    });
+  if (order.paymentStatus === 'PAID') {
+    return res.redirect(`${env.clientUrl}/order-success/${order.orderNumber}?payment=paid`);
   }
 
+  const verification = await verifySslcommerzCallback({ payment, body: req.body });
+  if (!verification.ok) {
+    flagSuspiciousCallback(payment, verification.reason, req.body, 'SSLCommerz Success Callback');
+    return res.redirect(
+      `${env.clientUrl}/payment/status?status=failed&reason=${encodeURIComponent(verification.reason)}&order=${order.orderNumber}`
+    );
+  }
+
+  await markPaymentPaid({ payment, gatewayData: verification.data, actorName: 'SSLCommerz Gateway' });
   return res.redirect(`${env.clientUrl}/order-success/${order.orderNumber}?payment=paid`);
 });
 
-export const sslcommerzFail = asyncHandler(async (req, res) => {
-  const { tran_id } = req.body;
-  const payment = await Payment.findOne({ transactionId: tran_id });
+const handleUnsuccessfulPayment = async (req, res, { kind }) => {
+  const { tran_id } = req.body || {};
+  const statusParam = kind === 'FAILED' ? 'failed' : 'cancelled';
+  const payment = tran_id ? await Payment.findOne({ transactionId: String(tran_id) }) : null;
 
-  if (payment) {
-    payment.status = 'FAILED';
-    payment.rawResponse = req.body;
-    await payment.save();
+  if (!payment) {
+    return res.redirect(`${env.clientUrl}/payment/status?status=${statusParam}`);
+  }
 
-    const order = await Order.findById(payment.order);
-    if (order && order.paymentStatus !== 'PAID') {
-      order.paymentStatus = 'FAILED';
+  const order = await Order.findById(payment.order);
+
+  // Only an INITIATED payment can transition, and only if the gateway confirms it was not paid.
+  const canTransition = payment.status === 'INITIATED' && (await confirmSslcommerzNotPaid(payment.transactionId));
+  if (!canTransition) {
+    if (payment.status === 'INITIATED') {
+      flagSuspiciousCallback(payment, `unconfirmed_${statusParam}`, req.body, 'SSLCommerz Callback');
+    }
+    return res.redirect(`${env.clientUrl}/payment/status?status=${statusParam}&order=${order?.orderNumber || ''}`);
+  }
+
+  await Payment.updateOne(
+    { _id: payment._id, status: 'INITIATED' },
+    { $set: { status: kind, rawResponse: req.body } }
+  );
+
+  if (order && order.paymentStatus !== 'PAID' && order.orderStatus !== 'CANCELLED') {
+    // If another newer payment attempt is in flight, do not cancel the order.
+    const otherActive = await Payment.exists({
+      order: order._id,
+      _id: { $ne: payment._id },
+      status: { $in: ['INITIATED', 'VALIDATED'] },
+      createdAt: { $gt: payment.createdAt },
+    });
+
+    if (!otherActive) {
+      const note = kind === 'FAILED' ? 'Online payment failed' : 'Online payment cancelled by customer';
+      order.paymentStatus = kind;
       order.orderStatus = 'CANCELLED';
-      order.statusHistory.push({
-        status: 'CANCELLED',
-        note: 'Online payment failed',
-      });
+      order.statusHistory.push({ status: 'CANCELLED', note });
       await order.save();
       await restoreStock(order.items);
       logSystemActivity({
         actorName: 'SSLCommerz Gateway',
-        action: 'order.payment_failed',
+        action: kind === 'FAILED' ? 'order.payment_failed' : 'order.payment_cancelled',
         category: 'order',
         entityType: 'order',
         entityId: order._id,
         entityLabel: order.orderNumber,
-        summary: `Online payment failed for order ${order.orderNumber}; order cancelled`,
-        changes: [{ field: 'paymentStatus', label: 'Payment Status', from: 'PENDING', to: 'FAILED' }],
+        summary: `${note} for order ${order.orderNumber}; order cancelled`,
+        changes: [{ field: 'paymentStatus', label: 'Payment Status', from: 'PENDING', to: kind }],
       });
     }
-    return res.redirect(
-      `${env.clientUrl}/payment/status?status=failed&order=${order?.orderNumber || ''}`
-    );
   }
 
-  return res.redirect(`${env.clientUrl}/payment/status?status=failed`);
-});
+  return res.redirect(`${env.clientUrl}/payment/status?status=${statusParam}&order=${order?.orderNumber || ''}`);
+};
 
-export const sslcommerzCancel = asyncHandler(async (req, res) => {
-  const { tran_id } = req.body;
-  const payment = await Payment.findOne({ transactionId: tran_id });
+export const sslcommerzFail = asyncHandler((req, res) => handleUnsuccessfulPayment(req, res, { kind: 'FAILED' }));
 
-  if (payment) {
-    payment.status = 'CANCELLED';
-    payment.rawResponse = req.body;
-    await payment.save();
-
-    const order = await Order.findById(payment.order);
-    if (order && order.paymentStatus !== 'PAID') {
-      order.paymentStatus = 'CANCELLED';
-      order.orderStatus = 'CANCELLED';
-      order.statusHistory.push({
-        status: 'CANCELLED',
-        note: 'Online payment cancelled by customer',
-      });
-      await order.save();
-      await restoreStock(order.items);
-      logSystemActivity({
-        actorName: 'SSLCommerz Gateway',
-        action: 'order.payment_cancelled',
-        category: 'order',
-        entityType: 'order',
-        entityId: order._id,
-        entityLabel: order.orderNumber,
-        summary: `Online payment cancelled by customer for order ${order.orderNumber}`,
-        changes: [{ field: 'paymentStatus', label: 'Payment Status', from: 'PENDING', to: 'CANCELLED' }],
-      });
-    }
-    return res.redirect(
-      `${env.clientUrl}/payment/status?status=cancelled&order=${order?.orderNumber || ''}`
-    );
-  }
-
-  return res.redirect(`${env.clientUrl}/payment/status?status=cancelled`);
-});
+export const sslcommerzCancel = asyncHandler((req, res) => handleUnsuccessfulPayment(req, res, { kind: 'CANCELLED' }));
 
 export const sslcommerzIpn = asyncHandler(async (req, res) => {
-  const { tran_id, status } = req.body;
-  if (tran_id && status === 'VALID') {
-    const payment = await Payment.findOne({ transactionId: tran_id });
-    if (payment && payment.status !== 'VALIDATED') {
-      payment.status = 'VALIDATED';
-      payment.rawResponse = req.body;
-      await payment.save();
-
-      const updatedOrder = await Order.findByIdAndUpdate(
-        payment.order,
-        {
-          paymentStatus: 'PAID',
-        },
-        { returnDocument: 'after' }
-      );
-      if (updatedOrder) {
-        dispatchOrderPurchaseTracking(updatedOrder, { baseClientUrl: env.clientUrl }).catch(() => {});
-        logSystemActivity({
-          actorName: 'SSLCommerz IPN',
-          action: 'order.payment_paid',
-          category: 'order',
-          entityType: 'order',
-          entityId: updatedOrder._id,
-          entityLabel: updatedOrder.orderNumber,
-          summary: `IPN confirmed online payment for order ${updatedOrder.orderNumber}`,
-          changes: [{ field: 'paymentStatus', label: 'Payment Status', from: 'PENDING', to: 'PAID' }],
-        });
-      }
-    }
+  const { tran_id, status } = req.body || {};
+  if (!tran_id || !['VALID', 'VALIDATED'].includes(status)) {
+    return res.status(200).json({ received: true });
   }
-  return res.status(200).json({ received: true });
+
+  const payment = await Payment.findOne({ transactionId: String(tran_id) });
+  if (!payment || payment.status === 'VALIDATED') {
+    return res.status(200).json({ received: true });
+  }
+
+  // IPN must never be trusted in mock mode — only a real gateway can confirm via IPN.
+  if (!isSslcommerzConfigured()) {
+    flagSuspiciousCallback(payment, 'ipn_without_gateway', req.body, 'SSLCommerz IPN');
+    return res.status(200).json({ received: true });
+  }
+
+  const verification = await verifySslcommerzCallback({ payment, body: req.body });
+  if (!verification.ok) {
+    flagSuspiciousCallback(payment, verification.reason, req.body, 'SSLCommerz IPN');
+    return res.status(200).json({ received: true, verified: false });
+  }
+
+  await markPaymentPaid({ payment, gatewayData: verification.data, actorName: 'SSLCommerz IPN' });
+  return res.status(200).json({ received: true, verified: true });
 });

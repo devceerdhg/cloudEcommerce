@@ -7,6 +7,7 @@ import { useCartStore } from '../../store/cartStore';
 import { useWishlistStore } from '../../store/wishlistStore';
 import { useAdminMockStore } from '../../store/adminMockStore';
 import { firstAllowedAdminRoute, isBackofficeUser } from '../../utils/permissions';
+import { LanguageSwitcher } from '../common/LanguageSwitcher';
 
 export function Navbar({ onOpenSearch }) {
   const user = useAuthStore((s) => s.user);
@@ -109,6 +110,7 @@ export function Navbar({ onOpenSearch }) {
 
           {/* Right: Actions */}
           <div className="flex items-center gap-1.5 sm:gap-2.5">
+            <LanguageSwitcher className="hidden sm:inline-flex" />
             <button
               type="button"
               onClick={() => {

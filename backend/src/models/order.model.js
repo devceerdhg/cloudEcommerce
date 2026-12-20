@@ -93,7 +93,7 @@ const orderSchema = new mongoose.Schema(
     couponCode: { type: String, default: null },
     paymentMethod: {
       type: String,
-      enum: ['COD', 'SSLCOMMERZ'],
+      enum: ['COD', 'SSLCOMMERZ', 'BKASH', 'NAGAD'],
       required: true,
     },
     paymentStatus: {

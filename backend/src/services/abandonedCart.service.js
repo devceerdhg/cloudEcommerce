@@ -572,19 +572,21 @@ export async function runAbandonedCartRecoverySweep() {
   }
 }
 
+import { registerRepeatableJob, shutdownJobs } from './jobQueue.service.js';
+
 export function startAbandonedCartScheduler() {
   if (sweepTimer || env.nodeEnv === 'test') return;
-  sweepTimer = setInterval(() => {
-    runAbandonedCartRecoverySweep().catch((err) => {
-      console.error('[AbandonedCart Sweep Error]', err.message);
-    });
-  }, 2 * 60 * 1000);
-  if (typeof sweepTimer.unref === 'function') sweepTimer.unref();
+  sweepTimer = true;
+  registerRepeatableJob({
+    name: 'abandoned-cart-recovery',
+    intervalMs: 2 * 60 * 1000,
+    handler: () => runAbandonedCartRecoverySweep(),
+  }).catch(() => {
+    sweepTimer = null;
+  });
 }
 
 export function stopAbandonedCartScheduler() {
-  if (sweepTimer) {
-    clearInterval(sweepTimer);
-    sweepTimer = null;
-  }
+  sweepTimer = null;
+  return shutdownJobs();
 }

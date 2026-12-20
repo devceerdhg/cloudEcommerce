@@ -2,6 +2,7 @@ import { ShieldCheck, Webhook, History } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAdminMockStore } from '../../store/adminMockStore';
 import { StatusBadge } from '../../components/admin/StatusBadge';
+import { TwoFactorSetupCard } from '../auth/TwoFactorSetupCard';
 
 const ROLES_MATRIX = [
   { role: 'Admin', perms: 'Full System Access, Finance, RBAC, Settings' },
@@ -23,6 +24,8 @@ export function AdminSecurityPage() {
           RBAC permission matrix, activity audit trail, and event-driven store automation rules
         </p>
       </div>
+
+      <TwoFactorSetupCard />
 
       <div className="grid gap-6 lg:grid-cols-12">
         {/* Automation Rules */}

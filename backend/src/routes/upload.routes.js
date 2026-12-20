@@ -1,4 +1,3 @@
-import fs from 'fs';
 import path from 'path';
 import { Router } from 'express';
 import { requirePermission, requireStaff, protect } from '../middlewares/auth.middleware.js';
@@ -7,8 +6,8 @@ import {
   downloadAndOptimizeToWebp,
   normalizeExternalImageUrl,
   optimizeBufferToWebp,
-  UPLOAD_DIR,
 } from '../utils/imageOptimizer.js';
+import { deleteObject, isS3Enabled, listObjects } from '../services/storage.service.js';
 import { ApiError } from '../utils/ApiError.js';
 import { ApiResponse } from '../utils/ApiResponse.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
@@ -56,26 +55,10 @@ router.get(
   protect,
   requireStaff,
   asyncHandler(async (_req, res) => {
-    const entries = await fs.promises.readdir(UPLOAD_DIR, { withFileTypes: true });
-    const files = [];
-
-    for (const entry of entries) {
-      if (!entry.isFile()) continue;
-      const fullPath = path.join(UPLOAD_DIR, entry.name);
-      const stat = await fs.promises.stat(fullPath);
-      const ext = path.extname(entry.name).toLowerCase().replace('.', '') || 'img';
-      files.push({
-        filename: entry.name,
-        url: `/uploads/${entry.name}`,
-        sizeBytes: stat.size,
-        format: ext,
-        createdAt: stat.birthtime || stat.mtime,
-      });
-    }
-
-    files.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
-
-    return res.status(200).json(new ApiResponse(200, { files }, 'Media library fetched'));
+    const files = await listObjects();
+    return res
+      .status(200)
+      .json(new ApiResponse(200, { files, driver: isS3Enabled() ? 's3' : 'local' }, 'Media library fetched'));
   })
 );
 
@@ -85,11 +68,10 @@ router.delete(
   requirePermission('media.manage'),
   asyncHandler(async (req, res) => {
     const safeName = path.basename(req.params.filename);
-    const targetPath = path.join(UPLOAD_DIR, safeName);
-    if (!fs.existsSync(targetPath)) {
+    const removed = await deleteObject(safeName);
+    if (!removed) {
       throw new ApiError(404, 'Media file not found');
     }
-    await fs.promises.unlink(targetPath);
     return res.status(200).json(new ApiResponse(200, null, 'Media file deleted'));
   })
 );
@@ -109,13 +91,12 @@ router.post(
     const failed = [];
 
     for (const safeName of uniqueNames) {
-      const targetPath = path.join(UPLOAD_DIR, safeName);
       try {
-        if (!fs.existsSync(targetPath)) {
+        const removed = await deleteObject(safeName);
+        if (!removed) {
           failed.push(safeName);
           continue;
         }
-        await fs.promises.unlink(targetPath);
         deleted.push(safeName);
       } catch {
         failed.push(safeName);

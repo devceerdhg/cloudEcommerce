@@ -31,7 +31,9 @@ apiClient.interceptors.response.use(
       error.response?.status === 401 &&
       !originalRequest._retry &&
       !originalRequest.url?.includes('/auth/refresh-token') &&
-      !originalRequest.url?.includes('/auth/login')
+      !originalRequest.url?.includes('/auth/login') &&
+      !originalRequest.url?.includes('/auth/otp/verify') &&
+      !originalRequest.url?.includes('/auth/reset-password')
     ) {
       if (isRefreshing) {
         return new Promise((resolve, reject) => {

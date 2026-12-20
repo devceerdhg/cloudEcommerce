@@ -1,14 +1,15 @@
 import path from 'path';
 import express from 'express';
+import mongoose from 'mongoose';
 import cors from 'cors';
 import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
-import morgan from 'morgan';
 import compression from 'compression';
 import rateLimit from 'express-rate-limit';
 
 import { env } from './config/env.js';
-import { createRateLimitStore } from './config/redis.js';
+import { httpLogger, logger } from './config/logger.js';
+import { createRateLimitStore, getRedis } from './config/redis.js';
 import authRoutes from './routes/auth.routes.js';
 import userRoutes from './routes/user.routes.js';
 import categoryRoutes from './routes/category.routes.js';
@@ -41,12 +42,19 @@ import catalogRoutes from './routes/catalog.routes.js';
 import staffAssignmentRoutes from './routes/staffAssignment.routes.js';
 import sizeChartRoutes from './routes/sizeChart.routes.js';
 import operationsRoutes from './routes/operations.routes.js';
+import seoRoutes from './routes/seo.routes.js';
+import stockAlertRoutes from './routes/stockAlert.routes.js';
+import loyaltyRoutes from './routes/loyalty.routes.js';
 import { auditTrail } from './middlewares/auditTrail.middleware.js';
 import { errorHandler, notFoundHandler } from './middlewares/error.middleware.js';
 
 const app = express();
 
-app.set('trust proxy', 2);
+app.set('trust proxy', env.trustProxy);
+
+if (env.nodeEnv !== 'test') {
+  app.use(httpLogger);
+}
 
 app.use(
   compression({
@@ -69,7 +77,7 @@ app.use((req, res, next) => {
       res.setHeader('X-Response-Time', `${ms.toFixed(1)}ms`);
     }
     if (ms > 500 && env.nodeEnv !== 'test') {
-      console.warn(`[SLOW API] ${req.method} ${req.originalUrl} -> ${res.statusCode} (${ms.toFixed(0)}ms)`);
+      logger.warn({ method: req.method, url: req.originalUrl, statusCode: res.statusCode, ms: Math.round(ms) }, 'Slow API request');
     }
     return origWriteHead.apply(this, args);
   };
@@ -82,7 +90,12 @@ app.use(
 );
 app.use(
   cors({
-    origin: env.clientUrl,
+    origin: (origin, cb) => {
+      if (!origin || env.corsOrigins.includes(origin) || env.corsOrigins.includes('*')) {
+        return cb(null, true);
+      }
+      return cb(null, false);
+    },
     credentials: true,
   })
 );
@@ -96,14 +109,26 @@ const apiLimiter = rateLimit({
 });
 app.use('/api', apiLimiter);
 
-app.use(express.json({ limit: '8mb' }));
-app.use(express.urlencoded({ extended: true }));
+const largeJsonParser = express.json({ limit: '8mb' });
+const defaultJsonParser = express.json({ limit: '512kb' });
+const LARGE_BODY_PREFIXES = [
+  '/api/v1/cms',
+  '/api/v1/funnels',
+  '/api/v1/upload',
+  '/api/v1/store-config',
+  '/api/v1/campaigns',
+  '/api/v1/products',
+  '/api/v1/admin',
+];
+app.use((req, res, next) => {
+  if (LARGE_BODY_PREFIXES.some((prefix) => req.path.startsWith(prefix))) {
+    return largeJsonParser(req, res, next);
+  }
+  return defaultJsonParser(req, res, next);
+});
+app.use(express.urlencoded({ extended: true, limit: '512kb' }));
 app.use(cookieParser());
 app.use(auditTrail);
-
-if (env.nodeEnv === 'development') {
-  app.use(morgan('dev'));
-}
 
 app.use(
   '/uploads',
@@ -114,10 +139,35 @@ app.use(
   })
 );
 
-app.get('/api/v1/health', (_req, res) => {
-  res.status(200).json({
-    success: true,
-    message: 'eCommerce API is running',
+app.get('/api/v1/health/live', (_req, res) => {
+  res.status(200).json({ success: true, status: 'alive', uptime: Math.round(process.uptime()) });
+});
+
+app.get('/api/v1/health', async (_req, res) => {
+  const mongoState = mongoose.connection.readyState; // 1 = connected
+  const mongoOk = mongoState === 1;
+  let redisStatus = env.redisUrl ? 'disconnected' : 'not_configured';
+  const redis = getRedis();
+  if (redis) {
+    try {
+      await redis.ping();
+      redisStatus = 'connected';
+    } catch {
+      redisStatus = 'error';
+    }
+  }
+
+  const healthy = mongoOk;
+  res.status(healthy ? 200 : 503).json({
+    success: healthy,
+    status: healthy ? 'ok' : 'degraded',
+    message: healthy ? 'eCommerce API is running' : 'Database unavailable',
+    uptime: Math.round(process.uptime()),
+    checks: {
+      mongodb: mongoOk ? 'connected' : 'disconnected',
+      redis: redisStatus,
+      storage: env.storageDriver,
+    },
     timestamp: new Date().toISOString(),
   });
 });
@@ -154,6 +204,9 @@ app.use('/api/v1/catalog', catalogRoutes);
 app.use('/api/v1/admin/staff-assignment', staffAssignmentRoutes);
 app.use('/api/v1/size-charts', sizeChartRoutes);
 app.use('/api/v1/admin/operations', operationsRoutes);
+app.use('/api/v1/seo', seoRoutes);
+app.use('/api/v1/stock-alerts', stockAlertRoutes);
+app.use('/api/v1/loyalty', loyaltyRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);
