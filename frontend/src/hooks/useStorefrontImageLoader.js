@@ -29,7 +29,9 @@ function markLoading(img) {
     img.setAttribute('decoding', 'async');
   }
   if (!img.hasAttribute('loading')) {
-    img.setAttribute('loading', 'lazy');
+    const rect = img.getBoundingClientRect?.();
+    const isNearViewport = rect && rect.top < (window.innerHeight || 800) + 120;
+    img.setAttribute('loading', isNearViewport ? 'eager' : 'lazy');
   }
   if (img.complete && img.naturalWidth > 0) {
     markLoaded(img);

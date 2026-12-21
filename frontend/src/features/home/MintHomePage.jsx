@@ -119,6 +119,8 @@ export function MintHomePage() {
 
             <div className="relative min-h-[260px] self-stretch p-4 lg:col-span-5 lg:p-5">
               <img
+                fetchPriority="high"
+                decoding="async"
                 src={mnt.heroImageUrl || DEFAULT_MINT_CONFIG.heroImageUrl}
                 alt={mnt.heroTitle || 'Botanica Collection'}
                 className="h-full w-full rounded-[22px] object-cover shadow-md"
