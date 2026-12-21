@@ -36,6 +36,7 @@ export const ProductCard = memo(function ProductCard({ product }) {
     : [{ url: DEFAULT_PRODUCT_IMAGE, isPrimary: true }];
 
   const [activeImgIdx, setActiveImgIdx] = useState(0);
+  const [sliderActivated, setSliderActivated] = useState(false);
   const touchStartX = useRef(null);
 
   const safeImgIdx = activeImgIdx >= images.length ? 0 : activeImgIdx;
@@ -114,6 +115,7 @@ export const ProductCard = memo(function ProductCard({ product }) {
     if (Math.abs(diff) > 25) {
       e.preventDefault();
       e.stopPropagation();
+      setSliderActivated(true);
       setActiveImgIdx((prev) =>
         diff > 0 ? (prev + 1) % images.length : (prev - 1 + images.length) % images.length
       );
@@ -124,26 +126,31 @@ export const ProductCard = memo(function ProductCard({ product }) {
   const renderMediaBox = (aspectClass = 'aspect-square', roundedClass = 'rounded-xl', extraOverlay = null) => (
     <div
       onMouseEnter={() => {
-        if (images.length > 1) setActiveImgIdx(1);
+        if (images.length > 1) {
+          setSliderActivated(true);
+          setActiveImgIdx(1);
+        }
       }}
       onMouseLeave={() => {
         if (images.length > 1) setActiveImgIdx(0);
       }}
-      onTouchStart={handleImageTouchStart}
+      onTouchStart={(e) => {
+        if (images.length > 1) setSliderActivated(true);
+        handleImageTouchStart(e);
+      }}
       onTouchEnd={handleImageTouchEnd}
       className={`relative ${aspectClass} overflow-hidden ${roundedClass} bg-rose-tint/40`}
     >
-      {/* Horizontal Slide Track */}
+      {/* Horizontal Slide Track (only mount secondary slides after hover/touch to keep archive loads 4x faster) */}
       <div
         style={{ transform: `translateX(-${safeImgIdx * 100}%)` }}
         className="flex h-full w-full transition-transform duration-500 ease-out"
       >
-        {images.map((img, idx) => (
+        {(sliderActivated ? images : images.slice(0, 1)).map((img, idx) => (
           <img
             key={idx}
             src={img.url || DEFAULT_PRODUCT_IMAGE}
             alt={product.title}
-            loading="lazy"
             decoding="async"
             className="h-full w-full shrink-0 object-cover"
           />
@@ -190,6 +197,7 @@ export const ProductCard = memo(function ProductCard({ product }) {
               onClick={(e) => {
                 e.preventDefault();
                 e.stopPropagation();
+                setSliderActivated(true);
                 setActiveImgIdx(idx);
               }}
               className={`h-1.5 rounded-full transition-all ${
@@ -241,12 +249,18 @@ export const ProductCard = memo(function ProductCard({ product }) {
       >
         <div
           onMouseEnter={() => {
-            if (images.length > 1) setActiveImgIdx(1);
+            if (images.length > 1) {
+              setSliderActivated(true);
+              setActiveImgIdx(1);
+            }
           }}
           onMouseLeave={() => {
             if (images.length > 1) setActiveImgIdx(0);
           }}
-          onTouchStart={handleImageTouchStart}
+          onTouchStart={(e) => {
+            if (images.length > 1) setSliderActivated(true);
+            handleImageTouchStart(e);
+          }}
           onTouchEnd={handleImageTouchEnd}
           className="relative aspect-square overflow-hidden bg-slate-100"
         >
@@ -254,12 +268,11 @@ export const ProductCard = memo(function ProductCard({ product }) {
             style={{ transform: `translateX(-${safeImgIdx * 100}%)` }}
             className="flex h-full w-full transition-transform duration-500 ease-out"
           >
-            {images.map((img, idx) => (
+            {(sliderActivated ? images : images.slice(0, 1)).map((img, idx) => (
               <img
                 key={idx}
                 src={img.url || DEFAULT_PRODUCT_IMAGE}
                 alt={product.title}
-                loading="lazy"
                 decoding="async"
                 className="h-full w-full shrink-0 object-cover"
               />

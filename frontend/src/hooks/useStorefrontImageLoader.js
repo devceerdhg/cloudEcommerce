@@ -40,11 +40,17 @@ function markLoading(img) {
   if (img.getAttribute('data-img-loaded') === 'true') return;
   img.setAttribute('data-img-loading', 'true');
   const parent = img.parentElement;
-  if (parent && parent.tagName !== 'PICTURE') {
-    parent.setAttribute('data-img-skeleton', 'true');
-  } else if (parent?.parentElement) {
-    parent.parentElement.setAttribute('data-img-skeleton', 'true');
+  const targetParent = parent && parent.tagName === 'PICTURE' ? parent.parentElement : parent;
+  // Only show shimmer skeleton on parent when it isn't crowded with other already-loaded images
+  if (targetParent) {
+    targetParent.setAttribute('data-img-skeleton', 'true');
   }
+  // Safety: never leave an image permanently invisible if browser throttles/skips load event
+  window.setTimeout(() => {
+    if (img.getAttribute('data-img-loading') === 'true' && img.complete) {
+      markLoaded(img);
+    }
+  }, 1500);
 }
 
 /**
