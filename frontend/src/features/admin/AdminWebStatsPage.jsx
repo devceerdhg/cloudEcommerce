@@ -5,14 +5,10 @@ import {
   ArrowDownRight,
   ArrowUpRight,
   Calendar,
-  Cpu,
-  Database,
   Filter,
   Globe,
-  HardDrive,
   MoreHorizontal,
   RefreshCw,
-  Server,
   Shield,
   X,
   Zap,
@@ -26,8 +22,7 @@ const TABS = [
   { id: 'performance', label: 'Performance' },
   { id: 'security', label: 'Security' },
   { id: 'cache', label: 'Cache' },
-  { id: 'origin', label: 'Origin' },
-  { id: 'dns', label: 'DNS' },
+  { id: 'dns', label: 'Edge & DNS' },
   { id: 'rules', label: 'Rules' },
 ];
 
@@ -62,15 +57,6 @@ function fmtBytes(bytes = 0) {
   if (n >= 1024 ** 2) return `${(n / 1024 ** 2).toFixed(n >= 10 * 1024 ** 2 ? 1 : 2)} MB`;
   if (n >= 1024) return `${(n / 1024).toFixed(1)} KB`;
   return `${Math.round(n)} B`;
-}
-
-function fmtUptime(sec = 0) {
-  const d = Math.floor(sec / 86400);
-  const h = Math.floor((sec % 86400) / 3600);
-  const m = Math.floor((sec % 3600) / 60);
-  if (d > 0) return `${d}d ${h}h ${m}m`;
-  if (h > 0) return `${h}h ${m}m`;
-  return `${m}m`;
 }
 
 function fmtTick(iso, range) {
@@ -544,8 +530,6 @@ export function AdminWebStatsPage() {
   const kpis = data?.kpis || {};
   const series = data?.series || [];
   const breakdowns = data?.breakdowns || {};
-  const redis = data?.redis || {};
-  const origin = data?.origin || {};
   const dns = data?.dns || {};
   const rules = data?.rules || [];
   const recentEvents = data?.recentEvents || [];
@@ -895,12 +879,12 @@ export function AdminWebStatsPage() {
       {/* TAB: PERFORMANCE */}
       {activeTab === 'performance' && (
         <div className="space-y-4">
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <InfoStatCard
               icon={Zap}
               label="Avg Response Time"
               value={`${kpis.avgLatencyMs || 0} ms`}
-              sub="Origin Express processing"
+              sub="Average page & API response"
               tone="blue"
             />
             <InfoStatCard
@@ -914,15 +898,8 @@ export function AdminWebStatsPage() {
               icon={RefreshCw}
               label="Slow Requests (>500ms)"
               value={fmtCount(kpis.slowRequests)}
-              sub="Flagged by server logger"
+              sub="Requests exceeding 500ms"
               tone={kpis.slowRequests > 0 ? 'rose' : 'emerald'}
-            />
-            <InfoStatCard
-              icon={Globe}
-              label="TCP Congestion"
-              value={origin.tcpCongestionControl || '—'}
-              sub="Kernel network scheduler"
-              tone="emerald"
             />
           </div>
 
@@ -1076,33 +1053,26 @@ export function AdminWebStatsPage() {
       {/* TAB: CACHE */}
       {activeTab === 'cache' && (
         <div className="space-y-4">
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <InfoStatCard
-              icon={Database}
-              label="Redis Status"
-              value={redis.connected ? 'Connected' : 'Fallback'}
-              sub={redis.connected ? `Ping: ${redis.pingMs} ms` : 'In-memory L1 only'}
-              tone={redis.connected ? 'emerald' : 'amber'}
-            />
-            <InfoStatCard
-              icon={HardDrive}
-              label="Redis Memory"
-              value={redis.usedMemoryHuman || '—'}
-              sub={redis.maxMemoryHuman ? `Max: ${redis.maxMemoryHuman}` : '—'}
-              tone="blue"
-            />
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <InfoStatCard
               icon={Zap}
-              label="Redis Hit Rate"
-              value={`${redis.hitRate ?? 0}%`}
-              sub={`${fmtCount(redis.keyspaceHits)} hits / ${fmtCount(redis.keyspaceMisses)} misses`}
+              label="Cache Hit Rate"
+              value={`${(kpis.cacheHitRate || 0).toFixed(2)}%`}
+              sub="Served directly from cache"
               tone="emerald"
             />
             <InfoStatCard
               icon={Activity}
-              label="Active Keys / Clients"
-              value={`${fmtCount(redis.keysCount)} / ${redis.connectedClients || 0}`}
-              sub={`Expired: ${fmtCount(redis.expiredKeys)} · Evicted: ${fmtCount(redis.evictedKeys)}`}
+              label="Cache Hits"
+              value={fmtCount(kpis.cacheHits)}
+              sub="Fast cached responses"
+              tone="blue"
+            />
+            <InfoStatCard
+              icon={RefreshCw}
+              label="Cache Misses"
+              value={fmtCount(kpis.cacheMisses)}
+              sub="Freshly computed responses"
               tone="slate"
             />
           </div>
@@ -1121,110 +1091,42 @@ export function AdminWebStatsPage() {
         </div>
       )}
 
-      {/* TAB: ORIGIN */}
-      {activeTab === 'origin' && (
-        <div className="space-y-4">
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <InfoStatCard
-              icon={Cpu}
-              label="CPU Load Avg"
-              value={origin.loadAvg ? origin.loadAvg.join(' / ') : '—'}
-              sub={`${origin.cpuCount || 1} vCPU · Node ${origin.nodeCpuPct || 0}%`}
-              tone="blue"
-            />
-            <InfoStatCard
-              icon={HardDrive}
-              label="System RAM Used"
-              value={`${origin.ramUsedPct || 0}%`}
-              sub={`${fmtBytes(origin.ramUsedBytes)} / ${fmtBytes(origin.ramTotalBytes)}`}
-              tone={origin.ramUsedPct > 85 ? 'rose' : 'emerald'}
-            />
-            <InfoStatCard
-              icon={Server}
-              label="Node.js Heap / RSS"
-              value={fmtBytes(origin.nodeRssBytes)}
-              sub={`Heap: ${fmtBytes(origin.nodeHeapUsedBytes)} · ${origin.nodeVersion || ''}`}
-              tone="slate"
-            />
-            <InfoStatCard
-              icon={Database}
-              label="MongoDB Health"
-              value={origin.mongodb?.connected ? `${origin.mongodb.pingMs} ms` : 'Disconnected'}
-              sub={`${origin.mongodb?.collectionsCount || 0} collections`}
-              tone={origin.mongodb?.connected ? 'emerald' : 'rose'}
-            />
-          </div>
-
-          <div className="rounded-xl border border-slate-200/90 bg-white p-5">
-            <h3 className="text-sm font-semibold text-slate-900">Origin Runtime Details</h3>
-            <dl className="mt-4 grid gap-4 text-xs sm:grid-cols-2 lg:grid-cols-3">
-              <div>
-                <dt className="text-slate-400">Hostname</dt>
-                <dd className="mt-0.5 font-mono font-semibold text-slate-800">{origin.hostname || '—'}</dd>
-              </div>
-              <div>
-                <dt className="text-slate-400">Platform / Kernel</dt>
-                <dd className="mt-0.5 font-semibold text-slate-800">{origin.platform || '—'}</dd>
-              </div>
-              <div>
-                <dt className="text-slate-400">TCP Congestion Control</dt>
-                <dd className="mt-0.5 font-mono font-semibold text-emerald-700">{origin.tcpCongestionControl || '—'}</dd>
-              </div>
-              <div>
-                <dt className="text-slate-400">Worker PID / Uptime</dt>
-                <dd className="mt-0.5 font-semibold text-slate-800">
-                  #{origin.pid || '—'} · {fmtUptime(origin.uptimeSec)}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-slate-400">OS Uptime</dt>
-                <dd className="mt-0.5 font-semibold text-slate-800">{fmtUptime(origin.osUptimeSec)}</dd>
-              </div>
-              <div>
-                <dt className="text-slate-400">Free RAM</dt>
-                <dd className="mt-0.5 font-semibold text-slate-800">{fmtBytes(origin.ramFreeBytes)}</dd>
-              </div>
-            </dl>
-          </div>
-        </div>
-      )}
-
-      {/* TAB: DNS */}
+      {/* TAB: EDGE & DNS */}
       {activeTab === 'dns' && (
         <div className="space-y-4">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <InfoStatCard
               icon={Globe}
-              label="Cloudflare Proxy"
-              value={dns.cloudflareDetected ? 'Proxied (Active)' : 'Direct / Local'}
-              sub="Detected via CF-Ray & CF-IPCountry"
-              tone={dns.cloudflareDetected ? 'emerald' : 'amber'}
-            />
-            <InfoStatCard
-              icon={Server}
-              label="Trust Proxy Hops"
-              value={String(dns.trustProxyHops ?? 1)}
-              sub="Cloudflare → Nginx → Node.js"
-              tone="blue"
+              label="Edge Delivery"
+              value={dns.edgeActive ? 'CDN Active' : 'Standard'}
+              sub="Global edge caching & routing"
+              tone={dns.edgeActive ? 'emerald' : 'slate'}
             />
             <InfoStatCard
               icon={Activity}
               label="Active Edge PoPs"
               value={String((dns.pops || []).length)}
-              sub="Distinct Cloudflare colos seen"
+              sub="Distinct edge locations seen"
+              tone="blue"
+            />
+            <InfoStatCard
+              icon={Globe}
+              label="Countries Reached"
+              value={String((dns.countries || []).length)}
+              sub="Visitor regions in window"
               tone="slate"
             />
           </div>
 
           <div className="grid gap-4 lg:grid-cols-2">
             <SimpleBarPanel
-              title="Cloudflare Edge PoPs (CF-Ray)"
+              title="Edge PoPs"
               subtitle="Data center codes serving requests (e.g. DAC, BOM, SIN)"
               items={dns.pops || []}
             />
             <SimpleBarPanel
               title="Traffic by Country"
-              subtitle="Real visitor country headers"
+              subtitle="Visitor country distribution"
               items={dns.countries || []}
             />
           </div>
@@ -1236,7 +1138,7 @@ export function AdminWebStatsPage() {
         <div className="overflow-hidden rounded-xl border border-slate-200/90 bg-white">
           <div className="border-b border-slate-100 px-5 py-3.5">
             <h3 className="text-sm font-semibold text-slate-900">Active Caching, Rate-Limit &amp; Security Rules</h3>
-            <p className="mt-0.5 text-[11px] text-slate-400">Live configuration summary protecting this storefront</p>
+            <p className="mt-0.5 text-[11px] text-slate-400">Policy summary protecting this storefront</p>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
@@ -1245,7 +1147,6 @@ export function AdminWebStatsPage() {
                   <th className="px-5 py-2.5">Rule</th>
                   <th className="px-5 py-2.5">Scope</th>
                   <th className="px-5 py-2.5">Action / Policy</th>
-                  <th className="px-5 py-2.5">Layer</th>
                   <th className="px-5 py-2.5">Status</th>
                 </tr>
               </thead>
@@ -1255,7 +1156,6 @@ export function AdminWebStatsPage() {
                     <td className="px-5 py-3 font-semibold text-slate-900">{r.name}</td>
                     <td className="px-5 py-3 font-mono text-[11px] text-slate-600">{r.scope}</td>
                     <td className="px-5 py-3 text-slate-700">{r.action}</td>
-                    <td className="px-5 py-3 text-slate-500">{r.backing}</td>
                     <td className="px-5 py-3">
                       <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
                         <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />

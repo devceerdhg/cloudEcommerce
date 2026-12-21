@@ -1,9 +1,6 @@
 import crypto from 'crypto';
-import fs from 'fs';
-import os from 'os';
 import mongoose from 'mongoose';
 import { env } from '../config/env.js';
-import { getRedis } from '../config/redis.js';
 import { WebStatBucket } from '../models/webStatBucket.model.js';
 
 const FLUSH_INTERVAL_MS = 15_000;
@@ -20,8 +17,6 @@ const recentEvents = [];
 
 let flushTimer = null;
 let flushing = false;
-let lastCpuUsage = process.cpuUsage();
-let lastCpuTs = Date.now();
 
 function sanitizeKey(raw, maxLen = 64) {
   const s = String(raw || 'unknown')
@@ -458,105 +453,6 @@ function summarizeDocs(docs = []) {
   return s;
 }
 
-async function getRedisTelemetry() {
-  const redis = getRedis();
-  if (!redis) return { connected: false };
-  try {
-    const t0 = performance.now();
-    await redis.ping();
-    const pingMs = Number((performance.now() - t0).toFixed(2));
-    const [memInfo, statsInfo, clientsInfo, dbSize] = await Promise.all([
-      redis.info('memory'),
-      redis.info('stats'),
-      redis.info('clients'),
-      redis.dbsize(),
-    ]);
-    const pick = (text, key) => {
-      const m = String(text || '').match(new RegExp(`^${key}:(.+)$`, 'm'));
-      return m ? m[1].trim() : '';
-    };
-    const hits = Number(pick(statsInfo, 'keyspace_hits')) || 0;
-    const misses = Number(pick(statsInfo, 'keyspace_misses')) || 0;
-    const total = hits + misses;
-    return {
-      connected: true,
-      pingMs,
-      usedMemoryHuman: pick(memInfo, 'used_memory_human'),
-      maxMemoryHuman: pick(memInfo, 'maxmemory_human') || 'unlimited',
-      keyspaceHits: hits,
-      keyspaceMisses: misses,
-      hitRate: total > 0 ? Number(((hits / total) * 100).toFixed(2)) : 0,
-      evictedKeys: Number(pick(statsInfo, 'evicted_keys')) || 0,
-      expiredKeys: Number(pick(statsInfo, 'expired_keys')) || 0,
-      opsPerSec: Number(pick(statsInfo, 'instantaneous_ops_per_sec')) || 0,
-      connectedClients: Number(pick(clientsInfo, 'connected_clients')) || 0,
-      keysCount: Number(dbSize) || 0,
-    };
-  } catch {
-    return { connected: false };
-  }
-}
-
-async function getOriginTelemetry() {
-  const now = Date.now();
-  const elapsedMs = Math.max(1, now - lastCpuTs);
-  const diff = process.cpuUsage(lastCpuUsage);
-  lastCpuUsage = process.cpuUsage();
-  lastCpuTs = now;
-  const nodeCpuPct = Number((((diff.user + diff.system) / 1000 / elapsedMs) * 100).toFixed(1));
-
-  const mem = process.memoryUsage();
-  const totalRam = os.totalmem();
-  const freeRam = os.freemem();
-  const usedRam = totalRam - freeRam;
-
-  let tcpCc = '';
-  try {
-    tcpCc = fs.readFileSync('/proc/sys/net/ipv4/tcp_congestion_control', 'utf8').trim();
-  } catch {
-    tcpCc = process.platform === 'win32' ? 'windows-default' : 'unknown';
-  }
-
-  let mongoPingMs = null;
-  let collectionsCount = 0;
-  if (mongoose.connection.readyState === 1) {
-    try {
-      const t0 = performance.now();
-      await mongoose.connection.db.admin().ping();
-      mongoPingMs = Number((performance.now() - t0).toFixed(2));
-      const cols = await mongoose.connection.db.listCollections().toArray();
-      collectionsCount = cols.length;
-    } catch {
-      // ignore
-    }
-  }
-
-  return {
-    hostname: os.hostname(),
-    platform: `${os.type()} ${os.release()} (${os.arch()})`,
-    nodeVersion: process.version,
-    pid: process.pid,
-    uptimeSec: Math.round(process.uptime()),
-    osUptimeSec: Math.round(os.uptime()),
-    cpuCount: os.cpus().length,
-    loadAvg: os.loadavg().map((n) => Number(n.toFixed(2))),
-    nodeCpuPct,
-    ramTotalBytes: totalRam,
-    ramUsedBytes: usedRam,
-    ramFreeBytes: freeRam,
-    ramUsedPct: Number(((usedRam / totalRam) * 100).toFixed(1)),
-    nodeRssBytes: mem.rss,
-    nodeHeapUsedBytes: mem.heapUsed,
-    nodeHeapTotalBytes: mem.heapTotal,
-    tcpCongestionControl: tcpCc,
-    mongodb: {
-      connected: mongoose.connection.readyState === 1,
-      pingMs: mongoPingMs,
-      collectionsCount,
-    },
-  };
-}
-
 function getBucketSliceMetric(doc, filter) {
   let reqs = Number(doc.requests) || 0;
   let bytes = Number(doc.bytes) || 0;
@@ -616,13 +512,11 @@ export async function getWebStatsReport({ range = '24h', groupBy = 'none', filte
   const startTs = now - durationMs;
   const prevStartTs = startTs - durationMs;
 
-  const [currDocs, prevDocs, redis, origin] = await Promise.all([
+  const [currDocs, prevDocs] = await Promise.all([
     WebStatBucket.find({ bucket: { $gte: new Date(startTs), $lte: new Date(now) } })
       .sort({ bucket: 1 })
       .lean(),
     WebStatBucket.find({ bucket: { $gte: new Date(prevStartTs), $lt: new Date(startTs) } }).lean(),
-    getRedisTelemetry(),
-    getOriginTelemetry(),
   ]);
 
   const curr = summarizeDocs(currDocs);
@@ -793,25 +687,20 @@ export async function getWebStatsReport({ range = '24h', groupBy = 'none', filte
       ].filter((x) => x.value > 0),
     },
     recentEvents: recentEvents.slice(0, 30),
-    redis,
-    origin,
     dns: {
-      cloudflareDetected: Object.keys(curr.cfPops).length > 0 || Object.keys(curr.countries).some((k) => k !== 'LOCAL'),
-      trustProxyHops: env.trustProxy,
+      edgeActive: Object.keys(curr.cfPops).length > 0 || Object.keys(curr.countries).some((k) => k !== 'LOCAL'),
       pops: topList(curr.cfPops, 10, false),
       countries: topList(curr.countries, 10, false),
     },
     rules: [
-      { name: 'Global API Rate Limiter', scope: '/api/*', action: 'Limit 400 req / 15m per IP', status: 'Active', backing: redis.connected ? 'Redis Cluster' : 'Memory' },
-      { name: 'Storefront Product Cache', scope: 'GET /api/v1/products*', action: 'public, max-age=30, swr=300', status: 'Active', backing: 'L1 + Redis' },
-      { name: 'Store Config & Tracking Cache', scope: 'GET /store-config, /tracking/public-config', action: 'public, max-age=30, swr=300', status: 'Active', backing: 'L1 + Redis' },
-      { name: 'Campaigns Public Cache', scope: 'GET /api/v1/campaigns/(active|slug/*)', action: 'public, max-age=30, swr=300', status: 'Active', backing: 'L1 + Redis' },
-      { name: 'CMS & Size Chart Cache', scope: 'GET /cms/public/*, /size-charts/for-product', action: 'public, max-age=60, swr=300', status: 'Active', backing: 'L1 + Redis' },
-      { name: 'Meta Ads Active Indicator Cache', scope: 'GET /api/v1/meta-ads/active-status', action: 'Shared 5m TTL cache', status: 'Active', backing: 'L1 + Redis' },
-      { name: 'SSE Zero-Buffer Streaming', scope: 'GET /orders/admin/stream, /inbox/stream', action: 'proxy_buffering off, 3600s timeout', status: 'Active', backing: 'Nginx' },
-      { name: 'Static Asset Immutable Cache', scope: '/assets/*, /uploads/*', action: 'max-age=365d, immutable, Brotli/Gzip', status: 'Active', backing: 'Nginx + CF Edge' },
-      { name: 'Security Headers & Payload Cap', scope: 'All routes', action: 'Helmet + CORS + 512kb/8mb JSON limit', status: 'Active', backing: 'Express' },
-      { name: 'Audit Trail Logger', scope: 'Admin/Staff mutating routes', action: 'Immutable Before→After diff log', status: 'Active', backing: 'MongoDB' },
+      { name: 'API Rate Limiter', scope: '/api/*', action: '400 requests / 15m per IP', status: 'Active' },
+      { name: 'Storefront Product Cache', scope: 'GET /api/v1/products*', action: 'max-age=30s, swr=300s', status: 'Active' },
+      { name: 'Store Config & Tracking Cache', scope: 'GET /store-config, /tracking/public-config', action: 'max-age=30s, swr=300s', status: 'Active' },
+      { name: 'Campaigns Public Cache', scope: 'GET /api/v1/campaigns/(active|slug/*)', action: 'max-age=30s, swr=300s', status: 'Active' },
+      { name: 'CMS & Size Chart Cache', scope: 'GET /cms/public/*, /size-charts/for-product', action: 'max-age=60s, swr=300s', status: 'Active' },
+      { name: 'Static Asset Immutable Cache', scope: '/assets/*, /uploads/*', action: 'max-age=365d, immutable', status: 'Active' },
+      { name: 'Security & Payload Protection', scope: 'All routes', action: 'Security headers & payload cap', status: 'Active' },
+      { name: 'Audit Trail Logger', scope: 'Admin/Staff write actions', action: 'Immutable Before→After diff log', status: 'Active' },
     ],
   };
 }
