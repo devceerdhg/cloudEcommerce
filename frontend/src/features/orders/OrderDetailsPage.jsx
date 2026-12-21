@@ -1,6 +1,6 @@
 import { Link, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, PackageCheck, XCircle, ArrowLeft } from 'lucide-react';
+import { Check, PackageCheck, XCircle, ArrowLeft, Truck, ExternalLink } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { orderApi } from '../../api/order.api';
 import { formatPrice } from '../../utils/formatPrice';
@@ -118,6 +118,56 @@ export function OrderDetailsPage() {
                 </div>
               );
             })}
+          </div>
+        )}
+
+        {order.tracking?.trackingNumber && (
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-canvas p-4 text-sm">
+            <div className="flex min-w-0 items-center gap-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-tint text-rose-brand">
+                <Truck className="h-4.5 w-4.5" />
+              </span>
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="font-semibold text-ink">
+                    {order.tracking.courierName || 'Courier'}
+                  </p>
+                  {order.tracking.courierStatus && (
+                    <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-ink-muted ring-1 ring-line">
+                      {order.tracking.courierStatus.replace(/_/g, ' ')}
+                    </span>
+                  )}
+                </div>
+                <p className="mt-0.5 break-all text-xs text-ink-muted">
+                  Tracking #:{' '}
+                  {order.tracking.trackingUrl ? (
+                    <a
+                      href={order.tracking.trackingUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-mono font-semibold text-rose-brand hover:underline"
+                    >
+                      {order.tracking.trackingNumber}
+                    </a>
+                  ) : (
+                    <span className="font-mono font-semibold text-ink">
+                      {order.tracking.trackingNumber}
+                    </span>
+                  )}
+                </p>
+              </div>
+            </div>
+            {order.tracking.trackingUrl && (
+              <a
+                href={order.tracking.trackingUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-full bg-ink px-5 py-2 text-xs font-semibold text-canvas transition hover:bg-rose-brand"
+              >
+                Track on {order.tracking.courierName || 'Courier'}{' '}
+                <ExternalLink className="h-3.5 w-3.5" />
+              </a>
+            )}
           </div>
         )}
 

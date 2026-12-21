@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Package, Search, ChevronRight, XCircle, ChevronLeft } from 'lucide-react';
+import { Package, Search, ChevronRight, XCircle, ChevronLeft, Truck, ExternalLink } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { orderApi } from '../../../api/order.api';
 import { formatPrice } from '../../../utils/formatPrice';
@@ -147,12 +147,37 @@ export function AccountOrdersTab({ orders, pagination, page, onPageChange, isLoa
                 </div>
 
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-line/70 pt-3">
-                  <p className="text-xs text-ink-muted">
-                    Deliver to:{' '}
-                    <span className="font-medium text-ink">
-                      {order.shippingAddress?.street}, {order.shippingAddress?.city}
-                    </span>
-                  </p>
+                  <div className="min-w-0 space-y-1">
+                    <p className="text-xs text-ink-muted">
+                      Deliver to:{' '}
+                      <span className="font-medium text-ink">
+                        {order.shippingAddress?.street}, {order.shippingAddress?.city}
+                      </span>
+                    </p>
+                    {order.tracking?.trackingNumber && (
+                      <div className="flex flex-wrap items-center gap-2 text-xs">
+                        <span className="inline-flex items-center gap-1 font-medium text-ink-muted">
+                          <Truck className="h-3.5 w-3.5 text-rose-brand" />
+                          {order.tracking.courierName || 'Courier'}:
+                        </span>
+                        {order.tracking.trackingUrl ? (
+                          <a
+                            href={order.tracking.trackingUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 font-mono font-semibold text-rose-brand hover:underline"
+                          >
+                            {order.tracking.trackingNumber}
+                            <ExternalLink className="h-3 w-3" />
+                          </a>
+                        ) : (
+                          <span className="font-mono font-semibold text-ink">
+                            {order.tracking.trackingNumber}
+                          </span>
+                        )}
+                      </div>
+                    )}
+                  </div>
 
                   <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
                     {canCancel && !isConfirming && (
@@ -183,6 +208,17 @@ export function AccountOrdersTab({ orders, pagination, page, onPageChange, isLoa
                           Keep
                         </button>
                       </div>
+                    )}
+
+                    {order.tracking?.trackingUrl && (
+                      <a
+                        href={order.tracking.trackingUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-full border border-rose-brand/40 bg-white px-4 py-1.5 text-xs font-semibold text-rose-brand transition hover:bg-rose-tint sm:min-h-[40px] sm:flex-none"
+                      >
+                        <Truck className="h-3.5 w-3.5" /> Track Parcel <ExternalLink className="h-3 w-3" />
+                      </a>
                     )}
 
                     <Link

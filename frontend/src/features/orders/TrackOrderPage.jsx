@@ -129,7 +129,19 @@ export function TrackOrderPage() {
                 <div>
                   <p className="font-semibold text-ink">{result.courier.name || 'Courier'}</p>
                   <p className="break-all text-xs text-ink-muted">
-                    Tracking #: <span className="font-mono text-ink">{result.courier.trackingNumber}</span>
+                    Tracking #:{' '}
+                    {result.courier.trackingUrl ? (
+                      <a
+                        href={result.courier.trackingUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="font-mono font-semibold text-rose-brand hover:underline"
+                      >
+                        {result.courier.trackingNumber}
+                      </a>
+                    ) : (
+                      <span className="font-mono text-ink">{result.courier.trackingNumber}</span>
+                    )}
                   </p>
                 </div>
               </div>
@@ -137,10 +149,10 @@ export function TrackOrderPage() {
                 <a
                   href={result.courier.trackingUrl}
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noopener noreferrer"
                   className={`inline-flex min-h-[38px] items-center gap-1.5 px-4 text-xs font-semibold transition ${meta.buttonSecondary}`}
                 >
-                  Open Courier <ExternalLink className="h-3.5 w-3.5" />
+                  Track on {result.courier.name || 'Courier'} <ExternalLink className="h-3.5 w-3.5" />
                 </a>
               )}
             </div>
