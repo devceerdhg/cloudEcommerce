@@ -559,7 +559,11 @@ export function AdminPageBuilderPage({ mode = 'PAGE' }) {
     if (!file) return;
     setUploading(true);
     try {
-      const files = await adminApi.uploadImages([file], { preset: 'banner' });
+      const files = await adminApi.uploadImages([file], {
+        preset: 'original',
+        fit: 'inside',
+        quality: 82,
+      });
       const url = files?.[0]?.url;
       if (url) {
         onUrl(url);

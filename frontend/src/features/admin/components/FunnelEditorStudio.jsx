@@ -380,7 +380,11 @@ export function FunnelEditorStudio({ initialFunnel = null, onBack, onSaved }) {
     if (!file) return;
     setUploadingField(fieldKey);
     try {
-      const files = await adminApi.uploadImages([file], { quality: 85 });
+      const files = await adminApi.uploadImages([file], {
+        preset: 'original',
+        fit: 'inside',
+        quality: 85,
+      });
       if (files?.[0]?.url) {
         onUrl(files[0].url);
         toast.success('Image uploaded');
