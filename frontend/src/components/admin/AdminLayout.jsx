@@ -1431,20 +1431,21 @@ export function AdminLayout() {
         <div className="fixed inset-0 z-50 flex items-start justify-center bg-slate-900/40 px-4 pt-24 backdrop-blur-xs">
           <div className="animate-backdrop-in fixed inset-0" onClick={() => setCommandOpen(false)} />
           <div className="animate-modal-pop relative w-full max-w-md overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
-            <div className="flex items-center gap-2.5 border-b border-slate-100 px-4 py-3.5">
-              <Search className="h-4 w-4 text-slate-400" />
+            <div className="flex items-center gap-3 border-b border-slate-100 px-4 py-3.5">
+              <Search className="h-4 w-4 shrink-0 text-slate-400" />
               <input
                 type="text"
                 autoFocus
+                data-bare-input="true"
                 value={commandQuery}
                 onChange={(e) => setCommandQuery(e.target.value)}
                 placeholder="Jump to admin section..."
-                className="flex-1 text-sm text-slate-900 outline-none placeholder:text-slate-400"
+                className="min-w-0 flex-1 border-0 bg-transparent py-0.5 text-sm text-slate-900 shadow-none outline-none ring-0 placeholder:text-slate-400 focus:border-0 focus:shadow-none focus:outline-none focus:ring-0"
               />
               <button
                 type="button"
                 onClick={() => setCommandOpen(false)}
-                className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-500"
+                className="shrink-0 rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-500 transition hover:bg-slate-200 hover:text-slate-700"
               >
                 ESC
               </button>

@@ -563,12 +563,12 @@
   box-shadow: 0 1px 3px rgba(15, 23, 42, 0.025), 0 6px 20px rgba(15, 23, 42, 0.025);
 }
 
-.admin-shell :where(input, select, textarea):not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]):not(.funnel-preview-canvas *) {
+.admin-shell :where(input, select, textarea):not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]):not([data-bare-input]):not(.funnel-preview-canvas *) {
   border-radius: var(--adm-radius, 10px);
   transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
 }
 
-.admin-shell :where(input, select, textarea):not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]):not(.funnel-preview-canvas *):focus {
+.admin-shell :where(input, select, textarea):not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]):not([data-bare-input]):not(.funnel-preview-canvas *):focus {
   outline: none !important;
   border-color: var(--adm-primary, #3B5BDB) !important;
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--adm-primary, #3B5BDB) 16%, transparent) !important;
@@ -891,7 +891,7 @@
   color-scheme: dark;
 }
 
-.admin-shell[data-admin-mode="dark"] :where(input, select, textarea):not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]):not(.funnel-preview-canvas *) {
+.admin-shell[data-admin-mode="dark"] :where(input, select, textarea):not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]):not([data-bare-input]):not(.funnel-preview-canvas *) {
   background-color: var(--adm-bg, #181C24) !important;
   color: var(--adm-text, #E5E7EB) !important;
   border-color: rgba(255, 255, 255, 0.11) !important;
