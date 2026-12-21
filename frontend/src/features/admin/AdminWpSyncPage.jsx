@@ -40,7 +40,7 @@ export function AdminWpSyncPage() {
   const [overwriteExisting, setOverwriteExisting] = useState(false);
   const [importImages, setImportImages] = useState(true);
   const [optimizeImagesToWebp, setOptimizeImagesToWebp] = useState(true);
-  const [imagePreset, setImagePreset] = useState('product');
+  const [imagePreset, setImagePreset] = useState('original');
   const [importSummary, setImportSummary] = useState(null);
 
   const buildCredentials = () => ({
@@ -614,9 +614,9 @@ export function AdminWpSyncPage() {
                 disabled={!importImages || !optimizeImagesToWebp}
                 onChange={setImagePreset}
                 options={[
-                  { value: 'product', label: 'Crop 4:5 (1000×1250 WebP)' },
-                  { value: 'square', label: 'Crop 1:1 (800×800 WebP)' },
                   { value: 'original', label: 'Max 1600px (No Crop WebP)' },
+                  { value: 'product', label: 'Max 1000×1250 (No Crop WebP)' },
+                  { value: 'square', label: 'Max 800×800 (No Crop WebP)' },
                 ]}
               />
             </div>

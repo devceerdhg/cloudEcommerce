@@ -214,7 +214,7 @@ export const importWpSelected = asyncHandler(async (req, res) => {
     overwriteExisting = false,
     importImages = true,
     optimizeImagesToWebp = true,
-    imagePreset = 'product',
+    imagePreset = 'original',
     imageQuality = 78,
   } = options;
 
@@ -256,6 +256,7 @@ export const importWpSelected = asyncHandler(async (req, res) => {
       try {
         const opt = await downloadAndOptimizeToWebp(imageUrl, {
           preset: 'square',
+          fit: 'inside',
           quality: imageQuality,
           prefix: 'wp-cat',
         });
@@ -367,6 +368,7 @@ export const importWpSelected = asyncHandler(async (req, res) => {
             try {
               const opt = await downloadAndOptimizeToWebp(srcUrl, {
                 preset: imagePreset,
+                fit: 'inside',
                 quality: imageQuality,
                 prefix: 'wp-prod',
               });
