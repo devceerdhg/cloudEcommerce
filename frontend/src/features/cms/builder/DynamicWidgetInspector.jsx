@@ -3,6 +3,7 @@ import {
   Field,
   IconPickerField,
   MediaUploadField,
+  MultiMediaGalleryField,
   inspectorAreaCls,
   inspectorInputCls,
 } from './InspectorControls';
@@ -535,26 +536,11 @@ export function DynamicWidgetInspector({
               />
             </Field>
           </div>
-          <Field label="Image URLs (one per line)">
-            <textarea
-              rows={4}
-              value={imgs.join('\n')}
-              onChange={(e) => set('images', e.target.value.split('\n').map((s) => s.trim()).filter(Boolean))}
-              placeholder="https://..."
-              className={`${inspectorAreaCls} font-mono text-[11px]`}
-            />
-          </Field>
-          {onUploadImage && (
-            <MediaUploadField
-              label="Upload & Append Photo"
-              value=""
-              uploading={uploading}
-              onUploadFile={onUploadImage}
-              onChange={(url) => {
-                if (url) set('images', [...imgs, url]);
-              }}
-            />
-          )}
+          <MultiMediaGalleryField
+            label="Gallery Images"
+            images={imgs}
+            onChange={(next) => set('images', next)}
+          />
         </div>
       );
     }

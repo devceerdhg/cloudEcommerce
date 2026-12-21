@@ -4,6 +4,8 @@ import {
   AlignLeft,
   AlignRight,
   ChevronDown,
+  Images,
+  Loader2,
   Monitor,
   RotateCcw,
   Sliders,
@@ -12,6 +14,9 @@ import {
   Upload,
   X,
 } from 'lucide-react';
+import toast from 'react-hot-toast';
+import { adminApi } from '../../../api/admin.api';
+import { MediaPickerModal } from '../../admin/components/MediaPickerModal';
 import { CustomSelect } from '../../../components/common/FormControls';
 import {
   BRAND_SWATCHES,
@@ -144,19 +149,37 @@ export function ColorSwatchField({ label, value = '', onChange, placeholder = 'D
 }
 
 export function MediaUploadField({ label, value = '', onChange, onUploadFile, uploading = false }) {
+  const [libraryOpen, setLibraryOpen] = useState(false);
+
   return (
     <div className="space-y-1.5">
       {label && <label className="block text-[11px] font-semibold text-slate-600">{label}</label>}
       <div className="flex gap-1.5">
         <input
           value={value || ''}
-          placeholder="https://... or upload"
+          placeholder="https://... or pick/upload"
           onChange={(e) => onChange(e.target.value)}
           className={inspectorInputCls}
         />
+        <button
+          type="button"
+          title="Choose from Media Library"
+          aria-label="Choose from Media Library"
+          onClick={() => setLibraryOpen(true)}
+          className="inline-flex shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white px-2 text-[#1F171A] transition hover:border-[#C25972] hover:bg-[#FAF7F5]"
+        >
+          <Images className="h-3.5 w-3.5 text-[#C25972]" />
+        </button>
         {onUploadFile && (
-          <label className="inline-flex shrink-0 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-[#FAF7F5] px-2.5 text-[11px] font-semibold text-[#1F171A] hover:border-[#C25972]">
-            <Upload className="h-3.5 w-3.5" />
+          <label
+            title="Upload from device"
+            className="inline-flex shrink-0 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-[#FAF7F5] px-2 text-[11px] font-semibold text-[#1F171A] transition hover:border-[#C25972]"
+          >
+            {uploading ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin text-[#C25972]" />
+            ) : (
+              <Upload className="h-3.5 w-3.5" />
+            )}
             <input
               type="file"
               accept="image/*"
@@ -167,6 +190,187 @@ export function MediaUploadField({ label, value = '', onChange, onUploadFile, up
           </label>
         )}
       </div>
+
+      {value && (
+        <div className="flex items-center gap-2 rounded-lg border border-slate-100 bg-slate-50/70 p-1.5">
+          <img
+            src={value}
+            alt=""
+            className="h-9 w-9 shrink-0 rounded-md border border-slate-200 bg-white object-contain"
+          />
+          <span className="min-w-0 flex-1 truncate font-mono text-[10px] text-slate-500">
+            {value}
+          </span>
+          <button
+            type="button"
+            title="Remove image"
+            aria-label="Remove image"
+            onClick={() => onChange('')}
+            className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+          >
+            <X className="h-3 w-3" />
+          </button>
+        </div>
+      )}
+
+      <MediaPickerModal
+        open={libraryOpen}
+        onClose={() => setLibraryOpen(false)}
+        onSelect={(url) => {
+          if (url) onChange(url);
+        }}
+      />
+    </div>
+  );
+}
+
+export function MultiMediaGalleryField({ label = 'Gallery Images', images = [], onChange }) {
+  const [libraryOpen, setLibraryOpen] = useState(false);
+  const [uploadingMulti, setUploadingMulti] = useState(false);
+  const [showUrls, setShowUrls] = useState(false);
+
+  const safeImages = Array.isArray(images) ? images.filter(Boolean) : [];
+
+  const handleMultiUpload = async (e) => {
+    const picked = Array.from(e.target.files || []);
+    if (!picked.length) return;
+    setUploadingMulti(true);
+    try {
+      const res = await adminApi.uploadImages(picked, {
+        preset: 'original',
+        fit: 'inside',
+        quality: 82,
+      });
+      const uploadedFiles = Array.isArray(res) ? res : res?.files || res?.images || [];
+      const urls = uploadedFiles.map((f) => f?.url).filter(Boolean);
+      if (urls.length > 0) {
+        onChange([...safeImages, ...urls]);
+        toast.success(`Added ${urls.length} image${urls.length === 1 ? '' : 's'}`);
+      }
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Upload failed');
+    } finally {
+      setUploadingMulti(false);
+      e.target.value = '';
+    }
+  };
+
+  const handleRemoveAt = (idx) => {
+    onChange(safeImages.filter((_, i) => i !== idx));
+  };
+
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center justify-between gap-2">
+        <label className="text-[11px] font-semibold text-slate-600">
+          {label} ({safeImages.length})
+        </label>
+        <button
+          type="button"
+          onClick={() => setShowUrls((s) => !s)}
+          className="text-[10px] font-semibold text-slate-500 hover:text-[#C25972]"
+        >
+          {showUrls ? 'Hide URLs' : 'Edit URLs'}
+        </button>
+      </div>
+
+      {/* Action Buttons: Multi-Upload + Pick from Media Library */}
+      <div className="grid grid-cols-2 gap-1.5">
+        <button
+          type="button"
+          onClick={() => setLibraryOpen(true)}
+          className="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2 text-[11px] font-semibold text-[#1F171A] transition hover:border-[#C25972] hover:bg-[#FAF7F5]"
+        >
+          <Images className="h-3.5 w-3.5 text-[#C25972]" />
+          <span>From Library</span>
+        </button>
+
+        <label className="inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-[#FAF7F5] px-2 text-[11px] font-semibold text-[#1F171A] transition hover:border-[#C25972]">
+          {uploadingMulti ? (
+            <Loader2 className="h-3.5 w-3.5 animate-spin text-[#C25972]" />
+          ) : (
+            <Upload className="h-3.5 w-3.5" />
+          )}
+          <span>{uploadingMulti ? 'Uploading...' : 'Upload Multi'}</span>
+          <input
+            type="file"
+            multiple
+            accept="image/*"
+            className="hidden"
+            disabled={uploadingMulti}
+            onChange={handleMultiUpload}
+          />
+        </label>
+      </div>
+
+      {/* Thumbnail Grid with Per-Image Remove */}
+      {safeImages.length > 0 ? (
+        <div className="grid grid-cols-3 gap-1.5">
+          {safeImages.map((url, idx) => (
+            <div
+              key={`${idx}-${url}`}
+              className="group relative aspect-square overflow-hidden rounded-lg border border-slate-200 bg-white"
+            >
+              <img
+                src={url}
+                alt={`Gallery ${idx + 1}`}
+                loading="lazy"
+                className="h-full w-full object-contain p-0.5"
+              />
+              <button
+                type="button"
+                title={`Remove image ${idx + 1}`}
+                aria-label={`Remove image ${idx + 1}`}
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  handleRemoveAt(idx);
+                }}
+                className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-slate-900/80 text-white shadow transition hover:bg-rose-600"
+              >
+                <X className="h-3 w-3" />
+              </button>
+              <span className="absolute bottom-0.5 left-1 rounded bg-white/85 px-1 text-[9px] font-bold text-slate-600">
+                {idx + 1}
+              </span>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <p className="rounded-lg border border-dashed border-slate-200 bg-slate-50/70 px-3 py-3 text-center text-[11px] text-slate-400">
+          No images selected yet.
+        </p>
+      )}
+
+      {showUrls && (
+        <textarea
+          rows={3}
+          value={safeImages.join('\n')}
+          onChange={(e) =>
+            onChange(
+              e.target.value
+                .split('\n')
+                .map((s) => s.trim())
+                .filter(Boolean)
+            )
+          }
+          placeholder="https://... (one URL per line)"
+          className={`${inspectorAreaCls} font-mono text-[10px]`}
+        />
+      )}
+
+      <MediaPickerModal
+        open={libraryOpen}
+        multiple
+        title="Select Gallery Images"
+        onClose={() => setLibraryOpen(false)}
+        onSelectMultiple={(urls) => {
+          if (Array.isArray(urls) && urls.length > 0) {
+            onChange([...safeImages, ...urls]);
+            toast.success(`Added ${urls.length} image${urls.length === 1 ? '' : 's'}`);
+          }
+        }}
+      />
     </div>
   );
 }
