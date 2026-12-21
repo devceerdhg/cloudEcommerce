@@ -148,10 +148,11 @@ app.use(
 
 const apiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 400,
+  max: 1500,
   standardHeaders: true,
   legacyHeaders: false,
   store: createRateLimitStore('rl:api:'),
+  skip: (req) => req.path === '/v1/health' || req.path === '/v1/orders/admin/stream',
 });
 app.use('/api', apiLimiter);
 
