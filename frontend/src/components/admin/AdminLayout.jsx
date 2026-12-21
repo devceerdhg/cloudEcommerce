@@ -77,6 +77,7 @@ import {
   Award,
   Ruler,
   Receipt,
+  Activity,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import {
@@ -119,6 +120,13 @@ const NAV_GROUPS = [
         keywords: 'reports revenue profit margin funnel conversion',
         icon: BarChart3,
         perm: 'analytics.view',
+      },
+      {
+        to: '/admin/web-stats',
+        label: 'Web Statistics',
+        keywords: 'requests traffic bandwidth visitors cache origin dns latency security cloudflare',
+        icon: Activity,
+        anyPerm: ['analytics.view', 'dashboard.view'],
       },
     ],
   },

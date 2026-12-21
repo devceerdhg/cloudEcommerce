@@ -8,11 +8,19 @@ const store = new Map();
 const inflight = new Map();
 const REDIS_PREFIX = 'cache:';
 const L1_MAX_WITH_REDIS_MS = 2000;
+let cacheObserver = null;
+
+export const setCacheObserver = (fn) => {
+  cacheObserver = typeof fn === 'function' ? fn : null;
+};
 
 export const cached = async (key, ttlMs, loader) => {
   const now = Date.now();
   const hit = store.get(key);
-  if (hit && hit.expires > now) return hit.value;
+  if (hit && hit.expires > now) {
+    cacheObserver?.(true);
+    return hit.value;
+  }
   if (inflight.has(key)) return inflight.get(key);
 
   const promise = (async () => {
@@ -27,6 +35,7 @@ export const cached = async (key, ttlMs, loader) => {
               value: parsed,
               expires: Date.now() + Math.min(ttlMs, L1_MAX_WITH_REDIS_MS),
             });
+            cacheObserver?.(true);
             return parsed;
           }
         } catch {
@@ -34,6 +43,7 @@ export const cached = async (key, ttlMs, loader) => {
         }
       }
 
+      cacheObserver?.(false);
       const value = await loader();
       const l1Ttl = redis ? Math.min(ttlMs, L1_MAX_WITH_REDIS_MS) : ttlMs;
       store.set(key, { value, expires: Date.now() + l1Ttl });

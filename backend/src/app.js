@@ -47,6 +47,10 @@ import stockAlertRoutes from './routes/stockAlert.routes.js';
 import loyaltyRoutes from './routes/loyalty.routes.js';
 import { auditTrail } from './middlewares/auditTrail.middleware.js';
 import { errorHandler, notFoundHandler } from './middlewares/error.middleware.js';
+import { recordCacheEvent, recordRequestStat } from './services/webStats.service.js';
+import { setCacheObserver } from './utils/memoryCache.js';
+
+setCacheObserver(recordCacheEvent);
 
 const app = express();
 
@@ -67,20 +71,62 @@ app.use(
   })
 );
 
-// Lightweight response-time header + slow-endpoint warning (>500ms)
+// Lightweight response-time header + slow-endpoint warning (>500ms) + web stats collector
 app.use((req, res, next) => {
   const start = process.hrtime.bigint();
+  let durationMs = 0;
+  let bytesSent = 0;
+
+  const origWrite = res.write;
+  res.write = function (chunk, encoding, cb) {
+    if (chunk) {
+      bytesSent += Buffer.isBuffer(chunk) ? chunk.length : Buffer.byteLength(chunk, encoding);
+    }
+    return origWrite.call(this, chunk, encoding, cb);
+  };
+
+  const origEnd = res.end;
+  res.end = function (chunk, encoding, cb) {
+    if (chunk && typeof chunk !== 'function') {
+      bytesSent += Buffer.isBuffer(chunk) ? chunk.length : Buffer.byteLength(chunk, encoding);
+    }
+    return origEnd.call(this, chunk, encoding, cb);
+  };
+
   const origWriteHead = res.writeHead;
   res.writeHead = function (...args) {
-    const ms = Number(process.hrtime.bigint() - start) / 1e6;
+    durationMs = Number(process.hrtime.bigint() - start) / 1e6;
     if (!res.headersSent) {
-      res.setHeader('X-Response-Time', `${ms.toFixed(1)}ms`);
+      res.setHeader('X-Response-Time', `${durationMs.toFixed(1)}ms`);
     }
-    if (ms > 500 && env.nodeEnv !== 'test') {
-      logger.warn({ method: req.method, url: req.originalUrl, statusCode: res.statusCode, ms: Math.round(ms) }, 'Slow API request');
+    if (durationMs > 500 && env.nodeEnv !== 'test') {
+      logger.warn({ method: req.method, url: req.originalUrl, statusCode: res.statusCode, ms: Math.round(durationMs) }, 'Slow API request');
     }
     return origWriteHead.apply(this, args);
   };
+
+  res.on('finish', () => {
+    try {
+      const ms = durationMs || Number(process.hrtime.bigint() - start) / 1e6;
+      const cl = Number(res.getHeader('content-length')) || 0;
+      recordRequestStat({
+        method: req.method,
+        url: req.originalUrl || req.url || '/',
+        statusCode: res.statusCode,
+        durationMs: ms,
+        bytes: bytesSent || cl,
+        ip: req.headers['cf-connecting-ip'] || req.ip || '',
+        userAgent: req.headers['user-agent'] || '',
+        country: req.headers['cf-ipcountry'] || '',
+        cfRay: req.headers['cf-ray'] || '',
+        referer: req.headers.referer || '',
+        host: req.headers.host || '',
+        cacheControl: res.getHeader('cache-control') || '',
+      });
+    } catch {
+      // telemetry must never affect responses
+    }
+  });
   next();
 });
 app.use(

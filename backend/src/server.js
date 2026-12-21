@@ -11,6 +11,10 @@ import {
   startAbandonedCartScheduler,
   stopAbandonedCartScheduler,
 } from './services/abandonedCart.service.js';
+import {
+  startWebStatsCollector,
+  stopWebStatsCollector,
+} from './services/webStats.service.js';
 import { seedDatabase } from './utils/seed.js';
 
 const startServer = async () => {
@@ -23,11 +27,15 @@ const startServer = async () => {
   const server = app.listen(env.port, () => {
     logger.info({ port: env.port, env: env.nodeEnv, storage: env.storageDriver }, 'Server running');
     startAbandonedCartScheduler();
+    startWebStatsCollector();
   });
 
   const shutdown = async (signal) => {
     logger.info({ signal }, 'Shutting down gracefully');
-    await stopAbandonedCartScheduler().catch(() => {});
+    await Promise.allSettled([
+      stopAbandonedCartScheduler(),
+      stopWebStatsCollector(),
+    ]);
     server.close(async () => {
       await Promise.allSettled([
         mongoose.disconnect(),

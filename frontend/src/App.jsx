@@ -141,6 +141,9 @@ const AdminReviewsPage = lazyWithRetry(() =>
 const AdminAnalyticsPage = lazyWithRetry(() =>
   import('./features/admin/AdminAnalyticsPage').then((m) => ({ default: m.AdminAnalyticsPage }))
 );
+const AdminWebStatsPage = lazyWithRetry(() =>
+  import('./features/admin/AdminWebStatsPage').then((m) => ({ default: m.AdminWebStatsPage }))
+);
 const AdminMediaPage = lazyWithRetry(() =>
   import('./features/admin/AdminMediaPage').then((m) => ({ default: m.AdminMediaPage }))
 );
@@ -377,6 +380,7 @@ export default function App() {
               <Route index element={<AdminIndexRedirect />} />
               <Route path="dashboard" element={permRoute(<AdminDashboardPage />, null, ['dashboard.view', 'analytics.view'])} />
               <Route path="analytics" element={permRoute(<AdminAnalyticsPage />, 'analytics.view')} />
+              <Route path="web-stats" element={permRoute(<AdminWebStatsPage />, null, ['analytics.view', 'dashboard.view'])} />
               <Route path="orders" element={permRoute(<AdminOrdersPage />, 'orders.view')} />
               <Route
                 path="abandoned-carts"

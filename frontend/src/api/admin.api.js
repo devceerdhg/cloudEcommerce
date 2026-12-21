@@ -5,6 +5,13 @@ export const adminApi = {
     const { data } = await apiClient.get('/admin/analytics', { params: { range } });
     return data.data;
   },
+  getWebStats: async (params = {}) => {
+    const clean = Object.fromEntries(
+      Object.entries(params).filter(([, v]) => v !== '' && v !== undefined && v !== null)
+    );
+    const { data } = await apiClient.get('/admin/web-stats', { params: clean });
+    return data.data;
+  },
 
   // Orders
   getOrders: async (params = {}) => {

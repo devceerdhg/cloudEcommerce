@@ -18,6 +18,7 @@ import {
   previewWpSync,
 } from '../controllers/wpSync.controller.js';
 import { getAdminAnalytics, getGeoDeviceAnalytics } from '../controllers/analytics.controller.js';
+import { getWebStats } from '../controllers/webStats.controller.js';
 import { protect, requireAnyPermission, requirePermission, requireStaff } from '../middlewares/auth.middleware.js';
 
 const router = Router();
@@ -26,6 +27,7 @@ router.use(protect, requireStaff);
 
 router.get('/analytics', requireAnyPermission('analytics.view', 'dashboard.view'), getAdminAnalytics);
 router.get('/analytics/geo-device', requireAnyPermission('analytics.view', 'dashboard.view'), getGeoDeviceAnalytics);
+router.get('/web-stats', requireAnyPermission('analytics.view', 'dashboard.view'), getWebStats);
 router.get('/products', requirePermission('products.view'), getAdminProducts);
 router.post('/products/bulk', requirePermission('products.edit'), bulkUpdateProducts);
 router.post('/products/:id/duplicate', requirePermission('products.edit'), duplicateProduct);
