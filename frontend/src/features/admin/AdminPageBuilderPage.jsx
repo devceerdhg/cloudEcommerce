@@ -18,6 +18,7 @@ import {
   Search,
   Settings,
   Smartphone,
+  Sparkles,
   Tablet,
   Trash2,
   Undo2,
@@ -37,6 +38,8 @@ import { RevisionsDrawer } from '../cms/builder/RevisionsDrawer';
 import { buildFunnelBuilderData } from '../cms/builder/funnelBuilderBridge';
 import { FunnelCommerceModal } from './components/FunnelCommerceModal';
 import { AiFunnelClonerModal } from './components/AiFunnelClonerModal';
+import { AiPageGeneratorModal } from '../cms/builder/AiPageGeneratorModal';
+import { AiElementCommandBar } from '../cms/builder/AiElementCommandBar';
 import { getWidgetIcon } from '../cms/builder/widgetIcons';
 import { DynamicWidgetInspector } from '../cms/builder/DynamicWidgetInspector';
 import { BuilderAssetsSettings } from '../cms/builder/BuilderAssetsSettings';
@@ -125,6 +128,7 @@ export function AdminPageBuilderPage({ mode = 'PAGE' }) {
   const [showRevisionsDrawer, setShowRevisionsDrawer] = useState(false);
   const [showFunnelSetupModal, setShowFunnelSetupModal] = useState(false);
   const [showAiCloner, setShowAiCloner] = useState(false);
+  const [showAiGenerator, setShowAiGenerator] = useState(false);
   const [aiWarnings, setAiWarnings] = useState(() =>
     Array.isArray(location.state?.aiWarnings) ? location.state.aiWarnings : []
   );
@@ -733,6 +737,15 @@ export function AdminPageBuilderPage({ mode = 'PAGE' }) {
         <div className="flex shrink-0 items-center gap-1.5">
           <button
             type="button"
+            onClick={() => setShowAiGenerator(true)}
+            className="inline-flex items-center gap-1 rounded-lg bg-[#1F171A] px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-[#C25972]"
+            title="Generate full page or sections from an AI command"
+          >
+            <Sparkles className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">AI Generate</span>
+          </button>
+          <button
+            type="button"
             onClick={() => setShowAiCloner(true)}
             className="inline-flex items-center gap-1 rounded-lg border border-[#E8CBD3] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#C25972] hover:bg-[#F9EEF1]"
             title="AI Clone Design from URL, Screenshot, or HTML"
@@ -1221,6 +1234,21 @@ export function AdminPageBuilderPage({ mode = 'PAGE' }) {
 
           {!selected ? (
             <div className="flex-1 space-y-3 overflow-y-auto p-3.5 text-xs">
+              <div className="space-y-2 rounded-xl border border-[#E8CBD3] bg-[#F9EEF1]/80 p-3">
+                <p className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#1F171A]">
+                  <Sparkles className="h-3.5 w-3.5 text-[#C25972]" /> AI Page Generator
+                </p>
+                <p className="text-[11px] text-[#6B5B61]">
+                  কমান্ড লিখে সম্পূর্ণ পেজ বা নতুন সেকশন জেনারেট করুন।
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setShowAiGenerator(true)}
+                  className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-[#1F171A] px-3 py-2 text-[11px] font-bold text-white hover:bg-[#C25972]"
+                >
+                  <Sparkles className="h-3.5 w-3.5" /> Generate with AI
+                </button>
+              </div>
               {isFunnelMode && (
                 <div className="space-y-2 rounded-xl border border-[#E8CBD3] bg-[#F9EEF1] p-3">
                   <p className="text-[11px] font-bold text-[#1F171A]">
@@ -1387,6 +1415,24 @@ export function AdminPageBuilderPage({ mode = 'PAGE' }) {
             </div>
           ) : (
             <div className="flex min-h-0 flex-1 flex-col">
+              <AiElementCommandBar
+                kind={selected.kind}
+                element={
+                  selected.kind === 'WIDGET'
+                    ? selected.widget
+                    : selected.kind === 'SECTION'
+                    ? selected.section
+                    : selected.column
+                }
+                onApplied={(updatedElement) => {
+                  updateSelected((target) => {
+                    Object.keys(target).forEach((k) => {
+                      if (!(k in updatedElement)) delete target[k];
+                    });
+                    Object.assign(target, updatedElement);
+                  });
+                }}
+              />
               <div className="grid grid-cols-3 border-b border-slate-200 text-[11px] font-semibold">
                 {['CONTENT', 'STYLE', 'ADVANCED'].map((t) => (
                   <button
@@ -1521,6 +1567,31 @@ export function AdminPageBuilderPage({ mode = 'PAGE' }) {
         }}
         onImportJson={(importedData) => {
           commitBuilderData(importedData);
+          setSelection(null);
+        }}
+      />
+
+      <AiPageGeneratorModal
+        open={showAiGenerator}
+        onClose={() => setShowAiGenerator(false)}
+        mode={isFunnelMode ? 'FUNNEL' : 'PAGE'}
+        existingTitle={meta.title}
+        existingSectionsCount={builderData?.sections?.length || 0}
+        onApply={(sections, applyMode, nextPageSettings) => {
+          commitBuilderData((draft) => {
+            if (applyMode === 'APPEND') {
+              draft.sections = [...(draft.sections || []), ...sections];
+            } else {
+              draft.sections = sections;
+              if (nextPageSettings?.background) {
+                draft.pageSettings.background = nextPageSettings.background;
+              }
+              if (typeof nextPageSettings?.customCss === 'string' && nextPageSettings.customCss) {
+                draft.pageSettings.customCss = nextPageSettings.customCss;
+              }
+            }
+            return draft;
+          });
           setSelection(null);
         }}
       />

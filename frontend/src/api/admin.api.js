@@ -482,6 +482,18 @@ export const adminApi = {
     const { data } = await apiClient.post(`/cms/admin/pages/${id}/apply-template`, payload);
     return data.data.page;
   },
+  generateBuilderPageWithAi: async (payload) => {
+    const { data } = await apiClient.post('/cms/admin/ai/generate-page', payload, {
+      timeout: 90000,
+    });
+    return data.data;
+  },
+  editBuilderElementWithAi: async (payload) => {
+    const { data } = await apiClient.post('/cms/admin/ai/edit-element', payload, {
+      timeout: 60000,
+    });
+    return data.data;
+  },
   deleteAdminCmsPage: async (id) => {
     const { data } = await apiClient.delete(`/cms/admin/pages/${id}`);
     return data.data;

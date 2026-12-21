@@ -40,7 +40,7 @@ const MODEL_COOLDOWN_MS = 90_000;
 
 let jobTtlIndexEnsured = false;
 
-const ALLOWED_WIDGET_TYPES = new Set([
+export const ALLOWED_WIDGET_TYPES = new Set([
   'HEADING',
   'ANIMATED_HEADLINE',
   'RICH_TEXT',
@@ -1334,7 +1334,7 @@ async function callGroqJson({
   throw lastErr || new Error('All Groq models failed');
 }
 
-async function invokeBuilderAi({
+export async function invokeBuilderAi({
   systemPrompt,
   userPrompt,
   images = [],

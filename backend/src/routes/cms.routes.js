@@ -8,6 +8,8 @@ import {
   deleteAdminPageHandler,
   deleteAdminPostHandler,
   deleteAdminTemplateHandler,
+  editBuilderElementAiHandler,
+  generateBuilderPageAiHandler,
   getAdminGlobalKitHandler,
   getPublicActiveThemePartsHandler,
   getPublicBootstrapHandler,
@@ -74,5 +76,8 @@ router.delete('/admin/posts/:id', requirePermission('settings.manage'), deleteAd
 
 router.get('/admin/menus', requirePermission('settings.manage'), listAdminMenusHandler);
 router.put('/admin/menus/:location', requirePermission('settings.manage'), saveAdminMenuHandler);
+
+router.post('/admin/ai/generate-page', requirePermission('settings.manage'), generateBuilderPageAiHandler);
+router.post('/admin/ai/edit-element', requirePermission('settings.manage'), editBuilderElementAiHandler);
 
 export default router;

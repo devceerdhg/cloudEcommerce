@@ -28,6 +28,10 @@ import {
   updateAdminPost,
   updateAdminTemplate,
 } from '../services/cms.service.js';
+import {
+  editBuilderElementWithAi,
+  generateBuilderPageWithAi,
+} from '../services/aiBuilderCopilot.service.js';
 import { ApiResponse } from '../utils/ApiResponse.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 
@@ -182,4 +186,15 @@ export const listAdminMenusHandler = asyncHandler(async (_req, res) => {
 export const saveAdminMenuHandler = asyncHandler(async (req, res) => {
   const menu = await saveAdminMenu(req.params.location, req.body);
   return res.status(200).json(new ApiResponse(200, { menu }, 'Menu saved'));
+});
+
+// Admin AI Builder Copilot
+export const generateBuilderPageAiHandler = asyncHandler(async (req, res) => {
+  const data = await generateBuilderPageWithAi(req.body || {});
+  return res.status(200).json(new ApiResponse(200, data, 'Page generated with AI'));
+});
+
+export const editBuilderElementAiHandler = asyncHandler(async (req, res) => {
+  const data = await editBuilderElementWithAi(req.body || {});
+  return res.status(200).json(new ApiResponse(200, data, 'Element updated with AI'));
 });
