@@ -1,11 +1,15 @@
 import crypto from 'crypto';
 import mongoose from 'mongoose';
 import { env } from '../config/env.js';
+import { getRedis } from '../config/redis.js';
 import { WebStatBucket } from '../models/webStatBucket.model.js';
 
 const FLUSH_INTERVAL_MS = 15_000;
 const MAX_MAP_KEYS = 40;
 const MAX_RECENT_EVENTS = 60;
+const LIVE_WINDOW_MS = 5 * 60 * 1000;
+const MAX_LIVE_VISITORS = 500;
+const REDIS_LIVE_KEY = 'webstats:live_visitors';
 
 // In-memory minute buffers waiting to be flushed to MongoDB
 const pendingBuckets = new Map();
@@ -14,6 +18,162 @@ let visitorHourKey = '';
 const seenVisitors = new Set();
 // Rolling ring buffer of recent notable events (4xx/5xx/slow)
 const recentEvents = [];
+// In-memory fallback map for active live visitors (last 5 minutes)
+const liveVisitorsLocal = new Map();
+
+function extractPagePath(url = '', referer = '', host = '') {
+  // Prefer same-origin referer pathname so API calls map to the real page the visitor is viewing
+  if (referer) {
+    try {
+      const r = new URL(referer);
+      if (!host || r.host === host) {
+        const rp = r.pathname || '/';
+        if (!rp.startsWith('/admin') && !rp.startsWith('/api/')) {
+          return rp.slice(0, 64);
+        }
+      }
+    } catch {
+      // ignore malformed referer
+    }
+  }
+  return normalizePath(url);
+}
+
+function trackLiveVisitor({ ip, userAgent, country, device, browser, url, referer, host, now }) {
+  if (device === 'Bot') return;
+  const rawUrl = String(url || '');
+  if (
+    rawUrl.startsWith('/api/v1/admin') ||
+    rawUrl.startsWith('/api/v1/orders/admin') ||
+    rawUrl.startsWith('/api/v1/inbox') ||
+    rawUrl.startsWith('/api/v1/meta-ads') ||
+    rawUrl.startsWith('/api/v1/hr') ||
+    rawUrl.startsWith('/api/v1/finance') ||
+    rawUrl.startsWith('/api/v1/purchases') ||
+    rawUrl.startsWith('/api/v1/staff') ||
+    rawUrl.startsWith('/api/v1/health')
+  ) {
+    return;
+  }
+  if (referer) {
+    try {
+      if (new URL(referer).pathname.startsWith('/admin')) return;
+    } catch {
+      // ignore
+    }
+  }
+
+  const key = crypto
+    .createHash('sha1')
+    .update(`live:${ip}:${userAgent.slice(0, 80)}`)
+    .digest('hex')
+    .slice(0, 10);
+  const label = `V-${key.slice(0, 4).toUpperCase()}`;
+  const currentPath = extractPagePath(rawUrl, referer, host);
+  const refHost = parseReferrer(referer, host) || 'Direct';
+
+  const prev = liveVisitorsLocal.get(key);
+  const entry = {
+    id: label,
+    currentPath,
+    country: country || 'LOCAL',
+    device,
+    browser,
+    referrer: prev?.referrer && prev.referrer !== 'Direct' ? prev.referrer : refHost,
+    hits: (prev?.hits || 0) + 1,
+    firstSeenAt: prev?.firstSeenAt || now,
+    lastSeenAt: now,
+  };
+
+  liveVisitorsLocal.set(key, entry);
+  if (liveVisitorsLocal.size > MAX_LIVE_VISITORS) {
+    const cutoff = now - LIVE_WINDOW_MS;
+    for (const [k, v] of liveVisitorsLocal.entries()) {
+      if (v.lastSeenAt < cutoff) liveVisitorsLocal.delete(k);
+    }
+    if (liveVisitorsLocal.size > MAX_LIVE_VISITORS) {
+      const oldestKey = liveVisitorsLocal.keys().next().value;
+      if (oldestKey) liveVisitorsLocal.delete(oldestKey);
+    }
+  }
+
+  // Share across cluster workers when Redis is available (fire-and-forget)
+  const redis = getRedis();
+  if (redis) {
+    redis.hset(REDIS_LIVE_KEY, key, JSON.stringify(entry)).catch(() => {});
+    redis.expire(REDIS_LIVE_KEY, 600).catch(() => {});
+  }
+}
+
+async function getLiveVisitorsSnapshot(now = Date.now()) {
+  const cutoff = now - LIVE_WINDOW_MS;
+  const merged = new Map();
+
+  for (const [k, v] of liveVisitorsLocal.entries()) {
+    if (v.lastSeenAt >= cutoff) merged.set(k, v);
+    else liveVisitorsLocal.delete(k);
+  }
+
+  const redis = getRedis();
+  if (redis) {
+    try {
+      const all = await redis.hgetall(REDIS_LIVE_KEY);
+      const staleKeys = [];
+      for (const [k, raw] of Object.entries(all || {})) {
+        try {
+          const parsed = JSON.parse(raw);
+          if (!parsed?.lastSeenAt || parsed.lastSeenAt < cutoff) {
+            staleKeys.push(k);
+            continue;
+          }
+          const existing = merged.get(k);
+          if (!existing || parsed.lastSeenAt > existing.lastSeenAt) {
+            merged.set(k, parsed);
+          }
+        } catch {
+          staleKeys.push(k);
+        }
+      }
+      if (staleKeys.length > 0) {
+        redis.hdel(REDIS_LIVE_KEY, ...staleKeys).catch(() => {});
+      }
+    } catch {
+      // fallback to local map silently
+    }
+  }
+
+  const active = [...merged.values()].sort((a, b) => b.lastSeenAt - a.lastSeenAt);
+  const active1m = active.filter((v) => now - v.lastSeenAt <= 60_000).length;
+  const devices = {};
+  const countries = {};
+  const pages = {};
+
+  for (const v of active) {
+    devices[v.device || 'Unknown'] = (devices[v.device || 'Unknown'] || 0) + 1;
+    countries[v.country || 'LOCAL'] = (countries[v.country || 'LOCAL'] || 0) + 1;
+    pages[v.currentPath || '/'] = (pages[v.currentPath || '/'] || 0) + 1;
+  }
+
+  return {
+    activeNow: active.length,
+    active1m,
+    windowMinutes: 5,
+    devices: topList(devices, 6, false),
+    countries: topList(countries, 8, false),
+    topPages: topList(pages, 8, false),
+    sessions: active.slice(0, 25).map((v) => ({
+      id: v.id,
+      currentPath: v.currentPath,
+      country: v.country,
+      device: v.device,
+      browser: v.browser,
+      referrer: v.referrer,
+      hits: v.hits,
+      secondsAgo: Math.max(0, Math.round((now - v.lastSeenAt) / 1000)),
+      lastSeenAt: new Date(v.lastSeenAt).toISOString(),
+    })),
+  };
+}
 
 let flushTimer = null;
 let flushing = false;
@@ -225,6 +385,18 @@ export function recordRequestStat({
 
   const refHost = parseReferrer(referer, host);
   if (refHost) bumpMap(b.referrers, refHost, 1);
+
+  trackLiveVisitor({
+    ip,
+    userAgent,
+    country: countryKey,
+    device,
+    browser,
+    url,
+    referer,
+    host,
+    now,
+  });
 
   if (statusCode >= 400 || safeMs >= 500) {
     recentEvents.unshift({
@@ -512,11 +684,12 @@ export async function getWebStatsReport({ range = '24h', groupBy = 'none', filte
   const startTs = now - durationMs;
   const prevStartTs = startTs - durationMs;
 
-  const [currDocs, prevDocs] = await Promise.all([
+  const [currDocs, prevDocs, liveVisitors] = await Promise.all([
     WebStatBucket.find({ bucket: { $gte: new Date(startTs), $lte: new Date(now) } })
       .sort({ bucket: 1 })
       .lean(),
     WebStatBucket.find({ bucket: { $gte: new Date(prevStartTs), $lt: new Date(startTs) } }).lean(),
+    getLiveVisitorsSnapshot(now),
   ]);
 
   const curr = summarizeDocs(currDocs);
@@ -687,6 +860,7 @@ export async function getWebStatsReport({ range = '24h', groupBy = 'none', filte
       ].filter((x) => x.value > 0),
     },
     recentEvents: recentEvents.slice(0, 30),
+    liveVisitors,
     dns: {
       edgeActive: Object.keys(curr.cfPops).length > 0 || Object.keys(curr.countries).some((k) => k !== 'LOCAL'),
       pops: topList(curr.cfPops, 10, false),

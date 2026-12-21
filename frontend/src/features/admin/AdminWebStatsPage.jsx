@@ -51,6 +51,13 @@ function fmtCount(n = 0) {
   return String(Math.round(num));
 }
 
+function fmtAgo(sec = 0) {
+  const s = Math.max(0, Math.round(Number(sec) || 0));
+  if (s < 5) return 'Just now';
+  if (s < 60) return `${s}s ago`;
+  return `${Math.floor(s / 60)}m ${s % 60}s ago`;
+}
+
 function fmtBytes(bytes = 0) {
   const n = Number(bytes) || 0;
   if (n >= 1024 ** 3) return `${(n / 1024 ** 3).toFixed(2)} GB`;
@@ -522,8 +529,8 @@ export function AdminWebStatsPage() {
         groupBy,
         ...filters,
       }),
-    staleTime: 15_000,
-    refetchInterval: autoRefresh ? 30_000 : false,
+    staleTime: activeTab === 'visitors' ? 10_000 : 15_000,
+    refetchInterval: autoRefresh ? (activeTab === 'visitors' ? 15_000 : 30_000) : false,
     refetchIntervalInBackground: false,
   });
 
@@ -533,6 +540,7 @@ export function AdminWebStatsPage() {
   const dns = data?.dns || {};
   const rules = data?.rules || [];
   const recentEvents = data?.recentEvents || [];
+  const liveVisitors = data?.liveVisitors || { activeNow: 0, active1m: 0, devices: [], countries: [], topPages: [], sessions: [] };
   const groupSeriesKeys = data?.groupSeriesKeys || [];
 
   const activeFilterEntries = Object.entries(filters).filter(([, v]) => Boolean(v));
@@ -840,6 +848,52 @@ export function AdminWebStatsPage() {
       {/* TAB: VISITORS */}
       {activeTab === 'visitors' && (
         <div className="space-y-4">
+          {/* Live Visitors Summary Strip */}
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <div className="rounded-xl border border-emerald-200/90 bg-emerald-50/40 p-4">
+              <div className="flex items-center gap-2">
+                <span className="relative flex h-2.5 w-2.5">
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+                  <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-500" />
+                </span>
+                <p className="text-xs font-semibold text-emerald-800">Live Visitors (5m)</p>
+              </div>
+              <p className="mt-2 text-2xl font-bold text-slate-900 tabular-nums">
+                {fmtCount(liveVisitors.activeNow)}
+              </p>
+              <p className="mt-0.5 text-[11px] text-slate-500">Active on storefront right now</p>
+            </div>
+            <InfoStatCard
+              icon={Activity}
+              label="Active Last 1 Min"
+              value={fmtCount(liveVisitors.active1m)}
+              sub="Real-time pulse"
+              tone="blue"
+            />
+            <InfoStatCard
+              icon={Globe}
+              label="Live Countries"
+              value={String((liveVisitors.countries || []).length)}
+              sub={
+                (liveVisitors.countries || []).length > 0
+                  ? liveVisitors.countries.slice(0, 3).map((c) => c.key).join(', ')
+                  : 'Waiting for traffic'
+              }
+              tone="slate"
+            />
+            <InfoStatCard
+              icon={Zap}
+              label="Top Live Device"
+              value={liveVisitors.devices?.[0]?.key || '—'}
+              sub={
+                liveVisitors.devices?.[0]
+                  ? `${liveVisitors.devices[0].value} active visitor(s)`
+                  : 'No live visitors'
+              }
+              tone="emerald"
+            />
+          </div>
+
           <TimeSeriesChart
             title="Visits over time"
             legendLabel="Unique Visits (hourly dedup)"
@@ -851,6 +905,79 @@ export function AdminWebStatsPage() {
             color="#10B981"
             chartId="visits-main"
           />
+
+          {/* Live Active Pages & Visitor Feed */}
+          <div className="grid gap-4 lg:grid-cols-3">
+            <SimpleBarPanel
+              title="Currently Viewing"
+              subtitle="Live pages being browsed right now"
+              items={liveVisitors.topPages || []}
+              empty="No active storefront visitors right now."
+            />
+            <div className="overflow-hidden rounded-xl border border-slate-200/90 bg-white lg:col-span-2">
+              <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5">
+                <div>
+                  <h3 className="text-sm font-semibold text-slate-900">Live Visitor Sessions</h3>
+                  <p className="mt-0.5 text-[11px] text-slate-400">
+                    Anonymized active shoppers within the last 5 minutes (updates every 15s)
+                  </p>
+                </div>
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-bold text-emerald-700">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                  {liveVisitors.activeNow || 0} online
+                </span>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-slate-50 text-[11px] font-semibold uppercase text-slate-500">
+                    <tr>
+                      <th className="px-4 py-2.5">Visitor</th>
+                      <th className="px-4 py-2.5">Current Page</th>
+                      <th className="px-4 py-2.5">Country</th>
+                      <th className="px-4 py-2.5">Device</th>
+                      <th className="px-4 py-2.5">Source</th>
+                      <th className="px-4 py-2.5 text-right">Hits</th>
+                      <th className="px-4 py-2.5 text-right">Active</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {(liveVisitors.sessions || []).length === 0 ? (
+                      <tr>
+                        <td colSpan={7} className="px-5 py-8 text-center text-slate-400">
+                          No live visitors in the last 5 minutes.
+                        </td>
+                      </tr>
+                    ) : (
+                      liveVisitors.sessions.map((v) => (
+                        <tr key={v.id} className="hover:bg-slate-50/70">
+                          <td className="whitespace-nowrap px-4 py-2 font-mono text-[11px] font-semibold text-slate-800">
+                            {v.id}
+                          </td>
+                          <td className="max-w-[200px] truncate px-4 py-2 font-mono text-[11px] text-slate-700" title={v.currentPath}>
+                            {v.currentPath}
+                          </td>
+                          <td className="whitespace-nowrap px-4 py-2 text-slate-600">{v.country}</td>
+                          <td className="whitespace-nowrap px-4 py-2 text-slate-600">
+                            {v.device} · {v.browser}
+                          </td>
+                          <td className="max-w-[120px] truncate px-4 py-2 text-slate-500">
+                            {v.referrer || 'Direct'}
+                          </td>
+                          <td className="whitespace-nowrap px-4 py-2 text-right font-semibold tabular-nums text-slate-800">
+                            {v.hits}
+                          </td>
+                          <td className="whitespace-nowrap px-4 py-2 text-right tabular-nums text-emerald-700">
+                            {fmtAgo(v.secondsAgo)}
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <SimpleBarPanel
               title="Countries"
