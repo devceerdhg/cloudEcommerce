@@ -53,23 +53,13 @@ export function CourierDispatchModal({ orders = [], open, onClose, onDispatched 
     setPrevOpen(false);
   }
 
-  if (!open || orders.length === 0) return null;
-
   const activeProvider =
     enabledCouriers.find((c) => c.providerId === (providerId || defaultProviderId)) ||
     enabledCouriers[0];
 
-  const totalCod = orders.reduce(
-    (sum, o) =>
-      sum +
-      (o.paymentMethod === 'COD' && o.paymentStatus !== 'PAID' ? Number(o.totalAmount || 0) : 0),
-    0
-  );
-  const alreadyBookedCount = orders.filter((o) => Boolean(o.tracking?.trackingNumber)).length;
-
   const isApiModeActive = Boolean(activeProvider?.supportsApi && mode !== 'MANUAL');
   const preflightWarnings = useMemo(() => {
-    if (!activeProvider || !isApiModeActive) return [];
+    if (!open || orders.length === 0 || !activeProvider || !isApiModeActive) return [];
     const list = [];
     const creds = activeProvider.credentials || {};
     const weightNum = Number(weightKg);
@@ -136,7 +126,7 @@ export function CourierDispatchModal({ orders = [], open, onClose, onDispatched 
     });
 
     return list;
-  }, [activeProvider, isApiModeActive, orders, weightKg]);
+  }, [open, activeProvider, isApiModeActive, orders, weightKg]);
 
   const hasBlockingApiErrors =
     isApiModeActive &&
@@ -145,6 +135,16 @@ export function CourierDispatchModal({ orders = [], open, onClose, onDispatched 
       (activeProvider?.type === 'STEADFAST' && (!activeProvider.credentials?.apiKey || !activeProvider.credentials?.secretKey)) ||
       (activeProvider?.type === 'REDX' && !activeProvider.credentials?.apiToken)
     );
+
+  if (!open || orders.length === 0) return null;
+
+  const totalCod = orders.reduce(
+    (sum, o) =>
+      sum +
+      (o.paymentMethod === 'COD' && o.paymentStatus !== 'PAID' ? Number(o.totalAmount || 0) : 0),
+    0
+  );
+  const alreadyBookedCount = orders.filter((o) => Boolean(o.tracking?.trackingNumber)).length;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
