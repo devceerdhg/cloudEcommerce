@@ -48,7 +48,7 @@ import {
 
 const ALLOWED_STATUSES = ['PENDING', 'CONFIRMED', 'PROCESSING', 'SHIPPED', 'DELIVERED', 'CANCELLED'];
 const PAYMENT_STATUSES = ['PENDING', 'PAID', 'FAILED', 'REFUNDED', 'CANCELLED'];
-const COURIER_PRESETS = ['Steadfast', 'Pathao', 'RedX', 'Sundarban', 'SA Paribahan', 'eCourier'];
+const COURIER_PRESETS = ['Steadfast', 'Pathao', 'RedX', 'Carrybee', 'Sundarban', 'SA Paribahan', 'eCourier'];
 
 export function OrderInspectorDrawer({
   order,

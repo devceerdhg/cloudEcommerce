@@ -200,11 +200,72 @@ async function bookRedx(provider, order, charges, options) {
   };
 }
 
+async function bookCarrybee(provider, order, charges, options) {
+  const baseUrl = provider.sandbox
+    ? 'https://sandbox.carrybee.com'
+    : 'https://developers.carrybee.com';
+  const { clientId, clientSecret, clientContext, storeId } = provider.credentials || {};
+  const itemQty = (order.items || []).reduce((s, i) => s + Number(i.quantity || 1), 0) || 1;
+  const weightGrams = Math.max(100, Math.round(Number(options.weightKg || 0.5) * 1000));
+  const address = [order.shippingAddress?.street, order.shippingAddress?.city]
+    .filter(Boolean)
+    .join(', ');
+
+  const payload = {
+    store_id: String(storeId || '').trim(),
+    merchant_order_id: order.orderNumber,
+    delivery_type: order.deliveryMethod === 'EXPRESS' ? 2 : 1,
+    product_type: 1,
+    recipient_phone: normalizeBdPhone(order.shippingAddress?.phone),
+    recipient_name: order.shippingAddress?.fullName || 'Customer',
+    recipient_address: address || 'Dhaka',
+    special_instruction: options.note || order.notes || '',
+    product_description: (order.items || []).map((i) => i.titleSnapshot).join(', ').slice(0, 200),
+    item_weight: weightGrams,
+    item_quantity: itemQty,
+    collectable_amount: charges.codAmount,
+  };
+
+  if (order.shippingAddress?.additionalPhone) {
+    payload.recipient_secendary_phone = normalizeBdPhone(order.shippingAddress.additionalPhone);
+  }
+
+  const res = await fetch(`${baseUrl}/api/v2/orders`, {
+    method: 'POST',
+    headers: {
+      'Client-ID': clientId,
+      'Client-Secret': clientSecret,
+      'Client-Context': clientContext,
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+    },
+    body: JSON.stringify(payload),
+  });
+
+  const data = await res.json().catch(() => ({}));
+  const d = data.data?.order || data.data || data;
+  const consignmentId = String(d.consignment_id || d.consignmentId || '');
+  if (!res.ok || !consignmentId) {
+    throw new Error(data.message || `Carrybee booking failed (${res.status})`);
+  }
+
+  const apiFee = Number(d.delivery_fee ?? d.delivery_charge ?? 0);
+  return {
+    bookingMode: 'API',
+    consignmentId,
+    trackingNumber: consignmentId,
+    courierStatus: String(d.transfer_status || d.order_status || 'PENDING').toUpperCase(),
+    trackingUrl: buildTrackingUrl(provider.trackingUrlTemplate, consignmentId),
+    deliveryChargeOverrideFromApi: apiFee > 0 ? apiFee : null,
+  };
+}
+
 function hasApiCredentials(provider) {
   const c = provider.credentials || {};
   if (provider.type === 'STEADFAST') return Boolean(c.apiKey && c.secretKey);
   if (provider.type === 'PATHAO') return Boolean(c.clientId && c.clientSecret && c.username && c.password && c.storeId);
   if (provider.type === 'REDX') return Boolean(c.apiToken);
+  if (provider.type === 'CARRYBEE') return Boolean(c.clientId && c.clientSecret && c.clientContext && c.storeId);
   return false;
 }
 
@@ -220,6 +281,8 @@ export async function bookWithProvider(provider, order, options = {}) {
       apiResult = await bookPathao(provider, order, charges, options);
     } else if (provider.type === 'REDX') {
       apiResult = await bookRedx(provider, order, charges, options);
+    } else if (provider.type === 'CARRYBEE') {
+      apiResult = await bookCarrybee(provider, order, charges, options);
     }
 
     if (apiResult?.deliveryChargeOverrideFromApi && !options.deliveryChargeOverride) {
@@ -276,10 +339,22 @@ export async function fetchProviderBalance(provider) {
 function normalizeRemoteCourierStatus(raw = '') {
   const s = String(raw || '').toLowerCase().trim();
   if (!s) return { courierStatus: 'IN_TRANSIT', orderState: null };
-  if (s === 'delivered' || s === 'partial_delivered' || s === 'delivered_approval_pending') {
+  if (
+    s === 'delivered' ||
+    s === 'partial_delivered' ||
+    s === 'delivered_approval_pending' ||
+    s === 'order.delivered'
+  ) {
     return { courierStatus: s.toUpperCase(), orderState: 'DELIVERED' };
   }
-  if (s === 'cancelled' || s === 'cancelled_approval_pending' || s === 'returned' || s === 'return') {
+  if (
+    s === 'cancelled' ||
+    s === 'cancelled_approval_pending' ||
+    s === 'returned' ||
+    s === 'return' ||
+    s === 'order.returned-to-merchant' ||
+    s === 'order.cancelled'
+  ) {
     return { courierStatus: s.toUpperCase(), orderState: 'CANCELLED' };
   }
   return { courierStatus: s.toUpperCase(), orderState: null };
@@ -322,6 +397,32 @@ export async function syncOrderCourierStatus(provider, order) {
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.message || 'RedX status fetch failed');
     rawStatus = data.parcel?.status || '';
+  } else if (provider.type === 'CARRYBEE') {
+    const baseUrl = provider.sandbox
+      ? 'https://sandbox.carrybee.com'
+      : 'https://developers.carrybee.com';
+    const { clientId, clientSecret, clientContext } = provider.credentials;
+    const cid = order.tracking.consignmentId || order.tracking.trackingNumber;
+    const res = await fetch(
+      `${baseUrl}/api/v2/orders/${encodeURIComponent(cid)}/details`,
+      {
+        headers: {
+          'Client-ID': clientId,
+          'Client-Secret': clientSecret,
+          'Client-Context': clientContext,
+          Accept: 'application/json',
+        },
+      }
+    );
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.message || 'Carrybee status fetch failed');
+    rawStatus =
+      data.data?.transfer_status ||
+      data.data?.order_status ||
+      data.data?.status ||
+      data.transfer_status ||
+      data.order_status ||
+      '';
   } else {
     return { synced: false, reason: 'Provider does not support live status sync' };
   }

@@ -103,7 +103,7 @@ export const deleteCourier = asyncHandler(async (req, res) => {
   if (!courier) {
     throw new ApiError(404, 'Courier provider not found');
   }
-  if (courier.type !== 'MANUAL' || ['steadfast', 'pathao', 'redx'].includes(courier.providerId)) {
+  if (courier.type !== 'MANUAL' || ['steadfast', 'pathao', 'redx', 'carrybee'].includes(courier.providerId)) {
     throw new ApiError(400, 'Built-in API couriers cannot be deleted; disable them instead');
   }
   await courier.deleteOne();

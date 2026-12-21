@@ -271,7 +271,7 @@ function ProviderConfigCard({ provider, onSaved, onDeleted, onBalanceChecked }) 
             </button>
           )}
           {provider.type === 'MANUAL' &&
-            !['steadfast', 'pathao', 'redx'].includes(provider.providerId) && (
+            !['steadfast', 'pathao', 'redx', 'carrybee'].includes(provider.providerId) && (
               <button
                 type="button"
                 onClick={handleDelete}
