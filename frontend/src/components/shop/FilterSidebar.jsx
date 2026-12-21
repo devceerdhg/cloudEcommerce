@@ -32,9 +32,18 @@ export function FilterSidebar({
 
   const applyPriceFilter = (e) => {
     e.preventDefault();
+    let min = String(minInput).trim();
+    let max = String(maxInput).trim();
+    if (min !== '' && max !== '' && Number(min) > Number(max)) {
+      const tmp = min;
+      min = max;
+      max = tmp;
+      setMinInput(min);
+      setMaxInput(max);
+    }
     onChange({
-      minPrice: minInput,
-      maxPrice: maxInput,
+      minPrice: min,
+      maxPrice: max,
       page: 1,
     });
   };

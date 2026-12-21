@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { SlidersHorizontal, X, Search, LayoutGrid, List } from 'lucide-react';
 import { categoryApi } from '../../api/category.api';
@@ -32,6 +32,7 @@ import {
 
 export function ShopPage() {
   const { slug: routeCategorySlug } = useParams();
+  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [mbView, setMbView] = useState('grid'); // 'grid' | 'list'
@@ -113,19 +114,36 @@ export function ShopPage() {
 
   const updateFilters = (patch) => {
     const next = { ...filters, ...patch };
+    const categoryChanged = Object.prototype.hasOwnProperty.call(patch, 'category');
+    const nextCategory = categoryChanged ? String(patch.category || '') : filters.category;
+
     const params = new URLSearchParams();
     Object.entries(next).forEach(([k, v]) => {
-      if (k === 'limit' || k === 'page') return;
-      if (k === 'category' && routeCategorySlug && v === routeCategorySlug) return;
+      if (k === 'limit' || k === 'page' || k === 'category') return;
       if (v !== '' && v !== null && v !== undefined) {
         params.set(k, String(v));
       }
     });
+
+    if (categoryChanged) {
+      const qs = params.toString();
+      const targetPath = nextCategory ? `/category/${encodeURIComponent(nextCategory)}` : '/shop';
+      navigate(qs ? `${targetPath}?${qs}` : targetPath);
+      return;
+    }
+
+    if (!routeCategorySlug && nextCategory) {
+      params.set('category', nextCategory);
+    }
     setSearchParams(params);
   };
 
   const resetFilters = () => {
-    setSearchParams({});
+    if (routeCategorySlug) {
+      navigate('/shop');
+    } else {
+      setSearchParams({});
+    }
   };
 
   const { data: categories = [] } = useQuery({

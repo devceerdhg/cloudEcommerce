@@ -93,13 +93,27 @@ export const getProducts = asyncHandler(async (req, res) => {
   }
 
   if (minPrice !== undefined || maxPrice !== undefined) {
-    const priceExpr = [];
-    const effectivePrice = { $ifNull: ['$discountPrice', '$basePrice'] };
-    if (minPrice !== undefined && minPrice !== '') {
-      priceExpr.push({ $gte: [effectivePrice, Number(minPrice)] });
+    let minVal = minPrice !== undefined && minPrice !== '' ? Number(minPrice) : null;
+    let maxVal = maxPrice !== undefined && maxPrice !== '' ? Number(maxPrice) : null;
+    if (minVal !== null && !Number.isFinite(minVal)) minVal = null;
+    if (maxVal !== null && !Number.isFinite(maxVal)) maxVal = null;
+    if (minVal !== null && maxVal !== null && minVal > maxVal) {
+      [minVal, maxVal] = [maxVal, minVal];
     }
-    if (maxPrice !== undefined && maxPrice !== '') {
-      priceExpr.push({ $lte: [effectivePrice, Number(maxPrice)] });
+
+    const priceExpr = [];
+    const effectivePrice = {
+      $cond: [
+        { $gt: [{ $ifNull: ['$discountPrice', 0] }, 0] },
+        '$discountPrice',
+        '$basePrice',
+      ],
+    };
+    if (minVal !== null) {
+      priceExpr.push({ $gte: [effectivePrice, minVal] });
+    }
+    if (maxVal !== null) {
+      priceExpr.push({ $lte: [effectivePrice, maxVal] });
     }
     if (priceExpr.length > 0) {
       filter.$expr = priceExpr.length === 1 ? priceExpr[0] : { $and: priceExpr };
