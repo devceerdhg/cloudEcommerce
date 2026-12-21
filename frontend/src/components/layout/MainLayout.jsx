@@ -1,8 +1,9 @@
-import { Suspense, useEffect } from 'react';
+import { Suspense, useEffect, useRef } from 'react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
 import { Navbar } from './Navbar';
 import { Footer } from './Footer';
 import { lazyWithRetry } from '../../utils/lazyWithRetry';
+import { useStorefrontImageLoader } from '../../hooks/useStorefrontImageLoader';
 
 const MarketplaceNavbar = lazyWithRetry(() =>
   import('./MarketplaceNavbar').then((m) => ({ default: m.MarketplaceNavbar }))
@@ -142,6 +143,8 @@ export function MainLayout() {
   const fl = useAdminMockStore((s) => s.siteThemeConfig?.folio) || DEFAULT_FOLIO_CONFIG;
   const user = useAuthStore((s) => s.user);
   const location = useLocation();
+  const mainRef = useRef(null);
+  useStorefrontImageLoader(mainRef);
   const { popups: activePopups, getSlotVariant } = useActiveThemeParts();
   const tbHeaderVariant = getSlotVariant('HEADER', location.pathname);
   const tbFooterVariant = getSlotVariant('FOOTER', location.pathname);
@@ -521,13 +524,14 @@ export function MainLayout() {
         <Navbar />
       )}
       <main
-        className={
+        ref={mainRef}
+        className={`storefront-scope ${
           isFullBleedHome
             ? 'w-full flex-1'
             : `mx-auto w-full ${containerClass} flex-1 px-4 ${
                 isMarketplace ? 'py-4 sm:py-6' : 'py-6 sm:py-10'
               } sm:px-6 lg:px-8`
-        }
+        }`}
       >
         <div key={location.pathname} className="animate-page-enter">
           <Outlet />
