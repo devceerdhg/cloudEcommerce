@@ -60,6 +60,8 @@ function ProviderConfigCard({ provider, onSaved, onDeleted, onBalanceChecked }) 
   const [showSecrets, setShowSecrets] = useState(false);
   const [saving, setSaving] = useState(false);
   const [checkingBal, setCheckingBal] = useState(false);
+  const [testingConn, setTestingConn] = useState(false);
+  const [testResult, setTestResult] = useState(null);
 
   const handleSave = async () => {
     setSaving(true);
@@ -94,6 +96,38 @@ function ProviderConfigCard({ provider, onSaved, onDeleted, onBalanceChecked }) 
     } finally {
       setCheckingBal(false);
     }
+  };
+
+  const handleTestConnection = async () => {
+    setTestingConn(true);
+    setTestResult(null);
+    try {
+      const res = await courierApi.testConnection(provider.providerId);
+      setTestResult(res);
+      toast.success(res.message || `${provider.name} connected!`);
+      onBalanceChecked?.();
+    } catch (err) {
+      const msg = err.response?.data?.message || 'Connection test failed';
+      setTestResult({ ok: false, message: msg, stores: [] });
+      toast.error(msg);
+    } finally {
+      setTestingConn(false);
+    }
+  };
+
+  const handlePickStoreId = (storeId) => {
+    const val = String(storeId ?? '');
+    const key =
+      'storeId' in (form.credentials || {})
+        ? 'storeId'
+        : 'pickupStoreId' in (form.credentials || {})
+          ? 'pickupStoreId'
+          : 'storeId';
+    setForm((p) => ({
+      ...p,
+      credentials: { ...p.credentials, [key]: val },
+    }));
+    toast.success(`Selected Store ID: ${val} (click Save Settings)`);
   };
 
   const handleDelete = async () => {
@@ -257,8 +291,64 @@ function ProviderConfigCard({ provider, onSaved, onDeleted, onBalanceChecked }) 
         </div>
       )}
 
+      {testResult && (
+        <div
+          className={`space-y-2 rounded-xl border p-3 text-xs ${
+            testResult.ok
+              ? 'border-emerald-200 bg-emerald-50/70 text-emerald-900'
+              : 'border-rose-200 bg-rose-50/70 text-rose-900'
+          }`}
+        >
+          <p className="font-semibold">
+            {testResult.message}
+            {testResult.tokenStatus ? (
+              <span className="ml-2 rounded-full bg-white/80 px-2 py-0.5 text-[10px] font-bold uppercase text-emerald-700">
+                Token: {testResult.tokenStatus}
+              </span>
+            ) : null}
+          </p>
+          {Array.isArray(testResult.stores) && testResult.stores.length > 0 && (
+            <div className="space-y-1.5">
+              <p className="text-[11px] font-medium text-emerald-800">
+                Click a store to auto-fill Store ID:
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {testResult.stores.map((s) => (
+                  <button
+                    key={s.storeId}
+                    type="button"
+                    onClick={() => handlePickStoreId(s.storeId)}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-800 transition hover:border-emerald-500 hover:bg-emerald-600 hover:text-white"
+                  >
+                    <span>{s.name}</span>
+                    <span className="font-mono text-[10px] opacity-75">#{s.storeId}</span>
+                    {s.isDefault && (
+                      <span className="rounded bg-emerald-100 px-1 py-0.5 text-[9px] text-emerald-700">
+                        Default
+                      </span>
+                    )}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
       <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs">
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {provider.supportsApi && (
+            <button
+              type="button"
+              disabled={testingConn}
+              onClick={handleTestConnection}
+              title="Test saved API credentials & fetch Store IDs"
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50/70 px-3 py-1.5 font-semibold text-indigo-700 hover:bg-indigo-100 disabled:opacity-50"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${testingConn ? 'animate-spin' : ''}`} />
+              {testingConn ? 'Testing...' : 'Test & Fetch Stores'}
+            </button>
+          )}
           {provider.supportsBalance && (
             <button
               type="button"

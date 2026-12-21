@@ -8,6 +8,7 @@ import {
   listCouriers,
   markCourierSettlements,
   syncCourierStatuses,
+  testCourierConnection,
   updateCourier,
 } from '../controllers/courier.controller.js';
 import { requirePermission, requireStaff, protect } from '../middlewares/auth.middleware.js';
@@ -25,5 +26,6 @@ router.post('/settlements/mark', markCourierSettlements);
 router.patch('/:providerId', updateCourier);
 router.delete('/:providerId', deleteCourier);
 router.post('/:providerId/balance', checkCourierBalance);
+router.post('/:providerId/test', testCourierConnection);
 
 export default router;

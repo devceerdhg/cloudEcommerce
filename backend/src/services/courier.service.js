@@ -85,11 +85,126 @@ async function bookSteadfast(provider, order, charges, options) {
   };
 }
 
-async function getPathaoToken(provider) {
+export function validateOrderForCourier(provider, order, options = {}) {
+  const issues = [];
+  const fullName = String(order.shippingAddress?.fullName || '').trim();
+  const phone = normalizeBdPhone(order.shippingAddress?.phone);
+  const altPhoneRaw = String(order.shippingAddress?.additionalPhone || '').trim();
+  const altPhone = altPhoneRaw ? normalizeBdPhone(altPhoneRaw) : '';
+  const address = [order.shippingAddress?.street, order.shippingAddress?.city]
+    .map((s) => String(s || '').trim())
+    .filter(Boolean)
+    .join(', ');
+  const weightKg = Number(options.weightKg ?? 0.5);
+  const itemQty = (order.items || []).reduce((s, i) => s + Number(i.quantity || 1), 0);
+
+  if (!fullName || fullName.length < (provider.type === 'PATHAO' ? 3 : 2)) {
+    issues.push(
+      provider.type === 'PATHAO'
+        ? 'Recipient name must be at least 3 characters'
+        : 'Recipient name is required'
+    );
+  } else if (provider.type === 'PATHAO' && fullName.length > 100) {
+    issues.push('Recipient name must be 100 characters or less');
+  }
+
+  if (!/^01[3-9]\d{8}$/.test(phone)) {
+    issues.push(`Invalid 11-digit phone number (${order.shippingAddress?.phone || 'empty'})`);
+  }
+
+  if (altPhoneRaw && !/^01[3-9]\d{8}$/.test(altPhone)) {
+    issues.push(`Invalid secondary phone number (${altPhoneRaw}) — must be 11 digits`);
+  }
+
+  if (provider.type === 'PATHAO') {
+    if (address.length < 10) {
+      issues.push(`Address too short (${address.length} chars) — Pathao requires 10–220 characters`);
+    } else if (address.length > 220) {
+      issues.push(`Address too long (${address.length} chars) — Pathao allows max 220 characters`);
+    }
+    if (Number.isNaN(weightKg) || weightKg < 0.5 || weightKg > 10) {
+      issues.push(`Weight (${options.weightKg}) must be between 0.5 kg and 10 kg for Pathao`);
+    }
+    const storeId = Number(provider.credentials?.storeId || 0);
+    if (!Number.isInteger(storeId) || storeId <= 0) {
+      issues.push('Pathao Store ID must be a valid positive number');
+    }
+  } else {
+    if (address.length < 5) {
+      issues.push('Recipient address is too short (min 5 characters)');
+    }
+    if (Number.isNaN(weightKg) || weightKg <= 0) {
+      issues.push('Parcel weight must be greater than 0 kg');
+    }
+  }
+
+  if (provider.type === 'CARRYBEE' && !String(provider.credentials?.storeId || '').trim()) {
+    issues.push('Carrybee Store ID is required');
+  }
+
+  if (!itemQty || itemQty < 1) {
+    issues.push('Order must contain at least 1 item');
+  }
+
+  return {
+    valid: issues.length === 0,
+    issues,
+    normalized: { fullName, phone, altPhone, address, weightKg, itemQty },
+  };
+}
+
+async function savePathaoTokenCache(provider, data) {
+  const expiresInSec = Number(data.expires_in || 432000);
+  const cache = {
+    accessToken: String(data.access_token || ''),
+    refreshToken: String(data.refresh_token || provider.tokenCache?.refreshToken || ''),
+    expiresAt: new Date(Date.now() + expiresInSec * 1000),
+    sandbox: Boolean(provider.sandbox),
+  };
+  provider.tokenCache = cache;
+  if (typeof provider.save === 'function') {
+    await provider.save().catch(() => {});
+  }
+  return cache.accessToken;
+}
+
+async function getPathaoToken(provider, { forceFresh = false } = {}) {
   const baseUrl = provider.sandbox
     ? 'https://courier-api-sandbox.pathao.com'
     : 'https://api-hermes.pathao.com';
   const { clientId, clientSecret, username, password } = provider.credentials || {};
+  const cache = provider.tokenCache;
+  const sameEnv = cache && Boolean(cache.sandbox) === Boolean(provider.sandbox);
+
+  if (!forceFresh && sameEnv && cache.accessToken && cache.expiresAt) {
+    const expiresMs = new Date(cache.expiresAt).getTime();
+    if (expiresMs > Date.now() + 5 * 60 * 1000) {
+      return { baseUrl, token: cache.accessToken, cached: true };
+    }
+  }
+
+  // Try refresh token first if available for the same environment
+  if (!forceFresh && sameEnv && cache.refreshToken) {
+    try {
+      const refreshRes = await fetch(`${baseUrl}/aladdin/api/v1/issue-token`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({
+          client_id: clientId,
+          client_secret: clientSecret,
+          grant_type: 'refresh_token',
+          refresh_token: cache.refreshToken,
+        }),
+      });
+      const refreshData = await refreshRes.json().catch(() => ({}));
+      if (refreshRes.ok && refreshData.access_token) {
+        const token = await savePathaoTokenCache(provider, refreshData);
+        return { baseUrl, token, refreshed: true };
+      }
+    } catch {
+      // Fall through to full password grant
+    }
+  }
 
   const res = await fetch(`${baseUrl}/aladdin/api/v1/issue-token`, {
     method: 'POST',
@@ -106,14 +221,38 @@ async function getPathaoToken(provider) {
   if (!res.ok || !data.access_token) {
     throw new Error(data.message || `Pathao auth failed (${res.status})`);
   }
-  return { baseUrl, token: data.access_token };
+  const token = await savePathaoTokenCache(provider, data);
+  return { baseUrl, token, cached: false };
 }
 
 async function bookPathao(provider, order, charges, options) {
+  const validation = validateOrderForCourier(provider, order, options);
+  if (!validation.valid) {
+    throw new Error(`Validation failed: ${validation.issues.join(' | ')}`);
+  }
+
+  const { fullName, phone, altPhone, address, weightKg, itemQty } = validation.normalized;
   const { baseUrl, token } = await getPathaoToken(provider);
   const storeId = Number(provider.credentials?.storeId || 0);
-  const itemQty = (order.items || []).reduce((s, i) => s + Number(i.quantity || 1), 0) || 1;
-  const weightKg = Number(options.weightKg || 0.5);
+
+  const payload = {
+    store_id: storeId,
+    merchant_order_id: order.orderNumber,
+    recipient_name: fullName,
+    recipient_phone: phone,
+    recipient_address: address,
+    delivery_type: order.deliveryMethod === 'EXPRESS' ? 12 : 48,
+    item_type: 2,
+    special_instruction: options.note || order.notes || '',
+    item_quantity: itemQty,
+    item_weight: Number(weightKg.toFixed(2)),
+    amount_to_collect: Math.max(0, Math.round(charges.codAmount)),
+    item_description: (order.items || []).map((i) => i.titleSnapshot).join(', ').slice(0, 200),
+  };
+
+  if (altPhone) {
+    payload.recipient_secondary_phone = altPhone;
+  }
 
   const res = await fetch(`${baseUrl}/aladdin/api/v1/orders`, {
     method: 'POST',
@@ -122,26 +261,17 @@ async function bookPathao(provider, order, charges, options) {
       'Content-Type': 'application/json',
       Accept: 'application/json',
     },
-    body: JSON.stringify({
-      store_id: storeId,
-      merchant_order_id: order.orderNumber,
-      recipient_name: order.shippingAddress?.fullName || 'Customer',
-      recipient_phone: normalizeBdPhone(order.shippingAddress?.phone),
-      recipient_address: `${order.shippingAddress?.street || ''}, ${order.shippingAddress?.city || ''}`,
-      delivery_type: 48,
-      item_type: 2,
-      special_instruction: options.note || order.notes || '',
-      item_quantity: itemQty,
-      item_weight: weightKg,
-      amount_to_collect: charges.codAmount,
-      item_description: (order.items || []).map((i) => i.titleSnapshot).join(', ').slice(0, 200),
-    }),
+    body: JSON.stringify(payload),
   });
 
   const data = await res.json().catch(() => ({}));
   const d = data.data || {};
   if (!res.ok || !d.consignment_id) {
-    throw new Error(data.message || `Pathao booking failed (${res.status})`);
+    const fieldErr =
+      data.errors && typeof data.errors === 'object'
+        ? Object.values(data.errors).flat().join(' | ')
+        : '';
+    throw new Error(fieldErr || data.message || `Pathao booking failed (${res.status})`);
   }
 
   const cid = String(d.consignment_id);
@@ -274,6 +404,11 @@ export async function bookWithProvider(provider, order, options = {}) {
   const useApi = options.mode !== 'MANUAL' && provider.supportsApi && hasApiCredentials(provider);
 
   if (useApi) {
+    const preflight = validateOrderForCourier(provider, order, options);
+    if (!preflight.valid) {
+      throw new Error(`Validation failed: ${preflight.issues.join(' | ')}`);
+    }
+
     let apiResult;
     if (provider.type === 'STEADFAST') {
       apiResult = await bookSteadfast(provider, order, charges, options);
@@ -305,6 +440,121 @@ export async function bookWithProvider(provider, order, options = {}) {
     trackingUrl: buildTrackingUrl(provider.trackingUrlTemplate, manualCode),
     ...charges,
   };
+}
+
+export async function testProviderConnection(provider) {
+  const c = provider.credentials || {};
+  if (provider.type === 'PATHAO') {
+    if (!c.clientId || !c.clientSecret || !c.username || !c.password) {
+      throw new Error('Client ID, Client Secret, Username, and Password are required to test Pathao.');
+    }
+    const { baseUrl, token, cached, refreshed } = await getPathaoToken(provider);
+    const res = await fetch(`${baseUrl}/aladdin/api/v1/stores`, {
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Accept: 'application/json',
+      },
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data.message || `Pathao stores fetch failed (${res.status})`);
+    }
+    const stores = (data.data?.data || data.data || []).map((s) => ({
+      storeId: s.store_id,
+      name: s.store_name || `Store #${s.store_id}`,
+      address: s.store_address || '',
+      isActive: s.is_active === 1 || s.is_active === true,
+      isDefault: Boolean(s.is_default_store),
+    }));
+    return {
+      ok: true,
+      env: provider.sandbox ? 'Sandbox' : 'Production',
+      tokenStatus: cached ? 'cached' : refreshed ? 'refreshed' : 'issued',
+      stores,
+      message: `Pathao ${provider.sandbox ? 'Sandbox' : 'Live'} connected! Found ${stores.length} store(s).`,
+    };
+  }
+
+  if (provider.type === 'CARRYBEE') {
+    if (!c.clientId || !c.clientSecret || !c.clientContext) {
+      throw new Error('Client ID, Client Secret, and Client Context are required to test Carrybee.');
+    }
+    const baseUrl = provider.sandbox
+      ? 'https://sandbox.carrybee.com'
+      : 'https://developers.carrybee.com';
+    const res = await fetch(`${baseUrl}/api/v2/stores`, {
+      headers: {
+        'Client-ID': c.clientId,
+        'Client-Secret': c.clientSecret,
+        'Client-Context': c.clientContext,
+        Accept: 'application/json',
+      },
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data.message || `Carrybee connection failed (${res.status})`);
+    }
+    const rawStores = data.data?.stores || data.data?.data || data.data || [];
+    const stores = Array.isArray(rawStores)
+      ? rawStores.map((s) => ({
+          storeId: s.id ?? s.store_id ?? '',
+          name: s.name || s.store_name || `Store #${s.id ?? s.store_id}`,
+          address: s.address || s.store_address || '',
+          isActive: s.is_active !== false && s.is_active !== 0,
+          isDefault: Boolean(s.is_default),
+        }))
+      : [];
+    return {
+      ok: true,
+      env: provider.sandbox ? 'Sandbox' : 'Production',
+      stores,
+      message: `Carrybee ${provider.sandbox ? 'Sandbox' : 'Live'} connected! Found ${stores.length} store(s).`,
+    };
+  }
+
+  if (provider.type === 'STEADFAST') {
+    const bal = await fetchProviderBalance(provider);
+    if (!bal.supported) {
+      throw new Error('API Key & Secret Key are required to test Steadfast.');
+    }
+    return {
+      ok: true,
+      env: 'Production',
+      balance: bal.balance,
+      stores: [],
+      message: `Steadfast connected! Current balance: ৳${bal.balance}`,
+    };
+  }
+
+  if (provider.type === 'REDX') {
+    if (!c.apiToken) throw new Error('API Token is required to test RedX.');
+    const baseUrl = provider.sandbox
+      ? 'https://sandbox.redx.com.bd/v1.0.0-beta'
+      : 'https://openapi.redx.com.bd/v1.0.0-beta';
+    const res = await fetch(`${baseUrl}/pickup/stores`, {
+      headers: { 'API-ACCESS-TOKEN': `Bearer ${c.apiToken}` },
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.message || `RedX connection failed (${res.status})`);
+    const rawStores = data.pickup_stores || [];
+    const stores = Array.isArray(rawStores)
+      ? rawStores.map((s) => ({
+          storeId: s.id,
+          name: s.name || `Store #${s.id}`,
+          address: s.address || '',
+          isActive: true,
+          isDefault: false,
+        }))
+      : [];
+    return {
+      ok: true,
+      env: provider.sandbox ? 'Sandbox' : 'Production',
+      stores,
+      message: `RedX ${provider.sandbox ? 'Sandbox' : 'Live'} connected! Found ${stores.length} store(s).`,
+    };
+  }
+
+  throw new Error('Connection test is only available for API couriers.');
 }
 
 export async function fetchProviderBalance(provider) {

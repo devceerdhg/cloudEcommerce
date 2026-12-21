@@ -21,6 +21,10 @@ export const courierApi = {
     const { data } = await apiClient.post(`/couriers/${providerId}/balance`);
     return data.data;
   },
+  testConnection: async (providerId) => {
+    const { data } = await apiClient.post(`/couriers/${providerId}/test`);
+    return data.data;
+  },
   dispatchOrders: async (payload) => {
     const { data } = await apiClient.post('/couriers/dispatch', payload);
     return data.data;

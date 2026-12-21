@@ -30,6 +30,16 @@ const courierConfigSchema = new mongoose.Schema(
     baseChargeOutside: { type: Number, default: 120, min: 0 },
     codFeePercent: { type: Number, default: 1, min: 0 },
     credentials: { type: mongoose.Schema.Types.Mixed, default: {} },
+    tokenCache: {
+      type: {
+        accessToken: { type: String, default: '' },
+        refreshToken: { type: String, default: '' },
+        expiresAt: { type: Date, default: null },
+        sandbox: { type: Boolean, default: false },
+      },
+      default: null,
+      select: false,
+    },
     lastBalance: { type: Number, default: null },
     lastBalanceAt: { type: Date, default: null },
   },

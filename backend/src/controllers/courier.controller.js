@@ -8,6 +8,7 @@ import {
   bookWithProvider,
   fetchProviderBalance,
   syncOrderCourierStatus,
+  testProviderConnection,
 } from '../services/courier.service.js';
 import { logActivity } from '../services/audit.service.js';
 
@@ -80,6 +81,9 @@ export const updateCourier = asyncHandler(async (req, res) => {
     await CourierConfig.updateMany({ providerId: { $ne: providerId } }, { $set: { isDefault: false } });
   }
 
+  const shouldResetToken =
+    req.body.sandbox !== undefined && Boolean(req.body.sandbox) !== Boolean(courier.sandbox);
+
   allowed.forEach((field) => {
     if (req.body[field] !== undefined) {
       if (field === 'credentials' && typeof req.body.credentials === 'object') {
@@ -93,8 +97,14 @@ export const updateCourier = asyncHandler(async (req, res) => {
     }
   });
 
+  if (shouldResetToken || req.body.credentials !== undefined) {
+    courier.tokenCache = null;
+  }
+
   await courier.save();
-  return res.status(200).json(new ApiResponse(200, { courier }, 'Courier settings updated'));
+  const safeCourier = courier.toObject();
+  delete safeCourier.tokenCache;
+  return res.status(200).json(new ApiResponse(200, { courier: safeCourier }, 'Courier settings updated'));
 });
 
 export const deleteCourier = asyncHandler(async (req, res) => {
@@ -121,6 +131,17 @@ export const checkCourierBalance = asyncHandler(async (req, res) => {
     .json(new ApiResponse(200, { courier, balanceResult }, 'Courier balance checked'));
 });
 
+export const testCourierConnection = asyncHandler(async (req, res) => {
+  const courier = await CourierConfig.findOne({ providerId: req.params.providerId }).select('+tokenCache');
+  if (!courier) {
+    throw new ApiError(404, 'Courier provider not found');
+  }
+  const result = await testProviderConnection(courier);
+  return res
+    .status(200)
+    .json(new ApiResponse(200, result, result.message || 'Courier connection verified'));
+});
+
 export const dispatchOrdersToCourier = asyncHandler(async (req, res) => {
   const {
     orderIds = [],
@@ -142,7 +163,7 @@ export const dispatchOrdersToCourier = asyncHandler(async (req, res) => {
   }
 
   await ensureDefaultCouriers();
-  const provider = await CourierConfig.findOne({ providerId });
+  const provider = await CourierConfig.findOne({ providerId }).select('+tokenCache');
   if (!provider) {
     throw new ApiError(404, 'Courier provider not found');
   }
@@ -247,7 +268,7 @@ export const syncCourierStatuses = asyncHandler(async (req, res) => {
   }
 
   await ensureDefaultCouriers();
-  const providers = await CourierConfig.find({}).lean();
+  const providers = await CourierConfig.find({}).select('+tokenCache');
   const providerMap = new Map(providers.map((p) => [p.providerId, p]));
   const nameMap = new Map(providers.map((p) => [p.name.toLowerCase(), p]));
 

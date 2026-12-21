@@ -67,10 +67,93 @@ export function CourierDispatchModal({ orders = [], open, onClose, onDispatched 
   );
   const alreadyBookedCount = orders.filter((o) => Boolean(o.tracking?.trackingNumber)).length;
 
+  const isApiModeActive = Boolean(activeProvider?.supportsApi && mode !== 'MANUAL');
+  const preflightWarnings = useMemo(() => {
+    if (!activeProvider || !isApiModeActive) return [];
+    const list = [];
+    const creds = activeProvider.credentials || {};
+    const weightNum = Number(weightKg);
+
+    // Check API credentials completeness
+    if (activeProvider.type === 'PATHAO') {
+      if (!creds.clientId || !creds.clientSecret || !creds.username || !creds.password || !creds.storeId) {
+        list.push('Pathao API credentials or Store ID incomplete — save all 5 fields in Couriers → Providers & API Setup.');
+      } else if (!Number.isInteger(Number(creds.storeId)) || Number(creds.storeId) <= 0) {
+        list.push('Pathao Store ID must be a valid positive number.');
+      }
+      if (Number.isNaN(weightNum) || weightNum < 0.5 || weightNum > 10) {
+        list.push(`Parcel weight (${weightKg} kg) must be between 0.5 kg and 10 kg for Pathao.`);
+      }
+    } else if (activeProvider.type === 'CARRYBEE') {
+      if (!creds.clientId || !creds.clientSecret || !creds.clientContext || !creds.storeId) {
+        list.push('Carrybee API credentials or Store ID incomplete — save all 4 fields in Couriers → Providers & API Setup.');
+      }
+      if (Number.isNaN(weightNum) || weightNum <= 0) {
+        list.push('Parcel weight must be greater than 0 kg.');
+      }
+    } else if (activeProvider.type === 'STEADFAST') {
+      if (!creds.apiKey || !creds.secretKey) {
+        list.push('Steadfast API Key / Secret Key not set — booking will fall back to Manual mode.');
+      }
+    } else if (activeProvider.type === 'REDX') {
+      if (!creds.apiToken) {
+        list.push('RedX API Token not set — booking will fall back to Manual mode.');
+      }
+    }
+
+    // Check each order's recipient fields
+    orders.forEach((o) => {
+      const name = String(o.shippingAddress?.fullName || '').trim();
+      const rawPhone = String(o.shippingAddress?.phone || '').replace(/\D/g, '');
+      const phone = rawPhone.startsWith('880') ? rawPhone.slice(2) : rawPhone.startsWith('88') && rawPhone.length >= 12 ? rawPhone.slice(2) : !rawPhone.startsWith('0') && rawPhone.length === 10 ? `0${rawPhone}` : rawPhone;
+      const altRaw = String(o.shippingAddress?.additionalPhone || '').trim();
+      const altDigits = altRaw.replace(/\D/g, '');
+      const altPhone = altDigits.startsWith('880') ? altDigits.slice(2) : altDigits.startsWith('88') && altDigits.length >= 12 ? altDigits.slice(2) : !altDigits.startsWith('0') && altDigits.length === 10 ? `0${altDigits}` : altDigits;
+      const address = [o.shippingAddress?.street, o.shippingAddress?.city]
+        .map((s) => String(s || '').trim())
+        .filter(Boolean)
+        .join(', ');
+
+      const rowIssues = [];
+      if (!name || name.length < (activeProvider.type === 'PATHAO' ? 3 : 2)) {
+        rowIssues.push('name too short');
+      }
+      if (!/^01[3-9]\d{8}$/.test(phone.slice(0, 11))) {
+        rowIssues.push('invalid 11-digit phone');
+      }
+      if (altRaw && !/^01[3-9]\d{8}$/.test(altPhone.slice(0, 11))) {
+        rowIssues.push('invalid alt phone');
+      }
+      if (activeProvider.type === 'PATHAO') {
+        if (address.length < 10) rowIssues.push(`address too short (${address.length}/10 chars)`);
+        else if (address.length > 220) rowIssues.push(`address too long (${address.length}/220 chars)`);
+      } else if (address.length < 5) {
+        rowIssues.push('address too short');
+      }
+      if (rowIssues.length > 0) {
+        list.push(`${o.orderNumber}: ${rowIssues.join(', ')}`);
+      }
+    });
+
+    return list;
+  }, [activeProvider, isApiModeActive, orders, weightKg]);
+
+  const hasBlockingApiErrors =
+    isApiModeActive &&
+    preflightWarnings.length > 0 &&
+    !(
+      (activeProvider?.type === 'STEADFAST' && (!activeProvider.credentials?.apiKey || !activeProvider.credentials?.secretKey)) ||
+      (activeProvider?.type === 'REDX' && !activeProvider.credentials?.apiToken)
+    );
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!activeProvider) {
       toast.error('No courier provider configured');
+      return;
+    }
+    if (hasBlockingApiErrors) {
+      toast.error('Please fix the validation warnings before dispatching via API.');
       return;
     }
 
@@ -336,6 +419,29 @@ export function CourierDispatchModal({ orders = [], open, onClose, onDispatched 
                 )}
               </div>
 
+              {preflightWarnings.length > 0 && (
+                <div className="space-y-1.5 rounded-xl border border-amber-300 bg-amber-50 p-3 text-amber-900">
+                  <div className="flex items-center gap-1.5 font-bold">
+                    <AlertCircle className="h-4 w-4 shrink-0 text-amber-600" />
+                    <span>
+                      {hasBlockingApiErrors
+                        ? 'Dispatch Blocked — Fix Validation Issues'
+                        : 'Courier Warning'}
+                    </span>
+                  </div>
+                  <ul className="list-disc space-y-0.5 pl-5 text-[11px]">
+                    {preflightWarnings.map((msg, i) => (
+                      <li key={i}>{msg}</li>
+                    ))}
+                  </ul>
+                  {hasBlockingApiErrors && (
+                    <p className="text-[10px] font-medium text-amber-800">
+                      Update the order details / weight / credentials, or switch Booking Mode to Manual.
+                    </p>
+                  )}
+                </div>
+              )}
+
               <div className="flex justify-end gap-2 pt-2">
                 <button
                   type="button"
@@ -346,8 +452,8 @@ export function CourierDispatchModal({ orders = [], open, onClose, onDispatched 
                 </button>
                 <button
                   type="submit"
-                  disabled={submitting}
-                  className="inline-flex min-h-[40px] items-center gap-2 rounded-xl bg-indigo-600 px-5 py-2 font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+                  disabled={submitting || hasBlockingApiErrors}
+                  className="inline-flex min-h-[40px] items-center gap-2 rounded-xl bg-indigo-600 px-5 py-2 font-semibold text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   <PackageCheck className="h-4 w-4" />
                   {submitting
