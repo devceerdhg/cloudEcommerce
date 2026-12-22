@@ -1,6 +1,6 @@
 import { Suspense, useEffect } from 'react';
 import { lazyWithRetry } from './utils/lazyWithRetry';
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Toaster } from 'react-hot-toast';
 
@@ -76,6 +76,9 @@ const NotFoundPage = lazyWithRetry(() => import('./features/common/NotFoundPage'
 const CmsPageView = lazyWithRetry(() => import('./features/cms/CmsPageView').then((m) => ({ default: m.CmsPageView })));
 const CmsUpdatesPage = lazyWithRetry(() => import('./features/cms/CmsUpdatesPage').then((m) => ({ default: m.CmsUpdatesPage })));
 const AdminFunnelsPage = lazyWithRetry(() => import('./features/admin/AdminFunnelsPage').then((m) => ({ default: m.AdminFunnelsPage })));
+const InstallWizardPage = lazyWithRetry(() =>
+  import('./features/install/InstallWizardPage').then((m) => ({ default: m.InstallWizardPage }))
+);
 
 function PageSuspense({ children }) {
   return (
@@ -270,6 +273,39 @@ function AdminIndexRedirect() {
   return <Navigate to={firstAllowedAdminRoute(user)} replace />;
 }
 
+/**
+ * Checks once per session whether this deployment requires initial browser setup.
+ * Normal installed sites return { setupRequired: false } and cache it in sessionStorage.
+ */
+function SetupModeGate() {
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    if (location.pathname === '/install') return;
+    if (sessionStorage.getItem('__app_installed') === '1') return;
+
+    let alive = true;
+    fetch('/api/v1/install/status')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((json) => {
+        if (!alive || !json) return;
+        if (json?.data?.setupRequired) {
+          navigate('/install', { replace: true });
+        } else {
+          sessionStorage.setItem('__app_installed', '1');
+        }
+      })
+      .catch(() => {});
+
+    return () => {
+      alive = false;
+    };
+  }, [location.pathname, navigate]);
+
+  return null;
+}
+
 const permRoute = (el, perm, anyPerm) => (
   <ProtectedRoute requiredPermission={perm} anyPermission={anyPerm}>
     {el}
@@ -299,10 +335,12 @@ export default function App() {
     <QueryClientProvider client={queryClient}>
       <ConfirmProvider>
         <BrowserRouter>
+        <SetupModeGate />
         <SiteSeoHead />
         <TrackingManager />
         <RouteProgressBar />
         <Routes>
+          <Route path="/install" element={<PageSuspense><InstallWizardPage /></PageSuspense>} />
           <Route path="/lp/:slug" element={<PageSuspense><FunnelLandingPage /></PageSuspense>} />
           <Route path="/page/:slug" element={<PageSuspense><CmsPageView /></PageSuspense>} />
           {/* Storefront */}

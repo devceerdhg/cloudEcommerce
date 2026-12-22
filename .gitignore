@@ -13,3 +13,5 @@ backend/.mongodb-data/
 .system-update/
 scripts/sites.conf
 backend/ecosystem.*.local.cjs
+backend/.setup-key
+backend/.installed.lock

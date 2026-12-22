@@ -1,23 +1,41 @@
-import mongoose from 'mongoose';
-import app from './app.js';
-import { connectDB } from './config/db.js';
-import { env } from './config/env.js';
-import { logger } from './config/logger.js';
-import { captureException } from './config/monitoring.js';
-import { disconnectRedis } from './config/redis.js';
-import { disconnectOrderEvents } from './services/orderEvents.service.js';
-import { disconnectInboxEvents } from './services/inboxEvents.service.js';
-import {
-  startAbandonedCartScheduler,
-  stopAbandonedCartScheduler,
-} from './services/abandonedCart.service.js';
-import {
-  startWebStatsCollector,
-  stopWebStatsCollector,
-} from './services/webStats.service.js';
-import { seedDatabase } from './utils/seed.js';
+import { isSetupMode } from './config/installState.js';
 
 const startServer = async () => {
+  // First-time deployments without .env boot into the clean Browser Setup Wizard.
+  if (isSetupMode()) {
+    const { startSetupServer } = await import('./installer/setupServer.js');
+    startSetupServer();
+    return;
+  }
+
+  const [
+    { default: mongoose },
+    { default: app },
+    { connectDB },
+    { env },
+    { logger },
+    { captureException },
+    { disconnectRedis },
+    { disconnectOrderEvents },
+    { disconnectInboxEvents },
+    { startAbandonedCartScheduler, stopAbandonedCartScheduler },
+    { startWebStatsCollector, stopWebStatsCollector },
+    { seedDatabase },
+  ] = await Promise.all([
+    import('mongoose'),
+    import('./app.js'),
+    import('./config/db.js'),
+    import('./config/env.js'),
+    import('./config/logger.js'),
+    import('./config/monitoring.js'),
+    import('./config/redis.js'),
+    import('./services/orderEvents.service.js'),
+    import('./services/inboxEvents.service.js'),
+    import('./services/abandonedCart.service.js'),
+    import('./services/webStats.service.js'),
+    import('./utils/seed.js'),
+  ]);
+
   const { inMemory } = await connectDB();
 
   if (inMemory) {

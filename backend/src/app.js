@@ -191,6 +191,12 @@ app.get('/api/v1/health/live', (_req, res) => {
   res.status(200).json({ success: true, status: 'alive', uptime: Math.round(process.uptime()) });
 });
 
+// Lightweight indicator so frontend knows this site is already installed.
+app.get('/api/v1/install/status', (_req, res) => {
+  res.set('Cache-Control', 'public, max-age=300');
+  res.status(200).json({ success: true, data: { setupRequired: false } });
+});
+
 app.get('/api/v1/health', async (_req, res) => {
   const mongoState = mongoose.connection.readyState; // 1 = connected
   const mongoOk = mongoState === 1;
