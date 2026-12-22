@@ -39,7 +39,7 @@ const router = Router();
 
 // Public Storefront CMS endpoints
 router.get('/public/bootstrap', publicCache(60), getPublicBootstrapHandler);
-router.get('/public/homepage', publicCache(60), getPublicHomepageHandler);
+router.get('/public/homepage', getPublicHomepageHandler);
 router.get('/public/global-kit', publicCache(60), getPublicGlobalKitHandler);
 router.get('/public/active-theme-parts', getPublicActiveThemePartsHandler);
 router.get('/public/pages/:slug', publicCache(60), getPublicPageHandler);

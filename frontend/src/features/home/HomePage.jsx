@@ -258,7 +258,8 @@ export function HomePage() {
         return null;
       }
     },
-    staleTime: 60 * 1000,
+    staleTime: 0,
+    refetchOnWindowFocus: true,
   });
 
   if (

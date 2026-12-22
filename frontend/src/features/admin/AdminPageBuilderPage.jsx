@@ -42,6 +42,12 @@ import { AiPageGeneratorModal } from '../cms/builder/AiPageGeneratorModal';
 import { AiElementCommandBar } from '../cms/builder/AiElementCommandBar';
 import { getWidgetIcon } from '../cms/builder/widgetIcons';
 import { ACTIVE_THEME_PARTS_KEY } from '../../hooks/useActiveThemeParts';
+import { useAdminMockStore } from '../../store/adminMockStore';
+import {
+  THEME_HOMEPAGE_OPTIONS,
+  buildThemeHomepageBuilderData,
+  getThemeLabel,
+} from '../cms/builder/themeHomepageBuilder';
 import { DynamicWidgetInspector } from '../cms/builder/DynamicWidgetInspector';
 import { BuilderAssetsSettings } from '../cms/builder/BuilderAssetsSettings';
 import {
@@ -89,6 +95,9 @@ export function AdminPageBuilderPage({ mode = 'PAGE' }) {
   const location = useLocation();
   const queryClient = useQueryClient();
   const { confirm } = useConfirm();
+  const siteThemeConfig = useAdminMockStore((s) => s.siteThemeConfig);
+  const activeTheme = siteThemeConfig?.activeTheme || 'default';
+  const [importThemeId, setImportThemeId] = useState(activeTheme);
   const draftStorageKey = id
     ? `cms_builder_draft_${isFunnelMode ? 'funnel_' : isTemplateMode ? 'tpl_' : 'page_'}${id}`
     : null;
@@ -188,6 +197,24 @@ export function AdminPageBuilderPage({ mode = 'PAGE' }) {
     );
     if (isFunnelMode && (!normalized.sections || normalized.sections.length === 0)) {
       normalized = buildFunnelBuilderData(serverPage);
+    }
+    const shouldAutoSeedThemeHome =
+      !isFunnelMode &&
+      !isTemplateMode &&
+      (!normalized.sections || normalized.sections.length === 0) &&
+      (Boolean(location.state?.autoSeedTheme) || Boolean(serverPage.isHomepage));
+    if (shouldAutoSeedThemeHome) {
+      const targetTheme = location.state?.autoSeedTheme || activeTheme;
+      normalized = buildThemeHomepageBuilderData(targetTheme, siteThemeConfig);
+      setBuilderData(normalized);
+      setHistoryPast([]);
+      setHistoryFuture([]);
+      setDirty(true);
+      setImportThemeId(targetTheme);
+      toast.success(
+        `Loaded "${getThemeLabel(targetTheme)}" homepage layout — customize & click Publish!`
+      );
+      return;
     }
     setBuilderData(normalized);
     setHistoryPast([]);
@@ -863,6 +890,10 @@ export function AdminPageBuilderPage({ mode = 'PAGE' }) {
             href={
               isFunnelMode
                 ? `/lp/${meta.slug}${meta.status !== 'ACTIVE' ? '?preview=1' : ''}`
+                : isTemplateMode
+                ? '/'
+                : meta.isHomepage
+                ? '/'
                 : `/page/${meta.slug}`
             }
             target="_blank"
@@ -1371,7 +1402,7 @@ export function AdminPageBuilderPage({ mode = 'PAGE' }) {
                     ]}
                   />
                 </Field>
-              ) : (
+              ) : isTemplateMode ? null : (
                 <>
                   <Field label="Layout Mode (Header / Footer)">
                     <CustomSelect
@@ -1408,6 +1439,49 @@ export function AdminPageBuilderPage({ mode = 'PAGE' }) {
                       }}
                     />
                   </label>
+                  <div className="space-y-2 rounded-xl border border-indigo-200 bg-indigo-50/70 p-3">
+                    <p className="text-[11px] font-bold text-indigo-950">
+                      Import Theme Homepage Layout
+                    </p>
+                    <p className="text-[10px] text-indigo-900/75">
+                      Load editable sections matching any storefront theme (uses your saved colors, hero text &amp; images).
+                    </p>
+                    <CustomSelect
+                      value={importThemeId}
+                      onChange={setImportThemeId}
+                      options={THEME_HOMEPAGE_OPTIONS.map((opt) => ({
+                        value: opt.id,
+                        label: `${opt.label}${opt.id === activeTheme ? ' (Active)' : ''}`,
+                      }))}
+                    />
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const hasExisting = (builderData?.sections?.length || 0) > 0;
+                        if (hasExisting) {
+                          const ok = await confirm({
+                            title: 'Replace canvas with theme layout?',
+                            message: `Current ${builderData.sections.length} section(s) will be replaced with "${getThemeLabel(importThemeId)}" sections. You can Undo or revert before publishing.`,
+                            confirmLabel: 'Load Theme Layout',
+                            danger: true,
+                          });
+                          if (!ok) return;
+                        }
+                        const seeded = buildThemeHomepageBuilderData(
+                          importThemeId,
+                          siteThemeConfig
+                        );
+                        commitBuilderData(() => seeded);
+                        setSelection(null);
+                        toast.success(
+                          `Loaded "${getThemeLabel(importThemeId)}" layout — click Publish to go live!`
+                        );
+                      }}
+                      className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-2 text-[11px] font-bold text-white hover:bg-indigo-700"
+                    >
+                      <LayoutTemplate className="h-3.5 w-3.5" /> Load Selected Theme
+                    </button>
+                  </div>
                 </>
               )}
               <Field label="Page Background">

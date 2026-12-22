@@ -43,6 +43,7 @@ export const getPublicBootstrapHandler = asyncHandler(async (_req, res) => {
 
 export const getPublicHomepageHandler = asyncHandler(async (_req, res) => {
   const page = await getPublicHomepage();
+  res.set('Cache-Control', 'no-store');
   return res.status(200).json(new ApiResponse(200, { page }, 'Homepage fetched'));
 });
 

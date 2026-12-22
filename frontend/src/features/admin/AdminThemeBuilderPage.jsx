@@ -22,6 +22,11 @@ import { CustomSelect } from '../../components/common/FormControls';
 import { useConfirm } from '../../components/common/ConfirmDialog';
 import { ThemeTemplatePreview } from '../../components/admin/ThemeTemplatePreview';
 import { ACTIVE_THEME_PARTS_KEY } from '../../hooks/useActiveThemeParts';
+import { useAdminMockStore } from '../../store/adminMockStore';
+import {
+  buildThemeHomepageBuilderData,
+  getThemeLabel,
+} from '../cms/builder/themeHomepageBuilder';
 
 const THEME_TYPES = [
   { value: 'HEADER', label: 'Header' },
@@ -48,6 +53,9 @@ export function AdminThemeBuilderPage() {
   const navigate = useNavigate();
   const { confirm } = useConfirm();
   const [openingHome, setOpeningHome] = useState(false);
+  const siteThemeConfig = useAdminMockStore((s) => s.siteThemeConfig);
+  const activeTheme = siteThemeConfig?.activeTheme || 'default';
+  const activeThemeLabel = getThemeLabel(activeTheme);
   const [section, setSection] = useState('PARTS'); // PARTS | GLOBAL_KIT
   const [typeFilter, setTypeFilter] = useState('ALL');
   const [viewMode, setViewMode] = useState('GRID'); // GRID | TABLE
@@ -83,23 +91,31 @@ export function AdminThemeBuilderPage() {
     queryFn: () => adminApi.getAdminCmsPages(),
   });
   const homePageDoc = cmsPages.find((p) => p.isHomepage) || cmsPages.find((p) => p.slug === 'home') || null;
+  const homeHasSections =
+    Array.isArray(homePageDoc?.builderData?.sections) &&
+    homePageDoc.builderData.sections.length > 0;
 
   const handleOpenHomepageBuilder = async () => {
     setOpeningHome(true);
     try {
       if (homePageDoc?._id) {
-        navigate(`/admin/pages/builder/${homePageDoc._id}`);
+        navigate(`/admin/pages/builder/${homePageDoc._id}`, {
+          state: !homeHasSections ? { autoSeedTheme: activeTheme } : undefined,
+        });
         return;
       }
+      const seededBuilder = buildThemeHomepageBuilderData(activeTheme, siteThemeConfig);
       const created = await adminApi.createAdminCmsPage({
         title: 'Storefront Homepage',
         slug: 'home',
         status: 'DRAFT',
         isHomepage: true,
         layoutMode: 'DEFAULT',
+        builderData: seededBuilder,
       });
-      queryClient.invalidateQueries({ queryKey: ['cms', 'admin', 'pages'] });
+      queryClient.invalidateQueries({ queryKey: ['cms'] });
       if (created?._id) {
+        toast.success(`Initialized homepage from ${activeThemeLabel} theme!`);
         navigate(`/admin/pages/builder/${created._id}`);
       } else {
         toast.error('Could not open homepage builder');
@@ -256,9 +272,24 @@ export function AdminThemeBuilderPage() {
             <Home className="h-5 w-5" />
           </div>
           <div>
-            <h2 className="text-sm font-bold">Visual Homepage &amp; Theme Parts Studio</h2>
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-sm font-bold">Visual Homepage &amp; Theme Parts Studio</h2>
+              <span className="rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-semibold text-white/90">
+                Active Theme: {activeThemeLabel}
+              </span>
+              {homePageDoc && !homeHasSections && (
+                <span className="rounded-full bg-amber-400/20 px-2 py-0.5 text-[10px] font-semibold text-amber-200">
+                  Blank — will load {activeThemeLabel} layout on open
+                </span>
+              )}
+              {homePageDoc && homeHasSections && homePageDoc.status === 'PUBLISHED' && (
+                <span className="rounded-full bg-emerald-400/20 px-2 py-0.5 text-[10px] font-semibold text-emerald-200">
+                  Builder Homepage Live ({homePageDoc.builderData.sections.length} sections)
+                </span>
+              )}
+            </div>
             <p className="mt-0.5 text-xs text-white/75">
-              Edit your Homepage, Header, Footer, Popup, and 404 directly in the drag-and-drop Visual Builder — changes publish straight to the live storefront.
+              Edit your Homepage, Header, Footer, Popup, and 404 directly in the drag-and-drop Visual Builder. Opening a blank homepage automatically imports your active theme&apos;s sections.
             </p>
           </div>
         </div>

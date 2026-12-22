@@ -20,6 +20,8 @@ import { adminApi } from '../../../api/admin.api';
 import { CustomSelect } from '../../../components/common/FormControls';
 import { useConfirm } from '../../../components/common/ConfirmDialog';
 import { AiFunnelClonerModal } from './AiFunnelClonerModal';
+import { useAdminMockStore } from '../../../store/adminMockStore';
+import { buildThemeHomepageBuilderData, getThemeLabel } from '../../cms/builder/themeHomepageBuilder';
 
 const MENU_LOCATIONS = [
   { id: 'HEADER', label: 'Main Header Menu' },
@@ -32,6 +34,8 @@ export function AdminCmsPanel({ mode = 'pages' }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { confirm } = useConfirm();
+  const siteThemeConfig = useAdminMockStore((s) => s.siteThemeConfig);
+  const activeTheme = siteThemeConfig?.activeTheme || 'default';
   const subTab = mode;
 
   // --- PAGES STATE ---
@@ -111,8 +115,17 @@ export function AdminCmsPanel({ mode = 'pages' }) {
         saved = await adminApi.updateAdminCmsPage(pageModal._id, pageModal);
         toast.success('Page settings updated');
       } else {
-        saved = await adminApi.createAdminCmsPage(pageModal);
-        toast.success('Page created');
+        const createPayload = { ...pageModal };
+        if (createPayload.isHomepage && !createPayload.builderData) {
+          createPayload.builderData = buildThemeHomepageBuilderData(
+            activeTheme,
+            siteThemeConfig
+          );
+          toast.success(`Page created with ${getThemeLabel(activeTheme)} homepage layout`);
+        } else {
+          toast.success('Page created');
+        }
+        saved = await adminApi.createAdminCmsPage(createPayload);
       }
       setPageModal(null);
       invalidateCms();
