@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import {
   CloudDownload,
   CheckSquare,
@@ -12,14 +13,26 @@ import {
   ShoppingCart,
   Package,
   BarChart3,
+  Zap,
+  X,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { adminApi } from '../../api/admin.api';
+import { useWpSyncStore } from '../../store/wpSyncStore';
 import { formatPrice } from '../../utils/formatPrice';
 import { CustomSelect } from '../../components/common/FormControls';
 
 export function AdminWpSyncPage() {
-  const [siteUrl, setSiteUrl] = useState('');
+  const queryClient = useQueryClient();
+  const catalogJob = useWpSyncStore((s) => s.catalogJob);
+  const ordersJob = useWpSyncStore((s) => s.ordersJob);
+  const lastSiteUrl = useWpSyncStore((s) => s.lastSiteUrl);
+  const startCatalogImport = useWpSyncStore((s) => s.startCatalogImport);
+  const startOrdersImport = useWpSyncStore((s) => s.startOrdersImport);
+  const clearCatalogJob = useWpSyncStore((s) => s.clearCatalogJob);
+  const clearOrdersJob = useWpSyncStore((s) => s.clearOrdersJob);
+
+  const [siteUrl, setSiteUrl] = useState(() => lastSiteUrl || '');
   const [authType, setAuthType] = useState('wc_keys');
   const [consumerKey, setConsumerKey] = useState('');
   const [consumerSecret, setConsumerSecret] = useState('');
@@ -28,8 +41,6 @@ export function AdminWpSyncPage() {
 
   const [loadingPreview, setLoadingPreview] = useState(false);
   const [selectingAll, setSelectingAll] = useState(false);
-  const [importing, setImporting] = useState(false);
-  const [importProgress, setImportProgress] = useState(null);
 
   const [previewData, setPreviewData] = useState(null);
   const [page, setPage] = useState(1);
@@ -44,7 +55,6 @@ export function AdminWpSyncPage() {
   const [importImages, setImportImages] = useState(true);
   const [optimizeImagesToWebp, setOptimizeImagesToWebp] = useState(true);
   const [imagePreset, setImagePreset] = useState('original');
-  const [importSummary, setImportSummary] = useState(null);
 
   // Active tab: 'catalog' | 'orders'
   const [activeTab, setActiveTab] = useState('catalog');
@@ -60,9 +70,47 @@ export function AdminWpSyncPage() {
   const [selectedOrderIds, setSelectedOrderIds] = useState([]);
   const [selectingAllOrders, setSelectingAllOrders] = useState(false);
   const [overwriteOrders, setOverwriteOrders] = useState(false);
-  const [importingOrders, setImportingOrders] = useState(false);
-  const [orderProgress, setOrderProgress] = useState(null);
-  const [orderSummary, setOrderSummary] = useState(null);
+
+  const importing = catalogJob?.status === 'RUNNING';
+  const importProgress = catalogJob
+    ? {
+        percent: catalogJob.percent || 0,
+        phase: catalogJob.phase || '',
+        completedItems: catalogJob.completedItems || 0,
+        totalItems: catalogJob.totalItems || 0,
+        liveSummary: catalogJob.summary || {},
+      }
+    : null;
+  const importSummary =
+    catalogJob && ['COMPLETED', 'FAILED', 'INTERRUPTED'].includes(catalogJob.status)
+      ? catalogJob.summary
+      : null;
+
+  const importingOrders = ordersJob?.status === 'RUNNING';
+  const orderProgress = ordersJob
+    ? {
+        percent: ordersJob.percent || 0,
+        phase: ordersJob.phase || '',
+        done: ordersJob.completedItems || 0,
+        total: ordersJob.totalItems || 0,
+      }
+    : null;
+  const orderSummary =
+    ordersJob && ['COMPLETED', 'FAILED', 'INTERRUPTED'].includes(ordersJob.status)
+      ? ordersJob.summary
+      : null;
+
+  // Warn before accidental browser refresh / tab close while an import is actively running
+  useEffect(() => {
+    if (!importing && !importingOrders) return undefined;
+    const onBeforeUnload = (e) => {
+      e.preventDefault();
+      e.returnValue = 'WordPress import is still running. Leaving or reloading may interrupt it.';
+      return e.returnValue;
+    };
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => window.removeEventListener('beforeunload', onBeforeUnload);
+  }, [importing, importingOrders]);
 
   const buildCredentials = () => ({
     siteUrl,
@@ -79,7 +127,6 @@ export function AdminWpSyncPage() {
       return;
     }
     setLoadingPreview(true);
-    setImportSummary(null);
     try {
       const data = await adminApi.previewWpSync({
         ...buildCredentials(),
@@ -137,116 +184,23 @@ export function AdminWpSyncPage() {
     }
   };
 
-  const handleImportSelected = async () => {
+  const handleImportSelected = () => {
     if (selectedCategoryIds.length === 0 && selectedProductIds.length === 0) {
       toast.error('Select at least one category or product to import');
       return;
     }
-
-    setImporting(true);
-    setImportSummary(null);
-
-    const agg = {
-      categoriesCreated: 0,
-      categoriesUpdated: 0,
-      categoriesSkipped: 0,
-      categoryHierarchyLinked: 0,
-      productsCreated: 0,
-      productsUpdated: 0,
-      productsSkipped: 0,
-      imagesOptimized: 0,
-      variationImagesOptimized: 0,
-      variationsImported: 0,
-      errors: [],
-    };
-
-    const mergeSummary = (s) => {
-      if (!s) return;
-      agg.categoriesCreated += s.categoriesCreated || 0;
-      agg.categoriesUpdated += s.categoriesUpdated || 0;
-      agg.categoriesSkipped += s.categoriesSkipped || 0;
-      agg.categoryHierarchyLinked += s.categoryHierarchyLinked || 0;
-      agg.productsCreated += s.productsCreated || 0;
-      agg.productsUpdated += s.productsUpdated || 0;
-      agg.productsSkipped += s.productsSkipped || 0;
-      agg.imagesOptimized += s.imagesOptimized || 0;
-      agg.variationImagesOptimized += s.variationImagesOptimized || 0;
-      agg.variationsImported += s.variationsImported || 0;
-      if (Array.isArray(s.errors) && s.errors.length > 0) {
-        agg.errors.push(...s.errors);
-      }
-    };
-
-    const totalWork = selectedCategoryIds.length + selectedProductIds.length;
-    let completedWork = 0;
-
-    try {
-      const options = {
+    startCatalogImport({
+      credentials: buildCredentials(),
+      selectedCategoryIds,
+      selectedProductIds,
+      options: {
         overwriteExisting,
         importImages,
         optimizeImagesToWebp,
         imagePreset,
         imageQuality: 78,
-      };
-
-      // Step 1: Import selected categories first (if any)
-      if (selectedCategoryIds.length > 0) {
-        setImportProgress({
-          percent: Math.max(5, Math.round((completedWork / totalWork) * 100)),
-          phase: `Importing ${selectedCategoryIds.length} selected category(ies)...`,
-          completedItems: completedWork,
-          totalItems: totalWork,
-          liveSummary: { ...agg },
-        });
-        const catRes = await adminApi.importWpSelected({
-          ...buildCredentials(),
-          selectedCategoryIds,
-          selectedProductIds: [],
-          options,
-        });
-        mergeSummary(catRes.summary);
-        completedWork += selectedCategoryIds.length;
-      }
-
-      // Step 2: Import selected products in batches of 5 for live progress & timeout safety
-      const BATCH_SIZE = 5;
-      for (let i = 0; i < selectedProductIds.length; i += BATCH_SIZE) {
-        const batch = selectedProductIds.slice(i, i + BATCH_SIZE);
-        setImportProgress({
-          percent: Math.max(8, Math.round((completedWork / totalWork) * 100)),
-          phase: `Importing products ${i + 1}–${Math.min(i + batch.length, selectedProductIds.length)} of ${selectedProductIds.length}${optimizeImagesToWebp && importImages ? ' & optimizing images to WebP' : ''}...`,
-          completedItems: completedWork,
-          totalItems: totalWork,
-          liveSummary: { ...agg },
-        });
-
-        const prodRes = await adminApi.importWpSelected({
-          ...buildCredentials(),
-          selectedCategoryIds: [],
-          selectedProductIds: batch,
-          options,
-        });
-        mergeSummary(prodRes.summary);
-        completedWork += batch.length;
-      }
-
-      setImportProgress({
-        percent: 100,
-        phase: 'Finalizing import...',
-        completedItems: totalWork,
-        totalItems: totalWork,
-        liveSummary: { ...agg },
-      });
-      setImportSummary({ ...agg });
-      toast.success('Selected WordPress items imported successfully!');
-    } catch (err) {
-      toast.error(err.response?.data?.message || 'Import failed');
-      if (completedWork > 0) {
-        setImportSummary({ ...agg });
-      }
-    } finally {
-      setImporting(false);
-    }
+      },
+    });
   };
 
   const handleFetchOrders = async (targetPage = 1) => {
@@ -255,7 +209,6 @@ export function AdminWpSyncPage() {
       return;
     }
     setLoadingOrders(true);
-    setOrderSummary(null);
     try {
       const data = await adminApi.previewWpOrders({
         ...buildCredentials(),
@@ -302,64 +255,40 @@ export function AdminWpSyncPage() {
     }
   };
 
-  const handleImportOrders = async () => {
+  const handleImportOrders = () => {
     if (selectedOrderIds.length === 0) {
       toast.error('Select at least one order to import');
       return;
     }
-    setImportingOrders(true);
-    setOrderSummary(null);
+    startOrdersImport({
+      credentials: buildCredentials(),
+      selectedOrderIds,
+      overwriteExisting: overwriteOrders,
+      onCompleted: () => {
+        queryClient.invalidateQueries({ queryKey: ['admin', 'analytics'] });
+      },
+    });
+  };
 
-    const agg = {
-      ordersCreated: 0,
-      ordersUpdated: 0,
-      ordersSkipped: 0,
-      totalRevenueImported: 0,
-      earliestDate: null,
-      latestDate: null,
-      errors: [],
-    };
-    const BATCH_SIZE = 100;
-    const total = selectedOrderIds.length;
-    let done = 0;
-
-    try {
-      for (let i = 0; i < total; i += BATCH_SIZE) {
-        const batch = selectedOrderIds.slice(i, i + BATCH_SIZE);
-        setOrderProgress({
-          percent: Math.max(5, Math.round((done / total) * 100)),
-          phase: `Importing orders ${i + 1}–${Math.min(i + batch.length, total)} of ${total}...`,
-          done,
-          total,
-        });
-        const res = await adminApi.importWpOrders({
-          ...buildCredentials(),
-          selectedOrderIds: batch,
-          options: { overwriteExisting: overwriteOrders },
-        });
-        const s = res?.summary || {};
-        agg.ordersCreated += s.ordersCreated || 0;
-        agg.ordersUpdated += s.ordersUpdated || 0;
-        agg.ordersSkipped += s.ordersSkipped || 0;
-        agg.totalRevenueImported += s.totalRevenueImported || 0;
-        if (s.earliestDate && (!agg.earliestDate || s.earliestDate < agg.earliestDate)) {
-          agg.earliestDate = s.earliestDate;
-        }
-        if (s.latestDate && (!agg.latestDate || s.latestDate > agg.latestDate)) {
-          agg.latestDate = s.latestDate;
-        }
-        if (Array.isArray(s.errors) && s.errors.length) agg.errors.push(...s.errors);
-        done += batch.length;
-      }
-      setOrderProgress({ percent: 100, phase: 'Completed!', done: total, total });
-      setOrderSummary({ ...agg });
-      toast.success(`Imported ${agg.ordersCreated} new & ${agg.ordersUpdated} updated order(s). Analytics refreshed!`);
-    } catch (err) {
-      toast.error(err.response?.data?.message || 'Order import failed');
-      if (done > 0) setOrderSummary({ ...agg });
-    } finally {
-      setImportingOrders(false);
+  const handleImportAllOrdersOneClick = () => {
+    if (!siteUrl.trim()) {
+      toast.error('Enter your WordPress site URL and API keys first');
+      return;
     }
+    startOrdersImport({
+      credentials: buildCredentials(),
+      selectedOrderIds: null, // auto-fetch ALL matching orders across all pages
+      filters: {
+        status: orderStatusFilter,
+        after: orderAfterDate,
+        before: orderBeforeDate,
+        search: orderSearch,
+      },
+      overwriteExisting: overwriteOrders,
+      onCompleted: () => {
+        queryClient.invalidateQueries({ queryKey: ['admin', 'analytics'] });
+      },
+    });
   };
 
   return (
@@ -380,6 +309,124 @@ export function AdminWpSyncPage() {
           View Products <ArrowRight className="h-3.5 w-3.5" />
         </Link>
       </div>
+
+      {/* Persistent Import Status Banner (ALWAYS visible even after reload/navigation!) */}
+      {(catalogJob || ordersJob) && (
+        <div className="space-y-2.5">
+          {catalogJob && (
+            <div
+              className={`rounded-2xl border p-4 text-xs ${
+                catalogJob.status === 'RUNNING'
+                  ? 'border-indigo-200 bg-indigo-50/80 text-indigo-950'
+                  : catalogJob.status === 'COMPLETED'
+                  ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
+                  : 'border-amber-200 bg-amber-50 text-amber-900'
+              }`}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 font-bold">
+                  {catalogJob.status === 'RUNNING' ? (
+                    <RefreshCw className="h-4 w-4 animate-spin text-indigo-600" />
+                  ) : catalogJob.status === 'COMPLETED' ? (
+                    <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                  ) : (
+                    <AlertCircle className="h-4 w-4 text-amber-600" />
+                  )}
+                  <span>
+                    Catalog Import — {catalogJob.status} ({catalogJob.percent || 0}%)
+                  </span>
+                </div>
+                {catalogJob.status !== 'RUNNING' && (
+                  <button
+                    type="button"
+                    onClick={clearCatalogJob}
+                    className="rounded-lg p-1 opacity-60 hover:bg-black/5 hover:opacity-100"
+                    title="Dismiss status"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </div>
+              <p className="mt-1 opacity-90">{catalogJob.phase}</p>
+              {catalogJob.status === 'RUNNING' && (
+                <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-indigo-100">
+                  <div
+                    className="h-full rounded-full bg-indigo-600 transition-all duration-300"
+                    style={{ width: `${Math.max(5, catalogJob.percent || 0)}%` }}
+                  />
+                </div>
+              )}
+              {catalogJob.summary && (
+                <p className="mt-2 text-[11px] opacity-85">
+                  Categories: <strong>{catalogJob.summary.categoriesCreated || 0}</strong> new /{' '}
+                  <strong>{catalogJob.summary.categoriesUpdated || 0}</strong> updated /{' '}
+                  <strong>{catalogJob.summary.categoriesSkipped || 0}</strong> skipped · Products:{' '}
+                  <strong>{catalogJob.summary.productsCreated || 0}</strong> new /{' '}
+                  <strong>{catalogJob.summary.productsUpdated || 0}</strong> updated /{' '}
+                  <strong>{catalogJob.summary.productsSkipped || 0}</strong> skipped · Variations:{' '}
+                  <strong>{catalogJob.summary.variationsImported || 0}</strong> · WebP:{' '}
+                  <strong>{catalogJob.summary.imagesOptimized || 0}</strong> prod +{' '}
+                  <strong>{catalogJob.summary.variationImagesOptimized || 0}</strong> var
+                </p>
+              )}
+            </div>
+          )}
+
+          {ordersJob && (
+            <div
+              className={`rounded-2xl border p-4 text-xs ${
+                ordersJob.status === 'RUNNING'
+                  ? 'border-indigo-200 bg-indigo-50/80 text-indigo-950'
+                  : ordersJob.status === 'COMPLETED'
+                  ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
+                  : 'border-amber-200 bg-amber-50 text-amber-900'
+              }`}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 font-bold">
+                  {ordersJob.status === 'RUNNING' ? (
+                    <RefreshCw className="h-4 w-4 animate-spin text-indigo-600" />
+                  ) : ordersJob.status === 'COMPLETED' ? (
+                    <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                  ) : (
+                    <AlertCircle className="h-4 w-4 text-amber-600" />
+                  )}
+                  <span>
+                    Orders &amp; Analytics Import — {ordersJob.status} ({ordersJob.percent || 0}%)
+                  </span>
+                </div>
+                {ordersJob.status !== 'RUNNING' && (
+                  <button
+                    type="button"
+                    onClick={clearOrdersJob}
+                    className="rounded-lg p-1 opacity-60 hover:bg-black/5 hover:opacity-100"
+                    title="Dismiss status"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </div>
+              <p className="mt-1 opacity-90">{ordersJob.phase}</p>
+              {ordersJob.status === 'RUNNING' && (
+                <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-indigo-100">
+                  <div
+                    className="h-full rounded-full bg-indigo-600 transition-all duration-300"
+                    style={{ width: `${Math.max(5, ordersJob.percent || 0)}%` }}
+                  />
+                </div>
+              )}
+              {ordersJob.summary && (
+                <p className="mt-2 text-[11px] opacity-85">
+                  Orders: <strong>{ordersJob.summary.ordersCreated || 0}</strong> new /{' '}
+                  <strong>{ordersJob.summary.ordersUpdated || 0}</strong> updated /{' '}
+                  <strong>{ordersJob.summary.ordersSkipped || 0}</strong> skipped · Revenue:{' '}
+                  <strong>{formatPrice(ordersJob.summary.totalRevenueImported || 0)}</strong>
+                </p>
+              )}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Step 1: Connection Credentials */}
       <section className="rounded-2xl border border-slate-200 bg-white p-5">
@@ -961,6 +1008,32 @@ export function AdminWpSyncPage() {
                 >
                   <BarChart3 className="h-3.5 w-3.5" /> Analytics
                 </Link>
+              </div>
+            </div>
+
+            <div className="mt-4 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="text-xs text-emerald-950">
+                  <p className="font-bold">এক ক্লিকে সব অর্ডার ও সেলস অ্যানালিটিক্স ইমপোর্ট করুন</p>
+                  <p className="mt-0.5 text-[11px] text-emerald-800">
+                    সেলস অ্যানালিটিক্স আলাদা করে ইমপোর্ট করতে হয় না — সব অর্ডার আসল তারিখসহ এলেই রেভিনিউ, AOV ও চার্ট অটো আপডেট হয়ে যায়। (চাইলে নিচে ফিল্টার করে নির্দিষ্ট অর্ডারও নিতে পারেন।)
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  disabled={importingOrders}
+                  onClick={handleImportAllOrdersOneClick}
+                  className="inline-flex min-h-[42px] shrink-0 items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-5 text-xs font-bold text-white shadow-xs transition hover:bg-emerald-700 disabled:opacity-50"
+                >
+                  {importingOrders ? (
+                    <RefreshCw className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Zap className="h-4 w-4" />
+                  )}
+                  {importingOrders
+                    ? `Importing (${orderProgress?.percent || 0}%)`
+                    : 'Import All Orders & Analytics'}
+                </button>
               </div>
             </div>
 

@@ -1,6 +1,7 @@
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { SoftphoneWidget } from '../../features/admin/components/SoftphoneWidget';
+import { WpSyncFloatingStatus } from './WpSyncFloatingStatus';
 import { lazyWithRetry } from '../../utils/lazyWithRetry';
 import { useSoftphoneStore } from '../../store/softphoneStore';
 
@@ -1520,6 +1521,7 @@ export function AdminLayout() {
 
       {/* Global Call Center Softphone Dock */}
       <SoftphoneWidget />
+      <WpSyncFloatingStatus />
       <GlobalIncomingCustomer360 />
     </div>
   );
