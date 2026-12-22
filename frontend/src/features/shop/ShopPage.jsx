@@ -20,7 +20,8 @@ import { CustomSelect } from '../../components/common/FormControls';
 import { SHOP_HEADER_IMAGE } from '../../utils/defaultImages';
 import { trackEvent } from '../../utils/tracker';
 import { useAdminMockStore } from '../../store/adminMockStore';
-import { useActiveThemeParts } from '../../hooks/useActiveThemeParts';
+import { useActiveThemeParts, hasCustomBuilderSections } from '../../hooks/useActiveThemeParts';
+import { PageBuilderRenderer } from '../cms/builder/PageBuilderRenderer';
 import {
   DEFAULT_CITRUS_CONFIG,
   DEFAULT_FASHION_CONFIG,
@@ -44,7 +45,8 @@ export function ShopPage() {
   const loadMoreRef = useRef(null);
 
   const activeSiteTheme = useAdminMockStore((s) => s.siteThemeConfig?.activeTheme || 'default');
-  const { getSlotVariant } = useActiveThemeParts();
+  const { getSlotVariant, getSlotTemplate } = useActiveThemeParts();
+  const tbArchiveTpl = getSlotTemplate('PRODUCT_ARCHIVE', '/shop');
   const tbArchiveVariant = getSlotVariant('PRODUCT_ARCHIVE', '/shop');
   const effectiveTheme =
     tbArchiveVariant === 'flash-5col'
@@ -55,9 +57,11 @@ export function ShopPage() {
           ? 'velvetmart'
           : tbArchiveVariant === 'lookbook'
             ? 'fashion'
-            : tbArchiveVariant === 'sidebar-grid'
-              ? 'default'
-              : activeSiteTheme;
+            : tbArchiveVariant === 'citrus-meadow'
+              ? 'citrus'
+              : tbArchiveVariant === 'sidebar-grid'
+                ? 'default'
+                : activeSiteTheme;
   const mp = useAdminMockStore((s) => s.siteThemeConfig?.marketplace) || DEFAULT_MARKETPLACE_CONFIG;
   const fsh = useAdminMockStore((s) => s.siteThemeConfig?.fashion) || DEFAULT_FASHION_CONFIG;
   const org = useAdminMockStore((s) => s.siteThemeConfig?.organic) || DEFAULT_ORGANIC_CONFIG;
@@ -229,6 +233,11 @@ export function ShopPage() {
 
   return (
     <div className="space-y-6">
+      {hasCustomBuilderSections(tbArchiveTpl) && (
+        <div className="overflow-hidden rounded-2xl">
+          <PageBuilderRenderer builderData={tbArchiveTpl.builderData} />
+        </div>
+      )}
       {/* Visual Category / Catalog Banner */}
       {isMegaBazaar ? (
         <div className="space-y-3">

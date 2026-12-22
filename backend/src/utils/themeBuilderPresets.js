@@ -577,6 +577,108 @@ export const THEME_BUILDER_40_PRESETS = [
     designMeta: { variant: 'story-funnel', accent: '#059669', surface: '#ECFDF5', ink: '#132A22', tag: 'Funnel Style' },
     sectionOpts: { bg: '#ECFDF5', text: '#132A22', accent: '#059669', badge: 'SINGLE · STORY', heading: 'High-Convert Story Product Page', subtext: 'Combines buy box with trust stats, comparison card & buyer testimonials.', ctaText: 'Order Today' },
   }),
+  {
+    slug: 'tb-single-citrus-meadow',
+    name: 'Citrus Meadow Single Product',
+    description: 'Leaf-green & honey-gold single product layout with editable promo note and trust/guarantee strip.',
+    type: 'SINGLE_PRODUCT',
+    category: 'Organic',
+    layoutMode: 'DEFAULT',
+    displayConditions: { include: ['ALL_PRODUCTS'], exclude: [] },
+    status: 'DRAFT',
+    isSystemPreset: true,
+    createdBy: 'System',
+    builderData: {
+      version: 2,
+      pageSettings: {
+        layoutMode: 'DEFAULT',
+        maxWidth: '1400px',
+        background: '#FAFBF2',
+        googleFonts: ['Playfair Display', 'Plus Jakarta Sans'],
+        customizedInBuilder: true,
+        designMeta: {
+          variant: 'citrus-meadow',
+          accent: '#F5BD1E',
+          surface: '#EFF5E8',
+          ink: '#1F3314',
+          tag: 'Citrus Meadow',
+        },
+      },
+      sections: [
+        {
+          id: 'sec_citrus_sp_trust',
+          type: 'SECTION',
+          settings: {
+            boxed: true,
+            maxWidth: '1400px',
+            gap: '16px',
+            columnsLayout: '33-33-33',
+            background: { type: 'color', color: '#EFF5E8', image: '', overlay: '' },
+            padding: { desktop: '20px 24px', tablet: '18px 20px', mobile: '16px 14px' },
+            borderRadius: '18px',
+          },
+          columns: [
+            {
+              id: 'col_citrus_sp_1',
+              widthPct: 33.33,
+              widgets: [
+                {
+                  id: 'w_citrus_sp_1',
+                  widgetType: 'RICH_TEXT',
+                  content: {
+                    html: '<p style="font-weight:700;color:#1F3314;">🚚 Fast Nationwide Delivery</p><p style="font-size:12px;color:#4E6542;">Safe sealed packaging delivered across all 64 districts.</p>',
+                  },
+                  style: { fontSize: { desktop: '13px', mobile: '12px' } },
+                  advanced: { margin: '0' },
+                },
+              ],
+            },
+            {
+              id: 'col_citrus_sp_2',
+              widthPct: 33.33,
+              widgets: [
+                {
+                  id: 'w_citrus_sp_2',
+                  widgetType: 'RICH_TEXT',
+                  content: {
+                    html: '<p style="font-weight:700;color:#1F3314;">✅ 100% Authentic &amp; Pure</p><p style="font-size:12px;color:#4E6542;">Quality-checked directly before dispatch.</p>',
+                  },
+                  style: { fontSize: { desktop: '13px', mobile: '12px' } },
+                  advanced: { margin: '0' },
+                },
+              ],
+            },
+            {
+              id: 'col_citrus_sp_3',
+              widthPct: 33.33,
+              widgets: [
+                {
+                  id: 'w_citrus_sp_3',
+                  widgetType: 'RICH_TEXT',
+                  content: {
+                    html: '<p style="font-weight:700;color:#1F3314;">💳 Easy Payment Options</p><p style="font-size:12px;color:#4E6542;">Cash on Delivery, bKash, Nagad &amp; Card accepted.</p>',
+                  },
+                  style: { fontSize: { desktop: '13px', mobile: '12px' } },
+                  advanced: { margin: '0' },
+                },
+              ],
+            },
+          ],
+        },
+        buildSection('sec_citrus_sp_cta', {
+          bg: '#5F9C3F',
+          text: '#FFFFFF',
+          accent: '#F5BD1E',
+          badge: 'CITRUS MEADOW PROMISE',
+          heading: 'Need Help Ordering?',
+          subtext: 'Reach out anytime for combo discounts, bulk pricing, or instant order support.',
+          ctaText: 'Browse More Items',
+          padding: '28px 24px',
+          radius: '20px',
+        }),
+      ],
+    },
+  },
 
   // ===================== 4. SHOP ARCHIVE (5 Designs) =====================
   makePreset({
@@ -629,6 +731,82 @@ export const THEME_BUILDER_40_PRESETS = [
     designMeta: { variant: 'lookbook', accent: '#9C7A54', surface: '#FFFFFF', ink: '#141414', tag: 'Lookbook' },
     sectionOpts: { bg: '#FAF8F5', text: '#141414', accent: '#9C7A54', badge: 'ARCHIVE · LOOKBOOK', heading: 'Editorial Portrait Gallery', subtext: 'Clean architectural 3-column portrait cards with minimal text overlays.', ctaText: 'Shop Edit' },
   }),
+  {
+    slug: 'tb-archive-citrus-meadow',
+    name: 'Citrus Meadow Shop Archive',
+    description: 'Sunlit leaf-green archive banner, category filter chips, honey-gold sort pill & customizable grid.',
+    type: 'PRODUCT_ARCHIVE',
+    category: 'Organic',
+    layoutMode: 'DEFAULT',
+    displayConditions: { include: ['SHOP'], exclude: [] },
+    status: 'DRAFT',
+    isSystemPreset: true,
+    createdBy: 'System',
+    builderData: {
+      version: 2,
+      pageSettings: {
+        layoutMode: 'DEFAULT',
+        maxWidth: '1400px',
+        background: '#FAFBF2',
+        googleFonts: ['Playfair Display', 'Plus Jakarta Sans'],
+        customizedInBuilder: true,
+        designMeta: {
+          variant: 'citrus-meadow',
+          accent: '#F5BD1E',
+          surface: '#5F9C3F',
+          ink: '#1F3314',
+          tag: 'Citrus Meadow',
+        },
+      },
+      sections: [
+        {
+          id: 'sec_citrus_arch_hero',
+          type: 'SECTION',
+          settings: {
+            boxed: true,
+            maxWidth: '1400px',
+            gap: '12px',
+            columnsLayout: '100',
+            background: {
+              type: 'gradient',
+              customGradient: 'linear-gradient(120deg, #5F9C3F 0%, #7BB662 100%)',
+            },
+            padding: { desktop: '24px 28px', tablet: '20px 22px', mobile: '18px 16px' },
+            borderRadius: '24px',
+          },
+          columns: [
+            {
+              id: 'col_citrus_arch_hero',
+              widthPct: 100,
+              widgets: [
+                {
+                  id: 'w_citrus_arch_badge',
+                  widgetType: 'HEADING',
+                  content: { text: 'CITRUS MEADOW MARKET', tag: 'h6', link: '' },
+                  style: { color: '#FFE134', fontSize: { desktop: '11px', mobile: '10px' }, fontWeight: '800', letterSpacing: '0.16em' },
+                  advanced: { margin: '0 0 6px 0' },
+                },
+                {
+                  id: 'w_citrus_arch_title',
+                  widgetType: 'HEADING',
+                  content: { text: 'Fresh Picks & Daily Essentials', tag: 'h2', link: '' },
+                  style: { color: '#FFFFFF', fontSize: { desktop: '28px', mobile: '22px' }, fontWeight: '700' },
+                  advanced: { margin: '0 0 6px 0' },
+                },
+                {
+                  id: 'w_citrus_arch_sub',
+                  widgetType: 'RICH_TEXT',
+                  content: { html: '<p>Hand-picked favorites ready for fast nationwide Cash on Delivery.</p>' },
+                  style: { color: '#FFFFFF', opacity: 0.9, fontSize: { desktop: '13px', mobile: '12px' } },
+                  advanced: { margin: '0' },
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+  },
 
   // ===================== 5. CART PAGE (5 Designs) =====================
   makePreset({

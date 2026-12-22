@@ -24,7 +24,8 @@ import { CircuitProProductLayout } from './layouts/CircuitProProductLayout';
 import { KasaProductLayout } from './layouts/KasaProductLayout';
 import { FolioProductLayout } from './layouts/FolioProductLayout';
 import { SizeGuideButton } from './SizeGuideButton';
-import { useActiveThemeParts } from '../../hooks/useActiveThemeParts';
+import { useActiveThemeParts, hasCustomBuilderSections } from '../../hooks/useActiveThemeParts';
+import { PageBuilderRenderer } from '../cms/builder/PageBuilderRenderer';
 import { DEFAULT_CITRUS_CONFIG } from '../../utils/siteThemeDefaults';
 
 export function ProductDetailsPage() {
@@ -45,8 +46,10 @@ export function ProductDetailsPage() {
   const productPageStyle = useAdminMockStore((s) => s.storefrontCms?.productPageStyle || 'default');
   const activeSiteTheme = useAdminMockStore((s) => s.siteThemeConfig?.activeTheme || 'default');
   const ctr = useAdminMockStore((s) => s.siteThemeConfig?.citrus) || DEFAULT_CITRUS_CONFIG;
-  const { getSlotVariant } = useActiveThemeParts();
+  const { getSlotVariant, getSlotTemplate } = useActiveThemeParts();
+  const tbSingleTpl = getSlotTemplate('SINGLE_PRODUCT', `/product/${slug}`);
   const tbSingleVariant = getSlotVariant('SINGLE_PRODUCT', `/product/${slug}`);
+  const isCitrusProduct = tbSingleVariant === 'citrus-meadow' || (!tbSingleVariant && activeSiteTheme === 'citrus');
   const lowStockThreshold = useAdminMockStore((s) => s.generalSettings?.lowStockThreshold ?? 8);
 
   const { data, isLoading, isError, error, refetch } = useQuery({
@@ -283,7 +286,9 @@ export function ProductDetailsPage() {
           ? VelvetMartProductLayout
           : tbSingleVariant === 'story-funnel'
             ? TrustShowcaseLayout
-            : tbSingleVariant === 'split-classic'
+            : tbSingleVariant === 'citrus-meadow'
+              ? DefaultProductLayout
+              : tbSingleVariant === 'split-classic'
               ? DefaultProductLayout
               : activeSiteTheme === 'circuitpro'
                 ? CircuitProProductLayout
@@ -312,7 +317,7 @@ export function ProductDetailsPage() {
         selectedVariant={selectedVariant}
         primaryImage={images[selectedImageIdx]?.url || images[0]?.url}
       />
-      {activeSiteTheme === 'citrus' && ctr.productBannerNote && (
+      {isCitrusProduct && ctr.productBannerNote && (
         <div
           style={{
             backgroundColor: ctr.tintColor || '#EFF5E8',
@@ -326,7 +331,12 @@ export function ProductDetailsPage() {
         </div>
       )}
       <LayoutComponent {...layoutProps} />
-      {activeSiteTheme === 'citrus' && ctr.productShowTrustStrip !== false && (
+      {hasCustomBuilderSections(tbSingleTpl) && (
+        <div className="mt-6">
+          <PageBuilderRenderer builderData={tbSingleTpl.builderData} />
+        </div>
+      )}
+      {isCitrusProduct && ctr.productShowTrustStrip !== false && !hasCustomBuilderSections(tbSingleTpl) && (
         <div
           style={{
             backgroundColor: ctr.tintColor || '#EFF5E8',
