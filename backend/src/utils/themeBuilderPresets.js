@@ -171,9 +171,14 @@ export const THEME_BUILDER_40_PRESETS = [
           id: 'sec_citrus_hdr_top',
           type: 'SECTION',
           settings: {
+            layoutEngine: 'flexbox',
+            flexDirection: { desktop: 'row', tablet: 'row', mobile: 'column' },
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            flexWrap: 'nowrap',
             boxed: false,
             maxWidth: '1400px',
-            gap: '12px',
+            gap: '8px',
             columnsLayout: '70-30',
             background: {
               type: 'gradient',
@@ -187,7 +192,7 @@ export const THEME_BUILDER_40_PRESETS = [
             {
               id: 'col_citrus_hdr_top_l',
               widthPct: 75,
-              settings: { verticalAlign: 'center' },
+              settings: { widthMode: 'auto', justifyContent: 'center', alignItems: 'center' },
               widgets: [
                 {
                   id: 'w_citrus_hdr_ann',
@@ -211,7 +216,12 @@ export const THEME_BUILDER_40_PRESETS = [
             {
               id: 'col_citrus_hdr_top_r',
               widthPct: 25,
-              settings: { verticalAlign: 'center' },
+              settings: {
+                widthMode: 'auto',
+                justifyContent: 'center',
+                alignItems: 'center',
+                visibility: { desktop: true, tablet: true, mobile: false },
+              },
               widgets: [
                 {
                   id: 'w_citrus_hdr_phone',
@@ -237,12 +247,18 @@ export const THEME_BUILDER_40_PRESETS = [
           id: 'sec_citrus_hdr_main',
           type: 'SECTION',
           settings: {
+            layoutEngine: 'flexbox',
+            flexDirection: { desktop: 'row', tablet: 'row', mobile: 'row' },
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            flexWrap: 'nowrap',
+            minHeight: '70px',
             boxed: false,
             maxWidth: '1400px',
-            gap: '20px',
+            gap: '16px',
             columnsLayout: '33-33-33',
             background: { type: 'color', color: '#FFFFFF' },
-            padding: { desktop: '14px 24px', tablet: '12px 16px', mobile: '10px 12px' },
+            padding: { desktop: '10px 24px', tablet: '10px 16px', mobile: '10px 12px' },
             borderRadius: '0px',
             borderStyle: 'solid',
             borderWidth: '0 0 1px 0',
@@ -253,7 +269,7 @@ export const THEME_BUILDER_40_PRESETS = [
             {
               id: 'col_citrus_hdr_logo',
               widthPct: 28,
-              settings: { verticalAlign: 'center' },
+              settings: { widthMode: 'auto', justifyContent: 'center', alignItems: 'center' },
               widgets: [
                 {
                   id: 'w_citrus_hdr_brand',
@@ -275,7 +291,12 @@ export const THEME_BUILDER_40_PRESETS = [
             {
               id: 'col_citrus_hdr_search',
               widthPct: 44,
-              settings: { verticalAlign: 'center' },
+              settings: {
+                widthMode: 'grow',
+                maxWidth: '576px',
+                justifyContent: 'center',
+                visibility: { desktop: true, tablet: true, mobile: false },
+              },
               widgets: [
                 {
                   id: 'w_citrus_hdr_searchbar',
@@ -298,7 +319,7 @@ export const THEME_BUILDER_40_PRESETS = [
             {
               id: 'col_citrus_hdr_actions',
               widthPct: 28,
-              settings: { verticalAlign: 'center' },
+              settings: { widthMode: 'auto', justifyContent: 'center', alignItems: 'flex-end' },
               widgets: [
                 {
                   id: 'w_citrus_hdr_cart',
@@ -327,6 +348,11 @@ export const THEME_BUILDER_40_PRESETS = [
           id: 'sec_citrus_hdr_nav',
           type: 'SECTION',
           settings: {
+            layoutEngine: 'flexbox',
+            flexDirection: { desktop: 'row', tablet: 'row', mobile: 'row' },
+            justifyContent: 'flex-start',
+            alignItems: 'center',
+            flexWrap: 'nowrap',
             boxed: false,
             maxWidth: '1400px',
             gap: '0px',
@@ -337,11 +363,13 @@ export const THEME_BUILDER_40_PRESETS = [
             borderStyle: 'solid',
             borderWidth: '1px 0 0 0',
             borderColor: '#D6E4C9',
+            visibility: { desktop: true, tablet: true, mobile: false },
           },
           columns: [
             {
               id: 'col_citrus_hdr_nav',
               widthPct: 100,
+              settings: { widthMode: 'grow' },
               widgets: [
                 {
                   id: 'w_citrus_hdr_menu',
@@ -455,6 +483,11 @@ export const THEME_BUILDER_40_PRESETS = [
           id: 'sec_citrus_ftr_main',
           type: 'SECTION',
           settings: {
+            layoutEngine: 'flexbox',
+            flexDirection: { desktop: 'row', tablet: 'row', mobile: 'column' },
+            justifyContent: 'space-between',
+            alignItems: 'flex-start',
+            flexWrap: 'nowrap',
             boxed: false,
             maxWidth: '1400px',
             gap: '32px',

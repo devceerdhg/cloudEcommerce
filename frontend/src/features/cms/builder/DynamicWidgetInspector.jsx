@@ -397,27 +397,101 @@ export function DynamicWidgetInspector({
         </Field>
       );
 
+    case 'SITE_LOGO':
+      return (
+        <div className="space-y-2.5">
+          <Field label="Brand Subtitle">
+            <input value={c.subtitle ?? ''} onChange={(e) => set('subtitle', e.target.value)} placeholder="Fresh Organic Market" className={inspectorInputCls} />
+          </Field>
+          <Field label={`Logo Height (${Number(c.logoHeight) || 36}px)`}>
+            <input type="range" min={24} max={64} step={2} value={Number(c.logoHeight) || 36} onChange={(e) => set('logoHeight', Number(e.target.value))} className="w-full accent-indigo-600" />
+          </Field>
+          <label className="flex items-center gap-2 text-xs font-medium text-slate-700">
+            <input type="checkbox" checked={c.showStoreName !== false} onChange={(e) => set('showStoreName', e.target.checked)} />
+            <span>Show Store Name Next to Logo</span>
+          </label>
+          <div className="grid grid-cols-2 gap-2">
+            <Field label="Name Color">
+              <input value={c.nameColor || '#5F9C3F'} onChange={(e) => set('nameColor', e.target.value)} className={`${inspectorInputCls} font-mono`} />
+            </Field>
+            <Field label="Subtitle Color">
+              <input value={c.subtitleColor || '#4E6542'} onChange={(e) => set('subtitleColor', e.target.value)} className={`${inspectorInputCls} font-mono`} />
+            </Field>
+          </div>
+        </div>
+      );
+
     case 'SEARCH_BAR':
       return (
-        <Field label="Placeholder Text">
-          <input value={c.placeholder || ''} onChange={(e) => set('placeholder', e.target.value)} placeholder="Search products, categories..." className={inspectorInputCls} />
-        </Field>
+        <div className="space-y-2.5">
+          <Field label="Placeholder Text">
+            <input value={c.placeholder || ''} onChange={(e) => set('placeholder', e.target.value)} placeholder="Search products, categories..." className={inspectorInputCls} />
+          </Field>
+          <Field label="Button Label">
+            <input value={c.buttonLabel || 'Search'} onChange={(e) => set('buttonLabel', e.target.value)} className={inspectorInputCls} />
+          </Field>
+          <div className="grid grid-cols-2 gap-2">
+            <Field label="Border Color">
+              <input value={c.borderColor || '#7BB662'} onChange={(e) => set('borderColor', e.target.value)} className={`${inspectorInputCls} font-mono`} />
+            </Field>
+            <Field label="BG Color">
+              <input value={c.bgColor || '#FAFBF2'} onChange={(e) => set('bgColor', e.target.value)} className={`${inspectorInputCls} font-mono`} />
+            </Field>
+            <Field label="Button BG">
+              <input value={c.buttonBg || '#F5BD1E'} onChange={(e) => set('buttonBg', e.target.value)} className={`${inspectorInputCls} font-mono`} />
+            </Field>
+            <Field label="Button Text">
+              <input value={c.buttonColor || '#1F3314'} onChange={(e) => set('buttonColor', e.target.value)} className={`${inspectorInputCls} font-mono`} />
+            </Field>
+          </div>
+        </div>
       );
 
     case 'NAV_MENU':
       return (
-        <Field label="Menu Location">
-          <CustomSelect
-            value={c.location || 'HEADER'}
-            onChange={(v) => set('location', v)}
-            options={[
-              { value: 'HEADER', label: 'Main Header Menu' },
-              { value: 'FOOTER_QUICK', label: 'Footer Quick Links' },
-              { value: 'FOOTER_POLICY', label: 'Footer Policies' },
-              { value: 'MOBILE', label: 'Mobile Drawer Menu' },
-            ]}
-          />
-        </Field>
+        <div className="space-y-2.5">
+          <label className="flex items-center gap-2 text-xs font-medium text-slate-700">
+            <input type="checkbox" checked={Boolean(c.showCategories)} onChange={(e) => set('showCategories', e.target.checked)} />
+            <span>Load Live Store Categories</span>
+          </label>
+          {c.showCategories ? (
+            <div className="grid grid-cols-2 gap-2">
+              <Field label="All Items Label">
+                <input value={c.allItemsLabel ?? 'All Fresh Items'} onChange={(e) => set('allItemsLabel', e.target.value)} className={inspectorInputCls} />
+              </Field>
+              <Field label="Max Categories">
+                <input type="number" min={1} max={15} value={Number(c.limit) || 7} onChange={(e) => set('limit', Number(e.target.value))} className={inspectorInputCls} />
+              </Field>
+            </div>
+          ) : (
+            <Field label="Menu Location">
+              <CustomSelect
+                value={c.location || 'HEADER'}
+                onChange={(v) => set('location', v)}
+                options={[
+                  { value: 'HEADER', label: 'Main Header Menu' },
+                  { value: 'FOOTER_QUICK', label: 'Footer Quick Links' },
+                  { value: 'FOOTER_POLICY', label: 'Footer Policies' },
+                  { value: 'MOBILE', label: 'Mobile Drawer Menu' },
+                ]}
+              />
+            </Field>
+          )}
+          <div className="grid grid-cols-2 gap-2">
+            <Field label="Right CTA Label">
+              <input value={c.ctaLabel || ''} onChange={(e) => set('ctaLabel', e.target.value)} placeholder="Honey Deals" className={inspectorInputCls} />
+            </Field>
+            <Field label="Right CTA URL">
+              <input value={c.ctaUrl || ''} onChange={(e) => set('ctaUrl', e.target.value)} placeholder="/campaigns" className={inspectorInputCls} />
+            </Field>
+            <Field label="CTA BG">
+              <input value={c.ctaBg || '#F5BD1E'} onChange={(e) => set('ctaBg', e.target.value)} className={`${inspectorInputCls} font-mono`} />
+            </Field>
+            <Field label="CTA Text">
+              <input value={c.ctaColor || '#1F3314'} onChange={(e) => set('ctaColor', e.target.value)} className={`${inspectorInputCls} font-mono`} />
+            </Field>
+          </div>
+        </div>
       );
 
     case 'REVIEWS_DISPLAY':
@@ -1054,6 +1128,54 @@ export function DynamicWidgetInspector({
     }
 
     case 'CART_ICON':
+      return (
+        <div className="space-y-2.5">
+          <div className="grid grid-cols-2 gap-2">
+            <Field label="Button Label">
+              <input value={c.label ?? 'Basket'} onChange={(e) => set('label', e.target.value)} className={inspectorInputCls} />
+            </Field>
+            <Field label="Icon Style">
+              <CustomSelect
+                value={c.iconStyle || 'bag'}
+                onChange={(v) => set('iconStyle', v)}
+                options={[
+                  { value: 'bag', label: 'Bag' },
+                  { value: 'basket', label: 'Basket' },
+                ]}
+              />
+            </Field>
+          </div>
+          <div className="flex flex-wrap gap-3 text-xs font-medium text-slate-700">
+            <label className="flex items-center gap-1.5">
+              <input type="checkbox" checked={c.showLabel !== false} onChange={(e) => set('showLabel', e.target.checked)} />
+              <span>Label</span>
+            </label>
+            <label className="flex items-center gap-1.5">
+              <input type="checkbox" checked={Boolean(c.showWishlist)} onChange={(e) => set('showWishlist', e.target.checked)} />
+              <span>Wishlist</span>
+            </label>
+            <label className="flex items-center gap-1.5">
+              <input type="checkbox" checked={Boolean(c.showAccount)} onChange={(e) => set('showAccount', e.target.checked)} />
+              <span>Account</span>
+            </label>
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <Field label="Button BG">
+              <input value={c.buttonBg || '#5F9C3F'} onChange={(e) => set('buttonBg', e.target.value)} className={`${inspectorInputCls} font-mono`} />
+            </Field>
+            <Field label="Button Text">
+              <input value={c.buttonColor || '#FFFFFF'} onChange={(e) => set('buttonColor', e.target.value)} className={`${inspectorInputCls} font-mono`} />
+            </Field>
+            <Field label="Badge BG">
+              <input value={c.badgeBg || '#FFE134'} onChange={(e) => set('badgeBg', e.target.value)} className={`${inspectorInputCls} font-mono`} />
+            </Field>
+            <Field label="Badge Text">
+              <input value={c.badgeColor || '#1F3314'} onChange={(e) => set('badgeColor', e.target.value)} className={`${inspectorInputCls} font-mono`} />
+            </Field>
+          </div>
+        </div>
+      );
+
     case 'LOGIN_BOX':
       return (
         <p className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-[11px] text-slate-600">

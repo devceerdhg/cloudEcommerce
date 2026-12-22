@@ -496,14 +496,159 @@ export function SectionInspectorPanel({
           </div>
         </InspectorGroup>
 
-        <InspectorGroup title="Layout & Columns">
-          <Field label="Column Structure">
-            <CustomSelect
-              value={st.columnsLayout || '100'}
-              onChange={onChangeColumnsPreset}
-              options={COLUMN_PRESETS.map((p) => ({ value: p.id, label: p.label }))}
-            />
+        <InspectorGroup title="Container Layout (Flexbox)">
+          <Field label="Layout Engine">
+            <div className="grid grid-cols-2 gap-1.5">
+              {[
+                { id: 'flexbox', label: 'Flexbox Pro' },
+                { id: 'columns', label: 'Classic Grid' },
+              ].map((opt) => {
+                const isActive = (st.layoutEngine || 'columns') === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() =>
+                      onUpdate((sec) => {
+                        sec.settings.layoutEngine = opt.id;
+                        if (opt.id === 'flexbox') {
+                          if (!sec.settings.flexDirection) sec.settings.flexDirection = { desktop: 'row', mobile: 'column' };
+                          if (!sec.settings.justifyContent) sec.settings.justifyContent = 'space-between';
+                          if (!sec.settings.alignItems) sec.settings.alignItems = 'center';
+                          if (!sec.settings.flexWrap) sec.settings.flexWrap = 'nowrap';
+                        }
+                      })
+                    }
+                    className={`rounded-lg border px-2 py-1.5 text-[11px] font-bold transition ${
+                      isActive
+                        ? 'border-indigo-600 bg-indigo-50 text-indigo-700'
+                        : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
           </Field>
+
+          {st.layoutEngine === 'flexbox' ? (
+            <>
+              <Field
+                label="Direction"
+                previewMode={previewMode}
+                onPreviewModeChange={onPreviewModeChange}
+              >
+                <div className="grid grid-cols-4 gap-1">
+                  {[
+                    { id: 'row', label: 'Row →' },
+                    { id: 'column', label: 'Col ↓' },
+                    { id: 'row-reverse', label: 'Row ←' },
+                    { id: 'column-reverse', label: 'Col ↑' },
+                  ].map((d) => {
+                    const cur =
+                      typeof st.flexDirection === 'object'
+                        ? st.flexDirection?.[previewMode] || st.flexDirection?.desktop || 'row'
+                        : st.flexDirection || 'row';
+                    return (
+                      <button
+                        key={d.id}
+                        type="button"
+                        onClick={() =>
+                          onUpdate((sec) => {
+                            const prev =
+                              typeof sec.settings.flexDirection === 'object'
+                                ? sec.settings.flexDirection
+                                : { desktop: sec.settings.flexDirection || 'row' };
+                            sec.settings.flexDirection = { ...prev, [previewMode]: d.id };
+                          })
+                        }
+                        className={`rounded-lg border px-1 py-1.5 text-[10px] font-bold transition ${
+                          cur === d.id
+                            ? 'border-indigo-600 bg-indigo-600 text-white'
+                            : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                        }`}
+                      >
+                        {d.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </Field>
+              <div className="grid grid-cols-2 gap-2">
+                <Field label="Justify Content">
+                  <CustomSelect
+                    value={st.justifyContent || 'flex-start'}
+                    onChange={(v) =>
+                      onUpdate((sec) => {
+                        sec.settings.justifyContent = v;
+                      })
+                    }
+                    options={[
+                      { value: 'flex-start', label: 'Start' },
+                      { value: 'center', label: 'Center' },
+                      { value: 'flex-end', label: 'End' },
+                      { value: 'space-between', label: 'Between' },
+                      { value: 'space-around', label: 'Around' },
+                      { value: 'space-evenly', label: 'Evenly' },
+                    ]}
+                  />
+                </Field>
+                <Field label="Align Items">
+                  <CustomSelect
+                    value={st.alignItems || 'stretch'}
+                    onChange={(v) =>
+                      onUpdate((sec) => {
+                        sec.settings.alignItems = v;
+                      })
+                    }
+                    options={[
+                      { value: 'flex-start', label: 'Start' },
+                      { value: 'center', label: 'Center' },
+                      { value: 'flex-end', label: 'End' },
+                      { value: 'stretch', label: 'Stretch' },
+                    ]}
+                  />
+                </Field>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <Field label="Wrap">
+                  <CustomSelect
+                    value={st.flexWrap || 'nowrap'}
+                    onChange={(v) =>
+                      onUpdate((sec) => {
+                        sec.settings.flexWrap = v;
+                      })
+                    }
+                    options={[
+                      { value: 'nowrap', label: 'No Wrap' },
+                      { value: 'wrap', label: 'Wrap' },
+                    ]}
+                  />
+                </Field>
+                <Field label="Min Height">
+                  <input
+                    value={st.minHeight || ''}
+                    placeholder="auto"
+                    onChange={(e) =>
+                      onUpdate((sec) => {
+                        sec.settings.minHeight = e.target.value;
+                      })
+                    }
+                    className={`${inspectorInputCls} font-mono`}
+                  />
+                </Field>
+              </div>
+            </>
+          ) : (
+            <Field label="Column Structure">
+              <CustomSelect
+                value={st.columnsLayout || '100'}
+                onChange={onChangeColumnsPreset}
+                options={COLUMN_PRESETS.map((p) => ({ value: p.id, label: p.label }))}
+              />
+            </Field>
+          )}
           <div className="grid grid-cols-2 gap-2">
             <Field label="Content Width">
               <CustomSelect
@@ -1513,50 +1658,184 @@ export function ColumnInspectorPanel({
   if (tab === 'CONTENT') {
     return (
       <div className="space-y-3">
-        <InspectorGroup title="Column Layout">
-          <Field label={`Column Width (${Math.round(column.widthPct || 100)}%)`}>
-            <div className="flex items-center gap-2">
-              <input
-                type="range"
-                min={10}
-                max={100}
-                value={Math.round(column.widthPct || 100)}
-                onChange={(e) =>
-                  onUpdate((col) => {
-                    col.widthPct = Number(e.target.value);
-                  })
-                }
-                className="flex-1 accent-[#C25972]"
-              />
-              <input
-                type="number"
-                min={10}
-                max={100}
-                value={Math.round(column.widthPct || 100)}
-                onChange={(e) =>
-                  onUpdate((col) => {
-                    col.widthPct = Number(e.target.value);
-                  })
-                }
-                className="h-8 w-16 rounded-lg border border-slate-200 px-2 font-mono text-xs"
-              />
+        <InspectorGroup title="Flex Item / Container">
+          <Field label="Width Mode">
+            <div className="grid grid-cols-4 gap-1">
+              {[
+                { id: 'auto', label: 'Auto' },
+                { id: 'grow', label: 'Grow' },
+                { id: 'percent', label: '%' },
+                { id: 'fixed', label: 'Fixed' },
+              ].map((m) => {
+                const isAct = (st.widthMode || 'percent') === m.id;
+                return (
+                  <button
+                    key={m.id}
+                    type="button"
+                    onClick={() =>
+                      onUpdate((col) => {
+                        col.settings = { ...(col.settings || {}), widthMode: m.id };
+                      })
+                    }
+                    className={`rounded-lg border px-1.5 py-1.5 text-[10.5px] font-bold transition ${
+                      isAct
+                        ? 'border-indigo-600 bg-indigo-600 text-white'
+                        : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                    }`}
+                  >
+                    {m.label}
+                  </button>
+                );
+              })}
             </div>
           </Field>
-          <Field label="Vertical Align">
-            <CustomSelect
-              value={st.verticalAlign || 'flex-start'}
-              onChange={(v) =>
-                onUpdate((col) => {
-                  col.settings = { ...(col.settings || {}), verticalAlign: v };
-                })
-              }
-              options={[
-                { value: 'flex-start', label: 'Top' },
-                { value: 'center', label: 'Middle' },
-                { value: 'flex-end', label: 'Bottom' },
-                { value: 'space-between', label: 'Space Between' },
-              ]}
-            />
+
+          {(st.widthMode || 'percent') === 'percent' && (
+            <Field label={`Column Width (${Math.round(column.widthPct || 100)}%)`}>
+              <div className="flex items-center gap-2">
+                <input
+                  type="range"
+                  min={10}
+                  max={100}
+                  value={Math.round(column.widthPct || 100)}
+                  onChange={(e) =>
+                    onUpdate((col) => {
+                      col.widthPct = Number(e.target.value);
+                    })
+                  }
+                  className="flex-1 accent-indigo-600"
+                />
+                <input
+                  type="number"
+                  min={10}
+                  max={100}
+                  value={Math.round(column.widthPct || 100)}
+                  onChange={(e) =>
+                    onUpdate((col) => {
+                      col.widthPct = Number(e.target.value);
+                    })
+                  }
+                  className="h-8 w-16 rounded-lg border border-slate-200 px-2 font-mono text-xs"
+                />
+              </div>
+            </Field>
+          )}
+
+          {st.widthMode === 'fixed' && (
+            <Field label="Fixed Width">
+              <input
+                value={st.fixedWidth || '280px'}
+                placeholder="280px"
+                onChange={(e) =>
+                  onUpdate((col) => {
+                    col.settings = { ...(col.settings || {}), fixedWidth: e.target.value };
+                  })
+                }
+                className={`${inspectorInputCls} font-mono`}
+              />
+            </Field>
+          )}
+
+          <div className="grid grid-cols-2 gap-2">
+            <Field label="Max Width">
+              <input
+                value={st.maxWidth || ''}
+                placeholder="none"
+                onChange={(e) =>
+                  onUpdate((col) => {
+                    col.settings = { ...(col.settings || {}), maxWidth: e.target.value };
+                  })
+                }
+                className={`${inspectorInputCls} font-mono`}
+              />
+            </Field>
+            <Field label="Inner Direction">
+              <CustomSelect
+                value={
+                  typeof st.flexDirection === 'object'
+                    ? st.flexDirection?.desktop || 'column'
+                    : st.flexDirection || 'column'
+                }
+                onChange={(v) =>
+                  onUpdate((col) => {
+                    col.settings = { ...(col.settings || {}), flexDirection: v };
+                  })
+                }
+                options={[
+                  { value: 'column', label: 'Column ↓' },
+                  { value: 'row', label: 'Row →' },
+                ]}
+              />
+            </Field>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2">
+            <Field label="Justify">
+              <CustomSelect
+                value={st.justifyContent || st.verticalAlign || 'flex-start'}
+                onChange={(v) =>
+                  onUpdate((col) => {
+                    col.settings = { ...(col.settings || {}), justifyContent: v, verticalAlign: v };
+                  })
+                }
+                options={[
+                  { value: 'flex-start', label: 'Start' },
+                  { value: 'center', label: 'Center' },
+                  { value: 'flex-end', label: 'End' },
+                  { value: 'space-between', label: 'Between' },
+                ]}
+              />
+            </Field>
+            <Field label="Align Items">
+              <CustomSelect
+                value={st.alignItems || 'stretch'}
+                onChange={(v) =>
+                  onUpdate((col) => {
+                    col.settings = { ...(col.settings || {}), alignItems: v };
+                  })
+                }
+                options={[
+                  { value: 'flex-start', label: 'Start' },
+                  { value: 'center', label: 'Center' },
+                  { value: 'flex-end', label: 'End' },
+                  { value: 'stretch', label: 'Stretch' },
+                ]}
+              />
+            </Field>
+          </div>
+
+          <Field label="Responsive Visibility">
+            <div className="flex gap-1.5">
+              {[
+                ['desktop', 'Desktop'],
+                ['tablet', 'Tablet'],
+                ['mobile', 'Mobile'],
+              ].map(([dev, label]) => {
+                const visible = st.visibility?.[dev] !== false;
+                return (
+                  <button
+                    key={dev}
+                    type="button"
+                    onClick={() =>
+                      onUpdate((col) => {
+                        const prev = col.settings?.visibility || { desktop: true, tablet: true, mobile: true };
+                        col.settings = {
+                          ...(col.settings || {}),
+                          visibility: { ...prev, [dev]: !visible },
+                        };
+                      })
+                    }
+                    className={`flex-1 rounded-lg border py-1.5 text-[10px] font-bold transition ${
+                      visible
+                        ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                        : 'border-rose-200 bg-rose-50 text-rose-600 line-through'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
           </Field>
           <Field label="Widget Gap">
             <input

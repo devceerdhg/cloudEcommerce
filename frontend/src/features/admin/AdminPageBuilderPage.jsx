@@ -1125,9 +1125,9 @@ export function AdminPageBuilderPage({ mode = 'PAGE' }) {
         <aside
           className={`${
             mobilePanel === 'left'
-              ? 'fixed inset-y-0 left-0 z-40 flex w-[85vw] max-w-[300px] shadow-2xl lg:static lg:z-auto lg:w-64 lg:shadow-none'
+              ? 'fixed inset-y-0 left-0 z-40 flex w-[85vw] max-w-[290px] shadow-2xl lg:static lg:z-auto lg:w-60 lg:shadow-none'
               : leftOpen
-                ? 'hidden lg:flex lg:w-64'
+                ? 'hidden lg:flex lg:w-60'
                 : 'hidden'
           } shrink-0 flex-col border-r border-slate-200 bg-white`}
         >
@@ -1194,12 +1194,10 @@ export function AdminPageBuilderPage({ mode = 'PAGE' }) {
                               }}
                               onClick={() => addWidgetToTarget(w.type)}
                               title={w.desc}
-                              className="group flex flex-col items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-[#FAF9F8] px-2 py-3 text-center transition hover:border-[#B76E79] hover:bg-white hover:shadow-xs active:scale-95"
+                              className="group flex flex-col items-center justify-center gap-1 rounded-lg border border-slate-200/80 bg-white px-1.5 py-2 text-center transition hover:border-indigo-400 hover:bg-indigo-50/40 active:scale-[0.98]"
                             >
-                              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white text-[#1F171A] shadow-2xs ring-1 ring-slate-200/80 transition group-hover:bg-[#FAF7F5] group-hover:text-[#B76E79] group-hover:ring-[#B76E79]/40">
-                                <Icon className="h-4 w-4" />
-                              </span>
-                              <span className="text-[10.5px] font-semibold leading-tight text-slate-700 group-hover:text-[#1F171A]">
+                              <Icon className="h-4 w-4 text-slate-600 transition group-hover:text-indigo-600" />
+                              <span className="truncate text-[10.5px] font-medium leading-tight text-slate-700 group-hover:text-slate-900">
                                 {w.label}
                               </span>
                             </button>
@@ -1302,7 +1300,7 @@ export function AdminPageBuilderPage({ mode = 'PAGE' }) {
             onClick={() => setLeftOpen((v) => !v)}
             title={leftOpen ? 'Hide Widgets Panel' : 'Open Widgets Panel'}
             className="fixed left-0 top-1/2 z-30 hidden h-12 w-5 -translate-y-1/2 items-center justify-center rounded-r-lg border border-l-0 border-slate-300 bg-white/95 text-slate-500 shadow-md backdrop-blur-sm transition hover:w-6 hover:bg-slate-900 hover:text-white lg:flex"
-            style={leftOpen ? { left: '16rem' } : { left: '0' }}
+            style={leftOpen ? { left: '15rem' } : { left: '0' }}
           >
             {leftOpen ? <PanelLeftClose className="h-3.5 w-3.5" /> : <PanelLeftOpen className="h-3.5 w-3.5" />}
           </button>

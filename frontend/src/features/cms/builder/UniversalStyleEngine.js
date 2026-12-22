@@ -105,19 +105,61 @@ export function buildSectionInlineStyle(section, previewMode = 'desktop') {
 
 export function buildColumnInlineStyle(col, sec, previewMode = 'desktop') {
   const st = col?.settings || {};
-  const isStacked = previewMode === 'mobile';
+  const isFlexEngine = sec?.settings?.layoutEngine === 'flexbox';
+  const isStacked = previewMode === 'mobile' && !isFlexEngine;
   const padding = pickResponsiveValue(st.padding, previewMode, '');
   const colCount = sec?.columns?.length || 1;
   const gapPx = parseInt(sec?.settings?.gap || '24', 10) || 24;
   const gapShare = colCount > 1 ? `${Math.round(((colCount - 1) * gapPx) / colCount)}px` : '0px';
 
+  const widthMode = st.widthMode || 'percent';
+  const parentDir = isFlexEngine
+    ? pickResponsiveValue(sec?.settings?.flexDirection, previewMode, 'row')
+    : 'row';
+  const isParentColumn = String(parentDir).startsWith('column');
+
+  let widthVal;
+  let flexVal;
+  if (isFlexEngine) {
+    if (isParentColumn) {
+      widthVal = '100%';
+      flexVal = '0 0 auto';
+    } else if (widthMode === 'auto') {
+      widthVal = 'auto';
+      flexVal = '0 0 auto';
+    } else if (widthMode === 'grow') {
+      widthVal = 'auto';
+      flexVal = '1 1 0%';
+    } else if (widthMode === 'fixed') {
+      const fw = st.fixedWidth || '280px';
+      widthVal = fw;
+      flexVal = `0 0 ${fw}`;
+    } else {
+      widthVal = previewMode === 'mobile' ? '100%' : `${col.widthPct || 100}%`;
+      flexVal = previewMode === 'mobile' ? 'none' : `0 0 calc(${col.widthPct || 100}% - ${gapShare})`;
+    }
+  } else {
+    widthVal = isStacked ? '100%' : `${col.widthPct || 100}%`;
+    flexVal = isStacked ? 'none' : `0 0 calc(${col.widthPct || 100}% - ${gapShare})`;
+  }
+
+  const innerDir = st.flexDirection
+    ? pickResponsiveValue(st.flexDirection, previewMode, 'column')
+    : 'column';
+  const orderVal = pickResponsiveValue(st.order, previewMode, undefined);
+
   return {
-    width: isStacked ? '100%' : `${col.widthPct || 100}%`,
-    flex: isStacked ? 'none' : `0 0 calc(${col.widthPct || 100}% - ${gapShare})`,
+    width: widthVal,
+    flex: flexVal,
+    maxWidth: st.maxWidth || undefined,
+    minWidth: widthMode === 'grow' ? 0 : undefined,
     display: 'flex',
-    flexDirection: 'column',
-    justifyContent: st.verticalAlign || undefined,
+    flexDirection: innerDir,
+    flexWrap: st.flexWrap || undefined,
+    justifyContent: st.justifyContent || st.verticalAlign || undefined,
+    alignItems: st.alignItems || undefined,
     gap: st.widgetGap || undefined,
+    order: orderVal !== undefined && orderVal !== '' ? Number(orderVal) : undefined,
     ...buildBackgroundStyles(st.background || {}),
     ...(padding ? { padding } : {}),
     minHeight: st.minHeight || undefined,

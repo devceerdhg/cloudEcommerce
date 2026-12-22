@@ -1571,8 +1571,8 @@ export function PageBuilderRenderer({
             } ${
               isEditing
                 ? isSecSelected
-                  ? 'ring-2 ring-[#C25972]'
-                  : 'hover:ring-1 hover:ring-[#C25972]/60'
+                  ? 'ring-2 ring-inset ring-indigo-500/80'
+                  : 'hover:ring-1 hover:ring-inset hover:ring-indigo-400/50'
                 : ''
             }`}
           >
@@ -1794,59 +1794,94 @@ export function PageBuilderRenderer({
               </div>
             )}
 
-            <div
-              className={`mx-auto flex w-full ${
-                isStacked
-                  ? reverseMobile
-                    ? 'flex-col-reverse'
-                    : 'flex-col'
-                  : 'flex-row flex-wrap md:flex-nowrap'
-              }`}
-              style={{
-                gap,
-                alignItems: vAlign,
-                maxWidth:
-                  sec.settings?.boxed === false && !sec.settings?.fullWidthContent
-                    ? sec.settings?.maxWidth || '1240px'
-                    : undefined,
-              }}
-            >
-              {(sec.columns || []).map((col) => {
-                const isColSelected =
-                  isEditing && selection?.kind === 'COLUMN' && selection.id === col.id;
-                const isDropTarget = dragOverColId === col.id;
-                const widgets = col.widgets || [];
-                const colStyle = buildColumnInlineStyle(col, sec, effectivePreviewMode);
-
-                return (
-                  <div
-                    key={col.id}
-                    data-bid={col.id}
-                    style={colStyle}
-                    onClick={(e) => {
-                      if (!isEditing) return;
-                      e.stopPropagation();
-                      onSelect?.({ kind: 'COLUMN', id: col.id, sectionId: sec.id });
-                    }}
-                    onDragOver={(e) => handleColDragOver(e, col.id, widgets.length)}
-                    onDragLeave={(e) => {
-                      if (!e.currentTarget.contains(e.relatedTarget)) {
-                        setDragOverColId((cur) => (cur === col.id ? null : cur));
-                      }
-                    }}
-                    onDrop={(e) => handleColDrop(e, sec.id, col.id)}
-                    className={`min-w-0 transition ${
+            {(() => {
+              const isFlexEngine = sec.settings?.layoutEngine === 'flexbox';
+              const flexDir = isFlexEngine
+                ? pickResponsiveValue(sec.settings?.flexDirection, effectivePreviewMode, 'row')
+                : null;
+              const flexJustify = isFlexEngine ? sec.settings?.justifyContent || 'flex-start' : undefined;
+              const flexAlign = isFlexEngine ? sec.settings?.alignItems || vAlign : vAlign;
+              const flexWrapVal = isFlexEngine ? sec.settings?.flexWrap || 'nowrap' : undefined;
+              return (
+                <div
+                  className={`mx-auto flex w-full ${
+                    isFlexEngine
+                      ? ''
+                      : isStacked
+                        ? reverseMobile
+                          ? 'flex-col-reverse'
+                          : 'flex-col'
+                        : 'flex-row flex-wrap md:flex-nowrap'
+                  }`}
+                  style={{
+                    gap,
+                    ...(isFlexEngine
+                      ? {
+                          flexDirection: flexDir,
+                          justifyContent: flexJustify,
+                          alignItems: flexAlign,
+                          flexWrap: flexWrapVal,
+                        }
+                      : { alignItems: vAlign }),
+                    maxWidth:
+                      sec.settings?.boxed === false && !sec.settings?.fullWidthContent
+                        ? sec.settings?.maxWidth || '1240px'
+                        : undefined,
+                  }}
+                >
+                  {(sec.columns || []).map((col) => {
+                    const colHidden = isHiddenInPreview(
+                      col.settings?.visibility,
+                      effectivePreviewMode,
+                      isAuthenticated,
                       isEditing
-                        ? `min-h-[64px] rounded-xl border border-dashed p-2 ${
-                            isDropTarget
-                              ? 'border-[#C25972] bg-[#C25972]/10'
-                              : isColSelected
-                              ? 'border-[#C25972] bg-[#C25972]/5'
-                              : 'border-[#D8CDD0]/70 hover:border-[#C25972]/60'
-                          }`
-                        : ''
-                    }`}
-                  >
+                    );
+                    if (colHidden && !isEditing) return null;
+                    const isColSelected =
+                      isEditing && selection?.kind === 'COLUMN' && selection.id === col.id;
+                    const isDropTarget = dragOverColId === col.id;
+                    const widgets = col.widgets || [];
+                    const colStyle = buildColumnInlineStyle(col, sec, effectivePreviewMode);
+
+                    return (
+                      <div
+                        key={col.id}
+                        data-bid={col.id}
+                        style={colStyle}
+                        onClick={(e) => {
+                          if (!isEditing) return;
+                          e.stopPropagation();
+                          onSelect?.({ kind: 'COLUMN', id: col.id, sectionId: sec.id });
+                        }}
+                        onDragOver={(e) => handleColDragOver(e, col.id, widgets.length)}
+                        onDragLeave={(e) => {
+                          if (!e.currentTarget.contains(e.relatedTarget)) {
+                            setDragOverColId((cur) => (cur === col.id ? null : cur));
+                          }
+                        }}
+                        onDrop={(e) => handleColDrop(e, sec.id, col.id)}
+                        className={`min-w-0 transition ${colHidden && isEditing ? 'opacity-35' : ''} ${
+                          isEditing
+                            ? isFlexEngine
+                              ? `${widgets.length === 0 ? 'min-h-[48px] border border-dashed border-slate-300/80 p-2 rounded-lg' : ''} ${
+                                  isDropTarget
+                                    ? 'outline-2 outline-dashed outline-indigo-500 bg-indigo-50/40'
+                                    : isColSelected
+                                      ? 'outline-1 outline-indigo-500 bg-indigo-50/15'
+                                      : 'hover:outline-1 hover:outline-indigo-300/70'
+                                }`
+                              : `min-h-[56px] rounded-xl p-1.5 ${
+                                  isDropTarget
+                                    ? 'border border-dashed border-indigo-500 bg-indigo-50/40'
+                                    : isColSelected
+                                      ? 'ring-1 ring-indigo-500 bg-indigo-50/15'
+                                      : widgets.length === 0
+                                        ? 'border border-dashed border-slate-300/70'
+                                        : 'hover:ring-1 hover:ring-indigo-300/60'
+                                }`
+                            : ''
+                        }`}
+                      >
                     {widgets.length === 0 && isEditing && (
                       <div className="flex h-full min-h-[48px] items-center justify-center text-[11px] text-[#9A8C90]">
                         Drop widget here
@@ -1962,8 +1997,8 @@ export function PageBuilderRenderer({
                           } ${draggingId === w.id ? 'opacity-35 scale-[0.98]' : ''} ${
                             isEditing
                               ? isWSelected
-                                ? 'rounded-lg ring-2 ring-[#1F171A]'
-                                : 'rounded-lg hover:ring-1 hover:ring-[#1F171A]/40'
+                                ? 'rounded-md ring-1 ring-indigo-600'
+                                : 'rounded-md hover:ring-1 hover:ring-indigo-400/60'
                               : ''
                           }`}
                         >
@@ -2033,7 +2068,9 @@ export function PageBuilderRenderer({
                   </div>
                 );
               })}
-            </div>
+                </div>
+              );
+            })()}
 
             {sec.settings?.bottomDivider && sec.settings.bottomDivider !== 'none' && (
               <div className="absolute right-0 bottom-0 left-0 overflow-hidden">
