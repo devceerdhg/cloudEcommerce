@@ -217,6 +217,14 @@ export function ShopPage() {
     ? 'grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4'
     : isTechMall
     ? 'grid grid-cols-2 gap-3.5 sm:grid-cols-3 xl:grid-cols-4'
+    : isCitrus
+    ? Number(ctr.archiveColumns) === 2
+      ? 'grid grid-cols-2 gap-3.5 sm:gap-6'
+      : Number(ctr.archiveColumns) === 3
+        ? 'grid grid-cols-2 gap-3.5 sm:grid-cols-3'
+        : Number(ctr.archiveColumns) === 5
+          ? 'grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5'
+          : 'grid grid-cols-2 gap-3.5 sm:grid-cols-3 xl:grid-cols-4'
     : 'grid grid-cols-2 gap-3.5 sm:gap-6 xl:grid-cols-3';
 
   return (
@@ -702,11 +710,11 @@ export function ShopPage() {
                   {catalogEyebrow}
                 </span>
                 <h1 className="mt-1.5 font-serif text-2xl font-bold sm:text-3xl">
-                  {activeCategory?.name || 'All Fresh Items'}
+                  {activeCategory?.name || ctr.archiveTitle || 'All Fresh Items'}
                 </h1>
                 <p className="mt-0.5 text-xs text-white/90">
                   {pagination.total} {pagination.total === 1 ? 'fresh item' : 'fresh items'}
-                  {filters.q ? ` matching "${filters.q}"` : ' ready for fast delivery'}
+                  {filters.q ? ` matching "${filters.q}"` : ` ${ctr.archiveSubtitle || 'ready for fast delivery'}`}
                 </p>
               </div>
             </div>
@@ -736,7 +744,7 @@ export function ShopPage() {
             </div>
           </div>
 
-          {categories.length > 0 && (
+          {ctr.archiveShowCategoryChips !== false && categories.length > 0 && (
             <div className="flex items-center gap-2 overflow-x-auto pb-1">
               <Link
                 to="/shop"
@@ -747,7 +755,7 @@ export function ShopPage() {
                 }
                 className="shrink-0 rounded-full border-2 bg-white px-4 py-1.5 text-xs font-bold transition hover:opacity-85"
               >
-                All Fresh ({pagination.total})
+                {ctr.archiveAllChipLabel || 'All Fresh'} ({pagination.total})
               </Link>
               {categories.map((cat) => {
                 const isAct = filters.category === cat.slug;

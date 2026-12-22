@@ -58,6 +58,14 @@ export function CitrusNavbar() {
   const line = ctr.lineColor || '#D6E4C9';
   const ink = ctr.inkColor || '#1F3314';
   const muted = ctr.mutedColor || '#4E6542';
+  const showAnnouncementBar = ctr.showAnnouncementBar !== false;
+  const showHotline = ctr.showHotline !== false;
+  const showCategoryStrip = ctr.showCategoryStrip !== false;
+  const showBrandTextWithLogo = ctr.showBrandTextWithLogo !== false;
+  const brandSubtitle = ctr.brandSubtitle ?? 'Fresh Organic Market';
+  const headerCtaLabel = ctr.headerCtaLabel ?? 'Honey Deals';
+  const headerCtaUrl = ctr.headerCtaUrl || '/campaigns';
+  const logoMaxHeight = Number(ctr.logoMaxHeight) || 36;
 
   const handleLogout = async () => {
     await logout();
@@ -76,28 +84,30 @@ export function CitrusNavbar() {
   return (
     <>
       {/* Top Leaf-Green & Citrus Announcement Strip */}
-      <div
-        style={{ background: `linear-gradient(90deg, ${primary} 0%, ${secondary} 100%)` }}
-        className="px-4 py-2 text-white"
-      >
-        <div className="mx-auto flex max-w-[1400px] flex-wrap items-center justify-between gap-2 text-[11px] font-semibold">
-          <div className="flex items-center gap-2">
-            <Sun className="h-3.5 w-3.5 shrink-0" style={{ color: sun }} />
-            <span className="tracking-wide">
-              {ctr.announcementText || DEFAULT_CITRUS_CONFIG.announcementText}
-            </span>
+      {showAnnouncementBar && (
+        <div
+          style={{ background: `linear-gradient(90deg, ${primary} 0%, ${secondary} 100%)` }}
+          className="px-4 py-2 text-white"
+        >
+          <div className="mx-auto flex max-w-[1400px] flex-wrap items-center justify-between gap-2 text-[11px] font-semibold">
+            <div className="flex items-center gap-2">
+              <Sun className="h-3.5 w-3.5 shrink-0" style={{ color: sun }} />
+              <span className="tracking-wide">
+                {ctr.announcementText || DEFAULT_CITRUS_CONFIG.announcementText}
+              </span>
+            </div>
+            {showHotline && ctr.hotlineText && (
+              <a
+                href={`tel:${ctr.hotlineText.replace(/\s+/g, '')}`}
+                className="hidden items-center gap-1.5 font-bold text-white sm:inline-flex"
+              >
+                <Phone className="h-3.5 w-3.5" style={{ color: sun }} />
+                <span>{ctr.hotlineText}</span>
+              </a>
+            )}
           </div>
-          {ctr.hotlineText && (
-            <a
-              href={`tel:${ctr.hotlineText.replace(/\s+/g, '')}`}
-              className="hidden items-center gap-1.5 font-bold text-white sm:inline-flex"
-            >
-              <Phone className="h-3.5 w-3.5" style={{ color: sun }} />
-              <span>{ctr.hotlineText}</span>
-            </a>
-          )}
         </div>
-      </div>
+      )}
 
       {/* Main Crisp White Sticky Header */}
       <header
@@ -122,7 +132,8 @@ export function CitrusNavbar() {
                 <img
                   src={logoUrl}
                   alt={storeName || 'Citrus Meadow'}
-                  className="h-9 max-w-[140px] object-contain"
+                  style={{ maxHeight: `${logoMaxHeight}px` }}
+                  className="w-auto max-w-[180px] object-contain"
                 />
               ) : (
                 <span
@@ -132,20 +143,24 @@ export function CitrusNavbar() {
                   <Leaf className="h-5 w-5" style={{ color: sun }} />
                 </span>
               )}
-              <div className="flex flex-col leading-tight">
-                <span
-                  style={{ color: primary }}
-                  className="font-serif text-lg font-bold tracking-tight sm:text-xl"
-                >
-                  {storeName || 'Citrus Meadow'}
-                </span>
-                <span
-                  style={{ color: muted }}
-                  className="hidden text-[10px] font-bold uppercase tracking-[0.14em] sm:block"
-                >
-                  Fresh Organic Market
-                </span>
-              </div>
+              {(!logoUrl || showBrandTextWithLogo) && (
+                <div className="flex flex-col leading-tight">
+                  <span
+                    style={{ color: primary }}
+                    className="font-serif text-lg font-bold tracking-tight sm:text-xl"
+                  >
+                    {storeName || 'Citrus Meadow'}
+                  </span>
+                  {brandSubtitle && (
+                    <span
+                      style={{ color: muted }}
+                      className="hidden text-[10px] font-bold uppercase tracking-[0.14em] sm:block"
+                    >
+                      {brandSubtitle}
+                    </span>
+                  )}
+                </div>
+              )}
             </Link>
           </div>
 
@@ -253,34 +268,38 @@ export function CitrusNavbar() {
         </div>
 
         {/* Desktop Live Category Strip */}
-        <div style={{ backgroundColor: tint, borderColor: line }} className="hidden border-t md:block">
-          <nav className="mx-auto flex max-w-[1400px] items-center gap-6 overflow-x-auto px-4 py-2.5 sm:px-6 lg:px-8">
-            <NavLink
-              to="/shop"
-              className="shrink-0 text-xs font-extrabold transition hover:opacity-75"
-              style={({ isActive }) => ({ color: isActive ? primary : ink })}
-            >
-              All Fresh Items
-            </NavLink>
-            {categories.map((cat) => (
+        {showCategoryStrip && (
+          <div style={{ backgroundColor: tint, borderColor: line }} className="hidden border-t md:block">
+            <nav className="mx-auto flex max-w-[1400px] items-center gap-6 overflow-x-auto px-4 py-2.5 sm:px-6 lg:px-8">
               <NavLink
-                key={cat._id}
-                to={`/category/${cat.slug}`}
-                className="shrink-0 text-xs font-semibold transition hover:opacity-75"
-                style={({ isActive }) => ({ color: isActive ? primary : muted })}
+                to="/shop"
+                className="shrink-0 text-xs font-extrabold transition hover:opacity-75"
+                style={({ isActive }) => ({ color: isActive ? primary : ink })}
               >
-                {cat.name}
+                {ctr.archiveTitle || 'All Fresh Items'}
               </NavLink>
-            ))}
-            <NavLink
-              to="/campaigns"
-              style={{ backgroundColor: accent, color: ink }}
-              className="ml-auto shrink-0 rounded-full px-3.5 py-0.5 text-[11px] font-extrabold transition hover:brightness-95"
-            >
-              Honey Deals
-            </NavLink>
-          </nav>
-        </div>
+              {categories.map((cat) => (
+                <NavLink
+                  key={cat._id}
+                  to={`/category/${cat.slug}`}
+                  className="shrink-0 text-xs font-semibold transition hover:opacity-75"
+                  style={({ isActive }) => ({ color: isActive ? primary : muted })}
+                >
+                  {cat.name}
+                </NavLink>
+              ))}
+              {headerCtaLabel && (
+                <NavLink
+                  to={headerCtaUrl}
+                  style={{ backgroundColor: accent, color: ink }}
+                  className="ml-auto shrink-0 rounded-full px-3.5 py-0.5 text-[11px] font-extrabold transition hover:brightness-95"
+                >
+                  {headerCtaLabel}
+                </NavLink>
+              )}
+            </nav>
+          </div>
+        )}
 
         {/* Mobile Drawer */}
         {mobileMenuOpen && (

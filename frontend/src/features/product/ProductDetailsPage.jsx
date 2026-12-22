@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { RefreshCw } from 'lucide-react';
+import { RefreshCw, ShieldCheck, Truck, CreditCard, Sparkles } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { productApi } from '../../api/product.api';
 import { useAuthStore } from '../../store/authStore';
@@ -25,6 +25,7 @@ import { KasaProductLayout } from './layouts/KasaProductLayout';
 import { FolioProductLayout } from './layouts/FolioProductLayout';
 import { SizeGuideButton } from './SizeGuideButton';
 import { useActiveThemeParts } from '../../hooks/useActiveThemeParts';
+import { DEFAULT_CITRUS_CONFIG } from '../../utils/siteThemeDefaults';
 
 export function ProductDetailsPage() {
   const { slug } = useParams();
@@ -43,6 +44,7 @@ export function ProductDetailsPage() {
   const toggleWishlist = useWishlistStore((s) => s.toggleItem);
   const productPageStyle = useAdminMockStore((s) => s.storefrontCms?.productPageStyle || 'default');
   const activeSiteTheme = useAdminMockStore((s) => s.siteThemeConfig?.activeTheme || 'default');
+  const ctr = useAdminMockStore((s) => s.siteThemeConfig?.citrus) || DEFAULT_CITRUS_CONFIG;
   const { getSlotVariant } = useActiveThemeParts();
   const tbSingleVariant = getSlotVariant('SINGLE_PRODUCT', `/product/${slug}`);
   const lowStockThreshold = useAdminMockStore((s) => s.generalSettings?.lowStockThreshold ?? 8);
@@ -310,7 +312,58 @@ export function ProductDetailsPage() {
         selectedVariant={selectedVariant}
         primaryImage={images[selectedImageIdx]?.url || images[0]?.url}
       />
+      {activeSiteTheme === 'citrus' && ctr.productBannerNote && (
+        <div
+          style={{
+            backgroundColor: ctr.tintColor || '#EFF5E8',
+            borderColor: ctr.lineColor || '#D6E4C9',
+            color: ctr.inkColor || '#1F3314',
+          }}
+          className="mb-5 flex items-center gap-2 rounded-2xl border px-4 py-2.5 text-xs font-semibold"
+        >
+          <Sparkles className="h-4 w-4 shrink-0" style={{ color: ctr.primaryColor || '#5F9C3F' }} />
+          <span>{ctr.productBannerNote}</span>
+        </div>
+      )}
       <LayoutComponent {...layoutProps} />
+      {activeSiteTheme === 'citrus' && ctr.productShowTrustStrip !== false && (
+        <div
+          style={{
+            backgroundColor: ctr.tintColor || '#EFF5E8',
+            borderColor: ctr.lineColor || '#D6E4C9',
+            color: ctr.inkColor || '#1F3314',
+          }}
+          className="mt-6 grid gap-3 rounded-2xl border p-4 sm:grid-cols-3"
+        >
+          <div className="flex items-center gap-2.5 text-xs font-semibold">
+            <span
+              style={{ backgroundColor: ctr.primaryColor || '#5F9C3F' }}
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-white"
+            >
+              <Truck className="h-4 w-4" />
+            </span>
+            <span>{ctr.productDeliveryBadge || 'Fast nationwide home delivery'}</span>
+          </div>
+          <div className="flex items-center gap-2.5 text-xs font-semibold">
+            <span
+              style={{ backgroundColor: ctr.accentColor || '#F5BD1E', color: ctr.inkColor || '#1F3314' }}
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl"
+            >
+              <ShieldCheck className="h-4 w-4" />
+            </span>
+            <span>{ctr.productPurityBadge || '100% authentic & quality checked'}</span>
+          </div>
+          <div className="flex items-center gap-2.5 text-xs font-semibold">
+            <span
+              style={{ backgroundColor: ctr.secondaryColor || '#7BB662' }}
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-white"
+            >
+              <CreditCard className="h-4 w-4" />
+            </span>
+            <span>{ctr.productCodBadge || 'COD · bKash · Nagad · Card accepted'}</span>
+          </div>
+        </div>
+      )}
       {currentStock <= 0 && (
         <BackInStockAlertForm
           productId={product._id}

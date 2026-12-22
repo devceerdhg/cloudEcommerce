@@ -655,6 +655,40 @@ export const DEFAULT_CITRUS_CONFIG = {
   hotlineText: '+880 1700-000000',
   searchPlaceholder: 'Search fresh honey, organic oils, seasonal picks, spices...',
   tickerText: '100% NATURAL SOURCE  ·  SUN-RIPENED & PURE  ·  SEALED FRESH PACKAGING  ·  CASH ON DELIVERY ACROSS BANGLADESH',
+  showAnnouncementBar: true,
+  showHotline: true,
+  showCategoryStrip: true,
+  showBrandTextWithLogo: true,
+  brandSubtitle: 'Fresh Organic Market',
+  headerCtaLabel: 'Honey Deals',
+  headerCtaUrl: '/campaigns',
+  logoMaxHeight: 36,
+
+  // Footer Copy
+  showFooterLogo: true,
+  showFooterHotline: true,
+  footerDescription:
+    'Bright, sun-ripened organic essentials harvested cleanly and delivered fresh across all 64 districts of Bangladesh.',
+  footerTagline: 'Fresh · Natural · Joyfully Pure',
+  footerCol1Title: 'Market',
+  footerCol2Title: 'Account',
+  footerCol3Title: 'Guarantee',
+  footerGuarantee1: 'Fast nationwide home delivery',
+  footerGuarantee2: 'COD, bKash, Nagad & Card accepted',
+
+  // Archive / Shop Page Copy
+  archiveTitle: 'All Fresh Items',
+  archiveSubtitle: 'ready for fast delivery',
+  archiveAllChipLabel: 'All Fresh',
+  archiveShowCategoryChips: true,
+  archiveColumns: 4,
+
+  // Single Product Page Copy
+  productShowTrustStrip: true,
+  productDeliveryBadge: 'Fast nationwide home delivery',
+  productPurityBadge: '100% authentic & quality checked',
+  productCodBadge: 'COD · bKash · Nagad · Card accepted',
+  productBannerNote: '',
 
   // Hero Copy
   heroEyebrow: 'SUNLIT ORGANIC MARKET',

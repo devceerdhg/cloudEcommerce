@@ -9,6 +9,7 @@ import { useWishlistStore } from '../../store/wishlistStore';
 import { useAdminMockStore } from '../../store/adminMockStore';
 import { MegaBazaarNavbar } from './MegaBazaarNavbar';
 import { TechMallNavbar } from './TechMallNavbar';
+import { CitrusNavbar } from './CitrusNavbar';
 import { Navbar } from './Navbar';
 import { PageBuilderRenderer } from '../../features/cms/builder/PageBuilderRenderer';
 import { hasCustomBuilderSections } from '../../hooks/useActiveThemeParts';
@@ -152,6 +153,7 @@ export function ThemeBuilderHeader({ variant, template }) {
   }
   if (variant === 'megamart') return <MegaBazaarNavbar />;
   if (variant === 'obsidian') return <TechMallNavbar />;
+  if (variant === 'citrus-meadow') return <CitrusNavbar />;
   if (variant === 'glass-pill') return <GlassPillHeader />;
   if (variant === 'split-nav') return <SplitMonogramHeader />;
   return <Navbar />;

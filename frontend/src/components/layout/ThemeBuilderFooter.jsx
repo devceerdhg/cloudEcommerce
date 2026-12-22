@@ -4,6 +4,7 @@ import { Footer } from './Footer';
 import { MegaBazaarFooter } from './MegaBazaarFooter';
 import { TechMallFooter } from './TechMallFooter';
 import { OrganicFooter } from './OrganicFooter';
+import { CitrusFooter } from './CitrusFooter';
 import { PageBuilderRenderer } from '../../features/cms/builder/PageBuilderRenderer';
 import { hasCustomBuilderSections } from '../../hooks/useActiveThemeParts';
 
@@ -81,5 +82,6 @@ export function ThemeBuilderFooter({ variant, template }) {
   if (variant === 'minimal-center') return <MinimalCenterFooter />;
   if (variant === 'tech-grid') return <TechMallFooter />;
   if (variant === 'organic-warm') return <OrganicFooter />;
+  if (variant === 'citrus-meadow') return <CitrusFooter />;
   return <Footer />;
 }
