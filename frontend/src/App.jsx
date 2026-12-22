@@ -76,9 +76,16 @@ const NotFoundPage = lazyWithRetry(() => import('./features/common/NotFoundPage'
 const CmsPageView = lazyWithRetry(() => import('./features/cms/CmsPageView').then((m) => ({ default: m.CmsPageView })));
 const CmsUpdatesPage = lazyWithRetry(() => import('./features/cms/CmsUpdatesPage').then((m) => ({ default: m.CmsUpdatesPage })));
 const AdminFunnelsPage = lazyWithRetry(() => import('./features/admin/AdminFunnelsPage').then((m) => ({ default: m.AdminFunnelsPage })));
-const InstallWizardPage = lazyWithRetry(() =>
-  import('./features/install/InstallWizardPage').then((m) => ({ default: m.InstallWizardPage }))
-);
+// Use import.meta.glob so frontend builds succeed cleanly even after
+// setup purges frontend/src/features/install/ on installed production servers.
+const installWizardModules = import.meta.glob('./features/install/InstallWizardPage.jsx');
+const InstallWizardPage = installWizardModules['./features/install/InstallWizardPage.jsx']
+  ? lazyWithRetry(() =>
+      installWizardModules['./features/install/InstallWizardPage.jsx']().then((m) => ({
+        default: m.InstallWizardPage,
+      }))
+    )
+  : null;
 
 function PageSuspense({ children }) {
   return (
@@ -269,7 +276,10 @@ function AdminFallback() {
 }
 
 function InstallRouteGuard() {
-  if (typeof window !== 'undefined' && sessionStorage.getItem('__app_installed') === '1') {
+  if (
+    !InstallWizardPage ||
+    (typeof window !== 'undefined' && sessionStorage.getItem('__app_installed') === '1')
+  ) {
     return <Navigate to="/" replace />;
   }
   return (
