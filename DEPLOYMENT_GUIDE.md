@@ -20,13 +20,14 @@
 git clone https://x-access-token:<YOUR_GITHUB_TOKEN>@github.com/devceerdhg/cloudEcommerce.git /home/user/newsite.com
 cd /home/user/newsite.com
 
-# হালকা বুটস্ট্র্যাপ স্ক্রিপ্ট রান (পোর্ট না দিলে ৫০০০ থেকে পরবর্তী ফাঁকা পোর্ট অটো নেবে)
-bash scripts/bootstrap.sh \
-  --dir /home/user/newsite.com \
-  --pm2-name ecommerce-newsite
+# হালকা বুটস্ট্র্যাপ স্ক্রিপ্ট রান (পোর্ট ও pm2-name না দিলেও অটো নেবে)
+bash scripts/bootstrap.sh --dir /home/user/newsite.com
 ```
 
-> **টিপস:** একই সার্ভারে একাধিক সাইট চালাতে প্রতিটি সাইটের জন্য আলাদা `--dir` এবং `--pm2-name` দিন। `--port` না দিলে (বা `--port auto` দিলে) সার্ভার `5000` থেকে স্ক্যান করে **পরবর্তী ফাঁকা পোর্টটি অটোমেটিক বেছে নেবে** এবং টার্মিনালে প্রিন্ট করবে। নির্দিষ্ট পোর্ট ব্লক থাকলে সেটিও অটো স্কিপ করে পরের ফাঁকা পোর্ট নেয়।
+> **টিপস:**
+> - `--port` না দিলে `5000` থেকে পরবর্তী **ফাঁকা পোর্টটি** অটোমেটিক বেছে নিয়ে টার্মিনালে দেখাবে।
+> - `--pm2-name` না দিলে ফোল্ডারের নাম থেকে অটো ইউনিক নাম বানাবে (যেমন `ecommerce-newsite-com`)। এটি PM2-তে ওই সাইটটিকে আলাদা করে চেনার নাম — `pm2 status`-এ দেখা যাবে এবং `backend/ecosystem.site.local.cjs` ও `backend/.env` (`PM2_APP_NAME`)-এ সংরক্ষিত থাকবে, যাতে ভবিষ্যতের অটো-আপডেট শুধু ওই নির্দিষ্ট সাইটটিই রিলোড করে।
+> - চাইলে কাস্টম নাম/পোর্ট দিতে `--pm2-name ecommerce-custom --port 5002` যোগ করতে পারেন।
 
 `bootstrap.sh` স্বয়ংক্রিয়ভাবে ডিপেন্ডেন্সি ইনস্টল করবে, ফ্রন্টএন্ড বিল্ড করবে, **Setup Mode**-এ অ্যাপ চালু করবে এবং টার্মিনালে একটি **One-Time Setup Key** প্রিন্ট করবে। সেটি কপি করে রাখুন।
 
