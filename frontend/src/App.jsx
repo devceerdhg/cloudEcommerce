@@ -162,8 +162,8 @@ const AdminAppearancePage = lazyWithRetry(() =>
 const AdminSettingsPage = lazyWithRetry(() =>
   import('./features/admin/AdminSettingsPage').then((m) => ({ default: m.AdminSettingsPage }))
 );
-const AdminSystemPage = lazyWithRetry(() =>
-  import('./features/admin/AdminSystemPage').then((m) => ({ default: m.AdminSystemPage }))
+const AdminUpdatesPage = lazyWithRetry(() =>
+  import('./features/admin/AdminUpdatesPage').then((m) => ({ default: m.AdminUpdatesPage }))
 );
 const AdminWarehousesPage = lazyWithRetry(() =>
   import('./features/admin/AdminWarehousesPage').then((m) => ({ default: m.AdminWarehousesPage }))
@@ -452,7 +452,7 @@ export default function App() {
               <Route path="activity" element={permRoute(<AdminActivityLogPage />, 'activity.view')} />
               <Route path="security" element={permRoute(<AdminSecurityPage />, 'settings.manage')} />
               <Route path="settings" element={permRoute(<AdminSettingsPage />, 'settings.manage')} />
-              <Route path="system" element={permRoute(<AdminSystemPage />, 'settings.manage')} />
+              <Route path="updates" element={permRoute(<AdminUpdatesPage />, 'settings.manage')} />
             </Route>
           </Route>
 

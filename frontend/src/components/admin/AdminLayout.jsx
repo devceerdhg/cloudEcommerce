@@ -78,7 +78,6 @@ import {
   Ruler,
   Receipt,
   Activity,
-  Server,
   ArrowUpCircle,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -563,11 +562,11 @@ const NAV_GROUPS = [
         perm: 'activity.view',
       },
       {
-        to: '/admin/system',
-        label: 'System & Updates',
-        keywords: 'github auto update migrate backup clone server version rollback',
-        icon: Server,
-        badgeKey: 'systemUpdates',
+        to: '/admin/updates',
+        label: 'Updates',
+        keywords: 'update version release upgrade',
+        icon: ArrowUpCircle,
+        badgeKey: 'appUpdates',
         adminOnly: true,
       },
     ],
@@ -719,16 +718,15 @@ export function AdminLayout() {
 
   const isSuperAdmin = user?.role === 'ADMIN';
   const { data: headerUpdateStatus } = useQuery({
-    queryKey: ['system', 'header-update-check'],
-    queryFn: () => adminApi.getSystemUpdateStatus({ force: false }),
+    queryKey: ['app', 'header-update-check'],
+    queryFn: () => adminApi.getAppUpdateStatus({ force: false }),
     enabled: isSuperAdmin,
     staleTime: 10 * 60_000,
     refetchInterval: 10 * 60_000,
     refetchIntervalInBackground: false,
     retry: false,
   });
-  const systemUpdateCount =
-    isSuperAdmin && headerUpdateStatus?.hasUpdate ? Number(headerUpdateStatus.behind || 1) : 0;
+  const hasAppUpdate = Boolean(isSuperAdmin && headerUpdateStatus?.hasUpdate);
 
   useEffect(() => {
     const onKeyDown = (e) => {
@@ -979,11 +977,11 @@ export function AdminLayout() {
                       ? pendingOrders
                       : item.badgeKey === 'lowStock'
                         ? lowStockCount
-                        : item.badgeKey === 'systemUpdates'
-                          ? systemUpdateCount
+                        : item.badgeKey === 'appUpdates'
+                          ? (hasAppUpdate ? 1 : 0)
                           : 0;
                   const isWarningBadge = item.badgeKey === 'lowStock';
-                  const isUpdateBadge = item.badgeKey === 'systemUpdates';
+                  const isUpdateBadge = item.badgeKey === 'appUpdates';
 
                   return (
                     <Link
@@ -1171,18 +1169,15 @@ export function AdminLayout() {
               <Search className="h-4 w-4" />
             </button>
 
-            {/* GitHub Update Available Pill (Super Admin only) */}
-            {systemUpdateCount > 0 && (
+            {/* Update Available Pill (Super Admin only) */}
+            {hasAppUpdate && (
               <Link
-                to="/admin/system"
-                title={`${systemUpdateCount} new update(s) available on GitHub`}
+                to="/admin/updates"
+                title={`New version v${headerUpdateStatus?.latestVersion} available`}
                 className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-2.5 text-xs font-bold text-emerald-700 transition hover:bg-emerald-100"
               >
                 <ArrowUpCircle className="h-3.5 w-3.5 animate-pulse text-emerald-600" />
-                <span className="hidden sm:inline">Update</span>
-                <span className="rounded-full bg-emerald-600 px-1.5 py-0.5 text-[10px] leading-none text-white">
-                  {systemUpdateCount}
-                </span>
+                <span className="hidden sm:inline">Update v{headerUpdateStatus?.latestVersion}</span>
               </Link>
             )}
 
