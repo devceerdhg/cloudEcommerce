@@ -157,7 +157,7 @@ export const THEME_BUILDER_40_PRESETS = [
         maxWidth: '1400px',
         background: '#FFFFFF',
         googleFonts: ['Playfair Display', 'Plus Jakarta Sans'],
-        customizedInBuilder: true,
+        customizedInBuilder: false,
         designMeta: {
           variant: 'citrus-meadow',
           accent: '#F5BD1E',
@@ -371,7 +371,7 @@ export const THEME_BUILDER_40_PRESETS = [
         maxWidth: '1400px',
         background: '#45782B',
         googleFonts: ['Playfair Display', 'Plus Jakarta Sans'],
-        customizedInBuilder: true,
+        customizedInBuilder: false,
         designMeta: {
           variant: 'citrus-meadow',
           accent: '#FFE134',
@@ -595,7 +595,7 @@ export const THEME_BUILDER_40_PRESETS = [
         maxWidth: '1400px',
         background: '#FAFBF2',
         googleFonts: ['Playfair Display', 'Plus Jakarta Sans'],
-        customizedInBuilder: true,
+        customizedInBuilder: false,
         designMeta: {
           variant: 'citrus-meadow',
           accent: '#F5BD1E',
@@ -749,7 +749,7 @@ export const THEME_BUILDER_40_PRESETS = [
         maxWidth: '1400px',
         background: '#FAFBF2',
         googleFonts: ['Playfair Display', 'Plus Jakarta Sans'],
-        customizedInBuilder: true,
+        customizedInBuilder: false,
         designMeta: {
           variant: 'citrus-meadow',
           accent: '#F5BD1E',
