@@ -109,8 +109,14 @@ export function SiteThemeCustomizerPanel() {
   };
 
   const [subTab, setSubTab] = useState('palette');
+  const [panelMode, setPanelMode] = useState('gallery'); // 'gallery' | 'customize'
   const [customizeThemeId, setCustomizeThemeId] = useState(null);
   const effectiveCustomizeId = customizeThemeId || activeTheme;
+  const openCustomizerFor = (themeId) => {
+    setCustomizeThemeId(themeId);
+    setPanelMode('customize');
+    if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
   const [uploadingTarget, setUploadingTarget] = useState(null);
   const [selectedCategoryId, setSelectedCategoryId] = useState('all');
   const [showManageCategories, setShowManageCategories] = useState(false);
@@ -291,7 +297,46 @@ export function SiteThemeCustomizerPanel() {
 
   return (
     <div className="space-y-6">
+      {/* Unmissable Top Mode Switcher: Browse Themes vs Customize Colors/Text/Images */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-indigo-200 bg-gradient-to-r from-indigo-50 via-white to-slate-50 p-3.5 shadow-2xs">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setPanelMode('gallery')}
+            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition ${
+              panelMode === 'gallery'
+                ? 'bg-slate-900 text-white shadow-sm'
+                : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
+            }`}
+          >
+            <Store className="h-4 w-4" />
+            <span>Theme Gallery ({CUSTOMIZER_THEME_PILLS.length})</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => openCustomizerFor(effectiveCustomizeId)}
+            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition ${
+              panelMode === 'customize'
+                ? 'bg-indigo-600 text-white shadow-sm'
+                : 'border border-indigo-200 bg-white text-indigo-700 hover:bg-indigo-600 hover:text-white'
+            }`}
+          >
+            <Sliders className="h-4 w-4" />
+            <span>Customize Theme (Colors · Text · Images)</span>
+          </button>
+        </div>
+
+        <div className="flex items-center gap-2 text-xs">
+          <span className="text-slate-500">Live Theme:</span>
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1 font-bold text-emerald-800">
+            <span className="h-2 w-2 rounded-full bg-emerald-500" />
+            {CUSTOMIZER_THEME_PILLS.find((p) => p.id === activeTheme)?.label || activeTheme}
+          </span>
+        </div>
+      </div>
+
       {/* Site-Wide Theme Selector */}
+      {panelMode === 'gallery' && (
       <div className="rounded-2xl border border-slate-200 bg-white p-6">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
           <div className="flex items-center gap-2.5">
@@ -351,7 +396,7 @@ export function SiteThemeCustomizerPanel() {
                   : 'bg-slate-200 text-slate-700'
               }`}
             >
-              7
+              {CUSTOMIZER_THEME_PILLS.length}
             </span>
           </button>
 
@@ -1901,8 +1946,11 @@ export function SiteThemeCustomizerPanel() {
           )}
         </div>
       </div>
+      )}
 
       {/* Dedicated Customizer Switcher Bar — All 13 Storefront Themes */}
+      {panelMode === 'customize' && (
+      <>
       <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
@@ -3280,6 +3328,8 @@ export function SiteThemeCustomizerPanel() {
           </div>
         )}
       </div>
+      )}
+      </>
       )}
     </div>
   );
