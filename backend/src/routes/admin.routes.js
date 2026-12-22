@@ -13,8 +13,11 @@ import {
   updateAdminUser,
 } from '../controllers/admin.controller.js';
 import {
+  getAllWpOrderIds,
   getAllWpProductIds,
+  importWpOrders,
   importWpSelected,
+  previewWpOrders,
   previewWpSync,
 } from '../controllers/wpSync.controller.js';
 import { getAdminAnalytics, getGeoDeviceAnalytics } from '../controllers/analytics.controller.js';
@@ -38,6 +41,9 @@ router.get('/reviews', requirePermission('reviews.manage'), getAdminReviews);
 router.post('/wp-sync/preview', requirePermission('products.edit'), previewWpSync);
 router.post('/wp-sync/all-product-ids', requirePermission('products.edit'), getAllWpProductIds);
 router.post('/wp-sync/import', requirePermission('products.edit'), importWpSelected);
+router.post('/wp-sync/orders/preview', requirePermission('orders.view'), previewWpOrders);
+router.post('/wp-sync/orders/all-ids', requirePermission('orders.view'), getAllWpOrderIds);
+router.post('/wp-sync/orders/import', requirePermission('orders.edit'), importWpOrders);
 
 router.get('/fraud/alerts', requirePermission('orders.view'), getFraudAlerts);
 router.patch('/fraud/alerts/:orderId', requirePermission('orders.status'), resolveFraudAlert);

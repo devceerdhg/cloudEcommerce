@@ -102,7 +102,25 @@ export const adminApi = {
     return data.data;
   },
   importWpSelected: async (payload) => {
-    const { data } = await apiClient.post('/admin/wp-sync/import', payload);
+    const { data } = await apiClient.post('/admin/wp-sync/import', payload, {
+      timeout: 300000,
+    });
+    return data.data;
+  },
+  previewWpOrders: async (payload) => {
+    const { data } = await apiClient.post('/admin/wp-sync/orders/preview', payload);
+    return data.data;
+  },
+  getAllWpOrderIds: async (payload) => {
+    const { data } = await apiClient.post('/admin/wp-sync/orders/all-ids', payload, {
+      timeout: 120000,
+    });
+    return data.data;
+  },
+  importWpOrders: async (payload) => {
+    const { data } = await apiClient.post('/admin/wp-sync/orders/import', payload, {
+      timeout: 300000,
+    });
     return data.data;
   },
 
