@@ -17,6 +17,8 @@ import {
   CheckSquare,
   Square,
   Package,
+  LayoutGrid,
+  List,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { adminApi } from '../../api/admin.api';
@@ -60,6 +62,22 @@ export function AdminProductsPage() {
   const [sortBy, setSortBy] = useState('newest');
   const [page, setPage] = useState(1);
   const [perPage, setPerPage] = useState(15);
+  const [viewMode, setViewMode] = useState(() => {
+    try {
+      return localStorage.getItem('admin_products_view_mode') === 'grid' ? 'grid' : 'table';
+    } catch {
+      return 'table';
+    }
+  });
+
+  const handleViewModeChange = (mode) => {
+    setViewMode(mode);
+    try {
+      localStorage.setItem('admin_products_view_mode', mode);
+    } catch {
+      // ignore storage errors
+    }
+  };
 
   const [selectedIds, setSelectedIds] = useState([]);
   const [bulkCategoryId, setBulkCategoryId] = useState('');
@@ -518,24 +536,61 @@ export function AdminProductsPage() {
 
       {/* Filters & Search */}
       <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-3.5">
-        <div className="flex gap-1.5 overflow-x-auto pb-1">
-          {STATUS_TABS.map((tab) => (
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex gap-1.5 overflow-x-auto pb-1">
+            {STATUS_TABS.map((tab) => (
+              <button
+                key={tab.value || 'all'}
+                type="button"
+                onClick={() => {
+                  setStockFilter(tab.value);
+                  setPage(1);
+                }}
+                className={`min-h-[36px] shrink-0 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                  stockFilter === tab.value
+                    ? 'bg-slate-900 text-white'
+                    : 'bg-slate-50 text-slate-600 hover:bg-slate-100'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+
+          <div
+            className="inline-flex shrink-0 items-center rounded-xl border border-slate-200 bg-slate-50 p-0.5"
+            role="group"
+            aria-label="Product view mode"
+          >
             <button
-              key={tab.value || 'all'}
               type="button"
-              onClick={() => {
-                setStockFilter(tab.value);
-                setPage(1);
-              }}
-              className={`min-h-[36px] shrink-0 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                stockFilter === tab.value
-                  ? 'bg-slate-900 text-white'
-                  : 'bg-slate-50 text-slate-600 hover:bg-slate-100'
+              onClick={() => handleViewModeChange('table')}
+              aria-label="List view"
+              aria-pressed={viewMode === 'table'}
+              title="List view"
+              className={`flex h-8 w-8 items-center justify-center rounded-lg transition ${
+                viewMode === 'table'
+                  ? 'bg-white text-slate-900 shadow-sm'
+                  : 'text-slate-500 hover:text-slate-800'
               }`}
             >
-              {tab.label}
+              <List className="h-4 w-4" />
             </button>
-          ))}
+            <button
+              type="button"
+              onClick={() => handleViewModeChange('grid')}
+              aria-label="Grid view"
+              aria-pressed={viewMode === 'grid'}
+              title="Grid view"
+              className={`flex h-8 w-8 items-center justify-center rounded-lg transition ${
+                viewMode === 'grid'
+                  ? 'bg-white text-slate-900 shadow-sm'
+                  : 'text-slate-500 hover:text-slate-800'
+              }`}
+            >
+              <LayoutGrid className="h-4 w-4" />
+            </button>
+          </div>
         </div>
 
         <div className="grid gap-2.5 sm:grid-cols-12">
@@ -656,8 +711,192 @@ export function AdminProductsPage() {
       {/* Top Pagination & Per Page Bar */}
       {renderPaginationBar()}
 
-      {/* Mobile Cards View (md:hidden) */}
-      <div className="space-y-3 md:hidden">
+      {viewMode === 'grid' ? (
+        <div className="space-y-3">
+          {products.length > 0 && (
+            <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs">
+              <button
+                type="button"
+                onClick={toggleSelectAllOnPage}
+                className="inline-flex items-center gap-2 font-semibold text-slate-700"
+              >
+                {allOnPageSelected ? (
+                  <CheckSquare className="h-4 w-4 text-indigo-600" />
+                ) : (
+                  <Square className="h-4 w-4 text-slate-400" />
+                )}
+                Select All on Page ({products.length})
+              </button>
+              <span className="text-[11px] font-medium text-slate-400">Grid View</span>
+            </div>
+          )}
+
+          {isLoading ? (
+            <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-xs text-slate-400">
+              Loading products...
+            </div>
+          ) : products.length === 0 ? (
+            <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center">
+              <Package className="mx-auto mb-2 h-7 w-7 text-slate-300" />
+              <p className="text-xs text-slate-500">No products match the current filters.</p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5">
+              {products.map((prod) => {
+                const isSelected = selectedIds.includes(prod._id);
+                const categoryLabel =
+                  prod.categories?.length > 0
+                    ? prod.categories.map((c) => c.name).join(', ')
+                    : prod.category?.name || 'Uncategorized';
+                return (
+                  <div
+                    key={prod._id}
+                    className={`group flex flex-col overflow-hidden rounded-2xl border bg-white transition ${
+                      isSelected
+                        ? 'border-indigo-400 ring-1 ring-indigo-200'
+                        : 'border-slate-200 hover:border-slate-300 hover:shadow-sm'
+                    }`}
+                  >
+                    {/* Image Header */}
+                    <div className="relative aspect-square w-full overflow-hidden bg-slate-50">
+                      <img
+                        loading="lazy"
+                        decoding="async"
+                        src={prod.images?.[0]?.url || DEFAULT_PRODUCT_IMAGE}
+                        alt={prod.title}
+                        className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
+                      />
+
+                      <button
+                        type="button"
+                        onClick={() => toggleSelect(prod._id)}
+                        aria-label={`Select ${prod.title}`}
+                        className="absolute left-2 top-2 flex h-7 w-7 items-center justify-center rounded-lg bg-white/90 shadow-sm backdrop-blur-sm transition hover:bg-white"
+                      >
+                        {isSelected ? (
+                          <CheckSquare className="h-4 w-4 text-indigo-600" />
+                        ) : (
+                          <Square className="h-4 w-4 text-slate-500" />
+                        )}
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => handleQuickToggle(prod, 'isActive')}
+                        className={`absolute right-2 top-2 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase shadow-sm backdrop-blur-sm transition ${
+                          prod.isActive
+                            ? 'bg-emerald-600/90 text-white hover:bg-emerald-700'
+                            : 'bg-slate-900/75 text-white hover:bg-slate-900'
+                        }`}
+                      >
+                        {prod.isActive ? 'Active' : 'Draft'}
+                      </button>
+
+                      <span
+                        className={`absolute bottom-2 left-2 rounded-full px-2 py-0.5 text-[10px] font-bold shadow-sm backdrop-blur-sm ${
+                          prod.totalStock <= 0
+                            ? 'bg-rose-600/90 text-white'
+                            : prod.totalStock <= 8
+                              ? 'bg-amber-500/95 text-white'
+                              : 'bg-white/90 text-slate-700'
+                        }`}
+                      >
+                        {prod.totalStock <= 0 ? 'Out' : `${prod.totalStock} stock`}
+                        {prod.variants?.length > 0 ? ` · ${prod.variants.length}v` : ''}
+                      </span>
+                    </div>
+
+                    {/* Card Body */}
+                    <div className="flex flex-1 flex-col p-2.5 sm:p-3">
+                      <p
+                        className="line-clamp-2 min-h-[2.25rem] text-xs font-semibold leading-snug text-slate-900 sm:min-h-[2.5rem] sm:text-sm"
+                        title={prod.title}
+                      >
+                        {prod.title}
+                      </p>
+
+                      <p
+                        className="mt-1 truncate text-[10px] text-slate-400 sm:text-[11px]"
+                        title={`${prod.sku || ''} · ${categoryLabel}`}
+                      >
+                        {categoryLabel}
+                      </p>
+
+                      <div className="mb-2.5 mt-2 flex flex-wrap items-baseline gap-1.5 tabular-nums">
+                        <span className="text-xs font-bold text-slate-900 sm:text-sm">
+                          {formatPrice(prod.discountPrice ?? prod.basePrice)}
+                        </span>
+                        {prod.discountPrice && (
+                          <span className="text-[10px] text-slate-400 line-through sm:text-[11px]">
+                            {formatPrice(prod.basePrice)}
+                          </span>
+                        )}
+                      </div>
+
+                      {/* Compact Action Row */}
+                      <div className="mt-auto flex items-center justify-between gap-1 border-t border-slate-100 pt-2.5">
+                        <button
+                          type="button"
+                          onClick={() => handleQuickToggle(prod, 'isFeatured')}
+                          title={prod.isFeatured ? 'Unfeature' : 'Mark Featured'}
+                          aria-label={prod.isFeatured ? 'Unfeature' : 'Mark Featured'}
+                          className={`flex h-7 w-7 items-center justify-center rounded-lg transition sm:h-8 sm:w-8 ${
+                            prod.isFeatured
+                              ? 'bg-amber-50 text-amber-500'
+                              : 'text-slate-400 hover:bg-slate-100 hover:text-amber-500'
+                          }`}
+                        >
+                          <Star
+                            className={`h-3.5 w-3.5 ${prod.isFeatured ? 'fill-amber-400 text-amber-500' : ''}`}
+                          />
+                        </button>
+
+                        <div className="flex items-center gap-0.5 sm:gap-1">
+                          <Link
+                            to={`/product/${prod.slug}`}
+                            target="_blank"
+                            className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 sm:h-8 sm:w-8"
+                            title="View live product"
+                          >
+                            <ExternalLink className="h-3.5 w-3.5" />
+                          </Link>
+                          <button
+                            type="button"
+                            onClick={() => handleDuplicate(prod)}
+                            className="hidden h-7 w-7 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 sm:flex sm:h-8 sm:w-8"
+                            title="Duplicate as draft"
+                          >
+                            <Copy className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => openEdit(prod)}
+                            className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 sm:h-8 sm:w-8"
+                            title="Edit product"
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDelete(prod)}
+                            className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-500 transition hover:bg-rose-50 hover:text-rose-600 sm:h-8 sm:w-8"
+                            title="Delete product"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      ) : (
+        <>
+          {/* Mobile Cards View (md:hidden) */}
+          <div className="space-y-3 md:hidden">
         {products.length > 0 && (
           <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs">
             <button
@@ -1000,6 +1239,8 @@ export function AdminProductsPage() {
           </table>
         </div>
       </div>
+        </>
+      )}
 
       {/* Bottom Pagination & Per Page Bar */}
       {renderPaginationBar()}
