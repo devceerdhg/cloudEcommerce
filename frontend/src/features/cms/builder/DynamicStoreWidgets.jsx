@@ -255,12 +255,12 @@ export function CartIconWidget({ content = {}, isEditing = false }) {
   const CartGlyph = isBasket ? ShoppingBasket : ShoppingBag;
 
   return (
-    <div className="flex flex-wrap items-center justify-end gap-1.5 sm:gap-2">
+    <div className="flex flex-wrap items-center justify-end gap-1.5 sm:flex-nowrap sm:gap-2">
       {showWishlist && (
         <Link
           to={isEditing ? '#' : '/wishlist'}
           style={{ borderColor, color: buttonColor === '#FFFFFF' ? '#1F3314' : buttonColor }}
-          className="relative hidden h-10 w-10 items-center justify-center rounded-full border bg-white transition hover:bg-black/5 sm:flex"
+          className="relative hidden h-10 w-10 shrink-0 items-center justify-center rounded-full border bg-white transition hover:bg-black/5 sm:flex"
           aria-label="Wishlist"
         >
           <Heart className="h-4 w-4" />
@@ -278,7 +278,7 @@ export function CartIconWidget({ content = {}, isEditing = false }) {
         <Link
           to={isEditing ? '#' : isAuthenticated ? '/account' : '/login'}
           style={{ borderColor, color: buttonColor === '#FFFFFF' ? '#1F3314' : buttonColor }}
-          className="hidden h-10 items-center gap-1.5 rounded-full border bg-white px-4 text-xs font-bold transition hover:bg-black/5 sm:inline-flex"
+          className="hidden h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border bg-white px-4 text-xs font-bold transition hover:bg-black/5 sm:inline-flex"
         >
           <User className="h-3.5 w-3.5" />
           <span>{isAuthenticated ? 'Account' : 'Sign In'}</span>
@@ -288,7 +288,7 @@ export function CartIconWidget({ content = {}, isEditing = false }) {
         type="button"
         onClick={() => !isEditing && openDrawer?.()}
         style={{ backgroundColor: buttonBg, color: buttonColor, borderColor }}
-        className="relative inline-flex h-10 items-center gap-2 rounded-full border px-4 text-xs font-bold shadow-xs transition hover:opacity-90"
+        className="relative inline-flex h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border px-4 text-xs font-bold shadow-xs transition hover:opacity-90"
       >
         <CartGlyph className="h-4 w-4" style={{ color: iconColor }} />
         {showLabel && <span className="hidden sm:inline">{label}</span>}
@@ -334,17 +334,17 @@ export function SiteLogoWidget({ content = {}, isEditing = false }) {
         </span>
       )}
       {(!logoUrl || showStoreName) && (
-        <span className="flex flex-col leading-tight">
+        <span className="flex shrink-0 flex-col leading-tight">
           <span
             style={{ color: nameColor }}
-            className="font-serif text-lg font-bold tracking-tight sm:text-xl"
+            className="whitespace-nowrap font-serif text-lg font-bold tracking-tight sm:text-xl"
           >
             {storeName}
           </span>
           {subtitle && (
             <span
               style={{ color: subtitleColor }}
-              className="hidden text-[10px] font-bold uppercase tracking-[0.14em] sm:block"
+              className="hidden whitespace-nowrap text-[10px] font-bold uppercase tracking-[0.14em] sm:block"
             >
               {subtitle}
             </span>
@@ -521,13 +521,15 @@ export function NavMenuWidget({ content = {}, style = {}, isEditing = false }) {
                       {it.label}
                     </a>
                   ) : (
-                    <Link
-                      to={renderHref(it.url)}
-                      className="inline-flex items-center rounded-lg px-2.5 py-2 text-xs font-semibold transition hover:opacity-80"
-                      style={{ color: textColor }}
-                    >
-                      {it.label}
-                    </Link>
+                      <Link
+                        to={renderHref(it.url)}
+                        className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-lg px-2.5 py-2 text-xs transition hover:opacity-80 ${
+                          it.id === 'all-items' ? 'font-extrabold' : 'font-semibold'
+                        }`}
+                        style={{ color: it.id === 'all-items' ? accentColor : textColor }}
+                      >
+                        {it.label}
+                      </Link>
                   )}
 
                   {hasChildren && isOpen && (
@@ -576,8 +578,11 @@ export function NavMenuWidget({ content = {}, style = {}, isEditing = false }) {
               {content.ctaLabel && (
                 <Link
                   to={renderHref(content.ctaUrl || '#funnel-checkout')}
-                  className="hidden items-center rounded-full px-4 py-2 text-xs font-bold text-white transition hover:opacity-90 sm:inline-flex"
-                  style={{ backgroundColor: accentColor }}
+                  className="hidden shrink-0 items-center whitespace-nowrap rounded-full px-4 py-1.5 text-[11px] font-extrabold transition hover:brightness-95 sm:inline-flex"
+                  style={{
+                    backgroundColor: content.ctaBg || accentColor,
+                    color: content.ctaColor || '#FFFFFF',
+                  }}
                 >
                   {content.ctaLabel}
                 </Link>

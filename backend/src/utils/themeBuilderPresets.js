@@ -191,7 +191,7 @@ export const THEME_BUILDER_40_PRESETS = [
                   id: 'w_citrus_hdr_ann',
                   widgetType: 'RICH_TEXT',
                   content: {
-                    html: '<p style="text-align:center;font-weight:700;letter-spacing:0.06em;">FRESH FARM HARVEST · FREE DELIVERY OVER ৳1,500 · 100% ORGANIC &amp; NATURAL &nbsp;&nbsp;|&nbsp;&nbsp; ☎ +880 1700-000000</p>',
+                    html: '<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:1400px;margin:0 auto;flex-wrap:wrap;font-weight:600;letter-spacing:0.03em;"><span><span style="color:#FFE134;margin-right:6px;">☀</span>FRESH FARM HARVEST · FREE DELIVERY OVER ৳1,500 · 100% ORGANIC &amp; NATURAL</span><span style="font-weight:700;"><span style="color:#FFE134;margin-right:5px;">☎</span>+880 1700-000000</span></div>',
                   },
                   style: { color: '#FFFFFF', fontSize: { desktop: '11px', mobile: '10px' } },
                   advanced: { margin: '0' },
@@ -219,7 +219,7 @@ export const THEME_BUILDER_40_PRESETS = [
           columns: [
             {
               id: 'col_citrus_hdr_logo',
-              widthPct: 26,
+              widthPct: 28,
               settings: { verticalAlign: 'center' },
               widgets: [
                 {
@@ -241,7 +241,7 @@ export const THEME_BUILDER_40_PRESETS = [
             },
             {
               id: 'col_citrus_hdr_search',
-              widthPct: 48,
+              widthPct: 44,
               settings: { verticalAlign: 'center' },
               widgets: [
                 {
@@ -264,7 +264,7 @@ export const THEME_BUILDER_40_PRESETS = [
             },
             {
               id: 'col_citrus_hdr_actions',
-              widthPct: 26,
+              widthPct: 28,
               settings: { verticalAlign: 'center' },
               widgets: [
                 {
@@ -294,13 +294,16 @@ export const THEME_BUILDER_40_PRESETS = [
           id: 'sec_citrus_hdr_nav',
           type: 'SECTION',
           settings: {
-            boxed: true,
-            maxWidth: '1400px',
+            boxed: false,
+            maxWidth: '100%',
             gap: '0px',
             columnsLayout: '100',
             background: { type: 'color', color: '#EFF5E8' },
-            padding: { desktop: '6px 24px', tablet: '6px 16px', mobile: '6px 12px' },
+            padding: { desktop: '4px 24px', tablet: '4px 16px', mobile: '4px 12px' },
             borderRadius: '0px',
+            borderStyle: 'solid',
+            borderWidth: '1px 0 0 0',
+            borderColor: '#D6E4C9',
           },
           columns: [
             {
@@ -318,9 +321,11 @@ export const THEME_BUILDER_40_PRESETS = [
                     accentColor: '#5F9C3F',
                     ctaLabel: 'Honey Deals',
                     ctaUrl: '/campaigns',
+                    ctaBg: '#F5BD1E',
+                    ctaColor: '#1F3314',
                   },
                   style: { color: '#4E6542', align: { desktop: 'left', mobile: 'left' } },
-                  advanced: { margin: '0' },
+                  advanced: { margin: '0 auto', maxWidth: '1400px' },
                 },
               ],
             },
