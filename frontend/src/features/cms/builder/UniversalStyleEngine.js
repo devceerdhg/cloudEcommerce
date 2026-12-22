@@ -120,6 +120,8 @@ export function buildColumnInlineStyle(col, sec, previewMode = 'desktop') {
     gap: st.widgetGap || undefined,
     ...buildBackgroundStyles(st.background || {}),
     ...(padding ? { padding } : {}),
+    minHeight: st.minHeight || undefined,
+    overflow: st.overflow || undefined,
     borderRadius: st.borderRadius || undefined,
     borderStyle: st.borderStyle && st.borderStyle !== 'none' ? st.borderStyle : undefined,
     borderWidth: st.borderStyle && st.borderStyle !== 'none' ? st.borderWidth || '1px' : undefined,

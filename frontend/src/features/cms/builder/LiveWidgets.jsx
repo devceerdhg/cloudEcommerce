@@ -17,9 +17,15 @@ import { formatPrice } from '../../../utils/formatPrice';
 import { DEFAULT_PRODUCT_IMAGE } from '../../../utils/defaultImages';
 
 // --- 1. Live Product Grid (with optional Interactive Tab Filters) ---
-export function ProductGridWidget({ content = {}, isEditing = false }) {
+export function ProductGridWidget({ content = {}, style = {}, isEditing = false }) {
   const limit = Math.max(1, Math.min(24, Number(content.limit) || 4));
   const cols = Math.max(1, Math.min(5, Number(content.columns) || 4));
+  const primaryColor = content.primaryColor || style.primaryColor || '#1F171A';
+  const accentColor = content.accentColor || style.accentColor || '#C25972';
+  const inkColor = content.inkColor || style.color || '#1F171A';
+  const mutedColor = content.mutedColor || '#6B5B61';
+  const borderColor = content.borderColor || '#E6DCDF';
+  const headingFont = content.headingFont || style.fontFamily || undefined;
   const tabs =
     content.showTabs && Array.isArray(content.tabs) && content.tabs.length > 0
       ? content.tabs
@@ -84,46 +90,60 @@ export function ProductGridWidget({ content = {}, isEditing = false }) {
           {(content.title || content.eyebrow || content.subtitle) && (
             <div>
               {content.eyebrow && (
-                <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#C25972]">
+                <p
+                  style={{ color: accentColor }}
+                  className="text-[11px] font-bold uppercase tracking-[0.2em]"
+                >
                   {content.eyebrow}
                 </p>
               )}
               {content.title && (
-                <h3 className="font-serif text-2xl font-bold text-[#1F171A] sm:text-3xl">
+                <h3
+                  style={{ color: inkColor, fontFamily: headingFont }}
+                  className="font-serif text-2xl font-bold sm:text-3xl"
+                >
                   {content.title}
                 </h3>
               )}
               {content.subtitle && (
-                <p className="mt-1 text-xs text-[#6B5B61]">{content.subtitle}</p>
+                <p style={{ color: mutedColor }} className="mt-1 text-xs">
+                  {content.subtitle}
+                </p>
               )}
             </div>
           )}
 
           {tabs.length > 0 ? (
             <div
+              style={tabStyle === 'underline' ? { borderColor } : undefined}
               className={`flex flex-wrap items-center gap-1.5 ${
-                tabStyle === 'underline' ? 'border-b border-[#E6DCDF]' : ''
+                tabStyle === 'underline' ? 'border-b' : ''
               }`}
             >
               {tabs.map((tab, idx) => {
                 const isActive = idx === safeTabIdx;
+                const activeStyle =
+                  tabStyle === 'underline'
+                    ? isActive
+                      ? { borderColor: accentColor, color: inkColor }
+                      : { color: mutedColor }
+                    : isActive
+                    ? { backgroundColor: primaryColor, borderColor: primaryColor, color: '#FFFFFF' }
+                    : { backgroundColor: '#FFFFFF', borderColor, color: inkColor };
                 return (
                   <button
                     key={`${tab.label}-${idx}`}
                     type="button"
                     onClick={() => setActiveTabIdx(idx)}
-                    className={`min-h-[36px] px-3.5 text-xs font-semibold transition ${
+                    style={activeStyle}
+                    className={`min-h-[36px] px-4 text-xs font-bold transition hover:opacity-85 ${
                       tabStyle === 'underline'
                         ? isActive
-                          ? '-mb-px border-b-2 border-[#C25972] text-[#1F171A]'
-                          : 'text-[#6B5B61] hover:text-[#1F171A]'
+                          ? '-mb-px border-b-2'
+                          : ''
                         : tabStyle === 'boxed'
-                        ? isActive
-                          ? 'rounded-lg bg-[#1F171A] text-white'
-                          : 'rounded-lg border border-[#E6DCDF] bg-white text-[#4A3F43] hover:border-[#C25972]'
-                        : isActive
-                        ? 'rounded-full bg-[#1F171A] text-white'
-                        : 'rounded-full border border-[#E6DCDF] bg-white text-[#4A3F43] hover:border-[#C25972]'
+                        ? 'rounded-lg border'
+                        : 'rounded-full border'
                     }`}
                   >
                     {tab.label}
@@ -136,7 +156,8 @@ export function ProductGridWidget({ content = {}, isEditing = false }) {
             !isEditing && (
               <Link
                 to={content.category ? `/category/${content.category}` : '/shop'}
-                className="text-xs font-semibold text-[#C25972] hover:underline"
+                style={{ color: accentColor }}
+                className="text-xs font-semibold hover:underline"
               >
                 {content.viewAllLabel || 'View All Collection →'}
               </Link>
@@ -171,10 +192,16 @@ export function ProductGridWidget({ content = {}, isEditing = false }) {
 }
 
 // --- 2. Live Category Grid ---
-export function CategoryGridWidget({ content = {}, isEditing = false }) {
+export function CategoryGridWidget({ content = {}, style = {}, isEditing = false }) {
   const limit = Math.max(1, Math.min(16, Number(content.limit) || 4));
   const cols = Math.max(2, Math.min(6, Number(content.columns) || 4));
   const skin = content.skin || 'circle';
+  const primaryColor = content.primaryColor || style.primaryColor || '#1F171A';
+  const accentColor = content.accentColor || style.accentColor || '#C25972';
+  const tintColor = content.tintColor || '#FAF7F5';
+  const inkColor = content.inkColor || style.color || '#1F171A';
+  const borderColor = content.borderColor || '#E6DCDF';
+  const headingFont = content.headingFont || style.fontFamily || undefined;
 
   const { data: categories = [], isLoading } = useQuery({
     queryKey: ['cms-widget-categories'],
@@ -198,18 +225,37 @@ export function CategoryGridWidget({ content = {}, isEditing = false }) {
   return (
     <div className="space-y-4">
       {(content.title || content.eyebrow) && (
-        <div>
-          {content.eyebrow && (
-            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#C25972]">
-              {content.eyebrow}
-            </p>
-          )}
-          <div className="flex items-center gap-2">
-            <LayoutGrid className="h-4 w-4 text-[#C25972]" />
-            <h3 className="font-serif text-xl font-bold text-[#1F171A] sm:text-2xl">
-              {content.title || 'Shop by Category'}
-            </h3>
+        <div className="flex items-end justify-between gap-4">
+          <div>
+            {content.eyebrow && (
+              <p
+                style={{ color: accentColor }}
+                className="text-[11px] font-bold uppercase tracking-[0.18em]"
+              >
+                {content.eyebrow}
+              </p>
+            )}
+            <div className="mt-0.5 flex items-center gap-2">
+              {content.showIcon !== false && skin !== 'square' && (
+                <LayoutGrid className="h-4 w-4" style={{ color: accentColor }} />
+              )}
+              <h3
+                style={{ color: content.titleColor || primaryColor, fontFamily: headingFont }}
+                className="font-serif text-2xl font-bold sm:text-3xl"
+              >
+                {content.title || 'Shop by Category'}
+              </h3>
+            </div>
           </div>
+          {content.showViewAll && !isEditing && (
+            <Link
+              to="/shop"
+              style={{ color: primaryColor }}
+              className="inline-flex items-center gap-1 text-xs font-bold hover:underline"
+            >
+              {content.viewAllLabel || 'View All'} <ChevronRight className="h-3.5 w-3.5" />
+            </Link>
+          )}
         </div>
       )}
 
@@ -229,27 +275,70 @@ export function CategoryGridWidget({ content = {}, isEditing = false }) {
             const img = cat.image || cat.coverImage || DEFAULT_PRODUCT_IMAGE;
             const inner =
               skin === 'overlay' ? (
-                <div className="group relative aspect-[4/3] overflow-hidden rounded-2xl border border-[#E6DCDF]">
+                <div
+                  style={{ borderColor }}
+                  className="group relative aspect-[4/3] overflow-hidden rounded-2xl border"
+                >
                   <img
                     src={img}
                     alt={cat.name}
                     className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#1F171A]/80 via-transparent to-transparent" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent" />
                   <p className="absolute bottom-3 left-3.5 right-3.5 font-serif text-base font-bold text-white">
                     {cat.name}
                   </p>
                 </div>
+              ) : skin === 'square' ? (
+                <div
+                  style={{ borderColor }}
+                  className="group flex flex-col items-center rounded-2xl border bg-white p-3.5 text-center shadow-2xs transition hover:-translate-y-0.5 hover:shadow-md"
+                >
+                  <div
+                    style={{ backgroundColor: tintColor }}
+                    className="aspect-square w-full overflow-hidden rounded-xl"
+                  >
+                    {img ? (
+                      <img
+                        src={img}
+                        alt={cat.name}
+                        className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                      />
+                    ) : (
+                      <div
+                        style={{ color: primaryColor }}
+                        className="flex h-full w-full items-center justify-center font-serif text-3xl font-bold"
+                      >
+                        {(cat.name || 'C').charAt(0)}
+                      </div>
+                    )}
+                  </div>
+                  <p
+                    style={{ color: inkColor }}
+                    className="mt-3 line-clamp-1 text-xs font-bold sm:text-sm"
+                  >
+                    {cat.name}
+                  </p>
+                </div>
               ) : (
-                <div className="group flex flex-col items-center rounded-2xl border border-[#E6DCDF] bg-white p-4 text-center transition hover:border-[#C25972] hover:shadow-sm">
-                  <div className="h-16 w-16 overflow-hidden rounded-full bg-[#FAF7F5] ring-2 ring-[#F9EEF1]">
+                <div
+                  style={{ borderColor }}
+                  className="group flex flex-col items-center rounded-2xl border bg-white p-4 text-center transition hover:shadow-sm"
+                >
+                  <div
+                    style={{ backgroundColor: tintColor }}
+                    className="h-16 w-16 overflow-hidden rounded-full ring-2 ring-black/5"
+                  >
                     <img
                       src={img}
                       alt={cat.name}
                       className="h-full w-full object-cover transition group-hover:scale-105"
                     />
                   </div>
-                  <p className="mt-2.5 line-clamp-1 text-xs font-bold text-[#1F171A]">
+                  <p
+                    style={{ color: inkColor }}
+                    className="mt-2.5 line-clamp-1 text-xs font-bold"
+                  >
                     {cat.name}
                   </p>
                 </div>

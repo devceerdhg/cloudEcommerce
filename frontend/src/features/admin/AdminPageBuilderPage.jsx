@@ -860,6 +860,33 @@ export function AdminPageBuilderPage({ mode = 'PAGE' }) {
               </span>
             </button>
           )}
+          {!isFunnelMode && !isTemplateMode && (
+            <button
+              type="button"
+              onClick={async () => {
+                const hasExisting = (builderData?.sections?.length || 0) > 0;
+                if (hasExisting) {
+                  const ok = await confirm({
+                    title: `Sync with "${getThemeLabel(activeTheme)}"?`,
+                    message: `Replace current ${builderData.sections.length} section(s) with the exact editable "${getThemeLabel(activeTheme)}" homepage design? (You can Undo anytime before publishing.)`,
+                    confirmLabel: 'Sync Theme Design',
+                    danger: false,
+                  });
+                  if (!ok) return;
+                }
+                const seeded = buildThemeHomepageBuilderData(activeTheme, siteThemeConfig);
+                commitBuilderData(() => seeded);
+                setSelection(null);
+                toast.success(
+                  `Synced "${getThemeLabel(activeTheme)}" design — click Publish to go live!`
+                );
+              }}
+              className="hidden items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1.5 text-xs font-bold text-indigo-800 hover:bg-indigo-100 md:inline-flex"
+              title={`Load exact "${getThemeLabel(activeTheme)}" theme homepage layout`}
+            >
+              <Sparkles className="h-3.5 w-3.5" /> Match Theme
+            </button>
+          )}
           <button
             type="button"
             onClick={() => setShowTemplatesModal(true)}

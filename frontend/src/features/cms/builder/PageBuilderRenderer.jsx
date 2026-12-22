@@ -340,17 +340,19 @@ function WidgetRenderer({
     case 'IMAGE': {
       const imgWidth = c.width || s.imageWidth || '100%';
       const imgMaxWidth = c.maxWidth || s.imageMaxWidth || undefined;
+      const fillHeight = Boolean(c.fillHeight);
       const alignMargin =
         align === 'center' ? '0 auto' : align === 'right' ? '0 0 0 auto' : undefined;
       const img = (
         <img
           src={c.src || ''}
           alt={c.alt || ''}
-          className="block max-w-full"
+          className={`block max-w-full ${fillHeight ? 'h-full w-full' : ''}`}
           style={{
             width: imgWidth,
             maxWidth: imgMaxWidth,
-            height: 'auto',
+            height: fillHeight ? '100%' : 'auto',
+            minHeight: c.minHeight || undefined,
             margin: alignMargin,
             borderRadius: s.borderRadius !== undefined && s.borderRadius !== '' ? s.borderRadius : '0px',
             aspectRatio: c.aspectRatio && c.aspectRatio !== 'auto' ? c.aspectRatio : undefined,
@@ -359,8 +361,14 @@ function WidgetRenderer({
         />
       );
       return (
-        <figure style={{ textAlign: align }}>
-          {c.link && !isEditing ? <a href={c.link} className="inline-block max-w-full">{img}</a> : img}
+        <figure className={fillHeight ? 'h-full w-full' : undefined} style={{ textAlign: align }}>
+          {c.link && !isEditing ? (
+            <a href={c.link} className={`${fillHeight ? 'block h-full w-full' : 'inline-block max-w-full'}`}>
+              {img}
+            </a>
+          ) : (
+            img
+          )}
           {c.caption && (
             <figcaption className="mt-2 text-xs text-[#6B5B61]">{c.caption}</figcaption>
           )}
@@ -975,10 +983,10 @@ function WidgetRenderer({
       return <MarqueeWidget content={c} style={s} />;
 
     case 'PRODUCT_GRID':
-      return <ProductGridWidget content={c} isEditing={isEditing} />;
+      return <ProductGridWidget content={c} style={s} isEditing={isEditing} />;
 
     case 'CATEGORY_GRID':
-      return <CategoryGridWidget content={c} isEditing={isEditing} />;
+      return <CategoryGridWidget content={c} style={s} isEditing={isEditing} />;
 
     case 'PRODUCT_SPOTLIGHT':
       return <ProductSpotlightWidget content={c} isEditing={isEditing} />;
@@ -998,42 +1006,62 @@ function WidgetRenderer({
       const skin = c.skin || 'bar';
       const isDark = skin === 'dark';
       const isTiles = skin === 'tiles';
+      const iconBg = s.iconBg || (isDark ? 'rgba(255,255,255,0.1)' : '#F9EEF1');
+      const iconColor = s.iconColor || (isDark ? '#F9EEF1' : '#C25972');
+      const borderColor = s.borderColor || (isDark ? '#36292E' : '#E6DCDF');
+      const inkColor = s.color || (isDark ? '#FAF7F5' : '#1F171A');
+      const mutedColor = s.mutedColor || undefined;
       return (
         <div
-          className={`grid gap-3 sm:grid-cols-2 lg:grid-cols-4 ${
+          style={
             isTiles
-              ? ''
-              : isDark
-              ? 'rounded-2xl border border-[#36292E] bg-[#1F171A] p-5 text-[#FAF7F5]'
-              : 'rounded-2xl border border-[#E6DCDF] bg-white p-4 text-[#1F171A]'
+              ? undefined
+              : {
+                  backgroundColor: isDark ? s.backgroundColor || '#1F171A' : s.backgroundColor || '#FFFFFF',
+                  borderColor,
+                  color: inkColor,
+                }
+          }
+          className={`grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4 ${
+            isTiles ? '' : 'rounded-2xl border p-4'
           }`}
         >
-          {items.map((it, i) => (
-            <div
-              key={i}
-              className={`flex items-center gap-3 ${
-                isTiles
-                  ? 'rounded-2xl border border-[#E6DCDF] bg-white p-4 text-[#1F171A] shadow-2xs'
-                  : ''
-              }`}
-            >
+          {items.map((it, i) => {
+            const TileIcon = it.icon ? getBuilderIconComponent(it.icon) : i % 2 === 0 ? Truck : ShieldCheck;
+            return (
               <div
-                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
-                  isDark ? 'bg-white/10 text-[#F9EEF1]' : 'bg-[#F9EEF1] text-[#C25972]'
+                key={i}
+                style={
+                  isTiles
+                    ? {
+                        backgroundColor: s.backgroundColor || '#FFFFFF',
+                        borderColor,
+                        color: inkColor,
+                      }
+                    : undefined
+                }
+                className={`flex items-center gap-3.5 ${
+                  isTiles ? 'rounded-2xl border p-4 shadow-2xs' : ''
                 }`}
               >
-                {i % 2 === 0 ? (
-                  <Truck className="h-4 w-4" />
-                ) : (
-                  <ShieldCheck className="h-4 w-4" />
-                )}
+                <div
+                  style={{ backgroundColor: iconBg, color: iconColor }}
+                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl"
+                >
+                  <TileIcon className="h-5 w-5" />
+                </div>
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-bold">{it.title}</p>
+                  <p
+                    style={mutedColor ? { color: mutedColor } : undefined}
+                    className={`truncate text-xs ${mutedColor ? '' : 'opacity-70'}`}
+                  >
+                    {it.desc}
+                  </p>
+                </div>
               </div>
-              <div>
-                <p className="text-xs font-bold">{it.title}</p>
-                <p className="text-[11px] opacity-70">{it.desc}</p>
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       );
     }
