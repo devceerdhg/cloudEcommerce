@@ -128,8 +128,20 @@ fi
 
 FROM_COMMIT="$(git rev-parse HEAD)"
 
-# Ensure no dirty tracked files would be overwritten
-if [[ -n "$(git status --porcelain --untracked-files=no)" ]]; then
+purge_installer_files() {
+  # Keep installed production servers free of setup/installer files.
+  if [[ -f "$REPO_ROOT/backend/.installed.lock" ]] || grep -qE '^\s*MONGO_URI\s*=\s*[^[:space:]]+' "$REPO_ROOT/backend/.env" 2>/dev/null; then
+    rm -rf "$REPO_ROOT/backend/.setup-key" \
+           "$REPO_ROOT/backend/src/installer" \
+           "$REPO_ROOT/frontend/src/features/install" \
+           "$REPO_ROOT/scripts/bootstrap.sh" || true
+    rm -f "$REPO_ROOT/frontend/dist/assets"/InstallWizardPage-*.js || true
+  fi
+}
+
+# Ensure no dirty tracked files would be overwritten (ignore intentionally purged installer files)
+DIRTY_NON_INSTALLER="$(git status --porcelain --untracked-files=no | grep -vE '^ ?D[[:space:]]+(backend/src/installer/|frontend/src/features/install/|scripts/bootstrap\.sh)' || true)"
+if [[ -n "$DIRTY_NON_INSTALLER" ]]; then
   rollback
 fi
 
@@ -177,6 +189,9 @@ reload_pm2 || rollback
 wait_for_health || rollback
 
 rm -rf "$DIST_BACKUP" || true
+
+# Re-remove installer/setup files on installed sites after pulling a new release
+purge_installer_files
 
 # Persist installed version and clear release cache
 node -e '

@@ -3,9 +3,14 @@ import { isSetupMode } from './config/installState.js';
 const startServer = async () => {
   // First-time deployments without .env boot into the clean Browser Setup Wizard.
   if (isSetupMode()) {
-    const { startSetupServer } = await import('./installer/setupServer.js');
-    startSetupServer();
-    return;
+    try {
+      const { startSetupServer } = await import('./installer/setupServer.js');
+      startSetupServer();
+      return;
+    } catch {
+      console.error('Setup files have been removed and backend/.env is missing. Please restore backend/.env.');
+      process.exit(1);
+    }
   }
 
   const [

@@ -268,6 +268,17 @@ function AdminFallback() {
   );
 }
 
+function InstallRouteGuard() {
+  if (typeof window !== 'undefined' && sessionStorage.getItem('__app_installed') === '1') {
+    return <Navigate to="/" replace />;
+  }
+  return (
+    <PageSuspense>
+      <InstallWizardPage />
+    </PageSuspense>
+  );
+}
+
 function AdminIndexRedirect() {
   const user = useAuthStore((s) => s.user);
   return <Navigate to={firstAllowedAdminRoute(user)} replace />;
@@ -340,7 +351,7 @@ export default function App() {
         <TrackingManager />
         <RouteProgressBar />
         <Routes>
-          <Route path="/install" element={<PageSuspense><InstallWizardPage /></PageSuspense>} />
+          <Route path="/install" element={<InstallRouteGuard />} />
           <Route path="/lp/:slug" element={<PageSuspense><FunnelLandingPage /></PageSuspense>} />
           <Route path="/page/:slug" element={<PageSuspense><CmsPageView /></PageSuspense>} />
           {/* Storefront */}

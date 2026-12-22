@@ -278,22 +278,47 @@ export function startSetupServer() {
       fs.writeFileSync(envTmp, envLines, { mode: 0o600 });
       fs.renameSync(envTmp, paths.envFile);
 
-      // 3. Write permanent lock & delete one-time setup key
+      // 3. Write permanent lock & delete ALL install/setup files automatically
       fs.writeFileSync(
         paths.lockFile,
         JSON.stringify({ installedAt: new Date().toISOString(), version: '1.0.0' }, null, 2),
         { mode: 0o600 }
       );
+
+      const cleanupTargets = [
+        paths.setupKeyFile,
+        path.join(paths.backendRoot, 'src', 'installer'),
+        path.join(paths.repoRoot, 'frontend', 'src', 'features', 'install'),
+        path.join(paths.repoRoot, 'scripts', 'bootstrap.sh'),
+      ];
+      for (const target of cleanupTargets) {
+        try {
+          if (fs.existsSync(target)) {
+            fs.rmSync(target, { recursive: true, force: true });
+          }
+        } catch {
+          // Non-fatal: .installed.lock already permanently disables Setup Mode
+        }
+      }
+
+      // Note: also remove any stale frontend InstallWizard chunk from dist/assets
       try {
-        if (fs.existsSync(paths.setupKeyFile)) fs.unlinkSync(paths.setupKeyFile);
+        const assetsDir = path.join(paths.frontendDist, 'assets');
+        if (fs.existsSync(assetsDir)) {
+          for (const file of fs.readdirSync(assetsDir)) {
+            if (/^InstallWizardPage-.*\.js$/i.test(file)) {
+              fs.unlinkSync(path.join(assetsDir, file));
+            }
+          }
+        }
       } catch {
-        // ignore
+        // non-fatal
       }
 
       res.status(200).json({
         success: true,
         data: { installed: true, redirectUrl: '/login' },
-        message: 'Installation complete! Restarting into live mode...',
+        message: 'Installation complete! Setup files removed. Restarting into live mode...',
       });
 
       // 4. Exit cleanly so PM2 / cPanel auto-restarts directly in Production Mode
@@ -303,6 +328,12 @@ export function startSetupServer() {
       }, 600);
     } catch (err) {
       installing = false;
+      try {
+        const envTmp = `${paths.envFile}.tmp`;
+        if (fs.existsSync(envTmp)) fs.unlinkSync(envTmp);
+      } catch {
+        // ignore
+      }
       await mongoose.disconnect().catch(() => {});
       return res.status(500).json({
         success: false,
