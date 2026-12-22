@@ -130,9 +130,9 @@ module.exports = {
 EOF
 
   if pm2 describe "$PM2_NAME" >/dev/null 2>&1; then
-    pm2 reload "$PM2_NAME" --update-env
+    PORT="$PORT" NODE_ENV=production pm2 reload "$PM2_NAME" --update-env
   else
-    (cd backend && pm2 start ecosystem.site.local.cjs)
+    (cd backend && PORT="$PORT" NODE_ENV=production pm2 start ./src/server.js --name "$PM2_NAME" --max-memory-restart 500M --update-env)
   fi
   pm2 save || true
 fi
