@@ -207,8 +207,22 @@ export const getProducts = asyncHandler(async (req, res) => {
 });
 
 export const getProductBySlug = asyncHandler(async (req, res) => {
-  const data = await cached(`products:slug:${req.params.slug}`, 30 * 1000, async () => {
-    const product = await Product.findOne({ slug: req.params.slug, isActive: true })
+  const rawSlug = String(req.params.slug || '').trim();
+  const slugCandidates = new Set([rawSlug]);
+  try {
+    const decoded = decodeURIComponent(rawSlug).trim();
+    if (decoded) {
+      slugCandidates.add(decoded);
+      slugCandidates.add(encodeURIComponent(decoded));
+      slugCandidates.add(encodeURIComponent(decoded).toLowerCase());
+    }
+  } catch {
+    // ignore malformed URI sequence
+  }
+  const candidates = [...slugCandidates].filter(Boolean);
+
+  const data = await cached(`products:slug:${rawSlug}`, 30 * 1000, async () => {
+    const product = await Product.findOne({ slug: { $in: candidates }, isActive: true })
       .populate('category', 'name slug')
       .lean();
 

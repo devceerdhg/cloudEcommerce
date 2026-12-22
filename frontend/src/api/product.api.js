@@ -9,7 +9,7 @@ export const productApi = {
     return data.data;
   },
   getProductBySlug: async (slug) => {
-    const { data } = await apiClient.get(`/products/${slug}`);
+    const { data } = await apiClient.get(`/products/${encodeURIComponent(slug)}`);
     return data.data;
   },
 };
