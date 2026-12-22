@@ -16,6 +16,11 @@ import {
   DEFAULT_MINT_CONFIG,
   DEFAULT_ORGANIC_CONFIG,
   DEFAULT_SITE_THEME_CONFIG,
+  DEFAULT_ROSE_CONFIG,
+  ROSE_COLOR_PRESETS,
+  MEGABAZAAR_COLOR_PRESETS,
+  TECHMALL_COLOR_PRESETS,
+  VELVETMART_COLOR_PRESETS,
   DEFAULT_TECHMALL_CONFIG,
   DEFAULT_VELVETMART_CONFIG,
   FASHION_COLOR_PRESETS,
@@ -853,6 +858,148 @@ export const useAdminMockStore = create((set, get) => ({
         },
       };
     }),
+
+  updateRoseConfig: (patch) =>
+    updateAndSync(set, get, 'siteThemeConfig', (s) => {
+      const current = s.siteThemeConfig ?? DEFAULT_SITE_THEME_CONFIG;
+      return {
+        ...current,
+        default: {
+          ...(current.default ?? DEFAULT_ROSE_CONFIG),
+          ...patch,
+        },
+      };
+    }),
+
+  applyRoseColorPreset: (presetId) =>
+    updateAndSync(set, get, 'siteThemeConfig', (s) => {
+      const preset = ROSE_COLOR_PRESETS.find((p) => p.id === presetId) || ROSE_COLOR_PRESETS[0];
+      const current = s.siteThemeConfig ?? DEFAULT_SITE_THEME_CONFIG;
+      return {
+        ...current,
+        default: {
+          ...(current.default ?? DEFAULT_ROSE_CONFIG),
+          presetId: preset.id,
+          primaryColor: preset.primaryColor,
+          primaryDarkColor: preset.primaryDarkColor,
+          tintColor: preset.tintColor,
+          canvasColor: preset.canvasColor,
+          inkColor: preset.inkColor,
+          mutedColor: preset.mutedColor,
+          lineColor: preset.lineColor,
+        },
+      };
+    }),
+
+  resetRoseConfig: () =>
+    updateAndSync(set, get, 'siteThemeConfig', (s) => ({
+      ...(s.siteThemeConfig ?? DEFAULT_SITE_THEME_CONFIG),
+      default: DEFAULT_ROSE_CONFIG,
+    })),
+
+  applyMegaBazaarPreset: (presetId) =>
+    updateAndSync(set, get, 'siteThemeConfig', (s) => {
+      const preset =
+        MEGABAZAAR_COLOR_PRESETS.find((p) => p.id === presetId) || MEGABAZAAR_COLOR_PRESETS[0];
+      const current = s.siteThemeConfig ?? DEFAULT_SITE_THEME_CONFIG;
+      return {
+        ...current,
+        megabazaar: {
+          ...(current.megabazaar ?? DEFAULT_MEGABAZAAR_CONFIG),
+          presetId: preset.id,
+          primaryColor: preset.primaryColor,
+          primaryDarkColor: preset.primaryDarkColor,
+          accentColor: preset.accentColor,
+          canvasColor: preset.canvasColor,
+          tintColor: preset.tintColor,
+          inkColor: preset.inkColor,
+          mutedColor: preset.mutedColor,
+          lineColor: preset.lineColor,
+        },
+      };
+    }),
+
+  resetMegaBazaarConfig: () =>
+    updateAndSync(set, get, 'siteThemeConfig', (s) => ({
+      ...(s.siteThemeConfig ?? DEFAULT_SITE_THEME_CONFIG),
+      megabazaar: DEFAULT_MEGABAZAAR_CONFIG,
+    })),
+
+  applyTechMallPreset: (presetId) =>
+    updateAndSync(set, get, 'siteThemeConfig', (s) => {
+      const preset =
+        TECHMALL_COLOR_PRESETS.find((p) => p.id === presetId) || TECHMALL_COLOR_PRESETS[0];
+      const current = s.siteThemeConfig ?? DEFAULT_SITE_THEME_CONFIG;
+      return {
+        ...current,
+        techmall: {
+          ...(current.techmall ?? DEFAULT_TECHMALL_CONFIG),
+          presetId: preset.id,
+          primaryColor: preset.primaryColor,
+          primaryDarkColor: preset.primaryDarkColor,
+          accentColor: preset.accentColor,
+          darkColor: preset.darkColor,
+          canvasColor: preset.canvasColor,
+          tintColor: preset.tintColor,
+          inkColor: preset.inkColor,
+          mutedColor: preset.mutedColor,
+          lineColor: preset.lineColor,
+        },
+      };
+    }),
+
+  resetTechMallConfig: () =>
+    updateAndSync(set, get, 'siteThemeConfig', (s) => ({
+      ...(s.siteThemeConfig ?? DEFAULT_SITE_THEME_CONFIG),
+      techmall: DEFAULT_TECHMALL_CONFIG,
+    })),
+
+  applyVelvetMartPreset: (presetId) =>
+    updateAndSync(set, get, 'siteThemeConfig', (s) => {
+      const preset =
+        VELVETMART_COLOR_PRESETS.find((p) => p.id === presetId) || VELVETMART_COLOR_PRESETS[0];
+      const current = s.siteThemeConfig ?? DEFAULT_SITE_THEME_CONFIG;
+      return {
+        ...current,
+        velvetmart: {
+          ...(current.velvetmart ?? DEFAULT_VELVETMART_CONFIG),
+          presetId: preset.id,
+          primaryColor: preset.primaryColor,
+          primaryDarkColor: preset.primaryDarkColor,
+          accentColor: preset.accentColor,
+          secondaryColor: preset.secondaryColor,
+          canvasColor: preset.canvasColor,
+          tintColor: preset.tintColor,
+          inkColor: preset.inkColor,
+          mutedColor: preset.mutedColor,
+          lineColor: preset.lineColor,
+        },
+      };
+    }),
+
+  resetVelvetMartConfig: () =>
+    updateAndSync(set, get, 'siteThemeConfig', (s) => ({
+      ...(s.siteThemeConfig ?? DEFAULT_SITE_THEME_CONFIG),
+      velvetmart: DEFAULT_VELVETMART_CONFIG,
+    })),
+
+  resetCircuitProConfig: () =>
+    updateAndSync(set, get, 'siteThemeConfig', (s) => ({
+      ...(s.siteThemeConfig ?? DEFAULT_SITE_THEME_CONFIG),
+      circuitpro: DEFAULT_CIRCUITPRO_CONFIG,
+    })),
+
+  resetKasaConfig: () =>
+    updateAndSync(set, get, 'siteThemeConfig', (s) => ({
+      ...(s.siteThemeConfig ?? DEFAULT_SITE_THEME_CONFIG),
+      kasa: DEFAULT_KASA_CONFIG,
+    })),
+
+  resetFolioConfig: () =>
+    updateAndSync(set, get, 'siteThemeConfig', (s) => ({
+      ...(s.siteThemeConfig ?? DEFAULT_SITE_THEME_CONFIG),
+      folio: DEFAULT_FOLIO_CONFIG,
+    })),
 
   updateTechMallConfig: (patch) =>
     updateAndSync(set, get, 'siteThemeConfig', (s) => {

@@ -30,7 +30,13 @@ export function Navbar({ onOpenSearch }) {
   const cartBumpKey = useCartStore((s) => s.cartBumpKey);
   const openDrawer = useCartStore((s) => s.openDrawer);
   const wishlistCount = useWishlistStore((s) => s.items.length);
-  const announcementText = useAdminMockStore((s) => s.storefrontCms.announcementText);
+  const cmsAnnouncementText = useAdminMockStore((s) => s.storefrontCms.announcementText);
+  const roseAnnouncement = useAdminMockStore((s) => s.siteThemeConfig?.default?.announcementText);
+  const announcementText =
+    roseAnnouncement &&
+    roseAnnouncement !== 'Free delivery over ৳2,500 · Cash on Delivery nationwide · Code ROSE10'
+      ? roseAnnouncement
+      : cmsAnnouncementText;
   const storeName = useAdminMockStore((s) => s.generalSettings.storeName);
   const logoUrl = useAdminMockStore((s) => s.generalSettings.logoUrl);
   const { t } = useTranslation();

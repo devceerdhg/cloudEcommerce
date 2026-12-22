@@ -337,9 +337,15 @@ export function KasaHomePage() {
                 {heroIdx === 0 ? cfg.heroEyebrow : activeHero.eyebrow}
               </p>
               <h1 className="kasa-serif text-[46px] font-light leading-[1.02] tracking-tight text-[#2A241E] sm:text-[58px] xl:text-[64px]">
-                {activeHero.titleA}
-                <br />
-                <em className="italic font-normal text-[#B85D3B]">{activeHero.titleItalic}</em>
+                {heroIdx === 0 && cfg.heroTitle && cfg.heroTitle !== 'Timeless form for quiet living.' ? (
+                  cfg.heroTitle
+                ) : (
+                  <>
+                    {activeHero.titleA}
+                    <br />
+                    <em className="italic font-normal text-[#B85D3B]">{activeHero.titleItalic}</em>
+                  </>
+                )}
               </h1>
               <p className="max-w-md text-[14px] leading-relaxed text-[#6E6256]">
                 {heroIdx === 0 ? cfg.heroSubtitle : activeHero.subtitle}

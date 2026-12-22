@@ -37,6 +37,23 @@ import {
   ORGANIC_COLOR_PRESETS,
 } from '../../../utils/siteThemeDefaults';
 import { useConfirm } from '../../../components/common/ConfirmDialog';
+import { DedicatedThemeCustomizer, DEDICATED_CUSTOMIZER_IDS } from './DedicatedThemeCustomizers';
+
+const CUSTOMIZER_THEME_PILLS = [
+  { id: 'default', label: 'Rose Editorial', dot: '#BA566F' },
+  { id: 'marketplace', label: 'Marketplace Pro', dot: '#EA580C' },
+  { id: 'megabazaar', label: 'MegaBazaar', dot: '#EE4D2D' },
+  { id: 'techmall', label: 'NexTech Mall', dot: '#2563EB' },
+  { id: 'velvetmart', label: 'VelvetMart', dot: '#3730A3' },
+  { id: 'circuitpro', label: 'CircuitPro Electro', dot: '#FED700' },
+  { id: 'kasa', label: 'KASA Atelier', dot: '#B85D3B' },
+  { id: 'folio', label: 'Folio & Quill', dot: '#1E3F35' },
+  { id: 'fashion', label: 'Atelier Fashion', dot: '#111111' },
+  { id: 'organic', label: 'Pure Harvest', dot: '#1B4332' },
+  { id: 'mint', label: 'Botanica Mint', dot: '#1C5B47' },
+  { id: 'citrus', label: 'Citrus Meadow', dot: '#5F9C3F' },
+  { id: 'harvest', label: 'Mango Berry', dot: '#F43F5E' },
+];
 
 const CUSTOMIZER_TABS = [
   { id: 'palette', label: 'Colors & Style', icon: Palette },
@@ -92,6 +109,8 @@ export function SiteThemeCustomizerPanel() {
   };
 
   const [subTab, setSubTab] = useState('palette');
+  const [customizeThemeId, setCustomizeThemeId] = useState(null);
+  const effectiveCustomizeId = customizeThemeId || activeTheme;
   const [uploadingTarget, setUploadingTarget] = useState(null);
   const [selectedCategoryId, setSelectedCategoryId] = useState('all');
   const [showManageCategories, setShowManageCategories] = useState(false);
@@ -204,6 +223,7 @@ export function SiteThemeCustomizerPanel() {
 
   const handleThemeSwitch = (themeId) => {
     setActiveSiteTheme(themeId);
+    setCustomizeThemeId(themeId);
     toast.success(
       themeId === 'marketplace'
         ? 'Activated Marketplace Pro Theme across the storefront!'
@@ -1882,8 +1902,67 @@ export function SiteThemeCustomizerPanel() {
         </div>
       </div>
 
+      {/* Dedicated Customizer Switcher Bar — All 13 Storefront Themes */}
+      <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Sliders className="h-4 w-4 text-indigo-600" />
+            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-800">
+              Dedicated Theme Customizer Panels (13 / 13 Ready)
+            </h2>
+          </div>
+          {effectiveCustomizeId !== activeTheme && (
+            <button
+              type="button"
+              onClick={() => handleThemeSwitch(effectiveCustomizeId)}
+              className="inline-flex items-center gap-1.5 rounded-full bg-indigo-600 px-3 py-1 text-[11px] font-bold text-white transition hover:bg-indigo-700"
+            >
+              Activate &ldquo;{CUSTOMIZER_THEME_PILLS.find((p) => p.id === effectiveCustomizeId)?.label}&rdquo;
+            </button>
+          )}
+        </div>
+        <div className="flex flex-wrap gap-1.5">
+          {CUSTOMIZER_THEME_PILLS.map((pill) => {
+            const isSelected = effectiveCustomizeId === pill.id;
+            const isLive = activeTheme === pill.id;
+            return (
+              <button
+                key={pill.id}
+                type="button"
+                onClick={() => setCustomizeThemeId(pill.id)}
+                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-semibold transition ${
+                  isSelected
+                    ? 'border-indigo-600 bg-indigo-600 text-white shadow-2xs'
+                    : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-indigo-300 hover:bg-white'
+                }`}
+              >
+                <span
+                  className="h-2.5 w-2.5 rounded-full border border-white/60"
+                  style={{ backgroundColor: pill.dot }}
+                />
+                <span>{pill.label}</span>
+                {isLive && (
+                  <span
+                    className={`rounded-full px-1.5 py-0.2 text-[9px] font-extrabold uppercase ${
+                      isSelected ? 'bg-white/25 text-white' : 'bg-emerald-100 text-emerald-700'
+                    }`}
+                  >
+                    Live
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Dedicated Customizer Panels for Default, MegaBazaar, NexTech, VelvetMart, CircuitPro, KASA & Folio */}
+      {DEDICATED_CUSTOMIZER_IDS.includes(effectiveCustomizeId) && (
+        <DedicatedThemeCustomizer key={effectiveCustomizeId} themeId={effectiveCustomizeId} />
+      )}
+
       {/* Mango Berry Harvest Theme Customizer */}
-      {activeTheme === 'harvest' && (
+      {effectiveCustomizeId === 'harvest' && (
         <div className="space-y-5 rounded-2xl border border-slate-200 bg-white p-6">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
             <div className="flex items-center gap-2.5">
@@ -1988,7 +2067,7 @@ export function SiteThemeCustomizerPanel() {
       )}
 
       {/* Citrus Meadow Theme Customizer */}
-      {activeTheme === 'citrus' && (
+      {effectiveCustomizeId === 'citrus' && (
         <div className="space-y-5 rounded-2xl border border-slate-200 bg-white p-6">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
             <div className="flex items-center gap-2.5">
@@ -2107,7 +2186,7 @@ export function SiteThemeCustomizerPanel() {
       )}
 
       {/* Botanica Mint Theme Customizer */}
-      {activeTheme === 'mint' && (
+      {effectiveCustomizeId === 'mint' && (
         <div className="space-y-5 rounded-2xl border border-slate-200 bg-white p-6">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
             <div className="flex items-center gap-2.5">
@@ -2239,7 +2318,7 @@ export function SiteThemeCustomizerPanel() {
       )}
 
       {/* Pure Harvest Organic Theme Customizer */}
-      {(activeTheme === 'organic' || selectedCategoryId === 'organic') && (
+      {effectiveCustomizeId === 'organic' && (
         <div className="space-y-5 rounded-2xl border border-slate-200 bg-white p-6">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
             <div className="flex items-center gap-2.5">
@@ -2392,7 +2471,7 @@ export function SiteThemeCustomizerPanel() {
       )}
 
       {/* Atelier Fashion Theme Customizer */}
-      {(activeTheme === 'fashion' || selectedCategoryId === 'fashion') && (
+      {effectiveCustomizeId === 'fashion' && (
         <div className="space-y-5 rounded-2xl border border-slate-200 bg-white p-6">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
             <div className="flex items-center gap-2.5">
@@ -2539,6 +2618,7 @@ export function SiteThemeCustomizerPanel() {
       )}
 
       {/* Marketplace Theme Customizer Studio */}
+      {effectiveCustomizeId === 'marketplace' && (
       <div className="rounded-2xl border border-slate-200 bg-white p-6 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
           <div className="flex items-center gap-2.5">
@@ -3200,6 +3280,7 @@ export function SiteThemeCustomizerPanel() {
           </div>
         )}
       </div>
+      )}
     </div>
   );
 }

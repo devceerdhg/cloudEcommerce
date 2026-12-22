@@ -102,6 +102,7 @@ import {
   DEFAULT_CIRCUITPRO_CONFIG,
   DEFAULT_KASA_CONFIG,
   DEFAULT_FOLIO_CONFIG,
+  DEFAULT_ROSE_CONFIG,
   DEFAULT_CITRUS_CONFIG,
   DEFAULT_FASHION_CONFIG,
   DEFAULT_HARVEST_CONFIG,
@@ -141,6 +142,7 @@ export function MainLayout() {
   const cp = useAdminMockStore((s) => s.siteThemeConfig?.circuitpro) || DEFAULT_CIRCUITPRO_CONFIG;
   const ks = useAdminMockStore((s) => s.siteThemeConfig?.kasa) || DEFAULT_KASA_CONFIG;
   const fl = useAdminMockStore((s) => s.siteThemeConfig?.folio) || DEFAULT_FOLIO_CONFIG;
+  const def = useAdminMockStore((s) => s.siteThemeConfig?.default) || DEFAULT_ROSE_CONFIG;
   const user = useAuthStore((s) => s.user);
   const location = useLocation();
   const mainRef = useRef(null);
@@ -166,9 +168,21 @@ export function MainLayout() {
     const root = document.documentElement;
     root.setAttribute('data-site-theme', activeTheme);
     if (!isMarketplace && !isMegaBazaar && !isTechMall && !isVelvetMart && !isCircuitPro && !isKasa && !isFolio && !isFashion && !isOrganic && !isMint && !isCitrus && !isHarvest) {
-      THEME_CSS_VARS.forEach((v) => root.style.removeProperty(v));
+      root.style.setProperty('--color-canvas', def.canvasColor || '#FAF8F6');
+      root.style.setProperty('--color-ink', def.inkColor || '#272023');
+      root.style.setProperty('--color-ink-muted', def.mutedColor || '#5C4F54');
+      root.style.setProperty('--color-line', def.lineColor || '#E8E0E3');
+      root.style.setProperty('--color-rose-brand', def.primaryColor || '#BA566F');
+      root.style.setProperty('--color-rose-deep', def.primaryDarkColor || '#9C4258');
+      root.style.setProperty('--color-rose-tint', def.tintColor || '#F9F0F2');
+      if (def.headingFont === 'sans') {
+        root.style.setProperty('--font-serif', '"DM Sans", "Hind Siliguri", "Plus Jakarta Sans", system-ui, sans-serif');
+      } else {
+        root.style.removeProperty('--font-serif');
+      }
       return () => {
         root.removeAttribute('data-site-theme');
+        THEME_CSS_VARS.forEach((v) => root.style.removeProperty(v));
       };
     }
 
@@ -409,6 +423,36 @@ export function MainLayout() {
     isFolio,
     fl.canvasColor,
     fl.primaryColor,
+    fl.primaryDarkColor,
+    fl.inkColor,
+    fl.lineColor,
+    ks.primaryDarkColor,
+    ks.inkColor,
+    ks.lineColor,
+    cp.voltColor,
+    cp.primaryDarkColor,
+    cp.inkColor,
+    cp.lineColor,
+    cp.tintColor,
+    mb.primaryDarkColor,
+    mb.tintColor,
+    mb.inkColor,
+    mb.lineColor,
+    tm.primaryDarkColor,
+    tm.tintColor,
+    tm.inkColor,
+    tm.lineColor,
+    vm.primaryDarkColor,
+    vm.tintColor,
+    vm.inkColor,
+    vm.lineColor,
+    def.canvasColor,
+    def.primaryColor,
+    def.primaryDarkColor,
+    def.tintColor,
+    def.inkColor,
+    def.lineColor,
+    def.headingFont,
     ks.canvasColor,
     ks.primaryColor,
     cp.canvasColor,

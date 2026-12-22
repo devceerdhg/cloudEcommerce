@@ -486,9 +486,15 @@ export function CircuitProHomePage() {
                     {heroIdx === 0 ? cfg.heroEyebrow : activeSlide.eyebrow}
                   </span>
                   <h1 className="text-[36px] font-light leading-[1.06] tracking-[-0.02em] text-[#333E48] sm:text-[50px] lg:text-[54px]">
-                    {activeSlide.titleLine1}
-                    <br />
-                    <strong className="font-extrabold">{activeSlide.titleLine2}</strong>
+                    {heroIdx === 0 && cfg.heroTitle && cfg.heroTitle !== 'Under favorable smartwatches & tech' ? (
+                      <strong className="font-extrabold">{cfg.heroTitle}</strong>
+                    ) : (
+                      <>
+                        {activeSlide.titleLine1}
+                        <br />
+                        <strong className="font-extrabold">{activeSlide.titleLine2}</strong>
+                      </>
+                    )}
                   </h1>
                   <div className="pt-1">
                     <span className="block text-[11.5px] font-extrabold uppercase tracking-[0.16em] text-[#76808A]">

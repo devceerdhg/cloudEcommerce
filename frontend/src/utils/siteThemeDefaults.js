@@ -747,6 +747,203 @@ export const DEFAULT_HARVEST_CONFIG = {
   showBenefits: true,
 };
 
+export const ROSE_COLOR_PRESETS = [
+  {
+    id: 'dusty-rose',
+    name: 'Dusty Rose Editorial (Default)',
+    desc: 'Warm porcelain ivory #FAF8F6, dusty rose #BA566F & espresso ink #272023',
+    primaryColor: '#BA566F',
+    primaryDarkColor: '#9C4258',
+    tintColor: '#F9F0F2',
+    canvasColor: '#FAF8F6',
+    inkColor: '#272023',
+    mutedColor: '#5C4F54',
+    lineColor: '#E8E0E3',
+  },
+  {
+    id: 'champagne-mauve',
+    name: 'Champagne & Mauve',
+    desc: 'Soft blush porcelain paired with refined antique mauve accents',
+    primaryColor: '#9B596F',
+    primaryDarkColor: '#7D4155',
+    tintColor: '#F6EEF1',
+    canvasColor: '#FBF9F7',
+    inkColor: '#261D21',
+    mutedColor: '#66575D',
+    lineColor: '#E5DCE0',
+  },
+  {
+    id: 'terracotta-ivory',
+    name: 'Warm Terracotta Ivory',
+    desc: 'Sun-baked clay accent over clean warm alabaster boutique canvas',
+    primaryColor: '#B8624B',
+    primaryDarkColor: '#964B37',
+    tintColor: '#FBF0EC',
+    canvasColor: '#FAF8F5',
+    inkColor: '#261F1C',
+    mutedColor: '#655650',
+    lineColor: '#E8DFDA',
+  },
+  {
+    id: 'velvet-plum',
+    name: 'Velvet Plum Luxe',
+    desc: 'Evening-wear plum editorial palette for jewelry & luxury gifting',
+    primaryColor: '#7C3E66',
+    primaryDarkColor: '#5E2B4C',
+    tintColor: '#F4ECF1',
+    canvasColor: '#FAF8FA',
+    inkColor: '#231A20',
+    mutedColor: '#5E4E58',
+    lineColor: '#E4DAE0',
+  },
+];
+
+export const DEFAULT_ROSE_CONFIG = {
+  presetId: 'dusty-rose',
+  primaryColor: '#BA566F',
+  primaryDarkColor: '#9C4258',
+  tintColor: '#F9F0F2',
+  canvasColor: '#FAF8F6',
+  inkColor: '#272023',
+  mutedColor: '#5C4F54',
+  lineColor: '#E8E0E3',
+  hotlineText: '+880 1700-000000',
+  announcementText: 'Free delivery over ৳2,500 · Cash on Delivery nationwide · Code ROSE10',
+  headingFont: 'serif', // 'serif' | 'sans'
+};
+
+export const MEGABAZAAR_COLOR_PRESETS = [
+  {
+    id: 'crimson-flash',
+    name: 'Crimson Flash (Default)',
+    desc: 'High-energy Shopee/Daraz coral-orange #EE4D2D & amber lightning deals',
+    primaryColor: '#EE4D2D',
+    primaryDarkColor: '#C83B1F',
+    accentColor: '#F59E0B',
+    canvasColor: '#F5F5F5',
+    tintColor: '#FFF1EE',
+    inkColor: '#1F2937',
+    mutedColor: '#6B7280',
+    lineColor: '#E5E7EB',
+  },
+  {
+    id: 'sunset-coral',
+    name: 'Sunset Ruby Deals',
+    desc: 'Bold ruby-red mega sale energy with warm gold highlights',
+    primaryColor: '#E11D48',
+    primaryDarkColor: '#BE123C',
+    accentColor: '#FBBF24',
+    canvasColor: '#F4F4F6',
+    tintColor: '#FFF1F2',
+    inkColor: '#18181B',
+    mutedColor: '#6B7280',
+    lineColor: '#E4E4E7',
+  },
+  {
+    id: 'electric-amber',
+    name: 'Electric Amber Mart',
+    desc: 'Bright tiger-orange retail energy suited for daily flash bundles',
+    primaryColor: '#EA580C',
+    primaryDarkColor: '#C2410C',
+    accentColor: '#0EA5E9',
+    canvasColor: '#F5F5F5',
+    tintColor: '#FFF7ED',
+    inkColor: '#1F2937',
+    mutedColor: '#6B7280',
+    lineColor: '#E5E7EB',
+  },
+];
+
+export const TECHMALL_COLOR_PRESETS = [
+  {
+    id: 'cyber-cobalt',
+    name: 'Cyber Cobalt (Default)',
+    desc: 'Deep slate #0F172A with cobalt blue #2563EB & neon cyan #06B6D4',
+    primaryColor: '#2563EB',
+    primaryDarkColor: '#1D4ED8',
+    accentColor: '#06B6D4',
+    darkColor: '#0F172A',
+    canvasColor: '#F1F5F9',
+    tintColor: '#EFF6FF',
+    inkColor: '#0F172A',
+    mutedColor: '#475569',
+    lineColor: '#CBD5E1',
+  },
+  {
+    id: 'emerald-matrix',
+    name: 'Emerald Matrix Lab',
+    desc: 'Obsidian carbon paired with precision emerald & teal telemetry accents',
+    primaryColor: '#059669',
+    primaryDarkColor: '#047857',
+    accentColor: '#14B8A6',
+    darkColor: '#06120E',
+    canvasColor: '#F0F5F3',
+    tintColor: '#ECFDF5',
+    inkColor: '#06120E',
+    mutedColor: '#475569',
+    lineColor: '#CBD5D1',
+  },
+  {
+    id: 'violet-quantum',
+    name: 'Violet Quantum Pro',
+    desc: 'High-contrast midnight navy with electric violet & sky highlights',
+    primaryColor: '#7C3AED',
+    primaryDarkColor: '#6D28D9',
+    accentColor: '#38BDF8',
+    darkColor: '#0C0A1F',
+    canvasColor: '#F3F2F8',
+    tintColor: '#F5F3FF',
+    inkColor: '#0C0A1F',
+    mutedColor: '#4B5563',
+    lineColor: '#D4D0E5',
+  },
+];
+
+export const VELVETMART_COLOR_PRESETS = [
+  {
+    id: 'royal-prime',
+    name: 'Royal Indigo & Gold (Default)',
+    desc: 'Flagship department store indigo #3730A3 with warm amber gold #D97706',
+    primaryColor: '#3730A3',
+    primaryDarkColor: '#312E81',
+    accentColor: '#D97706',
+    secondaryColor: '#6366F1',
+    canvasColor: '#F8F9FC',
+    tintColor: '#EEF2FF',
+    inkColor: '#18181B',
+    mutedColor: '#52525B',
+    lineColor: '#E4E4E7',
+  },
+  {
+    id: 'emerald-prime',
+    name: 'Emerald Reserve & Gold',
+    desc: 'Elevated forest-emerald department club with antique gold badges',
+    primaryColor: '#065F46',
+    primaryDarkColor: '#064E3B',
+    accentColor: '#D97706',
+    secondaryColor: '#10B981',
+    canvasColor: '#F6F9F8',
+    tintColor: '#ECFDF5',
+    inkColor: '#141B18',
+    mutedColor: '#525B57',
+    lineColor: '#DCE3E0',
+  },
+  {
+    id: 'burgundy-prime',
+    name: 'Burgundy Club & Champagne',
+    desc: 'Rich heritage wine-red department store with brushed amber accents',
+    primaryColor: '#881337',
+    primaryDarkColor: '#4C0519',
+    accentColor: '#B45309',
+    secondaryColor: '#E11D48',
+    canvasColor: '#FAF8F9',
+    tintColor: '#FFF1F2',
+    inkColor: '#1C1618',
+    mutedColor: '#5C5054',
+    lineColor: '#E6DCE0',
+  },
+];
+
 export const DEFAULT_MEGABAZAAR_CONFIG = {
   presetId: 'crimson-flash',
   primaryColor: '#EE4D2D',
@@ -1031,6 +1228,7 @@ export const DEFAULT_THEME_ASSIGNMENTS = {
 
 export const DEFAULT_SITE_THEME_CONFIG = {
   activeTheme: 'default', // 'default' | 'marketplace' | 'megabazaar' | 'techmall' | 'velvetmart' | 'circuitpro' | 'kasa' | 'folio' | 'fashion' | 'organic' | 'mint' | 'citrus' | 'harvest'
+  default: DEFAULT_ROSE_CONFIG,
   marketplace: DEFAULT_MARKETPLACE_CONFIG,
   megabazaar: DEFAULT_MEGABAZAAR_CONFIG,
   techmall: DEFAULT_TECHMALL_CONFIG,
@@ -1049,6 +1247,7 @@ export const DEFAULT_SITE_THEME_CONFIG = {
 
 export function mergeSiteThemeConfig(remote) {
   if (!remote || typeof remote !== 'object') return DEFAULT_SITE_THEME_CONFIG;
+  const def = remote.default || {};
   const mp = remote.marketplace || {};
   const mb = remote.megabazaar || {};
   const tm = remote.techmall || {};
@@ -1083,6 +1282,10 @@ export function mergeSiteThemeConfig(remote) {
   const active = validThemes.includes(remote.activeTheme) ? remote.activeTheme : 'default';
   return {
     activeTheme: active,
+    default: {
+      ...DEFAULT_ROSE_CONFIG,
+      ...def,
+    },
     marketplace: {
       ...DEFAULT_MARKETPLACE_CONFIG,
       ...mp,

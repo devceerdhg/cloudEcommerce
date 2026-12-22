@@ -297,7 +297,13 @@ export function FolioHomePage() {
               {cfg.heroEyebrow}
             </span>
             <h1 className="folio-serif text-[42px] font-bold leading-[1.06] tracking-tight text-[#1E3F35] sm:text-[54px] lg:text-[60px]">
-              Stories worth keeping <em className="italic font-normal text-[#9B2C2C]">on every shelf.</em>
+              {cfg.heroTitle && cfg.heroTitle !== 'Stories worth keeping on every shelf.' ? (
+                cfg.heroTitle
+              ) : (
+                <>
+                  Stories worth keeping <em className="italic font-normal text-[#9B2C2C]">on every shelf.</em>
+                </>
+              )}
             </h1>
             <p className="max-w-lg text-[15px] leading-relaxed text-[#585E58]">
               {cfg.heroSubtitle}
