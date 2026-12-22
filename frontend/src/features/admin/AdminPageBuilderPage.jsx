@@ -180,6 +180,7 @@ export function AdminPageBuilderPage({ mode = 'PAGE' }) {
   const [showSectionPicker, setShowSectionPicker] = useState(false);
   const [showTemplatesModal, setShowTemplatesModal] = useState(false);
   const [showRevisionsDrawer, setShowRevisionsDrawer] = useState(false);
+  const [showTemplatePreview, setShowTemplatePreview] = useState(false);
   const [showFunnelSetupModal, setShowFunnelSetupModal] = useState(false);
   const [showAiCloner, setShowAiCloner] = useState(false);
   const [showAiGenerator, setShowAiGenerator] = useState(false);
@@ -963,22 +964,31 @@ export function AdminPageBuilderPage({ mode = 'PAGE' }) {
           >
             <Settings className="h-3.5 w-3.5" />
           </button>
-          <a
-            href={
-              isFunnelMode
-                ? `/lp/${meta.slug}${meta.status !== 'ACTIVE' ? '?preview=1' : ''}`
-                : isTemplateMode
-                ? '/'
-                : meta.isHomepage
-                ? '/'
-                : `/page/${meta.slug}`
-            }
-            target="_blank"
-            rel="noreferrer"
-            className="hidden items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 sm:inline-flex"
-          >
-            <ExternalLink className="h-3.5 w-3.5" /> Preview
-          </a>
+          {isTemplateMode ? (
+            <button
+              type="button"
+              onClick={() => setShowTemplatePreview(true)}
+              className="hidden items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 sm:inline-flex"
+              title="Live Preview (includes unsaved changes)"
+            >
+              <ExternalLink className="h-3.5 w-3.5" /> Preview
+            </button>
+          ) : (
+            <a
+              href={
+                isFunnelMode
+                  ? `/lp/${meta.slug}${meta.status !== 'ACTIVE' ? '?preview=1' : ''}`
+                  : meta.isHomepage
+                  ? '/'
+                  : `/page/${meta.slug}`
+              }
+              target="_blank"
+              rel="noreferrer"
+              className="hidden items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 sm:inline-flex"
+            >
+              <ExternalLink className="h-3.5 w-3.5" /> Preview
+            </a>
+          )}
           <button
             type="button"
             disabled={saving}
@@ -1974,6 +1984,70 @@ export function AdminPageBuilderPage({ mode = 'PAGE' }) {
                   {saving ? 'Saving...' : 'Save Draft & Exit'}
                 </button>
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {showTemplatePreview && (
+        <div className="fixed inset-0 z-[120] flex flex-col bg-slate-100">
+          <div className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-2.5 shadow-xs">
+            <div className="flex min-w-0 items-center gap-2">
+              <span className="truncate text-sm font-bold text-slate-900">
+                Live Preview: {meta.title}
+              </span>
+              <span className="shrink-0 rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-bold uppercase text-indigo-700">
+                {meta.type || 'TEMPLATE'}
+              </span>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <div className="flex items-center rounded-lg border border-slate-200 bg-slate-50 p-0.5">
+                {[
+                  { id: 'desktop', icon: Monitor, title: 'Desktop' },
+                  { id: 'tablet', icon: Tablet, title: 'Tablet (768px)' },
+                  { id: 'mobile', icon: Smartphone, title: 'Mobile (390px)' },
+                ].map(({ id: mId, icon: Icon, title }) => (
+                  <button
+                    key={mId}
+                    type="button"
+                    title={title}
+                    onClick={() => setPreviewMode(mId)}
+                    className={`rounded-md p-1.5 transition ${
+                      previewMode === mId
+                        ? 'bg-white text-slate-900 shadow-xs'
+                        : 'text-slate-500 hover:text-slate-900'
+                    }`}
+                  >
+                    <Icon className="h-3.5 w-3.5" />
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowTemplatePreview(false)}
+                className="inline-flex items-center gap-1 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800"
+              >
+                <X className="h-3.5 w-3.5" /> Close
+              </button>
+            </div>
+          </div>
+
+          <div className="flex flex-1 justify-center overflow-y-auto p-0 sm:p-4">
+            <div
+              className="w-full bg-white shadow-sm transition-all duration-200"
+              style={{
+                maxWidth:
+                  previewMode === 'mobile' ? '390px' : previewMode === 'tablet' ? '768px' : '100%',
+              }}
+            >
+              <PageBuilderRenderer
+                builderData={builderData}
+                pageId={meta._id}
+                pageSlug={meta.slug}
+                previewMode={previewMode}
+                isEditing={false}
+              />
             </div>
           </div>
         </div>
