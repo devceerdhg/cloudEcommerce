@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Inbox, Search, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { adminApi } from '../../api/admin.api';
 import { useConfirm } from '../../components/common/ConfirmDialog';
+import { PaginationBar } from '../../components/common/PaginationBar';
 
 const STATUS_OPTIONS = ['ALL', 'NEW', 'CONTACTED', 'ARCHIVED'];
 
@@ -12,6 +13,12 @@ export function AdminFormSubmissionsPage() {
   const { confirm } = useConfirm();
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [q, setQ] = useState('');
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
+
+  useEffect(() => {
+    setPage(1);
+  }, [statusFilter, q]);
 
   const { data: submissions = [], isLoading } = useQuery({
     queryKey: ['cms', 'admin', 'form-submissions', statusFilter, q],
@@ -21,6 +28,10 @@ export function AdminFormSubmissionsPage() {
         ...(q.trim() ? { q: q.trim() } : {}),
       }),
   });
+
+  const totalPages = Math.max(1, Math.ceil(submissions.length / pageSize));
+  const curPage = Math.min(page, totalPages);
+  const pagedSubmissions = submissions.slice((curPage - 1) * pageSize, curPage * pageSize);
 
   const handleStatusChange = async (id, status) => {
     try {
@@ -98,7 +109,7 @@ export function AdminFormSubmissionsPage() {
               No form submissions yet.
             </div>
           ) : (
-            submissions.map((sub) => (
+            pagedSubmissions.map((sub) => (
               <div key={sub._id} className="space-y-2.5 p-4 text-xs">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
@@ -177,7 +188,7 @@ export function AdminFormSubmissionsPage() {
                   </td>
                 </tr>
               ) : (
-                submissions.map((sub) => (
+                pagedSubmissions.map((sub) => (
                   <tr key={sub._id} className="hover:bg-slate-50/70">
                     <td className="px-5 py-3">
                       <p className="font-semibold text-slate-900">
@@ -233,6 +244,15 @@ export function AdminFormSubmissionsPage() {
           </table>
         </div>
       </div>
+
+      <PaginationBar
+        page={curPage}
+        pageSize={pageSize}
+        total={submissions.length}
+        onPageChange={setPage}
+        onPageSizeChange={setPageSize}
+        pageSizeOptions={[10, 20, 50, 100]}
+      />
     </div>
   );
 }

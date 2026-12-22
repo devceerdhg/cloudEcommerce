@@ -19,6 +19,7 @@ import toast from 'react-hot-toast';
 import { adminApi } from '../../api/admin.api';
 import { CustomSelect } from '../../components/common/FormControls';
 import { useConfirm } from '../../components/common/ConfirmDialog';
+import { PaginationBar } from '../../components/common/PaginationBar';
 
 const PRESET_OPTIONS = [
   { id: 'product', label: 'Product Card 4:5 (1000×1250)' },
@@ -46,6 +47,15 @@ export function AdminMediaPage() {
   const [lastServerIdx, setLastServerIdx] = useState(null);
   const [lastCatalogIdx, setLastCatalogIdx] = useState(null);
   const [previewItem, setPreviewItem] = useState(null);
+  const [serverPage, setServerPage] = useState(1);
+  const [serverPageSize, setServerPageSize] = useState(25);
+  const [catalogPage, setCatalogPage] = useState(1);
+  const [catalogPageSize, setCatalogPageSize] = useState(25);
+
+  useEffect(() => {
+    setServerPage(1);
+    setCatalogPage(1);
+  }, [search]);
 
   useEffect(() => {
     if (!previewItem) return undefined;
@@ -74,7 +84,7 @@ export function AdminMediaPage() {
 
   const { data: prodData } = useQuery({
     queryKey: ['admin', 'products', 'media'],
-    queryFn: () => adminApi.getProducts({ limit: 60 }),
+    queryFn: () => adminApi.getProducts({ limit: 500 }),
   });
 
   const deleteMutation = useMutation({
@@ -251,6 +261,20 @@ export function AdminMediaPage() {
 
   const filteredCatalogMedia = productImages.filter((m) =>
     m.title.toLowerCase().includes(search.trim().toLowerCase())
+  );
+
+  const safeServerTotalPages = Math.max(1, Math.ceil(filteredServerMedia.length / serverPageSize));
+  const curServerPage = Math.min(serverPage, safeServerTotalPages);
+  const pagedServerMedia = filteredServerMedia.slice(
+    (curServerPage - 1) * serverPageSize,
+    curServerPage * serverPageSize
+  );
+
+  const safeCatalogTotalPages = Math.max(1, Math.ceil(filteredCatalogMedia.length / catalogPageSize));
+  const curCatalogPage = Math.min(catalogPage, safeCatalogTotalPages);
+  const pagedCatalogMedia = filteredCatalogMedia.slice(
+    (curCatalogPage - 1) * catalogPageSize,
+    curCatalogPage * catalogPageSize
   );
 
   return (
@@ -471,7 +495,7 @@ export function AdminMediaPage() {
             )}
 
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-              {filteredServerMedia.map((file, idx) => {
+              {pagedServerMedia.map((file, idx) => {
                 const isSelected = selectedServer.includes(file.filename);
                 return (
                   <div
@@ -484,7 +508,7 @@ export function AdminMediaPage() {
                       onClick={(e) =>
                         handleMediaClick(
                           e,
-                          filteredServerMedia,
+                          pagedServerMedia,
                           idx,
                           'filename',
                           selectedServer,
@@ -562,6 +586,15 @@ export function AdminMediaPage() {
                 );
               })}
             </div>
+
+            <PaginationBar
+              page={curServerPage}
+              pageSize={serverPageSize}
+              total={filteredServerMedia.length}
+              onPageChange={setServerPage}
+              onPageSizeChange={setServerPageSize}
+              pageSizeOptions={[25, 50, 100, 200]}
+            />
           </div>
         )
       )}
@@ -625,7 +658,7 @@ export function AdminMediaPage() {
             )}
 
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-              {filteredCatalogMedia.map((item, idx) => {
+              {pagedCatalogMedia.map((item, idx) => {
                 const isSelected = selectedCatalog.includes(item.id);
                 return (
                   <div
@@ -638,7 +671,7 @@ export function AdminMediaPage() {
                       onClick={(e) =>
                         handleMediaClick(
                           e,
-                          filteredCatalogMedia,
+                          pagedCatalogMedia,
                           idx,
                           'id',
                           selectedCatalog,
@@ -702,6 +735,15 @@ export function AdminMediaPage() {
                 );
               })}
             </div>
+
+            <PaginationBar
+              page={curCatalogPage}
+              pageSize={catalogPageSize}
+              total={filteredCatalogMedia.length}
+              onPageChange={setCatalogPage}
+              onPageSizeChange={setCatalogPageSize}
+              pageSizeOptions={[25, 50, 100, 200]}
+            />
           </div>
         )
       )}

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Plus,
@@ -17,6 +17,7 @@ import { adminApi } from '../../api/admin.api';
 import { StatusBadge } from '../../components/admin/StatusBadge';
 import { CategoryTreePicker } from '../../components/common/CategoryTreePicker';
 import { useConfirm } from '../../components/common/ConfirmDialog';
+import { PaginationBar } from '../../components/common/PaginationBar';
 import { HERO_BANNER_IMAGE } from '../../utils/defaultImages';
 import {
   buildCategoryTree,
@@ -45,6 +46,12 @@ export function AdminCategoriesPage() {
 
   const [search, setSearch] = useState('');
   const [collapsedIds, setCollapsedIds] = useState(() => new Set());
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(25);
+
+  useEffect(() => {
+    setPage(1);
+  }, [search]);
 
   const { data: categories = [], isLoading } = useQuery({
     queryKey: ['admin', 'categories'],
@@ -194,6 +201,10 @@ export function AdminCategoriesPage() {
     return rows;
   }, [tree, normalizedQuery, collapsedIds]);
 
+  const totalPages = Math.max(1, Math.ceil(visibleRows.length / pageSize));
+  const curPage = Math.min(page, totalPages);
+  const pagedRows = visibleRows.slice((curPage - 1) * pageSize, curPage * pageSize);
+
   return (
     <div className="min-w-0 space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -257,7 +268,7 @@ export function AdminCategoriesPage() {
             No categories found.
           </div>
         ) : (
-          visibleRows.map((cat) => (
+          pagedRows.map((cat) => (
             <div
               key={cat._id}
               style={{ marginLeft: `${Math.min(cat.depth, 3) * 14}px` }}
@@ -350,7 +361,7 @@ export function AdminCategoriesPage() {
                 </td>
               </tr>
             ) : (
-              visibleRows.map((cat) => (
+              pagedRows.map((cat) => (
                 <tr key={cat._id} className="hover:bg-slate-50/70">
                   <td className="px-5 py-3">
                     <div
@@ -441,6 +452,15 @@ export function AdminCategoriesPage() {
           </tbody>
         </table>
       </div>
+
+      <PaginationBar
+        page={curPage}
+        pageSize={pageSize}
+        total={visibleRows.length}
+        onPageChange={setPage}
+        onPageSizeChange={setPageSize}
+        pageSizeOptions={[15, 25, 50, 100]}
+      />
 
       {/* Add / Edit Category Modal */}
       {modalOpen && (

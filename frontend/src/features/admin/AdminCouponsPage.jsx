@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Copy, Pencil, Plus, Search, Ticket, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -6,6 +6,7 @@ import { adminApi } from '../../api/admin.api';
 import { StatusBadge } from '../../components/admin/StatusBadge';
 import { CustomSelect } from '../../components/common/FormControls';
 import { useConfirm } from '../../components/common/ConfirmDialog';
+import { PaginationBar } from '../../components/common/PaginationBar';
 import { useDebouncedValue } from '../../hooks/useDebouncedValue';
 import { formatPrice } from '../../utils/formatPrice';
 import { CouponEditorModal } from './components/CouponEditorModal';
@@ -119,6 +120,17 @@ export function AdminCouponsPage() {
       return true;
     });
   }, [coupons, debouncedSearch, statusTab, typeFilter]);
+
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
+
+  useEffect(() => {
+    setPage(1);
+  }, [debouncedSearch, statusTab, typeFilter]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredCoupons.length / pageSize));
+  const curPage = Math.min(page, totalPages);
+  const pagedCoupons = filteredCoupons.slice((curPage - 1) * pageSize, curPage * pageSize);
 
   const invalidate = () => queryClient.invalidateQueries({ queryKey: ['admin', 'coupons'] });
 
@@ -278,7 +290,7 @@ export function AdminCouponsPage() {
             No matching coupons found.
           </div>
         ) : (
-          filteredCoupons.map((c) => {
+          pagedCoupons.map((c) => {
             const status = getComputedStatus(c);
             const chips = getRuleChips(c);
             return (
@@ -386,7 +398,7 @@ export function AdminCouponsPage() {
                   </td>
                 </tr>
               ) : (
-                filteredCoupons.map((c) => {
+                pagedCoupons.map((c) => {
                   const status = getComputedStatus(c);
                   const chips = getRuleChips(c);
                   const ratio =
@@ -497,6 +509,15 @@ export function AdminCouponsPage() {
           </table>
         </div>
       </div>
+
+      <PaginationBar
+        page={curPage}
+        pageSize={pageSize}
+        total={filteredCoupons.length}
+        onPageChange={setPage}
+        onPageSizeChange={setPageSize}
+        pageSizeOptions={[10, 20, 50, 100]}
+      />
 
       {editorState.open && (
         <CouponEditorModal

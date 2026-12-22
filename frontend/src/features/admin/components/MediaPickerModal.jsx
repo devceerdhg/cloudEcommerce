@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, Image as ImageIcon, Loader2, Search, Upload, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { adminApi } from '../../../api/admin.api';
+import { PaginationBar } from '../../../components/common/PaginationBar';
 
 export function MediaPickerModal({
   open,
@@ -17,11 +18,18 @@ export function MediaPickerModal({
   const [search, setSearch] = useState('');
   const [uploading, setUploading] = useState(false);
   const [selectedUrls, setSelectedUrls] = useState([]);
+  const [page, setPage] = useState(1);
+  const pageSize = 24;
+
+  useEffect(() => {
+    setPage(1);
+  }, [search, open]);
 
   useEffect(() => {
     if (!open) {
       setSelectedUrls([]);
       setSearch('');
+      setPage(1);
     }
   }, [open]);
 
@@ -38,6 +46,10 @@ export function MediaPickerModal({
     if (!q) return true;
     return String(f.filename || f.name || f.url || '').toLowerCase().includes(q);
   });
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const curPage = Math.min(page, totalPages);
+  const pagedFiles = filtered.slice((curPage - 1) * pageSize, curPage * pageSize);
 
   const handleUpload = async (e) => {
     const picked = Array.from(e.target.files || []);
@@ -161,7 +173,7 @@ export function MediaPickerModal({
             </div>
           ) : (
             <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3">
-              {filtered.map((file) => {
+              {pagedFiles.map((file) => {
                 const url = file.url || `/uploads/${file.filename}`;
                 const selectedIdx = multiple ? selectedUrls.indexOf(url) : -1;
                 const isSelected = selectedIdx >= 0;
@@ -206,6 +218,19 @@ export function MediaPickerModal({
             </div>
           )}
         </div>
+
+        {filtered.length > pageSize && (
+          <div className="shrink-0 border-t border-[#E6DCDF] bg-white px-3 py-2 sm:px-4">
+            <PaginationBar
+              page={curPage}
+              pageSize={pageSize}
+              total={filtered.length}
+              onPageChange={setPage}
+              compact
+              className="border-0 bg-transparent p-0"
+            />
+          </div>
+        )}
 
         {multiple && (
           <div className="flex shrink-0 items-center justify-between gap-2 border-t border-[#E6DCDF] bg-[#FAF7F5] px-4 py-2.5 sm:px-5">

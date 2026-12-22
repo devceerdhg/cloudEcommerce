@@ -1,16 +1,23 @@
+import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Star, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { adminApi } from '../../api/admin.api';
 import { useConfirm } from '../../components/common/ConfirmDialog';
+import { PaginationBar } from '../../components/common/PaginationBar';
 
 export function AdminReviewsPage() {
   const queryClient = useQueryClient();
   const { confirm } = useConfirm();
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
   const { data: reviews = [], isLoading } = useQuery({
     queryKey: ['admin', 'reviews'],
     queryFn: () => adminApi.getReviews(),
   });
+  const totalPages = Math.max(1, Math.ceil(reviews.length / pageSize));
+  const curPage = Math.min(page, totalPages);
+  const pagedReviews = reviews.slice((curPage - 1) * pageSize, curPage * pageSize);
 
   const handleDelete = async (id) => {
     const ok = await confirm({
@@ -43,7 +50,7 @@ export function AdminReviewsPage() {
           <div className="p-10 text-center text-xs text-slate-400">No customer reviews submitted yet.</div>
         ) : (
           <div className="divide-y divide-slate-100">
-            {reviews.map((rev) => (
+            {pagedReviews.map((rev) => (
               <div key={rev._id} className="flex items-start justify-between gap-4 p-5 text-xs">
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
@@ -71,6 +78,15 @@ export function AdminReviewsPage() {
           </div>
         )}
       </div>
+
+      <PaginationBar
+        page={curPage}
+        pageSize={pageSize}
+        total={reviews.length}
+        onPageChange={setPage}
+        onPageSizeChange={setPageSize}
+        pageSizeOptions={[10, 20, 50, 100]}
+      />
     </div>
   );
 }
