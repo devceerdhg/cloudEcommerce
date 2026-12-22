@@ -23,6 +23,7 @@ export function VelvetMartNavbar() {
   const [query, setQuery] = useState('');
   const [menuOpen, setMenuOpen] = useState(false);
   const storeName = useAdminMockStore((s) => s.generalSettings.storeName) || 'VelvetMart';
+  const logoUrl = useAdminMockStore((s) => s.generalSettings.logoUrl);
   const cfg = useAdminMockStore((s) => s.siteThemeConfig?.velvetmart) || DEFAULT_VELVETMART_CONFIG;
   const itemCount = useCartStore((s) => s.itemCount);
   const openDrawer = useCartStore((s) => s.openDrawer);
@@ -72,9 +73,17 @@ export function VelvetMartNavbar() {
             </button>
 
             <Link to="/" className="flex min-w-0 items-center gap-2">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#3730A3] to-[#6366F1] text-white shadow-sm">
-                <Crown className="h-4.5 w-4.5 text-[#FCD34D]" />
-              </span>
+              {logoUrl ? (
+                <img
+                  src={logoUrl}
+                  alt={storeName}
+                  className="h-9 max-w-[140px] object-contain"
+                />
+              ) : (
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#3730A3] to-[#6366F1] text-white shadow-sm">
+                  <Crown className="h-4.5 w-4.5 text-[#FCD34D]" />
+                </span>
+              )}
               <span className="truncate font-serif text-lg font-bold tracking-tight text-[#18181B] sm:text-xl">
                 {storeName}
               </span>

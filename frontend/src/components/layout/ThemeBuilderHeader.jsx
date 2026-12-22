@@ -18,6 +18,7 @@ function GlassPillHeader() {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const storeName = useAdminMockStore((s) => s.generalSettings.storeName) || 'Store';
+  const logoUrl = useAdminMockStore((s) => s.generalSettings.logoUrl);
   const itemCount = useCartStore((s) => s.itemCount);
   const openDrawer = useCartStore((s) => s.openDrawer);
   const isAuth = useAuthStore((s) => s.isAuthenticated);
@@ -30,8 +31,12 @@ function GlassPillHeader() {
   return (
     <header className="sticky top-0 z-40 px-4 pt-3 sm:px-6">
       <div className="mx-auto flex max-w-[1320px] items-center justify-between gap-4 rounded-full border border-[#CBE0D5] bg-[#DCEEE6]/85 px-5 py-2.5 shadow-[0_12px_30px_-16px_rgba(28,91,71,0.3)] backdrop-blur-md">
-        <Link to="/" className="font-serif text-lg font-bold text-[#132A22]">
-          {storeName}
+        <Link to="/" className="flex items-center gap-2 font-serif text-lg font-bold text-[#132A22]">
+          {logoUrl ? (
+            <img src={logoUrl} alt={storeName} className="h-8 max-w-[140px] object-contain" />
+          ) : (
+            storeName
+          )}
         </Link>
         <nav className="hidden items-center gap-5 text-xs font-semibold text-[#132A22] md:flex">
           <Link to="/" className="hover:text-[#1C5B47]">Home</Link>
@@ -90,6 +95,7 @@ function GlassPillHeader() {
 // Editorial Split Monogram Header ('split-nav')
 function SplitMonogramHeader() {
   const storeName = useAdminMockStore((s) => s.generalSettings.storeName) || 'Atelier';
+  const logoUrl = useAdminMockStore((s) => s.generalSettings.logoUrl);
   const itemCount = useCartStore((s) => s.itemCount);
   const openDrawer = useCartStore((s) => s.openDrawer);
   const wishCount = useWishlistStore((s) => s.items.length);
@@ -110,8 +116,12 @@ function SplitMonogramHeader() {
           <Link to="/track-order" className="hidden hover:text-[#9C7A54] md:inline">Track</Link>
         </nav>
 
-        <Link to="/" className="min-w-0 max-w-full truncate text-center font-serif text-base tracking-[0.1em] text-[#141414] sm:text-2xl sm:tracking-[0.14em]">
-          {storeName.toUpperCase()}
+        <Link to="/" className="flex min-w-0 max-w-full items-center justify-center truncate text-center font-serif text-base tracking-[0.1em] text-[#141414] sm:text-2xl sm:tracking-[0.14em]">
+          {logoUrl ? (
+            <img src={logoUrl} alt={storeName} className="h-9 max-w-[160px] object-contain" />
+          ) : (
+            storeName.toUpperCase()
+          )}
         </Link>
 
         <div className="flex shrink-0 items-center justify-end gap-2.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-[#141414] sm:gap-4">

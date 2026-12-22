@@ -24,6 +24,7 @@ export function TechMallNavbar() {
   const [query, setQuery] = useState('');
   const [menuOpen, setMenuOpen] = useState(false);
   const storeName = useAdminMockStore((s) => s.generalSettings.storeName) || 'NexTech';
+  const logoUrl = useAdminMockStore((s) => s.generalSettings.logoUrl);
   const cfg = useAdminMockStore((s) => s.siteThemeConfig?.techmall) || DEFAULT_TECHMALL_CONFIG;
   const itemCount = useCartStore((s) => s.itemCount);
   const openDrawer = useCartStore((s) => s.openDrawer);
@@ -72,9 +73,17 @@ export function TechMallNavbar() {
             </button>
 
             <Link to="/" className="flex min-w-0 items-center gap-2">
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-[#2563EB] to-[#06B6D4] text-white shadow-xs">
-                <Cpu className="h-4.5 w-4.5" />
-              </span>
+              {logoUrl ? (
+                <img
+                  src={logoUrl}
+                  alt={storeName}
+                  className="h-8 max-w-[140px] rounded-lg bg-white/95 object-contain px-1.5 py-0.5 shadow-xs"
+                />
+              ) : (
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-[#2563EB] to-[#06B6D4] text-white shadow-xs">
+                  <Cpu className="h-4.5 w-4.5" />
+                </span>
+              )}
               <span className="truncate font-mono text-sm font-bold tracking-tight text-white sm:text-base">
                 {storeName}
               </span>

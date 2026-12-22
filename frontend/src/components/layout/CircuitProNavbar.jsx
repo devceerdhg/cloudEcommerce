@@ -34,6 +34,7 @@ export function CircuitProNavbar() {
   const scrollPct = useScrollProgress();
 
   const storeName = useAdminMockStore((s) => s.generalSettings.storeName) || 'electro';
+  const logoUrl = useAdminMockStore((s) => s.generalSettings.logoUrl);
   const cfg = useAdminMockStore((s) => s.siteThemeConfig?.circuitpro) || DEFAULT_CIRCUITPRO_CONFIG;
   const itemCount = useCartStore((s) => s.itemCount);
   const subtotal = useCartStore((s) => s.subtotal);
@@ -111,10 +112,20 @@ export function CircuitProNavbar() {
               <Menu className="h-5 w-5" />
             </button>
             <Link to="/" className="group flex items-baseline">
-              <span className="text-[30px] font-black leading-none tracking-[-0.04em] text-[#333E48] sm:text-[34px]">
-                {wordmark}
-              </span>
-              <span className="ml-0.5 inline-block h-2.5 w-2.5 rounded-full bg-[#FED700] transition-transform duration-300 group-hover:scale-125" />
+              {logoUrl ? (
+                <img
+                  src={logoUrl}
+                  alt={storeName}
+                  className="h-9 max-w-[160px] object-contain sm:h-10"
+                />
+              ) : (
+                <>
+                  <span className="text-[30px] font-black leading-none tracking-[-0.04em] text-[#333E48] sm:text-[34px]">
+                    {wordmark}
+                  </span>
+                  <span className="ml-0.5 inline-block h-2.5 w-2.5 rounded-full bg-[#FED700] transition-transform duration-300 group-hover:scale-125" />
+                </>
+              )}
             </Link>
           </div>
 

@@ -29,6 +29,7 @@ export function FolioNavbar() {
   const progress = useFolioScrollProgress();
 
   const storeName = useAdminMockStore((s) => s.generalSettings.storeName) || 'Folio & Quill';
+  const logoUrl = useAdminMockStore((s) => s.generalSettings.logoUrl);
   const cfg = useAdminMockStore((s) => s.siteThemeConfig?.folio) || DEFAULT_FOLIO_CONFIG;
   const itemCount = useCartStore((s) => s.itemCount);
   const openDrawer = useCartStore((s) => s.openDrawer);
@@ -82,9 +83,17 @@ export function FolioNavbar() {
               <Menu className="h-5 w-5" />
             </button>
             <Link to="/" className="group flex items-center gap-3">
-              <span className="hidden h-10 w-10 items-center justify-center rounded-[2px] border border-[#B8863B] bg-[#1E3F35] text-[#E6C380] sm:inline-flex">
-                <BookOpen className="h-5 w-5" strokeWidth={1.6} />
-              </span>
+              {logoUrl ? (
+                <img
+                  src={logoUrl}
+                  alt={storeName}
+                  className="h-10 max-w-[160px] object-contain"
+                />
+              ) : (
+                <span className="hidden h-10 w-10 items-center justify-center rounded-[2px] border border-[#B8863B] bg-[#1E3F35] text-[#E6C380] sm:inline-flex">
+                  <BookOpen className="h-5 w-5" strokeWidth={1.6} />
+                </span>
+              )}
               <div className="leading-none">
                 <span className="folio-serif block text-[22px] font-bold tracking-tight text-[#1E3F35] transition group-hover:text-[#9B2C2C] sm:text-[26px]">
                   {storeName}

@@ -19,6 +19,7 @@ export function KasaNavbar() {
   const progress = useKasaScrollProgress();
 
   const storeName = useAdminMockStore((s) => s.generalSettings.storeName) || 'KASA Atelier';
+  const logoUrl = useAdminMockStore((s) => s.generalSettings.logoUrl);
   const cfg = useAdminMockStore((s) => s.siteThemeConfig?.kasa) || DEFAULT_KASA_CONFIG;
   const itemCount = useCartStore((s) => s.itemCount);
   const openDrawer = useCartStore((s) => s.openDrawer);
@@ -103,12 +104,22 @@ export function KasaNavbar() {
           {/* Center: Iconic Wide-Tracked Serif Wordmark */}
           <div className="flex min-w-0 flex-1 justify-center lg:flex-none">
             <Link to="/" className="group flex max-w-full flex-col items-center leading-none">
-              <span className="kasa-serif max-w-full truncate text-xl font-semibold tracking-[0.14em] text-[#2A241E] transition-colors group-hover:text-[#B85D3B] sm:text-[28px] sm:tracking-[0.22em] lg:text-[32px] lg:tracking-[0.24em]">
-                {brandWord}
-              </span>
-              <span className="mt-0.5 truncate text-[8.5px] font-medium uppercase tracking-[0.3em] text-[#766A5E] sm:tracking-[0.42em]">
-                Living Atelier
-              </span>
+              {logoUrl ? (
+                <img
+                  src={logoUrl}
+                  alt={storeName}
+                  className="h-9 max-w-[160px] object-contain sm:h-11"
+                />
+              ) : (
+                <>
+                  <span className="kasa-serif max-w-full truncate text-xl font-semibold tracking-[0.14em] text-[#2A241E] transition-colors group-hover:text-[#B85D3B] sm:text-[28px] sm:tracking-[0.22em] lg:text-[32px] lg:tracking-[0.24em]">
+                    {brandWord}
+                  </span>
+                  <span className="mt-0.5 truncate text-[8.5px] font-medium uppercase tracking-[0.3em] text-[#766A5E] sm:tracking-[0.42em]">
+                    Living Atelier
+                  </span>
+                </>
+              )}
             </Link>
           </div>
 

@@ -25,6 +25,7 @@ export function MegaBazaarNavbar() {
   const [query, setQuery] = useState('');
   const [menuOpen, setMenuOpen] = useState(false);
   const storeName = useAdminMockStore((s) => s.generalSettings.storeName) || 'MegaBazaar';
+  const logoUrl = useAdminMockStore((s) => s.generalSettings.logoUrl);
   const cfg = useAdminMockStore((s) => s.siteThemeConfig?.megabazaar) || DEFAULT_MEGABAZAAR_CONFIG;
   const itemCount = useCartStore((s) => s.itemCount);
   const openDrawer = useCartStore((s) => s.openDrawer);
@@ -87,9 +88,17 @@ export function MegaBazaarNavbar() {
 
           <Link to="/" className="shrink-0">
             <span className="flex items-center gap-1.5 text-xl font-black tracking-tight sm:text-2xl">
-              <span className="inline-flex h-8 w-8 items-center justify-center rounded-md bg-white text-sm font-black text-[#EE4D2D] shadow-xs">
-                M
-              </span>
+              {logoUrl ? (
+                <img
+                  src={logoUrl}
+                  alt={storeName}
+                  className="h-9 max-w-[140px] rounded-md bg-white/95 object-contain px-1.5 py-0.5 shadow-xs"
+                />
+              ) : (
+                <span className="inline-flex h-8 w-8 items-center justify-center rounded-md bg-white text-sm font-black text-[#EE4D2D] shadow-xs">
+                  M
+                </span>
+              )}
               <span className="hidden sm:inline">{storeName}</span>
             </span>
           </Link>
