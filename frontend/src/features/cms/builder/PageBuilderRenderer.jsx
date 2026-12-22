@@ -67,6 +67,7 @@ import {
   ProductGalleryWidget,
   ReviewsDisplayWidget,
   SearchBarWidget,
+  SiteLogoWidget,
   TestimonialCarouselWidget,
 } from './DynamicStoreWidgets';
 import {
@@ -1167,7 +1168,9 @@ function WidgetRenderer({
     case 'PRODUCT_GALLERY':
       return <ProductGalleryWidget content={c} />;
     case 'CART_ICON':
-      return <CartIconWidget isEditing={isEditing} />;
+      return <CartIconWidget content={c} isEditing={isEditing} />;
+    case 'SITE_LOGO':
+      return <SiteLogoWidget content={c} isEditing={isEditing} />;
     case 'SEARCH_BAR':
       return <SearchBarWidget content={c} isEditing={isEditing} />;
     case 'NAV_MENU':

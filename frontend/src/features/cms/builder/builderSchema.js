@@ -82,7 +82,8 @@ export const WIDGET_CATALOG = [
   { type: 'PRODUCT_SPOTLIGHT', group: 'ECOMMERCE', label: 'Prod. Spotlight', desc: 'Single product quick-buy' },
   { type: 'PRODUCT_GALLERY', group: 'ECOMMERCE', label: 'Prod. Gallery', desc: 'Live product photos gallery' },
   { type: 'ADD_TO_CART', group: 'ECOMMERCE', label: 'Add to Cart', desc: 'Quantity + cart button' },
-  { type: 'CART_ICON', group: 'ECOMMERCE', label: 'Cart Icon', desc: 'Live mini-cart drawer trigger' },
+  { type: 'CART_ICON', group: 'ECOMMERCE', label: 'Cart / Actions', desc: 'Live basket, wishlist & account buttons' },
+  { type: 'SITE_LOGO', group: 'THEME', label: 'Site Logo', desc: 'Live uploaded store logo & brand name' },
   { type: 'QUICK_ORDER', group: 'ECOMMERCE', label: 'Quick Order', desc: '1-page COD order box' },
   { type: 'ORDER_TRACKING', group: 'ECOMMERCE', label: 'Order Track', desc: 'Track order by ID' },
 

@@ -5,9 +5,12 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  Heart,
+  Leaf,
   Menu,
   Search,
   ShoppingBag,
+  ShoppingBasket,
   ShoppingCart,
   Star,
   Truck,
@@ -16,10 +19,13 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { adminApi } from '../../../api/admin.api';
+import { categoryApi } from '../../../api/category.api';
 import { productApi } from '../../../api/product.api';
 import { ProductCard } from '../../../components/shop/ProductCard';
 import { useCartStore } from '../../../store/cartStore';
 import { useAuthStore } from '../../../store/authStore';
+import { useWishlistStore } from '../../../store/wishlistStore';
+import { useAdminMockStore } from '../../../store/adminMockStore';
 import { DEFAULT_PRODUCT_IMAGE } from '../../../utils/defaultImages';
 
 // 1. Live Posts / Blog Grid
@@ -227,52 +233,168 @@ export function ProductGalleryWidget({ content = {} }) {
   );
 }
 
-// 5. Cart Linked Icon Widget
-export function CartIconWidget({ isEditing = false }) {
+// 5. Cart / Actions Cluster Widget (configurable colors, label, wishlist & account buttons)
+export function CartIconWidget({ content = {}, isEditing = false }) {
   const items = useCartStore((s) => s.items || []);
   const openDrawer = useCartStore((s) => s.openDrawer);
+  const wishlistCount = useWishlistStore((s) => s.items?.length || 0);
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const count = items.reduce((sum, it) => sum + (Number(it.quantity) || 1), 0);
 
+  const label = content.label ?? 'Cart';
+  const showLabel = content.showLabel !== false;
+  const showWishlist = Boolean(content.showWishlist);
+  const showAccount = Boolean(content.showAccount);
+  const buttonBg = content.buttonBg || '#FFFFFF';
+  const buttonColor = content.buttonColor || '#1F171A';
+  const borderColor = content.borderColor || '#EAE2E4';
+  const iconColor = content.iconColor || '#B76E79';
+  const badgeBg = content.badgeBg || '#1F171A';
+  const badgeColor = content.badgeColor || '#FFFFFF';
+  const isBasket = content.iconStyle === 'basket';
+  const CartGlyph = isBasket ? ShoppingBasket : ShoppingBag;
+
   return (
-    <button
-      type="button"
-      onClick={() => !isEditing && openDrawer?.()}
-      className="relative inline-flex items-center gap-2 rounded-full border border-[#EAE2E4] bg-white px-4 py-2 text-xs font-semibold text-[#1F171A] hover:border-[#B76E79]"
-    >
-      <ShoppingBag className="h-4 w-4 text-[#B76E79]" />
-      <span>Cart</span>
-      <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[#1F171A] px-1 text-[10px] font-bold text-white">
-        {count}
-      </span>
-    </button>
+    <div className="flex flex-wrap items-center justify-end gap-1.5 sm:gap-2">
+      {showWishlist && (
+        <Link
+          to={isEditing ? '#' : '/wishlist'}
+          style={{ borderColor, color: buttonColor === '#FFFFFF' ? '#1F3314' : buttonColor }}
+          className="relative hidden h-10 w-10 items-center justify-center rounded-full border bg-white transition hover:bg-black/5 sm:flex"
+          aria-label="Wishlist"
+        >
+          <Heart className="h-4 w-4" />
+          {wishlistCount > 0 && (
+            <span
+              style={{ backgroundColor: badgeBg, color: badgeColor }}
+              className="absolute -right-0.5 -top-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full px-1 text-[9px] font-extrabold"
+            >
+              {wishlistCount}
+            </span>
+          )}
+        </Link>
+      )}
+      {showAccount && (
+        <Link
+          to={isEditing ? '#' : isAuthenticated ? '/account' : '/login'}
+          style={{ borderColor, color: buttonColor === '#FFFFFF' ? '#1F3314' : buttonColor }}
+          className="hidden h-10 items-center gap-1.5 rounded-full border bg-white px-4 text-xs font-bold transition hover:bg-black/5 sm:inline-flex"
+        >
+          <User className="h-3.5 w-3.5" />
+          <span>{isAuthenticated ? 'Account' : 'Sign In'}</span>
+        </Link>
+      )}
+      <button
+        type="button"
+        onClick={() => !isEditing && openDrawer?.()}
+        style={{ backgroundColor: buttonBg, color: buttonColor, borderColor }}
+        className="relative inline-flex h-10 items-center gap-2 rounded-full border px-4 text-xs font-bold shadow-xs transition hover:opacity-90"
+      >
+        <CartGlyph className="h-4 w-4" style={{ color: iconColor }} />
+        {showLabel && <span className="hidden sm:inline">{label}</span>}
+        <span
+          style={{ backgroundColor: badgeBg, color: badgeColor }}
+          className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full px-1.5 text-[10px] font-extrabold"
+        >
+          {count}
+        </span>
+      </button>
+    </div>
   );
 }
 
-// 6. Live Search Bar Widget
+// 5b. Live Site Logo & Brand Identity Widget
+export function SiteLogoWidget({ content = {}, isEditing = false }) {
+  const storeName = useAdminMockStore((s) => s.generalSettings?.storeName) || 'Store';
+  const logoUrl = useAdminMockStore((s) => s.generalSettings?.logoUrl);
+
+  const logoHeight = Number(content.logoHeight) || 36;
+  const showStoreName = content.showStoreName !== false;
+  const subtitle = content.subtitle ?? '';
+  const nameColor = content.nameColor || '#1F171A';
+  const subtitleColor = content.subtitleColor || '#6B5E62';
+  const badgeBg = content.badgeBg || '#5F9C3F';
+  const badgeColor = content.badgeColor || '#FFE134';
+
+  return (
+    <Link to={isEditing ? '#' : '/'} className="inline-flex items-center gap-2.5">
+      {logoUrl ? (
+        <img
+          src={logoUrl}
+          alt={storeName}
+          style={{ maxHeight: `${logoHeight}px` }}
+          className="w-auto max-w-[180px] object-contain"
+        />
+      ) : (
+        <span
+          style={{ backgroundColor: badgeBg, color: badgeColor }}
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl shadow-sm"
+        >
+          <Leaf className="h-5 w-5" />
+        </span>
+      )}
+      {(!logoUrl || showStoreName) && (
+        <span className="flex flex-col leading-tight">
+          <span
+            style={{ color: nameColor }}
+            className="font-serif text-lg font-bold tracking-tight sm:text-xl"
+          >
+            {storeName}
+          </span>
+          {subtitle && (
+            <span
+              style={{ color: subtitleColor }}
+              className="hidden text-[10px] font-bold uppercase tracking-[0.14em] sm:block"
+            >
+              {subtitle}
+            </span>
+          )}
+        </span>
+      )}
+    </Link>
+  );
+}
+
+// 6. Live Search Bar Widget (configurable colors & fixed ?q= param)
 export function SearchBarWidget({ content = {}, isEditing = false }) {
   const navigate = useNavigate();
   const [term, setTerm] = useState('');
 
+  const borderColor = content.borderColor || '#EAE2E4';
+  const bgColor = content.bgColor || '#FFFFFF';
+  const textColor = content.textColor || '#1F171A';
+  const iconColor = content.iconColor || '#6B5E62';
+  const buttonBg = content.buttonBg || '#1F171A';
+  const buttonColor = content.buttonColor || '#FFFFFF';
+  const buttonLabel = content.buttonLabel || 'Search';
+
   const handleSubmit = (e) => {
     e.preventDefault();
     if (isEditing || !term.trim()) return;
-    navigate(`/shop?search=${encodeURIComponent(term.trim())}`);
+    navigate(`/shop?q=${encodeURIComponent(term.trim())}`);
   };
 
   return (
-    <form onSubmit={handleSubmit} className="relative flex w-full items-center">
-      <Search className="pointer-events-none absolute left-3.5 h-4 w-4 text-[#6B5E62]" />
+    <form
+      onSubmit={handleSubmit}
+      style={{ borderColor, backgroundColor: bgColor }}
+      className="flex w-full items-center overflow-hidden rounded-full border-2 pl-4 pr-1 transition focus-within:bg-white"
+    >
+      <Search className="h-4 w-4 shrink-0" style={{ color: iconColor }} />
       <input
+        type="search"
         value={term}
         onChange={(e) => setTerm(e.target.value)}
         placeholder={content.placeholder || 'Search products, categories...'}
-        className="min-h-[42px] w-full rounded-full border border-[#EAE2E4] bg-white pl-10 pr-24 text-xs outline-none focus:border-[#B76E79]"
+        style={{ color: textColor }}
+        className="h-10 flex-1 bg-transparent px-3 text-sm outline-none placeholder:text-slate-400"
       />
       <button
         type="submit"
-        className="absolute right-1.5 rounded-full bg-[#1F171A] px-4 py-1.5 text-[11px] font-semibold text-white hover:bg-[#B76E79]"
+        style={{ backgroundColor: buttonBg, color: buttonColor }}
+        className="h-8 shrink-0 rounded-full px-5 text-xs font-extrabold transition hover:brightness-95"
       >
-        Search
+        {buttonLabel}
       </button>
     </form>
   );
@@ -284,16 +406,38 @@ export function NavMenuWidget({ content = {}, style = {}, isEditing = false }) {
   const [openDropdownId, setOpenDropdownId] = useState(null);
   const [mobileOpen, setMobileOpen] = useState(false);
 
+  const showCategories = Boolean(content.showCategories);
   const { data } = useQuery({
     queryKey: ['cms', 'public', 'bootstrap'],
     queryFn: () => adminApi.getPublicCmsBootstrap(),
     staleTime: 60 * 1000,
-    enabled: !Array.isArray(content.items) || content.items.length === 0,
+    enabled: !showCategories && (!Array.isArray(content.items) || content.items.length === 0),
+  });
+  const { data: catData } = useQuery({
+    queryKey: ['builder-nav-categories'],
+    queryFn: () => categoryApi.getCategories(),
+    staleTime: 5 * 60 * 1000,
+    enabled: showCategories,
   });
 
+  const liveCats = (Array.isArray(catData?.categories)
+    ? catData.categories
+    : Array.isArray(catData)
+      ? catData
+      : []
+  ).slice(0, Number(content.limit) || 7);
+
   const cmsItems = data?.menus?.[location]?.items || [];
-  const items =
-    Array.isArray(content.items) && content.items.length > 0 ? content.items : cmsItems;
+  const items = showCategories
+    ? [
+        ...(content.allItemsLabel !== ''
+          ? [{ id: 'all-items', label: content.allItemsLabel || 'All Fresh Items', url: '/shop' }]
+          : []),
+        ...liveCats.map((c) => ({ id: c._id, label: c.name, url: `/category/${c.slug}` })),
+      ]
+    : Array.isArray(content.items) && content.items.length > 0
+      ? content.items
+      : cmsItems;
 
   const textColor = style.color || '#1F171A';
   const bgColor = style.backgroundColor || 'transparent';
