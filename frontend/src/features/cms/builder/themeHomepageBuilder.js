@@ -1015,7 +1015,536 @@ function resolveThemeProfile(themeId, siteThemeConfig = {}) {
   }
 }
 
+function buildCitrusHomepageBuilderData(siteThemeConfig = {}) {
+  const cfg = { ...DEFAULT_CITRUS_CONFIG, ...(siteThemeConfig?.citrus || {}) };
+  const primary = cfg.primaryColor || '#5F9C3F';
+  const secondary = cfg.secondaryColor || '#7BB662';
+  const accent = cfg.accentColor || '#F5BD1E';
+  const sun = cfg.sunColor || '#FFE134';
+  const glow = cfg.glowColor || '#FFF347';
+  const canvas = cfg.canvasColor || '#FAFBF2';
+  const tint = cfg.tintColor || '#EFF5E8';
+  const ink = cfg.inkColor || '#1F3314';
+  const muted = cfg.mutedColor || '#4E6542';
+  const line = cfg.lineColor || '#D6E4C9';
+
+  // 1. Bold Sunlit Green & Citrus Split Hero (exact rounded-[30px] gradient + framed photo + floating 100% Pure badge)
+  const heroSection = {
+    id: createId('sec'),
+    type: 'SECTION',
+    settings: {
+      boxed: true,
+      maxWidth: '1400px',
+      gap: '32px',
+      columnsLayout: '75-25',
+      background: {
+        type: 'gradient',
+        customGradient: `radial-gradient(circle at 92% 10%, rgba(255,243,71,0.34) 0%, rgba(255,243,71,0) 34%), radial-gradient(circle at 38% 100%, rgba(255,225,52,0.24) 0%, rgba(255,225,52,0) 32%), linear-gradient(125deg, ${primary} 0%, ${secondary} 100%)`,
+      },
+      padding: { desktop: '52px 56px', tablet: '38px 32px', mobile: '28px 20px' },
+      margin: { desktop: '24px auto 0px auto', tablet: '16px auto 0px auto', mobile: '12px auto 0px auto' },
+      borderRadius: '30px',
+      overflow: 'hidden',
+      boxShadow: 'lg',
+      verticalAlign: 'center',
+      visibility: { desktop: true, tablet: true, mobile: true, auth: 'ALL' },
+      animation: { entrance: 'fade-in', durationMs: 450, delayMs: 0 },
+    },
+    columns: [
+      {
+        id: createId('col'),
+        widthPct: 58.33,
+        settings: { verticalAlign: 'center' },
+        widgets: [
+          {
+            id: createId('w'),
+            widgetType: 'HEADING',
+            content: {
+              eyebrow: cfg.heroEyebrow || DEFAULT_CITRUS_CONFIG.heroEyebrow,
+              eyebrowColor: ink,
+              eyebrowBg: sun,
+              eyebrowRadius: '9999px',
+              eyebrowPadding: '5px 16px',
+              eyebrowSize: '11px',
+              eyebrowWeight: '800',
+              eyebrowIcon: 'Sun',
+              text: cfg.heroTitle || DEFAULT_CITRUS_CONFIG.heroTitle,
+              tag: 'h1',
+              link: '',
+            },
+            style: {
+              align: { desktop: 'left', mobile: 'left' },
+              color: '#FFFFFF',
+              fontFamily: 'Playfair Display',
+              fontSize: { desktop: '54px', tablet: '40px', mobile: '30px' },
+              fontWeight: '700',
+              lineHeight: '1.1',
+            },
+            advanced: { margin: '0 0 16px 0', cssClass: '', customCss: '' },
+          },
+          {
+            id: createId('w'),
+            widgetType: 'RICH_TEXT',
+            content: {
+              html: `<p>${cfg.heroSubtitle || DEFAULT_CITRUS_CONFIG.heroSubtitle}</p>`,
+            },
+            style: {
+              align: { desktop: 'left', mobile: 'left' },
+              color: 'rgba(255,255,255,0.92)',
+              fontSize: { desktop: '16px', mobile: '14px' },
+              lineHeight: '1.6',
+            },
+            advanced: { margin: '0 0 26px 0', maxWidth: '560px', cssClass: '', customCss: '' },
+          },
+          {
+            id: createId('w'),
+            widgetType: 'BUTTON',
+            content: {
+              label: `${cfg.heroPrimaryCta || 'Shop Fresh Now'} →`,
+              url: cfg.heroPrimaryUrl || '/shop',
+              secondaryLabel: cfg.heroSecondaryCta || 'Hot Combo Deals',
+              secondaryUrl: cfg.heroSecondaryUrl || '/campaigns',
+              variant: 'SOLID',
+              size: 'LG',
+              fontWeight: '800',
+            },
+            style: {
+              align: { desktop: 'left', mobile: 'left' },
+              backgroundColor: accent,
+              color: ink,
+              borderRadius: '9999px',
+              boxShadow: 'md',
+              secondaryBg: 'rgba(255,255,255,0.1)',
+              secondaryBorderColor: 'rgba(255,255,255,0.65)',
+              secondaryColor: '#FFFFFF',
+            },
+            advanced: { margin: '0', cssClass: '', customCss: '' },
+          },
+        ],
+      },
+      {
+        id: createId('col'),
+        widthPct: 41.67,
+        settings: { verticalAlign: 'center', padding: { desktop: '0px 8px 16px 8px', mobile: '12px 0px 16px 0px' } },
+        widgets: [
+          {
+            id: createId('w'),
+            widgetType: 'IMAGE',
+            content: {
+              src: cfg.heroImageUrl || DEFAULT_CITRUS_CONFIG.heroImageUrl,
+              alt: cfg.heroTitle || 'Fresh Organic Harvest',
+              aspectRatio: '4/3',
+              objectFit: 'cover',
+              border: '4px solid rgba(255,255,255,0.42)',
+              badgeText: cfg.heroBadgeText || '100% Pure',
+              badgeBg: glow,
+              badgeColor: ink,
+              badgeIcon: 'Sparkles',
+              link: cfg.heroPrimaryUrl || '/shop',
+            },
+            style: {
+              borderRadius: '26px',
+              aspectRatio: '4/3',
+              objectFit: 'cover',
+              boxShadow: 'xl',
+            },
+            advanced: { margin: '0', cssClass: '', customCss: '' },
+          },
+        ],
+      },
+    ],
+  };
+
+  // 2. Full-Width Vibrant Honey-Gold Ticker Strip
+  const tickerSection = {
+    id: createId('sec'),
+    type: 'SECTION',
+    settings: {
+      boxed: false,
+      maxWidth: '100%',
+      gap: '0px',
+      columnsLayout: '100',
+      background: { type: 'color', color: accent, image: '', overlay: '' },
+      padding: { desktop: '0px', tablet: '0px', mobile: '0px' },
+      margin: { desktop: '28px 0px 0px 0px', tablet: '24px 0px 0px 0px', mobile: '20px 0px 0px 0px' },
+      visibility: { desktop: true, tablet: true, mobile: true, auth: 'ALL' },
+      animation: { entrance: 'none', durationMs: 0, delayMs: 0 },
+    },
+    columns: [
+      {
+        id: createId('col'),
+        widthPct: 100,
+        widgets: [
+          {
+            id: createId('w'),
+            widgetType: 'MARQUEE',
+            content: { text: cfg.tickerText || DEFAULT_CITRUS_CONFIG.tickerText },
+            style: { backgroundColor: accent, color: ink, borderRadius: '0px' },
+            advanced: { margin: '0', cssClass: '', customCss: '' },
+          },
+        ],
+      },
+    ],
+  };
+
+  // 3. Fresh Market Categories (Yellow Pill Eyebrow + 5-col border-2 rounded-3xl cards)
+  const categorySection = {
+    id: createId('sec'),
+    type: 'SECTION',
+    settings: {
+      boxed: true,
+      maxWidth: '1400px',
+      gap: '0px',
+      columnsLayout: '100',
+      background: { type: 'color', color: 'transparent', image: '', overlay: '' },
+      padding: { desktop: '44px 0px 28px 0px', tablet: '32px 0px 20px 0px', mobile: '24px 0px 16px 0px' },
+      visibility: { desktop: true, tablet: true, mobile: true, auth: 'ALL' },
+      animation: { entrance: 'fade-up', durationMs: 450, delayMs: 0 },
+    },
+    columns: [
+      {
+        id: createId('col'),
+        widthPct: 100,
+        widgets: [
+          {
+            id: createId('w'),
+            widgetType: 'CATEGORY_GRID',
+            content: {
+              eyebrow: 'Browse Market',
+              eyebrowBg: sun,
+              eyebrowColor: ink,
+              title: 'Shop by Category',
+              titleColor: primary,
+              limit: 10,
+              columns: 5,
+              skin: 'square',
+              borderWidth: '2px',
+              cardRadius: '24px',
+              innerRadius: '16px',
+              showViewAll: true,
+              viewAllLabel: 'See All',
+              primaryColor: primary,
+              accentColor: primary,
+              tintColor: tint,
+              inkColor: ink,
+              borderColor: line,
+              headingFont: 'Playfair Display',
+            },
+            style: { color: ink, fontFamily: 'Playfair Display' },
+            advanced: { margin: '0', cssClass: '', customCss: '' },
+          },
+        ],
+      },
+    ],
+  };
+
+  // 4. Filterable Daily Fresh Picks (White Pill-Box Tab Tray + centered leaf-green CTA)
+  const productsSection = {
+    id: createId('sec'),
+    type: 'SECTION',
+    settings: {
+      boxed: true,
+      maxWidth: '1400px',
+      gap: '0px',
+      columnsLayout: '100',
+      background: { type: 'color', color: 'transparent', image: '', overlay: '' },
+      padding: { desktop: '36px 0px 36px 0px', tablet: '28px 0px', mobile: '20px 0px' },
+      visibility: { desktop: true, tablet: true, mobile: true, auth: 'ALL' },
+      animation: { entrance: 'fade-up', durationMs: 450, delayMs: 0 },
+    },
+    columns: [
+      {
+        id: createId('col'),
+        widthPct: 100,
+        widgets: [
+          {
+            id: createId('w'),
+            widgetType: 'PRODUCT_GRID',
+            content: {
+              eyebrow: 'Daily Harvest',
+              eyebrowBg: tint,
+              eyebrowColor: primary,
+              title: 'Fresh Picks For You',
+              filter: 'NEWEST',
+              limit: 8,
+              columns: 4,
+              showTabs: true,
+              tabContainerStyle: 'pill-box',
+              tabs: [
+                { label: 'All Fresh', filter: 'NEWEST', category: '' },
+                { label: 'Top Picks', filter: 'FEATURED', category: '' },
+                { label: 'Best Value', filter: 'PRICE_LOW', category: '' },
+                { label: 'Popular', filter: 'TOP_RATED', category: '' },
+              ],
+              primaryColor: primary,
+              accentColor: primary,
+              inkColor: ink,
+              mutedColor: muted,
+              borderColor: line,
+              headingFont: 'Playfair Display',
+            },
+            style: { color: ink, fontFamily: 'Playfair Display' },
+            advanced: { margin: '0 0 32px 0', cssClass: '', customCss: '' },
+          },
+          {
+            id: createId('w'),
+            widgetType: 'BUTTON',
+            content: {
+              label: 'Shop All Fresh Items →',
+              url: '/shop',
+              variant: 'SOLID',
+              size: 'MD',
+              fontWeight: '800',
+            },
+            style: {
+              align: { desktop: 'center', mobile: 'center' },
+              backgroundColor: primary,
+              color: '#FFFFFF',
+              borderRadius: '9999px',
+            },
+            advanced: { margin: '0', cssClass: '', customCss: '' },
+          },
+        ],
+      },
+    ],
+  };
+
+  // 5. Dual Sunlit Honey-Gold & Leaf-Green Gradient Promo Cards (exact rounded-[28px] cards!)
+  const promoSection = {
+    id: createId('sec'),
+    type: 'SECTION',
+    settings: {
+      boxed: true,
+      maxWidth: '1400px',
+      gap: '20px',
+      columnsLayout: '50-50',
+      background: { type: 'color', color: 'transparent', image: '', overlay: '' },
+      padding: { desktop: '28px 0px', tablet: '22px 0px', mobile: '16px 0px' },
+      visibility: { desktop: true, tablet: true, mobile: true, auth: 'ALL' },
+      animation: { entrance: 'fade-up', durationMs: 450, delayMs: 0 },
+    },
+    columns: [
+      {
+        id: createId('col'),
+        widthPct: 50,
+        settings: {
+          verticalAlign: 'space-between',
+          minHeight: '235px',
+          borderRadius: '28px',
+          overflow: 'hidden',
+          boxShadow: 'md',
+          padding: { desktop: '34px', tablet: '28px', mobile: '24px' },
+          background: {
+            type: 'gradient',
+            customGradient: `linear-gradient(135deg, ${accent} 0%, ${sun} 65%, ${glow} 100%)`,
+          },
+        },
+        widgets: [
+          {
+            id: createId('w'),
+            widgetType: 'HEADING',
+            content: {
+              eyebrow: cfg.promoLeftEyebrow || DEFAULT_CITRUS_CONFIG.promoLeftEyebrow,
+              eyebrowBg: 'rgba(255,255,255,0.78)',
+              eyebrowColor: ink,
+              eyebrowRadius: '9999px',
+              eyebrowPadding: '4px 12px',
+              eyebrowSize: '10px',
+              eyebrowWeight: '800',
+              text: cfg.promoLeftTitle || DEFAULT_CITRUS_CONFIG.promoLeftTitle,
+              tag: 'h3',
+              link: cfg.promoLeftUrl || '/campaigns',
+            },
+            style: {
+              align: { desktop: 'left', mobile: 'left' },
+              color: ink,
+              fontFamily: 'Playfair Display',
+              fontSize: { desktop: '30px', mobile: '24px' },
+              fontWeight: '700',
+              lineHeight: '1.15',
+            },
+            advanced: { margin: '0 0 8px 0', cssClass: '', customCss: '' },
+          },
+          {
+            id: createId('w'),
+            widgetType: 'RICH_TEXT',
+            content: {
+              html: `<p>${cfg.promoLeftSub || DEFAULT_CITRUS_CONFIG.promoLeftSub}</p>`,
+            },
+            style: {
+              align: { desktop: 'left', mobile: 'left' },
+              color: 'rgba(31,51,20,0.85)',
+              fontSize: { desktop: '14px', mobile: '13px' },
+            },
+            advanced: { margin: '0 0 18px 0', maxWidth: '380px', cssClass: '', customCss: '' },
+          },
+          {
+            id: createId('w'),
+            widgetType: 'BUTTON',
+            content: {
+              label: 'GRAB COMBO →',
+              url: cfg.promoLeftUrl || '/campaigns',
+              variant: 'GHOST',
+              size: 'SM',
+              fontWeight: '800',
+            },
+            style: {
+              align: { desktop: 'left', mobile: 'left' },
+              color: ink,
+            },
+            advanced: { margin: '0', cssClass: '', customCss: '' },
+          },
+        ],
+      },
+      {
+        id: createId('col'),
+        widthPct: 50,
+        settings: {
+          verticalAlign: 'space-between',
+          minHeight: '235px',
+          borderRadius: '28px',
+          overflow: 'hidden',
+          boxShadow: 'md',
+          padding: { desktop: '34px', tablet: '28px', mobile: '24px' },
+          background: {
+            type: 'gradient',
+            customGradient: `linear-gradient(135deg, ${primary} 0%, ${secondary} 100%)`,
+          },
+        },
+        widgets: [
+          {
+            id: createId('w'),
+            widgetType: 'HEADING',
+            content: {
+              eyebrow: cfg.promoRightEyebrow || DEFAULT_CITRUS_CONFIG.promoRightEyebrow,
+              eyebrowBg: sun,
+              eyebrowColor: ink,
+              eyebrowRadius: '9999px',
+              eyebrowPadding: '4px 12px',
+              eyebrowSize: '10px',
+              eyebrowWeight: '800',
+              text: cfg.promoRightTitle || DEFAULT_CITRUS_CONFIG.promoRightTitle,
+              tag: 'h3',
+              link: cfg.promoRightUrl || '/shop?sort=newest',
+            },
+            style: {
+              align: { desktop: 'left', mobile: 'left' },
+              color: '#FFFFFF',
+              fontFamily: 'Playfair Display',
+              fontSize: { desktop: '30px', mobile: '24px' },
+              fontWeight: '700',
+              lineHeight: '1.15',
+            },
+            advanced: { margin: '0 0 8px 0', cssClass: '', customCss: '' },
+          },
+          {
+            id: createId('w'),
+            widgetType: 'RICH_TEXT',
+            content: {
+              html: `<p>${cfg.promoRightSub || DEFAULT_CITRUS_CONFIG.promoRightSub}</p>`,
+            },
+            style: {
+              align: { desktop: 'left', mobile: 'left' },
+              color: 'rgba(255,255,255,0.9)',
+              fontSize: { desktop: '14px', mobile: '13px' },
+            },
+            advanced: { margin: '0 0 18px 0', maxWidth: '380px', cssClass: '', customCss: '' },
+          },
+          {
+            id: createId('w'),
+            widgetType: 'BUTTON',
+            content: {
+              label: 'EXPLORE NOW →',
+              url: cfg.promoRightUrl || '/shop?sort=newest',
+              variant: 'GHOST',
+              size: 'SM',
+              fontWeight: '800',
+            },
+            style: {
+              align: { desktop: 'left', mobile: 'left' },
+              color: glow,
+            },
+            advanced: { margin: '0', cssClass: '', customCss: '' },
+          },
+        ],
+      },
+    ],
+  };
+
+  // 6. 4-Pillar Organic Guarantee Row (border-2 #D6E4C9 rounded-2xl tiles)
+  const guaranteeSection = {
+    id: createId('sec'),
+    type: 'SECTION',
+    settings: {
+      boxed: true,
+      maxWidth: '1400px',
+      gap: '0px',
+      columnsLayout: '100',
+      background: { type: 'color', color: 'transparent', image: '', overlay: '' },
+      padding: { desktop: '24px 0px 56px 0px', tablet: '20px 0px 44px 0px', mobile: '16px 0px 36px 0px' },
+      visibility: { desktop: true, tablet: true, mobile: true, auth: 'ALL' },
+      animation: { entrance: 'fade-up', durationMs: 450, delayMs: 0 },
+    },
+    columns: [
+      {
+        id: createId('col'),
+        widthPct: 100,
+        widgets: [
+          {
+            id: createId('w'),
+            widgetType: 'TRUST_STRIP',
+            content: {
+              skin: 'tiles',
+              items: [
+                { icon: 'CheckCircle2', title: 'Farm Fresh Daily', desc: 'Zero artificial additives' },
+                { icon: 'Truck', title: 'Fast Home Delivery', desc: 'All 64 districts covered' },
+                { icon: 'PackageCheck', title: 'Sealed Packaging', desc: 'Hygienic food-grade jars' },
+                { icon: 'ShieldCheck', title: 'Cash on Delivery', desc: 'Pay safely at doorstep' },
+              ],
+            },
+            style: {
+              backgroundColor: '#FFFFFF',
+              borderColor: line,
+              borderWidth: '2px',
+              color: ink,
+              mutedColor: muted,
+              iconBg: tint,
+              iconColor: primary,
+            },
+            advanced: { margin: '0', cssClass: '', customCss: '' },
+          },
+        ],
+      },
+    ],
+  };
+
+  return {
+    version: 2,
+    pageSettings: {
+      layoutMode: 'DEFAULT',
+      maxWidth: '1400px',
+      background: canvas,
+      customCss: '',
+      googleFonts: ['Playfair Display', 'Plus Jakarta Sans'],
+      customFonts: [],
+      customIcons: [],
+      sourceThemeId: 'citrus',
+    },
+    sections: [
+      heroSection,
+      tickerSection,
+      categorySection,
+      productsSection,
+      promoSection,
+      guaranteeSection,
+    ],
+  };
+}
+
 export function buildThemeHomepageBuilderData(themeId = 'default', siteThemeConfig = {}) {
+  if (themeId === 'citrus') {
+    return buildCitrusHomepageBuilderData(siteThemeConfig);
+  }
   const t = resolveThemeProfile(themeId, siteThemeConfig);
   const googleFonts = Array.from(new Set([t.headingFont, t.bodyFont].filter(Boolean)));
   const isLightHero = t.heroStyle === 'light-split';

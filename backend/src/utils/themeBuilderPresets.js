@@ -140,6 +140,163 @@ export const THEME_BUILDER_40_PRESETS = [
     designMeta: { variant: 'split-nav', accent: '#9C7A54', surface: '#FFFFFF', ink: '#141414', tag: 'Luxury' },
     sectionOpts: { bg: '#FFFFFF', text: '#141414', accent: '#9C7A54', badge: 'HEADER · EDITORIAL', heading: 'Split Luxury Navigation', subtext: 'Symmetrical architectural header ideal for fashion, jewelry & atelier brands.', padding: '20px 24px', radius: '0px' },
   }),
+  {
+    slug: 'tb-header-citrus-meadow',
+    name: 'Citrus Meadow Header',
+    description: 'Sunlit leaf-green announcement bar, white sticky header, honey-gold search button & live nav/cart.',
+    type: 'HEADER',
+    category: 'Organic',
+    layoutMode: 'HEADER_ONLY',
+    displayConditions: { include: ['ENTIRE_SITE'], exclude: [] },
+    status: 'DRAFT',
+    isSystemPreset: true,
+    builderData: {
+      version: 2,
+      pageSettings: {
+        layoutMode: 'HEADER_ONLY',
+        maxWidth: '1400px',
+        background: '#FFFFFF',
+        googleFonts: ['Playfair Display', 'Plus Jakarta Sans'],
+        customizedInBuilder: true,
+        designMeta: {
+          variant: 'citrus-meadow',
+          accent: '#F5BD1E',
+          surface: '#5F9C3F',
+          ink: '#1F3314',
+          tag: 'Citrus Meadow',
+        },
+      },
+      sections: [
+        {
+          id: 'sec_citrus_hdr_top',
+          type: 'SECTION',
+          settings: {
+            boxed: false,
+            maxWidth: '100%',
+            gap: '0px',
+            columnsLayout: '100',
+            background: {
+              type: 'gradient',
+              customGradient: 'linear-gradient(90deg, #5F9C3F 0%, #7BB662 100%)',
+            },
+            padding: { desktop: '8px 24px', tablet: '8px 16px', mobile: '8px 12px' },
+            borderRadius: '0px',
+          },
+          columns: [
+            {
+              id: 'col_citrus_hdr_top',
+              widthPct: 100,
+              widgets: [
+                {
+                  id: 'w_citrus_hdr_ann',
+                  widgetType: 'RICH_TEXT',
+                  content: {
+                    html: '<p style="text-align:center;font-weight:700;letter-spacing:0.06em;">FRESH FARM HARVEST · FREE DELIVERY OVER ৳1,500 · 100% ORGANIC &amp; NATURAL &nbsp;&nbsp;|&nbsp;&nbsp; ☎ +880 1700-000000</p>',
+                  },
+                  style: { color: '#FFFFFF', fontSize: { desktop: '11px', mobile: '10px' } },
+                  advanced: { margin: '0' },
+                },
+              ],
+            },
+          ],
+        },
+        {
+          id: 'sec_citrus_hdr_main',
+          type: 'SECTION',
+          settings: {
+            boxed: true,
+            maxWidth: '1400px',
+            gap: '20px',
+            columnsLayout: '33-33-33',
+            background: { type: 'color', color: '#FFFFFF' },
+            padding: { desktop: '14px 24px', tablet: '12px 16px', mobile: '10px 12px' },
+            borderRadius: '0px',
+            borderStyle: 'solid',
+            borderWidth: '0 0 1px 0',
+            borderColor: '#D6E4C9',
+            verticalAlign: 'center',
+          },
+          columns: [
+            {
+              id: 'col_citrus_hdr_logo',
+              widthPct: 26,
+              settings: { verticalAlign: 'center' },
+              widgets: [
+                {
+                  id: 'w_citrus_hdr_brand',
+                  widgetType: 'HEADING',
+                  content: { text: 'Citrus Meadow', tag: 'h3', link: '/' },
+                  style: {
+                    color: '#5F9C3F',
+                    fontFamily: 'Playfair Display',
+                    fontSize: { desktop: '22px', mobile: '18px' },
+                    fontWeight: '700',
+                  },
+                  advanced: { margin: '0' },
+                },
+              ],
+            },
+            {
+              id: 'col_citrus_hdr_search',
+              widthPct: 48,
+              settings: { verticalAlign: 'center' },
+              widgets: [
+                {
+                  id: 'w_citrus_hdr_searchbar',
+                  widgetType: 'SEARCH_BAR',
+                  content: { placeholder: 'Search fresh honey, organic oils, seasonal picks, spices...' },
+                  style: {},
+                  advanced: { margin: '0' },
+                },
+              ],
+            },
+            {
+              id: 'col_citrus_hdr_actions',
+              widthPct: 26,
+              settings: { verticalAlign: 'center' },
+              widgets: [
+                {
+                  id: 'w_citrus_hdr_cart',
+                  widgetType: 'CART_ICON',
+                  content: {},
+                  style: { align: { desktop: 'right', mobile: 'right' } },
+                  advanced: { margin: '0' },
+                },
+              ],
+            },
+          ],
+        },
+        {
+          id: 'sec_citrus_hdr_nav',
+          type: 'SECTION',
+          settings: {
+            boxed: true,
+            maxWidth: '1400px',
+            gap: '0px',
+            columnsLayout: '100',
+            background: { type: 'color', color: '#EFF5E8' },
+            padding: { desktop: '6px 24px', tablet: '6px 16px', mobile: '6px 12px' },
+            borderRadius: '0px',
+          },
+          columns: [
+            {
+              id: 'col_citrus_hdr_nav',
+              widthPct: 100,
+              widgets: [
+                {
+                  id: 'w_citrus_hdr_menu',
+                  widgetType: 'NAV_MENU',
+                  content: { location: 'HEADER' },
+                  style: { align: { desktop: 'center', mobile: 'left' } },
+                  advanced: { margin: '0' },
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+  },
 
   // ===================== 2. FOOTER (5 Designs) =====================
   makePreset({
@@ -197,6 +354,177 @@ export const THEME_BUILDER_40_PRESETS = [
     designMeta: { variant: 'organic-warm', accent: '#D97706', surface: '#1B4332', ink: '#FAF8F3', tag: 'Organic' },
     sectionOpts: { bg: '#1B4332', text: '#FAF8F3', accent: '#D97706', badge: 'FOOTER · ORGANIC', heading: '100% Pure & Farm-Direct', subtext: 'Lab-tested natural foods delivered fresh across Bangladesh.', padding: '44px 24px', radius: '0px' },
   }),
+  {
+    slug: 'tb-footer-citrus-meadow',
+    name: 'Citrus Meadow Footer',
+    description: 'Vibrant leaf-green gradient footer (`#5F9C3F` → `#45782B`) with sunlit yellow headings, sitemap & COD guarantee.',
+    type: 'FOOTER',
+    category: 'Organic',
+    layoutMode: 'FOOTER_ONLY',
+    displayConditions: { include: ['ENTIRE_SITE'], exclude: [] },
+    status: 'DRAFT',
+    isSystemPreset: true,
+    builderData: {
+      version: 2,
+      pageSettings: {
+        layoutMode: 'FOOTER_ONLY',
+        maxWidth: '1400px',
+        background: '#45782B',
+        googleFonts: ['Playfair Display', 'Plus Jakarta Sans'],
+        customizedInBuilder: true,
+        designMeta: {
+          variant: 'citrus-meadow',
+          accent: '#FFE134',
+          surface: '#5F9C3F',
+          ink: '#FFFFFF',
+          tag: 'Citrus Meadow',
+        },
+      },
+      sections: [
+        {
+          id: 'sec_citrus_ftr_main',
+          type: 'SECTION',
+          settings: {
+            boxed: false,
+            maxWidth: '100%',
+            gap: '32px',
+            columnsLayout: '25-25-25-25',
+            background: {
+              type: 'gradient',
+              customGradient: 'linear-gradient(180deg, #5F9C3F 0%, #45782B 100%)',
+            },
+            padding: { desktop: '52px 40px 36px 40px', tablet: '40px 24px 28px 24px', mobile: '32px 20px 24px 20px' },
+            borderRadius: '0px',
+          },
+          columns: [
+            {
+              id: 'col_citrus_ftr_1',
+              widthPct: 28,
+              widgets: [
+                {
+                  id: 'w_citrus_ftr_brand',
+                  widgetType: 'HEADING',
+                  content: { text: 'Citrus Meadow', tag: 'h3', link: '/' },
+                  style: {
+                    color: '#FFFFFF',
+                    fontFamily: 'Playfair Display',
+                    fontSize: { desktop: '24px', mobile: '20px' },
+                    fontWeight: '700',
+                  },
+                  advanced: { margin: '0 0 10px 0' },
+                },
+                {
+                  id: 'w_citrus_ftr_desc',
+                  widgetType: 'RICH_TEXT',
+                  content: {
+                    html: '<p>Bright, sun-ripened organic essentials harvested cleanly and delivered fresh across all 64 districts of Bangladesh.</p><p style="margin-top:10px;color:#FFE134;font-weight:700;">☎ +880 1700-000000</p>',
+                  },
+                  style: { color: 'rgba(255,255,255,0.88)', fontSize: { desktop: '13px', mobile: '12px' }, lineHeight: '1.6' },
+                  advanced: { margin: '0' },
+                },
+              ],
+            },
+            {
+              id: 'col_citrus_ftr_2',
+              widthPct: 24,
+              widgets: [
+                {
+                  id: 'w_citrus_ftr_h2',
+                  widgetType: 'HEADING',
+                  content: { text: 'MARKET', tag: 'h6' },
+                  style: { color: '#FFE134', fontSize: { desktop: '12px', mobile: '11px' }, fontWeight: '800', letterSpacing: '0.16em' },
+                  advanced: { margin: '0 0 10px 0' },
+                },
+                {
+                  id: 'w_citrus_ftr_links1',
+                  widgetType: 'RICH_TEXT',
+                  content: {
+                    html: '<ul style="list-style:none;padding:0;margin:0;line-height:2.1;"><li><a href="/shop" style="color:#FFFFFF;text-decoration:none;">All Fresh Items</a></li><li><a href="/campaigns" style="color:#FFFFFF;text-decoration:none;">Honey Deals</a></li><li><a href="/shop?sort=newest" style="color:#FFFFFF;text-decoration:none;">New Harvest</a></li><li><a href="/updates" style="color:#FFFFFF;text-decoration:none;">Updates</a></li></ul>',
+                  },
+                  style: { color: '#FFFFFF', fontSize: { desktop: '13px', mobile: '12px' } },
+                  advanced: { margin: '0' },
+                },
+              ],
+            },
+            {
+              id: 'col_citrus_ftr_3',
+              widthPct: 24,
+              widgets: [
+                {
+                  id: 'w_citrus_ftr_h3',
+                  widgetType: 'HEADING',
+                  content: { text: 'ACCOUNT', tag: 'h6' },
+                  style: { color: '#FFE134', fontSize: { desktop: '12px', mobile: '11px' }, fontWeight: '800', letterSpacing: '0.16em' },
+                  advanced: { margin: '0 0 10px 0' },
+                },
+                {
+                  id: 'w_citrus_ftr_links2',
+                  widgetType: 'RICH_TEXT',
+                  content: {
+                    html: '<ul style="list-style:none;padding:0;margin:0;line-height:2.1;"><li><a href="/account" style="color:#FFFFFF;text-decoration:none;">My Profile</a></li><li><a href="/wishlist" style="color:#FFFFFF;text-decoration:none;">Wishlist</a></li><li><a href="/track-order" style="color:#FFFFFF;text-decoration:none;">Track Order</a></li><li><a href="/login" style="color:#FFFFFF;text-decoration:none;">Sign In</a></li></ul>',
+                  },
+                  style: { color: '#FFFFFF', fontSize: { desktop: '13px', mobile: '12px' } },
+                  advanced: { margin: '0' },
+                },
+              ],
+            },
+            {
+              id: 'col_citrus_ftr_4',
+              widthPct: 24,
+              widgets: [
+                {
+                  id: 'w_citrus_ftr_h4',
+                  widgetType: 'HEADING',
+                  content: { text: 'GUARANTEE', tag: 'h6' },
+                  style: { color: '#FFE134', fontSize: { desktop: '12px', mobile: '11px' }, fontWeight: '800', letterSpacing: '0.16em' },
+                  advanced: { margin: '0 0 10px 0' },
+                },
+                {
+                  id: 'w_citrus_ftr_guar',
+                  widgetType: 'RICH_TEXT',
+                  content: {
+                    html: '<p style="line-height:1.9;">✓ Fast nationwide home delivery<br/>✓ COD, bKash, Nagad &amp; Card accepted<br/>✓ Hygienic sealed food-grade jars</p>',
+                  },
+                  style: { color: 'rgba(255,255,255,0.92)', fontSize: { desktop: '13px', mobile: '12px' } },
+                  advanced: { margin: '0' },
+                },
+              ],
+            },
+          ],
+        },
+        {
+          id: 'sec_citrus_ftr_bottom',
+          type: 'SECTION',
+          settings: {
+            boxed: false,
+            maxWidth: '100%',
+            gap: '0px',
+            columnsLayout: '100',
+            background: { type: 'color', color: '#3B6624' },
+            padding: { desktop: '14px 40px', tablet: '14px 24px', mobile: '12px 16px' },
+            borderRadius: '0px',
+          },
+          columns: [
+            {
+              id: 'col_citrus_ftr_bottom',
+              widthPct: 100,
+              widgets: [
+                {
+                  id: 'w_citrus_ftr_copy',
+                  widgetType: 'RICH_TEXT',
+                  content: {
+                    html: '<p style="text-align:center;">© 2026 Citrus Meadow. All rights reserved. &nbsp;·&nbsp; Fresh · Natural · Joyfully Pure</p>',
+                  },
+                  style: { color: 'rgba(255,255,255,0.82)', fontSize: { desktop: '12px', mobile: '11px' } },
+                  advanced: { margin: '0' },
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+  },
 
   // ===================== 3. SINGLE PRODUCT (5 Designs) =====================
   makePreset({

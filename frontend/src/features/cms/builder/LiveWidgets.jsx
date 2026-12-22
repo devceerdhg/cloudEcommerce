@@ -91,8 +91,15 @@ export function ProductGridWidget({ content = {}, style = {}, isEditing = false 
             <div>
               {content.eyebrow && (
                 <p
-                  style={{ color: accentColor }}
-                  className="text-[11px] font-bold uppercase tracking-[0.2em]"
+                  style={{
+                    color: content.eyebrowColor || accentColor,
+                    backgroundColor: content.eyebrowBg || undefined,
+                    padding: content.eyebrowBg ? '3px 12px' : undefined,
+                    borderRadius: content.eyebrowBg ? '9999px' : undefined,
+                  }}
+                  className={`${
+                    content.eyebrowBg ? 'mb-1.5 inline-block text-[10px] font-extrabold' : 'text-[11px] font-bold'
+                  } uppercase tracking-[0.16em]`}
                 >
                   {content.eyebrow}
                 </p>
@@ -115,9 +122,17 @@ export function ProductGridWidget({ content = {}, style = {}, isEditing = false 
 
           {tabs.length > 0 ? (
             <div
-              style={tabStyle === 'underline' ? { borderColor } : undefined}
+              style={
+                tabStyle === 'underline' || content.tabContainerStyle === 'pill-box'
+                  ? { borderColor }
+                  : undefined
+              }
               className={`flex flex-wrap items-center gap-1.5 ${
-                tabStyle === 'underline' ? 'border-b' : ''
+                tabStyle === 'underline'
+                  ? 'border-b'
+                  : content.tabContainerStyle === 'pill-box'
+                  ? 'rounded-full border bg-white p-1'
+                  : ''
               }`}
             >
               {tabs.map((tab, idx) => {
@@ -126,6 +141,10 @@ export function ProductGridWidget({ content = {}, style = {}, isEditing = false 
                   tabStyle === 'underline'
                     ? isActive
                       ? { borderColor: accentColor, color: inkColor }
+                      : { color: mutedColor }
+                    : content.tabContainerStyle === 'pill-box'
+                    ? isActive
+                      ? { backgroundColor: primaryColor, color: '#FFFFFF' }
                       : { color: mutedColor }
                     : isActive
                     ? { backgroundColor: primaryColor, borderColor: primaryColor, color: '#FFFFFF' }
@@ -141,6 +160,8 @@ export function ProductGridWidget({ content = {}, style = {}, isEditing = false 
                         ? isActive
                           ? '-mb-px border-b-2'
                           : ''
+                        : content.tabContainerStyle === 'pill-box'
+                        ? 'rounded-full'
                         : tabStyle === 'boxed'
                         ? 'rounded-lg border'
                         : 'rounded-full border'
@@ -229,8 +250,15 @@ export function CategoryGridWidget({ content = {}, style = {}, isEditing = false
           <div>
             {content.eyebrow && (
               <p
-                style={{ color: accentColor }}
-                className="text-[11px] font-bold uppercase tracking-[0.18em]"
+                style={{
+                  color: content.eyebrowColor || accentColor,
+                  backgroundColor: content.eyebrowBg || undefined,
+                  padding: content.eyebrowBg ? '3px 12px' : undefined,
+                  borderRadius: content.eyebrowBg ? '9999px' : undefined,
+                }}
+                className={`${
+                  content.eyebrowBg ? 'mb-1.5 inline-block text-[10px] font-extrabold' : 'text-[11px] font-bold'
+                } uppercase tracking-[0.16em]`}
               >
                 {content.eyebrow}
               </p>
@@ -291,12 +319,19 @@ export function CategoryGridWidget({ content = {}, style = {}, isEditing = false
                 </div>
               ) : skin === 'square' ? (
                 <div
-                  style={{ borderColor }}
-                  className="group flex flex-col items-center rounded-2xl border bg-white p-3.5 text-center shadow-2xs transition hover:-translate-y-0.5 hover:shadow-md"
+                  style={{
+                    borderColor,
+                    borderWidth: content.borderWidth || '1px',
+                    borderRadius: content.cardRadius || '16px',
+                  }}
+                  className="group flex flex-col items-center border bg-white p-3.5 text-center shadow-2xs transition hover:-translate-y-0.5 hover:shadow-md"
                 >
                   <div
-                    style={{ backgroundColor: tintColor }}
-                    className="aspect-square w-full overflow-hidden rounded-xl"
+                    style={{
+                      backgroundColor: tintColor,
+                      borderRadius: content.innerRadius || '12px',
+                    }}
+                    className="aspect-square w-full overflow-hidden"
                   >
                     {img ? (
                       <img
@@ -705,19 +740,21 @@ export function TabsWidget({ content = {} }) {
 // --- 7. Animated Marquee Ticker ---
 export function MarqueeWidget({ content = {}, style = {} }) {
   const text = content.text || 'FREE DELIVERY • CASH ON DELIVERY • 7-DAY EASY RETURNS';
+  const radius =
+    style.borderRadius !== undefined && style.borderRadius !== '' ? style.borderRadius : '12px';
   return (
     <div
       style={{
         backgroundColor: style.backgroundColor || '#1F171A',
         color: style.color || '#FAF7F5',
-        borderRadius: style.borderRadius || '12px',
+        borderRadius: radius,
       }}
-      className="overflow-hidden py-2.5 text-[11px] font-bold tracking-[0.16em] uppercase"
+      className="overflow-hidden py-3 text-[11px] font-extrabold tracking-[0.22em] uppercase"
     >
-      <div className="flex animate-[marquee_18s_linear_infinite] whitespace-nowrap">
-        <span className="mx-8">{text}</span>
-        <span className="mx-8">{text}</span>
-        <span className="mx-8">{text}</span>
+      <div className="flex w-max animate-[marquee_28s_linear_infinite] items-center whitespace-nowrap">
+        <span className="mx-10">{text}</span>
+        <span className="mx-10">{text}</span>
+        <span className="mx-10">{text}</span>
       </div>
     </div>
   );

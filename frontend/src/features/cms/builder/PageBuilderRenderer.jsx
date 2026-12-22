@@ -284,19 +284,29 @@ function WidgetRenderer({
       return (
         <div style={{ textAlign: align }}>
           {c.eyebrow && (
-            <p
-              className="mb-1.5"
-              style={{
-                color: c.eyebrowColor || '#C25972',
-                fontSize: c.eyebrowSize || '11px',
-                fontFamily: c.eyebrowFont || undefined,
-                fontWeight: c.eyebrowWeight || '700',
-                letterSpacing: c.eyebrowTracking || '0.18em',
-                textTransform: c.eyebrowTransform || 'uppercase',
-              }}
-            >
-              {c.eyebrow}
-            </p>
+            <div className={c.eyebrowBg ? 'mb-3' : 'mb-1.5'}>
+              <span
+                className={c.eyebrowBg ? 'inline-flex items-center gap-1.5 shadow-xs' : 'block'}
+                style={{
+                  color: c.eyebrowColor || '#C25972',
+                  backgroundColor: c.eyebrowBg || undefined,
+                  border: c.eyebrowBorder ? `1px solid ${c.eyebrowBorder}` : undefined,
+                  borderRadius: c.eyebrowBg ? c.eyebrowRadius || '9999px' : undefined,
+                  padding: c.eyebrowBg ? c.eyebrowPadding || '4px 14px' : undefined,
+                  fontSize: c.eyebrowSize || '11px',
+                  fontFamily: c.eyebrowFont || undefined,
+                  fontWeight: c.eyebrowWeight || (c.eyebrowBg ? '800' : '700'),
+                  letterSpacing: c.eyebrowTracking || '0.16em',
+                  textTransform: c.eyebrowTransform || 'uppercase',
+                }}
+              >
+                {c.eyebrowIcon && (() => {
+                  const EIcon = getBuilderIconComponent(c.eyebrowIcon);
+                  return <EIcon className="h-3.5 w-3.5 shrink-0" />;
+                })()}
+                <span>{c.eyebrow}</span>
+              </span>
+            </div>
           )}
           {c.link && !isEditing ? (
             <a href={c.link} className="hover:underline">
@@ -341,6 +351,7 @@ function WidgetRenderer({
       const imgWidth = c.width || s.imageWidth || '100%';
       const imgMaxWidth = c.maxWidth || s.imageMaxWidth || undefined;
       const fillHeight = Boolean(c.fillHeight);
+      const BadgeIcon = c.badgeText ? getBuilderIconComponent(c.badgeIcon || 'Sparkles') : null;
       const alignMargin =
         align === 'center' ? '0 auto' : align === 'right' ? '0 0 0 auto' : undefined;
       const img = (
@@ -355,19 +366,33 @@ function WidgetRenderer({
             minHeight: c.minHeight || undefined,
             margin: alignMargin,
             borderRadius: s.borderRadius !== undefined && s.borderRadius !== '' ? s.borderRadius : '0px',
+            border: c.border || undefined,
+            boxShadow: resolveShadowCss(s.boxShadow),
             aspectRatio: c.aspectRatio && c.aspectRatio !== 'auto' ? c.aspectRatio : undefined,
             objectFit: c.objectFit || s.objectFit || 'contain',
           }}
         />
       );
       return (
-        <figure className={fillHeight ? 'h-full w-full' : undefined} style={{ textAlign: align }}>
+        <figure className={`relative ${fillHeight ? 'h-full w-full' : ''}`} style={{ textAlign: align }}>
           {c.link && !isEditing ? (
             <a href={c.link} className={`${fillHeight ? 'block h-full w-full' : 'inline-block max-w-full'}`}>
               {img}
             </a>
           ) : (
             img
+          )}
+          {c.badgeText && (
+            <span
+              style={{
+                backgroundColor: c.badgeBg || '#FFF347',
+                color: c.badgeColor || '#1F3314',
+              }}
+              className="absolute -bottom-3 left-2 inline-flex items-center gap-1.5 rounded-2xl border-2 border-white px-4 py-2 text-xs font-extrabold shadow-lg"
+            >
+              {BadgeIcon && <BadgeIcon className="h-4 w-4 shrink-0" />}
+              <span>{c.badgeText}</span>
+            </span>
           )}
           {c.caption && (
             <figcaption className="mt-2 text-xs text-[#6B5B61]">{c.caption}</figcaption>
@@ -422,8 +447,21 @@ function WidgetRenderer({
         c.fullWidth ? 'w-full' : ''
       } ${isOutline ? 'border bg-transparent' : isGhost ? 'underline underline-offset-4' : ''}`;
 
+      const justifyCls =
+        align === 'center' ? 'justify-center' : align === 'right' ? 'justify-end' : 'justify-start';
+      const hasSecondary = Boolean(String(c.secondaryLabel || '').trim());
+      const secStyle = {
+        ...baseTypeStyle,
+        backgroundColor: s.secondaryBg || 'rgba(255,255,255,0.1)',
+        borderColor: s.secondaryBorderColor || 'rgba(255,255,255,0.6)',
+        borderWidth: '2px',
+        color: s.secondaryColor || '#FFFFFF',
+        borderRadius: s.borderRadius || '9999px',
+      };
+      const secCls = `inline-flex items-center justify-center gap-2 border font-bold backdrop-blur-xs transition hover:bg-white/20 ${sizeCls}`;
+
       return (
-        <div style={{ textAlign: align }}>
+        <div className={`flex flex-wrap items-center gap-3 ${justifyCls}`}>
           {isEditing ? (
             <span className={cls} style={btnStyle}>
               {BtnIcon && <BtnIcon className="h-3.5 w-3.5 shrink-0" />}
@@ -470,6 +508,33 @@ function WidgetRenderer({
               <span>{c.label || 'Button'}</span>
             </Link>
           )}
+          {hasSecondary &&
+            (isEditing ? (
+              <span className={secCls} style={secStyle}>
+                <span
+                  className="cursor-text outline-none focus:ring-1 focus:ring-[#C25972]"
+                  contentEditable
+                  suppressContentEditableWarning
+                  onBlur={(e) => commitText('secondaryLabel', e.currentTarget.textContent)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      e.currentTarget.blur();
+                    }
+                  }}
+                >
+                  {c.secondaryLabel}
+                </span>
+              </span>
+            ) : /^https?:\/\//i.test(String(c.secondaryUrl || '')) ? (
+              <a href={c.secondaryUrl} target="_blank" rel="noreferrer" className={secCls} style={secStyle}>
+                {c.secondaryLabel}
+              </a>
+            ) : (
+              <Link to={c.secondaryUrl || '/campaigns'} className={secCls} style={secStyle}>
+                {c.secondaryLabel}
+              </Link>
+            ))}
         </div>
       );
     }
@@ -1036,6 +1101,7 @@ function WidgetRenderer({
                     ? {
                         backgroundColor: s.backgroundColor || '#FFFFFF',
                         borderColor,
+                        borderWidth: s.borderWidth || '1px',
                         color: inkColor,
                       }
                     : undefined

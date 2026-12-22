@@ -126,11 +126,15 @@ export function CoreWidgetInspector({ widget, onPatch, onUploadImage, uploading 
             <div className="space-y-2 rounded-lg border border-slate-200 bg-slate-50/70 p-2">
               <Row>
                 <Text label="Eyebrow Color" value={c.eyebrowColor} onChange={(v) => set('eyebrowColor', v)} placeholder="#363636" mono />
-                <Text label="Eyebrow Size" value={c.eyebrowSize} onChange={(v) => set('eyebrowSize', v)} placeholder="16px" mono />
+                <Text label="Pill BG (opt.)" value={c.eyebrowBg} onChange={(v) => set('eyebrowBg', v)} placeholder="#FFE134" mono />
+              </Row>
+              <Row>
+                <Text label="Eyebrow Size" value={c.eyebrowSize} onChange={(v) => set('eyebrowSize', v)} placeholder="11px" mono />
+                <Text label="Weight" value={c.eyebrowWeight} onChange={(v) => set('eyebrowWeight', v)} placeholder="700" mono />
               </Row>
               <Row>
                 <Text label="Eyebrow Font" value={c.eyebrowFont} onChange={(v) => set('eyebrowFont', v)} placeholder="Montserrat" />
-                <Text label="Weight" value={c.eyebrowWeight} onChange={(v) => set('eyebrowWeight', v)} placeholder="500" mono />
+                <IconPickerField label="Pill Icon" value={c.eyebrowIcon || ''} onChange={(v) => set('eyebrowIcon', v)} />
               </Row>
             </div>
           )}
@@ -187,6 +191,10 @@ export function CoreWidgetInspector({ widget, onPatch, onUploadImage, uploading 
           />
           <Text label="Alt Text (SEO)" value={c.alt} onChange={(v) => set('alt', v)} />
           <Text label="Caption" value={c.caption} onChange={(v) => set('caption', v)} />
+          <Row>
+            <Text label="Floating Badge" value={c.badgeText} onChange={(v) => set('badgeText', v)} placeholder="100% Pure" />
+            <Text label="Badge BG" value={c.badgeBg} onChange={(v) => set('badgeBg', v)} placeholder="#FFF347" mono />
+          </Row>
           <Text label="Link URL" value={c.link} onChange={(v) => set('link', v)} placeholder="/shop" mono />
           <Row>
             <Text label="Width" value={c.width} onChange={(v) => set('width', v)} placeholder="100% or 297px" mono />
@@ -226,6 +234,10 @@ export function CoreWidgetInspector({ widget, onPatch, onUploadImage, uploading 
         <div className="space-y-2.5">
           <Text label="Button Label" value={c.label} onChange={(v) => set('label', v)} />
           <Text label="Link URL" value={c.url} onChange={(v) => set('url', v)} placeholder="/shop" mono />
+          <Row>
+            <Text label="2nd Button (opt.)" value={c.secondaryLabel} onChange={(v) => set('secondaryLabel', v)} placeholder="Hot Combo Deals" />
+            <Text label="2nd Button URL" value={c.secondaryUrl} onChange={(v) => set('secondaryUrl', v)} placeholder="/campaigns" mono />
+          </Row>
           <Row>
             <Field label="Variant">
               <CustomSelect

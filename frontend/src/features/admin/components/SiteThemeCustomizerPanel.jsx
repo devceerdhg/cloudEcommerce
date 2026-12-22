@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import {
   Check,
   Palette,
@@ -38,6 +40,7 @@ import {
 } from '../../../utils/siteThemeDefaults';
 import { useConfirm } from '../../../components/common/ConfirmDialog';
 import { DedicatedThemeCustomizer, DEDICATED_CUSTOMIZER_IDS } from './DedicatedThemeCustomizers';
+import { buildThemeHomepageBuilderData } from '../../cms/builder/themeHomepageBuilder';
 
 const CUSTOMIZER_THEME_PILLS = [
   { id: 'default', label: 'Rose Editorial', dot: '#BA566F' },
@@ -64,6 +67,66 @@ const CUSTOMIZER_TABS = [
 
 export function SiteThemeCustomizerPanel() {
   const { confirm } = useConfirm();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const [openingCitrusBuilder, setOpeningCitrusBuilder] = useState(false);
+
+  const handleOpenCitrusVisualBuilder = async () => {
+    setOpeningCitrusBuilder(true);
+    try {
+      setActiveSiteTheme('citrus');
+      const pages = await adminApi.getAdminCmsPages();
+      const homeDoc = pages.find((p) => p.isHomepage) || pages.find((p) => p.slug === 'home');
+      const seeded = buildThemeHomepageBuilderData('citrus', siteThemeConfig);
+      if (homeDoc?._id) {
+        const existingSections = homeDoc.builderData?.sections || [];
+        const isAlreadyCitrus =
+          homeDoc.builderData?.pageSettings?.sourceThemeId === 'citrus' &&
+          existingSections.length > 0;
+        if (isAlreadyCitrus) {
+          navigate(`/admin/pages/builder/${homeDoc._id}`);
+          return;
+        }
+        if (existingSections.length > 0) {
+          const ok = await confirm({
+            title: 'Load Citrus Meadow design into Homepage?',
+            message:
+              'Your homepage currently uses a different layout. Replace it with the exact editable Citrus Meadow design? (Previous version stays in Revision History.)',
+            confirmLabel: 'Load Citrus Meadow',
+            danger: false,
+          });
+          if (!ok) return;
+        }
+        await adminApi.updateAdminCmsPage(homeDoc._id, {
+          isHomepage: true,
+          builderData: seeded,
+          status: homeDoc.status || 'PUBLISHED',
+          revisionLabel: 'Loaded Citrus Meadow 1:1 design',
+        });
+        queryClient.invalidateQueries({ queryKey: ['cms'] });
+        toast.success('Citrus Meadow homepage loaded into Visual Builder!');
+        navigate(`/admin/pages/builder/${homeDoc._id}`);
+      } else {
+        const created = await adminApi.createAdminCmsPage({
+          title: 'Storefront Homepage',
+          slug: 'home',
+          status: 'DRAFT',
+          isHomepage: true,
+          layoutMode: 'DEFAULT',
+          builderData: seeded,
+        });
+        queryClient.invalidateQueries({ queryKey: ['cms'] });
+        if (created?._id) {
+          toast.success('Created Citrus Meadow homepage in Visual Builder!');
+          navigate(`/admin/pages/builder/${created._id}`);
+        }
+      }
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'Could not open Citrus Meadow builder');
+    } finally {
+      setOpeningCitrusBuilder(false);
+    }
+  };
   const siteThemeConfig = useAdminMockStore((s) => s.siteThemeConfig);
   const setActiveSiteTheme = useAdminMockStore((s) => s.setActiveSiteTheme);
   const updateMarketplaceConfig = useAdminMockStore((s) => s.updateMarketplaceConfig);
@@ -1299,7 +1362,15 @@ export function SiteThemeCustomizerPanel() {
                 ))}
                 <span className="ml-1 font-medium text-slate-500">Exact Palette</span>
               </div>
-              <div onClick={(e) => e.stopPropagation()} className="flex items-center gap-1.5">
+              <div onClick={(e) => e.stopPropagation()} className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  disabled={openingCitrusBuilder}
+                  onClick={handleOpenCitrusVisualBuilder}
+                  className="rounded-lg bg-[#5F9C3F] px-2.5 py-1 text-[10.5px] font-bold text-white transition hover:bg-[#45782B] disabled:opacity-60"
+                >
+                  {openingCitrusBuilder ? 'Opening...' : 'Design in Builder'}
+                </button>
                 <select
                   value={themeAssignments.citrus || 'organic'}
                   onChange={(e) => {
