@@ -5,7 +5,7 @@ const startServer = async () => {
   if (isSetupMode()) {
     try {
       const { startSetupServer } = await import('./installer/setupServer.js');
-      startSetupServer();
+      await startSetupServer();
       return;
     } catch {
       console.error('Setup files have been removed and backend/.env is missing. Please restore backend/.env.');

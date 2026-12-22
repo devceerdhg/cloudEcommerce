@@ -1,5 +1,6 @@
 import crypto from 'crypto';
 import fs from 'fs';
+import net from 'net';
 import path from 'path';
 import express from 'express';
 import cors from 'cors';
@@ -49,10 +50,28 @@ function normalizeDomainUrl(raw = '') {
   return `https://${clean}`;
 }
 
-export function startSetupServer() {
+function findAvailablePort(startPort = 5000, maxAttempts = 200) {
+  return new Promise((resolve, reject) => {
+    const tryPort = (p, left) => {
+      if (left <= 0 || p > 65535) {
+        return reject(new Error('No free port found in range.'));
+      }
+      const tester = net.createServer();
+      tester.once('error', () => tryPort(p + 1, left - 1));
+      tester.once('listening', () => {
+        tester.close(() => resolve(p));
+      });
+      tester.listen(p, '0.0.0.0');
+    };
+    tryPort(Number(startPort) || 5000, maxAttempts);
+  });
+}
+
+export async function startSetupServer() {
   const setupKey = ensureSetupKey();
   const paths = getInstallPaths();
-  const port = Number(process.env.PORT) || 5000;
+  const requestedPort = Number(process.env.PORT) || 5000;
+  const port = await findAvailablePort(requestedPort).catch(() => requestedPort);
 
   const app = express();
   app.set('trust proxy', 1);

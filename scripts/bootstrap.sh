@@ -7,11 +7,12 @@ set -euo pipefail
 # and starts the app in Setup Mode so you can finish everything in the browser (/install).
 #
 # Usage:
-#   bash scripts/bootstrap.sh --dir /home/user/site.com --port 5001 --pm2-name ecommerce-site2
-#   (Optional: --repo <url> --branch main --token <github-readonly-token>)
+#   bash scripts/bootstrap.sh --dir /home/user/site.com --pm2-name ecommerce-site2
+#   (Optional: --port 5001|auto --start-port 5000 --repo <url> --branch main --token <github-readonly-token>)
 
 DIR=""
-PORT="5000"
+PORT="auto"
+START_PORT="5000"
 PM2_NAME=""
 REPO="https://github.com/devceerdhg/cloudEcommerce.git"
 BRANCH="main"
@@ -20,7 +21,8 @@ TOKEN=""
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --dir) DIR="${2:-}"; shift 2 ;;
-    --port) PORT="${2:-5000}"; shift 2 ;;
+    --port) PORT="${2:-auto}"; shift 2 ;;
+    --start-port) START_PORT="${2:-5000}"; shift 2 ;;
     --pm2-name) PM2_NAME="${2:-}"; shift 2 ;;
     --repo) REPO="${2:-}"; shift 2 ;;
     --branch) BRANCH="${2:-main}"; shift 2 ;;
@@ -59,7 +61,38 @@ echo "Installing backend dependencies..."
 echo "Installing frontend dependencies & building..."
 (cd frontend && (npm ci || npm install) && npm run build)
 
-# 3. Generate one-time Setup Key if not installed yet
+# 3. Auto-select next free port if PORT=auto (or requested port is busy)
+find_free_port() {
+  local start="${1:-5000}"
+  node -e '
+    const net = require("net");
+    const start = Number(process.argv[1]) || 5000;
+    const max = Math.min(65535, start + 500);
+    function check(p) {
+      if (p > max) { process.exit(1); }
+      const srv = net.createServer();
+      srv.once("error", () => check(p + 1));
+      srv.once("listening", () => {
+        srv.close(() => { console.log(p); process.exit(0); });
+      });
+      srv.listen(p, "0.0.0.0");
+    }
+    check(start);
+  ' "$start"
+}
+
+if [[ "$PORT" == "auto" || -z "$PORT" ]]; then
+  PORT="$(find_free_port "$START_PORT")"
+  echo "Auto-selected free port: ${PORT}"
+else
+  NEXT_FREE="$(find_free_port "$PORT")"
+  if [[ "$NEXT_FREE" != "$PORT" ]]; then
+    echo "Port ${PORT} is already in use — auto-selected next free port: ${NEXT_FREE}"
+    PORT="$NEXT_FREE"
+  fi
+fi
+
+# 4. Generate one-time Setup Key if not installed yet
 SETUP_KEY=""
 if [[ ! -f "backend/.installed.lock" ]]; then
   if [[ -f "backend/.setup-key" ]]; then
