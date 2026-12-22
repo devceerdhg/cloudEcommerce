@@ -403,7 +403,7 @@ export const importWpSelected = asyncHandler(async (req, res) => {
   // Pre-cache already-downloaded images per import run so shared images download once
   const catImgCache = new Map();
 
-  const ensureCategory = async (wpCat, visited = new Set()) => {
+  const ensureCategory = async (wpCat, visited = new Set(), { countSkip = false } = {}) => {
     if (!wpCat) return null;
     const wpId = Number(wpCat.id || 0);
     if (wpId && localCatByWpId.has(wpId)) return localCatByWpId.get(wpId);
@@ -414,7 +414,7 @@ export const importWpSelected = asyncHandler(async (req, res) => {
     let parentLocalId = null;
     const parentWpId = Number(wpCat.parent || 0);
     if (parentWpId && wpCatMap.has(parentWpId)) {
-      const parentLocal = await ensureCategory(wpCatMap.get(parentWpId), visited);
+      const parentLocal = await ensureCategory(wpCatMap.get(parentWpId), visited, { countSkip: false });
       if (parentLocal?._id) parentLocalId = parentLocal._id;
     }
 
@@ -460,10 +460,10 @@ export const importWpSelected = asyncHandler(async (req, res) => {
         local.parentId = parentLocalId;
         await local.save();
         summary.categoryHierarchyLinked += 1;
-        summary.categoriesSkipped += 1;
+        if (countSkip) summary.categoriesSkipped += 1;
         changed = true;
       }
-      if (!changed) summary.categoriesSkipped += 1;
+      if (!changed && countSkip) summary.categoriesSkipped += 1;
       if (wpId) localCatByWpId.set(wpId, local);
       return local;
     }
@@ -489,7 +489,7 @@ export const importWpSelected = asyncHandler(async (req, res) => {
   );
   for (const wpCat of selectedOrdered) {
     try {
-      await ensureCategory(wpCat);
+      await ensureCategory(wpCat, new Set(), { countSkip: true });
     } catch (err) {
       summary.errors.push(`Category "${wpCat.name}": ${err.message}`);
     }
