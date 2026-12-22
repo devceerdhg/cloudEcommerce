@@ -10,8 +10,14 @@ import {
   Layers,
   LayoutGrid,
   LayoutTemplate,
+  Maximize2,
+  Minimize2,
   Monitor,
   Package,
+  PanelLeftClose,
+  PanelLeftOpen,
+  PanelRightClose,
+  PanelRightOpen,
   Plus,
   Redo2,
   Save,
@@ -155,6 +161,18 @@ export function AdminPageBuilderPage({ mode = 'PAGE' }) {
 
   const [leftTab, setLeftTab] = useState('WIDGETS'); // WIDGETS | NAVIGATOR
   const [mobilePanel, setMobilePanel] = useState(null); // null | 'left' | 'right'
+  const [leftOpen, setLeftOpen] = useState(true);
+  const [rightOpen, setRightOpen] = useState(true);
+  const isFullCanvas = !leftOpen && !rightOpen;
+  const toggleFullCanvas = () => {
+    if (isFullCanvas) {
+      setLeftOpen(true);
+      setRightOpen(true);
+    } else {
+      setLeftOpen(false);
+      setRightOpen(false);
+    }
+  };
   const [inspectorTab, setInspectorTab] = useState('CONTENT'); // CONTENT | STYLE | ADVANCED
   const [widgetQuery, setWidgetQuery] = useState('');
   const [previewMode, setPreviewMode] = useState('desktop'); // desktop | tablet | mobile
@@ -820,6 +838,38 @@ export function AdminPageBuilderPage({ mode = 'PAGE' }) {
               <Redo2 className="h-4 w-4" />
             </button>
           </div>
+          <div className="hidden items-center gap-0.5 border-l border-slate-200 pl-2 lg:flex">
+            <button
+              type="button"
+              onClick={() => setLeftOpen((v) => !v)}
+              title={leftOpen ? 'Hide Widgets Panel' : 'Show Widgets Panel'}
+              className={`rounded-lg p-1.5 transition ${
+                leftOpen ? 'text-slate-600 hover:bg-slate-100' : 'bg-slate-900 text-white'
+              }`}
+            >
+              {leftOpen ? <PanelLeftClose className="h-4 w-4" /> : <PanelLeftOpen className="h-4 w-4" />}
+            </button>
+            <button
+              type="button"
+              onClick={toggleFullCanvas}
+              title={isFullCanvas ? 'Exit Full Page Canvas' : 'Full Page Canvas (Elementor Mode)'}
+              className={`rounded-lg p-1.5 transition ${
+                isFullCanvas ? 'bg-[#B76E79] text-white' : 'text-slate-600 hover:bg-slate-100'
+              }`}
+            >
+              {isFullCanvas ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
+            </button>
+            <button
+              type="button"
+              onClick={() => setRightOpen((v) => !v)}
+              title={rightOpen ? 'Hide Inspector Panel' : 'Show Inspector Panel'}
+              className={`hidden rounded-lg p-1.5 transition xl:inline-flex ${
+                rightOpen ? 'text-slate-600 hover:bg-slate-100' : 'bg-slate-900 text-white'
+              }`}
+            >
+              {rightOpen ? <PanelRightClose className="h-4 w-4" /> : <PanelRightOpen className="h-4 w-4" />}
+            </button>
+          </div>
         </div>
 
         {/* Right Actions */}
@@ -1066,7 +1116,9 @@ export function AdminPageBuilderPage({ mode = 'PAGE' }) {
           className={`${
             mobilePanel === 'left'
               ? 'fixed inset-y-0 left-0 z-40 flex w-[85vw] max-w-[300px] shadow-2xl lg:static lg:z-auto lg:w-64 lg:shadow-none'
-              : 'hidden lg:flex lg:w-64'
+              : leftOpen
+                ? 'hidden lg:flex lg:w-64'
+                : 'hidden'
           } shrink-0 flex-col border-r border-slate-200 bg-white`}
         >
           <div className="grid grid-cols-2 border-b border-slate-200 text-xs font-semibold">
@@ -1227,9 +1279,38 @@ export function AdminPageBuilderPage({ mode = 'PAGE' }) {
         </aside>
 
         {/* CENTER CANVAS */}
-        <main className="flex min-h-0 min-w-0 flex-1 flex-col items-center overflow-y-auto p-3 pb-16 sm:p-5 sm:pb-20">
+        <main
+          className={`relative flex min-h-0 min-w-0 flex-1 flex-col items-center overflow-y-auto ${
+            isFullCanvas && previewMode === 'desktop'
+              ? 'p-0 pb-16'
+              : 'p-3 pb-16 sm:p-5 sm:pb-20'
+          }`}
+        >
+          {/* Elementor-style Floating Edge Toggle Handles (Desktop) */}
+          <button
+            type="button"
+            onClick={() => setLeftOpen((v) => !v)}
+            title={leftOpen ? 'Hide Widgets Panel' : 'Open Widgets Panel'}
+            className="fixed left-0 top-1/2 z-30 hidden h-12 w-5 -translate-y-1/2 items-center justify-center rounded-r-lg border border-l-0 border-slate-300 bg-white/95 text-slate-500 shadow-md backdrop-blur-sm transition hover:w-6 hover:bg-slate-900 hover:text-white lg:flex"
+            style={leftOpen ? { left: '16rem' } : { left: '0' }}
+          >
+            {leftOpen ? <PanelLeftClose className="h-3.5 w-3.5" /> : <PanelLeftOpen className="h-3.5 w-3.5" />}
+          </button>
+          <button
+            type="button"
+            onClick={() => setRightOpen((v) => !v)}
+            title={rightOpen ? 'Hide Inspector Panel' : 'Open Inspector Panel'}
+            className="fixed right-0 top-1/2 z-30 hidden h-12 w-5 -translate-y-1/2 items-center justify-center rounded-l-lg border border-r-0 border-slate-300 bg-white/95 text-slate-500 shadow-md backdrop-blur-sm transition hover:w-6 hover:bg-slate-900 hover:text-white xl:flex"
+            style={rightOpen ? { right: '18rem' } : { right: '0' }}
+          >
+            {rightOpen ? <PanelRightClose className="h-3.5 w-3.5" /> : <PanelRightOpen className="h-3.5 w-3.5" />}
+          </button>
           <div
-            className="w-full shrink-0 rounded-2xl border border-slate-300/70 bg-white shadow-sm transition-all duration-200"
+            className={`w-full shrink-0 bg-white transition-all duration-200 ${
+              isFullCanvas && previewMode === 'desktop'
+                ? 'border-0 shadow-none'
+                : 'rounded-2xl border border-slate-300/70 shadow-sm'
+            }`}
             style={{ maxWidth: canvasMaxWidth }}
           >
             <PageBuilderRenderer
@@ -1334,7 +1415,9 @@ export function AdminPageBuilderPage({ mode = 'PAGE' }) {
           className={`${
             mobilePanel === 'right'
               ? 'fixed inset-y-0 right-0 z-40 flex w-[88vw] max-w-[320px] shadow-2xl xl:static xl:z-auto xl:w-72 xl:shadow-none'
-              : 'hidden xl:flex xl:w-72'
+              : rightOpen
+                ? 'hidden xl:flex xl:w-72'
+                : 'hidden'
           } shrink-0 flex-col border-l border-slate-200 bg-white`}
         >
           <div className="border-b border-slate-200 px-3.5 py-2.5">
