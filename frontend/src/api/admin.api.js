@@ -719,4 +719,77 @@ export const adminApi = {
     const { data } = await apiClient.delete(`/abandoned-carts/${id}`);
     return data;
   },
+
+  // System Updates & Multi-Site Migration (Super Admin only)
+  getSystemHealth: async () => {
+    const { data } = await apiClient.get('/system/health-info');
+    return data.data;
+  },
+  getSystemUpdateStatus: async ({ force = false } = {}) => {
+    const { data } = await apiClient.get('/system/update-status', {
+      params: force ? { force: '1' } : {},
+      timeout: 35000,
+    });
+    return data.data;
+  },
+  getSystemUpdateProgress: async () => {
+    const { data } = await apiClient.get('/system/update-progress');
+    return data.data;
+  },
+  applySystemUpdate: async (payload = {}) => {
+    const { data } = await apiClient.post('/system/apply-update', payload, {
+      timeout: 30000,
+    });
+    return data.data;
+  },
+  downloadSystemBackup: async ({ includeOrders = true, includeCustomers = true, includeLogs = false } = {}) => {
+    const response = await apiClient.get('/system/migration/export', {
+      params: { includeOrders, includeCustomers, includeLogs },
+      responseType: 'blob',
+      timeout: 180000,
+    });
+    const cd = response.headers?.['content-disposition'] || '';
+    const match = cd.match(/filename="?([^";]+)"?/i);
+    return {
+      blob: response.data,
+      filename: match?.[1] || `site-backup-${new Date().toISOString().slice(0, 10)}.json.gz`,
+    };
+  },
+  downloadUploadsArchive: async () => {
+    const response = await apiClient.get('/system/migration/uploads-archive', {
+      responseType: 'blob',
+      timeout: 300000,
+    });
+    const cd = response.headers?.['content-disposition'] || '';
+    const match = cd.match(/filename="?([^";]+)"?/i);
+    return {
+      blob: response.data,
+      filename: match?.[1] || `site-uploads-${new Date().toISOString().slice(0, 10)}.tar.gz`,
+    };
+  },
+  importSystemBackup: async ({ file, mode = 'MERGE', oldDomain = '', newDomain = '' }) => {
+    const form = new FormData();
+    form.append('file', file);
+    form.append('mode', mode);
+    if (oldDomain) form.append('oldDomain', oldDomain);
+    if (newDomain) form.append('newDomain', newDomain);
+    const { data } = await apiClient.post('/system/migration/import', form, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+      timeout: 300000,
+    });
+    return data.data;
+  },
+  importUploadsArchive: async (file) => {
+    const form = new FormData();
+    form.append('file', file);
+    const { data } = await apiClient.post('/system/migration/import-uploads', form, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+      timeout: 300000,
+    });
+    return data.data;
+  },
+  generateNewSiteBundle: async (payload) => {
+    const { data } = await apiClient.post('/system/migration/generate-bundle', payload);
+    return data.data;
+  },
 };

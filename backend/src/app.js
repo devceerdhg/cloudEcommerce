@@ -45,6 +45,7 @@ import operationsRoutes from './routes/operations.routes.js';
 import seoRoutes from './routes/seo.routes.js';
 import stockAlertRoutes from './routes/stockAlert.routes.js';
 import loyaltyRoutes from './routes/loyalty.routes.js';
+import systemRoutes from './routes/system.routes.js';
 import { auditTrail } from './middlewares/auditTrail.middleware.js';
 import { errorHandler, notFoundHandler } from './middlewares/error.middleware.js';
 import { recordCacheEvent, recordRequestStat } from './services/webStats.service.js';
@@ -157,7 +158,14 @@ const apiLimiter = rateLimit({
 app.use('/api', apiLimiter);
 
 const largeJsonParser = express.json({ limit: '8mb' });
-const defaultJsonParser = express.json({ limit: '512kb' });
+const defaultJsonParser = express.json({
+  limit: '512kb',
+  verify: (req, _res, buf) => {
+    if (req.originalUrl && req.originalUrl.startsWith('/api/v1/system/webhook/github')) {
+      req.rawBody = Buffer.from(buf);
+    }
+  },
+});
 const LARGE_BODY_PREFIXES = [
   '/api/v1/cms',
   '/api/v1/funnels',
@@ -254,6 +262,7 @@ app.use('/api/v1/admin/operations', operationsRoutes);
 app.use('/api/v1/seo', seoRoutes);
 app.use('/api/v1/stock-alerts', stockAlertRoutes);
 app.use('/api/v1/loyalty', loyaltyRoutes);
+app.use('/api/v1/system', systemRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

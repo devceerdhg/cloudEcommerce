@@ -1,0 +1,10 @@
+# Format: target|repo_root|pm2_app|port|branch
+# target can be "local" (same server) or an SSH target like "root@203.0.113.10"
+
+# Same server, multiple websites:
+# local|/home/nakfulhouse/new.nakfulhouse.com|ecommerce-nakfulhouse|5000|main
+# local|/var/www/secondstore.com|ecommerce-secondstore-com|5001|main
+
+# Remote VPS servers:
+# root@203.0.113.10|/var/www/brand3.com|ecommerce-brand3-com|5000|main
+# ubuntu@203.0.113.20|/var/www/brand4.com|ecommerce-brand4-com|5000|main

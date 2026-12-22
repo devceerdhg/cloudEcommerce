@@ -78,6 +78,8 @@ import {
   Ruler,
   Receipt,
   Activity,
+  Server,
+  ArrowUpCircle,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import {
@@ -560,6 +562,14 @@ const NAV_GROUPS = [
         icon: History,
         perm: 'activity.view',
       },
+      {
+        to: '/admin/system',
+        label: 'System & Updates',
+        keywords: 'github auto update migrate backup clone server version rollback',
+        icon: Server,
+        badgeKey: 'systemUpdates',
+        adminOnly: true,
+      },
     ],
   },
 ];
@@ -597,6 +607,7 @@ const isNavItemActive = (item, location) => {
 };
 
 const canSeeItem = (user, item) => {
+  if (item.adminOnly) return user?.role === 'ADMIN';
   if (item.perm) return hasPermission(user, item.perm);
   if (item.anyPerm) return hasAnyPermission(user, item.anyPerm);
   return true;
@@ -705,6 +716,19 @@ export function AdminLayout() {
   const pendingOrders = analytics?.kpis?.pendingOrders || 0;
   const lowStockCount = analytics?.lowStockProducts?.length || 0;
   const alertCount = (pendingOrders > 0 ? 1 : 0) + (lowStockCount > 0 ? 1 : 0);
+
+  const isSuperAdmin = user?.role === 'ADMIN';
+  const { data: headerUpdateStatus } = useQuery({
+    queryKey: ['system', 'header-update-check'],
+    queryFn: () => adminApi.getSystemUpdateStatus({ force: false }),
+    enabled: isSuperAdmin,
+    staleTime: 10 * 60_000,
+    refetchInterval: 10 * 60_000,
+    refetchIntervalInBackground: false,
+    retry: false,
+  });
+  const systemUpdateCount =
+    isSuperAdmin && headerUpdateStatus?.hasUpdate ? Number(headerUpdateStatus.behind || 1) : 0;
 
   useEffect(() => {
     const onKeyDown = (e) => {
@@ -955,8 +979,11 @@ export function AdminLayout() {
                       ? pendingOrders
                       : item.badgeKey === 'lowStock'
                         ? lowStockCount
-                        : 0;
+                        : item.badgeKey === 'systemUpdates'
+                          ? systemUpdateCount
+                          : 0;
                   const isWarningBadge = item.badgeKey === 'lowStock';
+                  const isUpdateBadge = item.badgeKey === 'systemUpdates';
 
                   return (
                     <Link
@@ -993,9 +1020,11 @@ export function AdminLayout() {
                           className={`rounded-full px-2 py-0.5 text-[10px] font-bold tabular-nums ${
                             isActive
                               ? 'bg-white/20 text-white'
-                              : isWarningBadge
-                                ? 'bg-amber-50 text-amber-700'
-                                : 'bg-indigo-50 text-indigo-600'
+                              : isUpdateBadge
+                                ? 'bg-emerald-500 text-white'
+                                : isWarningBadge
+                                  ? 'bg-amber-50 text-amber-700'
+                                  : 'bg-indigo-50 text-indigo-600'
                           }`}
                         >
                           {badgeVal}
@@ -1141,6 +1170,21 @@ export function AdminLayout() {
             >
               <Search className="h-4 w-4" />
             </button>
+
+            {/* GitHub Update Available Pill (Super Admin only) */}
+            {systemUpdateCount > 0 && (
+              <Link
+                to="/admin/system"
+                title={`${systemUpdateCount} new update(s) available on GitHub`}
+                className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-2.5 text-xs font-bold text-emerald-700 transition hover:bg-emerald-100"
+              >
+                <ArrowUpCircle className="h-3.5 w-3.5 animate-pulse text-emerald-600" />
+                <span className="hidden sm:inline">Update</span>
+                <span className="rounded-full bg-emerald-600 px-1.5 py-0.5 text-[10px] leading-none text-white">
+                  {systemUpdateCount}
+                </span>
+              </Link>
+            )}
 
             {/* Live New Order Alert Pill in Header */}
             {canViewOrders && unreadOrders.length > 0 && (

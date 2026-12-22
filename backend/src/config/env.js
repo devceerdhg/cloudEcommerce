@@ -57,6 +57,12 @@ const envSchema = z.object({
   SENTRY_DSN: z.string().default(''),
   CORS_ORIGINS: z.string().default(''),
   TRUST_PROXY: z.coerce.number().int().min(0).max(5).default(2),
+
+  // Multi-site & GitHub Auto-Update
+  UPDATE_BRANCH: z.string().default(''),
+  PM2_APP_NAME: z.string().default(''),
+  UPDATE_WEBHOOK_SECRET: z.string().default(''),
+  GITHUB_TOKEN: z.string().default(''),
 });
 
 const parsed = envSchema.safeParse(process.env);
@@ -123,4 +129,8 @@ export const env = {
   s3PublicBaseUrl: raw.S3_PUBLIC_BASE_URL,
   s3ForcePathStyle: raw.S3_FORCE_PATH_STYLE,
   sentryDsn: raw.SENTRY_DSN,
+  updateBranch: raw.UPDATE_BRANCH,
+  pm2AppName: raw.PM2_APP_NAME,
+  updateWebhookSecret: raw.UPDATE_WEBHOOK_SECRET,
+  githubToken: raw.GITHUB_TOKEN,
 };

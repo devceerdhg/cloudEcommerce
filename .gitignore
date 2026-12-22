@@ -8,3 +8,8 @@ logs/
 
 # Local MongoDB data directory
 backend/.mongodb-data/
+
+# Auto-update runtime state, logs & local multi-site inventory
+.system-update/
+scripts/sites.conf
+backend/ecosystem.*.local.cjs
