@@ -4,6 +4,8 @@ import { Footer } from './Footer';
 import { MegaBazaarFooter } from './MegaBazaarFooter';
 import { TechMallFooter } from './TechMallFooter';
 import { OrganicFooter } from './OrganicFooter';
+import { PageBuilderRenderer } from '../../features/cms/builder/PageBuilderRenderer';
+import { hasCustomBuilderSections } from '../../hooks/useActiveThemeParts';
 
 // Minimal Centered Studio Footer ('minimal-center')
 function MinimalCenterFooter() {
@@ -66,7 +68,14 @@ function NoirEditorialFooter() {
   );
 }
 
-export function ThemeBuilderFooter({ variant }) {
+export function ThemeBuilderFooter({ variant, template }) {
+  if (hasCustomBuilderSections(template)) {
+    return (
+      <footer className="mt-10 w-full">
+        <PageBuilderRenderer builderData={template.builderData} />
+      </footer>
+    );
+  }
   if (variant === 'luxury-dark') return <NoirEditorialFooter />;
   if (variant === 'megastore') return <MegaBazaarFooter />;
   if (variant === 'minimal-center') return <MinimalCenterFooter />;

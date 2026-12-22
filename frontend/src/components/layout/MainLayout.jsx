@@ -147,7 +147,9 @@ export function MainLayout() {
   const location = useLocation();
   const mainRef = useRef(null);
   useStorefrontImageLoader(mainRef);
-  const { popups: activePopups, getSlotVariant } = useActiveThemeParts();
+  const { popups: activePopups, getSlotVariant, getSlotTemplate } = useActiveThemeParts();
+  const tbHeaderTpl = getSlotTemplate('HEADER', location.pathname);
+  const tbFooterTpl = getSlotTemplate('FOOTER', location.pathname);
   const tbHeaderVariant = getSlotVariant('HEADER', location.pathname);
   const tbFooterVariant = getSlotVariant('FOOTER', location.pathname);
 
@@ -512,9 +514,9 @@ export function MainLayout() {
         isDistractionFreeMobile ? '' : 'pb-24 md:pb-0'
       }`}
     >
-      {tbHeaderVariant ? (
+      {tbHeaderTpl ? (
         <Suspense fallback={<div className="h-20 border-b border-line bg-white" />}>
-          <ThemeBuilderHeader variant={tbHeaderVariant} />
+          <ThemeBuilderHeader variant={tbHeaderVariant} template={tbHeaderTpl} />
         </Suspense>
       ) : isMarketplace ? (
         <Suspense fallback={<div className="h-24 border-b border-line bg-white" />}>
@@ -581,9 +583,9 @@ export function MainLayout() {
           <Outlet />
         </div>
       </main>
-      {tbFooterVariant ? (
+      {tbFooterTpl ? (
         <Suspense fallback={null}>
-          <ThemeBuilderFooter variant={tbFooterVariant} />
+          <ThemeBuilderFooter variant={tbFooterVariant} template={tbFooterTpl} />
         </Suspense>
       ) : isMarketplace ? (
         <Suspense fallback={null}>

@@ -326,8 +326,15 @@ export function SiteThemeCustomizerPanel() {
           </button>
         </div>
 
-        <div className="flex items-center gap-2 text-xs">
-          <span className="text-slate-500">Live Theme:</span>
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          <a
+            href="/admin/theme-builder"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-200 bg-white px-3 py-1.5 font-bold text-indigo-700 transition hover:bg-indigo-50"
+          >
+            <LayoutGrid className="h-3.5 w-3.5" />
+            <span>Open Theme Builder (Visual Edit)</span>
+          </a>
+          <span className="text-slate-500">Live:</span>
           <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1 font-bold text-emerald-800">
             <span className="h-2 w-2 rounded-full bg-emerald-500" />
             {CUSTOMIZER_THEME_PILLS.find((p) => p.id === activeTheme)?.label || activeTheme}

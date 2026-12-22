@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { X, Gift, Flame, Crown, Truck, Tag } from 'lucide-react';
-import { matchesDisplayCondition } from '../../hooks/useActiveThemeParts';
+import { matchesDisplayCondition, hasCustomBuilderSections } from '../../hooks/useActiveThemeParts';
+import { PageBuilderRenderer } from '../../features/cms/builder/PageBuilderRenderer';
 
 function isCoolingDown(popup) {
   const hours = Number(popup?.popupConfig?.frequencyHours ?? 24);
@@ -101,6 +102,28 @@ export function ThemeBuilderPopupHost({ popups = [] }) {
     markDismissed(activePopup);
     setActivePopup(null);
   };
+
+  if (hasCustomBuilderSections(activePopup)) {
+    return (
+      <div className="fixed inset-0 z-[9990] flex items-center justify-center p-4">
+        <div className="animate-backdrop-in fixed inset-0 bg-black/55 backdrop-blur-xs" onClick={handleClose} />
+        <div
+          style={{ backgroundColor: surface, color: ink }}
+          className="animate-modal-pop relative max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-black/10 shadow-2xl"
+        >
+          <button
+            type="button"
+            onClick={handleClose}
+            aria-label="Close popup"
+            className="absolute right-3 top-3 z-20 flex h-8 w-8 items-center justify-center rounded-full bg-white/90 text-slate-900 shadow hover:bg-white"
+          >
+            <X className="h-4 w-4" />
+          </button>
+          <PageBuilderRenderer builderData={activePopup.builderData} />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="fixed inset-0 z-[9990] flex items-center justify-center p-4">

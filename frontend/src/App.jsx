@@ -355,6 +355,15 @@ export default function App() {
               )}
             />
             <Route
+              path="/admin/theme-builder/builder/:id"
+              element={permRoute(
+                <Suspense fallback={<AdminFallback />}>
+                  <AdminPageBuilderPage mode="TEMPLATE" />
+                </Suspense>,
+                'settings.manage'
+              )}
+            />
+            <Route
               path="/admin/pages/html-editor/:id"
               element={permRoute(
                 <Suspense fallback={<AdminFallback />}>

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   LayoutTemplate,
@@ -12,6 +13,8 @@ import {
   List,
   CheckCircle2,
   Sparkles,
+  Wand2,
+  Home,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { adminApi } from '../../api/admin.api';
@@ -42,7 +45,9 @@ const CONDITION_OPTIONS = [
 
 export function AdminThemeBuilderPage() {
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const { confirm } = useConfirm();
+  const [openingHome, setOpeningHome] = useState(false);
   const [section, setSection] = useState('PARTS'); // PARTS | GLOBAL_KIT
   const [typeFilter, setTypeFilter] = useState('ALL');
   const [viewMode, setViewMode] = useState('GRID'); // GRID | TABLE
@@ -72,6 +77,39 @@ export function AdminThemeBuilderPage() {
   const allThemeParts = templates.filter(
     (t) => t.type !== 'PAGE_TEMPLATE' && t.type !== 'SECTION_BLOCK'
   );
+
+  const { data: cmsPages = [] } = useQuery({
+    queryKey: ['cms', 'admin', 'pages'],
+    queryFn: () => adminApi.getAdminCmsPages(),
+  });
+  const homePageDoc = cmsPages.find((p) => p.isHomepage) || cmsPages.find((p) => p.slug === 'home') || null;
+
+  const handleOpenHomepageBuilder = async () => {
+    setOpeningHome(true);
+    try {
+      if (homePageDoc?._id) {
+        navigate(`/admin/pages/builder/${homePageDoc._id}`);
+        return;
+      }
+      const created = await adminApi.createAdminCmsPage({
+        title: 'Storefront Homepage',
+        slug: 'home',
+        status: 'DRAFT',
+        isHomepage: true,
+        layoutMode: 'DEFAULT',
+      });
+      queryClient.invalidateQueries({ queryKey: ['cms', 'admin', 'pages'] });
+      if (created?._id) {
+        navigate(`/admin/pages/builder/${created._id}`);
+      } else {
+        toast.error('Could not open homepage builder');
+      }
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'Could not initialize homepage builder');
+    } finally {
+      setOpeningHome(false);
+    }
+  };
 
   const countByType = (type) => allThemeParts.filter((t) => t.type === type).length;
 
@@ -208,6 +246,42 @@ export function AdminThemeBuilderPage() {
           >
             <Palette className="h-3.5 w-3.5" /> Global Style Kit
           </button>
+        </div>
+      </div>
+
+      {/* Unified Visual Builder Shortcut: Edit Homepage & Pages */}
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-indigo-200 bg-gradient-to-r from-[#1F171A] via-[#2D2126] to-[#1F171A] px-5 py-4 text-white shadow-sm">
+        <div className="flex items-start gap-3">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#B76E79] text-white">
+            <Home className="h-5 w-5" />
+          </div>
+          <div>
+            <h2 className="text-sm font-bold">Visual Homepage &amp; Theme Parts Studio</h2>
+            <p className="mt-0.5 text-xs text-white/75">
+              Edit your Homepage, Header, Footer, Popup, and 404 directly in the drag-and-drop Visual Builder — changes publish straight to the live storefront.
+            </p>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            disabled={openingHome}
+            onClick={handleOpenHomepageBuilder}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-[#B76E79] px-4 py-2 text-xs font-bold text-white transition hover:bg-[#a25d67] disabled:opacity-60"
+          >
+            <Wand2 className="h-3.5 w-3.5" />
+            {openingHome
+              ? 'Opening...'
+              : homePageDoc
+              ? 'Edit Homepage in Builder'
+              : 'Create Builder Homepage'}
+          </button>
+          <Link
+            to="/admin/pages"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-white/25 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-white/20"
+          >
+            All Website Pages
+          </Link>
         </div>
       </div>
 
@@ -357,6 +431,12 @@ export function AdminThemeBuilderPage() {
                         {(tpl.displayConditions?.include || ['ENTIRE_SITE']).join(', ')}
                       </span>
                       <div className="flex shrink-0 items-center gap-1.5">
+                        <Link
+                          to={`/admin/theme-builder/builder/${tpl._id}`}
+                          className="inline-flex items-center gap-1 rounded-lg bg-indigo-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-indigo-700"
+                        >
+                          <Wand2 className="h-3 w-3" /> Edit in Builder
+                        </Link>
                         <button
                           type="button"
                           onClick={() => setPreviewTpl(tpl)}
@@ -436,6 +516,12 @@ export function AdminThemeBuilderPage() {
                         </td>
                         <td className="px-5 py-3 text-right">
                           <div className="inline-flex items-center gap-1.5">
+                            <Link
+                              to={`/admin/theme-builder/builder/${tpl._id}`}
+                              className="inline-flex items-center gap-1 rounded-lg bg-indigo-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-indigo-700"
+                            >
+                              <Wand2 className="h-3 w-3" /> Build
+                            </Link>
                             <button
                               type="button"
                               onClick={() => setPreviewTpl(tpl)}

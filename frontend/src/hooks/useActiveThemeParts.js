@@ -23,6 +23,14 @@ export function getVariantFromTemplate(tpl) {
   return tpl?.builderData?.pageSettings?.designMeta?.variant || '';
 }
 
+export function hasCustomBuilderSections(tpl) {
+  return Boolean(
+    tpl?.builderData?.pageSettings?.customizedInBuilder &&
+      Array.isArray(tpl?.builderData?.sections) &&
+      tpl.builderData.sections.length > 0
+  );
+}
+
 export function useActiveThemeParts() {
   const query = useQuery({
     queryKey: ACTIVE_THEME_PARTS_KEY,
@@ -37,14 +45,21 @@ export function useActiveThemeParts() {
   const slots = query.data?.slots || {};
   const popups = Array.isArray(query.data?.popups) ? query.data.popups : [];
 
+  const getSlotTemplate = (type, pathname = '/') => {
+    const tpl = slots[type];
+    if (!tpl) return null;
+    if (!matchesDisplayCondition(tpl, pathname)) return null;
+    return tpl;
+  };
+
   return {
     slots,
     popups,
     isLoading: query.isLoading,
+    getSlotTemplate,
     getSlotVariant: (type, pathname = '/') => {
-      const tpl = slots[type];
+      const tpl = getSlotTemplate(type, pathname);
       if (!tpl) return null;
-      if (!matchesDisplayCondition(tpl, pathname)) return null;
       return getVariantFromTemplate(tpl) || null;
     },
   };

@@ -10,6 +10,8 @@ import { useAdminMockStore } from '../../store/adminMockStore';
 import { MegaBazaarNavbar } from './MegaBazaarNavbar';
 import { TechMallNavbar } from './TechMallNavbar';
 import { Navbar } from './Navbar';
+import { PageBuilderRenderer } from '../../features/cms/builder/PageBuilderRenderer';
+import { hasCustomBuilderSections } from '../../hooks/useActiveThemeParts';
 
 // Floating Glass Pill Header ('glass-pill')
 function GlassPillHeader() {
@@ -130,7 +132,14 @@ function SplitMonogramHeader() {
   );
 }
 
-export function ThemeBuilderHeader({ variant }) {
+export function ThemeBuilderHeader({ variant, template }) {
+  if (hasCustomBuilderSections(template)) {
+    return (
+      <header className="sticky top-0 z-40 w-full shadow-xs">
+        <PageBuilderRenderer builderData={template.builderData} />
+      </header>
+    );
+  }
   if (variant === 'megamart') return <MegaBazaarNavbar />;
   if (variant === 'obsidian') return <TechMallNavbar />;
   if (variant === 'glass-pill') return <GlassPillHeader />;

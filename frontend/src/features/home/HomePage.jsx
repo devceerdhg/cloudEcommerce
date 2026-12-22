@@ -13,6 +13,8 @@ import { FALLBACK_CATEGORIES, HERO_BANNER_IMAGE } from '../../utils/defaultImage
 import { getCampaignTheme, summarizeCampaignRules } from '../../utils/campaignThemes';
 import { CampaignCountdown } from '../../components/campaign/CampaignCountdown';
 import { lazyWithRetry } from '../../utils/lazyWithRetry';
+import { apiClient } from '../../api/axios';
+import { PageBuilderRenderer } from '../cms/builder/PageBuilderRenderer';
 
 const MarketplaceHomePage = lazyWithRetry(() =>
   import('./MarketplaceHomePage').then((m) => ({ default: m.MarketplaceHomePage }))
@@ -246,6 +248,28 @@ function DefaultBoutiqueHomePage() {
 
 export function HomePage() {
   const activeTheme = useAdminMockStore((s) => s.siteThemeConfig?.activeTheme || 'default');
+  const { data: cmsHome } = useQuery({
+    queryKey: ['cms', 'public', 'homepage'],
+    queryFn: async () => {
+      try {
+        const { data } = await apiClient.get('/cms/public/homepage');
+        return data?.data?.page || null;
+      } catch {
+        return null;
+      }
+    },
+    staleTime: 60 * 1000,
+  });
+
+  if (
+    cmsHome &&
+    cmsHome.status === 'PUBLISHED' &&
+    Array.isArray(cmsHome.builderData?.sections) &&
+    cmsHome.builderData.sections.length > 0
+  ) {
+    return <PageBuilderRenderer builderData={cmsHome.builderData} />;
+  }
+
   if (activeTheme === 'marketplace') {
     return (
       <Suspense fallback={<div className="min-h-[60vh]" />}>

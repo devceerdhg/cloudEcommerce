@@ -126,6 +126,7 @@ export function normalizeBuilderData(raw, fallbackLayoutMode = 'DEFAULT') {
   return {
     version: 2,
     pageSettings: {
+      ...(raw.pageSettings && typeof raw.pageSettings === 'object' ? cloneDeep(raw.pageSettings) : {}),
       layoutMode: raw.pageSettings?.layoutMode || fallbackLayoutMode,
       maxWidth: raw.pageSettings?.maxWidth || '1280px',
       background: raw.pageSettings?.background || '#FAF7F5',

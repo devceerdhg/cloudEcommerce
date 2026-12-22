@@ -41,6 +41,7 @@ import { AiFunnelClonerModal } from './components/AiFunnelClonerModal';
 import { AiPageGeneratorModal } from '../cms/builder/AiPageGeneratorModal';
 import { AiElementCommandBar } from '../cms/builder/AiElementCommandBar';
 import { getWidgetIcon } from '../cms/builder/widgetIcons';
+import { ACTIVE_THEME_PARTS_KEY } from '../../hooks/useActiveThemeParts';
 import { DynamicWidgetInspector } from '../cms/builder/DynamicWidgetInspector';
 import { BuilderAssetsSettings } from '../cms/builder/BuilderAssetsSettings';
 import {
@@ -82,18 +83,31 @@ const inputCls =
 
 export function AdminPageBuilderPage({ mode = 'PAGE' }) {
   const isFunnelMode = mode === 'FUNNEL';
+  const isTemplateMode = mode === 'TEMPLATE';
   const { id } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
   const queryClient = useQueryClient();
   const { confirm } = useConfirm();
-  const draftStorageKey = id ? `cms_builder_draft_${isFunnelMode ? 'funnel_' : 'page_'}${id}` : null;
-  const backRoute = isFunnelMode ? '/admin/funnels' : '/admin/pages';
+  const draftStorageKey = id
+    ? `cms_builder_draft_${isFunnelMode ? 'funnel_' : isTemplateMode ? 'tpl_' : 'page_'}${id}`
+    : null;
+  const backRoute = isFunnelMode
+    ? '/admin/funnels'
+    : isTemplateMode
+    ? '/admin/theme-builder'
+    : '/admin/pages';
 
   const { data: pages = [], isLoading: loadingPages } = useQuery({
     queryKey: ['cms', 'admin', 'pages'],
     queryFn: () => adminApi.getAdminCmsPages(),
-    enabled: !isFunnelMode,
+    enabled: !isFunnelMode && !isTemplateMode,
+  });
+
+  const { data: templates = [], isLoading: loadingTemplates } = useQuery({
+    queryKey: ['cms', 'admin', 'templates'],
+    queryFn: () => adminApi.getAdminCmsTemplates(),
+    enabled: isTemplateMode,
   });
 
   const { data: funnelRes, isLoading: loadingFunnel } = useQuery({
@@ -102,11 +116,24 @@ export function AdminPageBuilderPage({ mode = 'PAGE' }) {
     enabled: isFunnelMode && Boolean(id),
   });
 
-  const isLoading = isFunnelMode ? loadingFunnel : loadingPages;
+  const isLoading = isFunnelMode
+    ? loadingFunnel
+    : isTemplateMode
+    ? loadingTemplates
+    : loadingPages;
   const serverFunnel = isFunnelMode ? funnelRes?.funnel || null : null;
+  const serverTemplate = useMemo(
+    () => (isTemplateMode ? templates.find((t) => String(t._id) === String(id)) || null : null),
+    [isTemplateMode, templates, id]
+  );
   const serverPage = useMemo(
-    () => (isFunnelMode ? serverFunnel : pages.find((p) => String(p._id) === String(id))),
-    [isFunnelMode, serverFunnel, pages, id]
+    () =>
+      isFunnelMode
+        ? serverFunnel
+        : isTemplateMode
+        ? serverTemplate
+        : pages.find((p) => String(p._id) === String(id)),
+    [isFunnelMode, isTemplateMode, serverFunnel, serverTemplate, pages, id]
   );
 
   const [meta, setMeta] = useState(null);
@@ -140,11 +167,15 @@ export function AdminPageBuilderPage({ mode = 'PAGE' }) {
     if (!serverPage || meta?._id === serverPage._id) return;
     setMeta({
       _id: serverPage._id,
-      title: serverPage.title || (isFunnelMode ? 'Untitled Funnel' : 'Untitled Page'),
+      title:
+        serverPage.title ||
+        serverPage.name ||
+        (isFunnelMode ? 'Untitled Funnel' : isTemplateMode ? 'Untitled Theme Part' : 'Untitled Page'),
       slug: serverPage.slug || '',
-      excerpt: serverPage.excerpt || '',
-      status: serverPage.status || (isFunnelMode ? 'DRAFT' : 'DRAFT'),
-      layoutMode: isFunnelMode ? 'CANVAS' : serverPage.layoutMode || 'DEFAULT',
+      templateType: isTemplateMode ? serverPage.type || 'SECTION_BLOCK' : '',
+      excerpt: serverPage.excerpt || serverPage.description || '',
+      status: serverPage.status || 'DRAFT',
+      layoutMode: isFunnelMode || isTemplateMode ? 'CANVAS' : serverPage.layoutMode || 'DEFAULT',
       hideAnnouncementBar: Boolean(serverPage.hideAnnouncementBar),
       transparentHeader: Boolean(serverPage.transparentHeader),
       isHomepage: Boolean(serverPage.isHomepage),
@@ -315,6 +346,28 @@ export function AdminPageBuilderPage({ mode = 'PAGE' }) {
         queryClient.invalidateQueries({ queryKey: ['admin', 'funnel', id] });
         queryClient.invalidateQueries({ queryKey: ['admin', 'funnels'] });
         queryClient.invalidateQueries({ queryKey: ['funnel', 'public'] });
+      } else if (isTemplateMode) {
+        const mappedStatus =
+          overrideStatus === 'PUBLISHED'
+            ? 'ACTIVE'
+            : overrideStatus === 'DRAFT'
+            ? 'DRAFT'
+            : meta.status;
+        updated = await adminApi.updateAdminCmsTemplate(meta._id, {
+          name: meta.title,
+          slug: meta.slug,
+          description: meta.excerpt,
+          status: mappedStatus,
+          builderData: {
+            ...nextBuilderData,
+            pageSettings: {
+              ...(nextBuilderData.pageSettings || {}),
+              customizedInBuilder: true,
+            },
+          },
+        });
+        queryClient.invalidateQueries({ queryKey: ['cms', 'admin', 'templates'] });
+        queryClient.invalidateQueries({ queryKey: ACTIVE_THEME_PARTS_KEY });
       } else {
         updated = await adminApi.updateAdminCmsPage(meta._id, {
           ...meta,
@@ -339,6 +392,10 @@ export function AdminPageBuilderPage({ mode = 'PAGE' }) {
           ? overrideStatus === 'PUBLISHED'
             ? 'Funnel published live!'
             : 'Funnel draft saved'
+          : isTemplateMode
+          ? overrideStatus === 'PUBLISHED'
+            ? 'Theme part saved & LIVE on storefront!'
+            : 'Theme part draft saved'
           : status === 'PUBLISHED'
           ? 'Page published live!'
           : 'Draft saved'
@@ -615,7 +672,7 @@ export function AdminPageBuilderPage({ mode = 'PAGE' }) {
           to={backRoute}
           className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white"
         >
-          <ArrowLeft className="h-3.5 w-3.5" /> {isFunnelMode ? 'Back to Funnels' : 'Back to Pages'}
+          <ArrowLeft className="h-3.5 w-3.5" /> {isFunnelMode ? 'Back to Funnels' : isTemplateMode ? 'Back to Theme Builder' : 'Back to Pages'}
         </Link>
       </div>
     );
@@ -639,13 +696,18 @@ export function AdminPageBuilderPage({ mode = 'PAGE' }) {
               navigate(backRoute);
             }}
             className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100"
-            title={isFunnelMode ? 'Back to Funnels' : 'Back to Pages'}
+            title={isFunnelMode ? 'Back to Funnels' : isTemplateMode ? 'Back to Theme Builder' : 'Back to Pages'}
           >
             <ArrowLeft className="h-4 w-4" />
           </button>
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <h1 className="truncate text-sm font-bold text-slate-900">{meta.title}</h1>
+              {isTemplateMode && (
+                <span className="rounded-full bg-indigo-100 px-2 py-0.5 text-[10px] font-bold text-indigo-800">
+                  {meta.templateType || 'THEME'} · {meta.status}
+                </span>
+              )}
               {isFunnelMode && (
                 <span
                   className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
@@ -666,14 +728,14 @@ export function AdminPageBuilderPage({ mode = 'PAGE' }) {
               )}
             </div>
             <p className="truncate font-mono text-[10px] text-slate-400">
-              {isFunnelMode ? `/lp/${meta.slug}` : `/page/${meta.slug}`}
+              {isFunnelMode ? `/lp/${meta.slug}` : isTemplateMode ? `theme-part/${meta.templateType}` : `/page/${meta.slug}`}
             </p>
           </div>
         </div>
 
         {/* Center Controls: Layout Mode + Viewport Toggle */}
         <div className="hidden items-center gap-2 md:flex">
-          {!isFunnelMode && (
+          {!isFunnelMode && !isTemplateMode && (
             <div className="w-44">
               <CustomSelect
                 value={meta.layoutMode}
@@ -779,7 +841,7 @@ export function AdminPageBuilderPage({ mode = 'PAGE' }) {
           >
             <LayoutTemplate className="h-3.5 w-3.5" /> Templates
           </button>
-          {!isFunnelMode && (
+          {!isFunnelMode && !isTemplateMode && (
             <button
               type="button"
               onClick={() => setShowRevisionsDrawer(true)}
@@ -793,7 +855,7 @@ export function AdminPageBuilderPage({ mode = 'PAGE' }) {
             type="button"
             onClick={() => setSelection(null)}
             className="hidden items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 sm:inline-flex"
-            title={isFunnelMode ? 'Funnel Settings' : 'Page Settings'}
+            title={isFunnelMode ? 'Funnel Settings' : isTemplateMode ? 'Theme Part Settings' : 'Page Settings'}
           >
             <Settings className="h-3.5 w-3.5" />
           </button>
@@ -1219,7 +1281,7 @@ export function AdminPageBuilderPage({ mode = 'PAGE' }) {
         >
           <div className="border-b border-slate-200 px-3.5 py-2.5">
             <p className="text-[10px] font-bold uppercase tracking-wider text-[#C25972]">
-              {selected ? `${selected.kind} Inspector` : isFunnelMode ? 'Funnel Settings' : 'Page Settings'}
+              {selected ? `${selected.kind} Inspector` : isFunnelMode ? 'Funnel Settings' : isTemplateMode ? 'Theme Part Settings' : 'Page Settings'}
             </p>
             <p className="truncate text-xs font-bold text-slate-900">
               {selected?.kind === 'WIDGET'
@@ -1249,6 +1311,11 @@ export function AdminPageBuilderPage({ mode = 'PAGE' }) {
                   <Sparkles className="h-3.5 w-3.5" /> Generate with AI
                 </button>
               </div>
+              {isTemplateMode && (
+                <span className="rounded-full bg-indigo-100 px-2 py-0.5 text-[10px] font-bold text-indigo-800">
+                  {meta.templateType || 'THEME'} · {meta.status}
+                </span>
+              )}
               {isFunnelMode && (
                 <div className="space-y-2 rounded-xl border border-[#E8CBD3] bg-[#F9EEF1] p-3">
                   <p className="text-[11px] font-bold text-[#1F171A]">
