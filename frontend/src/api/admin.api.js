@@ -123,6 +123,12 @@ export const adminApi = {
     });
     return data.data;
   },
+  importWpOrdersPage: async (payload) => {
+    const { data } = await apiClient.post('/admin/wp-sync/orders/import-page', payload, {
+      timeout: 90000,
+    });
+    return data.data;
+  },
 
   // Categories
   getCategories: async () => {

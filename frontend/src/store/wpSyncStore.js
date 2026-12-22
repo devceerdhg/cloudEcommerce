@@ -239,8 +239,10 @@ export const useWpSyncStore = create((set, get) => ({
 
     updateJob({
       status: 'RUNNING',
-      percent: 3,
-      phase: selectedOrderIds ? 'Preparing order import...' : 'Collecting all WordPress order IDs...',
+      percent: 2,
+      phase: selectedOrderIds
+        ? 'Preparing selected orders...'
+        : 'Starting fast page-by-page order import...',
       completedItems: 0,
       totalItems: selectedOrderIds?.length || 0,
       summary: { ...agg },
@@ -248,19 +250,83 @@ export const useWpSyncStore = create((set, get) => ({
       error: null,
     });
 
-    let ids = Array.isArray(selectedOrderIds) ? selectedOrderIds : null;
+    const mergeSummary = (s = {}) => {
+      agg.ordersCreated += s.ordersCreated || 0;
+      agg.ordersUpdated += s.ordersUpdated || 0;
+      agg.ordersSkipped += s.ordersSkipped || 0;
+      agg.totalRevenueImported += s.totalRevenueImported || 0;
+      if (s.earliestDate && (!agg.earliestDate || s.earliestDate < agg.earliestDate)) {
+        agg.earliestDate = s.earliestDate;
+      }
+      if (s.latestDate && (!agg.latestDate || s.latestDate > agg.latestDate)) {
+        agg.latestDate = s.latestDate;
+      }
+      if (Array.isArray(s.errors) && s.errors.length) agg.errors.push(...s.errors);
+    };
+
     let done = 0;
+    let total = selectedOrderIds?.length || 0;
 
     try {
-      if (!ids) {
-        const idRes = await adminApi.getAllWpOrderIds({
-          ...credentials,
-          ...filters,
-        });
-        ids = Array.isArray(idRes?.orderIds) ? idRes.orderIds : [];
+      if (Array.isArray(selectedOrderIds)) {
+        // Selected order IDs mode
+        const BATCH_SIZE = 50;
+        for (let i = 0; i < selectedOrderIds.length; i += BATCH_SIZE) {
+          const batch = selectedOrderIds.slice(i, i + BATCH_SIZE);
+          updateJob({
+            percent: Math.max(5, Math.round((done / total) * 100)),
+            phase: `Importing orders ${i + 1}–${Math.min(i + batch.length, total)} of ${total}...`,
+            completedItems: done,
+            totalItems: total,
+            summary: { ...agg },
+          });
+          const res = await adminApi.importWpOrders({
+            ...credentials,
+            selectedOrderIds: batch,
+            options: { overwriteExisting },
+          });
+          mergeSummary(res?.summary);
+          done += batch.length;
+        }
+      } else {
+        // Fast page-by-page streaming mode — NEVER hits 120s timeout even for 10,000+ orders!
+        let page = 1;
+        let totalPages = 1;
+        const PER_PAGE = 50;
+
+        while (page <= totalPages && page <= 500) {
+          const res = await adminApi.importWpOrdersPage({
+            ...credentials,
+            ...filters,
+            page,
+            perPage: PER_PAGE,
+            options: { overwriteExisting },
+          });
+          totalPages = Number(res?.totalPages || 1);
+          total = Number(res?.totalOrders || total || 0);
+          const fetchedCount = Number(res?.fetchedCount || 0);
+          mergeSummary(res?.summary);
+          done += fetchedCount;
+
+          const pct =
+            total > 0
+              ? Math.min(99, Math.max(2, Math.round((done / total) * 100)))
+              : Math.min(99, Math.round((page / Math.max(1, totalPages)) * 100));
+
+          updateJob({
+            percent: pct,
+            phase: `Imported page ${page}/${totalPages} (${done}${total ? ` / ${total}` : ''} orders)...`,
+            completedItems: done,
+            totalItems: total,
+            summary: { ...agg },
+          });
+
+          if (fetchedCount === 0) break;
+          page += 1;
+        }
       }
 
-      if (ids.length === 0) {
+      if (done === 0 && agg.ordersCreated === 0 && agg.ordersSkipped === 0) {
         updateJob({
           status: 'COMPLETED',
           percent: 100,
@@ -274,43 +340,12 @@ export const useWpSyncStore = create((set, get) => ({
         return;
       }
 
-      const total = ids.length;
-      const BATCH_SIZE = 100;
-      for (let i = 0; i < total; i += BATCH_SIZE) {
-        const batch = ids.slice(i, i + BATCH_SIZE);
-        updateJob({
-          percent: Math.max(5, Math.round((done / total) * 100)),
-          phase: `Importing orders ${i + 1}–${Math.min(i + batch.length, total)} of ${total}...`,
-          completedItems: done,
-          totalItems: total,
-          summary: { ...agg },
-        });
-        const res = await adminApi.importWpOrders({
-          ...credentials,
-          selectedOrderIds: batch,
-          options: { overwriteExisting },
-        });
-        const s = res?.summary || {};
-        agg.ordersCreated += s.ordersCreated || 0;
-        agg.ordersUpdated += s.ordersUpdated || 0;
-        agg.ordersSkipped += s.ordersSkipped || 0;
-        agg.totalRevenueImported += s.totalRevenueImported || 0;
-        if (s.earliestDate && (!agg.earliestDate || s.earliestDate < agg.earliestDate)) {
-          agg.earliestDate = s.earliestDate;
-        }
-        if (s.latestDate && (!agg.latestDate || s.latestDate > agg.latestDate)) {
-          agg.latestDate = s.latestDate;
-        }
-        if (Array.isArray(s.errors) && s.errors.length) agg.errors.push(...s.errors);
-        done += batch.length;
-      }
-
       updateJob({
         status: 'COMPLETED',
         percent: 100,
         phase: 'Orders & Sales Analytics import completed!',
-        completedItems: total,
-        totalItems: total,
+        completedItems: done,
+        totalItems: total || done,
         summary: { ...agg },
         finishedAt: new Date().toISOString(),
       });
@@ -324,7 +359,7 @@ export const useWpSyncStore = create((set, get) => ({
         status: 'FAILED',
         phase: msg,
         completedItems: done,
-        totalItems: ids?.length || 0,
+        totalItems: total,
         summary: { ...agg },
         error: msg,
         finishedAt: new Date().toISOString(),

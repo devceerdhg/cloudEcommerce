@@ -16,6 +16,7 @@ import {
   getAllWpOrderIds,
   getAllWpProductIds,
   importWpOrders,
+  importWpOrdersPage,
   importWpSelected,
   previewWpOrders,
   previewWpSync,
@@ -44,6 +45,7 @@ router.post('/wp-sync/import', requirePermission('products.edit'), importWpSelec
 router.post('/wp-sync/orders/preview', requirePermission('orders.view'), previewWpOrders);
 router.post('/wp-sync/orders/all-ids', requirePermission('orders.view'), getAllWpOrderIds);
 router.post('/wp-sync/orders/import', requirePermission('orders.edit'), importWpOrders);
+router.post('/wp-sync/orders/import-page', requirePermission('orders.edit'), importWpOrdersPage);
 
 router.get('/fraud/alerts', requirePermission('orders.view'), getFraudAlerts);
 router.patch('/fraud/alerts/:orderId', requirePermission('orders.status'), resolveFraudAlert);

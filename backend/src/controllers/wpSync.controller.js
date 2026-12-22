@@ -882,6 +882,284 @@ export const getAllWpOrderIds = asyncHandler(async (req, res) => {
     .json(new ApiResponse(200, { orderIds: allIds, total: allIds.length }, 'All order IDs fetched'));
 });
 
+export const importWpOrdersPage = asyncHandler(async (req, res) => {
+  const {
+    siteUrl: rawUrl,
+    authType,
+    consumerKey,
+    consumerSecret,
+    username,
+    appPassword,
+    page = 1,
+    perPage = 50,
+    status = '',
+    after = '',
+    before = '',
+    search = '',
+    options = {},
+  } = req.body;
+
+  const { overwriteExisting = false } = options;
+  const siteUrl = normalizeSiteUrl(rawUrl);
+  const authCtx = buildAuthContext({
+    authType,
+    consumerKey,
+    consumerSecret,
+    username,
+    appPassword,
+  });
+
+  const currentPage = Math.max(1, Number(page) || 1);
+  const pageSize = Math.min(100, Math.max(1, Number(perPage) || 50));
+  const params = buildOrderQueryParams({
+    page: currentPage,
+    perPage: pageSize,
+    status,
+    after,
+    before,
+    search,
+  });
+
+  const result = await wpFetch(siteUrl, `/wp-json/wc/v3/orders?${params.toString()}`, authCtx);
+  const wpOrders = Array.isArray(result.data) ? result.data : [];
+
+  const summary = {
+    ordersCreated: 0,
+    ordersUpdated: 0,
+    ordersSkipped: 0,
+    totalRevenueImported: 0,
+    earliestDate: null,
+    latestDate: null,
+    errors: [],
+  };
+
+  if (wpOrders.length > 0) {
+    const localProducts = await Product.find({}, '_id title slug sku images basePrice').lean();
+    const prodBySku = new Map();
+    const prodByTitle = new Map();
+    for (const p of localProducts) {
+      if (p.sku) prodBySku.set(String(p.sku).trim().toLowerCase(), p);
+      if (p.title) prodByTitle.set(String(p.title).trim().toLowerCase(), p);
+    }
+
+    let archivedProductCache = null;
+    const getArchivedPlaceholderProduct = async () => {
+      if (archivedProductCache) return archivedProductCache;
+      let found = await Product.findOne({ slug: 'wp-archived-product' }).lean();
+      if (!found) {
+        let fallbackCat = await Category.findOne({ slug: 'imported-wordpress' }).lean();
+        if (!fallbackCat) {
+          fallbackCat = await Category.create({
+            name: 'Imported WordPress',
+            slug: 'imported-wordpress',
+            description: 'Archive category for historical WordPress imports',
+            isActive: false,
+          });
+        }
+        const created = await Product.create({
+          title: 'Archived WordPress Product',
+          slug: 'wp-archived-product',
+          description: 'Placeholder record for deleted WooCommerce products in imported historical orders.',
+          brand: 'Generic',
+          category: fallbackCat._id,
+          categories: [fallbackCat._id],
+          basePrice: 0,
+          sku: 'WP-ARCHIVED',
+          totalStock: 0,
+          isActive: false,
+        });
+        found = created.toObject();
+      }
+      archivedProductCache = found;
+      return found;
+    };
+
+    for (const wpOrder of wpOrders) {
+      try {
+        const orderNumber = `WP-${wpOrder.number || wpOrder.id}`;
+        const existingDoc = await Order.collection.findOne({ orderNumber });
+        if (existingDoc && !overwriteExisting) {
+          summary.ordersSkipped += 1;
+          continue;
+        }
+
+        const createdAt = parseWpDateGmt(wpOrder.date_created_gmt, wpOrder.date_created);
+        const updatedAt = parseWpDateGmt(wpOrder.date_modified_gmt, wpOrder.date_modified);
+
+        const rawItems = Array.isArray(wpOrder.line_items) ? wpOrder.line_items : [];
+        const items = [];
+        for (const it of rawItems) {
+          const itemSku = String(it.sku || '').trim().toLowerCase();
+          const itemName = String(it.name || 'Imported Item').trim();
+          const matchedProd =
+            (itemSku && prodBySku.get(itemSku)) ||
+            prodByTitle.get(itemName.toLowerCase()) ||
+            (await getArchivedPlaceholderProduct());
+
+          const qty = Math.max(1, Number(it.quantity || 1));
+          const lineTotal = Math.max(0, Number(it.total ?? it.subtotal ?? 0));
+          const unitPrice =
+            it.price !== undefined && it.price !== null
+              ? Math.max(0, Number(it.price))
+              : Math.round((lineTotal / qty) * 100) / 100;
+
+          items.push({
+            product: new mongoose.Types.ObjectId(matchedProd._id),
+            variantId: null,
+            titleSnapshot: itemName,
+            skuSnapshot: String(it.sku || matchedProd.sku || ''),
+            imageSnapshot: it.image?.src || matchedProd.images?.[0]?.url || '',
+            variantLabel: '',
+            unitPrice,
+            quantity: qty,
+            lineTotal,
+            isUpsell: false,
+            upsellId: null,
+          });
+        }
+
+        if (items.length === 0) {
+          const placeholder = await getArchivedPlaceholderProduct();
+          const totalFallback = Math.max(0, Number(wpOrder.total || 0));
+          items.push({
+            product: new mongoose.Types.ObjectId(placeholder._id),
+            variantId: null,
+            titleSnapshot: `WooCommerce Order #${wpOrder.number || wpOrder.id}`,
+            skuSnapshot: 'WP-ARCHIVED',
+            imageSnapshot: '',
+            variantLabel: '',
+            unitPrice: totalFallback,
+            quantity: 1,
+            lineTotal: totalFallback,
+            isUpsell: false,
+            upsellId: null,
+          });
+        }
+
+        const shippingFee = Math.max(0, Number(wpOrder.shipping_total || 0));
+        const discountAmount = Math.max(0, Number(wpOrder.discount_total || 0));
+        const totalAmount = Math.max(0, Number(wpOrder.total || 0));
+        const subtotal =
+          items.reduce((s, it) => s + Number(it.lineTotal || 0), 0) ||
+          Math.max(0, totalAmount - shippingFee + discountAmount);
+
+        const bill = wpOrder.billing || {};
+        const ship = wpOrder.shipping || {};
+        const fullName =
+          `${ship.first_name || bill.first_name || ''} ${ship.last_name || bill.last_name || ''}`.trim() ||
+          'Guest Customer';
+        const streetParts = [ship.address_1 || bill.address_1, ship.address_2 || bill.address_2]
+          .map((s) => String(s || '').trim())
+          .filter(Boolean);
+
+        const mappedStatus = mapWpOrderStatus(wpOrder.status);
+        const mappedPaymentMethod = mapWpPaymentMethod(wpOrder.payment_method, wpOrder.payment_method_title);
+        const mappedPaymentStatus = mapWpPaymentStatus(wpOrder);
+
+        const doc = {
+          orderNumber,
+          user: null,
+          items,
+          shippingAddress: {
+            fullName,
+            phone: String(bill.phone || ship.phone || 'N/A').trim(),
+            additionalPhone: '',
+            email: String(bill.email || '').trim(),
+            street: streetParts.join(', ') || 'Imported from WordPress',
+            city: String(ship.city || bill.city || 'Dhaka').trim() || 'Dhaka',
+            postalCode: String(ship.postcode || bill.postcode || '').trim(),
+            country: String(ship.country || bill.country || 'Bangladesh').trim() || 'Bangladesh',
+            customFields: {},
+          },
+          deliveryMethod: 'STANDARD',
+          subtotal,
+          shippingFee,
+          discountAmount,
+          campaignDiscountAmount: 0,
+          appliedCampaigns: [],
+          totalAmount,
+          couponCode: wpOrder.coupon_lines?.[0]?.code || null,
+          paymentMethod: mappedPaymentMethod,
+          paymentStatus: mappedPaymentStatus,
+          orderStatus: mappedStatus,
+          statusHistory: [
+            {
+              status: mappedStatus,
+              note: `Imported from WordPress (original status: ${wpOrder.status})`,
+              by: { id: null, name: 'WordPress Sync', role: 'SYSTEM' },
+              updatedAt: createdAt,
+            },
+          ],
+          notes: String(wpOrder.customer_note || '').slice(0, 500),
+          adminNotes: `Imported from WooCommerce order #${wpOrder.number || wpOrder.id}`,
+          tracking: {
+            courierId: '',
+            courierName: '',
+            trackingNumber: '',
+            trackingUrl: '',
+            consignmentId: '',
+            courierStatus: '',
+            bookingMode: '',
+            codAmount: mappedPaymentMethod === 'COD' ? totalAmount : 0,
+            deliveryCharge: 0,
+            codFee: 0,
+            netPayable: totalAmount,
+            weightKg: 0.5,
+            bookedAt: null,
+            lastSyncedAt: null,
+            settlementStatus: 'NA',
+            settledAmount: 0,
+            settledAt: null,
+            settlementRef: '',
+          },
+          fraudCheck: {
+            score: 0,
+            level: 'LOW',
+            status: 'CLEARED',
+            reasons: [],
+            otpRequired: false,
+            otpVerified: false,
+          },
+          createdAt,
+          updatedAt,
+        };
+
+        if (existingDoc) {
+          await Order.collection.replaceOne({ _id: existingDoc._id }, { ...doc, _id: existingDoc._id });
+          summary.ordersUpdated += 1;
+        } else {
+          await Order.collection.insertOne(doc);
+          summary.ordersCreated += 1;
+        }
+
+        if (mappedStatus !== 'CANCELLED') {
+          summary.totalRevenueImported += totalAmount;
+        }
+        const isoDate = createdAt.toISOString();
+        if (!summary.earliestDate || isoDate < summary.earliestDate) summary.earliestDate = isoDate;
+        if (!summary.latestDate || isoDate > summary.latestDate) summary.latestDate = isoDate;
+      } catch (err) {
+        summary.errors.push(`Order #${wpOrder?.id}: ${err.message}`);
+      }
+    }
+    await invalidate('analytics:');
+  }
+
+  return res.status(200).json(
+    new ApiResponse(
+      200,
+      {
+        page: currentPage,
+        totalPages: result.totalPages || 1,
+        totalOrders: result.total || wpOrders.length,
+        fetchedCount: wpOrders.length,
+        summary,
+      },
+      'WordPress order page imported'
+    )
+  );
+});
+
 export const importWpOrders = asyncHandler(async (req, res) => {
   const {
     siteUrl: rawUrl,
