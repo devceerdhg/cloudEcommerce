@@ -76,10 +76,15 @@ export function TrustShowcaseLayout({
   const [carouselPaused, setCarouselPaused] = useState(false);
   const carouselRef = useRef(null);
 
+  const reviewCarouselEnabled = useAdminMockStore(
+    (s) => s.storefrontCms?.customerReviewCarouselEnabled !== false
+  );
   const rawReviewImages = useAdminMockStore(
     (s) => s.storefrontCms?.customerReviewImages ?? DEFAULT_CUSTOMER_REVIEW_IMAGES
   );
-  const reviewImages = rawReviewImages.filter((item) => item.active !== false);
+  const reviewImages = reviewCarouselEnabled
+    ? rawReviewImages.filter((item) => item.active !== false)
+    : [];
 
   const openLightbox = (items, index = 0) => {
     if (!items?.length) return;

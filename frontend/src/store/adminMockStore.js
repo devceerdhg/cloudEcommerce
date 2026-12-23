@@ -301,6 +301,7 @@ const INITIAL_STATE = {
     productCardStyle: 'default',
     productPageStyle: 'default',
     heroSlides: DEFAULT_HERO_SLIDES,
+    customerReviewCarouselEnabled: true,
     customerReviewImages: DEFAULT_CUSTOMER_REVIEW_IMAGES,
     pages: [
       { id: 'about', title: 'About Us', slug: '/about', status: 'PUBLISHED', updatedAt: '2026-12-01' },
