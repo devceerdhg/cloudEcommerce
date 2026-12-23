@@ -16,6 +16,7 @@ import {
 } from '../../components/shop/ArchiveProductViews';
 import { ProductSkeleton } from '../../components/shop/ProductSkeleton';
 import { FilterSidebar } from '../../components/shop/FilterSidebar';
+import { CitrusCategoryChips } from '../../components/shop/CitrusCategoryChips';
 import { CustomSelect } from '../../components/common/FormControls';
 import { SHOP_HEADER_IMAGE } from '../../utils/defaultImages';
 import { trackEvent } from '../../utils/tracker';
@@ -682,7 +683,6 @@ export function ShopPage() {
         const bannerTextColor = bannerStyle === 'minimal' ? (ctr.inkColor || '#1F3314') : (ctr.archiveBannerTextColor || '#FFFFFF');
         const eyebrowBg = ctr.archiveEyebrowBgColor || ctr.sunColor || '#FFE134';
         const eyebrowText = ctr.archiveEyebrowTextColor || ctr.inkColor || '#1F3314';
-        const chipRadius = Number(ctr.archiveChipRadius ?? 999);
 
         return (
         <div className="space-y-4">
@@ -868,60 +868,6 @@ export function ShopPage() {
                 </div>
               </div>
             )
-          )}
-
-          {ctr.archiveShowCategoryChips !== false && categories.length > 0 && (
-            <div className="flex items-center gap-2 overflow-x-auto pb-1">
-              <Link
-                to="/shop"
-                style={{
-                  borderRadius: `${chipRadius}px`,
-                  ...(!filters.category
-                    ? {
-                        backgroundColor: ctr.archiveChipActiveBg || ctr.primaryColor || '#5F9C3F',
-                        color: ctr.archiveChipActiveText || '#FFFFFF',
-                        borderColor: ctr.archiveChipActiveBg || ctr.primaryColor || '#5F9C3F',
-                      }
-                    : {
-                        backgroundColor: ctr.archiveChipBg || '#FFFFFF',
-                        borderColor: ctr.archiveChipBorder || ctr.lineColor || '#D6E4C9',
-                        color: ctr.archiveChipText || ctr.inkColor || '#1F3314',
-                      }),
-                }}
-                className="shrink-0 border-2 px-4 py-1.5 text-xs font-bold transition hover:opacity-85"
-              >
-                {ctr.archiveAllChipLabel || 'All Fresh'} ({pagination.total})
-              </Link>
-              {(isCitrus && ctr.archiveOnlyRootChips ? categories.filter((c) => !c.parentId) : categories).map((cat) => {
-                const isAct = filters.category === cat.slug;
-                return (
-                  <Link
-                    key={cat._id}
-                    to={`/category/${cat.slug}`}
-                    style={{
-                      borderRadius: `${chipRadius}px`,
-                      ...(isAct
-                        ? {
-                            backgroundColor: ctr.archiveChipActiveBg || ctr.accentColor || '#F5BD1E',
-                            color: ctr.archiveChipActiveText || ctr.inkColor || '#1F3314',
-                            borderColor: ctr.archiveChipActiveBg || ctr.accentColor || '#F5BD1E',
-                          }
-                        : {
-                            backgroundColor: ctr.archiveChipBg || '#FFFFFF',
-                            borderColor: ctr.archiveChipBorder || ctr.lineColor || '#D6E4C9',
-                            color: ctr.archiveChipText || ctr.mutedColor || '#4E6542',
-                          }),
-                    }}
-                    className="inline-flex shrink-0 items-center gap-2 border-2 px-3 py-1 text-xs font-bold transition hover:border-[#7BB662]"
-                  >
-                    {ctr.archiveChipShowImages !== false && cat.image && (
-                      <img src={cat.image} alt="" className="h-5 w-5 rounded-full object-cover" />
-                    )}
-                    <span>{cat.name}</span>
-                  </Link>
-                );
-              })}
-            </div>
           )}
 
           {(filters.q || filters.brand || filters.minPrice || filters.maxPrice || filters.inStock) && (
@@ -1383,6 +1329,16 @@ export function ShopPage() {
             />
           </div>
         </>
+      )}
+
+      {/* Citrus Sticky Single-Row Multi-Layer Category Chips */}
+      {isCitrus && ctr.archiveShowCategoryChips !== false && categories.length > 0 && (
+        <CitrusCategoryChips
+          categories={categories}
+          activeCategorySlug={filters.category}
+          totalCount={pagination.total}
+          ctr={ctr}
+        />
       )}
 
       {/* Layout — Distinct structural architecture per Marketplace theme */}

@@ -2783,6 +2783,20 @@ export default function CitrusMeadowCustomizer() {
             </label>
             {ctr.archiveShowCategoryChips !== false && (
               <>
+                <div>
+                  <label className="mb-1.5 block text-[10.5px] font-semibold text-slate-600">Chips Design (Single Row)</label>
+                  <StyledSelect
+                    value={ctr.archiveChipStyle || 'pill'}
+                    onChange={(v) => upd({ archiveChipStyle: v })}
+                    options={[
+                      { value: 'pill', label: 'Classic Pill' },
+                      { value: 'card', label: 'Thumbnail Card' },
+                      { value: 'soft', label: 'Soft Filled' },
+                      { value: 'underline', label: 'Editorial Underline' },
+                      { value: 'avatar', label: 'Circle Avatar' },
+                    ]}
+                  />
+                </div>
                 <div className="grid grid-cols-2 gap-2">
                   <div>
                     <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">&ldquo;All&rdquo; Chip Label</label>
@@ -2794,6 +2808,27 @@ export default function CitrusMeadowCustomizer() {
                   </div>
                 </div>
                 <label className="flex cursor-pointer items-center justify-between rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-700">
+                  <span>Sticky on Scroll</span>
+                  <input type="checkbox" checked={Boolean(ctr.archiveChipsSticky)} onChange={(e) => upd({ archiveChipsSticky: e.target.checked })} />
+                </label>
+                {ctr.archiveChipsSticky && (
+                  <ColorField label="Sticky Bar Bg" value={ctr.archiveChipsStickyBg} fallback={ctr.bgColor || '#F7FBF3'} onChange={(v) => upd({ archiveChipsStickyBg: v })} />
+                )}
+                <label className="flex cursor-pointer items-center justify-between rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-700">
+                  <span>Auto Show Subcategories on Select</span>
+                  <input type="checkbox" checked={ctr.archiveChipAutoSubcategories !== false} onChange={(e) => upd({ archiveChipAutoSubcategories: e.target.checked })} />
+                </label>
+                {ctr.archiveChipAutoSubcategories !== false && (
+                  <label className="flex cursor-pointer items-center justify-between rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-700">
+                    <span>Show Back Button in Sub-Levels</span>
+                    <input type="checkbox" checked={ctr.archiveChipShowBackButton !== false} onChange={(e) => upd({ archiveChipShowBackButton: e.target.checked })} />
+                  </label>
+                )}
+                <label className="flex cursor-pointer items-center justify-between rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-700">
+                  <span>Show Slide Arrows (Desktop)</span>
+                  <input type="checkbox" checked={ctr.archiveChipShowArrows !== false} onChange={(e) => upd({ archiveChipShowArrows: e.target.checked })} />
+                </label>
+                <label className="flex cursor-pointer items-center justify-between rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-700">
                   <span>Show Mini Category Images</span>
                   <input type="checkbox" checked={ctr.archiveChipShowImages !== false} onChange={(e) => upd({ archiveChipShowImages: e.target.checked })} />
                 </label>
@@ -2801,8 +2836,8 @@ export default function CitrusMeadowCustomizer() {
                   <ColorField label="Chip Bg" value={ctr.archiveChipBg} fallback="#FFFFFF" onChange={(v) => upd({ archiveChipBg: v })} />
                   <ColorField label="Chip Text" value={ctr.archiveChipText} fallback={ctr.mutedColor || '#4E6542'} onChange={(v) => upd({ archiveChipText: v })} />
                   <ColorField label="Chip Border" value={ctr.archiveChipBorder} fallback={ctr.lineColor || '#D6E4C9'} onChange={(v) => upd({ archiveChipBorder: v })} />
-                  <ColorField label="Active Chip Bg" value={ctr.archiveChipActiveBg} fallback={ctr.accentColor || '#F5BD1E'} onChange={(v) => upd({ archiveChipActiveBg: v })} />
-                  <ColorField label="Active Text" value={ctr.archiveChipActiveText} fallback={ctr.inkColor || '#1F3314'} onChange={(v) => upd({ archiveChipActiveText: v })} />
+                  <ColorField label="Active Chip Bg" value={ctr.archiveChipActiveBg} fallback={ctr.primaryColor || '#5F9C3F'} onChange={(v) => upd({ archiveChipActiveBg: v })} />
+                  <ColorField label="Active Text" value={ctr.archiveChipActiveText} fallback="#FFFFFF" onChange={(v) => upd({ archiveChipActiveText: v })} />
                 </div>
               </>
             )}
@@ -2920,11 +2955,6 @@ export default function CitrusMeadowCustomizer() {
             <label className="flex cursor-pointer items-center justify-between rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-700">
               <span>In-Stock Products Only by Default</span>
               <input type="checkbox" checked={Boolean(ctr.archiveDefaultInStockOnly)} onChange={(e) => upd({ archiveDefaultInStockOnly: e.target.checked })} />
-            </label>
-
-            <label className="flex cursor-pointer items-center justify-between rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-700">
-              <span>Show Only Parent Categories in Chips</span>
-              <input type="checkbox" checked={Boolean(ctr.archiveOnlyRootChips)} onChange={(e) => upd({ archiveOnlyRootChips: e.target.checked })} />
             </label>
           </SectionCard>
 

@@ -894,7 +894,13 @@ export const DEFAULT_CITRUS_CONFIG = {
   archiveBannerRadius: 28,
   archiveAllChipLabel: 'All Fresh',
   archiveShowCategoryChips: true,
+  archiveChipStyle: 'pill', // 'pill' | 'card' | 'soft' | 'underline' | 'avatar'
   archiveChipShowImages: true,
+  archiveChipShowArrows: true,
+  archiveChipsSticky: false,
+  archiveChipsStickyBg: '',
+  archiveChipAutoSubcategories: true,
+  archiveChipShowBackButton: true,
   archiveChipBg: '#FFFFFF',
   archiveChipText: '',
   archiveChipBorder: '',
@@ -910,7 +916,7 @@ export const DEFAULT_CITRUS_CONFIG = {
   archiveDefaultSort: 'newest',
   archiveDefaultOrder: 'desc', // 'desc' | 'asc'
   archiveDefaultInStockOnly: false,
-  archiveOnlyRootChips: false,
+  archiveOnlyRootChips: true,
   archiveCardTitleSize: 14,
   archiveCardPriceSize: 15,
   archiveEmptyTitle: 'No matching pieces',
