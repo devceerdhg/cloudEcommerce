@@ -46,6 +46,7 @@ import seoRoutes from './routes/seo.routes.js';
 import stockAlertRoutes from './routes/stockAlert.routes.js';
 import loyaltyRoutes from './routes/loyalty.routes.js';
 import appUpdateRoutes from './routes/appUpdate.routes.js';
+import themeManagerRoutes from './routes/themeManager.routes.js';
 import { auditTrail } from './middlewares/auditTrail.middleware.js';
 import { errorHandler, notFoundHandler } from './middlewares/error.middleware.js';
 import { recordCacheEvent, recordRequestStat } from './services/webStats.service.js';
@@ -262,6 +263,7 @@ app.use('/api/v1/seo', seoRoutes);
 app.use('/api/v1/stock-alerts', stockAlertRoutes);
 app.use('/api/v1/loyalty', loyaltyRoutes);
 app.use('/api/v1/updates', appUpdateRoutes);
+app.use('/api/v1/themes', themeManagerRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

@@ -1,0 +1,12 @@
+{
+  "id": "citrus",
+  "name": "Citrus Meadow",
+  "tagline": "Sunlit leaf-green & honey-gold organic storefront",
+  "description": "Vibrant fresh market theme featuring gradient announcement bar, pill search, honey-gold CTAs, live category strip, ticker bar, and sunlit archive & product trust strips.",
+  "version": "1.0.0",
+  "author": "CloudEcommerce Studio",
+  "category": "Organic & Fresh",
+  "builtIn": true,
+  "previewColors": ["#5F9C3F", "#7BB662", "#F5BD1E", "#FFE134", "#EFF5E8"],
+  "features": ["Dedicated Header/Footer", "Honey-Gold Ticker", "Category Chips Archive", "Product Trust Strip"]
+}

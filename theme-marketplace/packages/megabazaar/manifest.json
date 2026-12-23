@@ -1,0 +1,23 @@
+{
+  "id": "megabazaar",
+  "name": "MegaBazaar Express",
+  "tagline": "High-energy flash-sale marketplace with coral accents & deal strips",
+  "description": "Shopee-inspired mass retail storefront optimized for flash campaigns, promo strips, countdown deals, and quick repeat orders.",
+  "version": "1.0.0",
+  "author": "CloudEcommerce Studio",
+  "category": "Marketplace",
+  "builtIn": false,
+  "previewColors": [
+    "#EE4D2D",
+    "#C83B1F",
+    "#F59E0B",
+    "#FFF1EE",
+    "#1F2937"
+  ],
+  "features": [
+    "Flash Sale Strip",
+    "Deal Badge Accent",
+    "Quick Search Header",
+    "Promo Grid"
+  ]
+}

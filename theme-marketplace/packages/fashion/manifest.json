@@ -1,0 +1,23 @@
+{
+  "id": "fashion",
+  "name": "Atelier Fashion",
+  "tagline": "Minimalist noir & ivory apparel lookbook storefront",
+  "description": "High-fashion editorial theme with clean monochrome contrasts, marquee ticker, split hero showcase, and brand story banner.",
+  "version": "1.0.0",
+  "author": "CloudEcommerce Studio",
+  "category": "Editorial & Boutique",
+  "builtIn": false,
+  "previewColors": [
+    "#141414",
+    "#9C7A54",
+    "#FAF8F5",
+    "#F3EDE4",
+    "#5C5750"
+  ],
+  "features": [
+    "Marquee Strip",
+    "Lookbook Hero",
+    "Story Banner",
+    "Portrait Cards"
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "id": "circuitpro",
+  "name": "CircuitPro Electro",
+  "tagline": "Electro-yellow & slate hardware superstore theme",
+  "description": "Bold industrial retail theme modeled after classic electronics superstores with high-contrast yellow CTAs and dense catalog views.",
+  "version": "1.0.0",
+  "author": "CloudEcommerce Studio",
+  "category": "Electronics & Tech",
+  "builtIn": false,
+  "previewColors": [
+    "#FED700",
+    "#E5C200",
+    "#0062BD",
+    "#333E48",
+    "#FFFFFF"
+  ],
+  "features": [
+    "High-Contrast CTAs",
+    "Department Menu",
+    "Spec Comparison Ready",
+    "Fast Search"
+  ]
+}

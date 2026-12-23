@@ -1,0 +1,12 @@
+{
+  "id": "default",
+  "name": "Rose Editorial Boutique",
+  "tagline": "Warm dusty-rose, ivory & espresso editorial storefront",
+  "description": "Balanced boutique layout with soft dusty-rose accents, serif display typography, clean product cards, and classic checkout flow.",
+  "version": "1.0.0",
+  "author": "CloudEcommerce Studio",
+  "category": "Editorial & Boutique",
+  "builtIn": true,
+  "previewColors": ["#BA566F", "#9C4258", "#F9F0F2", "#FAF8F6", "#272023"],
+  "features": ["Announcement Bar", "Hero Slider", "Editorial Typography", "Classic Shop Grid"]
+}

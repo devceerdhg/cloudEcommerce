@@ -1,0 +1,257 @@
+{
+  "catalogVersion": "1.0.0",
+  "updatedAt": "2026-12-23T17:16:43.924Z",
+  "source": "local",
+  "themes": [
+    {
+      "id": "megabazaar",
+      "name": "MegaBazaar Express",
+      "tagline": "High-energy flash-sale marketplace with coral accents & deal strips",
+      "description": "Shopee-inspired mass retail storefront optimized for flash campaigns, promo strips, countdown deals, and quick repeat orders.",
+      "version": "1.0.0",
+      "author": "CloudEcommerce Studio",
+      "category": "Marketplace",
+      "builtIn": false,
+      "price": 0,
+      "previewColors": [
+        "#EE4D2D",
+        "#C83B1F",
+        "#F59E0B",
+        "#FFF1EE",
+        "#1F2937"
+      ],
+      "features": [
+        "Flash Sale Strip",
+        "Deal Badge Accent",
+        "Quick Search Header",
+        "Promo Grid"
+      ],
+      "packageDir": "packages/megabazaar"
+    },
+    {
+      "id": "techmall",
+      "name": "NexTech Mall",
+      "tagline": "Sleek cyber-cobalt storefront for electronics & gadget retail",
+      "description": "Structured tech retail theme with dark flagship stage, warranty announcement bar, crisp specs presentation, and cyan accents.",
+      "version": "1.0.0",
+      "author": "CloudEcommerce Studio",
+      "category": "Electronics & Tech",
+      "builtIn": false,
+      "price": 0,
+      "previewColors": [
+        "#2563EB",
+        "#1D4ED8",
+        "#06B6D4",
+        "#0F172A",
+        "#F1F5F9"
+      ],
+      "features": [
+        "Dark Hero Stage",
+        "Warranty Strip",
+        "Gadget Search Bar",
+        "Cobalt Accents"
+      ],
+      "packageDir": "packages/techmall"
+    },
+    {
+      "id": "velvetmart",
+      "name": "VelvetMart Prime",
+      "tagline": "Royal indigo & amber modern department store theme",
+      "description": "Balanced contemporary department store aesthetic blending premium indigo authority with warm gold promotional callouts.",
+      "version": "1.0.0",
+      "author": "CloudEcommerce Studio",
+      "category": "Marketplace",
+      "builtIn": false,
+      "price": 0,
+      "previewColors": [
+        "#3730A3",
+        "#312E81",
+        "#D97706",
+        "#EEF2FF",
+        "#18181B"
+      ],
+      "features": [
+        "Royal Prime Header",
+        "Amber Highlights",
+        "Curated Collections",
+        "Responsive Grid"
+      ],
+      "packageDir": "packages/velvetmart"
+    },
+    {
+      "id": "circuitpro",
+      "name": "CircuitPro Electro",
+      "tagline": "Electro-yellow & slate hardware superstore theme",
+      "description": "Bold industrial retail theme modeled after classic electronics superstores with high-contrast yellow CTAs and dense catalog views.",
+      "version": "1.0.0",
+      "author": "CloudEcommerce Studio",
+      "category": "Electronics & Tech",
+      "builtIn": false,
+      "price": 0,
+      "previewColors": [
+        "#FED700",
+        "#E5C200",
+        "#0062BD",
+        "#333E48",
+        "#FFFFFF"
+      ],
+      "features": [
+        "High-Contrast CTAs",
+        "Department Menu",
+        "Spec Comparison Ready",
+        "Fast Search"
+      ],
+      "packageDir": "packages/circuitpro"
+    },
+    {
+      "id": "kasa",
+      "name": "KASA Atelier",
+      "tagline": "Warm terracotta, travertine & serif home-living boutique",
+      "description": "Architectural interior & lifestyle theme featuring soft warm stone canvas, serif headings, hotspot lookbook, and welcome popup.",
+      "version": "1.0.0",
+      "author": "CloudEcommerce Studio",
+      "category": "Home & Living",
+      "builtIn": false,
+      "price": 0,
+      "previewColors": [
+        "#B85D3B",
+        "#984729",
+        "#F7F3ED",
+        "#E5DDD2",
+        "#2A241E"
+      ],
+      "features": [
+        "Hotspot Lookbook",
+        "Welcome Popup",
+        "Warm Serif Typography",
+        "Editorial Grids"
+      ],
+      "packageDir": "packages/kasa"
+    },
+    {
+      "id": "folio",
+      "name": "Folio & Quill",
+      "tagline": "Oxford forest & parchment stationery, book & craft store",
+      "description": "Refined literary and stationery theme with parchment surface, deep heritage green, editorial serif headings, and welcome modal.",
+      "version": "1.0.0",
+      "author": "CloudEcommerce Studio",
+      "category": "Books & Editorial",
+      "builtIn": false,
+      "price": 0,
+      "previewColors": [
+        "#1E3F35",
+        "#142B24",
+        "#FBF9F4",
+        "#DFD9CC",
+        "#1C2321"
+      ],
+      "features": [
+        "Editorial Serif",
+        "Welcome Popup",
+        "Curated Collections",
+        "Heritage Palette"
+      ],
+      "packageDir": "packages/folio"
+    },
+    {
+      "id": "fashion",
+      "name": "Atelier Fashion",
+      "tagline": "Minimalist noir & ivory apparel lookbook storefront",
+      "description": "High-fashion editorial theme with clean monochrome contrasts, marquee ticker, split hero showcase, and brand story banner.",
+      "version": "1.0.0",
+      "author": "CloudEcommerce Studio",
+      "category": "Editorial & Boutique",
+      "builtIn": false,
+      "price": 0,
+      "previewColors": [
+        "#141414",
+        "#9C7A54",
+        "#FAF8F5",
+        "#F3EDE4",
+        "#5C5750"
+      ],
+      "features": [
+        "Marquee Strip",
+        "Lookbook Hero",
+        "Story Banner",
+        "Portrait Cards"
+      ],
+      "packageDir": "packages/fashion"
+    },
+    {
+      "id": "organic",
+      "name": "Pure Harvest",
+      "tagline": "Deep forest green & warm amber organic grocery theme",
+      "description": "Trust-focused farm-fresh & natural products storefront featuring deep Sundarban forest tones, promo strips, and warm cream canvas.",
+      "version": "1.0.0",
+      "author": "CloudEcommerce Studio",
+      "category": "Organic & Fresh",
+      "builtIn": false,
+      "price": 0,
+      "previewColors": [
+        "#1B4332",
+        "#122E22",
+        "#D97706",
+        "#EEF5F0",
+        "#FAF8F3"
+      ],
+      "features": [
+        "Forest & Amber Palette",
+        "Farm Story Header",
+        "Trust Badges",
+        "Fresh Search Bar"
+      ],
+      "packageDir": "packages/organic"
+    },
+    {
+      "id": "mint",
+      "name": "Botanica Mint",
+      "tagline": "Calm botanical green bento layout for wellness & beauty",
+      "description": "Modern apothecary & wellness storefront with serene mint surfaces, bento promo cards, and spotlight editorial sections.",
+      "version": "1.0.0",
+      "author": "CloudEcommerce Studio",
+      "category": "Organic & Fresh",
+      "builtIn": false,
+      "price": 0,
+      "previewColors": [
+        "#1C5B47",
+        "#134233",
+        "#2B9D77",
+        "#DCEEE6",
+        "#F1F7F4"
+      ],
+      "features": [
+        "Bento Promo Grid",
+        "Spotlight Section",
+        "Botanical Palette",
+        "Soft Rounded UI"
+      ],
+      "packageDir": "packages/mint"
+    },
+    {
+      "id": "harvest",
+      "name": "Mango Berry",
+      "tagline": "Vibrant emerald, rose & mango-gold seasonal food store",
+      "description": "Cheerful tropical produce & seasonal foods storefront designed for fruits, juices, organic snacks, and gift boxes.",
+      "version": "1.0.0",
+      "author": "CloudEcommerce Studio",
+      "category": "Organic & Fresh",
+      "builtIn": false,
+      "price": 0,
+      "previewColors": [
+        "#059669",
+        "#0D9488",
+        "#F59E0B",
+        "#ECFDF5",
+        "#FFFDF8"
+      ],
+      "features": [
+        "Seasonal Color Pops",
+        "Fresh Trust Bar",
+        "Gift Box Promos",
+        "Mobile-First Cards"
+      ],
+      "packageDir": "packages/harvest"
+    }
+  ]
+}

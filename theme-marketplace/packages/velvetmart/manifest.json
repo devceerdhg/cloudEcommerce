@@ -1,0 +1,23 @@
+{
+  "id": "velvetmart",
+  "name": "VelvetMart Prime",
+  "tagline": "Royal indigo & amber modern department store theme",
+  "description": "Balanced contemporary department store aesthetic blending premium indigo authority with warm gold promotional callouts.",
+  "version": "1.0.0",
+  "author": "CloudEcommerce Studio",
+  "category": "Marketplace",
+  "builtIn": false,
+  "previewColors": [
+    "#3730A3",
+    "#312E81",
+    "#D97706",
+    "#EEF2FF",
+    "#18181B"
+  ],
+  "features": [
+    "Royal Prime Header",
+    "Amber Highlights",
+    "Curated Collections",
+    "Responsive Grid"
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "id": "kasa",
+  "name": "KASA Atelier",
+  "tagline": "Warm terracotta, travertine & serif home-living boutique",
+  "description": "Architectural interior & lifestyle theme featuring soft warm stone canvas, serif headings, hotspot lookbook, and welcome popup.",
+  "version": "1.0.0",
+  "author": "CloudEcommerce Studio",
+  "category": "Home & Living",
+  "builtIn": false,
+  "previewColors": [
+    "#B85D3B",
+    "#984729",
+    "#F7F3ED",
+    "#E5DDD2",
+    "#2A241E"
+  ],
+  "features": [
+    "Hotspot Lookbook",
+    "Welcome Popup",
+    "Warm Serif Typography",
+    "Editorial Grids"
+  ]
+}

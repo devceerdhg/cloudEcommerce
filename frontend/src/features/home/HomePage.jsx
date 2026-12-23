@@ -15,6 +15,7 @@ import { CampaignCountdown } from '../../components/campaign/CampaignCountdown';
 import { lazyWithRetry } from '../../utils/lazyWithRetry';
 import { apiClient } from '../../api/axios';
 import { PageBuilderRenderer } from '../cms/builder/PageBuilderRenderer';
+import { getInstalledThemeIds, isThemeInstalled } from '../../themes/registry';
 
 const MarketplaceHomePage = lazyWithRetry(() =>
   import('./MarketplaceHomePage').then((m) => ({ default: m.MarketplaceHomePage }))
@@ -247,7 +248,10 @@ function DefaultBoutiqueHomePage() {
 }
 
 export function HomePage() {
-  const activeTheme = useAdminMockStore((s) => s.siteThemeConfig?.activeTheme || 'default');
+  const rawActiveTheme = useAdminMockStore((s) => s.siteThemeConfig?.activeTheme || 'default');
+  const activeTheme = isThemeInstalled(rawActiveTheme)
+    ? rawActiveTheme
+    : getInstalledThemeIds()[0] || 'default';
   const { data: cmsHome } = useQuery({
     queryKey: ['cms', 'public', 'homepage'],
     queryFn: async () => {

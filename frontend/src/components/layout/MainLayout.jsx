@@ -105,6 +105,7 @@ import {
   DEFAULT_VELVETMART_CONFIG,
 } from '../../utils/siteThemeDefaults';
 import { isBackofficeUser } from '../../utils/permissions';
+import { getInstalledThemeIds, isThemeInstalled } from '../../themes/registry';
 
 const THEME_CSS_VARS = [
   '--color-canvas',
@@ -120,7 +121,10 @@ const THEME_CSS_VARS = [
 export function MainLayout() {
   const maintenanceMode = useAdminMockStore((s) => s.generalSettings.maintenanceMode);
   const storeName = useAdminMockStore((s) => s.generalSettings.storeName);
-  const activeTheme = useAdminMockStore((s) => s.siteThemeConfig?.activeTheme || 'default');
+  const rawActiveTheme = useAdminMockStore((s) => s.siteThemeConfig?.activeTheme || 'default');
+  const activeTheme = isThemeInstalled(rawActiveTheme)
+    ? rawActiveTheme
+    : getInstalledThemeIds()[0] || 'default';
   const mp = useAdminMockStore((s) => s.siteThemeConfig?.marketplace) || DEFAULT_MARKETPLACE_CONFIG;
   const fsh = useAdminMockStore((s) => s.siteThemeConfig?.fashion) || DEFAULT_FASHION_CONFIG;
   const org = useAdminMockStore((s) => s.siteThemeConfig?.organic) || DEFAULT_ORGANIC_CONFIG;

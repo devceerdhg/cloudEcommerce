@@ -1,0 +1,23 @@
+{
+  "id": "harvest",
+  "name": "Mango Berry",
+  "tagline": "Vibrant emerald, rose & mango-gold seasonal food store",
+  "description": "Cheerful tropical produce & seasonal foods storefront designed for fruits, juices, organic snacks, and gift boxes.",
+  "version": "1.0.0",
+  "author": "CloudEcommerce Studio",
+  "category": "Organic & Fresh",
+  "builtIn": false,
+  "previewColors": [
+    "#059669",
+    "#0D9488",
+    "#F59E0B",
+    "#ECFDF5",
+    "#FFFDF8"
+  ],
+  "features": [
+    "Seasonal Color Pops",
+    "Fresh Trust Bar",
+    "Gift Box Promos",
+    "Mobile-First Cards"
+  ]
+}

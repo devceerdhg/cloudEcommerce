@@ -1,0 +1,12 @@
+{
+  "id": "marketplace",
+  "name": "Marketplace Pro",
+  "tagline": "High-density multi-category mart with flash deals & mega menus",
+  "description": "Daraz/Amazon inspired storefront featuring category sidebar, search dropdown, flash deal countdown, trust bar, and wide 4–6 column grids.",
+  "version": "1.0.0",
+  "author": "CloudEcommerce Studio",
+  "category": "Marketplace",
+  "builtIn": true,
+  "previewColors": ["#EA580C", "#C2410C", "#FFF7ED", "#F3F4F6", "#0F172A"],
+  "features": ["Mega Category Menu", "Flash Deals Timer", "Search Category Filter", "4–6 Col Grid"]
+}

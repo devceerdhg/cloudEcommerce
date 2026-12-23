@@ -1,0 +1,23 @@
+{
+  "id": "mint",
+  "name": "Botanica Mint",
+  "tagline": "Calm botanical green bento layout for wellness & beauty",
+  "description": "Modern apothecary & wellness storefront with serene mint surfaces, bento promo cards, and spotlight editorial sections.",
+  "version": "1.0.0",
+  "author": "CloudEcommerce Studio",
+  "category": "Organic & Fresh",
+  "builtIn": false,
+  "previewColors": [
+    "#1C5B47",
+    "#134233",
+    "#2B9D77",
+    "#DCEEE6",
+    "#F1F7F4"
+  ],
+  "features": [
+    "Bento Promo Grid",
+    "Spotlight Section",
+    "Botanical Palette",
+    "Soft Rounded UI"
+  ]
+}

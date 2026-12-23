@@ -1,0 +1,23 @@
+{
+  "id": "techmall",
+  "name": "NexTech Mall",
+  "tagline": "Sleek cyber-cobalt storefront for electronics & gadget retail",
+  "description": "Structured tech retail theme with dark flagship stage, warranty announcement bar, crisp specs presentation, and cyan accents.",
+  "version": "1.0.0",
+  "author": "CloudEcommerce Studio",
+  "category": "Electronics & Tech",
+  "builtIn": false,
+  "previewColors": [
+    "#2563EB",
+    "#1D4ED8",
+    "#06B6D4",
+    "#0F172A",
+    "#F1F5F9"
+  ],
+  "features": [
+    "Dark Hero Stage",
+    "Warranty Strip",
+    "Gadget Search Bar",
+    "Cobalt Accents"
+  ]
+}

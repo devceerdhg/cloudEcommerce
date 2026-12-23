@@ -1,0 +1,23 @@
+{
+  "id": "organic",
+  "name": "Pure Harvest",
+  "tagline": "Deep forest green & warm amber organic grocery theme",
+  "description": "Trust-focused farm-fresh & natural products storefront featuring deep Sundarban forest tones, promo strips, and warm cream canvas.",
+  "version": "1.0.0",
+  "author": "CloudEcommerce Studio",
+  "category": "Organic & Fresh",
+  "builtIn": false,
+  "previewColors": [
+    "#1B4332",
+    "#122E22",
+    "#D97706",
+    "#EEF5F0",
+    "#FAF8F3"
+  ],
+  "features": [
+    "Forest & Amber Palette",
+    "Farm Story Header",
+    "Trust Badges",
+    "Fresh Search Bar"
+  ]
+}

@@ -29,6 +29,7 @@ const storeConfigSchema = new mongoose.Schema(
     upsellConfig: { type: mongoose.Schema.Types.Mixed, default: undefined },
     staffAssignmentConfig: { type: mongoose.Schema.Types.Mixed, default: undefined },
     cmsGlobalKit: { type: mongoose.Schema.Types.Mixed, default: undefined },
+    themePortalUrl: { type: String, default: undefined },
   },
   { timestamps: true, minimize: false }
 );

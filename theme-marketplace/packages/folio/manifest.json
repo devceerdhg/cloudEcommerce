@@ -1,0 +1,23 @@
+{
+  "id": "folio",
+  "name": "Folio & Quill",
+  "tagline": "Oxford forest & parchment stationery, book & craft store",
+  "description": "Refined literary and stationery theme with parchment surface, deep heritage green, editorial serif headings, and welcome modal.",
+  "version": "1.0.0",
+  "author": "CloudEcommerce Studio",
+  "category": "Books & Editorial",
+  "builtIn": false,
+  "previewColors": [
+    "#1E3F35",
+    "#142B24",
+    "#FBF9F4",
+    "#DFD9CC",
+    "#1C2321"
+  ],
+  "features": [
+    "Editorial Serif",
+    "Welcome Popup",
+    "Curated Collections",
+    "Heritage Palette"
+  ]
+}

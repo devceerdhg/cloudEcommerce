@@ -20,7 +20,7 @@ import { DEFAULT_CUSTOMER_REVIEW_IMAGES, useAdminMockStore } from '../../store/a
 import { StatusBadge } from '../../components/admin/StatusBadge';
 import { CustomSelect } from '../../components/common/FormControls';
 import { useConfirm } from '../../components/common/ConfirmDialog';
-import { SiteThemeCustomizerPanel } from './components/SiteThemeCustomizerPanel';
+import { ThemeManagerPanel } from './components/ThemeManagerPanel';
 
 const EMPTY_SLIDE = {
   imageUrl: '',
@@ -415,7 +415,7 @@ export function AdminAppearancePage() {
               : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
           }`}
         >
-          Website Themes &amp; Marketplace Customizer
+          Store Themes &amp; Marketplace
         </button>
         <button
           type="button"
@@ -430,7 +430,7 @@ export function AdminAppearancePage() {
         </button>
       </div>
 
-      {appearanceTab === 'themes' && <SiteThemeCustomizerPanel />}
+      {appearanceTab === 'themes' && <ThemeManagerPanel />}
 
       {appearanceTab === 'cms' && (
         <div className="space-y-6">
