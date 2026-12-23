@@ -149,7 +149,7 @@ export const DEFAULT_CUSTOMER_REVIEW_IMAGES = [
   {
     id: 'crev-6',
     imageUrl:
-      'https://images.unsplash.com/photo-1483985988635-f677718c8b12?auto=format&fit=crop&w=600&q=80',
+      'https://images.unsplash.com/photo-1607082348824-0a96f2a4b9da?auto=format&fit=crop&w=600&q=80',
     author: '',
     caption: '',
     active: true,
