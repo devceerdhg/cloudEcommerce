@@ -888,8 +888,12 @@ export const DEFAULT_CITRUS_CONFIG = {
   productCodBadge: 'COD · bKash · Nagad · Card accepted',
   productBannerNote: '',
 
-  // Hero Copy & Styling
+  // Hero Mode, Design & Styling
   showHero: true,
+  heroMode: 'theme-default', // 'theme-default' | 'slider'
+  heroVariant: 'split', // 'split' | 'centered' | 'editorial'
+  heroSliderId: '',
+  heroSliderAutoplaySec: 5,
   heroEyebrow: 'SUNLIT ORGANIC MARKET',
   heroEyebrowIcon: 'sun',
   heroEyebrowBgColor: '',
@@ -950,6 +954,7 @@ export const DEFAULT_CITRUS_CONFIG = {
 
   // Campaigns Showcase
   showCampaignsSection: true,
+  campLayout: 'two-rows', // 'one-row' | 'two-rows'
   campEyebrow: 'Limited Offers',
   campTitle: 'Active Campaigns & Deals',
   campTitleColor: '',

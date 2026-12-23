@@ -1,9 +1,11 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
   ArrowRight,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   Leaf,
   PackageCheck,
   ShieldCheck,
@@ -50,7 +52,9 @@ const CAMP_COL_CLASSES = {
 
 export function CitrusHomePage() {
   const ctr = useAdminMockStore((s) => s.siteThemeConfig?.citrus) || DEFAULT_CITRUS_CONFIG;
+  const storefrontCms = useAdminMockStore((s) => s.storefrontCms) || {};
   const [activeTab, setActiveTab] = useState('all');
+  const [slideIdx, setSlideIdx] = useState(0);
 
   const prodLimit = Math.max(4, Math.min(24, Number(ctr.prodLimit) || 8));
   const catLimit = Math.max(2, Math.min(20, Number(ctr.catLimit) || 10));
@@ -120,38 +124,163 @@ export function CitrusHomePage() {
 
   const catColsClass = CAT_COL_CLASSES[Number(ctr.catColumns) || 5] || CAT_COL_CLASSES[5];
   const prodColsClass = PROD_COL_CLASSES[Number(ctr.prodColumns) || 4] || PROD_COL_CLASSES[4];
-  const campLimit = Math.max(1, Math.min(12, Number(ctr.campLimit) || 4));
-  const campColsClass = CAMP_COL_CLASSES[Number(ctr.campColumns) || 2] || CAMP_COL_CLASSES[2];
+  const campLayout = ctr.campLayout || 'two-rows';
+  const campLimit = campLayout === 'one-row' || campLayout === 'two-rows' ? 4 : Math.max(1, Math.min(12, Number(ctr.campLimit) || 4));
+  const campColsClass =
+    campLayout === 'one-row'
+      ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4'
+      : 'grid-cols-1 md:grid-cols-2';
   const campaigns = Array.isArray(activeCampaigns) ? activeCampaigns.slice(0, campLimit) : [];
   const campRadius = Number(ctr.campCardRadius ?? 28);
   const heroRadius = Number(ctr.heroRadius ?? 30);
   const promoRadius = Number(ctr.promoRadius ?? 28);
   const tickerDuration = Math.max(8, Math.min(80, Number(ctr.tickerSpeedSec) || 28));
 
+  // Resolve selected slider when heroMode === 'slider'
+  const heroSliders = Array.isArray(storefrontCms.heroSliders) ? storefrontCms.heroSliders : [];
+  const selectedSlider =
+    heroSliders.find((s) => s.id === ctr.heroSliderId) ||
+    heroSliders[0] ||
+    (Array.isArray(storefrontCms.heroSlides) && storefrontCms.heroSlides.length > 0
+      ? { id: 'legacy', slides: storefrontCms.heroSlides }
+      : null);
+  const activeSlides = useMemo(
+    () => (selectedSlider?.slides || []).filter((s) => s && s.active !== false && s.imageUrl),
+    [selectedSlider]
+  );
+
+  useEffect(() => {
+    setSlideIdx(0);
+  }, [ctr.heroSliderId, activeSlides.length]);
+
+  useEffect(() => {
+    if (ctr.heroMode !== 'slider' || activeSlides.length <= 1) return;
+    const sec = Math.max(2, Math.min(15, Number(ctr.heroSliderAutoplaySec) || 5));
+    const timer = setInterval(() => {
+      setSlideIdx((prev) => (prev + 1) % activeSlides.length);
+    }, sec * 1000);
+    return () => clearInterval(timer);
+  }, [ctr.heroMode, activeSlides.length, ctr.heroSliderAutoplaySec]);
+
+  const heroMode = ctr.heroMode === 'slider' ? 'slider' : 'theme-default';
+  const heroVariant = ctr.heroVariant || 'split';
+
   return (
     <div style={{ backgroundColor: canvas, color: ink }} className="overflow-x-clip">
-      {/* 1. Bold Sunlit Green & Citrus Split Hero */}
+      {/* 1. Hero Banner (Theme Default 3 Designs OR Custom Slider) */}
       {ctr.showHero !== false && (
         <section className="mx-auto max-w-[1400px] px-4 pt-5 sm:px-6 lg:px-8 lg:pt-7">
-          <div
-            style={{
-              background: `linear-gradient(125deg, ${ctr.heroBgStartColor || primary} 0%, ${ctr.heroBgEndColor || secondary} 100%)`,
-              borderRadius: `${heroRadius}px`,
-            }}
-            className="relative overflow-hidden shadow-[0_20px_50px_-24px_rgba(95,156,63,0.45)]"
-          >
-            {/* Decorative Sunlit Circles */}
-            <div
-              className="pointer-events-none absolute -right-20 -top-20 h-72 w-72 rounded-full opacity-25 blur-2xl"
-              style={{ backgroundColor: glow }}
-            />
-            <div
-              className="pointer-events-none absolute -bottom-16 left-1/3 h-48 w-48 rounded-full opacity-20 blur-2xl"
-              style={{ backgroundColor: sun }}
-            />
+          {heroMode === 'slider' && activeSlides.length > 0 ? (() => {
+            const cur = activeSlides[slideIdx % activeSlides.length] || activeSlides[0];
+            return (
+              <div
+                style={{ borderRadius: `${heroRadius}px` }}
+                className="group relative overflow-hidden bg-slate-900 shadow-[0_20px_50px_-24px_rgba(31,51,20,0.35)]"
+              >
+                <div className="relative aspect-[16/9] max-h-[540px] w-full sm:aspect-[21/9]">
+                  <picture>
+                    {cur.mobileImageUrl && (
+                      <source media="(max-width: 640px)" srcSet={cur.mobileImageUrl} />
+                    )}
+                    <img
+                      src={cur.imageUrl}
+                      alt={cur.title || 'Hero slide'}
+                      className="h-full w-full object-cover transition duration-700"
+                    />
+                  </picture>
 
-            <div className="relative z-10 grid items-center gap-8 p-7 sm:p-11 lg:grid-cols-12 lg:p-14">
-              <div className="lg:col-span-7">
+                  {cur.showTextOverlay !== false && (cur.eyebrow || cur.title || cur.subtitle || cur.ctaText) && (
+                    <>
+                      <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-black/75 via-black/40 to-transparent" />
+                      <div className="absolute inset-0 flex items-center p-6 sm:p-12 lg:p-16">
+                        <div className="max-w-xl">
+                          {cur.eyebrow && (
+                            <span
+                              style={{ backgroundColor: ctr.heroEyebrowBgColor || sun, color: ctr.heroEyebrowTextColor || ink }}
+                              className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.16em]"
+                            >
+                              {cur.eyebrow}
+                            </span>
+                          )}
+                          {cur.title && (
+                            <h1 className="mt-3 font-serif text-2xl font-bold leading-tight text-white sm:text-4xl lg:text-5xl">
+                              {cur.title}
+                            </h1>
+                          )}
+                          {cur.subtitle && (
+                            <p className="mt-3 text-xs leading-relaxed text-white/90 sm:text-sm lg:text-base">
+                              {cur.subtitle}
+                            </p>
+                          )}
+                          {cur.ctaText && (
+                            <Link
+                              to={cur.linkUrl || '/shop'}
+                              style={{ backgroundColor: ctr.heroPrimaryBgColor || accent, color: ctr.heroPrimaryTextColor || ink }}
+                              className="mt-5 inline-flex min-h-[44px] items-center gap-2 rounded-full px-6 py-2.5 text-xs font-extrabold shadow-md transition hover:brightness-95 sm:text-sm"
+                            >
+                              <span>{cur.ctaText}</span>
+                              <ArrowRight className="h-4 w-4" />
+                            </Link>
+                          )}
+                        </div>
+                      </div>
+                    </>
+                  )}
+
+                  {activeSlides.length > 1 && (
+                    <>
+                      <button
+                        type="button"
+                        aria-label="Previous slide"
+                        onClick={() => setSlideIdx((p) => (p - 1 + activeSlides.length) % activeSlides.length)}
+                        className="absolute left-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/85 text-slate-900 shadow-md transition hover:bg-white"
+                      >
+                        <ChevronLeft className="h-5 w-5" />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label="Next slide"
+                        onClick={() => setSlideIdx((p) => (p + 1) % activeSlides.length)}
+                        className="absolute right-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/85 text-slate-900 shadow-md transition hover:bg-white"
+                      >
+                        <ChevronRight className="h-5 w-5" />
+                      </button>
+                      <div className="absolute bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-2">
+                        {activeSlides.map((s, i) => (
+                          <button
+                            key={s.id || i}
+                            type="button"
+                            aria-label={`Go to slide ${i + 1}`}
+                            onClick={() => setSlideIdx(i)}
+                            className={`h-2 rounded-full transition-all ${
+                              i === slideIdx % activeSlides.length ? 'w-7 bg-white' : 'w-2 bg-white/50 hover:bg-white/80'
+                            }`}
+                          />
+                        ))}
+                      </div>
+                    </>
+                  )}
+                </div>
+              </div>
+            );
+          })() : heroVariant === 'centered' ? (
+            /* Theme Default Design 2: Full-Bleed Centered Banner */
+            <div
+              style={{ borderRadius: `${heroRadius}px` }}
+              className="relative overflow-hidden bg-slate-900 shadow-[0_20px_50px_-24px_rgba(31,51,20,0.45)]"
+            >
+              <img
+                src={ctr.heroImageUrl || DEFAULT_CITRUS_CONFIG.heroImageUrl}
+                alt={ctr.heroTitle || 'Fresh Organic Harvest'}
+                className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+              />
+              <div
+                style={{
+                  background: `linear-gradient(180deg, rgba(16,32,10,0.62) 0%, rgba(16,32,10,0.78) 100%)`,
+                }}
+                className="pointer-events-none absolute inset-0"
+              />
+              <div className="relative z-10 mx-auto flex min-h-[380px] max-w-3xl flex-col items-center justify-center px-6 py-16 text-center sm:min-h-[440px] lg:min-h-[480px]">
                 {(ctr.heroEyebrow || DEFAULT_CITRUS_CONFIG.heroEyebrow) && (
                   <span
                     style={{
@@ -164,22 +293,19 @@ export function CitrusHomePage() {
                     {ctr.heroEyebrow || DEFAULT_CITRUS_CONFIG.heroEyebrow}
                   </span>
                 )}
-
                 <h1
                   style={{ color: ctr.heroTitleColor || '#FFFFFF' }}
-                  className="mt-4 font-serif text-3xl font-bold leading-[1.1] sm:text-5xl lg:text-[54px]"
+                  className="mt-4 font-serif text-3xl font-bold leading-[1.1] sm:text-5xl lg:text-[56px]"
                 >
                   {ctr.heroTitle || DEFAULT_CITRUS_CONFIG.heroTitle}
                 </h1>
-
                 <p
                   style={{ color: ctr.heroSubtitleColor || 'rgba(255,255,255,0.9)' }}
-                  className="mt-4 max-w-xl text-sm leading-relaxed sm:text-base"
+                  className="mt-4 max-w-2xl text-sm leading-relaxed sm:text-base"
                 >
                   {ctr.heroSubtitle || DEFAULT_CITRUS_CONFIG.heroSubtitle}
                 </p>
-
-                <div className="mt-7 flex flex-wrap items-center gap-3">
+                <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
                   {ctr.heroPrimaryCta !== '' && (
                     <Link
                       to={ctr.heroPrimaryUrl || '/shop'}
@@ -207,30 +333,192 @@ export function CitrusHomePage() {
                   )}
                 </div>
               </div>
-
-              <div className="relative lg:col-span-5">
-                <div className="relative mx-auto max-w-md overflow-hidden rounded-[26px] border-4 border-white/40 shadow-xl">
-                  <img
-                    src={ctr.heroImageUrl || DEFAULT_CITRUS_CONFIG.heroImageUrl}
-                    alt={ctr.heroTitle || 'Fresh Organic Harvest'}
-                    className="aspect-[4/3] w-full object-cover"
-                  />
-                </div>
-                {(ctr.heroBadgeText ?? '100% Pure') !== '' && (
-                  <div
-                    style={{
-                      backgroundColor: ctr.heroBadgeBgColor || glow,
-                      color: ctr.heroBadgeTextColor || ink,
-                    }}
-                    className="absolute -bottom-3 -left-1 inline-flex items-center gap-1.5 rounded-2xl border-2 border-white px-4 py-2 text-xs font-extrabold shadow-lg sm:left-2"
-                  >
-                    {HeroBadgeIcon && <HeroBadgeIcon className="h-4 w-4" />}
-                    <span>{ctr.heroBadgeText || '100% Pure'}</span>
+            </div>
+          ) : heroVariant === 'editorial' ? (
+            /* Theme Default Design 3: Clean Meadow Editorial (Image Left, Copy Right) */
+            <div
+              style={{
+                backgroundColor: tint,
+                borderColor: line,
+                borderRadius: `${heroRadius}px`,
+              }}
+              className="relative overflow-hidden border-2 shadow-[0_18px_40px_-28px_rgba(31,51,20,0.28)]"
+            >
+              <div className="grid items-center gap-8 p-6 sm:p-10 lg:grid-cols-12 lg:p-12">
+                <div className="relative lg:col-span-5">
+                  <div className="overflow-hidden rounded-[22px] border-2 border-white shadow-lg">
+                    <img
+                      src={ctr.heroImageUrl || DEFAULT_CITRUS_CONFIG.heroImageUrl}
+                      alt={ctr.heroTitle || 'Fresh Organic Harvest'}
+                      className="aspect-[4/4] w-full object-cover"
+                    />
                   </div>
-                )}
+                  {(ctr.heroBadgeText ?? '100% Pure') !== '' && (
+                    <div
+                      style={{
+                        backgroundColor: ctr.heroBadgeBgColor || accent,
+                        color: ctr.heroBadgeTextColor || ink,
+                      }}
+                      className="absolute -right-1 top-4 inline-flex items-center gap-1.5 rounded-full border-2 border-white px-3.5 py-1.5 text-xs font-extrabold shadow-md"
+                    >
+                      {HeroBadgeIcon && <HeroBadgeIcon className="h-3.5 w-3.5" />}
+                      <span>{ctr.heroBadgeText || '100% Pure'}</span>
+                    </div>
+                  )}
+                </div>
+                <div className="lg:col-span-7">
+                  {(ctr.heroEyebrow || DEFAULT_CITRUS_CONFIG.heroEyebrow) && (
+                    <span
+                      style={{
+                        backgroundColor: ctr.heroEyebrowBgColor || primary,
+                        color: ctr.heroEyebrowTextColor || '#FFFFFF',
+                      }}
+                      className="inline-flex items-center gap-1.5 rounded-full px-4 py-1 text-[11px] font-extrabold uppercase tracking-[0.16em]"
+                    >
+                      {HeroEyebrowIcon && <HeroEyebrowIcon className="h-3.5 w-3.5" />}
+                      {ctr.heroEyebrow || DEFAULT_CITRUS_CONFIG.heroEyebrow}
+                    </span>
+                  )}
+                  <h1
+                    style={{ color: ctr.heroTitleColor && ctr.heroTitleColor !== '#FFFFFF' ? ctr.heroTitleColor : ink }}
+                    className="mt-4 font-serif text-3xl font-bold leading-[1.12] sm:text-5xl"
+                  >
+                    {ctr.heroTitle || DEFAULT_CITRUS_CONFIG.heroTitle}
+                  </h1>
+                  <p
+                    style={{ color: muted }}
+                    className="mt-4 max-w-xl text-sm leading-relaxed sm:text-base"
+                  >
+                    {ctr.heroSubtitle || DEFAULT_CITRUS_CONFIG.heroSubtitle}
+                  </p>
+                  <div className="mt-7 flex flex-wrap items-center gap-3">
+                    {ctr.heroPrimaryCta !== '' && (
+                      <Link
+                        to={ctr.heroPrimaryUrl || '/shop'}
+                        style={{
+                          backgroundColor: ctr.heroPrimaryBgColor || primary,
+                          color: ctr.heroPrimaryTextColor || '#FFFFFF',
+                        }}
+                        className="inline-flex min-h-[48px] items-center gap-2 rounded-full px-7 py-3 text-sm font-extrabold shadow-md transition hover:opacity-90"
+                      >
+                        <span>{ctr.heroPrimaryCta || 'Shop Fresh Now'}</span>
+                        <ArrowRight className="h-4 w-4" />
+                      </Link>
+                    )}
+                    {ctr.heroSecondaryCta !== '' && (
+                      <Link
+                        to={ctr.heroSecondaryUrl || '/campaigns'}
+                        style={{ color: primary, borderColor: primary }}
+                        className="inline-flex min-h-[48px] items-center gap-2 rounded-full border-2 bg-white px-6 py-3 text-sm font-bold transition hover:bg-white/70"
+                      >
+                        <span>{ctr.heroSecondaryCta || 'Hot Combo Deals'}</span>
+                      </Link>
+                    )}
+                  </div>
+                </div>
               </div>
             </div>
-          </div>
+          ) : (
+            /* Theme Default Design 1: Bold Sunlit Green & Citrus Split Hero */
+            <div
+              style={{
+                background: `linear-gradient(125deg, ${ctr.heroBgStartColor || primary} 0%, ${ctr.heroBgEndColor || secondary} 100%)`,
+                borderRadius: `${heroRadius}px`,
+              }}
+              className="relative overflow-hidden shadow-[0_20px_50px_-24px_rgba(95,156,63,0.45)]"
+            >
+              {/* Decorative Sunlit Circles */}
+              <div
+                className="pointer-events-none absolute -right-20 -top-20 h-72 w-72 rounded-full opacity-25 blur-2xl"
+                style={{ backgroundColor: glow }}
+              />
+              <div
+                className="pointer-events-none absolute -bottom-16 left-1/3 h-48 w-48 rounded-full opacity-20 blur-2xl"
+                style={{ backgroundColor: sun }}
+              />
+
+              <div className="relative z-10 grid items-center gap-8 p-7 sm:p-11 lg:grid-cols-12 lg:p-14">
+                <div className="lg:col-span-7">
+                  {(ctr.heroEyebrow || DEFAULT_CITRUS_CONFIG.heroEyebrow) && (
+                    <span
+                      style={{
+                        backgroundColor: ctr.heroEyebrowBgColor || sun,
+                        color: ctr.heroEyebrowTextColor || ink,
+                      }}
+                      className="inline-flex items-center gap-1.5 rounded-full px-4 py-1 text-[11px] font-extrabold uppercase tracking-[0.16em] shadow-xs"
+                    >
+                      {HeroEyebrowIcon && <HeroEyebrowIcon className="h-3.5 w-3.5" />}
+                      {ctr.heroEyebrow || DEFAULT_CITRUS_CONFIG.heroEyebrow}
+                    </span>
+                  )}
+
+                  <h1
+                    style={{ color: ctr.heroTitleColor || '#FFFFFF' }}
+                    className="mt-4 font-serif text-3xl font-bold leading-[1.1] sm:text-5xl lg:text-[54px]"
+                  >
+                    {ctr.heroTitle || DEFAULT_CITRUS_CONFIG.heroTitle}
+                  </h1>
+
+                  <p
+                    style={{ color: ctr.heroSubtitleColor || 'rgba(255,255,255,0.9)' }}
+                    className="mt-4 max-w-xl text-sm leading-relaxed sm:text-base"
+                  >
+                    {ctr.heroSubtitle || DEFAULT_CITRUS_CONFIG.heroSubtitle}
+                  </p>
+
+                  <div className="mt-7 flex flex-wrap items-center gap-3">
+                    {ctr.heroPrimaryCta !== '' && (
+                      <Link
+                        to={ctr.heroPrimaryUrl || '/shop'}
+                        style={{
+                          backgroundColor: ctr.heroPrimaryBgColor || accent,
+                          color: ctr.heroPrimaryTextColor || ink,
+                        }}
+                        className="inline-flex min-h-[48px] items-center gap-2 rounded-full px-7 py-3 text-sm font-extrabold shadow-md transition hover:brightness-95"
+                      >
+                        <span>{ctr.heroPrimaryCta || 'Shop Fresh Now'}</span>
+                        <ArrowRight className="h-4 w-4" />
+                      </Link>
+                    )}
+                    {ctr.heroSecondaryCta !== '' && (
+                      <Link
+                        to={ctr.heroSecondaryUrl || '/campaigns'}
+                        style={{
+                          color: ctr.heroSecondaryTextColor || '#FFFFFF',
+                          borderColor: ctr.heroSecondaryBorderColor || 'rgba(255,255,255,0.6)',
+                        }}
+                        className="inline-flex min-h-[48px] items-center gap-2 rounded-full border-2 bg-white/10 px-6 py-3 text-sm font-bold backdrop-blur-xs transition hover:bg-white/20"
+                      >
+                        <span>{ctr.heroSecondaryCta || 'Hot Combo Deals'}</span>
+                      </Link>
+                    )}
+                  </div>
+                </div>
+
+                <div className="relative lg:col-span-5">
+                  <div className="relative mx-auto max-w-md overflow-hidden rounded-[26px] border-4 border-white/40 shadow-xl">
+                    <img
+                      src={ctr.heroImageUrl || DEFAULT_CITRUS_CONFIG.heroImageUrl}
+                      alt={ctr.heroTitle || 'Fresh Organic Harvest'}
+                      className="aspect-[4/3] w-full object-cover"
+                    />
+                  </div>
+                  {(ctr.heroBadgeText ?? '100% Pure') !== '' && (
+                    <div
+                      style={{
+                        backgroundColor: ctr.heroBadgeBgColor || glow,
+                        color: ctr.heroBadgeTextColor || ink,
+                      }}
+                      className="absolute -bottom-3 -left-1 inline-flex items-center gap-1.5 rounded-2xl border-2 border-white px-4 py-2 text-xs font-extrabold shadow-lg sm:left-2"
+                    >
+                      {HeroBadgeIcon && <HeroBadgeIcon className="h-4 w-4" />}
+                      <span>{ctr.heroBadgeText || '100% Pure'}</span>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
         </section>
       )}
 
@@ -296,7 +584,9 @@ export function CitrusHomePage() {
                   key={camp._id}
                   to={`/campaign/${camp.slug}`}
                   style={{ borderRadius: `${campRadius}px`, borderColor: line }}
-                  className="group relative flex min-h-[260px] flex-col justify-between overflow-hidden border bg-ink p-6 text-white shadow-md transition hover:-translate-y-0.5 hover:shadow-xl sm:p-8"
+                  className={`group relative flex flex-col justify-between overflow-hidden border bg-ink text-white shadow-md transition hover:-translate-y-0.5 hover:shadow-xl ${
+                    campLayout === 'one-row' ? 'min-h-[230px] p-5' : 'min-h-[260px] p-6 sm:p-8'
+                  }`}
                 >
                   <img
                     loading="lazy"
@@ -316,7 +606,7 @@ export function CitrusHomePage() {
                   </div>
 
                   <div className="relative z-10 space-y-2.5 pt-8">
-                    <h3 className="font-serif text-2xl font-bold text-white sm:text-3xl">
+                    <h3 className={`font-serif font-bold text-white ${campLayout === 'one-row' ? 'text-lg leading-snug sm:text-xl' : 'text-2xl sm:text-3xl'}`}>
                       {camp.design?.headline || camp.title}
                     </h3>
                     {(camp.design?.subheadline || camp.description) && (

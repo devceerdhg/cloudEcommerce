@@ -58,6 +58,8 @@ export default function CitrusMeadowCustomizer() {
   const [dragState, setDragState] = useState({ colIdx: null, itemIdx: null });
   const [openLinkKey, setOpenLinkKey] = useState(null);
   const siteThemeConfig = useAdminMockStore((s) => s.siteThemeConfig);
+  const storefrontCms = useAdminMockStore((s) => s.storefrontCms) || {};
+  const heroSliders = Array.isArray(storefrontCms.heroSliders) ? storefrontCms.heroSliders : [];
   const updateCitrusConfig = useAdminMockStore((s) => s.updateCitrusConfig);
   const applyCitrusColorPreset = useAdminMockStore((s) => s.applyCitrusColorPreset);
   const resetCitrusConfig = useAdminMockStore((s) => s.resetCitrusConfig);
@@ -615,22 +617,122 @@ export default function CitrusMeadowCustomizer() {
 
           {/* 1. Hero Banner */}
           <SectionCard title="Hero Banner">
-            <div className="grid grid-cols-2 gap-2">
-              <ColorField label="Bg Start" value={ctr.heroBgStartColor} fallback={ctr.primaryColor || '#5F9C3F'} onChange={(v) => upd({ heroBgStartColor: v })} />
-              <ColorField label="Bg End" value={ctr.heroBgEndColor} fallback={ctr.secondaryColor || '#7BB662'} onChange={(v) => upd({ heroBgEndColor: v })} />
+            <div>
+              <label className="mb-1.5 block text-[10.5px] font-semibold text-slate-600">Hero Mode</label>
+              <div className="grid grid-cols-2 gap-1.5">
+                {[
+                  { id: 'theme-default', label: 'Theme Default' },
+                  { id: 'slider', label: 'Slider' },
+                ].map((m) => (
+                  <button
+                    key={m.id}
+                    type="button"
+                    onClick={() => upd({ heroMode: m.id })}
+                    className={`rounded-lg border px-2.5 py-2 text-[11px] font-bold transition ${
+                      (ctr.heroMode || 'theme-default') === m.id
+                        ? 'border-[#5F9C3F] bg-[#5F9C3F] text-white'
+                        : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                    }`}
+                  >
+                    {m.label}
+                  </button>
+                ))}
+              </div>
             </div>
 
-            <div>
-              <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Corner Radius (px)</label>
-              <input
-                type="number"
-                min={0}
-                max={60}
-                value={ctr.heroRadius ?? 30}
-                onChange={(e) => upd({ heroRadius: Number(e.target.value) })}
-                className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs outline-none focus:border-[#5F9C3F]"
-              />
-            </div>
+            {ctr.heroMode === 'slider' ? (
+              <div className="space-y-2.5 border-t border-slate-200 pt-2.5">
+                <div>
+                  <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Select Slider</label>
+                  <StyledSelect
+                    value={ctr.heroSliderId || heroSliders[0]?.id || ''}
+                    onChange={(v) => upd({ heroSliderId: v })}
+                    options={
+                      heroSliders.length > 0
+                        ? heroSliders.map((s) => ({
+                            value: s.id,
+                            label: `${s.name} (${(s.slides || []).filter((x) => x.active !== false).length} slides)`,
+                          }))
+                        : [{ value: '', label: 'No sliders created yet' }]
+                    }
+                  />
+                  {heroSliders.length === 0 && (
+                    <p className="mt-1 text-[10px] text-amber-700">
+                      Create a slider in <strong>Store Themes → Sliders And Layouts</strong> first.
+                    </p>
+                  )}
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Autoplay (sec)</label>
+                    <input
+                      type="number"
+                      min={2}
+                      max={15}
+                      value={ctr.heroSliderAutoplaySec ?? 5}
+                      onChange={(e) => upd({ heroSliderAutoplaySec: Number(e.target.value) || 5 })}
+                      className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs outline-none focus:border-[#5F9C3F]"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Corner Radius (px)</label>
+                    <input
+                      type="number"
+                      min={0}
+                      max={60}
+                      value={ctr.heroRadius ?? 30}
+                      onChange={(e) => upd({ heroRadius: Number(e.target.value) })}
+                      className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs outline-none focus:border-[#5F9C3F]"
+                    />
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <>
+                <div className="space-y-1.5 border-t border-slate-200 pt-2.5">
+                  <label className="block text-[10.5px] font-semibold text-slate-600">Hero Design (3 Styles)</label>
+                  <div className="grid gap-1.5">
+                    {[
+                      { id: 'split', name: '1. Sunlit Split', desc: 'Gradient card · Copy left, framed image right' },
+                      { id: 'centered', name: '2. Full-Bleed Centered', desc: 'Full background image with bold centered text' },
+                      { id: 'editorial', name: '3. Meadow Editorial', desc: 'Light cream surface · Image left, copy right' },
+                    ].map((d) => {
+                      const active = (ctr.heroVariant || 'split') === d.id;
+                      return (
+                        <button
+                          key={d.id}
+                          type="button"
+                          onClick={() => upd({ heroVariant: d.id })}
+                          className={`rounded-lg border-2 px-3 py-2 text-left transition ${
+                            active
+                              ? 'border-[#5F9C3F] bg-[#EFF5E8]/70'
+                              : 'border-slate-200 bg-white hover:border-slate-300'
+                          }`}
+                        >
+                          <p className="text-[11px] font-bold text-slate-900">{d.name}</p>
+                          <p className="text-[10px] text-slate-500">{d.desc}</p>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <ColorField label="Bg Start" value={ctr.heroBgStartColor} fallback={ctr.primaryColor || '#5F9C3F'} onChange={(v) => upd({ heroBgStartColor: v })} />
+                  <ColorField label="Bg End" value={ctr.heroBgEndColor} fallback={ctr.secondaryColor || '#7BB662'} onChange={(v) => upd({ heroBgEndColor: v })} />
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Corner Radius (px)</label>
+                  <input
+                    type="number"
+                    min={0}
+                    max={60}
+                    value={ctr.heroRadius ?? 30}
+                    onChange={(e) => upd({ heroRadius: Number(e.target.value) })}
+                    className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs outline-none focus:border-[#5F9C3F]"
+                  />
+                </div>
 
             <div className="grid grid-cols-2 gap-2">
               <div>
@@ -754,6 +856,8 @@ export default function CitrusMeadowCustomizer() {
                 <ColorField label="Badge Text" value={ctr.heroBadgeTextColor} fallback={ctr.inkColor || '#1F3314'} onChange={(v) => upd({ heroBadgeTextColor: v })} />
               </div>
             </div>
+              </>
+            )}
           </SectionCard>
 
           {/* 2. Ticker Strip */}
@@ -905,6 +1009,29 @@ export default function CitrusMeadowCustomizer() {
 
           {/* 4.5 Campaigns Section */}
           <SectionCard title="Campaigns Section">
+            <div>
+              <label className="mb-1.5 block text-[10.5px] font-semibold text-slate-600">Campaign View Layout</label>
+              <div className="grid grid-cols-2 gap-1.5">
+                {[
+                  { id: 'one-row', label: '1 Row (4 Cols)' },
+                  { id: 'two-rows', label: '2 Rows (2×2)' },
+                ].map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => upd({ campLayout: opt.id })}
+                    className={`rounded-lg border px-2.5 py-2 text-[11px] font-bold transition ${
+                      (ctr.campLayout || 'two-rows') === opt.id
+                        ? 'border-[#5F9C3F] bg-[#5F9C3F] text-white'
+                        : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
             <div className="grid grid-cols-2 gap-2">
               <div>
                 <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Eyebrow</label>
