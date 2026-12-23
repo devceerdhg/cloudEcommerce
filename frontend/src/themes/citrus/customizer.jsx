@@ -1,28 +1,58 @@
 import { useState } from 'react';
-import { Palette, RotateCcw } from 'lucide-react';
+import { ExternalLink, Palette, RotateCcw } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAdminMockStore } from '../../store/adminMockStore';
 import { PRESETS, DEFAULTS } from './defaults';
 
+function ColorField({ label, value, fallback, onChange }) {
+  return (
+    <div>
+      <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">{label}</label>
+      <div className="flex items-center gap-1.5">
+        <input
+          type="color"
+          value={value || fallback || '#5F9C3F'}
+          onChange={(e) => onChange(e.target.value)}
+          className="h-7 w-8 shrink-0 cursor-pointer rounded border border-slate-200 bg-white"
+        />
+        <input
+          value={value || ''}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder={fallback}
+          className="w-full min-w-0 rounded-lg border border-slate-200 bg-white px-2 py-1.5 font-mono text-[11px] outline-none focus:border-[#5F9C3F]"
+        />
+      </div>
+    </div>
+  );
+}
+
+function SectionCard({ title, children }) {
+  return (
+    <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
+      <h3 className="text-[11px] font-extrabold uppercase tracking-wider text-slate-700">{title}</h3>
+      {children}
+    </div>
+  );
+}
+
 export default function CitrusMeadowCustomizer() {
-  const [tab, setTab] = useState('home');
+  const [tab, setTab] = useState('header');
   const siteThemeConfig = useAdminMockStore((s) => s.siteThemeConfig);
   const updateCitrusConfig = useAdminMockStore((s) => s.updateCitrusConfig);
   const applyCitrusColorPreset = useAdminMockStore((s) => s.applyCitrusColorPreset);
   const resetCitrusConfig = useAdminMockStore((s) => s.resetCitrusConfig);
 
   const ctr = { ...DEFAULTS, ...(siteThemeConfig?.citrus || {}) };
+  const upd = (patch) => updateCitrusConfig(patch);
 
   return (
-    <div className="space-y-5 rounded-2xl border border-slate-200 bg-white p-4 sm:p-6">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
-        <div className="flex items-center gap-2.5">
-          <Palette className="h-5 w-5 shrink-0" style={{ color: ctr.primaryColor }} />
-          <div>
-            <h2 className="text-sm font-bold text-slate-900">Citrus Meadow Customizer</h2>
-            <p className="text-xs text-slate-500">
-              Dedicated controls for Colors &amp; Home, Header, Footer, Archive Page, and Single Product.
-            </p>
+    <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-3.5 sm:p-4">
+      <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
+        <div className="flex min-w-0 items-center gap-2">
+          <Palette className="h-4.5 w-4.5 shrink-0" style={{ color: ctr.primaryColor }} />
+          <div className="min-w-0">
+            <h2 className="truncate text-xs font-bold text-slate-900">Citrus Meadow</h2>
+            <p className="truncate text-[10.5px] text-slate-500">Theme Customizer</p>
           </div>
         </div>
         <button
@@ -31,28 +61,29 @@ export default function CitrusMeadowCustomizer() {
             resetCitrusConfig();
             toast.success('Citrus Meadow restored to defaults');
           }}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+          className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-50"
         >
-          <RotateCcw className="h-3.5 w-3.5" />
+          <RotateCcw className="h-3 w-3" />
           <span>Reset</span>
         </button>
       </div>
 
-      <div className="flex gap-1.5 overflow-x-auto pb-1">
+      {/* Tabs */}
+      <div className="flex flex-wrap gap-1.5">
         {[
           { id: 'home', label: 'Colors & Home' },
           { id: 'header', label: 'Header' },
           { id: 'footer', label: 'Footer' },
-          { id: 'archive', label: 'Archive / Shop' },
-          { id: 'product', label: 'Single Product' },
+          { id: 'archive', label: 'Archive' },
+          { id: 'product', label: 'Product' },
         ].map((t) => (
           <button
             key={t.id}
             type="button"
             onClick={() => setTab(t.id)}
-            className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
+            className={`rounded-full px-3 py-1 text-[11px] font-bold transition ${
               tab === t.id
-                ? 'text-white shadow-xs'
+                ? 'text-white shadow-2xs'
                 : 'border border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100'
             }`}
             style={tab === t.id ? { backgroundColor: ctr.primaryColor || '#5F9C3F' } : undefined}
@@ -62,9 +93,10 @@ export default function CitrusMeadowCustomizer() {
         ))}
       </div>
 
+      {/* COLORS & HOME */}
       {tab === 'home' && (
-        <div className="space-y-4">
-          <div className="grid gap-3 sm:grid-cols-2">
+        <div className="space-y-3.5">
+          <div className="grid gap-2.5">
             {PRESETS.map((preset) => {
               const isSelected = ctr.presetId === preset.id;
               return (
@@ -75,234 +107,436 @@ export default function CitrusMeadowCustomizer() {
                     applyCitrusColorPreset(preset.id);
                     toast.success(`Applied "${preset.name}"`);
                   }}
-                  className={`rounded-xl border-2 p-3 text-left transition ${
-                    isSelected ? 'border-indigo-600 bg-indigo-50/40' : 'border-slate-200 hover:border-slate-300'
+                  className={`rounded-xl border-2 p-2.5 text-left transition ${
+                    isSelected ? 'border-[#5F9C3F] bg-[#EFF5E8]/60' : 'border-slate-200 hover:border-slate-300'
                   }`}
                 >
                   <div className="flex items-center gap-1.5">
                     {[preset.primaryColor, preset.secondaryColor, preset.accentColor, preset.sunColor, preset.glowColor].map((hex) => (
                       <span
                         key={hex}
-                        className="h-4 w-4 rounded-full border border-slate-300"
+                        className="h-3.5 w-3.5 rounded-full border border-slate-300"
                         style={{ backgroundColor: hex }}
                       />
                     ))}
                   </div>
-                  <p className="mt-2 text-xs font-bold text-slate-900">{preset.name}</p>
-                  <p className="mt-0.5 text-[10.5px] text-slate-500">{preset.desc}</p>
+                  <p className="mt-1.5 text-xs font-bold text-slate-900">{preset.name}</p>
+                  <p className="text-[10px] text-slate-500">{preset.desc}</p>
                 </button>
               );
             })}
           </div>
-          <div className="grid gap-3 md:grid-cols-2">
+
+          <SectionCard title="Hero Copy">
             <div>
-              <label className="mb-1 block text-[11px] font-semibold text-slate-700">Hero Eyebrow</label>
-              <input value={ctr.heroEyebrow || ''} onChange={(e) => updateCitrusConfig({ heroEyebrow: e.target.value })} className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs" />
+              <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Hero Eyebrow</label>
+              <input value={ctr.heroEyebrow || ''} onChange={(e) => upd({ heroEyebrow: e.target.value })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
             </div>
             <div>
-              <label className="mb-1 block text-[11px] font-semibold text-slate-700">Hero Badge Text</label>
-              <input value={ctr.heroBadgeText || ''} onChange={(e) => updateCitrusConfig({ heroBadgeText: e.target.value })} className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs" />
+              <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Hero Badge Text</label>
+              <input value={ctr.heroBadgeText || ''} onChange={(e) => upd({ heroBadgeText: e.target.value })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
             </div>
-            <div className="md:col-span-2">
-              <label className="mb-1 block text-[11px] font-semibold text-slate-700">Hero Headline</label>
-              <input value={ctr.heroTitle || ''} onChange={(e) => updateCitrusConfig({ heroTitle: e.target.value })} className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs" />
+            <div>
+              <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Hero Headline</label>
+              <input value={ctr.heroTitle || ''} onChange={(e) => upd({ heroTitle: e.target.value })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
             </div>
-            <div className="md:col-span-2">
-              <label className="mb-1 block text-[11px] font-semibold text-slate-700">Hero Subtitle</label>
-              <textarea rows={2} value={ctr.heroSubtitle || ''} onChange={(e) => updateCitrusConfig({ heroSubtitle: e.target.value })} className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs" />
+            <div>
+              <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Hero Subtitle</label>
+              <textarea rows={2} value={ctr.heroSubtitle || ''} onChange={(e) => upd({ heroSubtitle: e.target.value })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
             </div>
-            <div className="md:col-span-2">
-              <label className="mb-1 block text-[11px] font-semibold text-slate-700">Ticker Strip Text</label>
-              <input value={ctr.tickerText || ''} onChange={(e) => updateCitrusConfig({ tickerText: e.target.value })} className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs" />
+            <div>
+              <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Ticker Strip Text</label>
+              <input value={ctr.tickerText || ''} onChange={(e) => upd({ tickerText: e.target.value })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
             </div>
-          </div>
-          <div className="flex flex-wrap gap-2.5">
-            {[
-              ['showTicker', 'Honey-Gold Ticker'],
-              ['showCategories', 'Market Categories'],
-              ['showPromoCards', 'Dual Promo Cards'],
-              ['showGuarantees', 'Guarantee Strip'],
-            ].map(([key, label]) => (
-              <label key={key} className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700">
-                <input type="checkbox" checked={ctr[key] !== false} onChange={(e) => updateCitrusConfig({ [key]: e.target.checked })} />
-                <span>{label}</span>
-              </label>
-            ))}
-          </div>
+          </SectionCard>
+
+          <SectionCard title="Homepage Sections">
+            <div className="grid gap-1.5">
+              {[
+                ['showTicker', 'Honey-Gold Ticker'],
+                ['showCategories', 'Market Categories'],
+                ['showPromoCards', 'Dual Promo Cards'],
+                ['showGuarantees', 'Guarantee Strip'],
+              ].map(([key, label]) => (
+                <label key={key} className="flex cursor-pointer items-center justify-between rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-700">
+                  <span>{label}</span>
+                  <input type="checkbox" checked={ctr[key] !== false} onChange={(e) => upd({ [key]: e.target.checked })} />
+                </label>
+              ))}
+            </div>
+          </SectionCard>
         </div>
       )}
 
+      {/* HEADER — FULL GRANULAR CONTROLS */}
       {tab === 'header' && (
-        <div className="space-y-4">
-          <div className="grid gap-3 md:grid-cols-2">
-            <div className="md:col-span-2">
-              <label className="mb-1 block text-[11px] font-semibold text-slate-700">Announcement Strip</label>
-              <input value={ctr.announcementText || ''} onChange={(e) => updateCitrusConfig({ announcementText: e.target.value })} className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs" />
-            </div>
-            <div>
-              <label className="mb-1 block text-[11px] font-semibold text-slate-700">Hotline Number</label>
-              <input value={ctr.hotlineText || ''} onChange={(e) => updateCitrusConfig({ hotlineText: e.target.value })} className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs" />
-            </div>
-            <div>
-              <label className="mb-1 block text-[11px] font-semibold text-slate-700">Brand Subtitle</label>
-              <input value={ctr.brandSubtitle ?? ''} onChange={(e) => updateCitrusConfig({ brandSubtitle: e.target.value })} className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs" />
-            </div>
-            <div className="md:col-span-2">
-              <label className="mb-1 block text-[11px] font-semibold text-slate-700">Search Placeholder</label>
-              <input value={ctr.searchPlaceholder || ''} onChange={(e) => updateCitrusConfig({ searchPlaceholder: e.target.value })} className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs" />
-            </div>
-            <div>
-              <label className="mb-1 block text-[11px] font-semibold text-slate-700">CTA Button Label</label>
-              <input value={ctr.headerCtaLabel ?? ''} onChange={(e) => updateCitrusConfig({ headerCtaLabel: e.target.value })} className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs" />
-            </div>
-            <div>
-              <label className="mb-1 block text-[11px] font-semibold text-slate-700">CTA Button URL</label>
-              <input value={ctr.headerCtaUrl || ''} onChange={(e) => updateCitrusConfig({ headerCtaUrl: e.target.value })} className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs" />
-            </div>
-            <div>
-              <label className="mb-1 block text-[11px] font-semibold text-slate-700">
-                Logo Height ({Number(ctr.logoMaxHeight) || 36}px)
+        <div className="space-y-3.5">
+          {/* 1. Announcement Bar */}
+          <SectionCard title="Announcement Bar">
+            <div className="flex flex-wrap gap-2">
+              <label className="flex flex-1 cursor-pointer items-center gap-2 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-700">
+                <input type="checkbox" checked={ctr.showAnnouncementBar !== false} onChange={(e) => upd({ showAnnouncementBar: e.target.checked })} />
+                <span>Show Bar</span>
               </label>
-              <input
-                type="range"
-                min={24}
-                max={64}
-                step={2}
-                value={Number(ctr.logoMaxHeight) || 36}
-                onChange={(e) => updateCitrusConfig({ logoMaxHeight: Number(e.target.value) })}
-                className="w-full accent-[#5F9C3F]"
-              />
-            </div>
-          </div>
-          <div className="flex flex-wrap gap-2.5">
-            {[
-              ['showAnnouncementBar', 'Show Announcement Bar'],
-              ['showHotline', 'Show Hotline'],
-              ['showCategoryStrip', 'Show Category Strip'],
-              ['showBrandTextWithLogo', 'Show Store Name Next to Logo'],
-            ].map(([key, label]) => (
-              <label key={key} className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700">
-                <input type="checkbox" checked={ctr[key] !== false} onChange={(e) => updateCitrusConfig({ [key]: e.target.checked })} />
-                <span>{label}</span>
+              <label className="flex flex-1 cursor-pointer items-center gap-2 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-700">
+                <input type="checkbox" checked={ctr.showHotline !== false} onChange={(e) => upd({ showHotline: e.target.checked })} />
+                <span>Show Hotline</span>
               </label>
-            ))}
-          </div>
-        </div>
-      )}
+            </div>
 
-      {tab === 'footer' && (
-        <div className="space-y-4">
-          <div className="grid gap-3 md:grid-cols-2">
-            <div className="md:col-span-2">
-              <label className="mb-1 block text-[11px] font-semibold text-slate-700">Footer Description</label>
-              <textarea rows={2} value={ctr.footerDescription ?? ''} onChange={(e) => updateCitrusConfig({ footerDescription: e.target.value })} className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs" />
-            </div>
             <div>
-              <label className="mb-1 block text-[11px] font-semibold text-slate-700">Column 1 Title</label>
-              <input value={ctr.footerCol1Title || ''} onChange={(e) => updateCitrusConfig({ footerCol1Title: e.target.value })} className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs" />
+              <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Announcement Text</label>
+              <input value={ctr.announcementText || ''} onChange={(e) => upd({ announcementText: e.target.value })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
             </div>
-            <div>
-              <label className="mb-1 block text-[11px] font-semibold text-slate-700">Column 2 Title</label>
-              <input value={ctr.footerCol2Title || ''} onChange={(e) => updateCitrusConfig({ footerCol2Title: e.target.value })} className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs" />
-            </div>
-            <div>
-              <label className="mb-1 block text-[11px] font-semibold text-slate-700">Column 3 Title</label>
-              <input value={ctr.footerCol3Title || ''} onChange={(e) => updateCitrusConfig({ footerCol3Title: e.target.value })} className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs" />
-            </div>
-            <div>
-              <label className="mb-1 block text-[11px] font-semibold text-slate-700">Bottom Tagline</label>
-              <input value={ctr.footerTagline ?? ''} onChange={(e) => updateCitrusConfig({ footerTagline: e.target.value })} className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs" />
-            </div>
-            <div>
-              <label className="mb-1 block text-[11px] font-semibold text-slate-700">Guarantee Line 1</label>
-              <input value={ctr.footerGuarantee1 || ''} onChange={(e) => updateCitrusConfig({ footerGuarantee1: e.target.value })} className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs" />
-            </div>
-            <div>
-              <label className="mb-1 block text-[11px] font-semibold text-slate-700">Guarantee Line 2</label>
-              <input value={ctr.footerGuarantee2 || ''} onChange={(e) => updateCitrusConfig({ footerGuarantee2: e.target.value })} className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs" />
-            </div>
-          </div>
-          <div className="flex flex-wrap gap-2.5">
-            {[
-              ['showFooterLogo', 'Show Site Logo in Footer'],
-              ['showFooterHotline', 'Show Hotline in Footer'],
-            ].map(([key, label]) => (
-              <label key={key} className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700">
-                <input type="checkbox" checked={ctr[key] !== false} onChange={(e) => updateCitrusConfig({ [key]: e.target.checked })} />
-                <span>{label}</span>
-              </label>
-            ))}
-          </div>
-        </div>
-      )}
 
-      {tab === 'archive' && (
-        <div className="space-y-4">
-          <div className="grid gap-3 md:grid-cols-2">
-            <div>
-              <label className="mb-1 block text-[11px] font-semibold text-slate-700">Archive Heading</label>
-              <input value={ctr.archiveTitle || ''} onChange={(e) => updateCitrusConfig({ archiveTitle: e.target.value })} className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs" />
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Hotline Number</label>
+                <input value={ctr.hotlineText || ''} onChange={(e) => upd({ hotlineText: e.target.value })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
+              </div>
+              <div>
+                <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Bar Icon</label>
+                <select
+                  value={ctr.announcementIcon ?? 'sun'}
+                  onChange={(e) => upd({ announcementIcon: e.target.value })}
+                  className="w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs"
+                >
+                  <option value="sun">Sun</option>
+                  <option value="sparkles">Sparkles</option>
+                  <option value="truck">Delivery Truck</option>
+                  <option value="flame">Flame / Hot</option>
+                  <option value="tag">Discount Tag</option>
+                  <option value="leaf">Leaf / Organic</option>
+                  <option value="gift">Gift</option>
+                  <option value="shield">Shield / Trust</option>
+                  <option value="none">No Icon</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+              <ColorField label="Bg Start Color" value={ctr.announcementBgColor} fallback="#5F9C3F" onChange={(v) => upd({ announcementBgColor: v })} />
+              <ColorField label="Bg End Color" value={ctr.announcementBgEndColor} fallback="#7BB662" onChange={(v) => upd({ announcementBgEndColor: v })} />
+              <ColorField label="Text Color" value={ctr.announcementTextColor} fallback="#FFFFFF" onChange={(v) => upd({ announcementTextColor: v })} />
+              <ColorField label="Icon Color" value={ctr.announcementIconColor} fallback="#FFE134" onChange={(v) => upd({ announcementIconColor: v })} />
+              <ColorField label="Hotline Text" value={ctr.hotlineTextColor} fallback="#FFFFFF" onChange={(v) => upd({ hotlineTextColor: v })} />
+              <ColorField label="Hotline Icon" value={ctr.hotlineIconColor} fallback="#FFE134" onChange={(v) => upd({ hotlineIconColor: v })} />
+            </div>
+          </SectionCard>
+
+          {/* 2. Main Header & Logo */}
+          <SectionCard title="Main Header & Logo">
+            <div className="grid grid-cols-2 gap-2">
+              <ColorField label="Header Bg Color" value={ctr.headerBgColor} fallback="#FFFFFF" onChange={(v) => upd({ headerBgColor: v })} />
+              <div>
+                <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">
+                  Logo Height ({Number(ctr.logoMaxHeight) || 36}px)
+                </label>
+                <input
+                  type="range"
+                  min={24}
+                  max={64}
+                  step={2}
+                  value={Number(ctr.logoMaxHeight) || 36}
+                  onChange={(e) => upd({ logoMaxHeight: Number(e.target.value) })}
+                  className="mt-1.5 w-full accent-[#5F9C3F]"
+                />
+              </div>
             </div>
             <div>
-              <label className="mb-1 block text-[11px] font-semibold text-slate-700">Archive Subtitle</label>
-              <input value={ctr.archiveSubtitle || ''} onChange={(e) => updateCitrusConfig({ archiveSubtitle: e.target.value })} className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs" />
+              <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Brand Subtitle (when no logo uploaded)</label>
+              <input value={ctr.brandSubtitle ?? ''} onChange={(e) => upd({ brandSubtitle: e.target.value })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
             </div>
+          </SectionCard>
+
+          {/* 3. Search Bar Colors */}
+          <SectionCard title="Search Bar">
             <div>
-              <label className="mb-1 block text-[11px] font-semibold text-slate-700">&ldquo;All&rdquo; Chip Label</label>
-              <input value={ctr.archiveAllChipLabel || ''} onChange={(e) => updateCitrusConfig({ archiveAllChipLabel: e.target.value })} className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs" />
+              <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Placeholder Text</label>
+              <input value={ctr.searchPlaceholder || ''} onChange={(e) => upd({ searchPlaceholder: e.target.value })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
             </div>
+            <div className="grid grid-cols-2 gap-2">
+              <ColorField label="Input Bg" value={ctr.searchBgColor} fallback="#FAFBF2" onChange={(v) => upd({ searchBgColor: v })} />
+              <ColorField label="Input Text" value={ctr.searchTextColor} fallback="#1F3314" onChange={(v) => upd({ searchTextColor: v })} />
+              <ColorField label="Border Color" value={ctr.searchBorderColor} fallback="#7BB662" onChange={(v) => upd({ searchBorderColor: v })} />
+              <ColorField label="Icon Color" value={ctr.searchIconColor} fallback="#5F9C3F" onChange={(v) => upd({ searchIconColor: v })} />
+              <ColorField label="Button Bg" value={ctr.searchBtnBgColor} fallback="#F5BD1E" onChange={(v) => upd({ searchBtnBgColor: v })} />
+              <ColorField label="Button Text" value={ctr.searchBtnTextColor} fallback="#1F3314" onChange={(v) => upd({ searchBtnTextColor: v })} />
+            </div>
+          </SectionCard>
+
+          {/* 4. Action Buttons: Favorite / Account / Basket */}
+          <SectionCard title="Favorite Button">
+            <div className="grid grid-cols-2 gap-2">
+              <ColorField label="Background" value={ctr.favBgColor} fallback="#FFFFFF" onChange={(v) => upd({ favBgColor: v })} />
+              <ColorField label="Icon Color" value={ctr.favIconColor} fallback="#1F3314" onChange={(v) => upd({ favIconColor: v })} />
+              <ColorField label="Border Color" value={ctr.favBorderColor} fallback="#D6E4C9" onChange={(v) => upd({ favBorderColor: v })} />
+              <div>
+                <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Border Width ({Number(ctr.favBorderWidth ?? 1)}px)</label>
+                <input type="range" min={0} max={4} step={1} value={Number(ctr.favBorderWidth ?? 1)} onChange={(e) => upd({ favBorderWidth: Number(e.target.value) })} className="mt-1.5 w-full accent-[#5F9C3F]" />
+              </div>
+              <ColorField label="Badge Bg" value={ctr.favBadgeBgColor} fallback="#F5BD1E" onChange={(v) => upd({ favBadgeBgColor: v })} />
+              <ColorField label="Badge Text" value={ctr.favBadgeTextColor} fallback="#1F3314" onChange={(v) => upd({ favBadgeTextColor: v })} />
+            </div>
+          </SectionCard>
+
+          <SectionCard title="Account / Login Button">
+            <p className="text-[10.5px] text-slate-500">
+              Shows customer&apos;s uploaded photo when logged in, otherwise icon only.
+            </p>
+            <div className="grid grid-cols-2 gap-2">
+              <ColorField label="Background" value={ctr.accountBgColor} fallback="#FFFFFF" onChange={(v) => upd({ accountBgColor: v })} />
+              <ColorField label="Icon Color" value={ctr.accountIconColor} fallback="#1F3314" onChange={(v) => upd({ accountIconColor: v })} />
+              <ColorField label="Border Color" value={ctr.accountBorderColor} fallback="#D6E4C9" onChange={(v) => upd({ accountBorderColor: v })} />
+              <div>
+                <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Border Width ({Number(ctr.accountBorderWidth ?? 1)}px)</label>
+                <input type="range" min={0} max={4} step={1} value={Number(ctr.accountBorderWidth ?? 1)} onChange={(e) => upd({ accountBorderWidth: Number(e.target.value) })} className="mt-1.5 w-full accent-[#5F9C3F]" />
+              </div>
+            </div>
+          </SectionCard>
+
+          <SectionCard title="Basket / Cart Button">
             <div>
-              <label className="mb-1 block text-[11px] font-semibold text-slate-700">Desktop Grid Columns</label>
-              <div className="flex gap-2">
-                {[2, 3, 4, 5].map((cols) => (
+              <label className="mb-1.5 block text-[10.5px] font-semibold text-slate-600">Cart Mode on Click</label>
+              <div className="grid grid-cols-2 gap-2">
+                {[
+                  { id: 'mini', label: 'Mini Cart' },
+                  { id: 'default', label: 'Default Cart' },
+                ].map((opt) => (
                   <button
-                    key={cols}
+                    key={opt.id}
                     type="button"
-                    onClick={() => updateCitrusConfig({ archiveColumns: cols })}
-                    className={`flex-1 rounded-lg border py-2 text-xs font-bold transition ${
-                      (Number(ctr.archiveColumns) || 4) === cols
+                    onClick={() => upd({ cartBehavior: opt.id })}
+                    className={`rounded-lg border py-1.5 text-xs font-bold transition ${
+                      (ctr.cartBehavior || 'mini') === opt.id
                         ? 'border-[#5F9C3F] bg-[#EFF5E8] text-[#1F3314]'
                         : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
                     }`}
                   >
-                    {cols} Col
+                    {opt.label}
                   </button>
                 ))}
               </div>
             </div>
-          </div>
-          <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700">
-            <input type="checkbox" checked={ctr.archiveShowCategoryChips !== false} onChange={(e) => updateCitrusConfig({ archiveShowCategoryChips: e.target.checked })} />
-            <span>Show Category Filter Chips Strip</span>
-          </label>
+
+            <div className="grid grid-cols-2 gap-2">
+              <ColorField label="Background" value={ctr.cartBgColor} fallback="#5F9C3F" onChange={(v) => upd({ cartBgColor: v })} />
+              <ColorField label="Icon Color" value={ctr.cartIconColor} fallback="#FFFFFF" onChange={(v) => upd({ cartIconColor: v })} />
+              <ColorField label="Border Color" value={ctr.cartBorderColor} fallback="#5F9C3F" onChange={(v) => upd({ cartBorderColor: v })} />
+              <div>
+                <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Border Width ({Number(ctr.cartBorderWidth ?? 0)}px)</label>
+                <input type="range" min={0} max={4} step={1} value={Number(ctr.cartBorderWidth ?? 0)} onChange={(e) => upd({ cartBorderWidth: Number(e.target.value) })} className="mt-1.5 w-full accent-[#5F9C3F]" />
+              </div>
+              <ColorField label="Qty Badge Bg" value={ctr.cartBadgeBgColor} fallback="#FFE134" onChange={(v) => upd({ cartBadgeBgColor: v })} />
+              <ColorField label="Qty Badge Text" value={ctr.cartBadgeTextColor} fallback="#1F3314" onChange={(v) => upd({ cartBadgeTextColor: v })} />
+            </div>
+          </SectionCard>
+
+          {/* 5. Sub-Header & Menu Assignment */}
+          <SectionCard title="Sub-Header & Menu">
+            <label className="flex cursor-pointer items-center justify-between rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-700">
+              <span>Show Sub-Header Bar</span>
+              <input type="checkbox" checked={ctr.showCategoryStrip !== false} onChange={(e) => upd({ showCategoryStrip: e.target.checked })} />
+            </label>
+
+            <div>
+              <div className="mb-1 flex items-center justify-between">
+                <label className="text-[10.5px] font-semibold text-slate-600">Assigned Menu Source</label>
+                <a
+                  href="/admin/menus"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 text-[10px] font-bold text-[#5F9C3F] hover:underline"
+                >
+                  <span>Edit Menus</span>
+                  <ExternalLink className="h-2.5 w-2.5" />
+                </a>
+              </div>
+              <select
+                value={ctr.subHeaderMenuSource || 'categories'}
+                onChange={(e) => upd({ subHeaderMenuSource: e.target.value })}
+                className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-medium"
+              >
+                <option value="categories">Auto: Product Categories (with Sub-categories)</option>
+                <option value="HEADER">CMS Menu: Header Navigation</option>
+                <option value="FOOTER_QUICK">CMS Menu: Footer Quick Links</option>
+                <option value="FOOTER_POLICY">CMS Menu: Footer Policies</option>
+                <option value="MOBILE">CMS Menu: Mobile Menu</option>
+              </select>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+              <ColorField label="Bar Bg Color" value={ctr.subHeaderBgColor} fallback="#EFF5E8" onChange={(v) => upd({ subHeaderBgColor: v })} />
+              <ColorField label="Text Color" value={ctr.subHeaderTextColor} fallback="#4E6542" onChange={(v) => upd({ subHeaderTextColor: v })} />
+              <ColorField label="Hover / Active" value={ctr.subHeaderHoverColor} fallback="#5F9C3F" onChange={(v) => upd({ subHeaderHoverColor: v })} />
+              <ColorField label="Border Color" value={ctr.subHeaderBorderColor} fallback="#D6E4C9" onChange={(v) => upd({ subHeaderBorderColor: v })} />
+            </div>
+          </SectionCard>
+
+          {/* 6. Sub-Menu Dropdown Styling */}
+          <SectionCard title="Sub-Menu Dropdown Design">
+            <div className="grid grid-cols-2 gap-2">
+              <ColorField label="Dropdown Bg" value={ctr.submenuBgColor} fallback="#FFFFFF" onChange={(v) => upd({ submenuBgColor: v })} />
+              <ColorField label="Item Text" value={ctr.submenuTextColor} fallback="#1F3314" onChange={(v) => upd({ submenuTextColor: v })} />
+              <ColorField label="Hover Bg" value={ctr.submenuHoverBgColor} fallback="#EFF5E8" onChange={(v) => upd({ submenuHoverBgColor: v })} />
+              <ColorField label="Hover Text" value={ctr.submenuHoverTextColor} fallback="#5F9C3F" onChange={(v) => upd({ submenuHoverTextColor: v })} />
+              <ColorField label="Border Color" value={ctr.submenuBorderColor} fallback="#D6E4C9" onChange={(v) => upd({ submenuBorderColor: v })} />
+              <div>
+                <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Radius ({Number(ctr.submenuRadius ?? 14)}px)</label>
+                <input type="range" min={0} max={24} step={2} value={Number(ctr.submenuRadius ?? 14)} onChange={(e) => upd({ submenuRadius: Number(e.target.value) })} className="mt-1.5 w-full accent-[#5F9C3F]" />
+              </div>
+            </div>
+          </SectionCard>
+
+          {/* 7. Sub-Header CTA Button */}
+          <SectionCard title="Sub-Header CTA Button">
+            <label className="flex cursor-pointer items-center justify-between rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-700">
+              <span>Show CTA Button</span>
+              <input type="checkbox" checked={ctr.showHeaderCta !== false} onChange={(e) => upd({ showHeaderCta: e.target.checked })} />
+            </label>
+
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Label</label>
+                <input value={ctr.headerCtaLabel ?? ''} onChange={(e) => upd({ headerCtaLabel: e.target.value })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
+              </div>
+              <div>
+                <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Link URL</label>
+                <input value={ctr.headerCtaUrl || ''} onChange={(e) => upd({ headerCtaUrl: e.target.value })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+              <ColorField label="Background" value={ctr.headerCtaBgColor} fallback="#F5BD1E" onChange={(v) => upd({ headerCtaBgColor: v })} />
+              <ColorField label="Text Color" value={ctr.headerCtaTextColor} fallback="#1F3314" onChange={(v) => upd({ headerCtaTextColor: v })} />
+              <ColorField label="Border Color" value={ctr.headerCtaBorderColor} fallback="#F5BD1E" onChange={(v) => upd({ headerCtaBorderColor: v })} />
+              <div>
+                <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Border Width ({Number(ctr.headerCtaBorderWidth ?? 0)}px)</label>
+                <input type="range" min={0} max={4} step={1} value={Number(ctr.headerCtaBorderWidth ?? 0)} onChange={(e) => upd({ headerCtaBorderWidth: Number(e.target.value) })} className="mt-1.5 w-full accent-[#5F9C3F]" />
+              </div>
+              <div className="col-span-2">
+                <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">
+                  Border Radius ({Number(ctr.headerCtaRadius ?? 999) >= 99 ? 'Pill' : `${Number(ctr.headerCtaRadius)}px`})
+                </label>
+                <input type="range" min={0} max={100} step={2} value={Math.min(100, Number(ctr.headerCtaRadius ?? 999))} onChange={(e) => upd({ headerCtaRadius: Number(e.target.value) >= 99 ? 999 : Number(e.target.value) })} className="w-full accent-[#5F9C3F]" />
+              </div>
+            </div>
+          </SectionCard>
         </div>
       )}
 
-      {tab === 'product' && (
-        <div className="space-y-4">
-          <div className="grid gap-3 md:grid-cols-2">
-            <div className="md:col-span-2">
-              <label className="mb-1 block text-[11px] font-semibold text-slate-700">Optional Top Promo Note</label>
-              <input value={ctr.productBannerNote || ''} onChange={(e) => updateCitrusConfig({ productBannerNote: e.target.value })} placeholder="e.g., Free delivery on orders over ৳1,500 today!" className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs" />
+      {/* FOOTER */}
+      {tab === 'footer' && (
+        <SectionCard title="Footer Content">
+          <div>
+            <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Footer Description</label>
+            <textarea rows={2} value={ctr.footerDescription ?? ''} onChange={(e) => upd({ footerDescription: e.target.value })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <div>
+              <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Column 1 Title</label>
+              <input value={ctr.footerCol1Title || ''} onChange={(e) => upd({ footerCol1Title: e.target.value })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
             </div>
             <div>
-              <label className="mb-1 block text-[11px] font-semibold text-slate-700">Delivery Trust Badge</label>
-              <input value={ctr.productDeliveryBadge || ''} onChange={(e) => updateCitrusConfig({ productDeliveryBadge: e.target.value })} className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs" />
+              <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Column 2 Title</label>
+              <input value={ctr.footerCol2Title || ''} onChange={(e) => upd({ footerCol2Title: e.target.value })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
             </div>
             <div>
-              <label className="mb-1 block text-[11px] font-semibold text-slate-700">Purity / Quality Badge</label>
-              <input value={ctr.productPurityBadge || ''} onChange={(e) => updateCitrusConfig({ productPurityBadge: e.target.value })} className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs" />
+              <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Column 3 Title</label>
+              <input value={ctr.footerCol3Title || ''} onChange={(e) => upd({ footerCol3Title: e.target.value })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
             </div>
-            <div className="md:col-span-2">
-              <label className="mb-1 block text-[11px] font-semibold text-slate-700">Payment / COD Badge</label>
-              <input value={ctr.productCodBadge || ''} onChange={(e) => updateCitrusConfig({ productCodBadge: e.target.value })} className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs" />
+            <div>
+              <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Bottom Tagline</label>
+              <input value={ctr.footerTagline ?? ''} onChange={(e) => upd({ footerTagline: e.target.value })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
             </div>
           </div>
-          <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700">
-            <input type="checkbox" checked={ctr.productShowTrustStrip !== false} onChange={(e) => updateCitrusConfig({ productShowTrustStrip: e.target.checked })} />
-            <span>Show Trust &amp; Guarantee Strip on Product Page</span>
+          <div>
+            <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Guarantee Line 1</label>
+            <input value={ctr.footerGuarantee1 || ''} onChange={(e) => upd({ footerGuarantee1: e.target.value })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
+          </div>
+          <div>
+            <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Guarantee Line 2</label>
+            <input value={ctr.footerGuarantee2 || ''} onChange={(e) => upd({ footerGuarantee2: e.target.value })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
+          </div>
+          <div className="grid gap-1.5">
+            {[
+              ['showFooterLogo', 'Show Site Logo in Footer'],
+              ['showFooterHotline', 'Show Hotline in Footer'],
+            ].map(([key, label]) => (
+              <label key={key} className="flex cursor-pointer items-center justify-between rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-700">
+                <span>{label}</span>
+                <input type="checkbox" checked={ctr[key] !== false} onChange={(e) => upd({ [key]: e.target.checked })} />
+              </label>
+            ))}
+          </div>
+        </SectionCard>
+      )}
+
+      {/* ARCHIVE */}
+      {tab === 'archive' && (
+        <SectionCard title="Archive / Shop Page">
+          <div>
+            <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Archive Heading</label>
+            <input value={ctr.archiveTitle || ''} onChange={(e) => upd({ archiveTitle: e.target.value })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
+          </div>
+          <div>
+            <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Archive Subtitle</label>
+            <input value={ctr.archiveSubtitle || ''} onChange={(e) => upd({ archiveSubtitle: e.target.value })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
+          </div>
+          <div>
+            <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">&ldquo;All&rdquo; Chip Label</label>
+            <input value={ctr.archiveAllChipLabel || ''} onChange={(e) => upd({ archiveAllChipLabel: e.target.value })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
+          </div>
+          <div>
+            <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Desktop Grid Columns</label>
+            <div className="flex gap-1.5">
+              {[2, 3, 4, 5].map((cols) => (
+                <button
+                  key={cols}
+                  type="button"
+                  onClick={() => upd({ archiveColumns: cols })}
+                  className={`flex-1 rounded-lg border py-1.5 text-xs font-bold transition ${
+                    (Number(ctr.archiveColumns) || 4) === cols
+                      ? 'border-[#5F9C3F] bg-[#EFF5E8] text-[#1F3314]'
+                      : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                  }`}
+                >
+                  {cols}
+                </button>
+              ))}
+            </div>
+          </div>
+          <label className="flex cursor-pointer items-center justify-between rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-700">
+            <span>Show Category Chips Strip</span>
+            <input type="checkbox" checked={ctr.archiveShowCategoryChips !== false} onChange={(e) => upd({ archiveShowCategoryChips: e.target.checked })} />
           </label>
-        </div>
+        </SectionCard>
+      )}
+
+      {/* PRODUCT */}
+      {tab === 'product' && (
+        <SectionCard title="Single Product Page">
+          <div>
+            <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Optional Top Promo Note</label>
+            <input value={ctr.productBannerNote || ''} onChange={(e) => upd({ productBannerNote: e.target.value })} placeholder="e.g., Free delivery over ৳1,500!" className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
+          </div>
+          <div>
+            <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Delivery Trust Badge</label>
+            <input value={ctr.productDeliveryBadge || ''} onChange={(e) => upd({ productDeliveryBadge: e.target.value })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
+          </div>
+          <div>
+            <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Purity / Quality Badge</label>
+            <input value={ctr.productPurityBadge || ''} onChange={(e) => upd({ productPurityBadge: e.target.value })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
+          </div>
+          <div>
+            <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Payment / COD Badge</label>
+            <input value={ctr.productCodBadge || ''} onChange={(e) => upd({ productCodBadge: e.target.value })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
+          </div>
+          <label className="flex cursor-pointer items-center justify-between rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-700">
+            <span>Show Trust &amp; Guarantee Strip</span>
+            <input type="checkbox" checked={ctr.productShowTrustStrip !== false} onChange={(e) => upd({ productShowTrustStrip: e.target.checked })} />
+          </label>
+        </SectionCard>
       )}
     </div>
   );

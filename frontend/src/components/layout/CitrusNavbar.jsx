@@ -1,41 +1,87 @@
-import { useState } from 'react';
-import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
+  ChevronDown,
+  Flame,
+  Gift,
   Heart,
   Leaf,
-  LogOut,
   Menu,
   Phone,
   Search,
+  ShieldCheck,
   ShoppingBasket,
+  Sparkles,
   Sun,
+  Tag,
+  Trash2,
+  Truck,
   User,
   X,
 } from 'lucide-react';
-import toast from 'react-hot-toast';
+import { apiClient } from '../../api/axios';
 import { categoryApi } from '../../api/category.api';
 import { useAuthStore } from '../../store/authStore';
 import { useCartStore } from '../../store/cartStore';
 import { useWishlistStore } from '../../store/wishlistStore';
 import { useAdminMockStore } from '../../store/adminMockStore';
 import { DEFAULT_CITRUS_CONFIG } from '../../utils/siteThemeDefaults';
-import { firstAllowedAdminRoute, isBackofficeUser } from '../../utils/permissions';
+
+const ANNOUNCEMENT_ICONS = {
+  sun: Sun,
+  sparkles: Sparkles,
+  truck: Truck,
+  flame: Flame,
+  tag: Tag,
+  leaf: Leaf,
+  gift: Gift,
+  shield: ShieldCheck,
+};
+
+const formatBDT = (n) => `৳${Number(n || 0).toLocaleString('en-BD')}`;
 
 export function CitrusNavbar() {
   const user = useAuthStore((s) => s.user);
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
-  const logout = useAuthStore((s) => s.logout);
+
+  const cartItems = useCartStore((s) => s.items);
   const itemCount = useCartStore((s) => s.itemCount);
+  const subtotal = useCartStore((s) => s.subtotal);
+  const removeItem = useCartStore((s) => s.removeItem);
   const openDrawer = useCartStore((s) => s.openDrawer);
+
   const wishlistCount = useWishlistStore((s) => s.items.length);
   const storeName = useAdminMockStore((s) => s.generalSettings.storeName);
   const logoUrl = useAdminMockStore((s) => s.generalSettings.logoUrl);
   const ctr = useAdminMockStore((s) => s.siteThemeConfig?.citrus) || DEFAULT_CITRUS_CONFIG;
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [miniCartOpen, setMiniCartOpen] = useState(false);
+  const [openDropdownId, setOpenDropdownId] = useState(null);
+  const [expandedMobileId, setExpandedMobileId] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
+
+  const miniCartRef = useRef(null);
   const navigate = useNavigate();
+  const location = useLocation();
+
+  useEffect(() => {
+    setMiniCartOpen(false);
+    setOpenDropdownId(null);
+    setMobileMenuOpen(false);
+  }, [location.pathname]);
+
+  useEffect(() => {
+    if (!miniCartOpen) return;
+    const onOutside = (e) => {
+      if (miniCartRef.current && !miniCartRef.current.contains(e.target)) {
+        setMiniCartOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onOutside);
+    return () => document.removeEventListener('mousedown', onOutside);
+  }, [miniCartOpen]);
 
   const { data: catData } = useQuery({
     queryKey: ['citrus-nav-categories'],
@@ -43,13 +89,20 @@ export function CitrusNavbar() {
     staleTime: 5 * 60 * 1000,
   });
 
-  const categories = (Array.isArray(catData?.categories)
-    ? catData.categories
-    : Array.isArray(catData)
-    ? catData
-    : []
-  ).slice(0, 7);
+  const { data: cmsBootstrap } = useQuery({
+    queryKey: ['cms', 'public', 'bootstrap'],
+    queryFn: async () => {
+      try {
+        const { data } = await apiClient.get('/cms/public/bootstrap');
+        return data?.data || null;
+      } catch {
+        return null;
+      }
+    },
+    staleTime: 60 * 1000,
+  });
 
+  // Base Palette
   const primary = ctr.primaryColor || '#5F9C3F';
   const secondary = ctr.secondaryColor || '#7BB662';
   const accent = ctr.accentColor || '#F5BD1E';
@@ -58,21 +111,134 @@ export function CitrusNavbar() {
   const line = ctr.lineColor || '#D6E4C9';
   const ink = ctr.inkColor || '#1F3314';
   const muted = ctr.mutedColor || '#4E6542';
+
+  // Announcement Bar
   const showAnnouncementBar = ctr.showAnnouncementBar !== false;
   const showHotline = ctr.showHotline !== false;
-  const showCategoryStrip = ctr.showCategoryStrip !== false;
-  const showBrandTextWithLogo = ctr.showBrandTextWithLogo !== false;
+  const annBgStart = ctr.announcementBgColor || primary;
+  const annBgEnd = ctr.announcementBgEndColor || secondary;
+  const annTextColor = ctr.announcementTextColor || '#FFFFFF';
+  const annIconColor = ctr.announcementIconColor || sun;
+  const annIconKey = ctr.announcementIcon ?? 'sun';
+  const AnnIcon = annIconKey !== 'none' ? ANNOUNCEMENT_ICONS[annIconKey] || Sun : null;
+  const hotlineTextColor = ctr.hotlineTextColor || annTextColor;
+  const hotlineIconColor = ctr.hotlineIconColor || annIconColor;
+
+  // Main Header
+  const headerBgColor = ctr.headerBgColor || '#FFFFFF';
   const brandSubtitle = ctr.brandSubtitle ?? 'Fresh Organic Market';
-  const headerCtaLabel = ctr.headerCtaLabel ?? 'Honey Deals';
-  const headerCtaUrl = ctr.headerCtaUrl || '/campaigns';
   const logoMaxHeight = Number(ctr.logoMaxHeight) || 36;
 
-  const handleLogout = async () => {
-    await logout();
-    toast.success('Logged out');
-    setMobileMenuOpen(false);
-    navigate('/login');
-  };
+  // Search Bar
+  const searchBgColor = ctr.searchBgColor || '#FAFBF2';
+  const searchTextColor = ctr.searchTextColor || ink;
+  const searchBorderColor = ctr.searchBorderColor || secondary;
+  const searchIconColor = ctr.searchIconColor || primary;
+  const searchBtnBgColor = ctr.searchBtnBgColor || accent;
+  const searchBtnTextColor = ctr.searchBtnTextColor || ink;
+
+  // Action Buttons
+  const favBgColor = ctr.favBgColor || '#FFFFFF';
+  const favIconColor = ctr.favIconColor || ink;
+  const favBorderColor = ctr.favBorderColor || line;
+  const favBorderWidth = Number(ctr.favBorderWidth ?? 1);
+  const favBadgeBgColor = ctr.favBadgeBgColor || accent;
+  const favBadgeTextColor = ctr.favBadgeTextColor || ink;
+
+  const accountBgColor = ctr.accountBgColor || '#FFFFFF';
+  const accountIconColor = ctr.accountIconColor || ink;
+  const accountBorderColor = ctr.accountBorderColor || line;
+  const accountBorderWidth = Number(ctr.accountBorderWidth ?? 1);
+
+  const cartBehavior = ctr.cartBehavior === 'default' ? 'default' : 'mini';
+  const cartBgColor = ctr.cartBgColor || primary;
+  const cartIconColor = ctr.cartIconColor || '#FFFFFF';
+  const cartBorderColor = ctr.cartBorderColor || primary;
+  const cartBorderWidth = Number(ctr.cartBorderWidth ?? 0);
+  const cartBadgeBgColor = ctr.cartBadgeBgColor || sun;
+  const cartBadgeTextColor = ctr.cartBadgeTextColor || ink;
+
+  // Sub-Header & Menu
+  const showCategoryStrip = ctr.showCategoryStrip !== false;
+  const subHeaderMenuSource = ctr.subHeaderMenuSource || 'categories';
+  const subHeaderBgColor = ctr.subHeaderBgColor || tint;
+  const subHeaderTextColor = ctr.subHeaderTextColor || muted;
+  const subHeaderHoverColor = ctr.subHeaderHoverColor || primary;
+  const subHeaderBorderColor = ctr.subHeaderBorderColor || line;
+
+  // Sub-menu Dropdown
+  const submenuBgColor = ctr.submenuBgColor || '#FFFFFF';
+  const submenuTextColor = ctr.submenuTextColor || ink;
+  const submenuHoverBgColor = ctr.submenuHoverBgColor || tint;
+  const submenuHoverTextColor = ctr.submenuHoverTextColor || primary;
+  const submenuBorderColor = ctr.submenuBorderColor || line;
+  const submenuRadius = Number(ctr.submenuRadius ?? 14);
+
+  // CTA Button
+  const showHeaderCta = ctr.showHeaderCta !== false && Boolean(ctr.headerCtaLabel ?? 'Honey Deals');
+  const headerCtaLabel = ctr.headerCtaLabel ?? 'Honey Deals';
+  const headerCtaUrl = ctr.headerCtaUrl || '/campaigns';
+  const headerCtaBgColor = ctr.headerCtaBgColor || accent;
+  const headerCtaTextColor = ctr.headerCtaTextColor || ink;
+  const headerCtaBorderColor = ctr.headerCtaBorderColor || accent;
+  const headerCtaBorderWidth = Number(ctr.headerCtaBorderWidth ?? 0);
+  const headerCtaRadius = Number(ctr.headerCtaRadius ?? 999);
+
+  // Build navigation items (either assigned CMS Menu or live Categories tree with parent->child sub-menus)
+  const navItems = useMemo(() => {
+    const rawCats = Array.isArray(catData?.categories)
+      ? catData.categories
+      : Array.isArray(catData)
+      ? catData
+      : [];
+
+    const assignedMenu =
+      subHeaderMenuSource !== 'categories' ? cmsBootstrap?.menus?.[subHeaderMenuSource] : null;
+
+    if (assignedMenu && Array.isArray(assignedMenu.items) && assignedMenu.items.length > 0) {
+      return assignedMenu.items.map((item) => ({
+        id: item.id || item.url,
+        label: item.label,
+        url: item.url || '/shop',
+        badge: item.badge || '',
+        openInNewTab: Boolean(item.openInNewTab),
+        children: Array.isArray(item.children)
+          ? item.children.map((ch) => ({
+              id: ch.id || ch.url,
+              label: ch.label,
+              url: ch.url || '/shop',
+              openInNewTab: Boolean(ch.openInNewTab),
+            }))
+          : [],
+      }));
+    }
+
+    // Fallback: Live categories grouped by parentId
+    const byId = new Map(rawCats.map((c) => [String(c._id), c]));
+    const roots = rawCats.filter((c) => !c.parentId || !byId.has(String(c.parentId)));
+    const childrenMap = new Map();
+    rawCats.forEach((c) => {
+      if (c.parentId && byId.has(String(c.parentId))) {
+        const pid = String(c.parentId);
+        if (!childrenMap.has(pid)) childrenMap.set(pid, []);
+        childrenMap.get(pid).push(c);
+      }
+    });
+
+    return [
+      { id: 'all-items', label: ctr.archiveTitle || 'All Fresh Items', url: '/shop', children: [] },
+      ...roots.slice(0, 8).map((cat) => ({
+        id: String(cat._id),
+        label: cat.name,
+        url: `/category/${cat.slug}`,
+        children: (childrenMap.get(String(cat._id)) || []).map((ch) => ({
+          id: String(ch._id),
+          label: ch.name,
+          url: `/category/${ch.slug}`,
+        })),
+      })),
+    ];
+  }, [catData, cmsBootstrap, subHeaderMenuSource, ctr.archiveTitle]);
 
   const handleSearch = (e) => {
     e.preventDefault();
@@ -81,17 +247,33 @@ export function CitrusNavbar() {
     setMobileMenuOpen(false);
   };
 
+  const handleCartClick = () => {
+    if (cartBehavior === 'mini') {
+      setMiniCartOpen((v) => !v);
+    } else {
+      openDrawer();
+    }
+  };
+
+  const userAvatar = user?.avatar || '';
+
   return (
     <>
-      {/* Top Leaf-Green & Citrus Announcement Strip */}
+      {/* Top Announcement Strip */}
       {showAnnouncementBar && (
         <div
-          style={{ background: `linear-gradient(90deg, ${primary} 0%, ${secondary} 100%)` }}
-          className="px-4 py-2 text-white"
+          style={{
+            background:
+              annBgStart === annBgEnd
+                ? annBgStart
+                : `linear-gradient(90deg, ${annBgStart} 0%, ${annBgEnd} 100%)`,
+            color: annTextColor,
+          }}
+          className="px-4 py-2"
         >
           <div className="mx-auto flex max-w-[1400px] flex-wrap items-center justify-between gap-2 text-[11px] font-semibold">
             <div className="flex items-center gap-2">
-              <Sun className="h-3.5 w-3.5 shrink-0" style={{ color: sun }} />
+              {AnnIcon && <AnnIcon className="h-3.5 w-3.5 shrink-0" style={{ color: annIconColor }} />}
               <span className="tracking-wide">
                 {ctr.announcementText || DEFAULT_CITRUS_CONFIG.announcementText}
               </span>
@@ -99,9 +281,10 @@ export function CitrusNavbar() {
             {showHotline && ctr.hotlineText && (
               <a
                 href={`tel:${ctr.hotlineText.replace(/\s+/g, '')}`}
-                className="hidden items-center gap-1.5 font-bold text-white sm:inline-flex"
+                style={{ color: hotlineTextColor }}
+                className="hidden items-center gap-1.5 font-bold sm:inline-flex"
               >
-                <Phone className="h-3.5 w-3.5" style={{ color: sun }} />
+                <Phone className="h-3.5 w-3.5" style={{ color: hotlineIconColor }} />
                 <span>{ctr.hotlineText}</span>
               </a>
             )}
@@ -109,10 +292,10 @@ export function CitrusNavbar() {
         </div>
       )}
 
-      {/* Main Crisp White Sticky Header */}
+      {/* Main Sticky Header */}
       <header
-        style={{ borderColor: line }}
-        className="sticky top-0 z-40 border-b bg-white/98 backdrop-blur-md shadow-[0_3px_14px_-8px_rgba(95,156,63,0.22)]"
+        style={{ backgroundColor: headerBgColor, borderColor: subHeaderBorderColor }}
+        className="sticky top-0 z-40 border-b backdrop-blur-md shadow-[0_3px_14px_-8px_rgba(95,156,63,0.22)]"
       >
         <div className="mx-auto flex h-[70px] max-w-[1400px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
           {/* Left: Mobile Menu + Brand */}
@@ -164,24 +347,27 @@ export function CitrusNavbar() {
             </Link>
           </div>
 
-          {/* Center: Bright Honey-Button Pill Search */}
+          {/* Center: Pill Search Bar */}
           <form onSubmit={handleSearch} className="hidden max-w-xl flex-1 items-center md:flex">
             <div
-              style={{ borderColor: secondary, backgroundColor: '#FAFBF2' }}
-              className="flex w-full items-center overflow-hidden rounded-full border-2 pl-4 pr-1 transition focus-within:bg-white"
+              style={{
+                borderColor: searchBorderColor,
+                backgroundColor: searchBgColor,
+              }}
+              className="flex w-full items-center overflow-hidden rounded-full border-2 pl-4 pr-1 transition"
             >
-              <Search className="h-4 w-4 shrink-0" style={{ color: primary }} />
+              <Search className="h-4 w-4 shrink-0" style={{ color: searchIconColor }} />
               <input
                 type="search"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder={ctr.searchPlaceholder || DEFAULT_CITRUS_CONFIG.searchPlaceholder}
-                style={{ color: ink }}
-                className="h-10 flex-1 bg-transparent px-3 text-sm outline-none placeholder:text-slate-400"
+                style={{ color: searchTextColor }}
+                className="h-10 flex-1 bg-transparent px-3 text-sm outline-none placeholder:opacity-55"
               />
               <button
                 type="submit"
-                style={{ backgroundColor: accent, color: ink }}
+                style={{ backgroundColor: searchBtnBgColor, color: searchBtnTextColor }}
                 className="h-8 rounded-full px-5 text-xs font-extrabold transition hover:brightness-95"
               >
                 Search
@@ -189,110 +375,300 @@ export function CitrusNavbar() {
             </div>
           </form>
 
-          {/* Right: Actions */}
+          {/* Right: Clean Icon-Only Action Buttons */}
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+            {/* Favorite / Wishlist */}
             <Link
               to="/wishlist"
-              className="relative hidden h-10 w-10 items-center justify-center rounded-full border bg-white transition hover:bg-black/5 sm:flex"
-              style={{ borderColor: line, color: ink }}
+              className="relative hidden h-10 w-10 items-center justify-center rounded-full transition hover:brightness-95 sm:flex"
+              style={{
+                backgroundColor: favBgColor,
+                color: favIconColor,
+                border: `${favBorderWidth}px solid ${favBorderColor}`,
+              }}
               aria-label="Wishlist"
             >
               <Heart className="h-4 w-4" />
               {wishlistCount > 0 && (
                 <span
-                  style={{ backgroundColor: accent, color: ink }}
-                  className="absolute -right-0.5 -top-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full px-1 text-[9px] font-extrabold"
+                  style={{ backgroundColor: favBadgeBgColor, color: favBadgeTextColor }}
+                  className="absolute -right-0.5 -top-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full px-1 text-[9px] font-extrabold shadow-2xs"
                 >
                   {wishlistCount}
                 </span>
               )}
             </Link>
 
-            {isAuthenticated ? (
-              <>
-                {isBackofficeUser(user) && (
-                  <Link
-                    to={firstAllowedAdminRoute(user)}
-                    style={{ backgroundColor: tint, color: primary, borderColor: line }}
-                    className="hidden rounded-full border px-3 py-1.5 text-xs font-bold transition hover:opacity-85 lg:inline-flex"
-                  >
-                    Admin
-                  </Link>
-                )}
-                <Link
-                  to="/account"
-                  className="hidden h-10 w-10 items-center justify-center rounded-full border bg-white transition hover:bg-black/5 sm:flex"
-                  style={{ borderColor: line, color: ink }}
-                  aria-label="Account"
-                >
-                  <User className="h-4 w-4" />
-                </Link>
-                <button
-                  type="button"
-                  onClick={handleLogout}
-                  className="hidden h-10 w-10 items-center justify-center rounded-full transition hover:bg-black/5 lg:flex"
-                  style={{ color: muted }}
-                  aria-label="Logout"
-                >
-                  <LogOut className="h-4 w-4" />
-                </button>
-              </>
-            ) : (
-              <Link
-                to="/login"
-                style={{ borderColor: line, color: ink }}
-                className="hidden h-10 items-center gap-1.5 rounded-full border bg-white px-4 text-xs font-bold transition hover:bg-black/5 sm:inline-flex"
-              >
-                <User className="h-3.5 w-3.5" />
-                <span>Sign In</span>
-              </Link>
-            )}
-
-            <button
-              type="button"
-              onClick={openDrawer}
-              style={{ backgroundColor: primary }}
-              className="inline-flex h-10 items-center gap-2 rounded-full px-4 text-xs font-bold text-white shadow-sm transition hover:opacity-90"
-              aria-label="Basket"
+            {/* Account / Login (Icon only; shows user avatar photo if uploaded, no name, no Admin button) */}
+            <Link
+              to={isAuthenticated ? '/account' : '/login'}
+              className="relative hidden h-10 w-10 items-center justify-center overflow-hidden rounded-full transition hover:brightness-95 sm:flex"
+              style={{
+                backgroundColor: accountBgColor,
+                color: accountIconColor,
+                border: `${accountBorderWidth}px solid ${accountBorderColor}`,
+              }}
+              aria-label={isAuthenticated ? 'Account' : 'Sign In'}
             >
-              <ShoppingBasket className="h-4 w-4" />
-              <span className="hidden sm:inline">Basket</span>
-              <span
-                style={{ backgroundColor: sun, color: ink }}
-                className="flex h-5 min-w-[20px] items-center justify-center rounded-full px-1.5 text-[10px] font-extrabold"
+              {isAuthenticated && userAvatar ? (
+                <img
+                  src={userAvatar}
+                  alt="Account"
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                <User className="h-4 w-4" />
+              )}
+            </Link>
+
+            {/* Basket / Cart (Icon + Badge only — NO "Basket" text on desktop or mobile) */}
+            <div ref={miniCartRef} className="relative">
+              <button
+                type="button"
+                data-cart-target="true"
+                onClick={handleCartClick}
+                style={{
+                  backgroundColor: cartBgColor,
+                  color: cartIconColor,
+                  border: `${cartBorderWidth}px solid ${cartBorderColor}`,
+                }}
+                className="relative inline-flex h-10 w-10 items-center justify-center rounded-full shadow-sm transition hover:brightness-95"
+                aria-label="Cart"
               >
-                {itemCount}
-              </span>
-            </button>
+                <ShoppingBasket className="h-4.5 w-4.5" />
+                <span
+                  style={{ backgroundColor: cartBadgeBgColor, color: cartBadgeTextColor }}
+                  className="absolute -right-1 -top-1 flex h-5 min-w-[20px] items-center justify-center rounded-full px-1 text-[10px] font-extrabold shadow-xs"
+                >
+                  {itemCount}
+                </span>
+              </button>
+
+              {/* Inline Mini Cart Dropdown */}
+              {cartBehavior === 'mini' && miniCartOpen && (
+                <div
+                  style={{
+                    backgroundColor: submenuBgColor,
+                    borderColor: submenuBorderColor,
+                    borderRadius: `${submenuRadius}px`,
+                    color: submenuTextColor,
+                  }}
+                  className="absolute right-0 top-[calc(100%+10px)] z-50 w-[300px] border p-3.5 shadow-2xl sm:w-[330px]"
+                >
+                  <div className="mb-2.5 flex items-center justify-between border-b pb-2" style={{ borderColor: submenuBorderColor }}>
+                    <span className="text-xs font-extrabold">
+                      My Cart ({itemCount})
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setMiniCartOpen(false)}
+                      className="rounded-lg p-1 opacity-60 transition hover:opacity-100"
+                      aria-label="Close mini cart"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+
+                  {cartItems.length === 0 ? (
+                    <div className="py-6 text-center text-xs opacity-65">
+                      Your cart is empty.
+                    </div>
+                  ) : (
+                    <>
+                      <div className="max-h-60 space-y-2.5 overflow-y-auto pr-1">
+                        {cartItems.slice(0, 6).map((item) => {
+                          const id = item._id || item.id || `${item.productId}-${item.variantId || ''}`;
+                          const title = item.title || item.name || item.product?.title || 'Product';
+                          const img = item.image || item.thumbnail || item.product?.images?.[0]?.url || '';
+                          return (
+                            <div key={id} className="flex items-center gap-2.5">
+                              {img ? (
+                                <img
+                                  src={img}
+                                  alt={title}
+                                  className="h-12 w-12 shrink-0 rounded-lg border object-cover"
+                                  style={{ borderColor: submenuBorderColor }}
+                                />
+                              ) : (
+                                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-slate-100">
+                                  <ShoppingBasket className="h-4 w-4 opacity-40" />
+                                </div>
+                              )}
+                              <div className="min-w-0 flex-1">
+                                <p className="truncate text-xs font-bold">{title}</p>
+                                <p className="text-[11px] opacity-70">
+                                  {item.quantity} × {formatBDT(item.unitPrice || item.price)}
+                                </p>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => removeItem(item._id || item.productId, isAuthenticated)}
+                                className="rounded-md p-1 text-rose-500 opacity-70 transition hover:bg-rose-50 hover:opacity-100"
+                                aria-label="Remove item"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </button>
+                            </div>
+                          );
+                        })}
+                        {cartItems.length > 6 && (
+                          <p className="text-center text-[10.5px] opacity-65">
+                            +{cartItems.length - 6} more items in cart
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="mt-3 border-t pt-3" style={{ borderColor: submenuBorderColor }}>
+                        <div className="mb-2.5 flex items-center justify-between text-xs font-extrabold">
+                          <span>Subtotal</span>
+                          <span>{formatBDT(subtotal)}</span>
+                        </div>
+                        <div className="grid grid-cols-2 gap-2">
+                          <Link
+                            to="/cart"
+                            onClick={() => setMiniCartOpen(false)}
+                            style={{ borderColor: submenuBorderColor, color: submenuTextColor }}
+                            className="inline-flex h-9 items-center justify-center rounded-xl border text-xs font-bold transition hover:bg-black/5"
+                          >
+                            View Cart
+                          </Link>
+                          <Link
+                            to="/checkout"
+                            onClick={() => setMiniCartOpen(false)}
+                            style={{ backgroundColor: cartBgColor, color: cartIconColor }}
+                            className="inline-flex h-9 items-center justify-center rounded-xl text-xs font-bold transition hover:brightness-95"
+                          >
+                            Checkout
+                          </Link>
+                        </div>
+                      </div>
+                    </>
+                  )}
+                </div>
+              )}
+            </div>
           </div>
         </div>
 
-        {/* Desktop Live Category Strip */}
+        {/* Desktop Sub-Header Menu Strip with Sub-Menu Dropdown Support */}
         {showCategoryStrip && (
-          <div style={{ backgroundColor: tint, borderColor: line }} className="hidden border-t md:block">
-            <nav className="mx-auto flex max-w-[1400px] items-center gap-6 overflow-x-auto px-4 py-2.5 sm:px-6 lg:px-8">
-              <NavLink
-                to="/shop"
-                className="shrink-0 text-xs font-extrabold transition hover:opacity-75"
-                style={({ isActive }) => ({ color: isActive ? primary : ink })}
-              >
-                {ctr.archiveTitle || 'All Fresh Items'}
-              </NavLink>
-              {categories.map((cat) => (
-                <NavLink
-                  key={cat._id}
-                  to={`/category/${cat.slug}`}
-                  className="shrink-0 text-xs font-semibold transition hover:opacity-75"
-                  style={({ isActive }) => ({ color: isActive ? primary : muted })}
-                >
-                  {cat.name}
-                </NavLink>
-              ))}
-              {headerCtaLabel && (
+          <div
+            style={{ backgroundColor: subHeaderBgColor, borderColor: subHeaderBorderColor }}
+            className="hidden border-t md:block"
+          >
+            <nav className="mx-auto flex max-w-[1400px] items-center gap-5 px-4 py-2 sm:px-6 lg:px-8">
+              <div className="flex flex-1 flex-wrap items-center gap-x-5 gap-y-1">
+                {navItems.map((item) => {
+                  const hasChildren = Array.isArray(item.children) && item.children.length > 0;
+                  const isOpen = openDropdownId === item.id;
+                  const isExternal = /^https?:\/\//i.test(item.url || '');
+
+                  return (
+                    <div
+                      key={item.id}
+                      className="relative"
+                      onMouseEnter={() => hasChildren && setOpenDropdownId(item.id)}
+                      onMouseLeave={() => hasChildren && setOpenDropdownId(null)}
+                    >
+                      {isExternal ? (
+                        <a
+                          href={item.url}
+                          target={item.openInNewTab ? '_blank' : undefined}
+                          rel={item.openInNewTab ? 'noopener noreferrer' : undefined}
+                          style={{ color: subHeaderTextColor }}
+                          onMouseEnter={(e) => { e.currentTarget.style.color = subHeaderHoverColor; }}
+                          onMouseLeave={(e) => { e.currentTarget.style.color = subHeaderTextColor; }}
+                          className="inline-flex items-center gap-1 py-1 text-xs font-semibold transition"
+                        >
+                          <span>{item.label}</span>
+                          {hasChildren && <ChevronDown className="h-3 w-3 opacity-70" />}
+                        </a>
+                      ) : (
+                        <NavLink
+                          to={item.url || '/shop'}
+                          style={({ isActive }) => ({
+                            color: isActive || isOpen ? subHeaderHoverColor : subHeaderTextColor,
+                          })}
+                          onMouseEnter={(e) => { e.currentTarget.style.color = subHeaderHoverColor; }}
+                          onMouseLeave={(e) => { e.currentTarget.style.color = isOpen ? subHeaderHoverColor : subHeaderTextColor; }}
+                          className="inline-flex items-center gap-1 py-1 text-xs font-semibold transition"
+                        >
+                          <span>{item.label}</span>
+                          {hasChildren && (
+                            <ChevronDown
+                              className={`h-3 w-3 opacity-70 transition-transform ${isOpen ? 'rotate-180' : ''}`}
+                            />
+                          )}
+                        </NavLink>
+                      )}
+
+                      {hasChildren && isOpen && (
+                        <div className="absolute left-0 top-full z-50 pt-1.5">
+                          <div
+                            style={{
+                              backgroundColor: submenuBgColor,
+                              borderColor: submenuBorderColor,
+                              borderRadius: `${submenuRadius}px`,
+                            }}
+                            className="min-w-[200px] border p-1.5 shadow-xl"
+                          >
+                            {item.children.map((ch) => {
+                              const childExternal = /^https?:\/\//i.test(ch.url || '');
+                              const commonCls =
+                                'block whitespace-nowrap rounded-lg px-3 py-2 text-xs font-semibold transition';
+                              const handleEnter = (e) => {
+                                e.currentTarget.style.backgroundColor = submenuHoverBgColor;
+                                e.currentTarget.style.color = submenuHoverTextColor;
+                              };
+                              const handleLeave = (e) => {
+                                e.currentTarget.style.backgroundColor = 'transparent';
+                                e.currentTarget.style.color = submenuTextColor;
+                              };
+                              return childExternal ? (
+                                <a
+                                  key={ch.id}
+                                  href={ch.url}
+                                  target={ch.openInNewTab ? '_blank' : undefined}
+                                  rel={ch.openInNewTab ? 'noopener noreferrer' : undefined}
+                                  style={{ color: submenuTextColor }}
+                                  onMouseEnter={handleEnter}
+                                  onMouseLeave={handleLeave}
+                                  className={commonCls}
+                                >
+                                  {ch.label}
+                                </a>
+                              ) : (
+                                <Link
+                                  key={ch.id}
+                                  to={ch.url || '/shop'}
+                                  style={{ color: submenuTextColor }}
+                                  onMouseEnter={handleEnter}
+                                  onMouseLeave={handleLeave}
+                                  onClick={() => setOpenDropdownId(null)}
+                                  className={commonCls}
+                                >
+                                  {ch.label}
+                                </Link>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+
+              {showHeaderCta && (
                 <NavLink
                   to={headerCtaUrl}
-                  style={{ backgroundColor: accent, color: ink }}
-                  className="ml-auto shrink-0 rounded-full px-3.5 py-0.5 text-[11px] font-extrabold transition hover:brightness-95"
+                  style={{
+                    backgroundColor: headerCtaBgColor,
+                    color: headerCtaTextColor,
+                    border: `${headerCtaBorderWidth}px solid ${headerCtaBorderColor}`,
+                    borderRadius: `${headerCtaRadius}px`,
+                  }}
+                  className="ml-auto shrink-0 px-3.5 py-1 text-[11px] font-extrabold transition hover:brightness-95"
                 >
                   {headerCtaLabel}
                 </NavLink>
@@ -303,43 +679,95 @@ export function CitrusNavbar() {
 
         {/* Mobile Drawer */}
         {mobileMenuOpen && (
-          <div style={{ borderColor: line }} className="border-t bg-white px-4 py-4 md:hidden">
+          <div style={{ backgroundColor: headerBgColor, borderColor: subHeaderBorderColor }} className="border-t px-4 py-4 md:hidden">
             <form onSubmit={handleSearch} className="mb-4 flex items-center gap-2">
               <input
                 type="search"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search organic products..."
-                style={{ borderColor: secondary }}
+                placeholder={ctr.searchPlaceholder || 'Search products...'}
+                style={{
+                  borderColor: searchBorderColor,
+                  backgroundColor: searchBgColor,
+                  color: searchTextColor,
+                }}
                 className="h-10 flex-1 rounded-full border-2 px-4 text-sm outline-none"
               />
               <button
                 type="submit"
-                style={{ backgroundColor: accent, color: ink }}
+                style={{ backgroundColor: searchBtnBgColor, color: searchBtnTextColor }}
                 className="h-10 rounded-full px-4 text-xs font-extrabold"
               >
                 Go
               </button>
             </form>
-            <nav className="flex flex-col space-y-2">
-              <Link to="/" onClick={() => setMobileMenuOpen(false)} className="rounded-lg px-2 py-1.5 text-sm font-bold" style={{ color: ink }}>Home</Link>
-              <Link to="/shop" onClick={() => setMobileMenuOpen(false)} className="rounded-lg px-2 py-1.5 text-sm font-bold" style={{ color: ink }}>All Products</Link>
-              <Link to="/campaigns" onClick={() => setMobileMenuOpen(false)} className="rounded-lg px-2 py-1.5 text-sm font-extrabold" style={{ color: primary }}>Honey Deals</Link>
-              {categories.map((cat) => (
+
+            <nav className="flex flex-col space-y-1">
+              {navItems.map((item) => {
+                const hasChildren = Array.isArray(item.children) && item.children.length > 0;
+                const expanded = expandedMobileId === item.id;
+                return (
+                  <div key={item.id}>
+                    <div className="flex items-center justify-between">
+                      <Link
+                        to={item.url || '/shop'}
+                        onClick={() => setMobileMenuOpen(false)}
+                        className="flex-1 rounded-lg px-2 py-2 text-sm font-semibold"
+                        style={{ color: subHeaderTextColor }}
+                      >
+                        {item.label}
+                      </Link>
+                      {hasChildren && (
+                        <button
+                          type="button"
+                          onClick={() => setExpandedMobileId(expanded ? null : item.id)}
+                          className="rounded-lg p-2"
+                          style={{ color: subHeaderTextColor }}
+                          aria-label="Toggle submenu"
+                        >
+                          <ChevronDown className={`h-4 w-4 transition-transform ${expanded ? 'rotate-180' : ''}`} />
+                        </button>
+                      )}
+                    </div>
+                    {hasChildren && expanded && (
+                      <div className="ml-3 flex flex-col border-l pl-3" style={{ borderColor: submenuBorderColor }}>
+                        {item.children.map((ch) => (
+                          <Link
+                            key={ch.id}
+                            to={ch.url || '/shop'}
+                            onClick={() => setMobileMenuOpen(false)}
+                            className="py-1.5 text-xs font-medium"
+                            style={{ color: submenuTextColor }}
+                          >
+                            {ch.label}
+                          </Link>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+
+              {showHeaderCta && (
                 <Link
-                  key={cat._id}
-                  to={`/category/${cat.slug}`}
+                  to={headerCtaUrl}
                   onClick={() => setMobileMenuOpen(false)}
-                  className="px-2 py-1 text-sm"
-                  style={{ color: muted }}
+                  style={{
+                    backgroundColor: headerCtaBgColor,
+                    color: headerCtaTextColor,
+                    border: `${headerCtaBorderWidth}px solid ${headerCtaBorderColor}`,
+                    borderRadius: `${headerCtaRadius}px`,
+                  }}
+                  className="mt-2 inline-flex items-center justify-center px-4 py-2 text-xs font-extrabold"
                 >
-                  {cat.name}
+                  {headerCtaLabel}
                 </Link>
-              ))}
+              )}
+
               <Link
                 to={isAuthenticated ? '/account' : '/login'}
                 onClick={() => setMobileMenuOpen(false)}
-                className="mt-1 rounded-lg px-2 py-1.5 text-sm font-bold"
+                className="mt-1 rounded-lg px-2 py-2 text-sm font-bold"
                 style={{ color: primary }}
               >
                 {isAuthenticated ? 'My Account' : 'Sign In'}
