@@ -1162,24 +1162,25 @@ export function CitrusHomePage() {
           backgroundColor: itemBg,
         };
 
+        const innerImgRadius = Math.max(0, itemBorderRadius - Math.min(itemPadding, itemBorderRadius));
         const renderLogo = (item, key, extraClass = '') => {
           const img = (
             <img
               loading="lazy"
               src={item.imageUrl}
               alt={item.name || 'Partner logo'}
-              style={{ height: `${logoH}px` }}
+              style={{ height: `${logoH}px`, borderRadius: `${innerImgRadius}px` }}
               className={`w-auto max-w-[160px] object-contain transition duration-300 ${
                 grayscale ? 'opacity-70 grayscale hover:opacity-100 hover:grayscale-0' : 'opacity-90 hover:opacity-100'
               }`}
             />
           );
           const inner = item.link ? (
-            <a key={key} href={item.link} target={item.link.startsWith('http') ? '_blank' : undefined} rel="noreferrer" style={itemBoxStyle} className={`inline-flex shrink-0 items-center justify-center transition ${extraClass}`}>
+            <a key={key} href={item.link} target={item.link.startsWith('http') ? '_blank' : undefined} rel="noreferrer" style={itemBoxStyle} className={`inline-flex shrink-0 items-center justify-center overflow-hidden transition ${extraClass}`}>
               {img}
             </a>
           ) : (
-            <div key={key} style={itemBoxStyle} className={`inline-flex shrink-0 items-center justify-center transition ${extraClass}`}>
+            <div key={key} style={itemBoxStyle} className={`inline-flex shrink-0 items-center justify-center overflow-hidden transition ${extraClass}`}>
               {img}
             </div>
           );
