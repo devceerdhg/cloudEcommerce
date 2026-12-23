@@ -44,6 +44,7 @@ export const getProducts = asyncHandler(async (req, res) => {
     inStock,
     featured,
     sort = 'newest',
+    order,
     page = 1,
     limit = 12,
   } = req.query;
@@ -139,7 +140,13 @@ export const getProducts = asyncHandler(async (req, res) => {
     rating: { ratingsAvg: -1, ratingsCount: -1 },
     popular: { soldCount: -1, createdAt: -1 },
   };
-  const sortOption = sortMap[sort] || sortMap.newest;
+  const rawSort = sortMap[sort] || sortMap.newest;
+  const sortOption =
+    order === 'asc' || order === 'desc'
+      ? Object.fromEntries(
+          Object.keys(rawSort).map((k) => [k, order === 'asc' ? 1 : -1])
+        )
+      : rawSort;
 
   const pageNum = Math.max(1, Number(page) || 1);
   const limitNum = Math.min(48, Math.max(1, Number(limit) || 12));

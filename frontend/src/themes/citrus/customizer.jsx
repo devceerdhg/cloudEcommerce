@@ -1148,38 +1148,58 @@ export default function CitrusMeadowCustomizer() {
                       ? ctr.prodFilterTabs
                       : DEFAULTS.prodFilterTabs
                     ).map((ft, idx, list) => (
-                      <div key={ft.id || idx} className="grid grid-cols-[auto_1fr_1fr] items-center gap-1.5 rounded-lg border border-slate-200 bg-white p-2">
-                        <input
-                          type="checkbox"
-                          checked={ft.enabled !== false}
-                          onChange={(e) => {
-                            const next = list.map((t, i) => (i === idx ? { ...t, enabled: e.target.checked } : t));
-                            upd({ prodFilterTabs: next });
-                          }}
-                        />
-                        <input
-                          value={ft.label || ''}
-                          placeholder="Tab label"
-                          onChange={(e) => {
-                            const next = list.map((t, i) => (i === idx ? { ...t, label: e.target.value } : t));
-                            upd({ prodFilterTabs: next });
-                          }}
-                          className="w-full min-w-0 rounded-md border border-slate-200 bg-white px-2 py-1 text-[11px]"
-                        />
-                        <StyledSelect
-                          value={ft.source || 'newest'}
-                          onChange={(val) => {
-                            const next = list.map((t, i) => (i === idx ? { ...t, source: val } : t));
-                            upd({ prodFilterTabs: next });
-                          }}
-                          options={[
-                            { value: 'newest', label: 'Newest' },
-                            { value: 'featured', label: 'Featured' },
-                            { value: 'price_asc', label: 'Low Price' },
-                            { value: 'price_desc', label: 'High Price' },
-                            { value: 'rating', label: 'Popular' },
-                          ]}
-                        />
+                      <div key={ft.id || idx} className="space-y-1.5 rounded-lg border border-slate-200 bg-white p-2">
+                        <div className="flex items-center gap-1.5">
+                          <input
+                            type="checkbox"
+                            checked={ft.enabled !== false}
+                            onChange={(e) => {
+                              const next = list.map((t, i) => (i === idx ? { ...t, enabled: e.target.checked } : t));
+                              upd({ prodFilterTabs: next });
+                            }}
+                          />
+                          <input
+                            value={ft.label || ''}
+                            placeholder="Tab label"
+                            onChange={(e) => {
+                              const next = list.map((t, i) => (i === idx ? { ...t, label: e.target.value } : t));
+                              upd({ prodFilterTabs: next });
+                            }}
+                            className="w-full min-w-0 rounded-md border border-slate-200 bg-white px-2 py-1 text-[11px]"
+                          />
+                        </div>
+                        <div className="grid grid-cols-[1fr_auto] items-center gap-1.5 pl-6">
+                          <StyledSelect
+                            value={ft.source || 'newest'}
+                            onChange={(val) => {
+                              const next = list.map((t, i) => (i === idx ? { ...t, source: val } : t));
+                              upd({ prodFilterTabs: next });
+                            }}
+                            options={[
+                              { value: 'newest', label: 'Date / Newest' },
+                              { value: 'featured', label: 'Featured' },
+                              { value: 'price_asc', label: 'Price' },
+                              { value: 'rating', label: 'Popular / Rating' },
+                            ]}
+                          />
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const curOrder = ft.order || (ft.source === 'price_asc' ? 'asc' : 'desc');
+                              const nextOrder = curOrder === 'asc' ? 'desc' : 'asc';
+                              const next = list.map((t, i) => (i === idx ? { ...t, order: nextOrder } : t));
+                              upd({ prodFilterTabs: next });
+                            }}
+                            title="Toggle Ascending / Descending"
+                            className={`rounded-md border px-2 py-1.5 text-[10.5px] font-bold transition ${
+                              (ft.order || (ft.source === 'price_asc' ? 'asc' : 'desc')) === 'asc'
+                                ? 'border-amber-300 bg-amber-50 text-amber-800'
+                                : 'border-[#5F9C3F]/40 bg-[#EFF5E8] text-[#45782B]'
+                            }`}
+                          >
+                            {(ft.order || (ft.source === 'price_asc' ? 'asc' : 'desc')) === 'asc' ? 'Asc ↑' : 'Desc ↓'}
+                          </button>
+                        </div>
                       </div>
                     ))}
                   </div>

@@ -112,12 +112,14 @@ export function CitrusHomePage() {
 
   const queryParams = useMemo(() => {
     const src = activeTabObj?.source || 'newest';
-    if (src === 'featured') return { isFeatured: 'true', limit: prodLimit };
-    if (src === 'price_asc') return { sort: 'price_asc', limit: prodLimit };
-    if (src === 'price_desc') return { sort: 'price_desc', limit: prodLimit };
-    if (src === 'rating') return { sort: 'rating', limit: prodLimit };
-    return { sort: 'newest', limit: prodLimit };
-  }, [activeTabObj?.source, prodLimit]);
+    const order = activeTabObj?.order === 'asc' ? 'asc' : activeTabObj?.order === 'desc' ? 'desc' : undefined;
+    const base = { limit: prodLimit, ...(order ? { order } : {}) };
+    if (src === 'featured') return { isFeatured: 'true', sort: 'newest', ...base };
+    if (src === 'price_asc') return { sort: 'price_asc', ...base };
+    if (src === 'price_desc') return { sort: 'price_desc', ...base };
+    if (src === 'rating') return { sort: 'rating', ...base };
+    return { sort: 'newest', ...base };
+  }, [activeTabObj?.source, activeTabObj?.order, prodLimit]);
 
   const { data: productRes, isLoading: productsLoading } = useQuery({
     queryKey: ['citrus-home-products', queryParams],
