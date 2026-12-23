@@ -1022,6 +1022,12 @@ export const DEFAULT_CITRUS_CONFIG = {
   logoShowcaseHeight: 40,
   logoShowcaseGrayscale: true,
   logoShowcaseSpeedSec: 26,
+  logoShowcaseBorderWidth: 0,
+  logoShowcaseBorderColor: '#D6E4C9',
+  logoShowcaseBorderStyle: 'solid', // 'solid' | 'dashed' | 'dotted'
+  logoShowcaseBorderRadius: 12,
+  logoShowcaseItemPadding: 8,
+  logoShowcaseItemBg: '',
   logoShowcaseItems: [
     { id: 'lg-1', name: 'Organic Certified', imageUrl: 'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=240&q=70', link: '' },
     { id: 'lg-2', name: 'Farm Fresh Co.', imageUrl: 'https://images.unsplash.com/photo-1488459716781-31db52582fe9?auto=format&fit=crop&w=240&q=70', link: '' },

@@ -1140,6 +1140,27 @@ export function CitrusHomePage() {
         const logoH = Math.max(20, Math.min(120, Number(ctr.logoShowcaseHeight) || 40));
         const grayscale = ctr.logoShowcaseGrayscale !== false;
         const speedSec = Math.max(8, Math.min(80, Number(ctr.logoShowcaseSpeedSec) || 26));
+        const defaultBW = styleMode === 'bordered' ? 2 : 0;
+        const itemBorderWidth = ctr.logoShowcaseBorderWidth !== undefined && ctr.logoShowcaseBorderWidth !== ''
+          ? Number(ctr.logoShowcaseBorderWidth)
+          : defaultBW;
+        const itemBorderColor = ctr.logoShowcaseBorderColor || line;
+        const itemBorderStyle = ctr.logoShowcaseBorderStyle || 'solid';
+        const itemBorderRadius = ctr.logoShowcaseBorderRadius !== undefined && ctr.logoShowcaseBorderRadius !== ''
+          ? Number(ctr.logoShowcaseBorderRadius)
+          : styleMode === 'bordered' ? 16 : 12;
+        const itemPadding = ctr.logoShowcaseItemPadding !== undefined && ctr.logoShowcaseItemPadding !== ''
+          ? Number(ctr.logoShowcaseItemPadding)
+          : styleMode === 'bordered' ? 20 : 8;
+        const itemBg = ctr.logoShowcaseItemBg || (styleMode === 'bordered' ? '#FFFFFF' : 'transparent');
+        const itemBoxStyle = {
+          borderWidth: `${itemBorderWidth}px`,
+          borderColor: itemBorderColor,
+          borderStyle: itemBorderWidth > 0 ? itemBorderStyle : 'none',
+          borderRadius: `${itemBorderRadius}px`,
+          padding: `${itemPadding}px`,
+          backgroundColor: itemBg,
+        };
 
         const renderLogo = (item, key, extraClass = '') => {
           const img = (
@@ -1154,11 +1175,11 @@ export function CitrusHomePage() {
             />
           );
           const inner = item.link ? (
-            <a key={key} href={item.link} target={item.link.startsWith('http') ? '_blank' : undefined} rel="noreferrer" className={`inline-flex shrink-0 items-center justify-center ${extraClass}`}>
+            <a key={key} href={item.link} target={item.link.startsWith('http') ? '_blank' : undefined} rel="noreferrer" style={itemBoxStyle} className={`inline-flex shrink-0 items-center justify-center transition ${extraClass}`}>
               {img}
             </a>
           ) : (
-            <div key={key} className={`inline-flex shrink-0 items-center justify-center ${extraClass}`}>
+            <div key={key} style={itemBoxStyle} className={`inline-flex shrink-0 items-center justify-center transition ${extraClass}`}>
               {img}
             </div>
           );
@@ -1234,7 +1255,7 @@ export function CitrusHomePage() {
                   renderLogo(
                     item,
                     item.id || idx,
-                    'rounded-2xl border-2 border-[#D6E4C9] bg-white p-5 transition hover:border-[#7BB662]'
+                    'transition hover:border-[#7BB662]'
                   )
                 )}
               </div>

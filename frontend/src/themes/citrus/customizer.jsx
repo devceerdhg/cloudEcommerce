@@ -1392,6 +1392,38 @@ export default function CitrusMeadowCustomizer() {
             </label>
 
             <div className="space-y-2 border-t border-slate-200 pt-2.5">
+              <p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">Logo Item Border (All Styles)</p>
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Border Width (px)</label>
+                  <input type="number" min={0} max={8} value={ctr.logoShowcaseBorderWidth ?? 0} onChange={(e) => upd({ logoShowcaseBorderWidth: Number(e.target.value) })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
+                </div>
+                <div>
+                  <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Border Style</label>
+                  <StyledSelect
+                    value={ctr.logoShowcaseBorderStyle || 'solid'}
+                    onChange={(v) => upd({ logoShowcaseBorderStyle: v })}
+                    options={[
+                      { value: 'solid', label: 'Solid' },
+                      { value: 'dashed', label: 'Dashed' },
+                      { value: 'dotted', label: 'Dotted' },
+                    ]}
+                  />
+                </div>
+                <ColorField label="Border Color" value={ctr.logoShowcaseBorderColor} fallback={ctr.lineColor || '#D6E4C9'} onChange={(v) => upd({ logoShowcaseBorderColor: v })} />
+                <ColorField label="Item Bg Color" value={ctr.logoShowcaseItemBg} fallback="transparent" onChange={(v) => upd({ logoShowcaseItemBg: v })} />
+                <div>
+                  <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Radius (px)</label>
+                  <input type="number" min={0} max={999} value={ctr.logoShowcaseBorderRadius ?? 12} onChange={(e) => upd({ logoShowcaseBorderRadius: Number(e.target.value) })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
+                </div>
+                <div>
+                  <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Padding (px)</label>
+                  <input type="number" min={0} max={40} value={ctr.logoShowcaseItemPadding ?? 8} onChange={(e) => upd({ logoShowcaseItemPadding: Number(e.target.value) })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
+                </div>
+              </div>
+            </div>
+
+            <div className="space-y-2 border-t border-slate-200 pt-2.5">
               <div className="flex items-center justify-between">
                 <span className="text-[10px] font-bold uppercase tracking-wide text-slate-500">Logos / Images</span>
                 <button
