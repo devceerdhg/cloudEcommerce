@@ -415,7 +415,7 @@ export const ProductCard = memo(function ProductCard({ product, overrideStyle = 
           <h3 className="line-clamp-2 min-h-[2.6rem] overflow-hidden text-sm font-semibold leading-snug text-ink transition group-hover:text-rose-brand sm:min-h-[2.85rem] sm:text-[15.5px]">
             {product.title}
           </h3>
-          <p className="mt-1 text-[11px] text-ink-muted">{categoryLabel}</p>
+          <p className="mt-0.5 truncate text-[9.5px] font-medium uppercase tracking-wide text-ink-muted sm:text-[10px]">{categoryLabel}</p>
 
           <div className="mt-2">{renderPriceGroup()}</div>
 
@@ -424,7 +424,7 @@ export const ProductCard = memo(function ProductCard({ product, overrideStyle = 
               type="button"
               disabled={!inStock}
               onClick={handleAddToCart}
-              className="flex h-9 w-full items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-rose-brand to-rose-deep text-[11px] font-semibold text-white transition hover:from-rose-deep hover:to-ink disabled:cursor-not-allowed disabled:bg-line sm:text-xs"
+              className="pc-btn-add flex h-9 w-full items-center justify-center gap-1.5 rounded-xl bg-rose-brand text-[11px] font-semibold text-white transition-all duration-200 hover:bg-ink hover:shadow-sm active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-line disabled:text-ink-muted sm:text-xs"
             >
               <ShoppingCart className="h-3.5 w-3.5" />
               <span>{inStock ? 'Add To Cart' : 'Out of Stock'}</span>
@@ -433,9 +433,9 @@ export const ProductCard = memo(function ProductCard({ product, overrideStyle = 
               type="button"
               disabled={!inStock}
               onClick={handleQuickOrder}
-              className="flex h-9 w-full items-center justify-center gap-1.5 rounded-xl border border-ink bg-white text-[11px] font-semibold text-ink transition hover:bg-ink hover:text-canvas disabled:cursor-not-allowed disabled:opacity-40 sm:text-xs"
+              className="group/quick pc-btn-quick flex h-9 w-full items-center justify-center gap-1.5 rounded-xl border border-ink/80 bg-white text-[11px] font-semibold text-ink transition-all duration-200 hover:border-ink hover:bg-ink hover:text-white active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40 sm:text-xs"
             >
-              <Zap className="h-3.5 w-3.5 text-rose-brand" />
+              <Zap className="h-3.5 w-3.5 text-rose-brand transition-colors group-hover/quick:text-amber-300" />
               <span>Quick Order</span>
             </button>
           </div>
@@ -551,7 +551,7 @@ export const ProductCard = memo(function ProductCard({ product, overrideStyle = 
           {product.title}
         </h3>
 
-        <p className="mt-1 text-[11px] text-ink-muted">{categoryLabel}</p>
+        <p className="mt-0.5 truncate text-[9.5px] font-medium uppercase tracking-wide text-ink-muted sm:text-[10px]">{categoryLabel}</p>
 
         <div className="mt-auto flex items-center justify-between gap-2 pt-3">
           {renderPriceGroup()}
@@ -561,7 +561,7 @@ export const ProductCard = memo(function ProductCard({ product, overrideStyle = 
             disabled={!inStock}
             onClick={handleAddToCart}
             aria-label="Quick add to bag"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-rose-brand to-rose-deep text-white shadow-2xs transition hover:from-rose-deep hover:to-ink disabled:cursor-not-allowed disabled:bg-line sm:h-10 sm:w-10"
+            className="pc-btn-add flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-rose-brand text-white shadow-2xs transition-all duration-200 hover:scale-105 hover:bg-ink active:scale-95 disabled:cursor-not-allowed disabled:bg-line disabled:text-ink-muted sm:h-10 sm:w-10"
           >
             <ShoppingCart strokeWidth={1.6} className="h-4 w-4" />
           </button>

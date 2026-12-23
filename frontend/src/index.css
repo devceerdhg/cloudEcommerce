@@ -1198,6 +1198,29 @@ html[data-site-theme="citrus"] main a.group:hover {
   box-shadow: none !important;
 }
 
+/* Smooth product card CTA hover states for Citrus Meadow */
+html[data-site-theme="citrus"] main .pc-btn-add {
+  background-color: var(--color-rose-brand, #5F9C3F) !important;
+  color: #FFFFFF !important;
+}
+html[data-site-theme="citrus"] main .pc-btn-add:hover:not(:disabled) {
+  background-color: var(--color-ink, #1F3314) !important;
+  color: #FFFFFF !important;
+}
+html[data-site-theme="citrus"] main .pc-btn-quick {
+  border-color: var(--color-rose-brand, #5F9C3F) !important;
+  background-color: #FFFFFF !important;
+  color: var(--color-ink, #1F3314) !important;
+}
+html[data-site-theme="citrus"] main .pc-btn-quick:hover:not(:disabled) {
+  background-color: var(--color-rose-brand, #5F9C3F) !important;
+  border-color: var(--color-rose-brand, #5F9C3F) !important;
+  color: #FFFFFF !important;
+}
+html[data-site-theme="citrus"] main .pc-btn-quick:hover:not(:disabled) svg {
+  color: var(--citrus-sun, #FFE134) !important;
+}
+
 html[data-site-theme="citrus"] main input:focus,
 html[data-site-theme="citrus"] main textarea:focus,
 html[data-site-theme="citrus"] main select:focus {
