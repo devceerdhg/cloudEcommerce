@@ -943,10 +943,25 @@ export const DEFAULT_CITRUS_CONFIG = {
 
   // Product Showcase (Daily Fresh Picks)
   showProductsSection: true,
+  prodCardStyle: 'theme-default', // 'theme-default' | 'default' | 'action-buttons' | 'editorial-overlay' | 'compact-dual'
   prodEyebrow: 'Daily Harvest',
+  prodEyebrowSize: 10,
   prodTitle: 'Fresh Picks For You',
+  prodTitleSize: 30,
   prodTitleColor: '',
+  prodCardTitleSize: 14,
+  prodCardPriceSize: 15,
   prodShowTabs: true,
+  prodTabBarBg: '#FFFFFF',
+  prodTabActiveBg: '',
+  prodTabActiveText: '#FFFFFF',
+  prodTabText: '',
+  prodFilterTabs: [
+    { id: 'all', label: 'All Fresh', source: 'newest', enabled: true },
+    { id: 'featured', label: 'Top Picks', source: 'featured', enabled: true },
+    { id: 'value', label: 'Best Value', source: 'price_asc', enabled: true },
+    { id: 'popular', label: 'Popular', source: 'rating', enabled: true },
+  ],
   prodLimit: 8,
   prodColumns: 4,
   prodCtaLabel: 'Shop All Fresh Items',

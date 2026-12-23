@@ -12,7 +12,7 @@ import { DEFAULT_MARKETPLACE_CONFIG } from '../../utils/siteThemeDefaults';
 import { formatPrice, getDiscountPercent } from '../../utils/formatPrice';
 import { DEFAULT_PRODUCT_IMAGE } from '../../utils/defaultImages';
 
-export const ProductCard = memo(function ProductCard({ product }) {
+export const ProductCard = memo(function ProductCard({ product, overrideStyle = null }) {
   const queryClient = useQueryClient();
   const prefetchProduct = () => {
     queryClient.prefetchQuery({
@@ -27,7 +27,9 @@ export const ProductCard = memo(function ProductCard({ product }) {
   const triggerFly = useCartStore((s) => s.triggerFly);
   const isWishlisted = useWishlistStore((s) => s.isWishlisted(product._id));
   const toggleWishlist = useWishlistStore((s) => s.toggleItem);
-  const cardStyle = useAdminMockStore((s) => s.storefrontCms.productCardStyle || 'default');
+  const storeCardStyle = useAdminMockStore((s) => s.storefrontCms.productCardStyle || 'default');
+  const effectiveRaw = overrideStyle && overrideStyle !== 'theme-default' ? overrideStyle : storeCardStyle;
+  const cardStyle = effectiveRaw === 'theme-default' ? 'default' : effectiveRaw;
   const activeSiteTheme = useAdminMockStore((s) => s.siteThemeConfig?.activeTheme || 'default');
   const mp = useAdminMockStore((s) => s.siteThemeConfig?.marketplace) || DEFAULT_MARKETPLACE_CONFIG;
 

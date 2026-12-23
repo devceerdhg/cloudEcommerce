@@ -96,12 +96,28 @@ export function CitrusHomePage() {
   const prodLimit = Math.max(4, Math.min(24, Number(ctr.prodLimit) || 8));
   const catLimit = Math.max(2, Math.min(20, Number(ctr.catLimit) || 10));
 
+  const filterTabs = useMemo(() => {
+    const raw =
+      Array.isArray(ctr.prodFilterTabs) && ctr.prodFilterTabs.length > 0
+        ? ctr.prodFilterTabs
+        : TABS.map((t) => ({
+            ...t,
+            source: t.id === 'featured' ? 'featured' : t.id === 'value' ? 'price_asc' : t.id === 'popular' ? 'rating' : 'newest',
+            enabled: true,
+          }));
+    return raw.filter((t) => t && t.enabled !== false);
+  }, [ctr.prodFilterTabs]);
+
+  const activeTabObj = filterTabs.find((t) => t.id === activeTab) || filterTabs[0] || { source: 'newest' };
+
   const queryParams = useMemo(() => {
-    if (activeTab === 'featured') return { isFeatured: 'true', limit: prodLimit };
-    if (activeTab === 'value') return { sort: 'price_asc', limit: prodLimit };
-    if (activeTab === 'popular') return { sort: 'rating', limit: prodLimit };
+    const src = activeTabObj?.source || 'newest';
+    if (src === 'featured') return { isFeatured: 'true', limit: prodLimit };
+    if (src === 'price_asc') return { sort: 'price_asc', limit: prodLimit };
+    if (src === 'price_desc') return { sort: 'price_desc', limit: prodLimit };
+    if (src === 'rating') return { sort: 'rating', limit: prodLimit };
     return { sort: 'newest', limit: prodLimit };
-  }, [activeTab, prodLimit]);
+  }, [activeTabObj?.source, prodLimit]);
 
   const { data: productRes, isLoading: productsLoading } = useQuery({
     queryKey: ['citrus-home-products', queryParams],
@@ -900,30 +916,58 @@ export function CitrusHomePage() {
 
       {/* 4. Filterable Daily Fresh Picks */}
       {ctr.showProductsSection !== false && (
-        <section className="mx-auto max-w-[1400px] px-4 py-8 sm:px-6 lg:px-8 lg:py-12">
+        <section
+          className="citrus-home-products mx-auto max-w-[1400px] px-4 py-8 sm:px-6 lg:px-8 lg:py-12"
+          style={{
+            '--citrus-prod-title-size': `${Number(ctr.prodCardTitleSize) || 14}px`,
+            '--citrus-prod-price-size': `${Number(ctr.prodCardPriceSize) || 15}px`,
+          }}
+        >
+          <style>{`
+            .citrus-home-products a h3,
+            .citrus-home-products .line-clamp-2,
+            .citrus-home-products .line-clamp-1 {
+              font-size: var(--citrus-prod-title-size) !important;
+            }
+            .citrus-home-products .font-bold.text-ink,
+            .citrus-home-products .font-extrabold.text-ink {
+              font-size: var(--citrus-prod-price-size);
+            }
+          `}</style>
           <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
             <div>
               <span
-                style={{ backgroundColor: tint, color: primary }}
-                className="inline-block rounded-full px-3 py-0.5 text-[10px] font-extrabold uppercase tracking-[0.16em]"
+                style={{
+                  backgroundColor: tint,
+                  color: primary,
+                  fontSize: `${Number(ctr.prodEyebrowSize) || 10}px`,
+                }}
+                className="inline-block rounded-full px-3 py-0.5 font-extrabold uppercase tracking-[0.16em]"
               >
                 {ctr.prodEyebrow || 'Daily Harvest'}
               </span>
               <h2
-                className="mt-2 font-serif text-2xl font-bold sm:text-3xl"
-                style={{ color: ctr.prodTitleColor || ink }}
+                className="mt-2 font-serif font-bold"
+                style={{
+                  color: ctr.prodTitleColor || ink,
+                  fontSize: `${Number(ctr.prodTitleSize) || 30}px`,
+                  lineHeight: 1.2,
+                }}
               >
                 {ctr.prodTitle || 'Fresh Picks For You'}
               </h2>
             </div>
 
-            {ctr.prodShowTabs !== false && (
+            {ctr.prodShowTabs !== false && filterTabs.length > 0 && (
               <div
-                style={{ borderColor: line }}
-                className="flex flex-wrap items-center gap-1.5 rounded-full border bg-white p-1"
+                style={{
+                  borderColor: line,
+                  backgroundColor: ctr.prodTabBarBg || '#FFFFFF',
+                }}
+                className="flex flex-wrap items-center gap-1.5 rounded-full border p-1"
               >
-                {TABS.map((tab) => {
-                  const active = activeTab === tab.id;
+                {filterTabs.map((tab) => {
+                  const active = (activeTabObj?.id || filterTabs[0]?.id) === tab.id;
                   return (
                     <button
                       key={tab.id}
@@ -931,8 +975,11 @@ export function CitrusHomePage() {
                       onClick={() => setActiveTab(tab.id)}
                       style={
                         active
-                          ? { backgroundColor: primary, color: '#ffffff' }
-                          : { color: muted }
+                          ? {
+                              backgroundColor: ctr.prodTabActiveBg || primary,
+                              color: ctr.prodTabActiveText || '#FFFFFF',
+                            }
+                          : { color: ctr.prodTabText || muted }
                       }
                       className="rounded-full px-4 py-1.5 text-xs font-bold transition"
                     >
@@ -957,7 +1004,13 @@ export function CitrusHomePage() {
                     <div className="mt-2 h-3 w-1/3 rounded" style={{ backgroundColor: tint }} />
                   </div>
                 ))
-              : products.map((product) => <ProductCard key={product._id} product={product} />)}
+              : products.map((product) => (
+                  <ProductCard
+                    key={product._id}
+                    product={product}
+                    overrideStyle={ctr.prodCardStyle || 'theme-default'}
+                  />
+                ))}
           </div>
 
           {(ctr.prodCtaLabel ?? 'Shop All Fresh Items') !== '' && (

@@ -1078,6 +1078,21 @@ export default function CitrusMeadowCustomizer() {
 
           {/* 4. Product Showcase (Fresh Picks) */}
           <SectionCard title="Product Showcase (Fresh Picks)">
+            <div>
+              <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Product Card Design (Archive Styles)</label>
+              <StyledSelect
+                value={ctr.prodCardStyle || 'theme-default'}
+                onChange={(v) => upd({ prodCardStyle: v })}
+                options={[
+                  { value: 'theme-default', label: 'Theme Default (Use Store Setting)' },
+                  { value: 'default', label: 'Classic Minimal' },
+                  { value: 'action-buttons', label: 'Add To Cart + Quick Order' },
+                  { value: 'editorial-overlay', label: 'Boutique Editorial' },
+                  { value: 'compact-dual', label: 'Spec + Dual Pill CTA' },
+                ]}
+              />
+            </div>
+
             <div className="grid grid-cols-2 gap-2">
               <div>
                 <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Eyebrow</label>
@@ -1088,11 +1103,91 @@ export default function CitrusMeadowCustomizer() {
                 <input value={ctr.prodTitle ?? ''} onChange={(e) => upd({ prodTitle: e.target.value })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
               </div>
             </div>
-            <label className="flex cursor-pointer items-center justify-between rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-700">
-              <span>Show Filter Tabs</span>
-              <input type="checkbox" checked={ctr.prodShowTabs !== false} onChange={(e) => upd({ prodShowTabs: e.target.checked })} />
-            </label>
-            <div className="grid grid-cols-2 gap-2">
+
+            {/* Text Sizes */}
+            <div className="space-y-2 border-t border-slate-200 pt-2.5">
+              <p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">Text Sizes (px)</p>
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Section Title</label>
+                  <input type="number" min={16} max={56} value={ctr.prodTitleSize ?? 30} onChange={(e) => upd({ prodTitleSize: Number(e.target.value) || 30 })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
+                </div>
+                <div>
+                  <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Eyebrow</label>
+                  <input type="number" min={8} max={20} value={ctr.prodEyebrowSize ?? 10} onChange={(e) => upd({ prodEyebrowSize: Number(e.target.value) || 10 })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
+                </div>
+                <div>
+                  <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Card Title</label>
+                  <input type="number" min={11} max={22} value={ctr.prodCardTitleSize ?? 14} onChange={(e) => upd({ prodCardTitleSize: Number(e.target.value) || 14 })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
+                </div>
+                <div>
+                  <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Card Price</label>
+                  <input type="number" min={11} max={24} value={ctr.prodCardPriceSize ?? 15} onChange={(e) => upd({ prodCardPriceSize: Number(e.target.value) || 15 })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
+                </div>
+              </div>
+            </div>
+
+            {/* Filter Tabs Customization */}
+            <div className="space-y-2 border-t border-slate-200 pt-2.5">
+              <label className="flex cursor-pointer items-center justify-between rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-700">
+                <span>Show Filter Tabs</span>
+                <input type="checkbox" checked={ctr.prodShowTabs !== false} onChange={(e) => upd({ prodShowTabs: e.target.checked })} />
+              </label>
+
+              {ctr.prodShowTabs !== false && (
+                <>
+                  <div className="grid grid-cols-2 gap-2">
+                    <ColorField label="Tab Bar Bg" value={ctr.prodTabBarBg} fallback="#FFFFFF" onChange={(v) => upd({ prodTabBarBg: v })} />
+                    <ColorField label="Active Tab Bg" value={ctr.prodTabActiveBg} fallback={ctr.primaryColor || '#5F9C3F'} onChange={(v) => upd({ prodTabActiveBg: v })} />
+                    <ColorField label="Active Tab Text" value={ctr.prodTabActiveText} fallback="#FFFFFF" onChange={(v) => upd({ prodTabActiveText: v })} />
+                    <ColorField label="Inactive Text" value={ctr.prodTabText} fallback={ctr.mutedColor || '#4E6542'} onChange={(v) => upd({ prodTabText: v })} />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    {(Array.isArray(ctr.prodFilterTabs) && ctr.prodFilterTabs.length > 0
+                      ? ctr.prodFilterTabs
+                      : DEFAULTS.prodFilterTabs
+                    ).map((ft, idx, list) => (
+                      <div key={ft.id || idx} className="grid grid-cols-[auto_1fr_1fr] items-center gap-1.5 rounded-lg border border-slate-200 bg-white p-2">
+                        <input
+                          type="checkbox"
+                          checked={ft.enabled !== false}
+                          onChange={(e) => {
+                            const next = list.map((t, i) => (i === idx ? { ...t, enabled: e.target.checked } : t));
+                            upd({ prodFilterTabs: next });
+                          }}
+                        />
+                        <input
+                          value={ft.label || ''}
+                          placeholder="Tab label"
+                          onChange={(e) => {
+                            const next = list.map((t, i) => (i === idx ? { ...t, label: e.target.value } : t));
+                            upd({ prodFilterTabs: next });
+                          }}
+                          className="w-full min-w-0 rounded-md border border-slate-200 bg-white px-2 py-1 text-[11px]"
+                        />
+                        <StyledSelect
+                          value={ft.source || 'newest'}
+                          onChange={(val) => {
+                            const next = list.map((t, i) => (i === idx ? { ...t, source: val } : t));
+                            upd({ prodFilterTabs: next });
+                          }}
+                          options={[
+                            { value: 'newest', label: 'Newest' },
+                            { value: 'featured', label: 'Featured' },
+                            { value: 'price_asc', label: 'Low Price' },
+                            { value: 'price_desc', label: 'High Price' },
+                            { value: 'rating', label: 'Popular' },
+                          ]}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                </>
+              )}
+            </div>
+
+            <div className="grid grid-cols-2 gap-2 border-t border-slate-200 pt-2.5">
               <div>
                 <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Desktop Columns</label>
                 <StyledSelect
