@@ -39,6 +39,7 @@ export function CitrusCategoryChips({
   const showImages = ctr.archiveChipShowImages !== false;
   const showArrows = ctr.archiveChipShowArrows !== false;
   const isSticky = Boolean(ctr.archiveChipsSticky);
+  const stickyBottomRadius = Math.max(0, Math.min(48, Number(ctr.archiveChipsStickyBottomRadius ?? 16)));
   const autoSub = ctr.archiveChipAutoSubcategories !== false;
   const showBack = ctr.archiveChipShowBackButton !== false;
   const chipRadius = Number(ctr.archiveChipRadius ?? 999);
@@ -216,7 +217,7 @@ export function CitrusCategoryChips({
     }
   }, [activeCategorySlug]);
 
-  // Track visible <header> bottom offset so sticky chips never tuck underneath it
+  // Track visible <header> bottom offset synchronously so sticky background & position appear instantaneously
   useEffect(() => {
     if (!isSticky) {
       setStickyTop(0);
@@ -224,37 +225,80 @@ export function CitrusCategoryChips({
       return undefined;
     }
 
-    let rafId = null;
+    let animRaf = null;
+    let animUntil = 0;
+
     const measure = () => {
-      rafId = null;
+      const wrap = stickyRef.current;
       const header = document.querySelector('header');
       let offset = 0;
       if (header) {
         const rect = header.getBoundingClientRect();
-        // Only offset when header is at least partially visible near the top
         offset = rect.bottom > 0 && rect.top <= 4 ? Math.max(0, Math.round(rect.bottom)) : 0;
       }
-      setStickyTop(offset);
-      const wrap = stickyRef.current;
+
       if (wrap) {
+        wrap.style.top = `${offset}px`;
         const wr = wrap.getBoundingClientRect();
-        setIsStuck(wr.top <= offset + 1);
+        const stuckNow = wr.top <= offset + 2 && window.scrollY > 10;
+        if (stuckNow) {
+          wrap.style.backgroundColor = stickyBg;
+          wrap.style.borderBottomColor = line;
+          wrap.style.borderBottomLeftRadius = `${stickyBottomRadius}px`;
+          wrap.style.borderBottomRightRadius = `${stickyBottomRadius}px`;
+        } else {
+          wrap.style.backgroundColor = 'transparent';
+          wrap.style.borderBottomColor = 'transparent';
+          wrap.style.borderBottomLeftRadius = '0px';
+          wrap.style.borderBottomRightRadius = '0px';
+        }
+        setIsStuck((prev) => (prev === stuckNow ? prev : stuckNow));
       }
+      setStickyTop((prev) => (prev === offset ? prev : offset));
     };
 
-    const schedule = () => {
-      if (rafId == null) rafId = window.requestAnimationFrame(measure);
+    const runFollow = (durationMs = 360) => {
+      animUntil = Math.max(animUntil, performance.now() + durationMs);
+      if (animRaf != null) return;
+      const step = () => {
+        measure();
+        if (performance.now() < animUntil) {
+          animRaf = window.requestAnimationFrame(step);
+        } else {
+          animRaf = null;
+        }
+      };
+      animRaf = window.requestAnimationFrame(step);
     };
+
+    const onScroll = () => {
+      measure();
+      // Keep tracking briefly while semi-sticky header finishes its CSS slide transition
+      runFollow(320);
+    };
+
+    const header = document.querySelector('header');
+    const onHeaderTransition = () => runFollow(360);
 
     measure();
-    window.addEventListener('scroll', schedule, { passive: true });
-    window.addEventListener('resize', schedule);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    if (header) {
+      header.addEventListener('transitionstart', onHeaderTransition);
+      header.addEventListener('transitionrun', onHeaderTransition);
+      header.addEventListener('transitionend', measure);
+    }
     return () => {
-      window.removeEventListener('scroll', schedule);
-      window.removeEventListener('resize', schedule);
-      if (rafId != null) window.cancelAnimationFrame(rafId);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+      if (header) {
+        header.removeEventListener('transitionstart', onHeaderTransition);
+        header.removeEventListener('transitionrun', onHeaderTransition);
+        header.removeEventListener('transitionend', measure);
+      }
+      if (animRaf != null) window.cancelAnimationFrame(animRaf);
     };
-  }, [isSticky]);
+  }, [isSticky, stickyBg, line, stickyBottomRadius]);
 
   // Smooth mouse drag-to-scroll (keeps link clicks clean via drag threshold)
   const onPointerDown = (e) => {
@@ -468,14 +512,16 @@ export function CitrusCategoryChips({
           ? {
               top: `${stickyTop}px`,
               backgroundColor: isStuck ? stickyBg : 'transparent',
-              borderColor: isStuck ? line : 'transparent',
+              borderBottomColor: isStuck ? line : 'transparent',
+              borderBottomLeftRadius: isStuck ? `${stickyBottomRadius}px` : '0px',
+              borderBottomRightRadius: isStuck ? `${stickyBottomRadius}px` : '0px',
             }
           : undefined
       }
       className={
         isSticky
-          ? `sticky z-30 -mx-3 px-3 py-2 transition-[background-color,box-shadow,border-color] duration-200 sm:-mx-0 sm:px-0 ${
-              isStuck ? 'border-b shadow-sm backdrop-blur-md sm:-mx-4 sm:px-4' : ''
+          ? `sticky z-30 -mx-3 px-3 py-2 sm:-mx-0 sm:px-0 ${
+              isStuck ? 'border-b shadow-sm sm:-mx-4 sm:px-4' : ''
             }`
           : 'relative'
       }

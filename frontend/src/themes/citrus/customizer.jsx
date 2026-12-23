@@ -2812,7 +2812,20 @@ export default function CitrusMeadowCustomizer() {
                   <input type="checkbox" checked={Boolean(ctr.archiveChipsSticky)} onChange={(e) => upd({ archiveChipsSticky: e.target.checked })} />
                 </label>
                 {ctr.archiveChipsSticky && (
-                  <ColorField label="Sticky Bar Bg" value={ctr.archiveChipsStickyBg} fallback={ctr.bgColor || '#F7FBF3'} onChange={(v) => upd({ archiveChipsStickyBg: v })} />
+                  <div className="grid grid-cols-2 gap-2">
+                    <ColorField label="Sticky Bar Bg" value={ctr.archiveChipsStickyBg} fallback={ctr.bgColor || '#F7FBF3'} onChange={(v) => upd({ archiveChipsStickyBg: v })} />
+                    <div>
+                      <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Bottom Radius (px)</label>
+                      <input
+                        type="number"
+                        min={0}
+                        max={48}
+                        value={ctr.archiveChipsStickyBottomRadius ?? 16}
+                        onChange={(e) => upd({ archiveChipsStickyBottomRadius: Math.max(0, Math.min(48, Number(e.target.value) || 0)) })}
+                        className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs"
+                      />
+                    </div>
+                  </div>
                 )}
                 <label className="flex cursor-pointer items-center justify-between rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-700">
                   <span>Auto Show Subcategories on Select</span>

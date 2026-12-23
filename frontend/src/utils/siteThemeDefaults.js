@@ -899,6 +899,7 @@ export const DEFAULT_CITRUS_CONFIG = {
   archiveChipShowArrows: true,
   archiveChipsSticky: false,
   archiveChipsStickyBg: '',
+  archiveChipsStickyBottomRadius: 16,
   archiveChipAutoSubcategories: true,
   archiveChipShowBackButton: true,
   archiveChipBg: '#FFFFFF',
