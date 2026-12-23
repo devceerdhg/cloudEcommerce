@@ -888,18 +888,65 @@ export const DEFAULT_CITRUS_CONFIG = {
   productCodBadge: 'COD · bKash · Nagad · Card accepted',
   productBannerNote: '',
 
-  // Hero Copy
+  // Hero Copy & Styling
+  showHero: true,
   heroEyebrow: 'SUNLIT ORGANIC MARKET',
+  heroEyebrowIcon: 'sun',
+  heroEyebrowBgColor: '',
+  heroEyebrowTextColor: '',
+  heroBgStartColor: '',
+  heroBgEndColor: '',
+  heroRadius: 30,
   heroTitle: 'Naturally bright, pure goodness every single day.',
+  heroTitleColor: '#FFFFFF',
   heroSubtitle:
     'Freshly sourced farm essentials packed with real flavor and zero chemicals — straight from trusted growers to your kitchen.',
+  heroSubtitleColor: 'rgba(255,255,255,0.9)',
   heroPrimaryCta: 'Shop Fresh Now',
   heroPrimaryUrl: '/shop',
+  heroPrimaryBgColor: '',
+  heroPrimaryTextColor: '',
   heroSecondaryCta: 'Hot Combo Deals',
   heroSecondaryUrl: '/campaigns',
+  heroSecondaryTextColor: '#FFFFFF',
+  heroSecondaryBorderColor: 'rgba(255,255,255,0.6)',
   heroBadgeText: '100% Pure',
+  heroBadgeIcon: 'sparkles',
+  heroBadgeBgColor: '',
+  heroBadgeTextColor: '',
   heroImageUrl:
     'https://images.unsplash.com/photo-1610832958506-aa56368176cf?auto=format&fit=crop&w=1200&q=85',
+
+  // Ticker Styling
+  tickerIcon: 'leaf',
+  tickerBgColor: '',
+  tickerTextColor: '',
+  tickerSpeedSec: 28,
+
+  // Category Showcase
+  catEyebrow: 'Browse Market',
+  catTitle: 'Shop by Category',
+  catTitleColor: '',
+  catSeeAllLabel: 'See All',
+  catSeeAllUrl: '/shop',
+  catColumns: 5,
+  catLimit: 10,
+  catCardBgColor: '#FFFFFF',
+  catCardBorderColor: '',
+  catCardRadius: 24,
+
+  // Product Showcase (Daily Fresh Picks)
+  showProductsSection: true,
+  prodEyebrow: 'Daily Harvest',
+  prodTitle: 'Fresh Picks For You',
+  prodTitleColor: '',
+  prodShowTabs: true,
+  prodLimit: 8,
+  prodColumns: 4,
+  prodCtaLabel: 'Shop All Fresh Items',
+  prodCtaUrl: '/shop',
+  prodCtaBgColor: '',
+  prodCtaTextColor: '#FFFFFF',
 
   // Section Toggles
   showTicker: true,
@@ -908,14 +955,36 @@ export const DEFAULT_CITRUS_CONFIG = {
   showGuarantees: true,
 
   // Dual Promo Cards
+  promoRadius: 28,
   promoLeftEyebrow: 'HONEY & GOLD EDIT',
   promoLeftTitle: 'Weekly Saver Bundles',
   promoLeftSub: 'Pick family combo packs and save more on daily pantry favorites.',
+  promoLeftCta: 'Grab Combo',
   promoLeftUrl: '/campaigns',
+  promoLeftBgStart: '',
+  promoLeftBgEnd: '',
+  promoLeftTextColor: '',
   promoRightEyebrow: 'MEADOW FRESH',
   promoRightTitle: 'New Season Arrivals',
   promoRightSub: 'Freshly restocked pure essentials ready for fast delivery.',
+  promoRightCta: 'Explore Now',
   promoRightUrl: '/shop?sort=newest',
+  promoRightBgStart: '',
+  promoRightBgEnd: '',
+  promoRightTextColor: '#FFFFFF',
+
+  // 4-Pillar Guarantees
+  guaranteeCardBg: '#FFFFFF',
+  guaranteeCardBorderColor: '',
+  guaranteeCardRadius: 16,
+  guaranteeIconBg: '',
+  guaranteeIconColor: '',
+  guaranteeItems: [
+    { id: 'g1', icon: 'check-circle', title: 'Farm Fresh Daily', desc: 'Zero artificial additives' },
+    { id: 'g2', icon: 'truck', title: 'Fast Home Delivery', desc: 'All 64 districts covered' },
+    { id: 'g3', icon: 'package-check', title: 'Sealed Packaging', desc: 'Hygienic food-grade jars' },
+    { id: 'g4', icon: 'shield', title: 'Cash on Delivery', desc: 'Pay safely at doorstep' },
+  ],
 };
 
 export const HARVEST_COLOR_PRESETS = [

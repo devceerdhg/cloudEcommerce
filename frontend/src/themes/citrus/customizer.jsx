@@ -52,8 +52,9 @@ export default function CitrusMeadowCustomizer() {
   const [tab, setTab] = useState('global');
   const [typoTag, setTypoTag] = useState('h1');
   const [uploadingLogo, setUploadingLogo] = useState(false);
+  const [uploadingHero, setUploadingHero] = useState(false);
   const [uploadingPayment, setUploadingPayment] = useState(false);
-  const [mediaTarget, setMediaTarget] = useState(null); // 'footerLogo' | 'paymentLogo' | null
+  const [mediaTarget, setMediaTarget] = useState(null); // 'heroImage' | 'footerLogo' | 'paymentLogo' | null
   const [dragState, setDragState] = useState({ colIdx: null, itemIdx: null });
   const [openLinkKey, setOpenLinkKey] = useState(null);
   const siteThemeConfig = useAdminMockStore((s) => s.siteThemeConfig);
@@ -589,37 +590,17 @@ export default function CitrusMeadowCustomizer() {
         </div>
       )}
 
-      {/* HOME */}
+      {/* HOME — FULL SECTION-BY-SECTION CUSTOMIZATION */}
       {tab === 'home' && (
         <div className="space-y-3.5">
-          <SectionCard title="Hero Copy">
-            <div>
-              <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Hero Eyebrow</label>
-              <input value={ctr.heroEyebrow || ''} onChange={(e) => upd({ heroEyebrow: e.target.value })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
-            </div>
-            <div>
-              <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Hero Badge Text</label>
-              <input value={ctr.heroBadgeText || ''} onChange={(e) => upd({ heroBadgeText: e.target.value })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
-            </div>
-            <div>
-              <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Hero Headline</label>
-              <input value={ctr.heroTitle || ''} onChange={(e) => upd({ heroTitle: e.target.value })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
-            </div>
-            <div>
-              <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Hero Subtitle</label>
-              <textarea rows={2} value={ctr.heroSubtitle || ''} onChange={(e) => upd({ heroSubtitle: e.target.value })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
-            </div>
-            <div>
-              <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Ticker Strip Text</label>
-              <input value={ctr.tickerText || ''} onChange={(e) => upd({ tickerText: e.target.value })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
-            </div>
-          </SectionCard>
-
+          {/* 0. Section Visibility */}
           <SectionCard title="Homepage Sections">
             <div className="grid gap-1.5">
               {[
+                ['showHero', 'Hero Banner'],
                 ['showTicker', 'Honey-Gold Ticker'],
                 ['showCategories', 'Market Categories'],
+                ['showProductsSection', 'Fresh Picks (Products)'],
                 ['showPromoCards', 'Dual Promo Cards'],
                 ['showGuarantees', 'Guarantee Strip'],
               ].map(([key, label]) => (
@@ -627,6 +608,400 @@ export default function CitrusMeadowCustomizer() {
                   <span>{label}</span>
                   <input type="checkbox" checked={ctr[key] !== false} onChange={(e) => upd({ [key]: e.target.checked })} />
                 </label>
+              ))}
+            </div>
+          </SectionCard>
+
+          {/* 1. Hero Banner */}
+          <SectionCard title="Hero Banner">
+            <div className="grid grid-cols-2 gap-2">
+              <ColorField label="Bg Start" value={ctr.heroBgStartColor} fallback={ctr.primaryColor || '#5F9C3F'} onChange={(v) => upd({ heroBgStartColor: v })} />
+              <ColorField label="Bg End" value={ctr.heroBgEndColor} fallback={ctr.secondaryColor || '#7BB662'} onChange={(v) => upd({ heroBgEndColor: v })} />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Corner Radius (px)</label>
+              <input
+                type="number"
+                min={0}
+                max={60}
+                value={ctr.heroRadius ?? 30}
+                onChange={(e) => upd({ heroRadius: Number(e.target.value) })}
+                className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs outline-none focus:border-[#5F9C3F]"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Eyebrow Text</label>
+                <input value={ctr.heroEyebrow ?? ''} onChange={(e) => upd({ heroEyebrow: e.target.value })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
+              </div>
+              <div>
+                <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Eyebrow Icon</label>
+                <IconPickerButton
+                  value={ctr.heroEyebrowIcon ?? 'sun'}
+                  onChange={(val) => upd({ heroEyebrowIcon: val })}
+                  allowNone
+                  title="Choose Hero Eyebrow Icon"
+                />
+              </div>
+              <ColorField label="Eyebrow Bg" value={ctr.heroEyebrowBgColor} fallback={ctr.sunColor || '#FFE134'} onChange={(v) => upd({ heroEyebrowBgColor: v })} />
+              <ColorField label="Eyebrow Text" value={ctr.heroEyebrowTextColor} fallback={ctr.inkColor || '#1F3314'} onChange={(v) => upd({ heroEyebrowTextColor: v })} />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Hero Headline</label>
+              <textarea rows={2} value={ctr.heroTitle ?? ''} onChange={(e) => upd({ heroTitle: e.target.value })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
+            </div>
+            <div>
+              <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Hero Subtitle</label>
+              <textarea rows={2} value={ctr.heroSubtitle ?? ''} onChange={(e) => upd({ heroSubtitle: e.target.value })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <ColorField label="Headline Color" value={ctr.heroTitleColor} fallback="#FFFFFF" onChange={(v) => upd({ heroTitleColor: v })} />
+              <ColorField label="Subtitle Color" value={ctr.heroSubtitleColor} fallback="#F1F5F9" onChange={(v) => upd({ heroSubtitleColor: v })} />
+            </div>
+
+            <div className="space-y-2 border-t border-slate-200 pt-2.5">
+              <p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">Primary CTA</p>
+              <div className="grid grid-cols-2 gap-2">
+                <input placeholder="Label" value={ctr.heroPrimaryCta ?? ''} onChange={(e) => upd({ heroPrimaryCta: e.target.value })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
+                <input placeholder="/shop" value={ctr.heroPrimaryUrl ?? ''} onChange={(e) => upd({ heroPrimaryUrl: e.target.value })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
+                <ColorField label="Bg Color" value={ctr.heroPrimaryBgColor} fallback={ctr.accentColor || '#F5BD1E'} onChange={(v) => upd({ heroPrimaryBgColor: v })} />
+                <ColorField label="Text Color" value={ctr.heroPrimaryTextColor} fallback={ctr.inkColor || '#1F3314'} onChange={(v) => upd({ heroPrimaryTextColor: v })} />
+              </div>
+            </div>
+
+            <div className="space-y-2 border-t border-slate-200 pt-2.5">
+              <p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">Secondary CTA</p>
+              <div className="grid grid-cols-2 gap-2">
+                <input placeholder="Label" value={ctr.heroSecondaryCta ?? ''} onChange={(e) => upd({ heroSecondaryCta: e.target.value })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
+                <input placeholder="/campaigns" value={ctr.heroSecondaryUrl ?? ''} onChange={(e) => upd({ heroSecondaryUrl: e.target.value })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
+                <ColorField label="Text Color" value={ctr.heroSecondaryTextColor} fallback="#FFFFFF" onChange={(v) => upd({ heroSecondaryTextColor: v })} />
+                <ColorField label="Border Color" value={ctr.heroSecondaryBorderColor} fallback="#FFFFFF" onChange={(v) => upd({ heroSecondaryBorderColor: v })} />
+              </div>
+            </div>
+
+            <div className="space-y-2 border-t border-slate-200 pt-2.5">
+              <p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">Hero Image &amp; Floating Badge</p>
+              {ctr.heroImageUrl && (
+                <div className="relative overflow-hidden rounded-xl border border-slate-200 bg-white">
+                  <img src={ctr.heroImageUrl} alt="Hero preview" className="aspect-[16/9] w-full object-cover" />
+                </div>
+              )}
+              <input
+                value={ctr.heroImageUrl ?? ''}
+                onChange={(e) => upd({ heroImageUrl: e.target.value })}
+                placeholder="https://... or upload / gallery"
+                className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs"
+              />
+              <div className="flex gap-2">
+                <label className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-100">
+                  {uploadingHero ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Upload className="h-3.5 w-3.5" />}
+                  <span>{uploadingHero ? 'Uploading...' : 'Upload'}</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      e.target.value = '';
+                      if (!file) return;
+                      setUploadingHero(true);
+                      try {
+                        const fd = new FormData();
+                        fd.append('image', file);
+                        const res = await adminApi.uploadMedia(fd);
+                        const url = res?.url || res?.data?.url;
+                        if (url) {
+                          upd({ heroImageUrl: url });
+                          toast.success('Hero image uploaded');
+                        }
+                      } catch {
+                        toast.error('Upload failed');
+                      } finally {
+                        setUploadingHero(false);
+                      }
+                    }}
+                  />
+                </label>
+                <button
+                  type="button"
+                  onClick={() => setMediaTarget('heroImage')}
+                  className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-100"
+                >
+                  <Images className="h-3.5 w-3.5" />
+                  <span>Gallery</span>
+                </button>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2 pt-1">
+                <div>
+                  <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Badge Text</label>
+                  <input value={ctr.heroBadgeText ?? ''} onChange={(e) => upd({ heroBadgeText: e.target.value })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
+                </div>
+                <div>
+                  <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Badge Icon</label>
+                  <IconPickerButton
+                    value={ctr.heroBadgeIcon ?? 'sparkles'}
+                    onChange={(val) => upd({ heroBadgeIcon: val })}
+                    allowNone
+                    title="Choose Hero Badge Icon"
+                  />
+                </div>
+                <ColorField label="Badge Bg" value={ctr.heroBadgeBgColor} fallback={ctr.glowColor || '#FFF347'} onChange={(v) => upd({ heroBadgeBgColor: v })} />
+                <ColorField label="Badge Text" value={ctr.heroBadgeTextColor} fallback={ctr.inkColor || '#1F3314'} onChange={(v) => upd({ heroBadgeTextColor: v })} />
+              </div>
+            </div>
+          </SectionCard>
+
+          {/* 2. Ticker Strip */}
+          <SectionCard title="Ticker Strip">
+            <div>
+              <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Ticker Text</label>
+              <input value={ctr.tickerText ?? ''} onChange={(e) => upd({ tickerText: e.target.value })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Ticker Icon</label>
+                <IconPickerButton
+                  value={ctr.tickerIcon ?? 'leaf'}
+                  onChange={(val) => upd({ tickerIcon: val })}
+                  allowNone
+                  title="Choose Ticker Icon"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Speed (sec)</label>
+                <input
+                  type="number"
+                  min={8}
+                  max={80}
+                  value={ctr.tickerSpeedSec ?? 28}
+                  onChange={(e) => upd({ tickerSpeedSec: Number(e.target.value) || 28 })}
+                  className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs"
+                />
+              </div>
+              <ColorField label="Bg Color" value={ctr.tickerBgColor} fallback={ctr.accentColor || '#F5BD1E'} onChange={(v) => upd({ tickerBgColor: v })} />
+              <ColorField label="Text Color" value={ctr.tickerTextColor} fallback={ctr.inkColor || '#1F3314'} onChange={(v) => upd({ tickerTextColor: v })} />
+            </div>
+          </SectionCard>
+
+          {/* 3. Category Showcase */}
+          <SectionCard title="Category Showcase">
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Eyebrow</label>
+                <input value={ctr.catEyebrow ?? ''} onChange={(e) => upd({ catEyebrow: e.target.value })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
+              </div>
+              <div>
+                <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Section Title</label>
+                <input value={ctr.catTitle ?? ''} onChange={(e) => upd({ catTitle: e.target.value })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
+              </div>
+              <div>
+                <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Link Label</label>
+                <input value={ctr.catSeeAllLabel ?? ''} onChange={(e) => upd({ catSeeAllLabel: e.target.value })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
+              </div>
+              <div>
+                <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Link URL</label>
+                <input value={ctr.catSeeAllUrl ?? ''} onChange={(e) => upd({ catSeeAllUrl: e.target.value })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
+              </div>
+              <div>
+                <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Desktop Columns</label>
+                <StyledSelect
+                  value={String(ctr.catColumns || 5)}
+                  onChange={(v) => upd({ catColumns: Number(v) || 5 })}
+                  options={[
+                    { value: '3', label: '3 Columns' },
+                    { value: '4', label: '4 Columns' },
+                    { value: '5', label: '5 Columns' },
+                    { value: '6', label: '6 Columns' },
+                  ]}
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Max Items</label>
+                <input
+                  type="number"
+                  min={2}
+                  max={20}
+                  value={ctr.catLimit ?? 10}
+                  onChange={(e) => upd({ catLimit: Number(e.target.value) || 10 })}
+                  className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs"
+                />
+              </div>
+              <ColorField label="Title Color" value={ctr.catTitleColor} fallback={ctr.primaryColor || '#5F9C3F'} onChange={(v) => upd({ catTitleColor: v })} />
+              <ColorField label="Card Bg" value={ctr.catCardBgColor} fallback="#FFFFFF" onChange={(v) => upd({ catCardBgColor: v })} />
+              <ColorField label="Card Border" value={ctr.catCardBorderColor} fallback={ctr.lineColor || '#D6E4C9'} onChange={(v) => upd({ catCardBorderColor: v })} />
+              <div>
+                <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Card Radius (px)</label>
+                <input
+                  type="number"
+                  min={0}
+                  max={48}
+                  value={ctr.catCardRadius ?? 24}
+                  onChange={(e) => upd({ catCardRadius: Number(e.target.value) })}
+                  className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs"
+                />
+              </div>
+            </div>
+          </SectionCard>
+
+          {/* 4. Product Showcase (Fresh Picks) */}
+          <SectionCard title="Product Showcase (Fresh Picks)">
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Eyebrow</label>
+                <input value={ctr.prodEyebrow ?? ''} onChange={(e) => upd({ prodEyebrow: e.target.value })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
+              </div>
+              <div>
+                <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Section Title</label>
+                <input value={ctr.prodTitle ?? ''} onChange={(e) => upd({ prodTitle: e.target.value })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
+              </div>
+            </div>
+            <label className="flex cursor-pointer items-center justify-between rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-700">
+              <span>Show Filter Tabs</span>
+              <input type="checkbox" checked={ctr.prodShowTabs !== false} onChange={(e) => upd({ prodShowTabs: e.target.checked })} />
+            </label>
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Desktop Columns</label>
+                <StyledSelect
+                  value={String(ctr.prodColumns || 4)}
+                  onChange={(v) => upd({ prodColumns: Number(v) || 4 })}
+                  options={[
+                    { value: '2', label: '2 Columns' },
+                    { value: '3', label: '3 Columns' },
+                    { value: '4', label: '4 Columns' },
+                    { value: '5', label: '5 Columns' },
+                  ]}
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Product Limit</label>
+                <input
+                  type="number"
+                  min={4}
+                  max={24}
+                  value={ctr.prodLimit ?? 8}
+                  onChange={(e) => upd({ prodLimit: Number(e.target.value) || 8 })}
+                  className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs"
+                />
+              </div>
+              <ColorField label="Title Color" value={ctr.prodTitleColor} fallback={ctr.inkColor || '#1F3314'} onChange={(v) => upd({ prodTitleColor: v })} />
+              <ColorField label="CTA Bg" value={ctr.prodCtaBgColor} fallback={ctr.primaryColor || '#5F9C3F'} onChange={(v) => upd({ prodCtaBgColor: v })} />
+              <div>
+                <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">CTA Label</label>
+                <input value={ctr.prodCtaLabel ?? ''} onChange={(e) => upd({ prodCtaLabel: e.target.value })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
+              </div>
+              <div>
+                <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">CTA URL</label>
+                <input value={ctr.prodCtaUrl ?? ''} onChange={(e) => upd({ prodCtaUrl: e.target.value })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
+              </div>
+              <ColorField label="CTA Text" value={ctr.prodCtaTextColor} fallback="#FFFFFF" onChange={(v) => upd({ prodCtaTextColor: v })} />
+            </div>
+          </SectionCard>
+
+          {/* 5. Dual Promo Cards */}
+          <SectionCard title="Dual Promo Cards">
+            <div>
+              <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Cards Radius (px)</label>
+              <input
+                type="number"
+                min={0}
+                max={48}
+                value={ctr.promoRadius ?? 28}
+                onChange={(e) => upd({ promoRadius: Number(e.target.value) })}
+                className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs"
+              />
+            </div>
+
+            <div className="space-y-2 border-t border-slate-200 pt-2.5">
+              <p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">Left Promo Card</p>
+              <input placeholder="Eyebrow" value={ctr.promoLeftEyebrow ?? ''} onChange={(e) => upd({ promoLeftEyebrow: e.target.value })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
+              <input placeholder="Title" value={ctr.promoLeftTitle ?? ''} onChange={(e) => upd({ promoLeftTitle: e.target.value })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
+              <textarea rows={2} placeholder="Subtitle" value={ctr.promoLeftSub ?? ''} onChange={(e) => upd({ promoLeftSub: e.target.value })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
+              <div className="grid grid-cols-2 gap-2">
+                <input placeholder="CTA Label" value={ctr.promoLeftCta ?? ''} onChange={(e) => upd({ promoLeftCta: e.target.value })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
+                <input placeholder="/campaigns" value={ctr.promoLeftUrl ?? ''} onChange={(e) => upd({ promoLeftUrl: e.target.value })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
+                <ColorField label="Bg Start" value={ctr.promoLeftBgStart} fallback={ctr.accentColor || '#F5BD1E'} onChange={(v) => upd({ promoLeftBgStart: v })} />
+                <ColorField label="Bg End" value={ctr.promoLeftBgEnd} fallback={ctr.sunColor || '#FFE134'} onChange={(v) => upd({ promoLeftBgEnd: v })} />
+                <ColorField label="Text Color" value={ctr.promoLeftTextColor} fallback={ctr.inkColor || '#1F3314'} onChange={(v) => upd({ promoLeftTextColor: v })} />
+              </div>
+            </div>
+
+            <div className="space-y-2 border-t border-slate-200 pt-2.5">
+              <p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">Right Promo Card</p>
+              <input placeholder="Eyebrow" value={ctr.promoRightEyebrow ?? ''} onChange={(e) => upd({ promoRightEyebrow: e.target.value })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
+              <input placeholder="Title" value={ctr.promoRightTitle ?? ''} onChange={(e) => upd({ promoRightTitle: e.target.value })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
+              <textarea rows={2} placeholder="Subtitle" value={ctr.promoRightSub ?? ''} onChange={(e) => upd({ promoRightSub: e.target.value })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
+              <div className="grid grid-cols-2 gap-2">
+                <input placeholder="CTA Label" value={ctr.promoRightCta ?? ''} onChange={(e) => upd({ promoRightCta: e.target.value })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
+                <input placeholder="/shop" value={ctr.promoRightUrl ?? ''} onChange={(e) => upd({ promoRightUrl: e.target.value })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
+                <ColorField label="Bg Start" value={ctr.promoRightBgStart} fallback={ctr.primaryColor || '#5F9C3F'} onChange={(v) => upd({ promoRightBgStart: v })} />
+                <ColorField label="Bg End" value={ctr.promoRightBgEnd} fallback={ctr.secondaryColor || '#7BB662'} onChange={(v) => upd({ promoRightBgEnd: v })} />
+                <ColorField label="Text Color" value={ctr.promoRightTextColor} fallback="#FFFFFF" onChange={(v) => upd({ promoRightTextColor: v })} />
+              </div>
+            </div>
+          </SectionCard>
+
+          {/* 6. 4-Pillar Guarantee Strip */}
+          <SectionCard title="Guarantee Strip">
+            <div className="grid grid-cols-2 gap-2">
+              <ColorField label="Card Bg" value={ctr.guaranteeCardBg} fallback="#FFFFFF" onChange={(v) => upd({ guaranteeCardBg: v })} />
+              <ColorField label="Card Border" value={ctr.guaranteeCardBorderColor} fallback={ctr.lineColor || '#D6E4C9'} onChange={(v) => upd({ guaranteeCardBorderColor: v })} />
+              <ColorField label="Icon Bg" value={ctr.guaranteeIconBg} fallback={ctr.tintColor || '#EFF5E8'} onChange={(v) => upd({ guaranteeIconBg: v })} />
+              <ColorField label="Icon Color" value={ctr.guaranteeIconColor} fallback={ctr.primaryColor || '#5F9C3F'} onChange={(v) => upd({ guaranteeIconColor: v })} />
+              <div>
+                <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Card Radius (px)</label>
+                <input
+                  type="number"
+                  min={0}
+                  max={40}
+                  value={ctr.guaranteeCardRadius ?? 16}
+                  onChange={(e) => upd({ guaranteeCardRadius: Number(e.target.value) })}
+                  className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-2 border-t border-slate-200 pt-2.5">
+              {(Array.isArray(ctr.guaranteeItems) && ctr.guaranteeItems.length > 0
+                ? ctr.guaranteeItems
+                : DEFAULTS.guaranteeItems
+              ).map((item, idx, list) => (
+                <div key={item.id || idx} className="space-y-1.5 rounded-lg border border-slate-200 bg-white p-2.5">
+                  <div className="flex items-center gap-2">
+                    <div className="w-28 shrink-0">
+                      <IconPickerButton
+                        value={item.icon || 'shield'}
+                        onChange={(val) => {
+                          const next = list.map((g, i) => (i === idx ? { ...g, icon: val } : g));
+                          upd({ guaranteeItems: next });
+                        }}
+                        title={`Icon for Pillar ${idx + 1}`}
+                      />
+                    </div>
+                    <input
+                      value={item.title || ''}
+                      placeholder="Title"
+                      onChange={(e) => {
+                        const next = list.map((g, i) => (i === idx ? { ...g, title: e.target.value } : g));
+                        upd({ guaranteeItems: next });
+                      }}
+                      className="w-full min-w-0 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs"
+                    />
+                  </div>
+                  <input
+                    value={item.desc || ''}
+                    placeholder="Short description"
+                    onChange={(e) => {
+                      const next = list.map((g, i) => (i === idx ? { ...g, desc: e.target.value } : g));
+                      upd({ guaranteeItems: next });
+                    }}
+                    className="w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs"
+                  />
+                </div>
               ))}
             </div>
           </SectionCard>
@@ -1832,13 +2207,18 @@ export default function CitrusMeadowCustomizer() {
         onClose={() => setMediaTarget(null)}
         multiple={mediaTarget === 'paymentLogo'}
         title={
-          mediaTarget === 'footerLogo'
+          mediaTarget === 'heroImage'
+            ? 'Choose Hero Image from Gallery'
+            : mediaTarget === 'footerLogo'
             ? 'Choose Footer Logo from Gallery'
             : 'Choose Payment Logos from Gallery'
         }
         onSelect={(url) => {
           if (!url) return;
-          if (mediaTarget === 'footerLogo') {
+          if (mediaTarget === 'heroImage') {
+            upd({ heroImageUrl: url });
+            toast.success('Hero image selected from gallery');
+          } else if (mediaTarget === 'footerLogo') {
             upd({ footerLogoUrl: url, showFooterLogo: true });
             toast.success('Footer logo selected from gallery');
           } else if (mediaTarget === 'paymentLogo') {
