@@ -1041,24 +1041,40 @@ export function CitrusHomePage() {
             <Link
               to={ctr.promoLeftUrl || '/campaigns'}
               style={{
-                background: `linear-gradient(135deg, ${ctr.promoLeftBgStart || accent} 0%, ${ctr.promoLeftBgEnd || sun} 65%, ${ctr.promoLeftBgEnd ? ctr.promoLeftBgEnd : glow} 100%)`,
                 color: ctr.promoLeftTextColor || ink,
                 borderRadius: `${promoRadius}px`,
               }}
               className="group relative flex min-h-[220px] flex-col justify-between overflow-hidden p-8 shadow-md transition hover:-translate-y-0.5"
             >
-              <div>
-                <span className="inline-block rounded-full bg-white/75 px-3 py-0.5 text-[10px] font-extrabold uppercase tracking-[0.16em]">
+              {ctr.promoLeftBgImage && (
+                <img
+                  loading="lazy"
+                  src={ctr.promoLeftBgImage}
+                  alt={ctr.promoLeftTitle || 'Promo'}
+                  className="pointer-events-none absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-105"
+                />
+              )}
+              <div
+                style={{
+                  background: `linear-gradient(135deg, ${ctr.promoLeftBgStart || accent} 0%, ${ctr.promoLeftBgEnd || sun} 65%, ${ctr.promoLeftBgEnd ? ctr.promoLeftBgEnd : glow} 100%)`,
+                  opacity: ctr.promoLeftBgImage
+                    ? Math.max(0, Math.min(100, Number(ctr.promoLeftOverlayOpacity ?? 75))) / 100
+                    : 1,
+                }}
+                className="pointer-events-none absolute inset-0"
+              />
+              <div className="relative z-10">
+                <span className="inline-block rounded-full bg-white/80 px-3 py-0.5 text-[10px] font-extrabold uppercase tracking-[0.16em]">
                   {ctr.promoLeftEyebrow || DEFAULT_CITRUS_CONFIG.promoLeftEyebrow}
                 </span>
                 <h3 className="mt-3 font-serif text-3xl font-bold leading-tight">
                   {ctr.promoLeftTitle || DEFAULT_CITRUS_CONFIG.promoLeftTitle}
                 </h3>
-                <p className="mt-2 max-w-sm text-sm opacity-85">
+                <p className="mt-2 max-w-sm text-sm opacity-90">
                   {ctr.promoLeftSub || DEFAULT_CITRUS_CONFIG.promoLeftSub}
                 </p>
               </div>
-              <span className="mt-5 inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider">
+              <span className="relative z-10 mt-5 inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider">
                 {ctr.promoLeftCta || 'Grab Combo'} <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" />
               </span>
             </Link>
@@ -1067,13 +1083,29 @@ export function CitrusHomePage() {
             <Link
               to={ctr.promoRightUrl || '/shop?sort=newest'}
               style={{
-                background: `linear-gradient(135deg, ${ctr.promoRightBgStart || primary} 0%, ${ctr.promoRightBgEnd || secondary} 100%)`,
                 color: ctr.promoRightTextColor || '#FFFFFF',
                 borderRadius: `${promoRadius}px`,
               }}
               className="group relative flex min-h-[220px] flex-col justify-between overflow-hidden p-8 shadow-md transition hover:-translate-y-0.5"
             >
-              <div>
+              {ctr.promoRightBgImage && (
+                <img
+                  loading="lazy"
+                  src={ctr.promoRightBgImage}
+                  alt={ctr.promoRightTitle || 'Promo'}
+                  className="pointer-events-none absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-105"
+                />
+              )}
+              <div
+                style={{
+                  background: `linear-gradient(135deg, ${ctr.promoRightBgStart || primary} 0%, ${ctr.promoRightBgEnd || secondary} 100%)`,
+                  opacity: ctr.promoRightBgImage
+                    ? Math.max(0, Math.min(100, Number(ctr.promoRightOverlayOpacity ?? 75))) / 100
+                    : 1,
+                }}
+                className="pointer-events-none absolute inset-0"
+              />
+              <div className="relative z-10">
                 <span
                   style={{ backgroundColor: sun, color: ink }}
                   className="inline-block rounded-full px-3 py-0.5 text-[10px] font-extrabold uppercase tracking-[0.16em]"
@@ -1089,7 +1121,7 @@ export function CitrusHomePage() {
               </div>
               <span
                 style={{ color: glow }}
-                className="mt-5 inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider"
+                className="relative z-10 mt-5 inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider"
               >
                 {ctr.promoRightCta || 'Explore Now'} <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" />
               </span>
@@ -1097,6 +1129,104 @@ export function CitrusHomePage() {
           </div>
         </section>
       )}
+
+      {/* 5.5 Brand / Logo / Image Showcase (above Guarantee Strip) */}
+      {ctr.showLogoShowcase !== false && (() => {
+        const items = Array.isArray(ctr.logoShowcaseItems) && ctr.logoShowcaseItems.length > 0
+          ? ctr.logoShowcaseItems.filter((x) => x && x.imageUrl)
+          : (DEFAULT_CITRUS_CONFIG.logoShowcaseItems || []);
+        if (!items.length) return null;
+        const styleMode = ctr.logoShowcaseStyle || 'marquee';
+        const logoH = Math.max(20, Math.min(120, Number(ctr.logoShowcaseHeight) || 40));
+        const grayscale = ctr.logoShowcaseGrayscale !== false;
+        const speedSec = Math.max(8, Math.min(80, Number(ctr.logoShowcaseSpeedSec) || 26));
+
+        const renderLogo = (item, key, extraClass = '') => {
+          const img = (
+            <img
+              loading="lazy"
+              src={item.imageUrl}
+              alt={item.name || 'Partner logo'}
+              style={{ height: `${logoH}px` }}
+              className={`w-auto max-w-[160px] object-contain transition duration-300 ${
+                grayscale ? 'opacity-70 grayscale hover:opacity-100 hover:grayscale-0' : 'opacity-90 hover:opacity-100'
+              }`}
+            />
+          );
+          const inner = item.link ? (
+            <a key={key} href={item.link} target={item.link.startsWith('http') ? '_blank' : undefined} rel="noreferrer" className={`inline-flex shrink-0 items-center justify-center ${extraClass}`}>
+              {img}
+            </a>
+          ) : (
+            <div key={key} className={`inline-flex shrink-0 items-center justify-center ${extraClass}`}>
+              {img}
+            </div>
+          );
+          return inner;
+        };
+
+        return (
+          <section
+            style={ctr.logoShowcaseBg ? { backgroundColor: ctr.logoShowcaseBg } : undefined}
+            className="mx-auto max-w-[1400px] px-4 py-8 sm:px-6 lg:px-8"
+          >
+            {(ctr.logoShowcaseEyebrow || ctr.logoShowcaseTitle) && (
+              <div className="mb-6 text-center">
+                {ctr.logoShowcaseEyebrow && (
+                  <span
+                    style={{ backgroundColor: tint, color: primary }}
+                    className="inline-block rounded-full px-3 py-0.5 text-[10px] font-extrabold uppercase tracking-[0.16em]"
+                  >
+                    {ctr.logoShowcaseEyebrow}
+                  </span>
+                )}
+                {ctr.logoShowcaseTitle && (
+                  <h2
+                    className="mt-2 font-serif text-xl font-bold sm:text-2xl"
+                    style={{ color: ctr.logoShowcaseTitleColor || ink }}
+                  >
+                    {ctr.logoShowcaseTitle}
+                  </h2>
+                )}
+              </div>
+            )}
+
+            {styleMode === 'marquee' ? (
+              <div className="overflow-hidden py-3">
+                <div
+                  style={{ animation: `marquee ${speedSec}s linear infinite` }}
+                  className="flex w-max items-center gap-10 hover:[animation-play-state:paused] sm:gap-14"
+                >
+                  {[...items, ...items].map((item, idx) =>
+                    renderLogo(item, `${item.id || idx}-${idx}`, 'px-2')
+                  )}
+                </div>
+              </div>
+            ) : styleMode === 'carousel' ? (
+              <div
+                style={{ WebkitOverflowScrolling: 'touch' }}
+                className="flex items-center gap-8 overflow-x-auto py-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:gap-12"
+              >
+                {items.map((item, idx) => renderLogo(item, item.id || idx, 'px-2'))}
+              </div>
+            ) : styleMode === 'bordered' ? (
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-5">
+                {items.map((item, idx) =>
+                  renderLogo(
+                    item,
+                    item.id || idx,
+                    'rounded-2xl border-2 border-[#D6E4C9] bg-white p-5 transition hover:border-[#7BB662]'
+                  )
+                )}
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 items-center justify-items-center gap-6 py-2 sm:grid-cols-3 md:grid-cols-5">
+                {items.map((item, idx) => renderLogo(item, item.id || idx))}
+              </div>
+            )}
+          </section>
+        );
+      })()}
 
       {/* 6. 4-Pillar Organic Guarantee Row */}
       {ctr.showGuarantees !== false && (

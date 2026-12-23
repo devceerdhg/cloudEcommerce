@@ -605,6 +605,7 @@ export default function CitrusMeadowCustomizer() {
                 ['showProductsSection', 'Fresh Picks (Products)'],
                 ['showCampaignsSection', 'Active Campaigns'],
                 ['showPromoCards', 'Dual Promo Cards'],
+                ['showLogoShowcase', 'Logo / Brand Showcase'],
                 ['showGuarantees', 'Guarantee Strip'],
               ].map(([key, label]) => (
                 <label key={key} className="flex cursor-pointer items-center justify-between rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-700">
@@ -1272,6 +1273,29 @@ export default function CitrusMeadowCustomizer() {
                 <ColorField label="Bg End" value={ctr.promoLeftBgEnd} fallback={ctr.sunColor || '#FFE134'} onChange={(v) => upd({ promoLeftBgEnd: v })} />
                 <ColorField label="Text Color" value={ctr.promoLeftTextColor} fallback={ctr.inkColor || '#1F3314'} onChange={(v) => upd({ promoLeftTextColor: v })} />
               </div>
+              <div className="space-y-1.5 pt-1">
+                <label className="block text-[10.5px] font-semibold text-slate-600">Background Image (Optional)</label>
+                <div className="flex gap-1.5">
+                  <input placeholder="https://... or gallery" value={ctr.promoLeftBgImage ?? ''} onChange={(e) => upd({ promoLeftBgImage: e.target.value })} className="w-full min-w-0 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
+                  <button type="button" onClick={() => setMediaTarget('promoLeftBg')} className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-100">
+                    <Images className="h-3.5 w-3.5" />
+                  </button>
+                  {ctr.promoLeftBgImage && (
+                    <button type="button" onClick={() => upd({ promoLeftBgImage: '' })} className="inline-flex shrink-0 items-center rounded-lg border border-rose-200 bg-rose-50 px-2 py-1.5 text-rose-600 hover:bg-rose-100">
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </div>
+                {ctr.promoLeftBgImage && (
+                  <div>
+                    <div className="flex items-center justify-between text-[10px] font-semibold text-slate-600">
+                      <span>Color Overlay Opacity</span>
+                      <span>{ctr.promoLeftOverlayOpacity ?? 75}%</span>
+                    </div>
+                    <input type="range" min={0} max={100} value={ctr.promoLeftOverlayOpacity ?? 75} onChange={(e) => upd({ promoLeftOverlayOpacity: Number(e.target.value) })} className="w-full accent-[#5F9C3F]" />
+                  </div>
+                )}
+              </div>
             </div>
 
             <div className="space-y-2 border-t border-slate-200 pt-2.5">
@@ -1286,6 +1310,124 @@ export default function CitrusMeadowCustomizer() {
                 <ColorField label="Bg End" value={ctr.promoRightBgEnd} fallback={ctr.secondaryColor || '#7BB662'} onChange={(v) => upd({ promoRightBgEnd: v })} />
                 <ColorField label="Text Color" value={ctr.promoRightTextColor} fallback="#FFFFFF" onChange={(v) => upd({ promoRightTextColor: v })} />
               </div>
+              <div className="space-y-1.5 pt-1">
+                <label className="block text-[10.5px] font-semibold text-slate-600">Background Image (Optional)</label>
+                <div className="flex gap-1.5">
+                  <input placeholder="https://... or gallery" value={ctr.promoRightBgImage ?? ''} onChange={(e) => upd({ promoRightBgImage: e.target.value })} className="w-full min-w-0 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
+                  <button type="button" onClick={() => setMediaTarget('promoRightBg')} className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-100">
+                    <Images className="h-3.5 w-3.5" />
+                  </button>
+                  {ctr.promoRightBgImage && (
+                    <button type="button" onClick={() => upd({ promoRightBgImage: '' })} className="inline-flex shrink-0 items-center rounded-lg border border-rose-200 bg-rose-50 px-2 py-1.5 text-rose-600 hover:bg-rose-100">
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </div>
+                {ctr.promoRightBgImage && (
+                  <div>
+                    <div className="flex items-center justify-between text-[10px] font-semibold text-slate-600">
+                      <span>Color Overlay Opacity</span>
+                      <span>{ctr.promoRightOverlayOpacity ?? 75}%</span>
+                    </div>
+                    <input type="range" min={0} max={100} value={ctr.promoRightOverlayOpacity ?? 75} onChange={(e) => upd({ promoRightOverlayOpacity: Number(e.target.value) })} className="w-full accent-[#5F9C3F]" />
+                  </div>
+                )}
+              </div>
+            </div>
+          </SectionCard>
+
+          {/* 5.5 Logo / Brand Showcase */}
+          <SectionCard title="Logo / Brand Showcase">
+            <div>
+              <label className="mb-1.5 block text-[10.5px] font-semibold text-slate-600">Display Style</label>
+              <div className="grid grid-cols-2 gap-1.5">
+                {[
+                  { id: 'marquee', label: 'Auto Slide' },
+                  { id: 'grid', label: 'Grid' },
+                  { id: 'carousel', label: 'Carousel' },
+                  { id: 'bordered', label: 'Bordered Tiles' },
+                ].map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => upd({ logoShowcaseStyle: opt.id })}
+                    className={`rounded-lg border px-2 py-2 text-[10.5px] font-bold transition ${
+                      (ctr.logoShowcaseStyle || 'marquee') === opt.id
+                        ? 'border-[#5F9C3F] bg-[#5F9C3F] text-white'
+                        : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Eyebrow</label>
+                <input value={ctr.logoShowcaseEyebrow ?? ''} onChange={(e) => upd({ logoShowcaseEyebrow: e.target.value })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
+              </div>
+              <div>
+                <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Section Title</label>
+                <input value={ctr.logoShowcaseTitle ?? ''} onChange={(e) => upd({ logoShowcaseTitle: e.target.value })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
+              </div>
+              <ColorField label="Title Color" value={ctr.logoShowcaseTitleColor} fallback={ctr.inkColor || '#1F3314'} onChange={(v) => upd({ logoShowcaseTitleColor: v })} />
+              <ColorField label="Section Bg" value={ctr.logoShowcaseBg} fallback="transparent" onChange={(v) => upd({ logoShowcaseBg: v })} />
+              <div>
+                <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Logo Height (px)</label>
+                <input type="number" min={20} max={120} value={ctr.logoShowcaseHeight ?? 40} onChange={(e) => upd({ logoShowcaseHeight: Number(e.target.value) || 40 })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
+              </div>
+              {ctr.logoShowcaseStyle === 'marquee' && (
+                <div>
+                  <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Slide Speed (sec)</label>
+                  <input type="number" min={8} max={80} value={ctr.logoShowcaseSpeedSec ?? 26} onChange={(e) => upd({ logoShowcaseSpeedSec: Number(e.target.value) || 26 })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
+                </div>
+              )}
+            </div>
+
+            <label className="flex cursor-pointer items-center justify-between rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-700">
+              <span>Grayscale (Color on Hover)</span>
+              <input type="checkbox" checked={ctr.logoShowcaseGrayscale !== false} onChange={(e) => upd({ logoShowcaseGrayscale: e.target.checked })} />
+            </label>
+
+            <div className="space-y-2 border-t border-slate-200 pt-2.5">
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] font-bold uppercase tracking-wide text-slate-500">Logos / Images</span>
+                <button
+                  type="button"
+                  onClick={() => setMediaTarget('logoShowcase')}
+                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[10.5px] font-bold text-slate-700 hover:bg-slate-100"
+                >
+                  <Images className="h-3 w-3" /> Add from Gallery
+                </button>
+              </div>
+              {(Array.isArray(ctr.logoShowcaseItems) ? ctr.logoShowcaseItems : DEFAULTS.logoShowcaseItems).map((item, idx, list) => (
+                <div key={item.id || idx} className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white p-2">
+                  <img src={item.imageUrl} alt={item.name || 'Logo'} className="h-8 w-10 shrink-0 rounded bg-slate-100 object-contain" />
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <input
+                      value={item.name || ''}
+                      placeholder="Label"
+                      onChange={(e) => upd({ logoShowcaseItems: list.map((x, i) => (i === idx ? { ...x, name: e.target.value } : x)) })}
+                      className="w-full rounded border border-slate-200 px-1.5 py-0.5 text-[10.5px]"
+                    />
+                    <input
+                      value={item.link || ''}
+                      placeholder="Link URL (optional)"
+                      onChange={(e) => upd({ logoShowcaseItems: list.map((x, i) => (i === idx ? { ...x, link: e.target.value } : x)) })}
+                      className="w-full rounded border border-slate-200 px-1.5 py-0.5 text-[10px]"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => upd({ logoShowcaseItems: list.filter((_, i) => i !== idx) })}
+                    className="rounded p-1 text-rose-500 hover:bg-rose-50"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              ))}
             </div>
           </SectionCard>
 
@@ -2549,10 +2691,16 @@ export default function CitrusMeadowCustomizer() {
       <MediaPickerModal
         open={Boolean(mediaTarget)}
         onClose={() => setMediaTarget(null)}
-        multiple={mediaTarget === 'paymentLogo'}
+        multiple={mediaTarget === 'paymentLogo' || mediaTarget === 'logoShowcase'}
         title={
           mediaTarget === 'heroImage'
             ? 'Choose Hero Image from Gallery'
+            : mediaTarget === 'promoLeftBg'
+            ? 'Choose Left Promo Background Image'
+            : mediaTarget === 'promoRightBg'
+            ? 'Choose Right Promo Background Image'
+            : mediaTarget === 'logoShowcase'
+            ? 'Add Brand / Partner Logos from Gallery'
             : mediaTarget === 'footerLogo'
             ? 'Choose Footer Logo from Gallery'
             : 'Choose Payment Logos from Gallery'
@@ -2562,6 +2710,16 @@ export default function CitrusMeadowCustomizer() {
           if (mediaTarget === 'heroImage') {
             upd({ heroImageUrl: url });
             toast.success('Hero image selected from gallery');
+          } else if (mediaTarget === 'promoLeftBg') {
+            upd({ promoLeftBgImage: url });
+            toast.success('Left promo background selected');
+          } else if (mediaTarget === 'promoRightBg') {
+            upd({ promoRightBgImage: url });
+            toast.success('Right promo background selected');
+          } else if (mediaTarget === 'logoShowcase') {
+            const cur = Array.isArray(ctr.logoShowcaseItems) ? ctr.logoShowcaseItems : DEFAULTS.logoShowcaseItems;
+            upd({ logoShowcaseItems: [...cur, { id: `lg-${Date.now()}`, name: '', imageUrl: url, link: '' }] });
+            toast.success('Logo added from gallery');
           } else if (mediaTarget === 'footerLogo') {
             upd({ footerLogoUrl: url, showFooterLogo: true });
             toast.success('Footer logo selected from gallery');
@@ -2581,7 +2739,12 @@ export default function CitrusMeadowCustomizer() {
         }}
         onSelectMultiple={(urls) => {
           if (!Array.isArray(urls) || !urls.length) return;
-          if (mediaTarget === 'paymentLogo') {
+          if (mediaTarget === 'logoShowcase') {
+            const cur = Array.isArray(ctr.logoShowcaseItems) ? ctr.logoShowcaseItems : DEFAULTS.logoShowcaseItems;
+            const additions = urls.map((u, i) => ({ id: `lg-${Date.now()}-${i}`, name: '', imageUrl: u, link: '' }));
+            upd({ logoShowcaseItems: [...cur, ...additions] });
+            toast.success(`${urls.length} logo(s) added from gallery`);
+          } else if (mediaTarget === 'paymentLogo') {
             const current = Array.isArray(ctr.footerCustomPaymentImages)
               ? ctr.footerCustomPaymentImages
               : [];

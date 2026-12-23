@@ -996,6 +996,8 @@ export const DEFAULT_CITRUS_CONFIG = {
   promoLeftSub: 'Pick family combo packs and save more on daily pantry favorites.',
   promoLeftCta: 'Grab Combo',
   promoLeftUrl: '/campaigns',
+  promoLeftBgImage: '',
+  promoLeftOverlayOpacity: 75,
   promoLeftBgStart: '',
   promoLeftBgEnd: '',
   promoLeftTextColor: '',
@@ -1004,9 +1006,29 @@ export const DEFAULT_CITRUS_CONFIG = {
   promoRightSub: 'Freshly restocked pure essentials ready for fast delivery.',
   promoRightCta: 'Explore Now',
   promoRightUrl: '/shop?sort=newest',
+  promoRightBgImage: '',
+  promoRightOverlayOpacity: 75,
   promoRightBgStart: '',
   promoRightBgEnd: '',
   promoRightTextColor: '#FFFFFF',
+
+  // Logo / Partner Showcase (above Guarantee Strip)
+  showLogoShowcase: true,
+  logoShowcaseStyle: 'marquee', // 'marquee' | 'grid' | 'carousel' | 'bordered'
+  logoShowcaseEyebrow: 'Trusted By & Partners',
+  logoShowcaseTitle: 'Featured Brands & Certifications',
+  logoShowcaseTitleColor: '',
+  logoShowcaseBg: '',
+  logoShowcaseHeight: 40,
+  logoShowcaseGrayscale: true,
+  logoShowcaseSpeedSec: 26,
+  logoShowcaseItems: [
+    { id: 'lg-1', name: 'Organic Certified', imageUrl: 'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=240&q=70', link: '' },
+    { id: 'lg-2', name: 'Farm Fresh Co.', imageUrl: 'https://images.unsplash.com/photo-1488459716781-31db52582fe9?auto=format&fit=crop&w=240&q=70', link: '' },
+    { id: 'lg-3', name: 'Pure Honey Lab', imageUrl: 'https://images.unsplash.com/photo-1587049352846-4a222e784d38?auto=format&fit=crop&w=240&q=70', link: '' },
+    { id: 'lg-4', name: 'Green Harvest', imageUrl: 'https://images.unsplash.com/photo-1550989460-0adf9ea622e2?auto=format&fit=crop&w=240&q=70', link: '' },
+    { id: 'lg-5', name: 'Natural Kitchen', imageUrl: 'https://images.unsplash.com/photo-1610832958506-aa56368176cf?auto=format&fit=crop&w=240&q=70', link: '' },
+  ],
 
   // 4-Pillar Guarantees
   guaranteeCardBg: '#FFFFFF',
