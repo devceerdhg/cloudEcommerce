@@ -839,7 +839,7 @@ export function CitrusHomePage() {
               return (
                 <div
                   ref={catScrollRef}
-                  className="flex snap-x snap-mandatory gap-3.5 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                  className="flex snap-x snap-mandatory gap-3.5 overflow-x-auto py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
                 >
                   {categories.map(renderCategoryItem)}
                 </div>
