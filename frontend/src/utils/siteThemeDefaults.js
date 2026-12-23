@@ -754,7 +754,10 @@ export const DEFAULT_CITRUS_CONFIG = {
 
   // Footer Copy & Flexible Columns
   showFooterLogo: true,
+  footerLogoUrl: '',
+  footerLogoMaxHeight: 40,
   showFooterHotline: true,
+  footerHotlineText: '',
   footerBgStart: '#5F9C3F',
   footerBgEnd: '#45782B',
   footerHeadingColor: '#FFE134',
@@ -764,10 +767,13 @@ export const DEFAULT_CITRUS_CONFIG = {
   footerBorderColor: 'rgba(255,255,255,0.2)',
   footerBottomBgColor: 'transparent',
   footerBottomTextColor: 'rgba(255,255,255,0.78)',
+  footerBottomAlign: 'between', // 'between' | 'center' | 'left' | 'right'
   footerShowBottomBar: true,
   footerCopyrightText: '© {year} {storeName}. All rights reserved.',
   footerShowPaymentBadges: true,
   footerPaymentBadges: ['COD', 'bKash', 'Nagad', 'Visa', 'Mastercard'],
+  footerPaymentLogoHeight: 24,
+  footerCustomPaymentImages: [],
   footerEmail: '',
   footerAddress: '',
   footerSocialLinks: {

@@ -318,7 +318,7 @@ export function StyledSelect({
       </button>
 
       <div
-        className={`absolute left-0 right-0 top-[calc(100%+4px)] z-50 max-h-56 overflow-y-auto rounded-xl border border-slate-200 bg-white p-1 shadow-xl transition-all duration-150 ease-out origin-top ${
+        className={`absolute left-0 top-[calc(100%+4px)] z-50 max-h-56 min-w-full w-max max-w-[280px] overflow-y-auto rounded-xl border border-slate-200 bg-white p-1 shadow-xl transition-all duration-150 ease-out origin-top ${
           open
             ? 'scale-y-100 opacity-100 pointer-events-auto'
             : 'scale-y-95 opacity-0 pointer-events-none'

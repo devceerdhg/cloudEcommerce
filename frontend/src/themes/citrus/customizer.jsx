@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { ArrowDown, ArrowUp, ExternalLink, Palette, Plus, RotateCcw, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, ExternalLink, Loader2, Palette, Plus, RotateCcw, Trash2, Upload, X } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { adminApi } from '../../api/admin.api';
 import { useAdminMockStore } from '../../store/adminMockStore';
 import { useConfirm } from '../../components/common/ConfirmDialog';
 import { IconPickerButton, StyledSelect } from '../../components/common/StyledControls';
@@ -40,6 +41,8 @@ function SectionCard({ title, children }) {
 export default function CitrusMeadowCustomizer() {
   const { confirm } = useConfirm();
   const [tab, setTab] = useState('header');
+  const [uploadingLogo, setUploadingLogo] = useState(false);
+  const [uploadingPayment, setUploadingPayment] = useState(false);
   const siteThemeConfig = useAdminMockStore((s) => s.siteThemeConfig);
   const updateCitrusConfig = useAdminMockStore((s) => s.updateCitrusConfig);
   const applyCitrusColorPreset = useAdminMockStore((s) => s.applyCitrusColorPreset);
@@ -602,6 +605,50 @@ export default function CitrusMeadowCustomizer() {
         const paymentBadges = Array.isArray(ctr.footerPaymentBadges)
           ? ctr.footerPaymentBadges
           : ['COD', 'bKash', 'Nagad', 'Visa', 'Mastercard'];
+        const customPaymentImages = Array.isArray(ctr.footerCustomPaymentImages)
+          ? ctr.footerCustomPaymentImages
+          : [];
+
+        const handleFooterLogoUpload = async (e) => {
+          const files = Array.from(e.target.files || []);
+          if (!files.length) return;
+          setUploadingLogo(true);
+          try {
+            const uploaded = await adminApi.uploadImages([files[0]]);
+            if (uploaded?.[0]?.url) {
+              upd({ footerLogoUrl: uploaded[0].url, showFooterLogo: true });
+              toast.success('Footer logo uploaded');
+            }
+          } catch (err) {
+            toast.error(err?.response?.data?.message || 'Logo upload failed');
+          } finally {
+            setUploadingLogo(false);
+            e.target.value = '';
+          }
+        };
+
+        const handlePaymentImageUpload = async (e) => {
+          const files = Array.from(e.target.files || []);
+          if (!files.length) return;
+          setUploadingPayment(true);
+          try {
+            const uploaded = await adminApi.uploadImages([files[0]]);
+            if (uploaded?.[0]?.url) {
+              upd({
+                footerCustomPaymentImages: [
+                  ...customPaymentImages,
+                  { id: `pm-${Date.now()}`, name: files[0].name.replace(/\.[^.]+$/, ''), imageUrl: uploaded[0].url },
+                ],
+              });
+              toast.success('Payment logo added');
+            }
+          } catch (err) {
+            toast.error(err?.response?.data?.message || 'Upload failed');
+          } finally {
+            setUploadingPayment(false);
+            e.target.value = '';
+          }
+        };
 
         const updateCol = (idx, patch) => {
           const next = footerColumns.map((c, i) => (i === idx ? { ...c, ...patch } : c));
@@ -712,14 +759,19 @@ export default function CitrusMeadowCustomizer() {
                             if (nextType === 'menu' && !col.menuSource) {
                               patch.menuSource = 'FOOTER_QUICK';
                             }
+                            if (nextType === 'map' && !col.mapHeight) {
+                              patch.mapHeight = 160;
+                              patch.mapRadius = 12;
+                            }
                             updateCol(idx, patch);
                           }}
                           options={[
-                            { value: 'brand', label: 'Brand / About' },
-                            { value: 'menu', label: 'Navigation Menu' },
-                            { value: 'trust', label: 'Trust & Info Lines' },
-                            { value: 'text', label: 'Custom Text' },
-                            { value: 'social', label: 'Social Links' },
+                            { value: 'brand', label: 'Brand' },
+                            { value: 'menu', label: 'Menu' },
+                            { value: 'trust', label: 'Trust' },
+                            { value: 'text', label: 'Text' },
+                            { value: 'social', label: 'Social' },
+                            { value: 'map', label: 'Map Embed' },
                           ]}
                         />
                       </div>
@@ -736,6 +788,58 @@ export default function CitrusMeadowCustomizer() {
 
                     {col.type === 'brand' && (
                       <div className="space-y-2 border-t border-slate-100 pt-2">
+                        {/* Custom Footer Logo Upload */}
+                        <div className="space-y-1.5 rounded-lg border border-slate-200 bg-slate-50 p-2">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-[10px] font-bold text-slate-600">
+                              Custom Footer Logo (optional)
+                            </span>
+                            {ctr.footerLogoUrl && (
+                              <button
+                                type="button"
+                                onClick={() => upd({ footerLogoUrl: '' })}
+                                className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-rose-600 hover:underline"
+                              >
+                                <X className="h-2.5 w-2.5" /> Clear
+                              </button>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-1.5">
+                            <input
+                              value={ctr.footerLogoUrl || ''}
+                              onChange={(e) => upd({ footerLogoUrl: e.target.value })}
+                              placeholder="Uses main site logo if empty"
+                              className="min-w-0 flex-1 rounded-md border border-slate-200 bg-white px-2 py-1 text-[10.5px]"
+                            />
+                            <label className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-md bg-slate-900 px-2 py-1 text-[10px] font-bold text-white hover:bg-slate-800">
+                              {uploadingLogo ? (
+                                <Loader2 className="h-3 w-3 animate-spin" />
+                              ) : (
+                                <Upload className="h-3 w-3" />
+                              )}
+                              <span>Upload</span>
+                              <input type="file" accept="image/*" onChange={handleFooterLogoUpload} className="hidden" />
+                            </label>
+                          </div>
+                          <div>
+                            <label className="mb-0.5 block text-[10px] font-semibold text-slate-500">
+                              Logo Max Height ({Number(ctr.footerLogoMaxHeight) || 40}px)
+                            </label>
+                            <input
+                              type="range"
+                              min={24}
+                              max={80}
+                              step={2}
+                              value={Number(ctr.footerLogoMaxHeight) || 40}
+                              onChange={(e) => upd({ footerLogoMaxHeight: Number(e.target.value) })}
+                              className="w-full accent-[#5F9C3F]"
+                            />
+                          </div>
+                          <p className="text-[9.5px] text-slate-500">
+                            When a logo is present, only the logo shows (no site name beside it).
+                          </p>
+                        </div>
+
                         <textarea
                           rows={2}
                           value={ctr.footerDescription ?? ''}
@@ -743,6 +847,19 @@ export default function CitrusMeadowCustomizer() {
                           placeholder="Short store description..."
                           className="w-full rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5 text-[11px]"
                         />
+
+                        <div>
+                          <label className="mb-0.5 block text-[10px] font-semibold text-slate-500">
+                            Hotline Number (leave empty to use Header hotline)
+                          </label>
+                          <input
+                            value={ctr.footerHotlineText ?? ''}
+                            onChange={(e) => upd({ footerHotlineText: e.target.value })}
+                            placeholder={ctr.hotlineText || '+880 1700-000000'}
+                            className="w-full rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-[11px]"
+                          />
+                        </div>
+
                         <div className="grid grid-cols-2 gap-1.5">
                           <input
                             value={ctr.footerEmail || ''}
@@ -867,6 +984,53 @@ export default function CitrusMeadowCustomizer() {
                         />
                       </div>
                     )}
+
+                    {col.type === 'map' && (
+                      <div className="space-y-2 border-t border-slate-100 pt-2">
+                        <div>
+                          <label className="mb-0.5 block text-[10px] font-semibold text-slate-500">
+                            Google Maps Embed URL or &lt;iframe&gt; Code
+                          </label>
+                          <textarea
+                            rows={2}
+                            value={col.mapEmbed || ''}
+                            onChange={(e) => updateCol(idx, { mapEmbed: e.target.value })}
+                            placeholder="https://www.google.com/maps/embed?..."
+                            className="w-full rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5 font-mono text-[10.5px]"
+                          />
+                        </div>
+                        <div className="grid grid-cols-2 gap-2">
+                          <div>
+                            <label className="mb-0.5 block text-[10px] font-semibold text-slate-500">
+                              Height ({Number(col.mapHeight) || 160}px)
+                            </label>
+                            <input
+                              type="range"
+                              min={120}
+                              max={340}
+                              step={10}
+                              value={Number(col.mapHeight) || 160}
+                              onChange={(e) => updateCol(idx, { mapHeight: Number(e.target.value) })}
+                              className="w-full accent-[#5F9C3F]"
+                            />
+                          </div>
+                          <div>
+                            <label className="mb-0.5 block text-[10px] font-semibold text-slate-500">
+                              Radius ({Number(col.mapRadius ?? 12)}px)
+                            </label>
+                            <input
+                              type="range"
+                              min={0}
+                              max={24}
+                              step={2}
+                              value={Number(col.mapRadius ?? 12)}
+                              onChange={(e) => updateCol(idx, { mapRadius: Number(e.target.value) })}
+                              className="w-full accent-[#5F9C3F]"
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 ))}
               </div>
@@ -928,15 +1092,55 @@ export default function CitrusMeadowCustomizer() {
                 />
               </div>
 
+              <div>
+                <label className="mb-1.5 block text-[10.5px] font-semibold text-slate-600">Bottom Bar Alignment</label>
+                <div className="grid grid-cols-4 gap-1.5">
+                  {[
+                    { id: 'between', label: 'Split' },
+                    { id: 'left', label: 'Left' },
+                    { id: 'center', label: 'Center' },
+                    { id: 'right', label: 'Right' },
+                  ].map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => upd({ footerBottomAlign: opt.id })}
+                      className={`rounded-lg border py-1.5 text-[10.5px] font-bold transition ${
+                        (ctr.footerBottomAlign || 'between') === opt.id
+                          ? 'border-[#5F9C3F] bg-[#EFF5E8] text-[#1F3314]'
+                          : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
               <div className="grid grid-cols-2 gap-2">
                 <ColorField label="Bottom Bg" value={ctr.footerBottomBgColor === 'transparent' ? '#45782B' : ctr.footerBottomBgColor} fallback="#45782B" onChange={(v) => upd({ footerBottomBgColor: v })} />
                 <ColorField label="Bottom Text" value={ctr.footerBottomTextColor} fallback="#E5F0DC" onChange={(v) => upd({ footerBottomTextColor: v })} />
               </div>
 
               <label className="flex cursor-pointer items-center justify-between rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-700">
-                <span>Show Payment Badges</span>
+                <span>Show Payment Logos</span>
                 <input type="checkbox" checked={ctr.footerShowPaymentBadges !== false} onChange={(e) => upd({ footerShowPaymentBadges: e.target.checked })} />
               </label>
+
+              <div>
+                <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">
+                  Payment Logo Height ({Number(ctr.footerPaymentLogoHeight) || 24}px · max 40px)
+                </label>
+                <input
+                  type="range"
+                  min={18}
+                  max={40}
+                  step={2}
+                  value={Number(ctr.footerPaymentLogoHeight) || 24}
+                  onChange={(e) => upd({ footerPaymentLogoHeight: Number(e.target.value) })}
+                  className="w-full accent-[#5F9C3F]"
+                />
+              </div>
 
               <div className="flex flex-wrap gap-1.5">
                 {['COD', 'bKash', 'Nagad', 'Rocket', 'Visa', 'Mastercard'].map((badge) => {
@@ -956,6 +1160,43 @@ export default function CitrusMeadowCustomizer() {
                     </button>
                   );
                 })}
+              </div>
+
+              {/* Custom Payment Method Images */}
+              <div className="space-y-2 rounded-lg border border-slate-200 bg-white p-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <p className="text-[10.5px] font-bold text-slate-700">Custom Payment Logos</p>
+                    <p className="text-[9.5px] text-slate-500">Recommended max height: 24–28px (PNG/WebP/SVG)</p>
+                  </div>
+                  <label className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-md bg-slate-900 px-2.5 py-1.5 text-[10px] font-bold text-white hover:bg-slate-800">
+                    {uploadingPayment ? <Loader2 className="h-3 w-3 animate-spin" /> : <Upload className="h-3 w-3" />}
+                    <span>Add</span>
+                    <input type="file" accept="image/*" onChange={handlePaymentImageUpload} className="hidden" />
+                  </label>
+                </div>
+
+                {customPaymentImages.length > 0 && (
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    {customPaymentImages.map((pm, idx) => (
+                      <div key={pm.id || idx} className="group relative flex items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-1.5 py-1">
+                        <img src={pm.imageUrl} alt={pm.name || 'Payment'} className="h-6 w-auto max-w-[60px] object-contain" />
+                        <button
+                          type="button"
+                          onClick={() =>
+                            upd({
+                              footerCustomPaymentImages: customPaymentImages.filter((_, j) => j !== idx),
+                            })
+                          }
+                          className="rounded p-0.5 text-rose-500 hover:bg-rose-100"
+                          title="Remove"
+                        >
+                          <X className="h-3 w-3" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             </SectionCard>
           </div>
