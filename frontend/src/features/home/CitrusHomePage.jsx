@@ -601,7 +601,7 @@ export function CitrusHomePage() {
                   key={camp._id}
                   to={`/campaign/${camp.slug}`}
                   style={{ borderRadius: `${campRadius}px`, borderColor: line }}
-                  className={`group relative flex flex-col justify-between overflow-hidden border bg-ink text-white shadow-md transition hover:-translate-y-0.5 hover:shadow-xl ${
+                  className={`group relative flex flex-col justify-between overflow-hidden border bg-ink text-white shadow-md transition hover:-translate-y-0.5 ${
                     campLayout === 'one-row' ? 'min-h-[175px] p-5 sm:min-h-[190px]' : 'min-h-[260px] p-6 sm:p-8'
                   }`}
                 >
@@ -725,7 +725,7 @@ export function CitrusHomePage() {
                       borderColor: ctr.catCardBorderColor || line,
                       borderRadius: `${Math.min(Number(ctr.catCardRadius ?? 18), 24)}px`,
                     }}
-                    className={`group flex items-center gap-3 border-2 p-2.5 transition hover:-translate-y-0.5 hover:border-[#7BB662] hover:shadow-md ${
+                    className={`group flex items-center gap-3 border-2 p-2.5 transition hover:-translate-y-0.5 hover:border-[#7BB662] ${
                       isCarousel ? 'w-[200px] shrink-0 snap-start sm:w-[220px]' : ''
                     }`}
                   >
@@ -769,7 +769,7 @@ export function CitrusHomePage() {
                         backgroundColor: tint,
                         borderColor: ctr.catCardBorderColor || line,
                       }}
-                      className="aspect-square w-full max-w-[140px] overflow-hidden rounded-full border-2 p-1 shadow-xs transition group-hover:border-[#7BB662] group-hover:shadow-md"
+                      className="aspect-square w-full max-w-[140px] overflow-hidden rounded-full border-2 p-1 shadow-xs transition group-hover:border-[#7BB662]"
                     >
                       <div className="h-full w-full overflow-hidden rounded-full bg-white">
                         {cat.image ? (
@@ -805,7 +805,7 @@ export function CitrusHomePage() {
                     borderColor: ctr.catCardBorderColor || line,
                     borderRadius: `${Number(ctr.catCardRadius ?? 24)}px`,
                   }}
-                  className={`group flex flex-col items-center border-2 p-3 text-center transition hover:-translate-y-0.5 hover:border-[#7BB662] hover:shadow-md ${
+                  className={`group flex flex-col items-center border-2 p-3 text-center transition hover:-translate-y-0.5 hover:border-[#7BB662] ${
                     isCarousel ? 'w-[165px] shrink-0 snap-start sm:w-[195px]' : ''
                   }`}
                 >

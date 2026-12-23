@@ -1195,7 +1195,7 @@ html[data-site-theme="citrus"] main a.group {
 
 html[data-site-theme="citrus"] main a.group:hover {
   border-color: var(--citrus-secondary, #7BB662) !important;
-  box-shadow: 0 14px 32px -18px rgba(95, 156, 63, 0.34) !important;
+  box-shadow: none !important;
 }
 
 html[data-site-theme="citrus"] main input:focus,
