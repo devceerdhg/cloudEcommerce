@@ -306,13 +306,13 @@ export function ProductDetailsPage() {
       {isCitrusProduct && ctr.productBannerNote && (
         <div
           style={{
-            backgroundColor: ctr.tintColor || '#EFF5E8',
+            backgroundColor: ctr.productBannerBg || ctr.tintColor || '#EFF5E8',
             borderColor: ctr.lineColor || '#D6E4C9',
-            color: ctr.inkColor || '#1F3314',
+            color: ctr.productBannerTextColor || ctr.inkColor || '#1F3314',
           }}
           className="mb-5 flex items-center gap-2 rounded-2xl border px-4 py-2.5 text-xs font-semibold"
         >
-          <Sparkles className="h-4 w-4 shrink-0" style={{ color: ctr.primaryColor || '#5F9C3F' }} />
+          <Sparkles className="h-4 w-4 shrink-0" style={{ color: ctr.productBannerTextColor || ctr.primaryColor || '#5F9C3F' }} />
           <span>{ctr.productBannerNote}</span>
         </div>
       )}

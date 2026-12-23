@@ -2997,28 +2997,250 @@ export default function CitrusMeadowCustomizer() {
 
       {/* PRODUCT */}
       {tab === 'product' && (
-        <SectionCard title="Single Product Page">
-          <div>
-            <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Optional Top Promo Note</label>
-            <input value={ctr.productBannerNote || ''} onChange={(e) => upd({ productBannerNote: e.target.value })} placeholder="e.g., Free delivery over ৳1,500!" className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
-          </div>
-          <div>
-            <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Delivery Trust Badge</label>
-            <input value={ctr.productDeliveryBadge || ''} onChange={(e) => upd({ productDeliveryBadge: e.target.value })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
-          </div>
-          <div>
-            <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Purity / Quality Badge</label>
-            <input value={ctr.productPurityBadge || ''} onChange={(e) => upd({ productPurityBadge: e.target.value })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
-          </div>
-          <div>
-            <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Payment / COD Badge</label>
-            <input value={ctr.productCodBadge || ''} onChange={(e) => upd({ productCodBadge: e.target.value })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
-          </div>
-          <label className="flex cursor-pointer items-center justify-between rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-700">
-            <span>Show Trust &amp; Guarantee Strip</span>
-            <input type="checkbox" checked={ctr.productShowTrustStrip !== false} onChange={(e) => upd({ productShowTrustStrip: e.target.checked })} />
-          </label>
-        </SectionCard>
+        <div className="space-y-3">
+          {/* 1. Promo Note & Trust Strip */}
+          <SectionCard title="Promo Note & Trust Strip">
+            <div>
+              <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Optional Top Promo Note</label>
+              <input value={ctr.productBannerNote || ''} onChange={(e) => upd({ productBannerNote: e.target.value })} placeholder="e.g., Free delivery over ৳1,500!" className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <ColorField label="Promo Bg" value={ctr.productBannerBg} fallback={ctr.tintColor || '#EFF5E8'} onChange={(v) => upd({ productBannerBg: v })} />
+              <ColorField label="Promo Text" value={ctr.productBannerTextColor} fallback={ctr.inkColor || '#1F3314'} onChange={(v) => upd({ productBannerTextColor: v })} />
+            </div>
+            <label className="flex cursor-pointer items-center justify-between rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-700">
+              <span>Show Bottom Trust Strip</span>
+              <input type="checkbox" checked={ctr.productShowTrustStrip !== false} onChange={(e) => upd({ productShowTrustStrip: e.target.checked })} />
+            </label>
+            {ctr.productShowTrustStrip !== false && (
+              <>
+                <div>
+                  <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Delivery Trust Badge</label>
+                  <input value={ctr.productDeliveryBadge || ''} onChange={(e) => upd({ productDeliveryBadge: e.target.value })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
+                </div>
+                <div>
+                  <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Purity / Quality Badge</label>
+                  <input value={ctr.productPurityBadge || ''} onChange={(e) => upd({ productPurityBadge: e.target.value })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
+                </div>
+                <div>
+                  <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Payment / COD Badge</label>
+                  <input value={ctr.productCodBadge || ''} onChange={(e) => upd({ productCodBadge: e.target.value })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
+                </div>
+              </>
+            )}
+          </SectionCard>
+
+          {/* 2. Layout & Gallery */}
+          <SectionCard title="Layout & Gallery">
+            <div>
+              <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Page Layout Preset</label>
+              <StyledSelect
+                value={ctr.productPagePreset || 'standard'}
+                onChange={(v) => upd({ productPagePreset: v })}
+                options={[
+                  { value: 'standard', label: 'Standard Split (6 / 6)' },
+                  { value: 'wide-gallery', label: 'Wide Gallery (7 / 5)' },
+                  { value: 'sticky-gallery', label: 'Sticky Gallery on Scroll' },
+                ]}
+              />
+            </div>
+            <div>
+              <label className="mb-1.5 block text-[10.5px] font-semibold text-slate-600">Gallery Position (Desktop)</label>
+              <div className="grid grid-cols-2 gap-1.5">
+                {[
+                  { id: 'left', label: 'Left Side' },
+                  { id: 'right', label: 'Right Side' },
+                ].map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => upd({ productGalleryPosition: opt.id })}
+                    className={`rounded-lg border py-1.5 text-xs font-bold transition ${
+                      (ctr.productGalleryPosition || 'left') === opt.id
+                        ? 'border-[#5F9C3F] bg-[#5F9C3F] text-white'
+                        : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Info Panel Style</label>
+                <StyledSelect
+                  value={ctr.productInfoBoxStyle || 'card'}
+                  onChange={(v) => upd({ productInfoBoxStyle: v })}
+                  options={[
+                    { value: 'card', label: 'Bordered Card' },
+                    { value: 'flat', label: 'Clean Flat' },
+                  ]}
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Gallery Radius (px)</label>
+                <input type="number" min={0} max={48} value={ctr.productGalleryRadius ?? 28} onChange={(e) => upd({ productGalleryRadius: Number(e.target.value) })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
+              </div>
+            </div>
+            <label className="flex cursor-pointer items-center justify-between rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-700">
+              <span>Show Breadcrumb</span>
+              <input type="checkbox" checked={ctr.productShowBreadcrumb !== false} onChange={(e) => upd({ productShowBreadcrumb: e.target.checked })} />
+            </label>
+            <label className="flex cursor-pointer items-center justify-between rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-700">
+              <span>Show Image Thumbnails</span>
+              <input type="checkbox" checked={ctr.productShowThumbnails !== false} onChange={(e) => upd({ productShowThumbnails: e.target.checked })} />
+            </label>
+            {ctr.productShowThumbnails !== false && (
+              <div>
+                <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Thumbnail Size</label>
+                <StyledSelect
+                  value={ctr.productThumbSize || 'md'}
+                  onChange={(v) => upd({ productThumbSize: v })}
+                  options={[
+                    { value: 'sm', label: 'Small' },
+                    { value: 'md', label: 'Medium' },
+                    { value: 'lg', label: 'Large' },
+                  ]}
+                />
+              </div>
+            )}
+          </SectionCard>
+
+          {/* 3. Title, Meta & Price Box */}
+          <SectionCard title="Title, Meta & Price Box">
+            <label className="flex cursor-pointer items-center justify-between rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-700">
+              <span>Show Brand / Category Eyebrow</span>
+              <input type="checkbox" checked={ctr.productShowEyebrow !== false} onChange={(e) => upd({ productShowEyebrow: e.target.checked })} />
+            </label>
+            <label className="flex cursor-pointer items-center justify-between rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-700">
+              <span>Show Star Rating &amp; Reviews</span>
+              <input type="checkbox" checked={ctr.productShowRating !== false} onChange={(e) => upd({ productShowRating: e.target.checked })} />
+            </label>
+            <label className="flex cursor-pointer items-center justify-between rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-700">
+              <span>Show Stock Status Badge</span>
+              <input type="checkbox" checked={ctr.productShowStockBadge !== false} onChange={(e) => upd({ productShowStockBadge: e.target.checked })} />
+            </label>
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Title Size (px)</label>
+                <input type="number" min={18} max={52} value={ctr.productTitleSize ?? 32} onChange={(e) => upd({ productTitleSize: Number(e.target.value) || 32 })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
+              </div>
+              <div>
+                <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Price Size (px)</label>
+                <input type="number" min={18} max={48} value={ctr.productPriceSize ?? 30} onChange={(e) => upd({ productPriceSize: Number(e.target.value) || 30 })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
+              </div>
+              <div>
+                <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Price Box Radius (px)</label>
+                <input type="number" min={0} max={40} value={ctr.productPriceBoxRadius ?? 24} onChange={(e) => upd({ productPriceBoxRadius: Number(e.target.value) })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
+              </div>
+              <div>
+                <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Discount Label Prefix</label>
+                <input value={ctr.productSaveBadgePrefix ?? 'Save'} onChange={(e) => upd({ productSaveBadgePrefix: e.target.value })} placeholder="Save" className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
+              </div>
+              <ColorField label="Price Box Bg" value={ctr.productPriceBoxBg} fallback="#FFFCE0" onChange={(v) => upd({ productPriceBoxBg: v })} />
+              <ColorField label="Price Box Border" value={ctr.productPriceBoxBorder} fallback={ctr.lineColor || '#D6E4C9'} onChange={(v) => upd({ productPriceBoxBorder: v })} />
+              <ColorField label="Price Text Color" value={ctr.productPriceColor} fallback={ctr.inkColor || '#1F3314'} onChange={(v) => upd({ productPriceColor: v })} />
+            </div>
+          </SectionCard>
+
+          {/* 4. Inline Perks & CTA Buttons */}
+          <SectionCard title="Inline Perks & CTA Buttons">
+            <label className="flex cursor-pointer items-center justify-between rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-700">
+              <span>Show 3 Mini Perks Strip</span>
+              <input type="checkbox" checked={ctr.productShowInlinePerks !== false} onChange={(e) => upd({ productShowInlinePerks: e.target.checked })} />
+            </label>
+            {ctr.productShowInlinePerks !== false && (
+              <div className="space-y-1.5">
+                <input value={ctr.productPerk1 ?? ''} onChange={(e) => upd({ productPerk1: e.target.value })} placeholder="Perk 1 (e.g., Farm-Direct Freshness)" className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
+                <input value={ctr.productPerk2 ?? ''} onChange={(e) => upd({ productPerk2: e.target.value })} placeholder="Perk 2 (e.g., Zero Chemicals)" className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
+                <input value={ctr.productPerk3 ?? ''} onChange={(e) => upd({ productPerk3: e.target.value })} placeholder="Perk 3 (e.g., Express Delivery)" className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
+              </div>
+            )}
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Add to Cart Label</label>
+                <input value={ctr.productAddToCartLabel ?? ''} onChange={(e) => upd({ productAddToCartLabel: e.target.value })} placeholder="Add to Basket" className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
+              </div>
+              <div>
+                <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Buy Now Label</label>
+                <input value={ctr.productBuyNowLabel ?? ''} onChange={(e) => upd({ productBuyNowLabel: e.target.value })} placeholder="Buy Now" className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
+              </div>
+              <div>
+                <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Button Radius (px)</label>
+                <input type="number" min={0} max={999} value={ctr.productButtonRadius ?? 999} onChange={(e) => upd({ productButtonRadius: Number(e.target.value) })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <ColorField label="Add Btn Bg" value={ctr.productAddBtnBg} fallback={ctr.primaryColor || '#5F9C3F'} onChange={(v) => upd({ productAddBtnBg: v })} />
+              <ColorField label="Add Btn Text" value={ctr.productAddBtnText} fallback="#FFFFFF" onChange={(v) => upd({ productAddBtnText: v })} />
+              <ColorField label="Buy Btn Bg" value={ctr.productBuyBtnBg} fallback={ctr.accentColor || '#FFE134'} onChange={(v) => upd({ productBuyBtnBg: v })} />
+              <ColorField label="Buy Btn Text" value={ctr.productBuyBtnText} fallback={ctr.inkColor || '#1F3314'} onChange={(v) => upd({ productBuyBtnText: v })} />
+            </div>
+            <label className="flex cursor-pointer items-center justify-between rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-700">
+              <span>Show Buy Now Button</span>
+              <input type="checkbox" checked={ctr.productShowBuyNow !== false} onChange={(e) => upd({ productShowBuyNow: e.target.checked })} />
+            </label>
+            <label className="flex cursor-pointer items-center justify-between rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-700">
+              <span>Show Wishlist Heart Button</span>
+              <input type="checkbox" checked={ctr.productShowWishlistBtn !== false} onChange={(e) => upd({ productShowWishlistBtn: e.target.checked })} />
+            </label>
+          </SectionCard>
+
+          {/* 5. Content Sections */}
+          <SectionCard title="Content Sections & Visibility">
+            <label className="flex cursor-pointer items-center justify-between rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-700">
+              <span>Show Product Description</span>
+              <input type="checkbox" checked={ctr.productShowDescription !== false} onChange={(e) => upd({ productShowDescription: e.target.checked })} />
+            </label>
+            <label className="flex cursor-pointer items-center justify-between rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-700">
+              <span>Show Delivery &amp; Payment Summary</span>
+              <input type="checkbox" checked={ctr.productShowDeliverySummary !== false} onChange={(e) => upd({ productShowDeliverySummary: e.target.checked })} />
+            </label>
+            <label className="flex cursor-pointer items-center justify-between rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-700">
+              <span>Show Social Share Bar</span>
+              <input type="checkbox" checked={ctr.productShowShareBar !== false} onChange={(e) => upd({ productShowShareBar: e.target.checked })} />
+            </label>
+            <label className="flex cursor-pointer items-center justify-between rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-700">
+              <span>Show Specifications Table</span>
+              <input type="checkbox" checked={ctr.productShowSpecifications !== false} onChange={(e) => upd({ productShowSpecifications: e.target.checked })} />
+            </label>
+            <label className="flex cursor-pointer items-center justify-between rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-700">
+              <span>Show Customer Reviews</span>
+              <input type="checkbox" checked={ctr.productShowReviews !== false} onChange={(e) => upd({ productShowReviews: e.target.checked })} />
+            </label>
+            <label className="flex cursor-pointer items-center justify-between rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-700">
+              <span>Show Mobile Sticky Add Bar</span>
+              <input type="checkbox" checked={ctr.productShowStickyMobileBar !== false} onChange={(e) => upd({ productShowStickyMobileBar: e.target.checked })} />
+            </label>
+          </SectionCard>
+
+          {/* 6. Related & Recently Viewed */}
+          <SectionCard title="Related & Recently Viewed">
+            <label className="flex cursor-pointer items-center justify-between rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-700">
+              <span>Show Related Products</span>
+              <input type="checkbox" checked={ctr.productShowRelated !== false} onChange={(e) => upd({ productShowRelated: e.target.checked })} />
+            </label>
+            <label className="flex cursor-pointer items-center justify-between rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-700">
+              <span>Show Recently Viewed</span>
+              <input type="checkbox" checked={ctr.productShowRecentlyViewed !== false} onChange={(e) => upd({ productShowRecentlyViewed: e.target.checked })} />
+            </label>
+            <div>
+              <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Related / Recent Card Design</label>
+              <StyledSelect
+                value={ctr.productRelatedCardStyle || 'theme-default'}
+                onChange={(v) => upd({ productRelatedCardStyle: v })}
+                options={[
+                  { value: 'theme-default', label: 'Theme Default (Use Store Setting)' },
+                  { value: 'default', label: 'Classic Minimal' },
+                  { value: 'action-buttons', label: 'Add To Cart + Quick Order' },
+                  { value: 'editorial-overlay', label: 'Boutique Editorial' },
+                  { value: 'compact-dual', label: 'Spec + Dual Pill CTA' },
+                ]}
+              />
+            </div>
+          </SectionCard>
+        </div>
       )}
 
       {/* Shared Media Library Gallery Picker */}

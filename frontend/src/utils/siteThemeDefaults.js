@@ -923,12 +923,53 @@ export const DEFAULT_CITRUS_CONFIG = {
   archiveEmptyTitle: 'No matching pieces',
   archiveEmptySubtitle: 'Try adjusting your filters or searching with a different keyword.',
 
-  // Single Product Page Copy
+  // Single Product Page Copy & Versatile Customization
   productShowTrustStrip: true,
   productDeliveryBadge: 'Fast nationwide home delivery',
   productPurityBadge: '100% authentic & quality checked',
   productCodBadge: 'COD · bKash · Nagad · Card accepted',
   productBannerNote: '',
+  productBannerBg: '',
+  productBannerTextColor: '',
+  productPagePreset: 'standard', // 'standard' | 'wide-gallery' | 'sticky-gallery'
+  productGalleryPosition: 'left', // 'left' | 'right'
+  productInfoBoxStyle: 'card', // 'card' | 'flat'
+  productGalleryRadius: 28,
+  productShowBreadcrumb: true,
+  productShowThumbnails: true,
+  productThumbSize: 'md', // 'sm' | 'md' | 'lg'
+  productShowEyebrow: true,
+  productShowRating: true,
+  productShowStockBadge: true,
+  productTitleSize: 32,
+  productPriceSize: 30,
+  productPriceBoxBg: '#FFFCE0',
+  productPriceBoxBorder: '',
+  productPriceBoxRadius: 24,
+  productPriceColor: '',
+  productSaveBadgePrefix: 'Save',
+  productShowInlinePerks: true,
+  productPerk1: 'Farm-Direct Freshness',
+  productPerk2: 'Zero Chemicals',
+  productPerk3: 'Express Delivery',
+  productAddToCartLabel: 'Add to Basket',
+  productBuyNowLabel: 'Buy Now',
+  productShowBuyNow: true,
+  productShowWishlistBtn: true,
+  productButtonRadius: 999,
+  productAddBtnBg: '',
+  productAddBtnText: '#FFFFFF',
+  productBuyBtnBg: '#FFE134',
+  productBuyBtnText: '',
+  productShowDescription: true,
+  productShowDeliverySummary: true,
+  productShowShareBar: true,
+  productShowSpecifications: true,
+  productShowReviews: true,
+  productShowStickyMobileBar: true,
+  productShowRelated: true,
+  productRelatedCardStyle: 'theme-default', // 'theme-default' | 'default' | 'action-buttons' | 'editorial-overlay' | 'compact-dual'
+  productShowRecentlyViewed: true,
 
   // Hero Mode, Design & Styling
   showHero: true,

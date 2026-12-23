@@ -1,6 +1,7 @@
 import { Heart, Minus, Plus, ShoppingBag, Star, Zap, ShieldCheck, Truck, RotateCcw } from 'lucide-react';
 import { formatPrice } from '../../../utils/formatPrice';
 import { useAdminMockStore } from '../../../store/adminMockStore';
+import { DEFAULT_CITRUS_CONFIG } from '../../../utils/siteThemeDefaults';
 import { getThemePageMeta } from '../../../utils/themePageStyles';
 import { ProductReviews } from '../../../components/shop/ProductReviews';
 import { StickyMobileAddBar } from '../components/StickyMobileAddBar';
@@ -38,6 +39,7 @@ export function DefaultProductLayout({
   onToggleWishlist,
 }) {
   const activeTheme = useAdminMockStore((s) => s.siteThemeConfig?.activeTheme || 'default');
+  const ctr = useAdminMockStore((s) => s.siteThemeConfig?.citrus) || DEFAULT_CITRUS_CONFIG;
   const meta = getThemePageMeta(activeTheme);
   const isFashion = activeTheme === 'fashion';
   const isMarketplace = activeTheme === 'marketplace';
@@ -112,10 +114,51 @@ export function DefaultProductLayout({
     : isMint
     ? 'space-y-5 rounded-[30px] border border-[#CBE0D5] bg-white/95 p-5 shadow-[0_16px_36px_-22px_rgba(28,91,71,0.22)] sm:p-7 lg:col-span-6'
     : isCitrus
-    ? 'space-y-5 rounded-[30px] border-2 border-[#D6E4C9] bg-white p-5 sm:p-7 lg:col-span-6'
+    ? 'rounded-[30px] border-2 border-[#D6E4C9] bg-white p-5 sm:p-7'
     : isOrganic
     ? 'space-y-5 rounded-3xl border border-[#DCE4D8] bg-white p-5 sm:p-7 lg:col-span-6'
     : 'space-y-5 lg:col-span-6';
+
+  const citrusPreset = isCitrus ? ctr.productPagePreset || 'standard' : 'standard';
+  const citrusGalleryCol =
+    isCitrus && citrusPreset === 'wide-gallery'
+      ? 'lg:col-span-7'
+      : 'lg:col-span-6';
+  const citrusInfoCol =
+    isCitrus && citrusPreset === 'wide-gallery'
+      ? 'lg:col-span-5'
+      : 'lg:col-span-6';
+  const citrusGalleryOrder =
+    isCitrus && ctr.productGalleryPosition === 'right' ? 'lg:order-2' : '';
+  const citrusInfoOrder =
+    isCitrus && ctr.productGalleryPosition === 'right' ? 'lg:order-1' : '';
+  const citrusThumbClass =
+    ctr.productThumbSize === 'sm'
+      ? 'h-16 w-14'
+      : ctr.productThumbSize === 'lg'
+        ? 'h-24 w-20'
+        : 'h-20 w-16';
+  const citrusBtnRadius = isCitrus ? `${Number(ctr.productButtonRadius ?? 999)}px` : undefined;
+  const citrusGalleryRadius = isCitrus ? `${Number(ctr.productGalleryRadius ?? 28)}px` : undefined;
+  const citrusAddBtnStyle = isCitrus
+    ? {
+        borderRadius: citrusBtnRadius,
+        backgroundColor: ctr.productAddBtnBg || ctr.primaryColor || '#5F9C3F',
+        color: ctr.productAddBtnText || '#FFFFFF',
+      }
+    : undefined;
+  const citrusBuyBtnStyle = isCitrus
+    ? {
+        borderRadius: citrusBtnRadius,
+        backgroundColor: ctr.productBuyBtnBg || ctr.accentColor || '#FFE134',
+        color: ctr.productBuyBtnText || ctr.inkColor || '#1F3314',
+      }
+    : undefined;
+  const citrusEffectiveInfoWrapClass = isCitrus
+    ? ctr.productInfoBoxStyle === 'flat'
+      ? `space-y-5 p-1 ${citrusInfoCol} ${citrusInfoOrder}`
+      : `space-y-5 ${infoWrapClass} ${citrusInfoCol} ${citrusInfoOrder}`
+    : infoWrapClass;
 
   const buyNowClass = isFashion
     ? 'rounded-none border border-ink bg-transparent text-ink hover:bg-ink hover:text-canvas'
@@ -156,7 +199,11 @@ export function DefaultProductLayout({
     : isOrganic
     ? ['100% Pure & Lab-Tested', 'Sealed Fresh Jar', 'Cash on Delivery']
     : isCitrus
-    ? ['Farm-Direct Freshness', 'Zero Chemicals', 'Express Delivery']
+    ? [
+        ctr.productPerk1 ?? 'Farm-Direct Freshness',
+        ctr.productPerk2 ?? 'Zero Chemicals',
+        ctr.productPerk3 ?? 'Express Delivery',
+      ].filter(Boolean)
     : isHarvest
     ? ['Pure Organic Batch', '7-Day Replacement', '64 Districts COD']
     : isFashion
@@ -169,13 +216,22 @@ export function DefaultProductLayout({
 
   return (
     <div className="space-y-12 pb-20 md:pb-4">
-      <ProductBreadcrumb product={product} />
+      {(!isCitrus || ctr.productShowBreadcrumb !== false) && <ProductBreadcrumb product={product} />}
 
       {/* Product Main */}
       <div className="grid gap-8 lg:grid-cols-12 lg:gap-10">
         {/* Image Gallery */}
-        <div className="space-y-3 lg:col-span-6">
-          <div className={isFashion ? 'border border-line bg-white p-1' : isMegaBazaar ? 'rounded-lg border border-slate-200 bg-white p-1' : isTechMall ? 'rounded-xl border border-slate-800 bg-[#0F172A] p-1.5' : isVelvetMart ? 'rounded-[28px] border border-indigo-100 bg-white p-1.5 shadow-sm' : isCitrus ? 'rounded-[28px] border-2 border-[#D6E4C9] bg-white p-1.5' : isHarvest ? 'rounded-[30px] bg-gradient-to-br from-[#059669]/25 via-[#F59E0B]/20 to-[#F43F5E]/25 p-1.5' : ''}>
+        <div
+          className={`space-y-3 ${isCitrus ? `${citrusGalleryCol} ${citrusGalleryOrder} ${citrusPreset === 'sticky-gallery' ? 'lg:sticky lg:top-24 lg:self-start' : ''}` : 'lg:col-span-6'}`}
+        >
+          <div
+            style={
+              isCitrus
+                ? { borderRadius: citrusGalleryRadius, borderColor: ctr.lineColor || '#D6E4C9' }
+                : undefined
+            }
+            className={isFashion ? 'border border-line bg-white p-1' : isMegaBazaar ? 'rounded-lg border border-slate-200 bg-white p-1' : isTechMall ? 'rounded-xl border border-slate-800 bg-[#0F172A] p-1.5' : isVelvetMart ? 'rounded-[28px] border border-indigo-100 bg-white p-1.5 shadow-sm' : isCitrus ? 'border-2 bg-white p-1.5 overflow-hidden' : isHarvest ? 'rounded-[30px] bg-gradient-to-br from-[#059669]/25 via-[#F59E0B]/20 to-[#F43F5E]/25 p-1.5' : ''}
+          >
             <SwipeableProductImage
               images={images}
               selectedIdx={selectedImageIdx}
@@ -185,14 +241,14 @@ export function DefaultProductLayout({
             />
           </div>
 
-          {images.length > 1 && (
+          {images.length > 1 && (!isCitrus || ctr.productShowThumbnails !== false) && (
             <div className="flex gap-3 overflow-x-auto pb-1">
               {images.map((img, idx) => (
                 <button
                   key={idx}
                   type="button"
                   onClick={() => setSelectedImageIdx(idx)}
-                  className={`h-20 w-16 shrink-0 overflow-hidden border-2 transition ${thumbRadius} ${
+                  className={`${isCitrus ? citrusThumbClass : 'h-20 w-16'} shrink-0 overflow-hidden border-2 transition ${thumbRadius} ${
                     selectedImageIdx === idx
                       ? thumbActiveBorder
                       : 'border-line opacity-70 hover:opacity-100'
@@ -212,36 +268,77 @@ export function DefaultProductLayout({
         </div>
 
         {/* Details */}
-        <div className={infoWrapClass}>
+        <div
+          style={
+            isCitrus && ctr.productInfoBoxStyle !== 'flat'
+              ? { borderColor: ctr.lineColor || '#D6E4C9' }
+              : undefined
+          }
+          className={citrusEffectiveInfoWrapClass}
+        >
           <div>
-            <div className={`flex flex-wrap items-center gap-2 ${meta.eyebrowClass}`}>
-              <span>{product.brand || meta.brandLabel}</span>
-              {product.category?.name && (
-                <>
-                  <span className="text-line">/</span>
-                  <span className="text-ink-muted">{product.category.name}</span>
-                </>
-              )}
-            </div>
+            {(!isCitrus || ctr.productShowEyebrow !== false) && (
+              <div className={`flex flex-wrap items-center gap-2 ${meta.eyebrowClass}`}>
+                <span>{product.brand || meta.brandLabel}</span>
+                {product.category?.name && (
+                  <>
+                    <span className="text-line">/</span>
+                    <span className="text-ink-muted">{product.category.name}</span>
+                  </>
+                )}
+              </div>
+            )}
 
-            <h1 className={`mt-2 text-2xl leading-tight sm:text-4xl ${meta.headingClass}`}>
+            <h1
+              style={isCitrus ? { fontSize: `clamp(22px, 3vw, ${Number(ctr.productTitleSize) || 32}px)` } : undefined}
+              className={`mt-2 text-2xl leading-tight sm:text-4xl ${meta.headingClass}`}
+            >
               {product.title}
             </h1>
 
-            <div className="mt-3 flex flex-wrap items-center gap-3 text-xs">
-              <div className="flex items-center gap-1 font-semibold text-ink">
-                <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
-                <span>{product.ratingsAvg?.toFixed(1) || '0.0'}</span>
-                <span className="text-ink-muted">({product.ratingsCount || 0} reviews)</span>
+            {(!isCitrus || ctr.productShowRating !== false || ctr.productShowStockBadge !== false) && (
+              <div className="mt-3 flex flex-wrap items-center gap-3 text-xs">
+                {(!isCitrus || ctr.productShowRating !== false) && (
+                  <div className="flex items-center gap-1 font-semibold text-ink">
+                    <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
+                    <span>{product.ratingsAvg?.toFixed(1) || '0.0'}</span>
+                    <span className="text-ink-muted">({product.ratingsCount || 0} reviews)</span>
+                  </div>
+                )}
+                {(!isCitrus || (ctr.productShowRating !== false && ctr.productShowStockBadge !== false)) && (
+                  <span className="text-line">•</span>
+                )}
+                {(!isCitrus || ctr.productShowStockBadge !== false) && (
+                  <StockBadge stock={currentStock} threshold={lowStockThreshold} />
+                )}
               </div>
-              <span className="text-line">•</span>
-              <StockBadge stock={currentStock} threshold={lowStockThreshold} />
-            </div>
+            )}
           </div>
 
           {/* Price Box */}
-          <div className={`flex flex-wrap items-baseline gap-3 ${priceBoxClass}`}>
-            <span className={`text-2xl text-ink sm:text-3xl ${isFashion ? 'font-serif font-normal' : 'font-extrabold'}`}>
+          <div
+            style={
+              isCitrus
+                ? {
+                    backgroundColor: ctr.productPriceBoxBg || '#FFFCE0',
+                    borderColor: ctr.productPriceBoxBorder || ctr.lineColor || '#D6E4C9',
+                    borderRadius: `${Number(ctr.productPriceBoxRadius ?? 24)}px`,
+                  }
+                : undefined
+            }
+            className={`flex flex-wrap items-baseline gap-3 ${priceBoxClass}`}
+          >
+            <span
+              style={
+                isCitrus
+                  ? {
+                      fontSize: `clamp(22px, 2.6vw, ${Number(ctr.productPriceSize) || 30}px)`,
+                      color: ctr.productPriceColor || ctr.inkColor || '#1F3314',
+                    }
+                  : undefined
+              }
+              className={`text-2xl text-ink sm:text-3xl ${isFashion ? 'font-serif font-normal' : 'font-extrabold'}`}
+            >
               {formatPrice(displayPrice)}
             </span>
             {discountPct > 0 && compareAtPrice && (
@@ -250,20 +347,20 @@ export function DefaultProductLayout({
                   {formatPrice(compareAtPrice)}
                 </span>
                 <span className={`px-2.5 py-0.5 text-[11px] font-bold ${meta.badgeClass}`}>
-                  Save {discountPct}%
+                  {(isCitrus && ctr.productSaveBadgePrefix) || 'Save'} {discountPct}%
                 </span>
               </>
             )}
           </div>
 
           {/* Theme Trust Perks Strip */}
-          {themePerks.length > 0 && (
-            <div className="grid grid-cols-3 gap-2">
+          {themePerks.length > 0 && (!isCitrus || ctr.productShowInlinePerks !== false) && (
+            <div className={`grid gap-2 ${themePerks.length === 1 ? 'grid-cols-1' : themePerks.length === 2 ? 'grid-cols-2' : 'grid-cols-3'}`}>
               {themePerks.map((perk, idx) => {
                 const Icon = idx === 0 ? ShieldCheck : idx === 1 ? RotateCcw : Truck;
                 return (
                   <div
-                    key={perk}
+                    key={`${perk}-${idx}`}
                     className={`flex flex-col items-center gap-1 px-2 py-2.5 text-center text-[10px] font-bold text-ink ${meta.softCardClass}`}
                   >
                     <Icon className="h-3.5 w-3.5 text-rose-brand" />
@@ -274,7 +371,9 @@ export function DefaultProductLayout({
             </div>
           )}
 
-          <ProductDescription description={product.description} />
+          {(!isCitrus || ctr.productShowDescription !== false) && (
+            <ProductDescription description={product.description} />
+          )}
 
           <VariantSelector
             variants={product.variants}
@@ -304,24 +403,29 @@ export function DefaultProductLayout({
               </button>
             </div>
 
-            <button
-              type="button"
-              disabled={currentStock <= 0}
-              onClick={onQuickOrder}
-              className={`inline-flex h-11 flex-1 items-center justify-center gap-1.5 px-4 text-xs font-semibold uppercase tracking-[0.12em] transition disabled:opacity-40 ${buyNowClass}`}
-            >
-              <Zap className="h-4 w-4" />
-              Buy Now
-            </button>
+            {(!isCitrus || ctr.productShowBuyNow !== false) && (
+              <button
+                type="button"
+                disabled={currentStock <= 0}
+                onClick={onQuickOrder}
+                style={citrusBuyBtnStyle}
+                className={`inline-flex h-11 flex-1 items-center justify-center gap-1.5 px-4 text-xs font-semibold uppercase tracking-[0.12em] transition disabled:opacity-40 hover:brightness-95 ${buyNowClass}`}
+              >
+                <Zap className="h-4 w-4" />
+                {(isCitrus && ctr.productBuyNowLabel) || 'Buy Now'}
+              </button>
+            )}
 
-            <button
-              type="button"
-              onClick={onToggleWishlist}
-              aria-label="Save to wishlist"
-              className={`flex h-11 w-11 shrink-0 items-center justify-center text-ink transition ${wishlistBtnShape}`}
-            >
-              <Heart className={`h-5 w-5 ${saved ? 'fill-rose-brand text-rose-brand' : ''}`} />
-            </button>
+            {(!isCitrus || ctr.productShowWishlistBtn !== false) && (
+              <button
+                type="button"
+                onClick={onToggleWishlist}
+                aria-label="Save to wishlist"
+                className={`flex h-11 w-11 shrink-0 items-center justify-center text-ink transition ${wishlistBtnShape}`}
+              >
+                <Heart className={`h-5 w-5 ${saved ? 'fill-rose-brand text-rose-brand' : ''}`} />
+              </button>
+            )}
           </div>
 
           {/* Desktop Quantity, Add to Bag, Buy Now & Wishlist */}
@@ -350,42 +454,52 @@ export function DefaultProductLayout({
               type="button"
               disabled={currentStock <= 0}
               onClick={onAddToCart}
-              className={`inline-flex h-12 flex-1 items-center justify-center gap-2 px-6 text-xs font-semibold uppercase tracking-[0.14em] transition disabled:cursor-not-allowed disabled:opacity-40 ${meta.buttonPrimary}`}
+              style={citrusAddBtnStyle}
+              className={`inline-flex h-12 flex-1 items-center justify-center gap-2 px-6 text-xs font-semibold uppercase tracking-[0.14em] transition hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-40 ${meta.buttonPrimary}`}
             >
               <ShoppingBag className="h-4 w-4" />
               {currentStock > 0
-                ? isOrganic || isCitrus || isHarvest
-                  ? 'Add to Basket'
-                  : 'Add to Bag'
+                ? isCitrus
+                  ? ctr.productAddToCartLabel || 'Add to Basket'
+                  : isOrganic || isHarvest
+                    ? 'Add to Basket'
+                    : 'Add to Bag'
                 : 'Out of Stock'}
             </button>
 
-            <button
-              type="button"
-              disabled={currentStock <= 0}
-              onClick={onQuickOrder}
-              className={`inline-flex h-12 flex-1 items-center justify-center gap-2 px-6 text-xs font-semibold uppercase tracking-[0.14em] transition disabled:cursor-not-allowed disabled:opacity-40 ${buyNowClass}`}
-            >
-              <Zap className="h-4 w-4" />
-              Buy Now
-            </button>
+            {(!isCitrus || ctr.productShowBuyNow !== false) && (
+              <button
+                type="button"
+                disabled={currentStock <= 0}
+                onClick={onQuickOrder}
+                style={citrusBuyBtnStyle}
+                className={`inline-flex h-12 flex-1 items-center justify-center gap-2 px-6 text-xs font-semibold uppercase tracking-[0.14em] transition hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-40 ${buyNowClass}`}
+              >
+                <Zap className="h-4 w-4" />
+                {(isCitrus && ctr.productBuyNowLabel) || 'Buy Now'}
+              </button>
+            )}
 
-            <button
-              type="button"
-              onClick={onToggleWishlist}
-              aria-label="Save to wishlist"
-              className={`flex h-12 w-12 shrink-0 items-center justify-center text-ink transition ${wishlistBtnShape}`}
-            >
-              <Heart className={`h-5 w-5 ${saved ? 'fill-rose-brand text-rose-brand' : ''}`} />
-            </button>
+            {(!isCitrus || ctr.productShowWishlistBtn !== false) && (
+              <button
+                type="button"
+                onClick={onToggleWishlist}
+                aria-label="Save to wishlist"
+                className={`flex h-12 w-12 shrink-0 items-center justify-center text-ink transition ${wishlistBtnShape}`}
+              >
+                <Heart className={`h-5 w-5 ${saved ? 'fill-rose-brand text-rose-brand' : ''}`} />
+              </button>
+            )}
           </div>
 
-          <DeliveryPaymentSummary />
+          {(!isCitrus || ctr.productShowDeliverySummary !== false) && <DeliveryPaymentSummary />}
 
-          <ProductShareBar title={product.title} displayPrice={displayPrice} />
+          {(!isCitrus || ctr.productShowShareBar !== false) && (
+            <ProductShareBar title={product.title} displayPrice={displayPrice} />
+          )}
 
           {/* Specifications */}
-          {specs.length > 0 && (
+          {specs.length > 0 && (!isCitrus || ctr.productShowSpecifications !== false) && (
             <div className={`p-5 ${meta.panelClass}`}>
               <h3 className="mb-3 text-xs font-bold uppercase tracking-[0.14em] text-ink">
                 Specifications
@@ -403,23 +517,37 @@ export function DefaultProductLayout({
         </div>
       </div>
 
-      <ProductReviews
-        productId={product._id}
-        ratingsAvg={product.ratingsAvg || 0}
-        ratingsCount={product.ratingsCount || 0}
-      />
+      {(!isCitrus || ctr.productShowReviews !== false) && (
+        <ProductReviews
+          productId={product._id}
+          ratingsAvg={product.ratingsAvg || 0}
+          ratingsCount={product.ratingsCount || 0}
+        />
+      )}
 
-      <StickyMobileAddBar
-        displayPrice={displayPrice}
-        quantity={quantity}
-        currentStock={currentStock}
-        onAddToCart={onAddToCart}
-        onQuickOrder={onQuickOrder}
-      />
+      {(!isCitrus || ctr.productShowStickyMobileBar !== false) && (
+        <StickyMobileAddBar
+          displayPrice={displayPrice}
+          quantity={quantity}
+          currentStock={currentStock}
+          onAddToCart={onAddToCart}
+          onQuickOrder={onQuickOrder}
+        />
+      )}
 
-      <RelatedProductsSection products={relatedProducts} />
+      {(!isCitrus || ctr.productShowRelated !== false) && (
+        <RelatedProductsSection
+          products={relatedProducts}
+          overrideStyle={isCitrus ? ctr.productRelatedCardStyle || 'theme-default' : null}
+        />
+      )}
 
-      <RecentlyViewedSection currentProductId={product._id} />
+      {(!isCitrus || ctr.productShowRecentlyViewed !== false) && (
+        <RecentlyViewedSection
+          currentProductId={product._id}
+          overrideStyle={isCitrus ? ctr.productRelatedCardStyle || 'theme-default' : null}
+        />
+      )}
     </div>
   );
 }

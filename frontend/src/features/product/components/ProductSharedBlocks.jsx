@@ -200,21 +200,21 @@ export function ProductShareBar({ title, displayPrice, compact = false }) {
   );
 }
 
-export function RelatedProductsSection({ products = [] }) {
+export function RelatedProductsSection({ products = [], overrideStyle = null }) {
   if (!products.length) return null;
   return (
     <section className="space-y-6 border-t border-line pt-10">
       <h2 className="font-serif text-2xl font-semibold text-ink">You May Also Like</h2>
-      <div className="grid grid-cols-2 gap-3.5 sm:gap-6 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-2 sm:gap-5 lg:grid-cols-4">
         {products.map((item) => (
-          <ProductCard key={item._id} product={item} />
+          <ProductCard key={item._id} product={item} overrideStyle={overrideStyle} />
         ))}
       </div>
     </section>
   );
 }
 
-export function RecentlyViewedSection({ currentProductId }) {
+export function RecentlyViewedSection({ currentProductId, overrideStyle = null }) {
   const items = useMemo(() => getRecentlyViewed(currentProductId), [currentProductId]);
 
   if (!items.length) return null;
@@ -227,9 +227,9 @@ export function RecentlyViewedSection({ currentProductId }) {
           Browse Shop
         </Link>
       </div>
-      <div className="grid grid-cols-2 gap-3.5 sm:gap-6 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-2 sm:gap-5 lg:grid-cols-4">
         {items.map((item) => (
-          <ProductCard key={item._id} product={item} />
+          <ProductCard key={item._id} product={item} overrideStyle={overrideStyle} />
         ))}
       </div>
     </section>
