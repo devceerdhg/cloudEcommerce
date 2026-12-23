@@ -61,8 +61,10 @@ export function CitrusNavbar() {
   const [openDropdownId, setOpenDropdownId] = useState(null);
   const [expandedMobileId, setExpandedMobileId] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
+  const [headerHidden, setHeaderHidden] = useState(false);
 
   const miniCartRef = useRef(null);
+  const lastScrollYRef = useRef(0);
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -126,8 +128,45 @@ export function CitrusNavbar() {
 
   // Main Header
   const headerBgColor = ctr.headerBgColor || '#FFFFFF';
+  const headerBehavior = ['regular', 'sticky', 'semi-sticky'].includes(ctr.headerBehavior)
+    ? ctr.headerBehavior
+    : 'sticky';
   const brandSubtitle = ctr.brandSubtitle ?? 'Fresh Organic Market';
   const logoMaxHeight = Number(ctr.logoMaxHeight) || 36;
+
+  // Smart hide/show scroll handler for Semi-Sticky header mode
+  useEffect(() => {
+    if (headerBehavior !== 'semi-sticky') {
+      setHeaderHidden(false);
+      return;
+    }
+
+    lastScrollYRef.current = window.scrollY || 0;
+    let ticking = false;
+
+    const handleScroll = () => {
+      if (ticking) return;
+      ticking = true;
+      window.requestAnimationFrame(() => {
+        const currentY = window.scrollY || 0;
+        const delta = currentY - lastScrollYRef.current;
+
+        if (currentY <= 80 || mobileMenuOpen || miniCartOpen) {
+          setHeaderHidden(false);
+        } else if (delta > 6) {
+          setHeaderHidden(true);
+        } else if (delta < -6) {
+          setHeaderHidden(false);
+        }
+
+        lastScrollYRef.current = currentY;
+        ticking = false;
+      });
+    };
+
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, [headerBehavior, mobileMenuOpen, miniCartOpen]);
 
   // Search Bar
   const searchBgColor = ctr.searchBgColor || '#FAFBF2';
@@ -292,10 +331,16 @@ export function CitrusNavbar() {
         </div>
       )}
 
-      {/* Main Sticky Header */}
+      {/* Main Header */}
       <header
         style={{ backgroundColor: headerBgColor, borderColor: subHeaderBorderColor }}
-        className="sticky top-0 z-40 border-b backdrop-blur-md shadow-[0_3px_14px_-8px_rgba(95,156,63,0.22)]"
+        className={`z-40 border-b backdrop-blur-md shadow-[0_3px_14px_-8px_rgba(95,156,63,0.22)] transition-transform duration-300 ease-out ${
+          headerBehavior === 'regular'
+            ? 'relative'
+            : headerBehavior === 'semi-sticky'
+            ? `sticky top-0 ${headerHidden ? '-translate-y-full' : 'translate-y-0'}`
+            : 'sticky top-0'
+        }`}
       >
         <div className="mx-auto flex h-[70px] max-w-[1400px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
           {/* Left: Mobile Menu + Brand */}

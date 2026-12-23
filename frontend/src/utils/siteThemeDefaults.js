@@ -661,6 +661,7 @@ export const DEFAULT_CITRUS_CONFIG = {
   hotlineTextColor: '#FFFFFF',
   hotlineIconColor: '#FFE134',
   headerBgColor: '#FFFFFF',
+  headerBehavior: 'sticky', // 'regular' | 'sticky' | 'semi-sticky'
   searchPlaceholder: 'Search fresh honey, organic oils, seasonal picks, spices...',
   searchBgColor: '#FAFBF2',
   searchTextColor: '#1F3314',

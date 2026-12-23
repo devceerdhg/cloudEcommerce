@@ -226,6 +226,32 @@ export default function CitrusMeadowCustomizer() {
 
           {/* 2. Main Header & Logo */}
           <SectionCard title="Main Header & Logo">
+            <div>
+              <label className="mb-1.5 block text-[10.5px] font-semibold text-slate-600">Header Behavior</label>
+              <div className="grid grid-cols-3 gap-1.5">
+                {[
+                  { id: 'regular', label: 'Regular' },
+                  { id: 'sticky', label: 'Sticky' },
+                  { id: 'semi-sticky', label: 'Semi-Sticky' },
+                ].map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => upd({ headerBehavior: opt.id })}
+                    className={`rounded-lg border py-1.5 text-[11px] font-bold transition ${
+                      (ctr.headerBehavior || 'sticky') === opt.id
+                        ? 'border-[#5F9C3F] bg-[#EFF5E8] text-[#1F3314]'
+                        : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+              <p className="mt-1 text-[10px] text-slate-500">
+                Regular scrolls away · Sticky stays fixed · Semi-Sticky hides on scroll down and reappears on scroll up.
+              </p>
+            </div>
             <div className="grid grid-cols-2 gap-2">
               <ColorField label="Header Bg Color" value={ctr.headerBgColor} fallback="#FFFFFF" onChange={(v) => upd({ headerBgColor: v })} />
               <div>
