@@ -118,31 +118,33 @@ export function HarvestNavbar() {
                 <img
                   src={logoUrl}
                   alt={storeName || 'Harvest'}
-                  className="h-9 max-w-[140px] object-contain"
+                  className="h-9 max-w-[160px] object-contain sm:h-10"
                 />
               ) : (
-                <span
-                  style={{ background: brandGrad }}
-                  className="flex h-10 w-10 items-center justify-center rounded-2xl text-white shadow-md"
-                >
-                  <Sparkles className="h-5 w-5" />
-                </span>
+                <>
+                  <span
+                    style={{ background: brandGrad }}
+                    className="flex h-10 w-10 items-center justify-center rounded-2xl text-white shadow-md"
+                  >
+                    <Sparkles className="h-5 w-5" />
+                  </span>
+                  <div className="flex flex-col leading-tight">
+                    <span
+                      style={{
+                        backgroundImage: `linear-gradient(90deg, ${primary}, ${secondary}, ${coral})`,
+                        WebkitBackgroundClip: 'text',
+                        WebkitTextFillColor: 'transparent',
+                      }}
+                      className="font-serif text-xl font-bold tracking-tight sm:text-2xl"
+                    >
+                      {storeName || 'Mango Berry'}
+                    </span>
+                    <span className="hidden text-[10px] font-bold uppercase tracking-[0.16em] sm:block" style={{ color: muted }}>
+                      Colorful Organic Market
+                    </span>
+                  </div>
+                </>
               )}
-              <div className="flex flex-col leading-tight">
-                <span
-                  style={{
-                    backgroundImage: `linear-gradient(90deg, ${primary}, ${secondary}, ${coral})`,
-                    WebkitBackgroundClip: 'text',
-                    WebkitTextFillColor: 'transparent',
-                  }}
-                  className="font-serif text-xl font-bold tracking-tight sm:text-2xl"
-                >
-                  {storeName || 'Mango Berry'}
-                </span>
-                <span className="hidden text-[10px] font-bold uppercase tracking-[0.16em] sm:block" style={{ color: muted }}>
-                  Colorful Organic Market
-                </span>
-              </div>
             </Link>
           </div>
 

@@ -171,32 +171,34 @@ export function MarketplaceNavbar() {
                   <img
                     src={logoUrl}
                     alt={storeName || 'Store Logo'}
-                    className="h-10 max-w-[150px] rounded-xl object-contain"
+                    className="h-10 max-w-[170px] object-contain"
                   />
                 ) : (
-                  <span
-                    style={
-                      isBrandHeader
-                        ? { backgroundColor: '#FFFFFF', color: mp.primaryColor }
-                        : { backgroundColor: mp.primaryColor, color: '#FFFFFF' }
-                    }
-                    className="flex h-10 w-10 items-center justify-center rounded-xl font-bold shadow-xs"
-                  >
-                    <Store className="h-5 w-5" />
-                  </span>
+                  <>
+                    <span
+                      style={
+                        isBrandHeader
+                          ? { backgroundColor: '#FFFFFF', color: mp.primaryColor }
+                          : { backgroundColor: mp.primaryColor, color: '#FFFFFF' }
+                      }
+                      className="flex h-10 w-10 items-center justify-center rounded-xl font-bold shadow-xs"
+                    >
+                      <Store className="h-5 w-5" />
+                    </span>
+                    <div className="leading-tight">
+                      <span className="block text-lg font-extrabold tracking-tight sm:text-xl">
+                        {storeName || 'ShopBD Mart'}
+                      </span>
+                      <span
+                        className={`hidden text-[10px] font-semibold uppercase tracking-widest sm:block ${
+                          isBrandHeader || isDarkHeader ? 'text-white/75' : 'text-ink-muted'
+                        }`}
+                      >
+                        {tagline || 'Verified Marketplace'}
+                      </span>
+                    </div>
+                  </>
                 )}
-                <div className="leading-tight">
-                  <span className="block text-lg font-extrabold tracking-tight sm:text-xl">
-                    {storeName || 'ShopBD Mart'}
-                  </span>
-                  <span
-                    className={`hidden text-[10px] font-semibold uppercase tracking-widest sm:block ${
-                      isBrandHeader || isDarkHeader ? 'text-white/75' : 'text-ink-muted'
-                    }`}
-                  >
-                    {tagline || 'Verified Marketplace'}
-                  </span>
-                </div>
               </Link>
             </div>
 

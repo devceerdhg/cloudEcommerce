@@ -87,21 +87,23 @@ export function FolioNavbar() {
                 <img
                   src={logoUrl}
                   alt={storeName}
-                  className="h-10 max-w-[160px] object-contain"
+                  className="h-10 max-w-[170px] object-contain"
                 />
               ) : (
-                <span className="hidden h-10 w-10 items-center justify-center rounded-[2px] border border-[#B8863B] bg-[#1E3F35] text-[#E6C380] sm:inline-flex">
-                  <BookOpen className="h-5 w-5" strokeWidth={1.6} />
-                </span>
+                <>
+                  <span className="hidden h-10 w-10 items-center justify-center rounded-[2px] border border-[#B8863B] bg-[#1E3F35] text-[#E6C380] sm:inline-flex">
+                    <BookOpen className="h-5 w-5" strokeWidth={1.6} />
+                  </span>
+                  <div className="leading-none">
+                    <span className="folio-serif block text-[22px] font-bold tracking-tight text-[#1E3F35] transition group-hover:text-[#9B2C2C] sm:text-[26px]">
+                      {storeName}
+                    </span>
+                    <span className="mt-0.5 hidden text-[9px] font-semibold uppercase tracking-[0.28em] text-[#B8863B] sm:block">
+                      Bookshop &amp; Fine Paper
+                    </span>
+                  </div>
+                </>
               )}
-              <div className="leading-none">
-                <span className="folio-serif block text-[22px] font-bold tracking-tight text-[#1E3F35] transition group-hover:text-[#9B2C2C] sm:text-[26px]">
-                  {storeName}
-                </span>
-                <span className="mt-0.5 hidden text-[9px] font-semibold uppercase tracking-[0.28em] text-[#B8863B] sm:block">
-                  Bookshop &amp; Fine Paper
-                </span>
-              </div>
             </Link>
           </div>
 

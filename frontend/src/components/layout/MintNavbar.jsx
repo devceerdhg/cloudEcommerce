@@ -99,22 +99,24 @@ export function MintNavbar() {
                 <img
                   src={logoUrl}
                   alt={storeName || 'Botanica'}
-                  className="h-9 max-w-[140px] object-contain"
+                  className="h-9 max-w-[160px] object-contain sm:h-10"
                 />
               ) : (
-                <span
-                  style={{ backgroundColor: tint, borderColor: line, color: primary }}
-                  className="flex h-10 w-10 items-center justify-center rounded-2xl border"
-                >
-                  <Sprout className="h-5 w-5" style={{ color: accent }} />
-                </span>
+                <>
+                  <span
+                    style={{ backgroundColor: tint, borderColor: line, color: primary }}
+                    className="flex h-10 w-10 items-center justify-center rounded-2xl border"
+                  >
+                    <Sprout className="h-5 w-5" style={{ color: accent }} />
+                  </span>
+                  <span
+                    style={{ color: ink }}
+                    className="font-serif text-xl font-semibold tracking-tight sm:text-2xl"
+                  >
+                    {storeName || 'Botanica'}
+                  </span>
+                </>
               )}
-              <span
-                style={{ color: ink }}
-                className="font-serif text-xl font-semibold tracking-tight sm:text-2xl"
-              >
-                {storeName || 'Botanica'}
-              </span>
             </Link>
           </div>
 

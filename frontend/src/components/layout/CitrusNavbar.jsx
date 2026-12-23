@@ -136,30 +136,30 @@ export function CitrusNavbar() {
                   className="w-auto max-w-[180px] object-contain"
                 />
               ) : (
-                <span
-                  style={{ background: `linear-gradient(135deg, ${primary}, ${secondary})` }}
-                  className="flex h-10 w-10 items-center justify-center rounded-2xl text-white shadow-sm"
-                >
-                  <Leaf className="h-5 w-5" style={{ color: sun }} />
-                </span>
-              )}
-              {(!logoUrl || showBrandTextWithLogo) && (
-                <div className="flex flex-col leading-tight">
+                <>
                   <span
-                    style={{ color: primary }}
-                    className="font-serif text-lg font-bold tracking-tight sm:text-xl"
+                    style={{ background: `linear-gradient(135deg, ${primary}, ${secondary})` }}
+                    className="flex h-10 w-10 items-center justify-center rounded-2xl text-white shadow-sm"
                   >
-                    {storeName || 'Citrus Meadow'}
+                    <Leaf className="h-5 w-5" style={{ color: sun }} />
                   </span>
-                  {brandSubtitle && (
+                  <div className="flex flex-col leading-tight">
                     <span
-                      style={{ color: muted }}
-                      className="hidden text-[10px] font-bold uppercase tracking-[0.14em] sm:block"
+                      style={{ color: primary }}
+                      className="font-serif text-lg font-bold tracking-tight sm:text-xl"
                     >
-                      {brandSubtitle}
+                      {storeName || 'Citrus Meadow'}
                     </span>
-                  )}
-                </div>
+                    {brandSubtitle && (
+                      <span
+                        style={{ color: muted }}
+                        className="hidden text-[10px] font-bold uppercase tracking-[0.14em] sm:block"
+                      >
+                        {brandSubtitle}
+                      </span>
+                    )}
+                  </div>
+                </>
               )}
             </Link>
           </div>

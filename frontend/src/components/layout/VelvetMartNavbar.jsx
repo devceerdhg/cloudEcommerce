@@ -77,16 +77,18 @@ export function VelvetMartNavbar() {
                 <img
                   src={logoUrl}
                   alt={storeName}
-                  className="h-9 max-w-[140px] object-contain"
+                  className="h-9 max-w-[160px] object-contain sm:h-10"
                 />
               ) : (
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#3730A3] to-[#6366F1] text-white shadow-sm">
-                  <Crown className="h-4.5 w-4.5 text-[#FCD34D]" />
-                </span>
+                <>
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#3730A3] to-[#6366F1] text-white shadow-sm">
+                    <Crown className="h-4.5 w-4.5 text-[#FCD34D]" />
+                  </span>
+                  <span className="truncate font-serif text-lg font-bold tracking-tight text-[#18181B] sm:text-xl">
+                    {storeName}
+                  </span>
+                </>
               )}
-              <span className="truncate font-serif text-lg font-bold tracking-tight text-[#18181B] sm:text-xl">
-                {storeName}
-              </span>
             </Link>
           </div>
 

@@ -116,30 +116,32 @@ export function OrganicNavbar() {
                 <img
                   src={logoUrl}
                   alt={storeName || 'Organic Store'}
-                  className="h-9 max-w-[140px] object-contain"
+                  className="h-9 max-w-[160px] object-contain sm:h-10"
                 />
               ) : (
-                <span
-                  style={{ backgroundColor: primary }}
-                  className="flex h-10 w-10 items-center justify-center rounded-2xl text-white shadow-sm"
-                >
-                  <Leaf className="h-5 w-5" style={{ color: '#FDE68A' }} />
-                </span>
+                <>
+                  <span
+                    style={{ backgroundColor: primary }}
+                    className="flex h-10 w-10 items-center justify-center rounded-2xl text-white shadow-sm"
+                  >
+                    <Leaf className="h-5 w-5" style={{ color: '#FDE68A' }} />
+                  </span>
+                  <div className="flex flex-col leading-tight">
+                    <span
+                      style={{ color: primary }}
+                      className="font-serif text-lg font-bold tracking-tight sm:text-xl"
+                    >
+                      {storeName || 'Pure Harvest'}
+                    </span>
+                    <span
+                      style={{ color: muted }}
+                      className="hidden text-[10px] font-semibold uppercase tracking-[0.14em] sm:block"
+                    >
+                      100% Organic &amp; Pure
+                    </span>
+                  </div>
+                </>
               )}
-              <div className="flex flex-col leading-tight">
-                <span
-                  style={{ color: primary }}
-                  className="font-serif text-lg font-bold tracking-tight sm:text-xl"
-                >
-                  {storeName || 'Pure Harvest'}
-                </span>
-                <span
-                  style={{ color: muted }}
-                  className="hidden text-[10px] font-semibold uppercase tracking-[0.14em] sm:block"
-                >
-                  100% Organic &amp; Pure
-                </span>
-              </div>
             </Link>
           </div>
 

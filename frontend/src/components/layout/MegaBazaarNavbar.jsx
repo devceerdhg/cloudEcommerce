@@ -92,14 +92,16 @@ export function MegaBazaarNavbar() {
                 <img
                   src={logoUrl}
                   alt={storeName}
-                  className="h-9 max-w-[140px] rounded-md bg-white/95 object-contain px-1.5 py-0.5 shadow-xs"
+                  className="h-9 max-w-[160px] rounded-md bg-white/95 object-contain px-1.5 py-0.5 shadow-xs"
                 />
               ) : (
-                <span className="inline-flex h-8 w-8 items-center justify-center rounded-md bg-white text-sm font-black text-[#EE4D2D] shadow-xs">
-                  M
-                </span>
+                <>
+                  <span className="inline-flex h-8 w-8 items-center justify-center rounded-md bg-white text-sm font-black text-[#EE4D2D] shadow-xs">
+                    M
+                  </span>
+                  <span className="hidden sm:inline">{storeName}</span>
+                </>
               )}
-              <span className="hidden sm:inline">{storeName}</span>
             </span>
           </Link>
 
