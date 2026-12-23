@@ -585,7 +585,7 @@ export function CitrusHomePage() {
                   to={`/campaign/${camp.slug}`}
                   style={{ borderRadius: `${campRadius}px`, borderColor: line }}
                   className={`group relative flex flex-col justify-between overflow-hidden border bg-ink text-white shadow-md transition hover:-translate-y-0.5 hover:shadow-xl ${
-                    campLayout === 'one-row' ? 'min-h-[380px] p-6 sm:min-h-[420px]' : 'min-h-[260px] p-6 sm:p-8'
+                    campLayout === 'one-row' ? 'min-h-[175px] p-5 sm:min-h-[190px]' : 'min-h-[260px] p-6 sm:p-8'
                   }`}
                 >
                   <img
@@ -605,8 +605,8 @@ export function CitrusHomePage() {
                     )}
                   </div>
 
-                  <div className="relative z-10 space-y-2.5 pt-8">
-                    <h3 className={`font-serif font-bold text-white ${campLayout === 'one-row' ? 'text-2xl leading-tight' : 'text-2xl sm:text-3xl'}`}>
+                  <div className={`relative z-10 ${campLayout === 'one-row' ? 'space-y-2 pt-4' : 'space-y-2.5 pt-8'}`}>
+                    <h3 className={`font-serif font-bold text-white ${campLayout === 'one-row' ? 'line-clamp-1 text-lg sm:text-xl' : 'text-2xl sm:text-3xl'}`}>
                       {camp.design?.headline || camp.title}
                     </h3>
                     {(camp.design?.subheadline || camp.description) && (

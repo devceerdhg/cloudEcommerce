@@ -898,7 +898,7 @@ export default function CitrusMeadowCustomizer() {
               <label className="mb-1.5 block text-[10.5px] font-semibold text-slate-600">Campaign View Layout</label>
               <div className="grid grid-cols-2 gap-1.5">
                 {[
-                  { id: 'one-row', label: '1 Row (3 Tall)' },
+                  { id: 'one-row', label: '1 Row (3 Wide)' },
                   { id: 'two-rows', label: '2 Rows (2×2)' },
                 ].map((opt) => (
                   <button
