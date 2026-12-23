@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { ArrowDown, ArrowUp, ExternalLink, Loader2, Palette, Plus, RotateCcw, Trash2, Upload, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, ExternalLink, Images, Loader2, Palette, Plus, RotateCcw, Trash2, Upload, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { adminApi } from '../../api/admin.api';
 import { useAdminMockStore } from '../../store/adminMockStore';
 import { useConfirm } from '../../components/common/ConfirmDialog';
 import { IconPickerButton, StyledSelect } from '../../components/common/StyledControls';
+import { MediaPickerModal } from '../../features/admin/components/MediaPickerModal';
 import { PRESETS, DEFAULTS } from './defaults';
 
 function ColorField({ label, value, fallback, onChange }) {
@@ -43,6 +44,7 @@ export default function CitrusMeadowCustomizer() {
   const [tab, setTab] = useState('header');
   const [uploadingLogo, setUploadingLogo] = useState(false);
   const [uploadingPayment, setUploadingPayment] = useState(false);
+  const [mediaTarget, setMediaTarget] = useState(null); // 'footerLogo' | 'paymentLogo' | null
   const siteThemeConfig = useAdminMockStore((s) => s.siteThemeConfig);
   const updateCitrusConfig = useAdminMockStore((s) => s.updateCitrusConfig);
   const applyCitrusColorPreset = useAdminMockStore((s) => s.applyCitrusColorPreset);
@@ -804,13 +806,22 @@ export default function CitrusMeadowCustomizer() {
                               </button>
                             )}
                           </div>
-                          <div className="flex items-center gap-1.5">
+                          <div className="flex flex-wrap items-center gap-1.5">
                             <input
                               value={ctr.footerLogoUrl || ''}
                               onChange={(e) => upd({ footerLogoUrl: e.target.value })}
                               placeholder="Uses main site logo if empty"
                               className="min-w-0 flex-1 rounded-md border border-slate-200 bg-white px-2 py-1 text-[10.5px]"
                             />
+                            <button
+                              type="button"
+                              onClick={() => setMediaTarget('footerLogo')}
+                              className="inline-flex shrink-0 items-center gap-1 rounded-md border border-slate-300 bg-white px-2 py-1 text-[10px] font-bold text-slate-700 hover:bg-slate-100"
+                              title="Pick from Media Gallery"
+                            >
+                              <Images className="h-3 w-3" />
+                              <span>Gallery</span>
+                            </button>
                             <label className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-md bg-slate-900 px-2 py-1 text-[10px] font-bold text-white hover:bg-slate-800">
                               {uploadingLogo ? (
                                 <Loader2 className="h-3 w-3 animate-spin" />
@@ -884,7 +895,10 @@ export default function CitrusMeadowCustomizer() {
                               <input
                                 type="checkbox"
                                 checked={col[k] !== false}
-                                onChange={(e) => updateCol(idx, { [k]: e.target.checked })}
+                                onChange={(e) => {
+                                  updateCol(idx, { [k]: e.target.checked });
+                                  if (k === 'showLogo') upd({ showFooterLogo: e.target.checked });
+                                }}
                               />
                               <span>{lbl}</span>
                             </label>
@@ -1169,11 +1183,22 @@ export default function CitrusMeadowCustomizer() {
                     <p className="text-[10.5px] font-bold text-slate-700">Custom Payment Logos</p>
                     <p className="text-[9.5px] text-slate-500">Recommended max height: 24–28px (PNG/WebP/SVG)</p>
                   </div>
-                  <label className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-md bg-slate-900 px-2.5 py-1.5 text-[10px] font-bold text-white hover:bg-slate-800">
-                    {uploadingPayment ? <Loader2 className="h-3 w-3 animate-spin" /> : <Upload className="h-3 w-3" />}
-                    <span>Add</span>
-                    <input type="file" accept="image/*" onChange={handlePaymentImageUpload} className="hidden" />
-                  </label>
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setMediaTarget('paymentLogo')}
+                      className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2 py-1.5 text-[10px] font-bold text-slate-700 hover:bg-slate-100"
+                      title="Choose from Media Gallery"
+                    >
+                      <Images className="h-3 w-3" />
+                      <span>Gallery</span>
+                    </button>
+                    <label className="inline-flex cursor-pointer items-center gap-1 rounded-md bg-slate-900 px-2.5 py-1.5 text-[10px] font-bold text-white hover:bg-slate-800">
+                      {uploadingPayment ? <Loader2 className="h-3 w-3 animate-spin" /> : <Upload className="h-3 w-3" />}
+                      <span>Add</span>
+                      <input type="file" accept="image/*" onChange={handlePaymentImageUpload} className="hidden" />
+                    </label>
+                  </div>
                 </div>
 
                 {customPaymentImages.length > 0 && (
@@ -1269,6 +1294,53 @@ export default function CitrusMeadowCustomizer() {
           </label>
         </SectionCard>
       )}
+
+      {/* Shared Media Library Gallery Picker */}
+      <MediaPickerModal
+        open={Boolean(mediaTarget)}
+        onClose={() => setMediaTarget(null)}
+        multiple={mediaTarget === 'paymentLogo'}
+        title={
+          mediaTarget === 'footerLogo'
+            ? 'Choose Footer Logo from Gallery'
+            : 'Choose Payment Logos from Gallery'
+        }
+        onSelect={(url) => {
+          if (!url) return;
+          if (mediaTarget === 'footerLogo') {
+            upd({ footerLogoUrl: url, showFooterLogo: true });
+            toast.success('Footer logo selected from gallery');
+          } else if (mediaTarget === 'paymentLogo') {
+            const current = Array.isArray(ctr.footerCustomPaymentImages)
+              ? ctr.footerCustomPaymentImages
+              : [];
+            upd({
+              footerCustomPaymentImages: [
+                ...current,
+                { id: `pm-${Date.now()}`, name: 'Payment Logo', imageUrl: url },
+              ],
+            });
+            toast.success('Payment logo added from gallery');
+          }
+          setMediaTarget(null);
+        }}
+        onSelectMultiple={(urls) => {
+          if (!Array.isArray(urls) || !urls.length) return;
+          if (mediaTarget === 'paymentLogo') {
+            const current = Array.isArray(ctr.footerCustomPaymentImages)
+              ? ctr.footerCustomPaymentImages
+              : [];
+            const additions = urls.map((u, i) => ({
+              id: `pm-${Date.now()}-${i}`,
+              name: 'Payment Logo',
+              imageUrl: u,
+            }));
+            upd({ footerCustomPaymentImages: [...current, ...additions] });
+            toast.success(`${urls.length} payment logo(s) added from gallery`);
+          }
+          setMediaTarget(null);
+        }}
+      />
     </div>
   );
 }

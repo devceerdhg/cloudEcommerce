@@ -331,7 +331,7 @@ export function CitrusFooter() {
             const type = col.type || 'menu';
 
             if (type === 'brand') {
-              const showImgLogo = col.showLogo !== false && showFooterLogo && Boolean(effectiveLogoUrl);
+              const showImgLogo = col.showLogo !== false && Boolean(effectiveLogoUrl);
               return (
                 <div key={col.id} className="space-y-3">
                   {col.title && (
