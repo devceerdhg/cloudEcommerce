@@ -1,8 +1,59 @@
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
 import { StoreConfig } from '../models/storeConfig.model.js';
 import { ApiResponse } from '../utils/ApiResponse.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { cached, invalidate } from '../utils/memoryCache.js';
 import { logActivity } from '../services/audit.service.js';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const FRONTEND_INDEX_PATH = path.resolve(__dirname, '../../../frontend/dist/index.html');
+let cachedTemplate = { mtimeMs: 0, html: '' };
+
+function escapeHtml(str = '') {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function safeJsonForScript(obj) {
+  return JSON.stringify(obj)
+    .replace(/</g, '\\u003c')
+    .replace(/>/g, '\\u003e')
+    .replace(/\u2028/g, '\\u2028')
+    .replace(/\u2029/g, '\\u2029');
+}
+
+async function loadPublicConfig() {
+  return cached('config:default', 30 * 1000, async () => {
+    const doc = await StoreConfig.findOne({ key: 'default' }).lean();
+    const result = {};
+    if (doc) {
+      for (const k of ALLOWED_KEYS) {
+        if (doc[k] !== undefined) {
+          result[k] = doc[k];
+        }
+      }
+    }
+    return result;
+  });
+}
+
+function readFrontendIndexTemplate() {
+  const stat = fs.statSync(FRONTEND_INDEX_PATH);
+  if (!cachedTemplate.html || cachedTemplate.mtimeMs !== stat.mtimeMs) {
+    cachedTemplate = {
+      mtimeMs: stat.mtimeMs,
+      html: fs.readFileSync(FRONTEND_INDEX_PATH, 'utf8'),
+    };
+  }
+  return cachedTemplate.html;
+}
 
 const ALLOWED_KEYS = [
   'shippingZones',
@@ -25,19 +76,40 @@ const ALLOWED_KEYS = [
 ];
 
 export const getStoreConfig = asyncHandler(async (_req, res) => {
-  const config = await cached('config:default', 30 * 1000, async () => {
-    const doc = await StoreConfig.findOne({ key: 'default' }).lean();
-    const result = {};
-    if (doc) {
-      for (const k of ALLOWED_KEYS) {
-        if (doc[k] !== undefined) {
-          result[k] = doc[k];
-        }
-      }
-    }
-    return result;
-  });
+  const config = await loadPublicConfig();
   return res.status(200).json(new ApiResponse(200, { config }, 'Store config fetched'));
+});
+
+export const getInjectedIndexHtml = asyncHandler(async (_req, res) => {
+  const rawHtml = readFrontendIndexTemplate();
+  const config = await loadPublicConfig().catch(() => ({}));
+  const bootConfig = {};
+  for (const key of ['siteThemeConfig', 'generalSettings', 'storefrontCms', 'checkoutConfig']) {
+    if (config?.[key] !== undefined) bootConfig[key] = config[key];
+  }
+  const activeTheme = String(bootConfig.siteThemeConfig?.activeTheme || 'default').replace(
+    /[^a-z0-9_-]/gi,
+    ''
+  ) || 'default';
+  const storeName = String(bootConfig.generalSettings?.storeName || '').trim();
+  const safeJson = safeJsonForScript(bootConfig);
+
+  let html = rawHtml.replace(
+    /<html([^>]*)>/i,
+    (_m, attrs) => `<html${attrs} data-site-theme="${escapeHtml(activeTheme)}">`
+  );
+  if (storeName) {
+    html = html.replace(/<title>[^<]*<\/title>/i, `<title>${escapeHtml(storeName)}</title>`);
+  }
+  html = html.replace(
+    '</head>',
+    `<script>window.__INITIAL_STORE_CONFIG__=${safeJson};</script>\n  </head>`
+  );
+
+  res.removeHeader('Content-Security-Policy');
+  res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-cache');
+  return res.status(200).send(html);
 });
 
 export const updateStoreConfig = asyncHandler(async (req, res) => {

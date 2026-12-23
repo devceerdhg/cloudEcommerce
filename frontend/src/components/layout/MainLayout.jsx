@@ -120,6 +120,7 @@ const THEME_CSS_VARS = [
 ];
 
 export function MainLayout() {
+  const hydrated = useAdminMockStore((s) => s.hydrated);
   const maintenanceMode = useAdminMockStore((s) => s.generalSettings.maintenanceMode);
   const storeName = useAdminMockStore((s) => s.generalSettings.storeName);
   const rawActiveTheme = useAdminMockStore((s) => s.siteThemeConfig?.activeTheme || 'default');
@@ -495,6 +496,35 @@ export function MainLayout() {
 
   const isDistractionFreeMobile =
     location.pathname.startsWith('/checkout') || location.pathname.startsWith('/payment');
+
+  if (!hydrated) {
+    return (
+      <div className="flex min-h-screen flex-col bg-white text-slate-900">
+        <div className="h-[72px] border-b border-slate-100 bg-white">
+          <div className="mx-auto flex h-full max-w-[1400px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+            <div className="h-7 w-32 animate-pulse rounded-lg bg-slate-100" />
+            <div className="hidden h-9 flex-1 max-w-md animate-pulse rounded-full bg-slate-100 md:block" />
+            <div className="flex items-center gap-2">
+              <div className="h-8 w-8 animate-pulse rounded-full bg-slate-100" />
+              <div className="h-8 w-8 animate-pulse rounded-full bg-slate-100" />
+            </div>
+          </div>
+        </div>
+        <div className="mx-auto w-full max-w-[1400px] flex-1 space-y-6 px-4 py-6 sm:px-6 lg:px-8">
+          <div className="h-[320px] w-full animate-pulse rounded-3xl bg-slate-100 sm:h-[400px]" />
+          <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+            {[0, 1, 2, 3].map((i) => (
+              <div key={i} className="space-y-2.5 rounded-2xl border border-slate-100 p-3">
+                <div className="aspect-square w-full animate-pulse rounded-xl bg-slate-100" />
+                <div className="h-3 w-3/4 animate-pulse rounded bg-slate-100" />
+                <div className="h-3 w-1/3 animate-pulse rounded bg-slate-100" />
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div

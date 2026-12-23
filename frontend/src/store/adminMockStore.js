@@ -540,14 +540,36 @@ function writeCachedConfig(remote) {
   }
 }
 
+function readServerBootConfig() {
+  try {
+    if (typeof window === 'undefined') return null;
+    const cfg = window.__INITIAL_STORE_CONFIG__;
+    return cfg && typeof cfg === 'object' ? cfg : null;
+  } catch {
+    return null;
+  }
+}
+
 const CACHED_BOOT_CONFIG = readCachedConfig();
+const SERVER_BOOT_CONFIG = readServerBootConfig();
+const INITIAL_BOOT_CONFIG = CACHED_BOOT_CONFIG || SERVER_BOOT_CONFIG;
+
+if (!CACHED_BOOT_CONFIG && SERVER_BOOT_CONFIG) {
+  writeCachedConfig(SERVER_BOOT_CONFIG);
+}
 
 export const useAdminMockStore = create((set, get) => ({
   ...INITIAL_STATE,
-  ...(CACHED_BOOT_CONFIG ? mergeRemoteConfig(INITIAL_STATE, CACHED_BOOT_CONFIG) : {}),
-  hydrated: Boolean(CACHED_BOOT_CONFIG),
+  ...(INITIAL_BOOT_CONFIG ? mergeRemoteConfig(INITIAL_STATE, INITIAL_BOOT_CONFIG) : {}),
+  hydrated: Boolean(INITIAL_BOOT_CONFIG),
 
   hydrateFromServer: async () => {
+    let safetyTimer;
+    if (!get().hydrated) {
+      safetyTimer = setTimeout(() => {
+        if (!get().hydrated) set({ hydrated: true });
+      }, 450);
+    }
     try {
       const remote = await storeConfigApi.getConfig();
       if (!remote || typeof remote !== 'object') {
@@ -563,6 +585,8 @@ export const useAdminMockStore = create((set, get) => ({
       }));
     } catch {
       set({ hydrated: true });
+    } finally {
+      if (safetyTimer) clearTimeout(safetyTimer);
     }
   },
 
