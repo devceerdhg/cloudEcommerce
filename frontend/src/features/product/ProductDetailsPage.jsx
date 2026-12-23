@@ -272,8 +272,10 @@ export function ProductDetailsPage() {
     onToggleWishlist: handleWishlist,
   };
 
-  const LayoutComponent =
-    activeSiteTheme === 'circuitpro'
+  const useThemeNativeLayout = !productPageStyle || productPageStyle === 'theme-default';
+
+  const LayoutComponent = useThemeNativeLayout
+    ? activeSiteTheme === 'circuitpro'
       ? CircuitProProductLayout
       : activeSiteTheme === 'kasa'
         ? KasaProductLayout
@@ -285,11 +287,12 @@ export function ProductDetailsPage() {
               ? TechMallProductLayout
               : activeSiteTheme === 'velvetmart'
                 ? VelvetMartProductLayout
-                : productPageStyle === 'trust-showcase'
-                  ? TrustShowcaseLayout
-                  : productPageStyle === 'minimal-boutique'
-                    ? MinimalBoutiqueLayout
-                    : DefaultProductLayout;
+                : DefaultProductLayout
+    : productPageStyle === 'trust-showcase'
+      ? TrustShowcaseLayout
+      : productPageStyle === 'minimal-boutique'
+        ? MinimalBoutiqueLayout
+        : DefaultProductLayout;
 
   return (
     <>

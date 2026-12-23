@@ -579,8 +579,12 @@ export const adminApi = {
     return data.data.menus;
   },
   saveAdminCmsMenu: async (location, payload) => {
-    const { data } = await apiClient.put(`/cms/admin/menus/${location}`, payload);
+    const { data } = await apiClient.put(`/cms/admin/menus/${encodeURIComponent(location)}`, payload);
     return data.data.menu;
+  },
+  deleteAdminCmsMenu: async (location) => {
+    const { data } = await apiClient.delete(`/cms/admin/menus/${encodeURIComponent(location)}`);
+    return data.data;
   },
   getReviews: async () => {
     const { data } = await apiClient.get('/admin/reviews');

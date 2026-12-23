@@ -4,6 +4,7 @@ import {
   createAdminPost,
   createAdminTemplate,
   deleteAdminFormSubmission,
+  deleteAdminMenu,
   deleteAdminPage,
   deleteAdminPost,
   deleteAdminTemplate,
@@ -180,6 +181,11 @@ export const listAdminMenusHandler = asyncHandler(async (_req, res) => {
 export const saveAdminMenuHandler = asyncHandler(async (req, res) => {
   const menu = await saveAdminMenu(req.params.location, req.body);
   return res.status(200).json(new ApiResponse(200, { menu }, 'Menu saved'));
+});
+
+export const deleteAdminMenuHandler = asyncHandler(async (req, res) => {
+  const data = await deleteAdminMenu(req.params.location);
+  return res.status(200).json(new ApiResponse(200, data, 'Menu group deleted'));
 });
 
 // Admin AI Builder Copilot

@@ -17,7 +17,7 @@ const menuItemSchema = new mongoose.Schema(
     url: { type: String, required: true, trim: true },
     type: {
       type: String,
-      enum: ['CUSTOM', 'PAGE', 'POST', 'CATEGORY', 'SHOP'],
+      enum: ['CUSTOM', 'PAGE', 'POST', 'CATEGORY', 'POST_CATEGORY', 'SHOP'],
       default: 'CUSTOM',
     },
     badge: { type: String, trim: true, default: '' },
@@ -31,10 +31,11 @@ const cmsMenuSchema = new mongoose.Schema(
   {
     location: {
       type: String,
-      enum: ['HEADER', 'FOOTER_QUICK', 'FOOTER_POLICY', 'MOBILE'],
       required: true,
       unique: true,
       index: true,
+      trim: true,
+      uppercase: true,
     },
     name: {
       type: String,

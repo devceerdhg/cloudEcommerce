@@ -44,8 +44,13 @@ const ANIMATION_OPTIONS = [
 
 const CARD_DESIGNS = [
   {
+    id: 'theme-default',
+    name: 'Theme Default',
+    desc: 'Use the active theme’s native product card design.',
+  },
+  {
     id: 'default',
-    name: 'Classic Minimal (Default)',
+    name: 'Classic Minimal',
     desc: 'Square image, title, category, price & circular quick-add icon.',
   },
   {
@@ -67,8 +72,13 @@ const CARD_DESIGNS = [
 
 const PRODUCT_PAGE_DESIGNS = [
   {
+    id: 'theme-default',
+    name: 'Theme Default',
+    desc: 'Use the active theme’s native single product page design.',
+  },
+  {
     id: 'default',
-    name: 'Editorial Classic (Default)',
+    name: 'Editorial Classic',
     desc: 'Classic 2-column 4:5 gallery, price box, specifications card & full-width reviews.',
   },
   {
@@ -260,7 +270,6 @@ export function AdminAppearancePage() {
     resetCustomerReviewImages,
   } = useAdminMockStore();
 
-  const [announcementText, setAnnouncementText] = useState(storefrontCms.announcementText);
   const [modalOpen, setModalOpen] = useState(false);
   const [editingSlideId, setEditingSlideId] = useState(null);
   const [slideForm, setSlideForm] = useState(EMPTY_SLIDE);
@@ -269,16 +278,69 @@ export function AdminAppearancePage() {
   const [editingReviewId, setEditingReviewId] = useState(null);
   const [uploadingReview, setUploadingReview] = useState(false);
   const [appearanceTab, setAppearanceTab] = useState('themes');
+  const [newSliderName, setNewSliderName] = useState('');
+  const [renamingSliderId, setRenamingSliderId] = useState(null);
+  const [renamingSliderName, setRenamingSliderName] = useState('');
 
-  const slides = storefrontCms.heroSlides || [];
+  // Multi-slider list (auto-seeds from legacy heroSlides so zero data loss)
+  const heroSliders =
+    Array.isArray(storefrontCms.heroSliders) && storefrontCms.heroSliders.length > 0
+      ? storefrontCms.heroSliders
+      : [
+          {
+            id: 'main-hero',
+            name: 'Homepage Hero Slider',
+            slides: storefrontCms.heroSlides || [],
+          },
+        ];
+
+  const [selectedSliderId, setSelectedSliderId] = useState(heroSliders[0]?.id || 'main-hero');
+  const activeSlider =
+    heroSliders.find((s) => s.id === selectedSliderId) || heroSliders[0];
+  const slides = activeSlider?.slides || [];
+
   const reviewImages = storefrontCms.customerReviewImages ?? DEFAULT_CUSTOMER_REVIEW_IMAGES;
-  const activeCardStyle = storefrontCms.productCardStyle || 'default';
-  const activeProductPageStyle = storefrontCms.productPageStyle || 'default';
+  const activeCardStyle = storefrontCms.productCardStyle || 'theme-default';
+  const activeProductPageStyle = storefrontCms.productPageStyle || 'theme-default';
 
-  const handleSaveAnnouncement = (e) => {
+  const saveSliders = (nextSliders) => {
+    const firstSlides = nextSliders[0]?.slides || [];
+    updateCms({ heroSliders: nextSliders, heroSlides: firstSlides });
+  };
+
+  const handleCreateSlider = (e) => {
     e.preventDefault();
-    updateCms({ announcementText });
-    toast.success('Announcement bar updated');
+    const name = newSliderName.trim();
+    if (!name) return;
+    const id = `slider-${Date.now()}`;
+    const next = [...heroSliders, { id, name, slides: [] }];
+    saveSliders(next);
+    setSelectedSliderId(id);
+    setNewSliderName('');
+    toast.success(`Slider "${name}" created`);
+  };
+
+  const handleRenameSlider = (id) => {
+    const name = renamingSliderName.trim();
+    if (!name) return;
+    const next = heroSliders.map((s) => (s.id === id ? { ...s, name } : s));
+    saveSliders(next);
+    setRenamingSliderId(null);
+    setRenamingSliderName('');
+    toast.success('Slider renamed');
+  };
+
+  const handleDeleteSlider = (slider) => {
+    if (heroSliders.length <= 1) {
+      toast.error('At least one slider is required');
+      return;
+    }
+    const next = heroSliders.filter((s) => s.id !== slider.id);
+    saveSliders(next);
+    if (selectedSliderId === slider.id) {
+      setSelectedSliderId(next[0]?.id || '');
+    }
+    toast.success(`Slider "${slider.name}" deleted`);
   };
 
   const openAddSlide = () => {
@@ -330,14 +392,50 @@ export function AdminAppearancePage() {
       return;
     }
 
-    if (editingSlideId) {
-      updateHeroSlide(editingSlideId, slideForm);
-      toast.success('Hero slide updated');
-    } else {
-      addHeroSlide(slideForm);
-      toast.success('Hero slide added');
-    }
+    const nextSliders = heroSliders.map((slider) => {
+      if (slider.id !== activeSlider.id) return slider;
+      const curSlides = Array.isArray(slider.slides) ? slider.slides : [];
+      if (editingSlideId) {
+        return {
+          ...slider,
+          slides: curSlides.map((s) => (s.id === editingSlideId ? { ...s, ...slideForm } : s)),
+        };
+      }
+      return {
+        ...slider,
+        slides: [...curSlides, { id: `slide-${Date.now()}`, ...slideForm }],
+      };
+    });
+    saveSliders(nextSliders);
+    toast.success(editingSlideId ? 'Slide updated' : 'Slide added');
     setModalOpen(false);
+  };
+
+  const handleToggleSlideActive = (slide) => {
+    const nextSliders = heroSliders.map((slider) =>
+      slider.id !== activeSlider.id
+        ? slider
+        : {
+            ...slider,
+            slides: (slider.slides || []).map((s) =>
+              s.id === slide.id ? { ...s, active: s.active === false } : s
+            ),
+          }
+    );
+    saveSliders(nextSliders);
+  };
+
+  const handleDeleteSlide = (slideId) => {
+    const nextSliders = heroSliders.map((slider) =>
+      slider.id !== activeSlider.id
+        ? slider
+        : {
+            ...slider,
+            slides: (slider.slides || []).filter((s) => s.id !== slideId),
+          }
+    );
+    saveSliders(nextSliders);
+    toast.success('Slide deleted');
   };
 
   const handleReviewImageUpload = async (e) => {
@@ -426,7 +524,7 @@ export function AdminAppearancePage() {
               : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
           }`}
         >
-          Hero Slider &amp; Product Layouts
+          Sliders And Layouts
         </button>
       </div>
 
@@ -434,53 +532,139 @@ export function AdminAppearancePage() {
 
       {appearanceTab === 'cms' && (
         <div className="space-y-6">
-      {/* Hero Slider Manager */}
+      {/* Multi-Slider Manager */}
       <div className="rounded-2xl border border-slate-200 bg-white p-6">
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4">
           <div className="flex items-center gap-2.5">
             <LayoutTemplate className="h-5 w-5 text-indigo-600" />
             <div>
-              <h2 className="text-sm font-bold text-slate-900">Homepage Hero Slider</h2>
+              <h2 className="text-sm font-bold text-slate-900">Sliders Library</h2>
               <p className="text-xs text-slate-500">
-                Supports image + text overlay or image-only banners with clickable links
+                Create multiple reusable sliders and assign them in Theme Settings or Page Builder
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <form onSubmit={handleCreateSlider} className="flex items-center gap-2">
+            <input
+              value={newSliderName}
+              onChange={(e) => setNewSliderName(e.target.value)}
+              placeholder="New slider name..."
+              className="h-9 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs outline-none focus:border-indigo-500 focus:bg-white"
+            />
             <button
-              type="button"
-              onClick={() => {
-                resetDemoSlides();
-                toast.success('Demo slides restored');
-              }}
-              className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+              type="submit"
+              className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-slate-900 px-3.5 text-xs font-semibold text-white hover:bg-indigo-600"
             >
-              Restore Demo Slides
+              <Plus className="h-3.5 w-3.5" /> Create Slider
             </button>
-            <button
-              type="button"
-              onClick={openAddSlide}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white transition hover:bg-indigo-600"
-            >
-              <Plus className="h-3.5 w-3.5" /> Add Slide
-            </button>
-          </div>
+          </form>
         </div>
 
-        {/* Image Dimensions Guideline */}
-        <div className="mt-4 flex items-start gap-3 rounded-xl border border-indigo-200 bg-indigo-50/70 p-3.5 text-xs text-indigo-950">
-          <Info className="mt-0.5 h-4 w-4 shrink-0 text-indigo-600" />
+        {/* Sliders List Pills */}
+        <div className="mt-4 flex flex-wrap gap-2">
+          {heroSliders.map((sl) => {
+            const isActive = sl.id === activeSlider?.id;
+            const isRenaming = renamingSliderId === sl.id;
+            return (
+              <div
+                key={sl.id}
+                className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs transition ${
+                  isActive
+                    ? 'border-indigo-600 bg-indigo-50 text-indigo-900 shadow-2xs'
+                    : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-white'
+                }`}
+              >
+                {isRenaming ? (
+                  <div className="flex items-center gap-1">
+                    <input
+                      value={renamingSliderName}
+                      onChange={(e) => setRenamingSliderName(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') handleRenameSlider(sl.id);
+                        if (e.key === 'Escape') setRenamingSliderId(null);
+                      }}
+                      className="w-36 rounded border border-indigo-300 bg-white px-2 py-0.5 text-xs outline-none"
+                      autoFocus
+                    />
+                    <button
+                      type="button"
+                      onClick={() => handleRenameSlider(sl.id)}
+                      className="rounded bg-indigo-600 px-2 py-0.5 text-[10px] font-bold text-white"
+                    >
+                      Save
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedSliderId(sl.id)}
+                    className="inline-flex items-center gap-1.5 font-bold"
+                  >
+                    <span>{sl.name}</span>
+                    <span className="rounded-full bg-white/80 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600">
+                      {sl.slides?.length || 0}
+                    </span>
+                  </button>
+                )}
+
+                {!isRenaming && (
+                  <div className="ml-1 flex items-center gap-0.5 border-l border-slate-200 pl-1.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setRenamingSliderId(sl.id);
+                        setRenamingSliderName(sl.name);
+                      }}
+                      className="rounded p-1 text-slate-400 hover:bg-white hover:text-slate-700"
+                      title="Rename slider"
+                    >
+                      <Pencil className="h-3 w-3" />
+                    </button>
+                    {heroSliders.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteSlider(sl)}
+                        className="rounded p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                        title="Delete slider"
+                      >
+                        <Trash2 className="h-3 w-3" />
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Active Slider Header */}
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
           <div>
-            <p className="font-semibold">Banner Image Dimensions &amp; Fit Guidelines</p>
-            <p className="mt-0.5 text-indigo-900/80">
-              <strong>Desktop:</strong> <strong>1440 × 520 px</strong> (16:5.5 wide banner, min 1200 px wide) · <strong>Mobile:</strong> <strong>800 × 600 px</strong> (4:3 ratio, optional separate upload). Max 5MB (JPG, PNG, WEBP) with auto <code className="rounded bg-white/80 px-1 py-0.5 font-mono">object-cover</code>.
+            <h3 className="text-xs font-bold text-slate-900">
+              Slides in &ldquo;{activeSlider?.name}&rdquo;
+            </h3>
+            <p className="text-[11px] text-slate-500">
+              Desktop: 1440×520 px · Mobile: 800×600 px · ID:{' '}
+              <code className="rounded bg-slate-100 px-1 font-mono">{activeSlider?.id}</code>
             </p>
           </div>
+          <button
+            type="button"
+            onClick={openAddSlide}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white transition hover:bg-indigo-600"
+          >
+            <Plus className="h-3.5 w-3.5" /> Add Slide
+          </button>
         </div>
 
         {/* Slides List */}
-        <div className="mt-5 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        {slides.length === 0 ? (
+          <div className="mt-4 rounded-xl border border-dashed border-slate-300 bg-slate-50 py-10 text-center text-xs text-slate-500">
+            No slides in &ldquo;{activeSlider?.name}&rdquo; yet. Click <strong>Add Slide</strong> to create one.
+          </div>
+        ) : (
+        <div className="mt-4 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {slides.map((slide, idx) => (
             <div
               key={slide.id}
@@ -511,7 +695,7 @@ export function AdminAppearancePage() {
                 <div className="flex items-center justify-between gap-2">
                   <button
                     type="button"
-                    onClick={() => updateHeroSlide(slide.id, { active: !slide.active })}
+                    onClick={() => handleToggleSlideActive(slide)}
                   >
                     <StatusBadge status={slide.active !== false ? 'ACTIVE' : 'INACTIVE'} />
                   </button>
@@ -534,10 +718,7 @@ export function AdminAppearancePage() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => {
-                      deleteHeroSlide(slide.id);
-                      toast.success('Slide deleted');
-                    }}
+                    onClick={() => handleDeleteSlide(slide.id)}
                     className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-semibold text-rose-600 hover:bg-rose-50"
                   >
                     <Trash2 className="h-3 w-3" /> Delete
@@ -547,6 +728,7 @@ export function AdminAppearancePage() {
             </div>
           ))}
         </div>
+        )}
       </div>
 
       {/* Product Card Design Selector */}
@@ -813,62 +995,6 @@ export function AdminAppearancePage() {
               </div>
             </div>
           ))}
-        </div>
-      </div>
-
-      {/* Announcement Bar & Store Pages */}
-      <div className="grid gap-6 lg:grid-cols-12">
-        <form
-          onSubmit={handleSaveAnnouncement}
-          className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6 lg:col-span-5"
-        >
-          <h2 className="text-sm font-bold text-slate-900">Top Announcement Strip</h2>
-          <div className="text-xs">
-            <label className="mb-1.5 block font-semibold text-slate-700">Banner Text</label>
-            <input
-              value={announcementText}
-              onChange={(e) => setAnnouncementText(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 px-3 py-2.5 outline-none focus:border-indigo-500"
-            />
-          </div>
-          <button
-            type="submit"
-            className="rounded-xl bg-slate-900 px-5 py-2 text-xs font-semibold text-white hover:bg-indigo-600"
-          >
-            Save Announcement
-          </button>
-        </form>
-
-        <div className="flex flex-col justify-between rounded-2xl border border-indigo-100 bg-indigo-50/40 p-6 lg:col-span-7">
-          <div>
-            <div className="flex items-center gap-2">
-              <FileText className="h-4 w-4 text-indigo-600" />
-              <h2 className="text-sm font-bold text-slate-900">Pages, Posts &amp; Navigation Menus</h2>
-            </div>
-            <p className="mt-1.5 text-xs text-slate-600">
-              Store pages, blog/updates posts, and header/footer navigation menus now have their own dedicated sections in the Admin sidebar.
-            </p>
-          </div>
-          <div className="mt-4 flex flex-wrap gap-2">
-            <a
-              href="/admin/pages"
-              className="rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-600"
-            >
-              Manage Pages
-            </a>
-            <a
-              href="/admin/posts"
-              className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-            >
-              Manage Posts
-            </a>
-            <a
-              href="/admin/menus"
-              className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-            >
-              Edit Menus
-            </a>
-          </div>
         </div>
       </div>
 

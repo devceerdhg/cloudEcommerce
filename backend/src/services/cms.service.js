@@ -721,16 +721,20 @@ export async function getPublicPostBySlug(slug) {
   return post;
 }
 
-// --- NAVIGATION MENUS ---
+// --- NAVIGATION MENUS / MENU GROUPS ---
 export async function listAdminMenus() {
   await ensureDefaultCmsData();
-  return CmsMenu.find().sort({ location: 1 }).lean();
+  return CmsMenu.find().sort({ createdAt: 1, location: 1 }).lean();
 }
 
 export async function saveAdminMenu(location, payload = {}) {
-  const cleanLoc = String(location || '').toUpperCase().trim();
-  if (!['HEADER', 'FOOTER_QUICK', 'FOOTER_POLICY', 'MOBILE'].includes(cleanLoc)) {
-    throw new ApiError(400, 'Invalid menu location');
+  const cleanLoc = String(location || '')
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9_-]+/g, '_')
+    .replace(/^_+|_+$/g, '');
+  if (!cleanLoc || !/^[A-Z0-9][A-Z0-9_-]{0,40}$/.test(cleanLoc)) {
+    throw new ApiError(400, 'Invalid menu group key');
   }
   const items = Array.isArray(payload.items) ? payload.items : [];
   const doc = await CmsMenu.findOneAndUpdate(
@@ -744,4 +748,12 @@ export async function saveAdminMenu(location, payload = {}) {
     { upsert: true, returnDocument: 'after' }
   ).lean();
   return doc;
+}
+
+export async function deleteAdminMenu(location) {
+  const cleanLoc = String(location || '').trim().toUpperCase();
+  if (!cleanLoc) throw new ApiError(400, 'Invalid menu group key');
+  const deleted = await CmsMenu.findOneAndDelete({ location: cleanLoc }).lean();
+  if (!deleted) throw new ApiError(404, 'Menu group not found');
+  return { deleted: true, location: cleanLoc };
 }

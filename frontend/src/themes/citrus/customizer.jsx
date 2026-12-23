@@ -1,7 +1,9 @@
 import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { ArrowDown, ArrowUp, ExternalLink, GripVertical, Images, Link2, Loader2, Palette, Plus, RotateCcw, Trash2, Upload, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { adminApi } from '../../api/admin.api';
+import { apiClient } from '../../api/axios';
 import { useAdminMockStore } from '../../store/adminMockStore';
 import { useConfirm } from '../../components/common/ConfirmDialog';
 import { IconPickerButton, StyledSelect } from '../../components/common/StyledControls';
@@ -54,6 +56,34 @@ export default function CitrusMeadowCustomizer() {
 
   const ctr = { ...DEFAULTS, ...(siteThemeConfig?.citrus || {}) };
   const upd = (patch) => updateCitrusConfig(patch);
+
+  // Dynamically load ALL Menu Groups (including custom ones created in /admin/menus)
+  const { data: cmsBootstrap } = useQuery({
+    queryKey: ['cms', 'public', 'bootstrap'],
+    queryFn: async () => {
+      try {
+        const { data } = await apiClient.get('/cms/public/bootstrap');
+        return data?.data || null;
+      } catch {
+        return null;
+      }
+    },
+    staleTime: 60 * 1000,
+  });
+
+  const dynamicMenuGroupOptions = Object.values(cmsBootstrap?.menus || {}).map((m) => ({
+    value: m.location,
+    label: `Menu Group: ${m.name || m.location}`,
+  }));
+  const fallbackMenuGroupOptions =
+    dynamicMenuGroupOptions.length > 0
+      ? dynamicMenuGroupOptions
+      : [
+          { value: 'HEADER', label: 'Menu Group: Header Navigation' },
+          { value: 'FOOTER_QUICK', label: 'Menu Group: Footer Quick Links' },
+          { value: 'FOOTER_POLICY', label: 'Menu Group: Footer Policies' },
+          { value: 'MOBILE', label: 'Menu Group: Mobile Menu' },
+        ];
 
   return (
     <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-3.5 sm:p-4">
@@ -452,10 +482,7 @@ export default function CitrusMeadowCustomizer() {
                 onChange={(val) => upd({ subHeaderMenuSource: val })}
                 options={[
                   { value: 'categories', label: 'Auto: Product Categories (Sub-categories)' },
-                  { value: 'HEADER', label: 'CMS Menu: Header Navigation' },
-                  { value: 'FOOTER_QUICK', label: 'CMS Menu: Footer Quick Links' },
-                  { value: 'FOOTER_POLICY', label: 'CMS Menu: Footer Policies' },
-                  { value: 'MOBILE', label: 'CMS Menu: Mobile Menu' },
+                  ...fallbackMenuGroupOptions,
                 ]}
               />
             </div>
@@ -551,10 +578,7 @@ export default function CitrusMeadowCustomizer() {
                 options={[
                   { value: 'same', label: 'Same as Sub-Header Menu' },
                   { value: 'categories', label: 'Auto: Product Categories' },
-                  { value: 'MOBILE', label: 'CMS Menu: Mobile Menu' },
-                  { value: 'HEADER', label: 'CMS Menu: Header Navigation' },
-                  { value: 'FOOTER_QUICK', label: 'CMS Menu: Footer Quick Links' },
-                  { value: 'FOOTER_POLICY', label: 'CMS Menu: Footer Policies' },
+                  ...fallbackMenuGroupOptions,
                 ]}
               />
             </div>
@@ -927,10 +951,7 @@ export default function CitrusMeadowCustomizer() {
                           value={col.menuSource || 'FOOTER_QUICK'}
                           onChange={(val) => updateCol(idx, { menuSource: val })}
                           options={[
-                            { value: 'FOOTER_QUICK', label: 'CMS: Footer Quick Links' },
-                            { value: 'FOOTER_POLICY', label: 'CMS: Footer Policies' },
-                            { value: 'HEADER', label: 'CMS: Header Navigation' },
-                            { value: 'MOBILE', label: 'CMS: Mobile Menu' },
+                            ...fallbackMenuGroupOptions,
                             { value: 'categories', label: 'Auto: Product Categories' },
                             { value: 'account', label: 'Built-in: Account Links' },
                           ]}
