@@ -874,12 +874,41 @@ export const DEFAULT_CITRUS_CONFIG = {
     },
   ],
 
-  // Archive / Shop Page Copy
+  // Archive / Shop Page Customization
+  archiveShowBanner: true,
+  archiveBannerStyle: 'gradient', // 'gradient' | 'image' | 'minimal'
+  archiveEyebrow: '',
   archiveTitle: 'All Fresh Items',
   archiveSubtitle: 'ready for fast delivery',
+  archiveBannerImage: '',
+  archiveBannerOverlayOpacity: 72,
+  archiveShowThumb: true,
+  archiveBannerBgStart: '',
+  archiveBannerBgEnd: '',
+  archiveBannerTextColor: '#FFFFFF',
+  archiveEyebrowBgColor: '',
+  archiveEyebrowTextColor: '',
+  archiveBannerRadius: 28,
   archiveAllChipLabel: 'All Fresh',
   archiveShowCategoryChips: true,
+  archiveChipShowImages: true,
+  archiveChipBg: '#FFFFFF',
+  archiveChipText: '',
+  archiveChipBorder: '',
+  archiveChipActiveBg: '',
+  archiveChipActiveText: '#FFFFFF',
+  archiveChipRadius: 999,
+  archiveSidebarPosition: 'left', // 'left' | 'right' | 'hidden'
   archiveColumns: 4,
+  archiveGridGap: 20,
+  archiveProductsPerPage: 12,
+  archiveCardStyle: 'theme-default', // 'theme-default' | 'default' | 'action-buttons' | 'editorial-overlay' | 'compact-dual'
+  archiveShowSort: true,
+  archiveDefaultSort: 'newest',
+  archiveCardTitleSize: 14,
+  archiveCardPriceSize: 15,
+  archiveEmptyTitle: 'No matching pieces',
+  archiveEmptySubtitle: 'Try adjusting your filters or searching with a different keyword.',
 
   // Single Product Page Copy
   productShowTrustStrip: true,

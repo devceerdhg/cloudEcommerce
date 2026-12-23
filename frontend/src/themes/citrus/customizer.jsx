@@ -2652,45 +2652,259 @@ export default function CitrusMeadowCustomizer() {
         );
       })()}
 
-      {/* ARCHIVE */}
+      {/* ARCHIVE — FULL VERSATILE CUSTOMIZATION */}
       {tab === 'archive' && (
-        <SectionCard title="Archive / Shop Page">
-          <div>
-            <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Archive Heading</label>
-            <input value={ctr.archiveTitle || ''} onChange={(e) => upd({ archiveTitle: e.target.value })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
-          </div>
-          <div>
-            <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Archive Subtitle</label>
-            <input value={ctr.archiveSubtitle || ''} onChange={(e) => upd({ archiveSubtitle: e.target.value })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
-          </div>
-          <div>
-            <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">&ldquo;All&rdquo; Chip Label</label>
-            <input value={ctr.archiveAllChipLabel || ''} onChange={(e) => upd({ archiveAllChipLabel: e.target.value })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
-          </div>
-          <div>
-            <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Desktop Grid Columns</label>
-            <div className="flex gap-1.5">
-              {[2, 3, 4, 5].map((cols) => (
-                <button
-                  key={cols}
-                  type="button"
-                  onClick={() => upd({ archiveColumns: cols })}
-                  className={`flex-1 rounded-lg border py-1.5 text-xs font-bold transition ${
-                    (Number(ctr.archiveColumns) || 4) === cols
-                      ? 'border-[#5F9C3F] bg-[#EFF5E8] text-[#1F3314]'
-                      : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
-                  }`}
-                >
-                  {cols}
-                </button>
-              ))}
+        <div className="space-y-3.5">
+          {/* 1. Archive Banner */}
+          <SectionCard title="Archive Banner">
+            <label className="flex cursor-pointer items-center justify-between rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-700">
+              <span>Show Banner Header</span>
+              <input type="checkbox" checked={ctr.archiveShowBanner !== false} onChange={(e) => upd({ archiveShowBanner: e.target.checked })} />
+            </label>
+
+            {ctr.archiveShowBanner !== false && (
+              <>
+                <div>
+                  <label className="mb-1.5 block text-[10.5px] font-semibold text-slate-600">Banner Style</label>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {[
+                      { id: 'gradient', label: 'Gradient' },
+                      { id: 'image', label: 'Full Image' },
+                      { id: 'minimal', label: 'Minimal' },
+                    ].map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => upd({ archiveBannerStyle: opt.id })}
+                        className={`rounded-lg border px-2 py-2 text-[10.5px] font-bold transition ${
+                          (ctr.archiveBannerStyle || 'gradient') === opt.id
+                            ? 'border-[#5F9C3F] bg-[#5F9C3F] text-white'
+                            : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Eyebrow Badge</label>
+                    <input value={ctr.archiveEyebrow ?? ''} placeholder="Auto theme label" onChange={(e) => upd({ archiveEyebrow: e.target.value })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Archive Heading</label>
+                    <input value={ctr.archiveTitle ?? ''} onChange={(e) => upd({ archiveTitle: e.target.value })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Archive Subtitle</label>
+                  <input value={ctr.archiveSubtitle ?? ''} onChange={(e) => upd({ archiveSubtitle: e.target.value })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
+                </div>
+
+                {(ctr.archiveBannerStyle === 'image' || ctr.archiveBannerStyle === 'gradient' || !ctr.archiveBannerStyle) && (
+                  <div className="space-y-1.5">
+                    <label className="block text-[10.5px] font-semibold text-slate-600">Default Banner Image (Optional)</label>
+                    <div className="flex gap-1.5">
+                      <input value={ctr.archiveBannerImage ?? ''} placeholder="https://... or gallery" onChange={(e) => upd({ archiveBannerImage: e.target.value })} className="w-full min-w-0 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
+                      <button type="button" onClick={() => setMediaTarget('archiveBannerImg')} className="inline-flex shrink-0 items-center rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-slate-700 hover:bg-slate-100">
+                        <Images className="h-3.5 w-3.5" />
+                      </button>
+                      {ctr.archiveBannerImage && (
+                        <button type="button" onClick={() => upd({ archiveBannerImage: '' })} className="inline-flex shrink-0 items-center rounded-lg border border-rose-200 bg-rose-50 px-2 py-1.5 text-rose-600 hover:bg-rose-100">
+                          <X className="h-3.5 w-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {ctr.archiveBannerStyle === 'image' && (
+                  <div>
+                    <div className="flex items-center justify-between text-[10px] font-semibold text-slate-600">
+                      <span>Overlay Opacity</span>
+                      <span>{ctr.archiveBannerOverlayOpacity ?? 72}%</span>
+                    </div>
+                    <input type="range" min={0} max={100} value={ctr.archiveBannerOverlayOpacity ?? 72} onChange={(e) => upd({ archiveBannerOverlayOpacity: Number(e.target.value) })} className="w-full accent-[#5F9C3F]" />
+                  </div>
+                )}
+
+                {(ctr.archiveBannerStyle === 'gradient' || !ctr.archiveBannerStyle) && (
+                  <label className="flex cursor-pointer items-center justify-between rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-700">
+                    <span>Show Category Thumbnail</span>
+                    <input type="checkbox" checked={ctr.archiveShowThumb !== false} onChange={(e) => upd({ archiveShowThumb: e.target.checked })} />
+                  </label>
+                )}
+
+                <div className="grid grid-cols-2 gap-2">
+                  <ColorField label="Eyebrow Bg" value={ctr.archiveEyebrowBgColor} fallback={ctr.sunColor || '#FFE134'} onChange={(v) => upd({ archiveEyebrowBgColor: v })} />
+                  <ColorField label="Eyebrow Text" value={ctr.archiveEyebrowTextColor} fallback={ctr.inkColor || '#1F3314'} onChange={(v) => upd({ archiveEyebrowTextColor: v })} />
+                  {ctr.archiveBannerStyle !== 'minimal' && (
+                    <>
+                      <ColorField label="Bg Start" value={ctr.archiveBannerBgStart} fallback={ctr.primaryColor || '#5F9C3F'} onChange={(v) => upd({ archiveBannerBgStart: v })} />
+                      <ColorField label="Bg End" value={ctr.archiveBannerBgEnd} fallback={ctr.secondaryColor || '#7BB662'} onChange={(v) => upd({ archiveBannerBgEnd: v })} />
+                      <ColorField label="Text Color" value={ctr.archiveBannerTextColor} fallback="#FFFFFF" onChange={(v) => upd({ archiveBannerTextColor: v })} />
+                      <div>
+                        <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Corner Radius (px)</label>
+                        <input type="number" min={0} max={48} value={ctr.archiveBannerRadius ?? 28} onChange={(e) => upd({ archiveBannerRadius: Number(e.target.value) })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
+                      </div>
+                    </>
+                  )}
+                </div>
+              </>
+            )}
+          </SectionCard>
+
+          {/* 2. Category Chips Strip */}
+          <SectionCard title="Category Chips Strip">
+            <label className="flex cursor-pointer items-center justify-between rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-700">
+              <span>Show Category Chips</span>
+              <input type="checkbox" checked={ctr.archiveShowCategoryChips !== false} onChange={(e) => upd({ archiveShowCategoryChips: e.target.checked })} />
+            </label>
+            {ctr.archiveShowCategoryChips !== false && (
+              <>
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">&ldquo;All&rdquo; Chip Label</label>
+                    <input value={ctr.archiveAllChipLabel ?? ''} onChange={(e) => upd({ archiveAllChipLabel: e.target.value })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Chip Radius (px)</label>
+                    <input type="number" min={0} max={999} value={ctr.archiveChipRadius ?? 999} onChange={(e) => upd({ archiveChipRadius: Number(e.target.value) })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
+                  </div>
+                </div>
+                <label className="flex cursor-pointer items-center justify-between rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-700">
+                  <span>Show Mini Category Images</span>
+                  <input type="checkbox" checked={ctr.archiveChipShowImages !== false} onChange={(e) => upd({ archiveChipShowImages: e.target.checked })} />
+                </label>
+                <div className="grid grid-cols-2 gap-2">
+                  <ColorField label="Chip Bg" value={ctr.archiveChipBg} fallback="#FFFFFF" onChange={(v) => upd({ archiveChipBg: v })} />
+                  <ColorField label="Chip Text" value={ctr.archiveChipText} fallback={ctr.mutedColor || '#4E6542'} onChange={(v) => upd({ archiveChipText: v })} />
+                  <ColorField label="Chip Border" value={ctr.archiveChipBorder} fallback={ctr.lineColor || '#D6E4C9'} onChange={(v) => upd({ archiveChipBorder: v })} />
+                  <ColorField label="Active Chip Bg" value={ctr.archiveChipActiveBg} fallback={ctr.accentColor || '#F5BD1E'} onChange={(v) => upd({ archiveChipActiveBg: v })} />
+                  <ColorField label="Active Text" value={ctr.archiveChipActiveText} fallback={ctr.inkColor || '#1F3314'} onChange={(v) => upd({ archiveChipActiveText: v })} />
+                </div>
+              </>
+            )}
+          </SectionCard>
+
+          {/* 3. Layout, Sidebar & Grid */}
+          <SectionCard title="Layout, Sidebar & Grid">
+            <div>
+              <label className="mb-1.5 block text-[10.5px] font-semibold text-slate-600">Filter Sidebar Position</label>
+              <div className="grid grid-cols-3 gap-1.5">
+                {[
+                  { id: 'left', label: 'Left' },
+                  { id: 'right', label: 'Right' },
+                  { id: 'hidden', label: 'Hidden (Full)' },
+                ].map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => upd({ archiveSidebarPosition: opt.id })}
+                    className={`rounded-lg border px-2 py-2 text-[10.5px] font-bold transition ${
+                      (ctr.archiveSidebarPosition || 'left') === opt.id
+                        ? 'border-[#5F9C3F] bg-[#5F9C3F] text-white'
+                        : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
-          <label className="flex cursor-pointer items-center justify-between rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-700">
-            <span>Show Category Chips Strip</span>
-            <input type="checkbox" checked={ctr.archiveShowCategoryChips !== false} onChange={(e) => upd({ archiveShowCategoryChips: e.target.checked })} />
-          </label>
-        </SectionCard>
+
+            <div>
+              <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Product Card Design</label>
+              <StyledSelect
+                value={ctr.archiveCardStyle || 'theme-default'}
+                onChange={(v) => upd({ archiveCardStyle: v })}
+                options={[
+                  { value: 'theme-default', label: 'Theme Default (Use Store Setting)' },
+                  { value: 'default', label: 'Classic Minimal' },
+                  { value: 'action-buttons', label: 'Add To Cart + Quick Order' },
+                  { value: 'editorial-overlay', label: 'Boutique Editorial' },
+                  { value: 'compact-dual', label: 'Spec + Dual Pill CTA' },
+                ]}
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Desktop Grid Columns</label>
+              <div className="flex gap-1.5">
+                {[2, 3, 4, 5].map((cols) => (
+                  <button
+                    key={cols}
+                    type="button"
+                    onClick={() => upd({ archiveColumns: cols })}
+                    className={`flex-1 rounded-lg border py-1.5 text-xs font-bold transition ${
+                      (Number(ctr.archiveColumns) || 4) === cols
+                        ? 'border-[#5F9C3F] bg-[#EFF5E8] text-[#1F3314]'
+                        : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                    }`}
+                  >
+                    {cols}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Grid Gap (px)</label>
+                <input type="number" min={6} max={40} value={ctr.archiveGridGap ?? 20} onChange={(e) => upd({ archiveGridGap: Number(e.target.value) })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
+              </div>
+              <div>
+                <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Items Per Load</label>
+                <input type="number" min={4} max={48} value={ctr.archiveProductsPerPage ?? 12} onChange={(e) => upd({ archiveProductsPerPage: Number(e.target.value) || 12 })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
+              </div>
+            </div>
+
+            <label className="flex cursor-pointer items-center justify-between rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-700">
+              <span>Show Sort Dropdown</span>
+              <input type="checkbox" checked={ctr.archiveShowSort !== false} onChange={(e) => upd({ archiveShowSort: e.target.checked })} />
+            </label>
+
+            <div>
+              <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Default Sorting</label>
+              <StyledSelect
+                value={ctr.archiveDefaultSort || 'newest'}
+                onChange={(v) => upd({ archiveDefaultSort: v })}
+                options={[
+                  { value: 'newest', label: 'Newest Harvest' },
+                  { value: 'popular', label: 'Most Popular' },
+                  { value: 'price_asc', label: 'Price: Low to High' },
+                  { value: 'price_desc', label: 'Price: High to Low' },
+                  { value: 'rating', label: 'Top Rated' },
+                ]}
+              />
+            </div>
+          </SectionCard>
+
+          {/* 4. Card Typography & Empty State */}
+          <SectionCard title="Card Text & Empty State">
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Card Title Size (px)</label>
+                <input type="number" min={11} max={22} value={ctr.archiveCardTitleSize ?? 14} onChange={(e) => upd({ archiveCardTitleSize: Number(e.target.value) || 14 })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
+              </div>
+              <div>
+                <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Card Price Size (px)</label>
+                <input type="number" min={11} max={24} value={ctr.archiveCardPriceSize ?? 15} onChange={(e) => upd({ archiveCardPriceSize: Number(e.target.value) || 15 })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
+              </div>
+            </div>
+            <div>
+              <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Empty State Title</label>
+              <input value={ctr.archiveEmptyTitle ?? ''} onChange={(e) => upd({ archiveEmptyTitle: e.target.value })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
+            </div>
+            <div>
+              <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Empty State Subtitle</label>
+              <input value={ctr.archiveEmptySubtitle ?? ''} onChange={(e) => upd({ archiveEmptySubtitle: e.target.value })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
+            </div>
+          </SectionCard>
+        </div>
       )}
 
       {/* PRODUCT */}
@@ -2733,6 +2947,8 @@ export default function CitrusMeadowCustomizer() {
             ? 'Choose Right Promo Background Image'
             : mediaTarget === 'logoShowcase'
             ? 'Add Brand / Partner Logos from Gallery'
+            : mediaTarget === 'archiveBannerImg'
+            ? 'Choose Archive Banner Image'
             : mediaTarget === 'footerLogo'
             ? 'Choose Footer Logo from Gallery'
             : 'Choose Payment Logos from Gallery'
@@ -2752,6 +2968,9 @@ export default function CitrusMeadowCustomizer() {
             const cur = Array.isArray(ctr.logoShowcaseItems) ? ctr.logoShowcaseItems : DEFAULTS.logoShowcaseItems;
             upd({ logoShowcaseItems: [...cur, { id: `lg-${Date.now()}`, name: '', imageUrl: url, link: '' }] });
             toast.success('Logo added from gallery');
+          } else if (mediaTarget === 'archiveBannerImg') {
+            upd({ archiveBannerImage: url });
+            toast.success('Archive banner image selected');
           } else if (mediaTarget === 'footerLogo') {
             upd({ footerLogoUrl: url, showFooterLogo: true });
             toast.success('Footer logo selected from gallery');

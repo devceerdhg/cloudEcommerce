@@ -93,8 +93,8 @@ export function ShopPage() {
     minPrice: searchParams.get('minPrice') || '',
     maxPrice: searchParams.get('maxPrice') || '',
     inStock: searchParams.get('inStock') || '',
-    sort: searchParams.get('sort') || 'newest',
-    limit: 12,
+    sort: searchParams.get('sort') || (isCitrus ? ctr.archiveDefaultSort || 'newest' : 'newest'),
+    limit: isCitrus ? Math.max(4, Math.min(48, Number(ctr.archiveProductsPerPage) || 12)) : 12,
   };
 
   const updateFilters = (patch) => {
@@ -671,74 +671,165 @@ export function ShopPage() {
             </div>
           )}
         </div>
-      ) : isCitrus ? (
-        <div className="space-y-4">
-          <div
-            style={{
-              background: `linear-gradient(120deg, ${ctr.primaryColor || '#5F9C3F'} 0%, ${ctr.secondaryColor || '#7BB662'} 100%)`,
-            }}
-            className="flex flex-col gap-5 rounded-[28px] p-5 text-white shadow-[0_16px_38px_-20px_rgba(95,156,63,0.45)] sm:flex-row sm:items-center sm:justify-between sm:p-7"
-          >
-            <div className="flex items-center gap-4">
-              <div className="h-16 w-16 shrink-0 overflow-hidden rounded-2xl border-2 border-white/60 bg-white p-0.5 shadow-sm sm:h-20 sm:w-20">
-                <img
-                  src={activeCategory?.image || SHOP_HEADER_IMAGE}
-                  alt={activeCategory?.name || 'Market Archive'}
-                  className="h-full w-full rounded-[13px] object-cover"
-                />
-              </div>
-              <div>
-                <span
-                  style={{ backgroundColor: ctr.sunColor || '#FFE134', color: ctr.inkColor || '#1F3314' }}
-                  className="inline-block rounded-full px-3 py-0.5 text-[10px] font-extrabold uppercase tracking-[0.16em]"
-                >
-                  {catalogEyebrow}
-                </span>
-                <h1 className="mt-1.5 font-serif text-2xl font-bold sm:text-3xl">
-                  {activeCategory?.name || ctr.archiveTitle || 'All Fresh Items'}
-                </h1>
-                <p className="mt-0.5 text-xs text-white/90">
-                  {pagination.total} {pagination.total === 1 ? 'fresh item' : 'fresh items'}
-                  {filters.q ? ` matching "${filters.q}"` : ` ${ctr.archiveSubtitle || 'ready for fast delivery'}`}
-                </p>
-              </div>
-            </div>
+      ) : isCitrus ? (() => {
+        const bannerStyle = ctr.archiveBannerStyle || 'gradient';
+        const bannerRadius = Number(ctr.archiveBannerRadius ?? 28);
+        const bannerBgImg = activeCategory?.image || ctr.archiveBannerImage || SHOP_HEADER_IMAGE;
+        const overlayOp = Math.max(0, Math.min(100, Number(ctr.archiveBannerOverlayOpacity ?? 72))) / 100;
+        const bgStart = ctr.archiveBannerBgStart || ctr.primaryColor || '#5F9C3F';
+        const bgEnd = ctr.archiveBannerBgEnd || ctr.secondaryColor || '#7BB662';
+        const bannerTextColor = bannerStyle === 'minimal' ? (ctr.inkColor || '#1F3314') : (ctr.archiveBannerTextColor || '#FFFFFF');
+        const eyebrowBg = ctr.archiveEyebrowBgColor || ctr.sunColor || '#FFE134';
+        const eyebrowText = ctr.archiveEyebrowTextColor || ctr.inkColor || '#1F3314';
+        const chipRadius = Number(ctr.archiveChipRadius ?? 999);
 
-            <div className="flex flex-wrap items-center gap-2.5">
-              <button
-                type="button"
-                onClick={() => setMobileFiltersOpen(true)}
-                style={{ backgroundColor: ctr.accentColor || '#F5BD1E', color: ctr.inkColor || '#1F3314' }}
-                className="inline-flex h-10 items-center justify-center gap-2 rounded-full px-4 text-xs font-extrabold shadow-xs lg:hidden"
+        return (
+        <div className="space-y-4">
+          {ctr.archiveShowBanner !== false && (
+            bannerStyle === 'minimal' ? (
+              <div
+                style={{ borderColor: ctr.lineColor || '#D6E4C9', color: bannerTextColor }}
+                className="flex flex-col gap-4 border-b pb-5 sm:flex-row sm:items-end sm:justify-between"
               >
-                <SlidersHorizontal className="h-3.5 w-3.5" /> Filters
-              </button>
-              <CustomSelect
-                variant="pill"
-                value={filters.sort}
-                onChange={(sort) => updateFilters({ sort })}
-                className="w-48"
-                options={[
-                  { value: 'newest', label: 'Newest Harvest' },
-                  { value: 'popular', label: 'Most Popular' },
-                  { value: 'price_asc', label: 'Price: Low to High' },
-                  { value: 'price_desc', label: 'Price: High to Low' },
-                  { value: 'rating', label: 'Top Rated' },
-                ]}
-              />
-            </div>
-          </div>
+                <div>
+                  <span
+                    style={{ backgroundColor: eyebrowBg, color: eyebrowText }}
+                    className="inline-block rounded-full px-3 py-0.5 text-[10px] font-extrabold uppercase tracking-[0.16em]"
+                  >
+                    {ctr.archiveEyebrow || catalogEyebrow}
+                  </span>
+                  <h1 className="mt-2 font-serif text-2xl font-bold sm:text-3xl">
+                    {activeCategory?.name || ctr.archiveTitle || 'All Fresh Items'}
+                  </h1>
+                  <p className="mt-0.5 text-xs opacity-75">
+                    {pagination.total} {pagination.total === 1 ? 'fresh item' : 'fresh items'}
+                    {filters.q ? ` matching "${filters.q}"` : ` ${ctr.archiveSubtitle || 'ready for fast delivery'}`}
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2.5">
+                  {ctr.archiveSidebarPosition !== 'hidden' && (
+                    <button
+                      type="button"
+                      onClick={() => setMobileFiltersOpen(true)}
+                      style={{ backgroundColor: ctr.accentColor || '#F5BD1E', color: ctr.inkColor || '#1F3314' }}
+                      className="inline-flex h-10 items-center justify-center gap-2 rounded-full px-4 text-xs font-extrabold shadow-xs lg:hidden"
+                    >
+                      <SlidersHorizontal className="h-3.5 w-3.5" /> Filters
+                    </button>
+                  )}
+                  {ctr.archiveShowSort !== false && (
+                    <CustomSelect
+                      variant="pill"
+                      value={filters.sort}
+                      onChange={(sort) => updateFilters({ sort })}
+                      className="w-48"
+                      options={[
+                        { value: 'newest', label: 'Newest Harvest' },
+                        { value: 'popular', label: 'Most Popular' },
+                        { value: 'price_asc', label: 'Price: Low to High' },
+                        { value: 'price_desc', label: 'Price: High to Low' },
+                        { value: 'rating', label: 'Top Rated' },
+                      ]}
+                    />
+                  )}
+                </div>
+              </div>
+            ) : (
+              <div
+                style={{ borderRadius: `${bannerRadius}px`, color: bannerTextColor }}
+                className="relative flex flex-col gap-5 overflow-hidden p-5 shadow-[0_16px_38px_-20px_rgba(95,156,63,0.45)] sm:flex-row sm:items-center sm:justify-between sm:p-7"
+              >
+                {bannerStyle === 'image' && (
+                  <img
+                    src={bannerBgImg}
+                    alt={activeCategory?.name || 'Market Archive'}
+                    className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+                  />
+                )}
+                <div
+                  style={{
+                    background: `linear-gradient(120deg, ${bgStart} 0%, ${bgEnd} 100%)`,
+                    opacity: bannerStyle === 'image' ? overlayOp : 1,
+                  }}
+                  className="pointer-events-none absolute inset-0"
+                />
+                <div className="relative z-10 flex items-center gap-4">
+                  {bannerStyle === 'gradient' && ctr.archiveShowThumb !== false && (
+                    <div className="h-16 w-16 shrink-0 overflow-hidden rounded-2xl border-2 border-white/60 bg-white p-0.5 shadow-sm sm:h-20 sm:w-20">
+                      <img
+                        src={bannerBgImg}
+                        alt={activeCategory?.name || 'Market Archive'}
+                        className="h-full w-full rounded-[13px] object-cover"
+                      />
+                    </div>
+                  )}
+                  <div>
+                    <span
+                      style={{ backgroundColor: eyebrowBg, color: eyebrowText }}
+                      className="inline-block rounded-full px-3 py-0.5 text-[10px] font-extrabold uppercase tracking-[0.16em]"
+                    >
+                      {ctr.archiveEyebrow || catalogEyebrow}
+                    </span>
+                    <h1 className="mt-1.5 font-serif text-2xl font-bold sm:text-3xl">
+                      {activeCategory?.name || ctr.archiveTitle || 'All Fresh Items'}
+                    </h1>
+                    <p className="mt-0.5 text-xs opacity-90">
+                      {pagination.total} {pagination.total === 1 ? 'fresh item' : 'fresh items'}
+                      {filters.q ? ` matching "${filters.q}"` : ` ${ctr.archiveSubtitle || 'ready for fast delivery'}`}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="relative z-10 flex flex-wrap items-center gap-2.5">
+                  {ctr.archiveSidebarPosition !== 'hidden' && (
+                    <button
+                      type="button"
+                      onClick={() => setMobileFiltersOpen(true)}
+                      style={{ backgroundColor: ctr.accentColor || '#F5BD1E', color: ctr.inkColor || '#1F3314' }}
+                      className="inline-flex h-10 items-center justify-center gap-2 rounded-full px-4 text-xs font-extrabold shadow-xs lg:hidden"
+                    >
+                      <SlidersHorizontal className="h-3.5 w-3.5" /> Filters
+                    </button>
+                  )}
+                  {ctr.archiveShowSort !== false && (
+                    <CustomSelect
+                      variant="pill"
+                      value={filters.sort}
+                      onChange={(sort) => updateFilters({ sort })}
+                      className="w-48"
+                      options={[
+                        { value: 'newest', label: 'Newest Harvest' },
+                        { value: 'popular', label: 'Most Popular' },
+                        { value: 'price_asc', label: 'Price: Low to High' },
+                        { value: 'price_desc', label: 'Price: High to Low' },
+                        { value: 'rating', label: 'Top Rated' },
+                      ]}
+                    />
+                  )}
+                </div>
+              </div>
+            )
+          )}
 
           {ctr.archiveShowCategoryChips !== false && categories.length > 0 && (
             <div className="flex items-center gap-2 overflow-x-auto pb-1">
               <Link
                 to="/shop"
-                style={
-                  !filters.category
-                    ? { backgroundColor: ctr.primaryColor || '#5F9C3F', color: '#ffffff', borderColor: ctr.primaryColor || '#5F9C3F' }
-                    : { borderColor: ctr.lineColor || '#D6E4C9', color: ctr.inkColor || '#1F3314' }
-                }
-                className="shrink-0 rounded-full border-2 bg-white px-4 py-1.5 text-xs font-bold transition hover:opacity-85"
+                style={{
+                  borderRadius: `${chipRadius}px`,
+                  ...(!filters.category
+                    ? {
+                        backgroundColor: ctr.archiveChipActiveBg || ctr.primaryColor || '#5F9C3F',
+                        color: ctr.archiveChipActiveText || '#FFFFFF',
+                        borderColor: ctr.archiveChipActiveBg || ctr.primaryColor || '#5F9C3F',
+                      }
+                    : {
+                        backgroundColor: ctr.archiveChipBg || '#FFFFFF',
+                        borderColor: ctr.archiveChipBorder || ctr.lineColor || '#D6E4C9',
+                        color: ctr.archiveChipText || ctr.inkColor || '#1F3314',
+                      }),
+                }}
+                className="shrink-0 border-2 px-4 py-1.5 text-xs font-bold transition hover:opacity-85"
               >
                 {ctr.archiveAllChipLabel || 'All Fresh'} ({pagination.total})
               </Link>
@@ -748,14 +839,23 @@ export function ShopPage() {
                   <Link
                     key={cat._id}
                     to={`/category/${cat.slug}`}
-                    style={
-                      isAct
-                        ? { backgroundColor: ctr.accentColor || '#F5BD1E', color: ctr.inkColor || '#1F3314', borderColor: ctr.accentColor || '#F5BD1E' }
-                        : { borderColor: ctr.lineColor || '#D6E4C9', color: ctr.mutedColor || '#4E6542' }
-                    }
-                    className="inline-flex shrink-0 items-center gap-2 rounded-full border-2 bg-white px-3 py-1 text-xs font-bold transition hover:border-[#7BB662]"
+                    style={{
+                      borderRadius: `${chipRadius}px`,
+                      ...(isAct
+                        ? {
+                            backgroundColor: ctr.archiveChipActiveBg || ctr.accentColor || '#F5BD1E',
+                            color: ctr.archiveChipActiveText || ctr.inkColor || '#1F3314',
+                            borderColor: ctr.archiveChipActiveBg || ctr.accentColor || '#F5BD1E',
+                          }
+                        : {
+                            backgroundColor: ctr.archiveChipBg || '#FFFFFF',
+                            borderColor: ctr.archiveChipBorder || ctr.lineColor || '#D6E4C9',
+                            color: ctr.archiveChipText || ctr.mutedColor || '#4E6542',
+                          }),
+                    }}
+                    className="inline-flex shrink-0 items-center gap-2 border-2 px-3 py-1 text-xs font-bold transition hover:border-[#7BB662]"
                   >
-                    {cat.image && (
+                    {ctr.archiveChipShowImages !== false && cat.image && (
                       <img src={cat.image} alt="" className="h-5 w-5 rounded-full object-cover" />
                     )}
                     <span>{cat.name}</span>
@@ -805,7 +905,8 @@ export function ShopPage() {
             </div>
           )}
         </div>
-      ) : isMint ? (
+        );
+      })() : isMint ? (
         <div className="space-y-4">
           <div
             style={{ backgroundColor: mnt.tintColor || '#DCEEE6', borderColor: mnt.lineColor || '#CBE0D5' }}
@@ -1791,20 +1892,45 @@ export function ShopPage() {
           </div>
         </div>
       ) : (
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-4">
-        <aside className="hidden lg:sticky lg:top-24 lg:block lg:max-h-[calc(100vh-7rem)] lg:self-start lg:overflow-y-auto lg:pr-1">
-          <FilterSidebar
-            categories={categories}
-            brands={brands}
-            filters={filters}
-            onChange={updateFilters}
-            onReset={resetFilters}
-          />
-        </aside>
+      <div
+        className={`grid grid-cols-1 gap-8 ${isCitrus && ctr.archiveSidebarPosition === 'hidden' ? 'lg:grid-cols-1' : 'lg:grid-cols-4'}`}
+        style={
+          isCitrus
+            ? {
+                '--citrus-arch-title-size': `${Number(ctr.archiveCardTitleSize) || 14}px`,
+                '--citrus-arch-price-size': `${Number(ctr.archiveCardPriceSize) || 15}px`,
+              }
+            : undefined
+        }
+      >
+        {isCitrus && (
+          <style>{`
+            .citrus-archive-grid a h3,
+            .citrus-archive-grid .line-clamp-2,
+            .citrus-archive-grid .line-clamp-1 {
+              font-size: var(--citrus-arch-title-size) !important;
+            }
+            .citrus-archive-grid .font-bold.text-ink,
+            .citrus-archive-grid .font-extrabold.text-ink {
+              font-size: var(--citrus-arch-price-size);
+            }
+          `}</style>
+        )}
+        {!(isCitrus && ctr.archiveSidebarPosition === 'hidden') && (
+          <aside className={`hidden lg:sticky lg:top-24 lg:block lg:max-h-[calc(100vh-7rem)] lg:self-start lg:overflow-y-auto lg:pr-1 ${isCitrus && ctr.archiveSidebarPosition === 'right' ? 'lg:order-2' : ''}`}>
+            <FilterSidebar
+              categories={categories}
+              brands={brands}
+              filters={filters}
+              onChange={updateFilters}
+              onReset={resetFilters}
+            />
+          </aside>
+        )}
 
-        <div className="lg:col-span-3">
+        <div className={isCitrus && ctr.archiveSidebarPosition === 'hidden' ? 'lg:col-span-1' : isCitrus && ctr.archiveSidebarPosition === 'right' ? 'lg:order-1 lg:col-span-3' : 'lg:col-span-3'}>
           {isLoading ? (
-            <div className={shopGridClass}>
+            <div className={shopGridClass} style={isCitrus ? { gap: `${Number(ctr.archiveGridGap ?? 20)}px` } : undefined}>
               {[...Array(6)].map((_, i) => (
                 <ProductSkeleton key={i} />
               ))}
@@ -1816,9 +1942,11 @@ export function ShopPage() {
           ) : products.length === 0 ? (
             <div className="flex flex-col items-center justify-center rounded-2xl border border-line bg-white p-12 text-center">
               <Search className="mb-3 h-10 w-10 text-rose-brand/50" />
-              <h3 className="font-serif text-xl font-semibold text-ink">No matching pieces</h3>
+              <h3 className="font-serif text-xl font-semibold text-ink">
+                {(isCitrus && ctr.archiveEmptyTitle) || 'No matching pieces'}
+              </h3>
               <p className="mt-1 text-sm text-ink-muted">
-                Try adjusting your filters or searching with a different keyword.
+                {(isCitrus && ctr.archiveEmptySubtitle) || 'Try adjusting your filters or searching with a different keyword.'}
               </p>
               <button
                 type="button"
@@ -1830,9 +1958,16 @@ export function ShopPage() {
             </div>
           ) : (
             <>
-              <div className={shopGridClass}>
+              <div
+                className={`${shopGridClass} ${isCitrus ? 'citrus-archive-grid' : ''}`}
+                style={isCitrus ? { gap: `${Number(ctr.archiveGridGap ?? 20)}px` } : undefined}
+              >
                 {products.map((product) => (
-                  <ProductCard key={product._id} product={product} />
+                  <ProductCard
+                    key={product._id}
+                    product={product}
+                    overrideStyle={isCitrus ? ctr.archiveCardStyle || 'theme-default' : null}
+                  />
                 ))}
               </div>
 
