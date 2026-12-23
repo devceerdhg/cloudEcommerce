@@ -948,6 +948,19 @@ export const DEFAULT_CITRUS_CONFIG = {
   prodCtaBgColor: '',
   prodCtaTextColor: '#FFFFFF',
 
+  // Campaigns Showcase
+  showCampaignsSection: true,
+  campEyebrow: 'Limited Offers',
+  campTitle: 'Active Campaigns & Deals',
+  campTitleColor: '',
+  campSeeAllLabel: 'View All Campaigns',
+  campSeeAllUrl: '/campaigns',
+  campColumns: 2,
+  campLimit: 4,
+  campShowCountdown: true,
+  campCardRadius: 28,
+  campCtaLabel: 'View Offer',
+
   // Section Toggles
   showTicker: true,
   showCategories: true,

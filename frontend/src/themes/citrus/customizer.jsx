@@ -601,6 +601,7 @@ export default function CitrusMeadowCustomizer() {
                 ['showTicker', 'Honey-Gold Ticker'],
                 ['showCategories', 'Market Categories'],
                 ['showProductsSection', 'Fresh Picks (Products)'],
+                ['showCampaignsSection', 'Active Campaigns'],
                 ['showPromoCards', 'Dual Promo Cards'],
                 ['showGuarantees', 'Guarantee Strip'],
               ].map(([key, label]) => (
@@ -900,6 +901,71 @@ export default function CitrusMeadowCustomizer() {
               </div>
               <ColorField label="CTA Text" value={ctr.prodCtaTextColor} fallback="#FFFFFF" onChange={(v) => upd({ prodCtaTextColor: v })} />
             </div>
+          </SectionCard>
+
+          {/* 4.5 Campaigns Section */}
+          <SectionCard title="Campaigns Section">
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Eyebrow</label>
+                <input value={ctr.campEyebrow ?? ''} onChange={(e) => upd({ campEyebrow: e.target.value })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
+              </div>
+              <div>
+                <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Section Title</label>
+                <input value={ctr.campTitle ?? ''} onChange={(e) => upd({ campTitle: e.target.value })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
+              </div>
+              <div>
+                <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Link Label</label>
+                <input value={ctr.campSeeAllLabel ?? ''} onChange={(e) => upd({ campSeeAllLabel: e.target.value })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
+              </div>
+              <div>
+                <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Link URL</label>
+                <input value={ctr.campSeeAllUrl ?? ''} onChange={(e) => upd({ campSeeAllUrl: e.target.value })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
+              </div>
+              <div>
+                <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Desktop Columns</label>
+                <StyledSelect
+                  value={String(ctr.campColumns || 2)}
+                  onChange={(v) => upd({ campColumns: Number(v) || 2 })}
+                  options={[
+                    { value: '1', label: '1 Column' },
+                    { value: '2', label: '2 Columns' },
+                    { value: '3', label: '3 Columns' },
+                  ]}
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Max Campaigns</label>
+                <input
+                  type="number"
+                  min={1}
+                  max={12}
+                  value={ctr.campLimit ?? 4}
+                  onChange={(e) => upd({ campLimit: Number(e.target.value) || 4 })}
+                  className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs"
+                />
+              </div>
+              <ColorField label="Title Color" value={ctr.campTitleColor} fallback={ctr.inkColor || '#1F3314'} onChange={(v) => upd({ campTitleColor: v })} />
+              <div>
+                <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Card Radius (px)</label>
+                <input
+                  type="number"
+                  min={0}
+                  max={48}
+                  value={ctr.campCardRadius ?? 28}
+                  onChange={(e) => upd({ campCardRadius: Number(e.target.value) })}
+                  className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs"
+                />
+              </div>
+            </div>
+            <div>
+              <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Card CTA Label</label>
+              <input value={ctr.campCtaLabel ?? ''} onChange={(e) => upd({ campCtaLabel: e.target.value })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
+            </div>
+            <label className="flex cursor-pointer items-center justify-between rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-700">
+              <span>Show Countdown Timer</span>
+              <input type="checkbox" checked={ctr.campShowCountdown !== false} onChange={(e) => upd({ campShowCountdown: e.target.checked })} />
+            </label>
           </SectionCard>
 
           {/* 5. Dual Promo Cards */}
