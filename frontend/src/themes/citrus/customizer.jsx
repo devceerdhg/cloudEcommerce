@@ -3,6 +3,7 @@ import { ArrowDown, ArrowUp, ExternalLink, Palette, Plus, RotateCcw, Trash2 } fr
 import toast from 'react-hot-toast';
 import { useAdminMockStore } from '../../store/adminMockStore';
 import { useConfirm } from '../../components/common/ConfirmDialog';
+import { IconPickerButton, StyledSelect } from '../../components/common/StyledControls';
 import { PRESETS, DEFAULTS } from './defaults';
 
 function ColorField({ label, value, fallback, onChange }) {
@@ -206,21 +207,12 @@ export default function CitrusMeadowCustomizer() {
               </div>
               <div>
                 <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Bar Icon</label>
-                <select
+                <IconPickerButton
                   value={ctr.announcementIcon ?? 'sun'}
-                  onChange={(e) => upd({ announcementIcon: e.target.value })}
-                  className="w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs"
-                >
-                  <option value="sun">Sun</option>
-                  <option value="sparkles">Sparkles</option>
-                  <option value="truck">Delivery Truck</option>
-                  <option value="flame">Flame / Hot</option>
-                  <option value="tag">Discount Tag</option>
-                  <option value="leaf">Leaf / Organic</option>
-                  <option value="gift">Gift</option>
-                  <option value="shield">Shield / Trust</option>
-                  <option value="none">No Icon</option>
-                </select>
+                  onChange={(val) => upd({ announcementIcon: val })}
+                  allowNone
+                  title="Choose Announcement Bar Icon"
+                />
               </div>
             </div>
 
@@ -448,17 +440,17 @@ export default function CitrusMeadowCustomizer() {
                   <ExternalLink className="h-2.5 w-2.5" />
                 </a>
               </div>
-              <select
+              <StyledSelect
                 value={ctr.subHeaderMenuSource || 'categories'}
-                onChange={(e) => upd({ subHeaderMenuSource: e.target.value })}
-                className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-medium"
-              >
-                <option value="categories">Auto: Product Categories (with Sub-categories)</option>
-                <option value="HEADER">CMS Menu: Header Navigation</option>
-                <option value="FOOTER_QUICK">CMS Menu: Footer Quick Links</option>
-                <option value="FOOTER_POLICY">CMS Menu: Footer Policies</option>
-                <option value="MOBILE">CMS Menu: Mobile Menu</option>
-              </select>
+                onChange={(val) => upd({ subHeaderMenuSource: val })}
+                options={[
+                  { value: 'categories', label: 'Auto: Product Categories (Sub-categories)' },
+                  { value: 'HEADER', label: 'CMS Menu: Header Navigation' },
+                  { value: 'FOOTER_QUICK', label: 'CMS Menu: Footer Quick Links' },
+                  { value: 'FOOTER_POLICY', label: 'CMS Menu: Footer Policies' },
+                  { value: 'MOBILE', label: 'CMS Menu: Mobile Menu' },
+                ]}
+              />
             </div>
 
             <div className="grid grid-cols-2 gap-2">
@@ -546,18 +538,18 @@ export default function CitrusMeadowCustomizer() {
 
             <div>
               <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Mobile Menu Source</label>
-              <select
+              <StyledSelect
                 value={ctr.mobileMenuSource || 'same'}
-                onChange={(e) => upd({ mobileMenuSource: e.target.value })}
-                className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-medium"
-              >
-                <option value="same">Same as Sub-Header Menu</option>
-                <option value="categories">Auto: Product Categories</option>
-                <option value="MOBILE">CMS Menu: Mobile Menu</option>
-                <option value="HEADER">CMS Menu: Header Navigation</option>
-                <option value="FOOTER_QUICK">CMS Menu: Footer Quick Links</option>
-                <option value="FOOTER_POLICY">CMS Menu: Footer Policies</option>
-              </select>
+                onChange={(val) => upd({ mobileMenuSource: val })}
+                options={[
+                  { value: 'same', label: 'Same as Sub-Header Menu' },
+                  { value: 'categories', label: 'Auto: Product Categories' },
+                  { value: 'MOBILE', label: 'CMS Menu: Mobile Menu' },
+                  { value: 'HEADER', label: 'CMS Menu: Header Navigation' },
+                  { value: 'FOOTER_QUICK', label: 'CMS Menu: Footer Quick Links' },
+                  { value: 'FOOTER_POLICY', label: 'CMS Menu: Footer Policies' },
+                ]}
+              />
             </div>
 
             <div className="grid gap-1.5">
@@ -710,10 +702,9 @@ export default function CitrusMeadowCustomizer() {
                     <div className="grid grid-cols-2 gap-2">
                       <div>
                         <label className="mb-0.5 block text-[10px] font-semibold text-slate-500">Block Type</label>
-                        <select
+                        <StyledSelect
                           value={col.type || 'menu'}
-                          onChange={(e) => {
-                            const nextType = e.target.value;
+                          onChange={(nextType) => {
                             const patch = { type: nextType };
                             if (nextType === 'trust' && !Array.isArray(col.items)) {
                               patch.items = [{ id: `t-${Date.now()}`, icon: 'truck', text: 'Fast delivery nationwide' }];
@@ -723,14 +714,14 @@ export default function CitrusMeadowCustomizer() {
                             }
                             updateCol(idx, patch);
                           }}
-                          className="w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-semibold"
-                        >
-                          <option value="brand">Brand / About</option>
-                          <option value="menu">Navigation Menu</option>
-                          <option value="trust">Trust &amp; Info Lines</option>
-                          <option value="text">Custom Text</option>
-                          <option value="social">Social Links</option>
-                        </select>
+                          options={[
+                            { value: 'brand', label: 'Brand / About' },
+                            { value: 'menu', label: 'Navigation Menu' },
+                            { value: 'trust', label: 'Trust & Info Lines' },
+                            { value: 'text', label: 'Custom Text' },
+                            { value: 'social', label: 'Social Links' },
+                          ]}
+                        />
                       </div>
                       <div>
                         <label className="mb-0.5 block text-[10px] font-semibold text-slate-500">Column Heading</label>
@@ -799,18 +790,18 @@ export default function CitrusMeadowCustomizer() {
                             <ExternalLink className="h-2.5 w-2.5" />
                           </a>
                         </div>
-                        <select
+                        <StyledSelect
                           value={col.menuSource || 'FOOTER_QUICK'}
-                          onChange={(e) => updateCol(idx, { menuSource: e.target.value })}
-                          className="w-full rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5 text-[11px]"
-                        >
-                          <option value="FOOTER_QUICK">CMS: Footer Quick Links</option>
-                          <option value="FOOTER_POLICY">CMS: Footer Policies</option>
-                          <option value="HEADER">CMS: Header Navigation</option>
-                          <option value="MOBILE">CMS: Mobile Menu</option>
-                          <option value="categories">Auto: Product Categories</option>
-                          <option value="account">Built-in: Customer Account Links</option>
-                        </select>
+                          onChange={(val) => updateCol(idx, { menuSource: val })}
+                          options={[
+                            { value: 'FOOTER_QUICK', label: 'CMS: Footer Quick Links' },
+                            { value: 'FOOTER_POLICY', label: 'CMS: Footer Policies' },
+                            { value: 'HEADER', label: 'CMS: Header Navigation' },
+                            { value: 'MOBILE', label: 'CMS: Mobile Menu' },
+                            { value: 'categories', label: 'Auto: Product Categories' },
+                            { value: 'account', label: 'Built-in: Account Links' },
+                          ]}
+                        />
                       </div>
                     )}
 
@@ -818,23 +809,17 @@ export default function CitrusMeadowCustomizer() {
                       <div className="space-y-1.5 border-t border-slate-100 pt-2">
                         {(Array.isArray(col.items) ? col.items : []).map((it, itIdx) => (
                           <div key={it.id || itIdx} className="flex items-center gap-1">
-                            <select
+                            <IconPickerButton
+                              compact
                               value={it.icon || 'shield'}
-                              onChange={(e) => {
+                              onChange={(val) => {
                                 const nextItems = col.items.map((x, j) =>
-                                  j === itIdx ? { ...x, icon: e.target.value } : x
+                                  j === itIdx ? { ...x, icon: val } : x
                                 );
                                 updateCol(idx, { items: nextItems });
                               }}
-                              className="w-20 shrink-0 rounded border border-slate-200 bg-slate-50 px-1 py-1 text-[10px]"
-                            >
-                              <option value="truck">Truck</option>
-                              <option value="shield">Shield</option>
-                              <option value="phone">Phone</option>
-                              <option value="mail">Mail</option>
-                              <option value="map">Map</option>
-                              <option value="clock">Clock</option>
-                            </select>
+                              title="Choose Trust Line Icon"
+                            />
                             <input
                               value={it.text || ''}
                               onChange={(e) => {

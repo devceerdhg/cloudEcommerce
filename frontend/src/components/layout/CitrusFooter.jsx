@@ -15,6 +15,7 @@ import { apiClient } from '../../api/axios';
 import { categoryApi } from '../../api/category.api';
 import { useAdminMockStore } from '../../store/adminMockStore';
 import { DEFAULT_CITRUS_CONFIG } from '../../utils/siteThemeDefaults';
+import { getThemeIcon } from '../common/StyledControls';
 
 const FacebookIcon = ({ className = 'h-3.5 w-3.5' }) => (
   <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
@@ -365,7 +366,7 @@ export function CitrusFooter() {
                   )}
                   <div className="space-y-2.5 text-xs" style={{ color: mutedColor }}>
                     {items.map((item, idx) => {
-                      const Icon = TRUST_ICONS[item.icon] || ShieldCheck;
+                      const Icon = getThemeIcon(item.icon, ShieldCheck) || ShieldCheck;
                       return (
                         <p key={item.id || idx} className="flex items-start gap-2">
                           <Icon className="mt-0.5 h-4 w-4 shrink-0" style={{ color: accent }} />

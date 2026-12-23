@@ -27,17 +27,7 @@ import { useCartStore } from '../../store/cartStore';
 import { useWishlistStore } from '../../store/wishlistStore';
 import { useAdminMockStore } from '../../store/adminMockStore';
 import { DEFAULT_CITRUS_CONFIG } from '../../utils/siteThemeDefaults';
-
-const ANNOUNCEMENT_ICONS = {
-  sun: Sun,
-  sparkles: Sparkles,
-  truck: Truck,
-  flame: Flame,
-  tag: Tag,
-  leaf: Leaf,
-  gift: Gift,
-  shield: ShieldCheck,
-};
+import { getThemeIcon } from '../common/StyledControls';
 
 const formatBDT = (n) => `৳${Number(n || 0).toLocaleString('en-BD')}`;
 
@@ -122,7 +112,7 @@ export function CitrusNavbar() {
   const annTextColor = ctr.announcementTextColor || '#FFFFFF';
   const annIconColor = ctr.announcementIconColor || sun;
   const annIconKey = ctr.announcementIcon ?? 'sun';
-  const AnnIcon = annIconKey !== 'none' ? ANNOUNCEMENT_ICONS[annIconKey] || Sun : null;
+  const AnnIcon = getThemeIcon(annIconKey, Sun);
   const hotlineTextColor = ctr.hotlineTextColor || annTextColor;
   const hotlineIconColor = ctr.hotlineIconColor || annIconColor;
 

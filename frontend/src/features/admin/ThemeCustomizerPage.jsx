@@ -20,6 +20,7 @@ import { useAdminMockStore } from '../../store/adminMockStore';
 import { storeConfigApi } from '../../api/storeConfig.api';
 import { themeApi } from '../../api/theme.api';
 import { useConfirm } from '../../components/common/ConfirmDialog';
+import { StyledSelect } from '../../components/common/StyledControls';
 import { getInstalledThemes, getThemePackage, isThemeInstalled } from '../../themes/registry';
 
 const PREVIEW_PAGES = [
@@ -258,20 +259,19 @@ export function ThemeCustomizerPage() {
 
         {/* Center: Page Switcher + Responsive Viewport Toggle (Desktop) */}
         <div className="hidden items-center gap-2 lg:flex">
-          <select
+          <StyledSelect
             value={previewPath}
-            onChange={(e) => {
+            onChange={(val) => {
               setIframeLoading(true);
-              setPreviewPath(e.target.value);
+              setPreviewPath(val);
             }}
-            className="h-9 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-700 outline-none focus:border-slate-400"
-          >
-            {PREVIEW_PAGES.map((p) => (
-              <option key={p.path} value={p.path}>
-                Preview: {p.label}
-              </option>
-            ))}
-          </select>
+            options={PREVIEW_PAGES.map((p) => ({
+              value: p.path,
+              label: `Preview: ${p.label}`,
+            }))}
+            className="w-44"
+            buttonClassName="h-9 rounded-xl bg-slate-50 px-3 font-semibold"
+          />
 
           <div className="flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 p-1">
             {VIEWPORTS.map((vp) => {
