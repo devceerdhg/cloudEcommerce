@@ -82,16 +82,24 @@ export const getCategoryBySlug = asyncHandler(async (req, res) => {
     .json(new ApiResponse(200, { category, subCategories }, 'Category fetched'));
 });
 
+const ensureUniqueCategorySlug = async (rawInput, excludeId = null) => {
+  const base = slugify(String(rawInput || ''), { lower: true, strict: true }) || 'category';
+  let candidate = base;
+  let counter = 2;
+
+  while (true) {
+    const query = { slug: candidate };
+    if (excludeId) query._id = { $ne: excludeId };
+    const exists = await Category.exists(query);
+    if (!exists) return candidate;
+    candidate = `${base}-${counter}`;
+    counter += 1;
+  }
+};
+
 export const createCategory = asyncHandler(async (req, res) => {
   const { name, slug, description, image, parentId, isActive } = req.body;
-  const finalSlug = slug
-    ? slugify(slug, { lower: true, strict: true })
-    : slugify(name, { lower: true, strict: true });
-
-  const existing = await Category.findOne({ slug: finalSlug });
-  if (existing) {
-    throw new ApiError(409, 'Category with this slug already exists');
-  }
+  const finalSlug = await ensureUniqueCategorySlug(slug?.trim() || name);
 
   if (parentId) {
     const parentExists = await Category.findById(parentId);
@@ -125,10 +133,12 @@ export const updateCategory = asyncHandler(async (req, res) => {
   const { id } = req.params;
   const updates = { ...req.body };
 
-  if (updates.slug) {
-    updates.slug = slugify(updates.slug, { lower: true, strict: true });
+  if (typeof updates.slug === 'string' && updates.slug.trim()) {
+    updates.slug = await ensureUniqueCategorySlug(updates.slug.trim(), id);
   } else if (updates.name && !updates.slug) {
-    updates.slug = slugify(updates.name, { lower: true, strict: true });
+    updates.slug = await ensureUniqueCategorySlug(updates.name, id);
+  } else if (updates.slug === '') {
+    delete updates.slug;
   }
 
   const before = await Category.findById(id).lean();

@@ -26,6 +26,7 @@ import {
 
 const EMPTY_CAT = {
   name: '',
+  slug: '',
   description: '',
   image: '',
   coverImage: '',
@@ -83,6 +84,7 @@ export function AdminCategoriesPage() {
     setLibraryPickerField(null);
     setForm({
       name: cat.name,
+      slug: cat.slug || '',
       description: cat.description || '',
       image: cat.image || '',
       coverImage: cat.coverImage || '',
@@ -121,6 +123,7 @@ export function AdminCategoriesPage() {
     try {
       const payload = {
         name: form.name,
+        ...(form.slug?.trim() ? { slug: form.slug.trim() } : {}),
         description: form.description,
         image: form.image,
         coverImage: form.coverImage,
@@ -489,6 +492,21 @@ export function AdminCategoriesPage() {
                     onChange={(e) => setForm({ ...form, name: e.target.value })}
                     className="min-h-[40px] w-full rounded-xl border border-slate-200 px-3 py-2 outline-none focus:border-indigo-500"
                   />
+                </div>
+
+                <div>
+                  <label className="mb-1 block font-semibold text-slate-700">
+                    Slug <span className="font-normal text-slate-400">(Optional)</span>
+                  </label>
+                  <input
+                    value={form.slug || ''}
+                    onChange={(e) => setForm({ ...form, slug: e.target.value })}
+                    placeholder="auto-generated from name"
+                    className="min-h-[40px] w-full rounded-xl border border-slate-200 px-3 py-2 font-mono text-[11px] outline-none focus:border-indigo-500"
+                  />
+                  <p className="mt-1 text-[10.5px] text-slate-400">
+                    Leave blank to auto-generate. Duplicate slugs automatically append a number (e.g. -2, -3).
+                  </p>
                 </div>
 
                 <div>
