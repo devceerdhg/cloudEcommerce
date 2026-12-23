@@ -197,11 +197,15 @@ export function CitrusHomePage() {
   const prodColsClass = PROD_COL_CLASSES[Number(ctr.prodColumns) || 4] || PROD_COL_CLASSES[4];
   const campLayout = ctr.campLayout || 'two-rows';
   const campLimit = campLayout === 'one-row' ? 3 : 4;
+  const campaigns = Array.isArray(activeCampaigns) ? activeCampaigns.slice(0, campLimit) : [];
   const campColsClass =
     campLayout === 'one-row'
-      ? 'grid-cols-1 md:grid-cols-3'
+      ? campaigns.length === 1
+        ? 'grid-cols-1'
+        : campaigns.length === 2
+        ? 'grid-cols-1 md:grid-cols-2'
+        : 'grid-cols-1 md:grid-cols-3'
       : 'grid-cols-1 md:grid-cols-2';
-  const campaigns = Array.isArray(activeCampaigns) ? activeCampaigns.slice(0, campLimit) : [];
   const campRadius = Number(ctr.campCardRadius ?? 28);
   const heroRadius = Number(ctr.heroRadius ?? 30);
   const promoRadius = Number(ctr.promoRadius ?? 28);
