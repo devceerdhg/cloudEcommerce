@@ -7,6 +7,7 @@ import {
   ChevronRight,
   Heart,
   Leaf,
+  LogOut,
   Menu,
   Search,
   ShoppingBag,
@@ -26,6 +27,7 @@ import { useCartStore } from '../../../store/cartStore';
 import { useAuthStore } from '../../../store/authStore';
 import { useWishlistStore } from '../../../store/wishlistStore';
 import { useAdminMockStore } from '../../../store/adminMockStore';
+import { firstAllowedAdminRoute, isBackofficeUser } from '../../../utils/permissions';
 import { DEFAULT_PRODUCT_IMAGE } from '../../../utils/defaultImages';
 
 // 1. Live Posts / Blog Grid
@@ -233,12 +235,15 @@ export function ProductGalleryWidget({ content = {} }) {
   );
 }
 
-// 5. Cart / Actions Cluster Widget (configurable colors, label, wishlist & account buttons)
+// 5. Cart / Actions Cluster Widget (exact theme parity: Wishlist, Admin, Account, Logout & Basket)
 export function CartIconWidget({ content = {}, isEditing = false }) {
+  const navigate = useNavigate();
   const items = useCartStore((s) => s.items || []);
   const openDrawer = useCartStore((s) => s.openDrawer);
   const wishlistCount = useWishlistStore((s) => s.items?.length || 0);
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const user = useAuthStore((s) => s.user);
+  const logout = useAuthStore((s) => s.logout);
   const count = items.reduce((sum, it) => sum + (Number(it.quantity) || 1), 0);
 
   const label = content.label ?? 'Cart';
@@ -253,13 +258,22 @@ export function CartIconWidget({ content = {}, isEditing = false }) {
   const badgeColor = content.badgeColor || '#FFFFFF';
   const isBasket = content.iconStyle === 'basket';
   const CartGlyph = isBasket ? ShoppingBasket : ShoppingBag;
+  const outlineInk = buttonColor === '#FFFFFF' ? '#1F3314' : buttonColor;
+  const isSolidButton = buttonBg && buttonBg.toLowerCase() !== '#ffffff' && buttonBg.toLowerCase() !== 'transparent';
+
+  const handleLogout = async () => {
+    if (isEditing) return;
+    await logout();
+    toast.success('Logged out');
+    navigate('/login');
+  };
 
   return (
     <div className="flex flex-wrap items-center justify-end gap-1.5 sm:flex-nowrap sm:gap-2">
       {showWishlist && (
         <Link
           to={isEditing ? '#' : '/wishlist'}
-          style={{ borderColor, color: buttonColor === '#FFFFFF' ? '#1F3314' : buttonColor }}
+          style={{ borderColor, color: outlineInk }}
           className="relative hidden h-10 w-10 shrink-0 items-center justify-center rounded-full border bg-white transition hover:bg-black/5 sm:flex"
           aria-label="Wishlist"
         >
@@ -274,21 +288,56 @@ export function CartIconWidget({ content = {}, isEditing = false }) {
           )}
         </Link>
       )}
-      {showAccount && (
+      {showAccount && isAuthenticated ? (
+        <>
+          {isBackofficeUser(user) && (
+            <Link
+              to={isEditing ? '#' : firstAllowedAdminRoute(user)}
+              style={{ backgroundColor: '#EFF5E8', color: isSolidButton ? buttonBg : '#5F9C3F', borderColor }}
+              className="hidden shrink-0 whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-bold transition hover:opacity-85 lg:inline-flex"
+            >
+              Admin
+            </Link>
+          )}
+          <Link
+            to={isEditing ? '#' : '/account'}
+            style={{ borderColor, color: outlineInk }}
+            className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-full border bg-white transition hover:bg-black/5 sm:flex"
+            aria-label="Account"
+          >
+            <User className="h-4 w-4" />
+          </Link>
+          <button
+            type="button"
+            onClick={handleLogout}
+            style={{ color: '#4E6542' }}
+            className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-full transition hover:bg-black/5 lg:flex"
+            aria-label="Logout"
+          >
+            <LogOut className="h-4 w-4" />
+          </button>
+        </>
+      ) : showAccount ? (
         <Link
-          to={isEditing ? '#' : isAuthenticated ? '/account' : '/login'}
-          style={{ borderColor, color: buttonColor === '#FFFFFF' ? '#1F3314' : buttonColor }}
+          to={isEditing ? '#' : '/login'}
+          style={{ borderColor, color: outlineInk }}
           className="hidden h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border bg-white px-4 text-xs font-bold transition hover:bg-black/5 sm:inline-flex"
         >
           <User className="h-3.5 w-3.5" />
-          <span>{isAuthenticated ? 'Account' : 'Sign In'}</span>
+          <span>Sign In</span>
         </Link>
-      )}
+      ) : null}
       <button
         type="button"
         onClick={() => !isEditing && openDrawer?.()}
-        style={{ backgroundColor: buttonBg, color: buttonColor, borderColor }}
-        className="relative inline-flex h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border px-4 text-xs font-bold shadow-xs transition hover:opacity-90"
+        style={{
+          backgroundColor: buttonBg,
+          color: buttonColor,
+          ...(isSolidButton ? {} : { borderColor }),
+        }}
+        className={`relative inline-flex h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-4 text-xs font-bold shadow-sm transition hover:opacity-90 ${
+          isSolidButton ? '' : 'border'
+        }`}
       >
         <CartGlyph className="h-4 w-4" style={{ color: iconColor }} />
         {showLabel && <span className="hidden sm:inline">{label}</span>}
@@ -476,7 +525,7 @@ export function NavMenuWidget({ content = {}, style = {}, isEditing = false }) {
           </Link>
         )}
 
-        <nav className="hidden flex-wrap items-center gap-1 md:flex">
+        <nav className={`hidden flex-nowrap items-center overflow-x-auto md:flex ${showCategories ? 'gap-6 py-1.5' : 'gap-1'}`}>
           {items.length === 0 ? (
             <span className="text-xs opacity-60">No menu items for {location}</span>
           ) : (
@@ -523,9 +572,9 @@ export function NavMenuWidget({ content = {}, style = {}, isEditing = false }) {
                   ) : (
                       <Link
                         to={renderHref(it.url)}
-                        className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-lg px-2.5 py-2 text-xs transition hover:opacity-80 ${
-                          it.id === 'all-items' ? 'font-extrabold' : 'font-semibold'
-                        }`}
+                        className={`inline-flex shrink-0 items-center whitespace-nowrap text-xs transition hover:opacity-75 ${
+                          showCategories ? 'py-0.5' : 'rounded-lg px-2.5 py-2'
+                        } ${it.id === 'all-items' ? 'font-extrabold' : 'font-semibold'}`}
                         style={{ color: it.id === 'all-items' ? accentColor : textColor }}
                       >
                         {it.label}
@@ -578,7 +627,7 @@ export function NavMenuWidget({ content = {}, style = {}, isEditing = false }) {
               {content.ctaLabel && (
                 <Link
                   to={renderHref(content.ctaUrl || '#funnel-checkout')}
-                  className="hidden shrink-0 items-center whitespace-nowrap rounded-full px-4 py-1.5 text-[11px] font-extrabold transition hover:brightness-95 sm:inline-flex"
+                  className="hidden shrink-0 items-center whitespace-nowrap rounded-full px-3.5 py-0.5 text-[11px] font-extrabold transition hover:brightness-95 sm:inline-flex"
                   style={{
                     backgroundColor: content.ctaBg || accentColor,
                     color: content.ctaColor || '#FFFFFF',

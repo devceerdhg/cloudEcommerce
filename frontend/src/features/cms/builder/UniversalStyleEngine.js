@@ -85,6 +85,7 @@ export function buildSectionInlineStyle(section, previewMode = 'desktop') {
   const padding = pickResponsiveValue(st.padding, previewMode, '48px 24px');
   const margin = pickResponsiveValue(st.margin, previewMode, '');
   const maxWidth = st.boxed === false ? '100%' : st.maxWidth || '1280px';
+  const isFlexWithHeight = st.layoutEngine === 'flexbox' && Boolean(st.minHeight);
 
   return {
     ...buildBackgroundStyles(st.background || {}),
@@ -92,6 +93,7 @@ export function buildSectionInlineStyle(section, previewMode = 'desktop') {
     ...(margin ? { margin } : {}),
     maxWidth,
     minHeight: st.minHeight || undefined,
+    ...(isFlexWithHeight ? { display: 'flex', alignItems: st.alignItems || 'center' } : {}),
     borderRadius: st.borderRadius || '0px',
     borderStyle: st.borderStyle && st.borderStyle !== 'none' ? st.borderStyle : undefined,
     borderWidth: st.borderStyle && st.borderStyle !== 'none' ? st.borderWidth || '1px' : undefined,
