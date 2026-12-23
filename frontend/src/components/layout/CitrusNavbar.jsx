@@ -223,6 +223,23 @@ export function CitrusNavbar() {
   const headerCtaBorderWidth = Number(ctr.headerCtaBorderWidth ?? 0);
   const headerCtaRadius = Number(ctr.headerCtaRadius ?? 999);
 
+  // Hamburger & Mobile Menu
+  const hamburgerBgColor = ctr.hamburgerBgColor || '#FFFFFF';
+  const hamburgerIconColor = ctr.hamburgerIconColor || ink;
+  const hamburgerBorderColor = ctr.hamburgerBorderColor || line;
+  const hamburgerBorderWidth = Number(ctr.hamburgerBorderWidth ?? 1);
+  const hamburgerRadius = Number(ctr.hamburgerRadius ?? 12);
+  const mobileMenuStyle = ctr.mobileMenuStyle === 'dropdown' ? 'dropdown' : 'slide';
+  const mobileMenuSource = ctr.mobileMenuSource || 'same';
+  const mobileMenuBgColor = ctr.mobileMenuBgColor || '#FFFFFF';
+  const mobileMenuTextColor = ctr.mobileMenuTextColor || ink;
+  const mobileMenuSubTextColor = ctr.mobileMenuSubTextColor || muted;
+  const mobileMenuHoverColor = ctr.mobileMenuHoverColor || primary;
+  const mobileMenuBorderColor = ctr.mobileMenuBorderColor || line;
+  const mobileMenuShowSearch = ctr.mobileMenuShowSearch !== false;
+  const mobileMenuShowCta = ctr.mobileMenuShowCta !== false && showHeaderCta;
+  const mobileMenuShowAccount = ctr.mobileMenuShowAccount !== false;
+
   // Build navigation items (either assigned CMS Menu or live Categories tree with parent->child sub-menus)
   const navItems = useMemo(() => {
     const rawCats = Array.isArray(catData?.categories)
@@ -278,6 +295,60 @@ export function CitrusNavbar() {
       })),
     ];
   }, [catData, cmsBootstrap, subHeaderMenuSource, ctr.archiveTitle]);
+
+  const mobileNavItems = useMemo(() => {
+    if (mobileMenuSource === 'same') return navItems;
+    const rawCats = Array.isArray(catData?.categories)
+      ? catData.categories
+      : Array.isArray(catData)
+      ? catData
+      : [];
+
+    if (mobileMenuSource !== 'categories') {
+      const assigned = cmsBootstrap?.menus?.[mobileMenuSource];
+      if (assigned && Array.isArray(assigned.items) && assigned.items.length > 0) {
+        return assigned.items.map((item) => ({
+          id: item.id || item.url,
+          label: item.label,
+          url: item.url || '/shop',
+          openInNewTab: Boolean(item.openInNewTab),
+          children: Array.isArray(item.children)
+            ? item.children.map((ch) => ({
+                id: ch.id || ch.url,
+                label: ch.label,
+                url: ch.url || '/shop',
+                openInNewTab: Boolean(ch.openInNewTab),
+              }))
+            : [],
+        }));
+      }
+    }
+
+    const byId = new Map(rawCats.map((c) => [String(c._id), c]));
+    const roots = rawCats.filter((c) => !c.parentId || !byId.has(String(c.parentId)));
+    const childrenMap = new Map();
+    rawCats.forEach((c) => {
+      if (c.parentId && byId.has(String(c.parentId))) {
+        const pid = String(c.parentId);
+        if (!childrenMap.has(pid)) childrenMap.set(pid, []);
+        childrenMap.get(pid).push(c);
+      }
+    });
+
+    return [
+      { id: 'all-items', label: ctr.archiveTitle || 'All Fresh Items', url: '/shop', children: [] },
+      ...roots.slice(0, 12).map((cat) => ({
+        id: String(cat._id),
+        label: cat.name,
+        url: `/category/${cat.slug}`,
+        children: (childrenMap.get(String(cat._id)) || []).map((ch) => ({
+          id: String(ch._id),
+          label: ch.name,
+          url: `/category/${ch.slug}`,
+        })),
+      })),
+    ];
+  }, [mobileMenuSource, navItems, catData, cmsBootstrap, ctr.archiveTitle]);
 
   const handleSearch = (e) => {
     e.preventDefault();
@@ -348,8 +419,13 @@ export function CitrusNavbar() {
             <button
               type="button"
               onClick={() => setMobileMenuOpen((v) => !v)}
-              className="flex h-10 w-10 items-center justify-center rounded-xl border md:hidden"
-              style={{ borderColor: line, color: ink }}
+              className="flex h-10 w-10 items-center justify-center transition md:hidden"
+              style={{
+                backgroundColor: hamburgerBgColor,
+                color: hamburgerIconColor,
+                border: `${hamburgerBorderWidth}px solid ${hamburgerBorderColor}`,
+                borderRadius: `${hamburgerRadius}px`,
+              }}
               aria-label="Toggle Menu"
             >
               {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
@@ -722,43 +798,48 @@ export function CitrusNavbar() {
           </div>
         )}
 
-        {/* Mobile Drawer */}
-        {mobileMenuOpen && (
-          <div style={{ backgroundColor: headerBgColor, borderColor: subHeaderBorderColor }} className="border-t px-4 py-4 md:hidden">
-            <form onSubmit={handleSearch} className="mb-4 flex items-center gap-2">
-              <input
-                type="search"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder={ctr.searchPlaceholder || 'Search products...'}
-                style={{
-                  borderColor: searchBorderColor,
-                  backgroundColor: searchBgColor,
-                  color: searchTextColor,
-                }}
-                className="h-10 flex-1 rounded-full border-2 px-4 text-sm outline-none"
-              />
-              <button
-                type="submit"
-                style={{ backgroundColor: searchBtnBgColor, color: searchBtnTextColor }}
-                className="h-10 rounded-full px-4 text-xs font-extrabold"
-              >
-                Go
-              </button>
-            </form>
+        {/* Mobile Menu (Dropdown Style) */}
+        {mobileMenuOpen && mobileMenuStyle === 'dropdown' && (
+          <div
+            style={{ backgroundColor: mobileMenuBgColor, borderColor: mobileMenuBorderColor }}
+            className="border-t px-4 py-4 md:hidden"
+          >
+            {mobileMenuShowSearch && (
+              <form onSubmit={handleSearch} className="mb-4 flex items-center gap-2">
+                <input
+                  type="search"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder={ctr.searchPlaceholder || 'Search products...'}
+                  style={{
+                    borderColor: searchBorderColor,
+                    backgroundColor: searchBgColor,
+                    color: searchTextColor,
+                  }}
+                  className="h-10 flex-1 rounded-full border-2 px-4 text-sm outline-none"
+                />
+                <button
+                  type="submit"
+                  style={{ backgroundColor: searchBtnBgColor, color: searchBtnTextColor }}
+                  className="h-10 rounded-full px-4 text-xs font-extrabold"
+                >
+                  Go
+                </button>
+              </form>
+            )}
 
-            <nav className="flex flex-col space-y-1">
-              {navItems.map((item) => {
+            <nav className="flex flex-col space-y-0.5">
+              {mobileNavItems.map((item) => {
                 const hasChildren = Array.isArray(item.children) && item.children.length > 0;
                 const expanded = expandedMobileId === item.id;
                 return (
-                  <div key={item.id}>
+                  <div key={item.id} className="border-b last:border-b-0" style={{ borderColor: mobileMenuBorderColor }}>
                     <div className="flex items-center justify-between">
                       <Link
                         to={item.url || '/shop'}
                         onClick={() => setMobileMenuOpen(false)}
-                        className="flex-1 rounded-lg px-2 py-2 text-sm font-semibold"
-                        style={{ color: subHeaderTextColor }}
+                        className="flex-1 py-2.5 text-sm font-semibold"
+                        style={{ color: mobileMenuTextColor }}
                       >
                         {item.label}
                       </Link>
@@ -767,7 +848,7 @@ export function CitrusNavbar() {
                           type="button"
                           onClick={() => setExpandedMobileId(expanded ? null : item.id)}
                           className="rounded-lg p-2"
-                          style={{ color: subHeaderTextColor }}
+                          style={{ color: mobileMenuTextColor }}
                           aria-label="Toggle submenu"
                         >
                           <ChevronDown className={`h-4 w-4 transition-transform ${expanded ? 'rotate-180' : ''}`} />
@@ -775,14 +856,14 @@ export function CitrusNavbar() {
                       )}
                     </div>
                     {hasChildren && expanded && (
-                      <div className="ml-3 flex flex-col border-l pl-3" style={{ borderColor: submenuBorderColor }}>
+                      <div className="mb-2 ml-3 flex flex-col border-l pl-3" style={{ borderColor: mobileMenuBorderColor }}>
                         {item.children.map((ch) => (
                           <Link
                             key={ch.id}
                             to={ch.url || '/shop'}
                             onClick={() => setMobileMenuOpen(false)}
                             className="py-1.5 text-xs font-medium"
-                            style={{ color: submenuTextColor }}
+                            style={{ color: mobileMenuSubTextColor }}
                           >
                             {ch.label}
                           </Link>
@@ -793,7 +874,7 @@ export function CitrusNavbar() {
                 );
               })}
 
-              {showHeaderCta && (
+              {mobileMenuShowCta && (
                 <Link
                   to={headerCtaUrl}
                   onClick={() => setMobileMenuOpen(false)}
@@ -803,24 +884,174 @@ export function CitrusNavbar() {
                     border: `${headerCtaBorderWidth}px solid ${headerCtaBorderColor}`,
                     borderRadius: `${headerCtaRadius}px`,
                   }}
-                  className="mt-2 inline-flex items-center justify-center px-4 py-2 text-xs font-extrabold"
+                  className="mt-3 inline-flex items-center justify-center px-4 py-2 text-xs font-extrabold"
                 >
                   {headerCtaLabel}
                 </Link>
               )}
 
-              <Link
-                to={isAuthenticated ? '/account' : '/login'}
-                onClick={() => setMobileMenuOpen(false)}
-                className="mt-1 rounded-lg px-2 py-2 text-sm font-bold"
-                style={{ color: primary }}
-              >
-                {isAuthenticated ? 'My Account' : 'Sign In'}
-              </Link>
+              {mobileMenuShowAccount && (
+                <Link
+                  to={isAuthenticated ? '/account' : '/login'}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="mt-1 inline-flex items-center gap-2 py-2 text-sm font-bold"
+                  style={{ color: mobileMenuHoverColor }}
+                >
+                  <User className="h-4 w-4" />
+                  <span>{isAuthenticated ? 'My Account' : 'Sign In'}</span>
+                </Link>
+              )}
             </nav>
           </div>
         )}
       </header>
+
+      {/* Mobile Slide-In Drawer */}
+      {mobileMenuOpen && mobileMenuStyle === 'slide' && (
+        <div className="fixed inset-0 z-50 flex md:hidden">
+          <div
+            className="fixed inset-0 bg-black/45 backdrop-blur-[1px]"
+            onClick={() => setMobileMenuOpen(false)}
+            aria-hidden="true"
+          />
+          <aside
+            style={{ backgroundColor: mobileMenuBgColor, borderColor: mobileMenuBorderColor }}
+            className="relative z-10 flex h-full w-[82%] max-w-[320px] flex-col border-r shadow-2xl"
+          >
+            <div
+              className="flex items-center justify-between border-b px-4 py-3.5"
+              style={{ borderColor: mobileMenuBorderColor }}
+            >
+              <span className="truncate text-sm font-extrabold" style={{ color: mobileMenuTextColor }}>
+                {storeName || 'Menu'}
+              </span>
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen(false)}
+                className="flex h-8 w-8 items-center justify-center rounded-lg border"
+                style={{ borderColor: mobileMenuBorderColor, color: mobileMenuTextColor }}
+                aria-label="Close Menu"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto px-4 py-4">
+              {mobileMenuShowSearch && (
+                <form onSubmit={handleSearch} className="mb-4 flex items-center gap-2">
+                  <input
+                    type="search"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder={ctr.searchPlaceholder || 'Search products...'}
+                    style={{
+                      borderColor: searchBorderColor,
+                      backgroundColor: searchBgColor,
+                      color: searchTextColor,
+                    }}
+                    className="h-9 flex-1 rounded-full border-2 px-3.5 text-xs outline-none"
+                  />
+                  <button
+                    type="submit"
+                    style={{ backgroundColor: searchBtnBgColor, color: searchBtnTextColor }}
+                    className="h-9 rounded-full px-3.5 text-xs font-extrabold"
+                  >
+                    Go
+                  </button>
+                </form>
+              )}
+
+              <nav className="flex flex-col">
+                {mobileNavItems.map((item) => {
+                  const hasChildren = Array.isArray(item.children) && item.children.length > 0;
+                  const expanded = expandedMobileId === item.id;
+                  return (
+                    <div
+                      key={item.id}
+                      className="border-b last:border-b-0"
+                      style={{ borderColor: mobileMenuBorderColor }}
+                    >
+                      <div className="flex items-center justify-between">
+                        <Link
+                          to={item.url || '/shop'}
+                          onClick={() => setMobileMenuOpen(false)}
+                          className="flex-1 py-2.5 text-sm font-semibold"
+                          style={{ color: mobileMenuTextColor }}
+                        >
+                          {item.label}
+                        </Link>
+                        {hasChildren && (
+                          <button
+                            type="button"
+                            onClick={() => setExpandedMobileId(expanded ? null : item.id)}
+                            className="rounded-lg p-2"
+                            style={{ color: mobileMenuTextColor }}
+                            aria-label="Toggle submenu"
+                          >
+                            <ChevronDown className={`h-4 w-4 transition-transform ${expanded ? 'rotate-180' : ''}`} />
+                          </button>
+                        )}
+                      </div>
+                      {hasChildren && expanded && (
+                        <div
+                          className="mb-2 ml-3 flex flex-col border-l pl-3"
+                          style={{ borderColor: mobileMenuBorderColor }}
+                        >
+                          {item.children.map((ch) => (
+                            <Link
+                              key={ch.id}
+                              to={ch.url || '/shop'}
+                              onClick={() => setMobileMenuOpen(false)}
+                              className="py-1.5 text-xs font-medium"
+                              style={{ color: mobileMenuSubTextColor }}
+                            >
+                              {ch.label}
+                            </Link>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </nav>
+            </div>
+
+            {(mobileMenuShowCta || mobileMenuShowAccount) && (
+              <div
+                className="space-y-2 border-t p-4"
+                style={{ borderColor: mobileMenuBorderColor }}
+              >
+                {mobileMenuShowCta && (
+                  <Link
+                    to={headerCtaUrl}
+                    onClick={() => setMobileMenuOpen(false)}
+                    style={{
+                      backgroundColor: headerCtaBgColor,
+                      color: headerCtaTextColor,
+                      border: `${headerCtaBorderWidth}px solid ${headerCtaBorderColor}`,
+                      borderRadius: `${headerCtaRadius}px`,
+                    }}
+                    className="flex w-full items-center justify-center px-4 py-2.5 text-xs font-extrabold"
+                  >
+                    {headerCtaLabel}
+                  </Link>
+                )}
+                {mobileMenuShowAccount && (
+                  <Link
+                    to={isAuthenticated ? '/account' : '/login'}
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="flex w-full items-center justify-center gap-2 rounded-xl border py-2 text-xs font-bold"
+                    style={{ borderColor: mobileMenuBorderColor, color: mobileMenuHoverColor }}
+                  >
+                    <User className="h-3.5 w-3.5" />
+                    <span>{isAuthenticated ? 'My Account' : 'Sign In'}</span>
+                  </Link>
+                )}
+              </div>
+            )}
+          </aside>
+        </div>
+      )}
     </>
   );
 }

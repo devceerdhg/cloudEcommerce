@@ -448,6 +448,85 @@ export default function CitrusMeadowCustomizer() {
               </div>
             </div>
           </SectionCard>
+
+          {/* 8. Hamburger & Mobile Menu */}
+          <SectionCard title="Hamburger & Mobile Menu">
+            <div>
+              <label className="mb-1.5 block text-[10.5px] font-semibold text-slate-600">Drawer Style</label>
+              <div className="grid grid-cols-2 gap-2">
+                {[
+                  { id: 'slide', label: 'Slide Drawer' },
+                  { id: 'dropdown', label: 'Dropdown' },
+                ].map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => upd({ mobileMenuStyle: opt.id })}
+                    className={`rounded-lg border py-1.5 text-xs font-bold transition ${
+                      (ctr.mobileMenuStyle || 'slide') === opt.id
+                        ? 'border-[#5F9C3F] bg-[#EFF5E8] text-[#1F3314]'
+                        : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Mobile Menu Source</label>
+              <select
+                value={ctr.mobileMenuSource || 'same'}
+                onChange={(e) => upd({ mobileMenuSource: e.target.value })}
+                className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-medium"
+              >
+                <option value="same">Same as Sub-Header Menu</option>
+                <option value="categories">Auto: Product Categories</option>
+                <option value="MOBILE">CMS Menu: Mobile Menu</option>
+                <option value="HEADER">CMS Menu: Header Navigation</option>
+                <option value="FOOTER_QUICK">CMS Menu: Footer Quick Links</option>
+                <option value="FOOTER_POLICY">CMS Menu: Footer Policies</option>
+              </select>
+            </div>
+
+            <div className="grid gap-1.5">
+              {[
+                ['mobileMenuShowSearch', 'Show Search in Mobile Menu'],
+                ['mobileMenuShowCta', 'Show CTA Button in Mobile Menu'],
+                ['mobileMenuShowAccount', 'Show Account / Sign In Link'],
+              ].map(([key, label]) => (
+                <label key={key} className="flex cursor-pointer items-center justify-between rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-700">
+                  <span>{label}</span>
+                  <input type="checkbox" checked={ctr[key] !== false} onChange={(e) => upd({ [key]: e.target.checked })} />
+                </label>
+              ))}
+            </div>
+
+            <p className="pt-1 text-[10px] font-bold uppercase tracking-wider text-slate-500">Hamburger Button</p>
+            <div className="grid grid-cols-2 gap-2">
+              <ColorField label="Button Bg" value={ctr.hamburgerBgColor} fallback="#FFFFFF" onChange={(v) => upd({ hamburgerBgColor: v })} />
+              <ColorField label="Icon Color" value={ctr.hamburgerIconColor} fallback="#1F3314" onChange={(v) => upd({ hamburgerIconColor: v })} />
+              <ColorField label="Border Color" value={ctr.hamburgerBorderColor} fallback="#D6E4C9" onChange={(v) => upd({ hamburgerBorderColor: v })} />
+              <div>
+                <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Border ({Number(ctr.hamburgerBorderWidth ?? 1)}px)</label>
+                <input type="range" min={0} max={4} step={1} value={Number(ctr.hamburgerBorderWidth ?? 1)} onChange={(e) => upd({ hamburgerBorderWidth: Number(e.target.value) })} className="mt-1.5 w-full accent-[#5F9C3F]" />
+              </div>
+              <div className="col-span-2">
+                <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Button Radius ({Number(ctr.hamburgerRadius ?? 12)}px)</label>
+                <input type="range" min={0} max={24} step={2} value={Number(ctr.hamburgerRadius ?? 12)} onChange={(e) => upd({ hamburgerRadius: Number(e.target.value) })} className="w-full accent-[#5F9C3F]" />
+              </div>
+            </div>
+
+            <p className="pt-1 text-[10px] font-bold uppercase tracking-wider text-slate-500">Drawer Colors</p>
+            <div className="grid grid-cols-2 gap-2">
+              <ColorField label="Drawer Bg" value={ctr.mobileMenuBgColor} fallback="#FFFFFF" onChange={(v) => upd({ mobileMenuBgColor: v })} />
+              <ColorField label="Menu Text" value={ctr.mobileMenuTextColor} fallback="#1F3314" onChange={(v) => upd({ mobileMenuTextColor: v })} />
+              <ColorField label="Sub-Menu Text" value={ctr.mobileMenuSubTextColor} fallback="#4E6542" onChange={(v) => upd({ mobileMenuSubTextColor: v })} />
+              <ColorField label="Accent / Link" value={ctr.mobileMenuHoverColor} fallback="#5F9C3F" onChange={(v) => upd({ mobileMenuHoverColor: v })} />
+              <ColorField label="Border / Divider" value={ctr.mobileMenuBorderColor} fallback="#D6E4C9" onChange={(v) => upd({ mobileMenuBorderColor: v })} />
+            </div>
+          </SectionCard>
         </div>
       )}
 

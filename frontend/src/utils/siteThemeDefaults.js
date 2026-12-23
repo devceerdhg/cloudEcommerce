@@ -716,6 +716,22 @@ export const DEFAULT_CITRUS_CONFIG = {
   headerCtaBorderWidth: 0,
   headerCtaRadius: 999,
   logoMaxHeight: 36,
+  // Hamburger & Mobile Menu
+  hamburgerBgColor: '#FFFFFF',
+  hamburgerIconColor: '#1F3314',
+  hamburgerBorderColor: '#D6E4C9',
+  hamburgerBorderWidth: 1,
+  hamburgerRadius: 12,
+  mobileMenuStyle: 'slide', // 'dropdown' | 'slide'
+  mobileMenuSource: 'same', // 'same' | 'categories' | 'MOBILE' | 'HEADER' | 'FOOTER_QUICK' | 'FOOTER_POLICY'
+  mobileMenuBgColor: '#FFFFFF',
+  mobileMenuTextColor: '#1F3314',
+  mobileMenuSubTextColor: '#4E6542',
+  mobileMenuHoverColor: '#5F9C3F',
+  mobileMenuBorderColor: '#D6E4C9',
+  mobileMenuShowSearch: true,
+  mobileMenuShowCta: true,
+  mobileMenuShowAccount: true,
 
   // Footer Copy
   showFooterLogo: true,
