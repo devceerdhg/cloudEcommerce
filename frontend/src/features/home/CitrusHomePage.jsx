@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -55,6 +55,7 @@ export function CitrusHomePage() {
   const storefrontCms = useAdminMockStore((s) => s.storefrontCms) || {};
   const [activeTab, setActiveTab] = useState('all');
   const [slideIdx, setSlideIdx] = useState(0);
+  const catScrollRef = useRef(null);
 
   const prodLimit = Math.max(4, Math.min(24, Number(ctr.prodLimit) || 8));
   const catLimit = Math.max(2, Math.min(20, Number(ctr.catLimit) || 10));
@@ -90,12 +91,28 @@ export function CitrusHomePage() {
     ? productRes
     : [];
 
-  const categories = (Array.isArray(categoryRes?.categories)
+  const allCategories = Array.isArray(categoryRes?.categories)
     ? categoryRes.categories
     : Array.isArray(categoryRes)
     ? categoryRes
-    : []
-  ).slice(0, catLimit);
+    : [];
+
+  const catDesign = ctr.catDesign || 'card'; // 'card' | 'compact' | 'round'
+  const catLayout = ctr.catLayout || 'grid'; // 'grid' | 'one-row' | 'carousel'
+  const catColsCount = Number(ctr.catColumns) || 5;
+
+  const categories =
+    catLayout === 'carousel'
+      ? allCategories
+      : catLayout === 'one-row'
+      ? allCategories.slice(0, catColsCount)
+      : allCategories.slice(0, catLimit);
+
+  const scrollCategories = (dir) => {
+    const el = catScrollRef.current;
+    if (!el) return;
+    el.scrollBy({ left: dir * Math.max(260, el.clientWidth * 0.72), behavior: 'smooth' });
+  };
 
   const primary = ctr.primaryColor || '#5F9C3F';
   const secondary = ctr.secondaryColor || '#7BB662';
@@ -662,52 +679,179 @@ export function CitrusHomePage() {
                 {ctr.catTitle || 'Shop by Category'}
               </h2>
             </div>
-            <Link
-              to={ctr.catSeeAllUrl || '/shop'}
-              style={{ color: primary }}
-              className="inline-flex items-center gap-1 text-xs font-extrabold hover:underline"
-            >
-              {ctr.catSeeAllLabel || 'See All'} <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
+            {catLayout === 'carousel' ? (
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  aria-label="Scroll categories left"
+                  onClick={() => scrollCategories(-1)}
+                  style={{ borderColor: line, color: ink }}
+                  className="flex h-9 w-9 items-center justify-center rounded-full border bg-white shadow-2xs transition hover:bg-slate-50"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  aria-label="Scroll categories right"
+                  onClick={() => scrollCategories(1)}
+                  style={{ borderColor: line, color: ink }}
+                  className="flex h-9 w-9 items-center justify-center rounded-full border bg-white shadow-2xs transition hover:bg-slate-50"
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+              </div>
+            ) : (
+              <Link
+                to={ctr.catSeeAllUrl || '/shop'}
+                style={{ color: primary }}
+                className="inline-flex items-center gap-1 text-xs font-extrabold hover:underline"
+              >
+                {ctr.catSeeAllLabel || 'See All'} <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            )}
           </div>
 
-          <div className={`grid gap-3.5 ${catColsClass}`}>
-            {categories.map((cat) => (
-              <Link
-                key={cat._id}
-                to={`/category/${cat.slug}`}
-                style={{
-                  backgroundColor: ctr.catCardBgColor || '#FFFFFF',
-                  borderColor: ctr.catCardBorderColor || line,
-                  borderRadius: `${Number(ctr.catCardRadius ?? 24)}px`,
-                }}
-                className="group flex flex-col items-center border-2 p-3 text-center transition hover:-translate-y-0.5 hover:border-[#7BB662] hover:shadow-md"
-              >
-                <div
-                  style={{ backgroundColor: tint }}
-                  className="aspect-square w-full overflow-hidden rounded-2xl"
-                >
-                  {cat.image ? (
-                    <img
-                      src={cat.image}
-                      alt={cat.name}
-                      className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
-                    />
-                  ) : (
+          {(() => {
+            const renderCategoryItem = (cat) => {
+              const isCarousel = catLayout === 'carousel';
+
+              if (catDesign === 'compact') {
+                return (
+                  <Link
+                    key={cat._id}
+                    to={`/category/${cat.slug}`}
+                    style={{
+                      backgroundColor: ctr.catCardBgColor || '#FFFFFF',
+                      borderColor: ctr.catCardBorderColor || line,
+                      borderRadius: `${Math.min(Number(ctr.catCardRadius ?? 18), 24)}px`,
+                    }}
+                    className={`group flex items-center gap-3 border-2 p-2.5 transition hover:-translate-y-0.5 hover:border-[#7BB662] hover:shadow-md ${
+                      isCarousel ? 'w-[200px] shrink-0 snap-start sm:w-[220px]' : ''
+                    }`}
+                  >
                     <div
-                      className="flex h-full w-full items-center justify-center font-serif text-3xl font-bold"
-                      style={{ color: primary }}
+                      style={{ backgroundColor: tint }}
+                      className="h-12 w-12 shrink-0 overflow-hidden rounded-xl sm:h-14 sm:w-14"
                     >
-                      {(cat.name || 'C').charAt(0)}
+                      {cat.image ? (
+                        <img
+                          src={cat.image}
+                          alt={cat.name}
+                          className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                        />
+                      ) : (
+                        <div
+                          className="flex h-full w-full items-center justify-center font-serif text-lg font-bold"
+                          style={{ color: primary }}
+                        >
+                          {(cat.name || 'C').charAt(0)}
+                        </div>
+                      )}
                     </div>
-                  )}
+                    <p className="line-clamp-2 text-xs font-bold sm:text-sm" style={{ color: ink }}>
+                      {cat.name}
+                    </p>
+                  </Link>
+                );
+              }
+
+              if (catDesign === 'round') {
+                return (
+                  <Link
+                    key={cat._id}
+                    to={`/category/${cat.slug}`}
+                    className={`group flex flex-col items-center p-2 text-center transition hover:-translate-y-0.5 ${
+                      isCarousel ? 'w-[132px] shrink-0 snap-start sm:w-[156px]' : ''
+                    }`}
+                  >
+                    <div
+                      style={{
+                        backgroundColor: tint,
+                        borderColor: ctr.catCardBorderColor || line,
+                      }}
+                      className="aspect-square w-full max-w-[140px] overflow-hidden rounded-full border-2 p-1 shadow-xs transition group-hover:border-[#7BB662] group-hover:shadow-md"
+                    >
+                      <div className="h-full w-full overflow-hidden rounded-full bg-white">
+                        {cat.image ? (
+                          <img
+                            src={cat.image}
+                            alt={cat.name}
+                            className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                          />
+                        ) : (
+                          <div
+                            className="flex h-full w-full items-center justify-center font-serif text-3xl font-bold"
+                            style={{ color: primary }}
+                          >
+                            {(cat.name || 'C').charAt(0)}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                    <p className="mt-2.5 line-clamp-1 text-xs font-bold sm:text-sm" style={{ color: ink }}>
+                      {cat.name}
+                    </p>
+                  </Link>
+                );
+              }
+
+              // Default 'card' design
+              return (
+                <Link
+                  key={cat._id}
+                  to={`/category/${cat.slug}`}
+                  style={{
+                    backgroundColor: ctr.catCardBgColor || '#FFFFFF',
+                    borderColor: ctr.catCardBorderColor || line,
+                    borderRadius: `${Number(ctr.catCardRadius ?? 24)}px`,
+                  }}
+                  className={`group flex flex-col items-center border-2 p-3 text-center transition hover:-translate-y-0.5 hover:border-[#7BB662] hover:shadow-md ${
+                    isCarousel ? 'w-[165px] shrink-0 snap-start sm:w-[195px]' : ''
+                  }`}
+                >
+                  <div
+                    style={{ backgroundColor: tint }}
+                    className="aspect-square w-full overflow-hidden rounded-2xl"
+                  >
+                    {cat.image ? (
+                      <img
+                        src={cat.image}
+                        alt={cat.name}
+                        className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                      />
+                    ) : (
+                      <div
+                        className="flex h-full w-full items-center justify-center font-serif text-3xl font-bold"
+                        style={{ color: primary }}
+                      >
+                        {(cat.name || 'C').charAt(0)}
+                      </div>
+                    )}
+                  </div>
+                  <p className="mt-2.5 line-clamp-1 text-xs font-bold sm:text-sm" style={{ color: ink }}>
+                    {cat.name}
+                  </p>
+                </Link>
+              );
+            };
+
+            if (catLayout === 'carousel') {
+              return (
+                <div
+                  ref={catScrollRef}
+                  className="flex snap-x snap-mandatory gap-3.5 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                >
+                  {categories.map(renderCategoryItem)}
                 </div>
-                <p className="mt-2.5 line-clamp-1 text-xs font-bold sm:text-sm" style={{ color: ink }}>
-                  {cat.name}
-                </p>
-              </Link>
-            ))}
-          </div>
+              );
+            }
+
+            return (
+              <div className={`grid gap-3.5 ${catColsClass}`}>
+                {categories.map(renderCategoryItem)}
+              </div>
+            );
+          })()}
         </section>
       )}
 

@@ -959,6 +959,59 @@ export default function CitrusMeadowCustomizer() {
 
           {/* 3. Category Showcase */}
           <SectionCard title="Category Showcase">
+            <div>
+              <label className="mb-1.5 block text-[10.5px] font-semibold text-slate-600">Card Design</label>
+              <div className="grid grid-cols-3 gap-1.5">
+                {[
+                  { id: 'card', label: 'Default Card' },
+                  { id: 'compact', label: 'Small Image' },
+                  { id: 'round', label: 'Round' },
+                ].map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => upd({ catDesign: opt.id })}
+                    className={`rounded-lg border px-2 py-2 text-[10.5px] font-bold transition ${
+                      (ctr.catDesign || 'card') === opt.id
+                        ? 'border-[#5F9C3F] bg-[#5F9C3F] text-white'
+                        : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <label className="mb-1.5 block text-[10.5px] font-semibold text-slate-600">Layout View</label>
+              <div className="grid grid-cols-3 gap-1.5">
+                {[
+                  { id: 'grid', label: 'Default Grid' },
+                  { id: 'one-row', label: '1 Row' },
+                  { id: 'carousel', label: 'Carousel' },
+                ].map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => upd({ catLayout: opt.id })}
+                    className={`rounded-lg border px-2 py-2 text-[10.5px] font-bold transition ${
+                      (ctr.catLayout || 'grid') === opt.id
+                        ? 'border-[#5F9C3F] bg-[#5F9C3F] text-white'
+                        : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+              {ctr.catLayout === 'carousel' && (
+                <p className="mt-1 text-[10px] text-slate-500">
+                  Carousel automatically displays all categories and hides the &ldquo;See All&rdquo; link.
+                </p>
+              )}
+            </div>
+
             <div className="grid grid-cols-2 gap-2">
               <div>
                 <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Eyebrow</label>
@@ -968,38 +1021,44 @@ export default function CitrusMeadowCustomizer() {
                 <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Section Title</label>
                 <input value={ctr.catTitle ?? ''} onChange={(e) => upd({ catTitle: e.target.value })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
               </div>
-              <div>
-                <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Link Label</label>
-                <input value={ctr.catSeeAllLabel ?? ''} onChange={(e) => upd({ catSeeAllLabel: e.target.value })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
-              </div>
-              <div>
-                <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Link URL</label>
-                <input value={ctr.catSeeAllUrl ?? ''} onChange={(e) => upd({ catSeeAllUrl: e.target.value })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
-              </div>
-              <div>
-                <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Desktop Columns</label>
-                <StyledSelect
-                  value={String(ctr.catColumns || 5)}
-                  onChange={(v) => upd({ catColumns: Number(v) || 5 })}
-                  options={[
-                    { value: '3', label: '3 Columns' },
-                    { value: '4', label: '4 Columns' },
-                    { value: '5', label: '5 Columns' },
-                    { value: '6', label: '6 Columns' },
-                  ]}
-                />
-              </div>
-              <div>
-                <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Max Items</label>
-                <input
-                  type="number"
-                  min={2}
-                  max={20}
-                  value={ctr.catLimit ?? 10}
-                  onChange={(e) => upd({ catLimit: Number(e.target.value) || 10 })}
-                  className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs"
-                />
-              </div>
+              {ctr.catLayout !== 'carousel' && (
+                <>
+                  <div>
+                    <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Link Label</label>
+                    <input value={ctr.catSeeAllLabel ?? ''} onChange={(e) => upd({ catSeeAllLabel: e.target.value })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Link URL</label>
+                    <input value={ctr.catSeeAllUrl ?? ''} onChange={(e) => upd({ catSeeAllUrl: e.target.value })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Desktop Columns</label>
+                    <StyledSelect
+                      value={String(ctr.catColumns || 5)}
+                      onChange={(v) => upd({ catColumns: Number(v) || 5 })}
+                      options={[
+                        { value: '3', label: '3 Columns' },
+                        { value: '4', label: '4 Columns' },
+                        { value: '5', label: '5 Columns' },
+                        { value: '6', label: '6 Columns' },
+                      ]}
+                    />
+                  </div>
+                  {ctr.catLayout !== 'one-row' && (
+                    <div>
+                      <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Max Items</label>
+                      <input
+                        type="number"
+                        min={2}
+                        max={20}
+                        value={ctr.catLimit ?? 10}
+                        onChange={(e) => upd({ catLimit: Number(e.target.value) || 10 })}
+                        className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs"
+                      />
+                    </div>
+                  )}
+                </>
+              )}
               <ColorField label="Title Color" value={ctr.catTitleColor} fallback={ctr.primaryColor || '#5F9C3F'} onChange={(v) => upd({ catTitleColor: v })} />
               <ColorField label="Card Bg" value={ctr.catCardBgColor} fallback="#FFFFFF" onChange={(v) => upd({ catCardBgColor: v })} />
               <ColorField label="Card Border" value={ctr.catCardBorderColor} fallback={ctr.lineColor || '#D6E4C9'} onChange={(v) => upd({ catCardBorderColor: v })} />

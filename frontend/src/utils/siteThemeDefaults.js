@@ -928,6 +928,8 @@ export const DEFAULT_CITRUS_CONFIG = {
   tickerSpeedSec: 28,
 
   // Category Showcase
+  catDesign: 'card', // 'card' | 'compact' | 'round'
+  catLayout: 'grid', // 'grid' | 'one-row' | 'carousel'
   catEyebrow: 'Browse Market',
   catTitle: 'Shop by Category',
   catTitleColor: '',
