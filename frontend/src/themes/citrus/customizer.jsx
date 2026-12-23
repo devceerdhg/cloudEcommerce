@@ -368,6 +368,66 @@ export default function CitrusMeadowCustomizer() {
             </div>
           </SectionCard>
 
+          {/* 4b. Mini Cart Dropdown Styling */}
+          {(ctr.cartBehavior || 'mini') === 'mini' && (
+            <SectionCard title="Mini Cart Dropdown Design">
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Header Title</label>
+                  <input value={ctr.miniCartTitle ?? 'My Cart'} onChange={(e) => upd({ miniCartTitle: e.target.value })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
+                </div>
+                <div>
+                  <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Empty Message</label>
+                  <input value={ctr.miniCartEmptyText ?? 'Your cart is empty.'} onChange={(e) => upd({ miniCartEmptyText: e.target.value })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
+                </div>
+              </div>
+
+              <div className="flex flex-wrap gap-2">
+                <label className="flex flex-1 cursor-pointer items-center gap-2 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-700">
+                  <input type="checkbox" checked={ctr.miniCartShowImages !== false} onChange={(e) => upd({ miniCartShowImages: e.target.checked })} />
+                  <span>Item Images</span>
+                </label>
+                <label className="flex flex-1 cursor-pointer items-center gap-2 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-700">
+                  <input type="checkbox" checked={ctr.miniCartShowRemove !== false} onChange={(e) => upd({ miniCartShowRemove: e.target.checked })} />
+                  <span>Remove Icon</span>
+                </label>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                <ColorField label="Panel Bg" value={ctr.miniCartBgColor} fallback="#FFFFFF" onChange={(v) => upd({ miniCartBgColor: v })} />
+                <ColorField label="Text Color" value={ctr.miniCartTextColor} fallback="#1F3314" onChange={(v) => upd({ miniCartTextColor: v })} />
+                <ColorField label="Muted / Price" value={ctr.miniCartMutedColor} fallback="#4E6542" onChange={(v) => upd({ miniCartMutedColor: v })} />
+                <ColorField label="Remove Icon" value={ctr.miniCartRemoveColor} fallback="#E11D48" onChange={(v) => upd({ miniCartRemoveColor: v })} />
+                <ColorField label="Border Color" value={ctr.miniCartBorderColor} fallback="#D6E4C9" onChange={(v) => upd({ miniCartBorderColor: v })} />
+                <div>
+                  <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Border ({Number(ctr.miniCartBorderWidth ?? 1)}px)</label>
+                  <input type="range" min={0} max={4} step={1} value={Number(ctr.miniCartBorderWidth ?? 1)} onChange={(e) => upd({ miniCartBorderWidth: Number(e.target.value) })} className="mt-1.5 w-full accent-[#5F9C3F]" />
+                </div>
+                <div className="col-span-2">
+                  <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Corner Radius ({Number(ctr.miniCartRadius ?? 14)}px)</label>
+                  <input type="range" min={0} max={28} step={2} value={Number(ctr.miniCartRadius ?? 14)} onChange={(e) => upd({ miniCartRadius: Number(e.target.value) })} className="w-full accent-[#5F9C3F]" />
+                </div>
+              </div>
+
+              <p className="pt-1 text-[10px] font-bold uppercase tracking-wider text-slate-500">Buttons</p>
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">View Cart Label</label>
+                  <input value={ctr.miniCartViewLabel ?? 'View Cart'} onChange={(e) => upd({ miniCartViewLabel: e.target.value })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
+                </div>
+                <div>
+                  <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Checkout Label</label>
+                  <input value={ctr.miniCartCheckoutLabel ?? 'Checkout'} onChange={(e) => upd({ miniCartCheckoutLabel: e.target.value })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
+                </div>
+                <ColorField label="View Cart Bg" value={ctr.miniCartViewBgColor} fallback="#FFFFFF" onChange={(v) => upd({ miniCartViewBgColor: v })} />
+                <ColorField label="View Cart Text" value={ctr.miniCartViewTextColor} fallback="#1F3314" onChange={(v) => upd({ miniCartViewTextColor: v })} />
+                <ColorField label="View Cart Border" value={ctr.miniCartViewBorderColor} fallback="#D6E4C9" onChange={(v) => upd({ miniCartViewBorderColor: v })} />
+                <ColorField label="Checkout Bg" value={ctr.miniCartCheckoutBgColor} fallback="#5F9C3F" onChange={(v) => upd({ miniCartCheckoutBgColor: v })} />
+                <ColorField label="Checkout Text" value={ctr.miniCartCheckoutTextColor} fallback="#FFFFFF" onChange={(v) => upd({ miniCartCheckoutTextColor: v })} />
+              </div>
+            </SectionCard>
+          )}
+
           {/* 5. Sub-Header & Menu Assignment */}
           <SectionCard title="Sub-Header & Menu">
             <label className="flex cursor-pointer items-center justify-between rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-700">

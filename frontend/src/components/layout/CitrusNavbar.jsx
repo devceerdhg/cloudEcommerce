@@ -197,6 +197,26 @@ export function CitrusNavbar() {
   const cartBadgeBgColor = ctr.cartBadgeBgColor || sun;
   const cartBadgeTextColor = ctr.cartBadgeTextColor || ink;
 
+  // Mini Cart Dropdown
+  const miniCartTitle = ctr.miniCartTitle || 'My Cart';
+  const miniCartEmptyText = ctr.miniCartEmptyText || 'Your cart is empty.';
+  const miniCartBgColor = ctr.miniCartBgColor || '#FFFFFF';
+  const miniCartTextColor = ctr.miniCartTextColor || ink;
+  const miniCartMutedColor = ctr.miniCartMutedColor || muted;
+  const miniCartBorderColor = ctr.miniCartBorderColor || line;
+  const miniCartBorderWidth = Number(ctr.miniCartBorderWidth ?? 1);
+  const miniCartRadius = Number(ctr.miniCartRadius ?? 14);
+  const miniCartRemoveColor = ctr.miniCartRemoveColor || '#E11D48';
+  const miniCartViewLabel = ctr.miniCartViewLabel || 'View Cart';
+  const miniCartViewBgColor = ctr.miniCartViewBgColor || '#FFFFFF';
+  const miniCartViewTextColor = ctr.miniCartViewTextColor || miniCartTextColor;
+  const miniCartViewBorderColor = ctr.miniCartViewBorderColor || miniCartBorderColor;
+  const miniCartCheckoutLabel = ctr.miniCartCheckoutLabel || 'Checkout';
+  const miniCartCheckoutBgColor = ctr.miniCartCheckoutBgColor || cartBgColor;
+  const miniCartCheckoutTextColor = ctr.miniCartCheckoutTextColor || cartIconColor;
+  const miniCartShowImages = ctr.miniCartShowImages !== false;
+  const miniCartShowRemove = ctr.miniCartShowRemove !== false;
+
   // Sub-Header & Menu
   const showCategoryStrip = ctr.showCategoryStrip !== false;
   const subHeaderMenuSource = ctr.subHeaderMenuSource || 'categories';
@@ -570,25 +590,26 @@ export function CitrusNavbar() {
                 <div
                   aria-hidden={!miniCartOpen}
                   style={{
-                    backgroundColor: submenuBgColor,
-                    borderColor: submenuBorderColor,
-                    borderRadius: `${submenuRadius}px`,
-                    color: submenuTextColor,
+                    backgroundColor: miniCartBgColor,
+                    border: `${miniCartBorderWidth}px solid ${miniCartBorderColor}`,
+                    borderRadius: `${miniCartRadius}px`,
+                    color: miniCartTextColor,
                   }}
-                  className={`absolute right-0 top-[calc(100%+10px)] z-50 w-[300px] origin-top-right border p-3.5 shadow-2xl transition-all duration-200 ease-out sm:w-[330px] ${
+                  className={`absolute right-0 top-[calc(100%+10px)] z-50 w-[300px] origin-top-right p-3.5 shadow-2xl transition-all duration-200 ease-out sm:w-[330px] ${
                     miniCartOpen
                       ? 'translate-y-0 scale-100 opacity-100 pointer-events-auto'
                       : '-translate-y-2 scale-95 opacity-0 pointer-events-none'
                   }`}
                 >
-                  <div className="mb-2.5 flex items-center justify-between border-b pb-2" style={{ borderColor: submenuBorderColor }}>
+                  <div className="mb-2.5 flex items-center justify-between border-b pb-2" style={{ borderColor: miniCartBorderColor }}>
                     <span className="text-xs font-extrabold">
-                      My Cart ({itemCount})
+                      {miniCartTitle} ({itemCount})
                     </span>
                     <button
                       type="button"
                       onClick={() => setMiniCartOpen(false)}
                       className="rounded-lg p-1 opacity-60 transition hover:opacity-100"
+                      style={{ color: miniCartTextColor }}
                       aria-label="Close mini cart"
                     >
                       <X className="h-3.5 w-3.5" />
@@ -596,8 +617,8 @@ export function CitrusNavbar() {
                   </div>
 
                   {cartItems.length === 0 ? (
-                    <div className="py-6 text-center text-xs opacity-65">
-                      Your cart is empty.
+                    <div className="py-6 text-center text-xs" style={{ color: miniCartMutedColor }}>
+                      {miniCartEmptyText}
                     </div>
                   ) : (
                     <>
@@ -608,43 +629,50 @@ export function CitrusNavbar() {
                           const img = item.image || item.thumbnail || item.product?.images?.[0]?.url || '';
                           return (
                             <div key={id} className="flex items-center gap-2.5">
-                              {img ? (
-                                <img
-                                  src={img}
-                                  alt={title}
-                                  className="h-12 w-12 shrink-0 rounded-lg border object-cover"
-                                  style={{ borderColor: submenuBorderColor }}
-                                />
-                              ) : (
-                                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-slate-100">
-                                  <ShoppingBasket className="h-4 w-4 opacity-40" />
-                                </div>
+                              {miniCartShowImages && (
+                                img ? (
+                                  <img
+                                    src={img}
+                                    alt={title}
+                                    className="h-12 w-12 shrink-0 rounded-lg border object-cover"
+                                    style={{ borderColor: miniCartBorderColor }}
+                                  />
+                                ) : (
+                                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-slate-100">
+                                    <ShoppingBasket className="h-4 w-4 opacity-40" />
+                                  </div>
+                                )
                               )}
                               <div className="min-w-0 flex-1">
-                                <p className="truncate text-xs font-bold">{title}</p>
-                                <p className="text-[11px] opacity-70">
+                                <p className="truncate text-xs font-bold" style={{ color: miniCartTextColor }}>
+                                  {title}
+                                </p>
+                                <p className="text-[11px]" style={{ color: miniCartMutedColor }}>
                                   {item.quantity} × {formatBDT(item.unitPrice || item.price)}
                                 </p>
                               </div>
-                              <button
-                                type="button"
-                                onClick={() => removeItem(item._id || item.productId, isAuthenticated)}
-                                className="rounded-md p-1 text-rose-500 opacity-70 transition hover:bg-rose-50 hover:opacity-100"
-                                aria-label="Remove item"
-                              >
-                                <Trash2 className="h-3.5 w-3.5" />
-                              </button>
+                              {miniCartShowRemove && (
+                                <button
+                                  type="button"
+                                  onClick={() => removeItem(item._id || item.productId, isAuthenticated)}
+                                  className="rounded-md p-1 opacity-75 transition hover:bg-black/5 hover:opacity-100"
+                                  style={{ color: miniCartRemoveColor }}
+                                  aria-label="Remove item"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </button>
+                              )}
                             </div>
                           );
                         })}
                         {cartItems.length > 6 && (
-                          <p className="text-center text-[10.5px] opacity-65">
+                          <p className="text-center text-[10.5px]" style={{ color: miniCartMutedColor }}>
                             +{cartItems.length - 6} more items in cart
                           </p>
                         )}
                       </div>
 
-                      <div className="mt-3 border-t pt-3" style={{ borderColor: submenuBorderColor }}>
+                      <div className="mt-3 border-t pt-3" style={{ borderColor: miniCartBorderColor }}>
                         <div className="mb-2.5 flex items-center justify-between text-xs font-extrabold">
                           <span>Subtotal</span>
                           <span>{formatBDT(subtotal)}</span>
@@ -653,18 +681,25 @@ export function CitrusNavbar() {
                           <Link
                             to="/cart"
                             onClick={() => setMiniCartOpen(false)}
-                            style={{ borderColor: submenuBorderColor, color: submenuTextColor }}
-                            className="inline-flex h-9 items-center justify-center rounded-xl border text-xs font-bold transition hover:bg-black/5"
+                            style={{
+                              backgroundColor: miniCartViewBgColor,
+                              borderColor: miniCartViewBorderColor,
+                              color: miniCartViewTextColor,
+                            }}
+                            className="inline-flex h-9 items-center justify-center rounded-xl border text-xs font-bold transition hover:brightness-95"
                           >
-                            View Cart
+                            {miniCartViewLabel}
                           </Link>
                           <Link
                             to="/checkout"
                             onClick={() => setMiniCartOpen(false)}
-                            style={{ backgroundColor: cartBgColor, color: cartIconColor }}
+                            style={{
+                              backgroundColor: miniCartCheckoutBgColor,
+                              color: miniCartCheckoutTextColor,
+                            }}
                             className="inline-flex h-9 items-center justify-center rounded-xl text-xs font-bold transition hover:brightness-95"
                           >
-                            Checkout
+                            {miniCartCheckoutLabel}
                           </Link>
                         </div>
                       </div>
