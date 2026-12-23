@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { SlidersHorizontal, X, Search, LayoutGrid, List } from 'lucide-react';
+import { SlidersHorizontal, X, Search, LayoutGrid, List, ArrowUpNarrowWide, ArrowDownWideNarrow } from 'lucide-react';
 import { categoryApi } from '../../api/category.api';
 import { productApi } from '../../api/product.api';
 import { ProductCard } from '../../components/shop/ProductCard';
@@ -94,7 +94,7 @@ export function ShopPage() {
     maxPrice: searchParams.get('maxPrice') || '',
     inStock: searchParams.get('inStock') || (isCitrus && ctr.archiveDefaultInStockOnly ? 'true' : ''),
     sort: searchParams.get('sort') || (isCitrus ? ctr.archiveDefaultSort || 'newest' : 'newest'),
-    order: isCitrus && !searchParams.get('sort') ? ctr.archiveDefaultOrder || undefined : undefined,
+    order: searchParams.get('order') || (isCitrus ? ctr.archiveDefaultOrder || 'desc' : undefined),
     limit: isCitrus ? Math.max(4, Math.min(48, Number(ctr.archiveProductsPerPage) || 12)) : 12,
   };
 
@@ -728,19 +728,39 @@ export function ShopPage() {
                     </button>
                   )}
                   {ctr.archiveShowSort !== false && (
-                    <CustomSelect
-                      variant="pill"
-                      value={filters.sort}
-                      onChange={(sort) => updateFilters({ sort })}
-                      className="w-48"
-                      options={[
-                        { value: 'newest', label: 'Newest Harvest' },
-                        { value: 'popular', label: 'Most Popular' },
-                        { value: 'price_asc', label: 'Price: Low to High' },
-                        { value: 'price_desc', label: 'Price: High to Low' },
-                        { value: 'rating', label: 'Top Rated' },
-                      ]}
-                    />
+                    <div className="inline-flex items-center gap-1.5">
+                      <CustomSelect
+                        variant="pill"
+                        value={filters.sort}
+                        onChange={(sort) => updateFilters({ sort })}
+                        className="w-44 sm:w-48"
+                        options={[
+                          { value: 'newest', label: 'Newest Harvest' },
+                          { value: 'popular', label: 'Most Popular' },
+                          { value: 'price_asc', label: 'Price: Low to High' },
+                          { value: 'price_desc', label: 'Price: High to Low' },
+                          { value: 'rating', label: 'Top Rated' },
+                        ]}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => updateFilters({ order: filters.order === 'asc' ? 'desc' : 'asc' })}
+                        title={filters.order === 'asc' ? 'Ascending (click for Descending)' : 'Descending (click for Ascending)'}
+                        aria-label={filters.order === 'asc' ? 'Sort ascending' : 'Sort descending'}
+                        style={{
+                          borderColor: ctr.lineColor || '#D6E4C9',
+                          backgroundColor: '#FFFFFF',
+                          color: ctr.inkColor || '#1F3314',
+                        }}
+                        className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border shadow-xs transition hover:brightness-95"
+                      >
+                        {filters.order === 'asc' ? (
+                          <ArrowUpNarrowWide className="h-4 w-4" />
+                        ) : (
+                          <ArrowDownWideNarrow className="h-4 w-4" />
+                        )}
+                      </button>
+                    </div>
                   )}
                 </div>
               </div>
@@ -811,19 +831,39 @@ export function ShopPage() {
                     </button>
                   )}
                   {ctr.archiveShowSort !== false && (
-                    <CustomSelect
-                      variant="pill"
-                      value={filters.sort}
-                      onChange={(sort) => updateFilters({ sort })}
-                      className="w-48"
-                      options={[
-                        { value: 'newest', label: 'Newest Harvest' },
-                        { value: 'popular', label: 'Most Popular' },
-                        { value: 'price_asc', label: 'Price: Low to High' },
-                        { value: 'price_desc', label: 'Price: High to Low' },
-                        { value: 'rating', label: 'Top Rated' },
-                      ]}
-                    />
+                    <div className="inline-flex items-center gap-1.5">
+                      <CustomSelect
+                        variant="pill"
+                        value={filters.sort}
+                        onChange={(sort) => updateFilters({ sort })}
+                        className="w-44 sm:w-48"
+                        options={[
+                          { value: 'newest', label: 'Newest Harvest' },
+                          { value: 'popular', label: 'Most Popular' },
+                          { value: 'price_asc', label: 'Price: Low to High' },
+                          { value: 'price_desc', label: 'Price: High to Low' },
+                          { value: 'rating', label: 'Top Rated' },
+                        ]}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => updateFilters({ order: filters.order === 'asc' ? 'desc' : 'asc' })}
+                        title={filters.order === 'asc' ? 'Ascending (click for Descending)' : 'Descending (click for Ascending)'}
+                        aria-label={filters.order === 'asc' ? 'Sort ascending' : 'Sort descending'}
+                        style={{
+                          borderColor: ctr.lineColor || '#D6E4C9',
+                          backgroundColor: '#FFFFFF',
+                          color: ctr.inkColor || '#1F3314',
+                        }}
+                        className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border shadow-xs transition hover:brightness-95"
+                      >
+                        {filters.order === 'asc' ? (
+                          <ArrowUpNarrowWide className="h-4 w-4" />
+                        ) : (
+                          <ArrowDownWideNarrow className="h-4 w-4" />
+                        )}
+                      </button>
+                    </div>
                   )}
                 </div>
               </div>
