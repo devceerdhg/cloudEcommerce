@@ -2704,6 +2704,24 @@ export default function CitrusMeadowCustomizer() {
                   <input value={ctr.archiveSubtitle ?? ''} onChange={(e) => upd({ archiveSubtitle: e.target.value })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
                 </div>
 
+                <label className="flex cursor-pointer items-center justify-between rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-700">
+                  <span>Show Item Count Before Subtitle</span>
+                  <input type="checkbox" checked={ctr.archiveShowItemCount !== false} onChange={(e) => upd({ archiveShowItemCount: e.target.checked })} />
+                </label>
+
+                {ctr.archiveShowItemCount !== false && (
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Count Label (1)</label>
+                      <input value={ctr.archiveItemSingular ?? ''} placeholder="item" onChange={(e) => upd({ archiveItemSingular: e.target.value })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Count Label (Many)</label>
+                      <input value={ctr.archiveItemPlural ?? ''} placeholder="items" onChange={(e) => upd({ archiveItemPlural: e.target.value })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
+                    </div>
+                  </div>
+                )}
+
                 {(ctr.archiveBannerStyle === 'image' || ctr.archiveBannerStyle === 'gradient' || !ctr.archiveBannerStyle) && (
                   <div className="space-y-1.5">
                     <label className="block text-[10.5px] font-semibold text-slate-600">Default Banner Image (Optional)</label>

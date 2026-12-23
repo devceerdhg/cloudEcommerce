@@ -702,8 +702,17 @@ export function ShopPage() {
                     {activeCategory?.name || ctr.archiveTitle || 'All Fresh Items'}
                   </h1>
                   <p className="mt-0.5 text-xs opacity-75">
-                    {pagination.total} {pagination.total === 1 ? 'fresh item' : 'fresh items'}
-                    {filters.q ? ` matching "${filters.q}"` : ` ${ctr.archiveSubtitle || 'ready for fast delivery'}`}
+                    {ctr.archiveShowItemCount !== false && (
+                      <>
+                        {pagination.total}{' '}
+                        {pagination.total === 1
+                          ? ctr.archiveItemSingular || 'item'
+                          : ctr.archiveItemPlural || 'items'}{' '}
+                      </>
+                    )}
+                    {filters.q
+                      ? `matching "${filters.q}"`
+                      : ctr.archiveSubtitle ?? 'ready for fast delivery'}
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2.5">
@@ -774,8 +783,17 @@ export function ShopPage() {
                       {activeCategory?.name || ctr.archiveTitle || 'All Fresh Items'}
                     </h1>
                     <p className="mt-0.5 text-xs opacity-90">
-                      {pagination.total} {pagination.total === 1 ? 'fresh item' : 'fresh items'}
-                      {filters.q ? ` matching "${filters.q}"` : ` ${ctr.archiveSubtitle || 'ready for fast delivery'}`}
+                      {ctr.archiveShowItemCount !== false && (
+                        <>
+                          {pagination.total}{' '}
+                          {pagination.total === 1
+                            ? ctr.archiveItemSingular || 'item'
+                            : ctr.archiveItemPlural || 'items'}{' '}
+                        </>
+                      )}
+                      {filters.q
+                        ? `matching "${filters.q}"`
+                        : ctr.archiveSubtitle ?? 'ready for fast delivery'}
                     </p>
                   </div>
                 </div>
