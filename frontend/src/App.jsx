@@ -245,11 +245,6 @@ const AdminHtmlEditorPage = lazyWithRetry(() =>
     default: m.AdminHtmlEditorPage,
   }))
 );
-const AdminThemeBuilderPage = lazyWithRetry(() =>
-  import('./features/admin/AdminThemeBuilderPage').then((m) => ({
-    default: m.AdminThemeBuilderPage,
-  }))
-);
 const AdminFormSubmissionsPage = lazyWithRetry(() =>
   import('./features/admin/AdminFormSubmissionsPage').then((m) => ({
     default: m.AdminFormSubmissionsPage,
@@ -414,15 +409,6 @@ export default function App() {
               )}
             />
             <Route
-              path="/admin/theme-builder/builder/:id"
-              element={permRoute(
-                <Suspense fallback={<AdminFallback />}>
-                  <AdminPageBuilderPage mode="TEMPLATE" />
-                </Suspense>,
-                'settings.manage'
-              )}
-            />
-            <Route
               path="/admin/pages/html-editor/:id"
               element={permRoute(
                 <Suspense fallback={<AdminFallback />}>
@@ -484,7 +470,6 @@ export default function App() {
               <Route path="pages" element={permRoute(<AdminCmsPage defaultTab="pages" />, 'settings.manage')} />
               <Route path="posts" element={permRoute(<AdminCmsPage defaultTab="posts" />, 'settings.manage')} />
               <Route path="menus" element={permRoute(<AdminCmsPage defaultTab="menus" />, 'settings.manage')} />
-              <Route path="theme-builder" element={permRoute(<AdminThemeBuilderPage />, 'settings.manage')} />
               <Route path="form-submissions" element={permRoute(<AdminFormSubmissionsPage />, 'settings.manage')} />
               <Route path="appearance" element={permRoute(<AdminAppearancePage />, 'settings.manage')} />
               <Route path="warehouses" element={permRoute(<AdminWarehousesPage />, 'products.view')} />

@@ -24,8 +24,6 @@ import { CircuitProProductLayout } from './layouts/CircuitProProductLayout';
 import { KasaProductLayout } from './layouts/KasaProductLayout';
 import { FolioProductLayout } from './layouts/FolioProductLayout';
 import { SizeGuideButton } from './SizeGuideButton';
-import { useActiveThemeParts, hasCustomBuilderSections } from '../../hooks/useActiveThemeParts';
-import { PageBuilderRenderer } from '../cms/builder/PageBuilderRenderer';
 import { DEFAULT_CITRUS_CONFIG } from '../../utils/siteThemeDefaults';
 
 export function ProductDetailsPage() {
@@ -46,10 +44,7 @@ export function ProductDetailsPage() {
   const productPageStyle = useAdminMockStore((s) => s.storefrontCms?.productPageStyle || 'default');
   const activeSiteTheme = useAdminMockStore((s) => s.siteThemeConfig?.activeTheme || 'default');
   const ctr = useAdminMockStore((s) => s.siteThemeConfig?.citrus) || DEFAULT_CITRUS_CONFIG;
-  const { getSlotVariant, getSlotTemplate } = useActiveThemeParts();
-  const tbSingleTpl = getSlotTemplate('SINGLE_PRODUCT', `/product/${slug}`);
-  const tbSingleVariant = getSlotVariant('SINGLE_PRODUCT', `/product/${slug}`);
-  const isCitrusProduct = tbSingleVariant === 'citrus-meadow' || (!tbSingleVariant && activeSiteTheme === 'citrus');
+  const isCitrusProduct = activeSiteTheme === 'citrus';
   const lowStockThreshold = useAdminMockStore((s) => s.generalSettings?.lowStockThreshold ?? 8);
 
   const { data, isLoading, isError, error, refetch } = useQuery({
@@ -278,35 +273,23 @@ export function ProductDetailsPage() {
   };
 
   const LayoutComponent =
-    tbSingleVariant === '3col-market'
-      ? MegaBazaarProductLayout
-      : tbSingleVariant === 'dark-stage'
-        ? TechMallProductLayout
-        : tbSingleVariant === 'mosaic-prime'
-          ? VelvetMartProductLayout
-          : tbSingleVariant === 'story-funnel'
-            ? TrustShowcaseLayout
-            : tbSingleVariant === 'citrus-meadow'
-              ? DefaultProductLayout
-              : tbSingleVariant === 'split-classic'
-              ? DefaultProductLayout
-              : activeSiteTheme === 'circuitpro'
-                ? CircuitProProductLayout
-                : activeSiteTheme === 'kasa'
-                  ? KasaProductLayout
-                  : activeSiteTheme === 'folio'
-                    ? FolioProductLayout
-                : activeSiteTheme === 'megabazaar'
-                ? MegaBazaarProductLayout
-                : activeSiteTheme === 'techmall'
-                  ? TechMallProductLayout
-                  : activeSiteTheme === 'velvetmart'
-                    ? VelvetMartProductLayout
-                    : productPageStyle === 'trust-showcase'
-                      ? TrustShowcaseLayout
-                      : productPageStyle === 'minimal-boutique'
-                        ? MinimalBoutiqueLayout
-                        : DefaultProductLayout;
+    activeSiteTheme === 'circuitpro'
+      ? CircuitProProductLayout
+      : activeSiteTheme === 'kasa'
+        ? KasaProductLayout
+        : activeSiteTheme === 'folio'
+          ? FolioProductLayout
+          : activeSiteTheme === 'megabazaar'
+            ? MegaBazaarProductLayout
+            : activeSiteTheme === 'techmall'
+              ? TechMallProductLayout
+              : activeSiteTheme === 'velvetmart'
+                ? VelvetMartProductLayout
+                : productPageStyle === 'trust-showcase'
+                  ? TrustShowcaseLayout
+                  : productPageStyle === 'minimal-boutique'
+                    ? MinimalBoutiqueLayout
+                    : DefaultProductLayout;
 
   return (
     <>
@@ -331,12 +314,7 @@ export function ProductDetailsPage() {
         </div>
       )}
       <LayoutComponent {...layoutProps} />
-      {hasCustomBuilderSections(tbSingleTpl) && (
-        <div className="mt-6">
-          <PageBuilderRenderer builderData={tbSingleTpl.builderData} />
-        </div>
-      )}
-      {isCitrusProduct && ctr.productShowTrustStrip !== false && !hasCustomBuilderSections(tbSingleTpl) && (
+      {isCitrusProduct && ctr.productShowTrustStrip !== false && (
         <div
           style={{
             backgroundColor: ctr.tintColor || '#EFF5E8',

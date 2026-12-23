@@ -13,32 +13,9 @@ import {
   createEmptyBuilderData,
   createLegacyPageBuilderData,
 } from '../utils/cmsBuilderTemplates.js';
-import { THEME_BUILDER_40_PRESETS } from '../utils/themeBuilderPresets.js';
 
-const VALID_LAYOUT_MODES = ['DEFAULT', 'CANVAS', 'HEADER_ONLY', 'FOOTER_ONLY'];
-const VALID_TEMPLATE_TYPES = [
-  'PAGE_TEMPLATE',
-  'SECTION_BLOCK',
-  'HEADER',
-  'FOOTER',
-  'SINGLE_PRODUCT',
-  'PRODUCT_ARCHIVE',
-  'CART_PAGE',
-  'CHECKOUT_PAGE',
-  'NOT_FOUND_404',
-  'POPUP',
-];
-// Exclusive single-active slot types (only 1 template per type can be ACTIVE at once).
-// POPUP allows multiple ACTIVE simultaneously.
-const EXCLUSIVE_SLOT_TYPES = [
-  'HEADER',
-  'FOOTER',
-  'SINGLE_PRODUCT',
-  'PRODUCT_ARCHIVE',
-  'CART_PAGE',
-  'CHECKOUT_PAGE',
-  'NOT_FOUND_404',
-];
+const VALID_LAYOUT_MODES = ['DEFAULT', 'CANVAS'];
+const VALID_TEMPLATE_TYPES = ['PAGE_TEMPLATE', 'SECTION_BLOCK'];
 const MAX_REVISIONS = 10;
 
 function makeSlug(raw = '', fallback = 'item') {
@@ -86,7 +63,7 @@ function ensurePageBuilderData(page) {
 }
 
 export async function ensureDefaultBuilderTemplates() {
-  const allPresets = [...STARTER_BUILDER_TEMPLATES, ...THEME_BUILDER_40_PRESETS];
+  const allPresets = [...STARTER_BUILDER_TEMPLATES];
   const existingSlugs = new Set(
     (await CmsThemeTemplate.find({}, { slug: 1 }).lean()).map((d) => d.slug)
   );
@@ -467,31 +444,10 @@ export async function getPublicHomepage() {
   };
 }
 
-export async function getPublicActiveThemeParts() {
-  await ensureDefaultBuilderTemplates();
-  const activeDocs = await CmsThemeTemplate.find({
-    status: 'ACTIVE',
-    type: { $in: [...EXCLUSIVE_SLOT_TYPES, 'POPUP'] },
-  })
-    .sort({ updatedAt: -1 })
-    .lean();
-
-  const slots = {};
-  const popups = [];
-  for (const doc of activeDocs) {
-    if (doc.type === 'POPUP') {
-      popups.push(doc);
-    } else if (!slots[doc.type]) {
-      slots[doc.type] = doc;
-    }
-  }
-  return { slots, popups };
-}
-
-// --- THEME & TEMPLATE LIBRARY ---
+// --- PAGE & SECTION TEMPLATE LIBRARY ---
 export async function listAdminTemplates({ q, type, category, status } = {}) {
   await ensureDefaultBuilderTemplates();
-  const filter = {};
+  const filter = { type: { $in: VALID_TEMPLATE_TYPES } };
   if (type && VALID_TEMPLATE_TYPES.includes(type)) filter.type = type;
   if (category && String(category).trim()) filter.category = String(category).trim();
   if (status && ['ACTIVE', 'DRAFT'].includes(status)) filter.status = status;
@@ -517,12 +473,6 @@ export async function createAdminTemplate(payload = {}, actor = null) {
       : createEmptyBuilderData(layoutMode);
 
   const nextStatus = payload.status === 'DRAFT' ? 'DRAFT' : 'ACTIVE';
-  if (nextStatus === 'ACTIVE' && EXCLUSIVE_SLOT_TYPES.includes(type)) {
-    await CmsThemeTemplate.updateMany(
-      { type, status: 'ACTIVE' },
-      { $set: { status: 'DRAFT' } }
-    );
-  }
 
   const doc = await CmsThemeTemplate.create({
     name,
@@ -531,8 +481,6 @@ export async function createAdminTemplate(payload = {}, actor = null) {
     category: String(payload.category || 'General').trim(),
     type,
     layoutMode,
-    displayConditions: payload.displayConditions || { include: [], exclude: [] },
-    popupConfig: payload.popupConfig || undefined,
     thumbnailUrl: String(payload.thumbnailUrl || '').trim(),
     isSystemPreset: false,
     status: nextStatus,
@@ -556,23 +504,9 @@ export async function updateAdminTemplate(id, payload = {}) {
   if (payload.type && VALID_TEMPLATE_TYPES.includes(payload.type)) tpl.type = payload.type;
   if (payload.layoutMode && VALID_LAYOUT_MODES.includes(payload.layoutMode)) tpl.layoutMode = payload.layoutMode;
   if (payload.status && ['ACTIVE', 'DRAFT'].includes(payload.status)) tpl.status = payload.status;
-  if (payload.displayConditions !== undefined) {
-    tpl.displayConditions = payload.displayConditions;
-    tpl.markModified('displayConditions');
-  }
-  if (payload.popupConfig !== undefined) {
-    tpl.popupConfig = payload.popupConfig;
-    tpl.markModified('popupConfig');
-  }
   if (payload.builderData && typeof payload.builderData === 'object') {
     tpl.builderData = cloneJson(payload.builderData);
     tpl.markModified('builderData');
-  }
-  if (tpl.status === 'ACTIVE' && EXCLUSIVE_SLOT_TYPES.includes(tpl.type)) {
-    await CmsThemeTemplate.updateMany(
-      { type: tpl.type, _id: { $ne: tpl._id }, status: 'ACTIVE' },
-      { $set: { status: 'DRAFT' } }
-    );
   }
   await tpl.save();
   return tpl.toObject();

@@ -29,39 +29,14 @@ const cmsThemeTemplateSchema = new mongoose.Schema(
     },
     type: {
       type: String,
-      enum: [
-        'PAGE_TEMPLATE',
-        'SECTION_BLOCK',
-        'HEADER',
-        'FOOTER',
-        'SINGLE_PRODUCT',
-        'PRODUCT_ARCHIVE',
-        'CART_PAGE',
-        'CHECKOUT_PAGE',
-        'NOT_FOUND_404',
-        'POPUP',
-      ],
+      enum: ['PAGE_TEMPLATE', 'SECTION_BLOCK'],
       default: 'PAGE_TEMPLATE',
       index: true,
     },
     layoutMode: {
       type: String,
-      enum: ['DEFAULT', 'CANVAS', 'HEADER_ONLY', 'FOOTER_ONLY'],
+      enum: ['DEFAULT', 'CANVAS'],
       default: 'DEFAULT',
-    },
-    displayConditions: {
-      include: { type: [String], default: [] },
-      exclude: { type: [String], default: [] },
-    },
-    popupConfig: {
-      trigger: {
-        type: String,
-        enum: ['ON_LOAD', 'EXIT_INTENT', 'SCROLL_PCT', 'CLICK'],
-        default: 'ON_LOAD',
-      },
-      delaySec: { type: Number, default: 5, min: 0 },
-      scrollPct: { type: Number, default: 50, min: 0, max: 100 },
-      frequencyHours: { type: Number, default: 24, min: 0 },
     },
     thumbnailUrl: {
       type: String,

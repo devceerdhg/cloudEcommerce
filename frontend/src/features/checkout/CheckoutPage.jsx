@@ -40,7 +40,6 @@ import {
   OrderBumpsSection,
 } from '../../components/campaign/CartCampaignWidgets';
 import { getThemePageMeta } from '../../utils/themePageStyles';
-import { useActiveThemeParts } from '../../hooks/useActiveThemeParts';
 import { getAttributionSnapshot, trackEvent } from '../../utils/tracker';
 import { collectFraudSignals } from '../../utils/fraudSignals';
 import {
@@ -105,21 +104,7 @@ export function CheckoutPage() {
   } = useCartStore();
 
   const rawDeliveryMethods = useAdminMockStore((s) => s.deliveryMethods);
-  const siteTheme = useAdminMockStore((s) => s.siteThemeConfig?.activeTheme || 'default');
-  const { getSlotVariant } = useActiveThemeParts();
-  const tbCheckoutVariant = getSlotVariant('CHECKOUT_PAGE', '/checkout');
-  const activeTheme =
-    tbCheckoutVariant === '3step'
-      ? 'citrus'
-      : tbCheckoutVariant === 'single-page'
-        ? 'organic'
-        : tbCheckoutVariant === 'split-dark'
-          ? 'techmall'
-          : tbCheckoutVariant === 'marketplace'
-            ? 'megabazaar'
-            : tbCheckoutVariant === '2col-clean'
-              ? 'default'
-              : siteTheme;
+  const activeTheme = useAdminMockStore((s) => s.siteThemeConfig?.activeTheme || 'default');
   const meta = getThemePageMeta(activeTheme);
   const isDefaultTheme = activeTheme === 'default';
   const isFashion = activeTheme === 'fashion';

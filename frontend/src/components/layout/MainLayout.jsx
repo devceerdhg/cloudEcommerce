@@ -87,16 +87,7 @@ import { MobileBottomNav } from './MobileBottomNav';
 import { FloatingSupportWidget } from './FloatingSupportWidget';
 import { CartDrawer } from '../shop/CartDrawer';
 import { FlyToCartOverlay } from '../shop/FlyToCartOverlay';
-import { ThemeBuilderPopupHost } from './ThemeBuilderPopupHost';
-import { useActiveThemeParts } from '../../hooks/useActiveThemeParts';
 import { useAdminMockStore } from '../../store/adminMockStore';
-
-const ThemeBuilderHeader = lazyWithRetry(() =>
-  import('./ThemeBuilderHeader').then((m) => ({ default: m.ThemeBuilderHeader }))
-);
-const ThemeBuilderFooter = lazyWithRetry(() =>
-  import('./ThemeBuilderFooter').then((m) => ({ default: m.ThemeBuilderFooter }))
-);
 import { useAuthStore } from '../../store/authStore';
 import {
   DEFAULT_CIRCUITPRO_CONFIG,
@@ -147,11 +138,6 @@ export function MainLayout() {
   const location = useLocation();
   const mainRef = useRef(null);
   useStorefrontImageLoader(mainRef);
-  const { popups: activePopups, getSlotVariant, getSlotTemplate } = useActiveThemeParts();
-  const tbHeaderTpl = getSlotTemplate('HEADER', location.pathname);
-  const tbFooterTpl = getSlotTemplate('FOOTER', location.pathname);
-  const tbHeaderVariant = getSlotVariant('HEADER', location.pathname);
-  const tbFooterVariant = getSlotVariant('FOOTER', location.pathname);
 
   const isMarketplace = activeTheme === 'marketplace';
   const isMegaBazaar = activeTheme === 'megabazaar';
@@ -514,11 +500,7 @@ export function MainLayout() {
         isDistractionFreeMobile ? '' : 'pb-24 md:pb-0'
       }`}
     >
-      {tbHeaderTpl ? (
-        <Suspense fallback={<div className="h-20 border-b border-line bg-white" />}>
-          <ThemeBuilderHeader variant={tbHeaderVariant} template={tbHeaderTpl} />
-        </Suspense>
-      ) : isMarketplace ? (
+      {isMarketplace ? (
         <Suspense fallback={<div className="h-24 border-b border-line bg-white" />}>
           <MarketplaceNavbar />
         </Suspense>
@@ -583,11 +565,7 @@ export function MainLayout() {
           <Outlet />
         </div>
       </main>
-      {tbFooterTpl ? (
-        <Suspense fallback={null}>
-          <ThemeBuilderFooter variant={tbFooterVariant} template={tbFooterTpl} />
-        </Suspense>
-      ) : isMarketplace ? (
+      {isMarketplace ? (
         <Suspense fallback={null}>
           <MarketplaceFooter />
         </Suspense>
@@ -642,15 +620,14 @@ export function MainLayout() {
       <FloatingSupportWidget />
       <CartDrawer />
       <FlyToCartOverlay />
-      <ThemeBuilderPopupHost popups={activePopups} />
-      {isKasa && activePopups.length === 0 && (
+      {isKasa && (
         <Suspense fallback={null}>
-          <KasaWelcomePopup suppressed={activePopups.length > 0} />
+          <KasaWelcomePopup />
         </Suspense>
       )}
-      {isFolio && activePopups.length === 0 && (
+      {isFolio && (
         <Suspense fallback={null}>
-          <FolioWelcomePopup suppressed={activePopups.length > 0} />
+          <FolioWelcomePopup />
         </Suspense>
       )}
     </div>

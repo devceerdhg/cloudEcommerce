@@ -354,13 +354,6 @@ const NAV_GROUPS = [
         perm: 'settings.manage',
       },
       {
-        to: '/admin/theme-builder',
-        label: 'Theme Builder',
-        keywords: 'theme builder slots wireframe announcement modal',
-        icon: Blocks,
-        perm: 'settings.manage',
-      },
-      {
         to: '/admin/pages',
         label: 'Custom Pages',
         keywords: 'cms page builder about policy terms',

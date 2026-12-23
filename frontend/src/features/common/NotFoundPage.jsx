@@ -5,19 +5,14 @@ import { Search, ArrowRight, Home, Terminal } from 'lucide-react';
 import { productApi } from '../../api/product.api';
 import { categoryApi } from '../../api/category.api';
 import { ProductCard } from '../../components/shop/ProductCard';
-import { useActiveThemeParts, hasCustomBuilderSections } from '../../hooks/useActiveThemeParts';
-import { PageBuilderRenderer } from '../cms/builder/PageBuilderRenderer';
 import { useAdminMockStore } from '../../store/adminMockStore';
 
 export function NotFoundPage() {
   const navigate = useNavigate();
   const [q, setQ] = useState('');
   const activeSiteTheme = useAdminMockStore((s) => s.siteThemeConfig?.activeTheme || 'default');
-  const { getSlotVariant, getSlotTemplate } = useActiveThemeParts();
-  const tpl404 = getSlotTemplate('NOT_FOUND_404', '/404');
   const variant =
-    getSlotVariant('NOT_FOUND_404', '/404') ||
-    (activeSiteTheme === 'circuitpro'
+    activeSiteTheme === 'circuitpro'
       ? 'electro-yellow'
       : activeSiteTheme === 'kasa'
       ? 'kasa-editorial'
@@ -31,7 +26,7 @@ export function NotFoundPage() {
       ? 'bestsellers'
       : activeSiteTheme === 'harvest'
       ? 'playful-gradient'
-      : 'minimal-serif');
+      : 'minimal-serif';
 
   const { data: catData = [] } = useQuery({
     queryKey: ['categories', '404-cats'],
@@ -49,10 +44,6 @@ export function NotFoundPage() {
     e.preventDefault();
     navigate(q.trim() ? `/shop?q=${encodeURIComponent(q.trim())}` : '/shop');
   };
-
-  if (hasCustomBuilderSections(tpl404)) {
-    return <PageBuilderRenderer builderData={tpl404.builderData} />;
-  }
 
   if (variant === 'folio-missing-chapter') {
     return (
