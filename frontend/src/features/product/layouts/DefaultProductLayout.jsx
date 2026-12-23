@@ -1,4 +1,5 @@
-import { Heart, Minus, Plus, ShoppingBag, Star, Zap, ShieldCheck, Truck, RotateCcw } from 'lucide-react';
+import { useState } from 'react';
+import { Heart, Minus, Plus, ShoppingBag, ShoppingCart, Star, Zap, ShieldCheck, Truck, RotateCcw } from 'lucide-react';
 import { formatPrice } from '../../../utils/formatPrice';
 import { useAdminMockStore } from '../../../store/adminMockStore';
 import { DEFAULT_CITRUS_CONFIG } from '../../../utils/siteThemeDefaults';
@@ -6,6 +7,7 @@ import { getThemePageMeta } from '../../../utils/themePageStyles';
 import { ProductReviews } from '../../../components/shop/ProductReviews';
 import { StickyMobileAddBar } from '../components/StickyMobileAddBar';
 import { SwipeableProductImage } from '../components/SwipeableProductImage';
+import { ProductLightbox } from '../components/ProductLightbox';
 import { VariantSelector } from '../components/VariantSelector';
 import {
   DeliveryPaymentSummary,
@@ -51,11 +53,11 @@ export function DefaultProductLayout({
   const isTechMall = activeTheme === 'techmall';
   const isVelvetMart = activeTheme === 'velvetmart';
 
+  const [lightboxOpen, setLightboxOpen] = useState(false);
   const sku = selectedVariant?.sku || product.sku;
-  const specs = [
-    ...(product.specifications || []),
-    ...(sku ? [{ key: 'Product Code', value: sku }] : []),
-  ];
+  const galleryAspectMode = isCitrus ? ctr.productGalleryAspect || 'auto' : 'fixed';
+  const shortDesc = product.shortDescription || '';
+  const fullDesc = product.description || '';
 
   const thumbRadius = isFashion
     ? 'rounded-none'
@@ -215,11 +217,11 @@ export function DefaultProductLayout({
     : [];
 
   return (
-    <div className="space-y-12 pb-20 md:pb-4">
+    <div className="space-y-10 pb-36 md:pb-4">
       {(!isCitrus || ctr.productShowBreadcrumb !== false) && <ProductBreadcrumb product={product} />}
 
       {/* Product Main */}
-      <div className="grid gap-8 lg:grid-cols-12 lg:gap-10">
+      <div className="grid gap-6 lg:grid-cols-12 lg:gap-10">
         {/* Image Gallery */}
         <div
           className={`space-y-3 ${isCitrus ? `${citrusGalleryCol} ${citrusGalleryOrder} ${citrusPreset === 'sticky-gallery' ? 'lg:sticky lg:top-24 lg:self-start' : ''}` : 'lg:col-span-6'}`}
@@ -230,7 +232,7 @@ export function DefaultProductLayout({
                 ? { borderRadius: citrusGalleryRadius, borderColor: ctr.lineColor || '#D6E4C9' }
                 : undefined
             }
-            className={isFashion ? 'border border-line bg-white p-1' : isMegaBazaar ? 'rounded-lg border border-slate-200 bg-white p-1' : isTechMall ? 'rounded-xl border border-slate-800 bg-[#0F172A] p-1.5' : isVelvetMart ? 'rounded-[28px] border border-indigo-100 bg-white p-1.5 shadow-sm' : isCitrus ? 'border-2 bg-white p-1.5 overflow-hidden' : isHarvest ? 'rounded-[30px] bg-gradient-to-br from-[#059669]/25 via-[#F59E0B]/20 to-[#F43F5E]/25 p-1.5' : ''}
+            className={`relative ${isFashion ? 'border border-line bg-white p-1' : isMegaBazaar ? 'rounded-lg border border-slate-200 bg-white p-1' : isTechMall ? 'rounded-xl border border-slate-800 bg-[#0F172A] p-1.5' : isVelvetMart ? 'rounded-[28px] border border-indigo-100 bg-white p-1.5 shadow-sm' : isCitrus ? 'border-2 bg-white p-1.5 overflow-hidden' : isHarvest ? 'rounded-[30px] bg-gradient-to-br from-[#059669]/25 via-[#F59E0B]/20 to-[#F43F5E]/25 p-1.5' : ''}`}
           >
             <SwipeableProductImage
               images={images}
@@ -238,7 +240,33 @@ export function DefaultProductLayout({
               onSelectIdx={setSelectedImageIdx}
               alt={product.title}
               mainImageRef={mainImageRef}
-            />
+              onImageClick={() => setLightboxOpen(true)}
+              className={
+                galleryAspectMode === 'auto'
+                  ? 'w-full rounded-[22px] bg-white'
+                  : 'aspect-[4/5] rounded-3xl border border-line bg-white'
+              }
+              imgClassName={
+                galleryAspectMode === 'auto'
+                  ? 'block h-auto max-h-[75vh] w-full object-contain'
+                  : 'h-full w-full object-cover'
+              }
+            >
+              {(!isCitrus || ctr.productShowWishlistBtn !== false) && (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onToggleWishlist();
+                  }}
+                  aria-label="Save to wishlist"
+                  title="Save to wishlist"
+                  className="absolute right-3 top-3 z-10 flex h-10 w-10 items-center justify-center rounded-full border border-line bg-white/95 text-ink shadow-sm backdrop-blur-sm transition hover:border-rose-brand hover:scale-105"
+                >
+                  <Heart className={`h-4.5 w-4.5 ${saved ? 'fill-rose-brand text-rose-brand' : ''}`} />
+                </button>
+              )}
+            </SwipeableProductImage>
           </div>
 
           {images.length > 1 && (!isCitrus || ctr.productShowThumbnails !== false) && (
@@ -295,6 +323,14 @@ export function DefaultProductLayout({
             >
               {product.title}
             </h1>
+
+            {sku && (
+              <div className="mt-2">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-canvas px-2.5 py-0.5 text-[11px] font-semibold text-ink-muted">
+                  SKU: <span className="font-mono text-ink">{sku}</span>
+                </span>
+              </div>
+            )}
 
             {(!isCitrus || ctr.productShowRating !== false || ctr.productShowStockBadge !== false) && (
               <div className="mt-3 flex flex-wrap items-center gap-3 text-xs">
@@ -371,8 +407,8 @@ export function DefaultProductLayout({
             </div>
           )}
 
-          {(!isCitrus || ctr.productShowDescription !== false) && (
-            <ProductDescription description={product.description} />
+          {(!isCitrus || ctr.productShowDescription !== false) && shortDesc && (
+            <ProductDescription description={shortDesc} />
           )}
 
           <VariantSelector
@@ -381,27 +417,44 @@ export function DefaultProductLayout({
             onSelectVariant={setSelectedVariant}
           />
 
-          {/* Mobile Quantity + Quick Actions */}
-          <div className="flex items-center gap-2.5 sm:hidden">
-            <div className={`inline-flex h-11 items-center px-1.5 ${meta.qtyWrapClass}`}>
+          {/* Mobile Inline Quantity + Add to Cart + Order Now */}
+          <div className="flex items-center gap-2 sm:hidden">
+            <div className={`inline-flex h-11 shrink-0 items-center px-1 ${meta.qtyWrapClass}`}>
               <button
                 type="button"
                 onClick={() => setQuantity((q) => Math.max(1, q - 1))}
                 aria-label="Decrease quantity"
-                className="flex h-8 w-8 items-center justify-center rounded-full text-ink hover:bg-rose-tint"
+                className="flex h-8 w-7 items-center justify-center rounded-full text-ink hover:bg-rose-tint"
               >
-                <Minus className="h-4 w-4" />
+                <Minus className="h-3.5 w-3.5" />
               </button>
-              <span className="w-8 text-center text-sm font-semibold text-ink">{quantity}</span>
+              <span className="w-6 text-center text-xs font-bold text-ink tabular-nums">{quantity}</span>
               <button
                 type="button"
                 onClick={() => setQuantity((q) => Math.min(Math.max(1, currentStock), q + 1))}
                 aria-label="Increase quantity"
-                className="flex h-8 w-8 items-center justify-center rounded-full text-ink hover:bg-rose-tint"
+                className="flex h-8 w-7 items-center justify-center rounded-full text-ink hover:bg-rose-tint"
               >
-                <Plus className="h-4 w-4" />
+                <Plus className="h-3.5 w-3.5" />
               </button>
             </div>
+
+            <button
+              type="button"
+              disabled={currentStock <= 0}
+              onClick={onAddToCart}
+              style={citrusAddBtnStyle}
+              className={`inline-flex h-11 min-w-0 flex-1 items-center justify-center gap-1 px-2.5 text-[11px] font-bold transition hover:brightness-95 disabled:opacity-40 ${meta.buttonPrimary}`}
+            >
+              <ShoppingCart className="h-3.5 w-3.5 shrink-0" />
+              <span className="truncate">
+                {currentStock > 0
+                  ? isCitrus
+                    ? ctr.productAddToCartLabel || 'Add to Cart'
+                    : 'Add to Cart'
+                  : 'Sold Out'}
+              </span>
+            </button>
 
             {(!isCitrus || ctr.productShowBuyNow !== false) && (
               <button
@@ -409,21 +462,10 @@ export function DefaultProductLayout({
                 disabled={currentStock <= 0}
                 onClick={onQuickOrder}
                 style={citrusBuyBtnStyle}
-                className={`inline-flex h-11 flex-1 items-center justify-center gap-1.5 px-4 text-xs font-semibold uppercase tracking-[0.12em] transition disabled:opacity-40 hover:brightness-95 ${buyNowClass}`}
+                className={`inline-flex h-11 min-w-0 flex-1 items-center justify-center gap-1 px-2.5 text-[11px] font-bold transition hover:brightness-95 disabled:opacity-40 ${buyNowClass}`}
               >
-                <Zap className="h-4 w-4" />
-                {(isCitrus && ctr.productBuyNowLabel) || 'Buy Now'}
-              </button>
-            )}
-
-            {(!isCitrus || ctr.productShowWishlistBtn !== false) && (
-              <button
-                type="button"
-                onClick={onToggleWishlist}
-                aria-label="Save to wishlist"
-                className={`flex h-11 w-11 shrink-0 items-center justify-center text-ink transition ${wishlistBtnShape}`}
-              >
-                <Heart className={`h-5 w-5 ${saved ? 'fill-rose-brand text-rose-brand' : ''}`} />
+                <Zap className="h-3.5 w-3.5 shrink-0" />
+                <span className="truncate">{(isCitrus && ctr.productBuyNowLabel) || 'Order Now'}</span>
               </button>
             )}
           </div>
@@ -479,43 +521,45 @@ export function DefaultProductLayout({
                 {(isCitrus && ctr.productBuyNowLabel) || 'Buy Now'}
               </button>
             )}
-
-            {(!isCitrus || ctr.productShowWishlistBtn !== false) && (
-              <button
-                type="button"
-                onClick={onToggleWishlist}
-                aria-label="Save to wishlist"
-                className={`flex h-12 w-12 shrink-0 items-center justify-center text-ink transition ${wishlistBtnShape}`}
-              >
-                <Heart className={`h-5 w-5 ${saved ? 'fill-rose-brand text-rose-brand' : ''}`} />
-              </button>
-            )}
           </div>
 
-          {(!isCitrus || ctr.productShowDeliverySummary !== false) && <DeliveryPaymentSummary />}
+          {(!isCitrus || ctr.productShowDeliverySummary !== false) && (
+            <DeliveryPaymentSummary
+              customTexts={
+                isCitrus
+                  ? {
+                      delivery: ctr.productDeliveryLine,
+                      returnPolicy: ctr.productReturnLine,
+                      payment: ctr.productPaymentLine,
+                    }
+                  : null
+              }
+            />
+          )}
 
           {(!isCitrus || ctr.productShowShareBar !== false) && (
             <ProductShareBar title={product.title} displayPrice={displayPrice} />
           )}
-
-          {/* Specifications */}
-          {specs.length > 0 && (!isCitrus || ctr.productShowSpecifications !== false) && (
-            <div className={`p-5 ${meta.panelClass}`}>
-              <h3 className="mb-3 text-xs font-bold uppercase tracking-[0.14em] text-ink">
-                Specifications
-              </h3>
-              <dl className="divide-y divide-line text-sm">
-                {specs.map((spec, idx) => (
-                  <div key={idx} className="grid grid-cols-3 gap-4 py-2.5">
-                    <dt className="text-ink-muted">{spec.key}</dt>
-                    <dd className="col-span-2 font-medium text-ink">{spec.value}</dd>
-                  </div>
-                ))}
-              </dl>
-            </div>
-          )}
         </div>
       </div>
+
+      {/* Full Description Section Below Main Product Area */}
+      {(!isCitrus || ctr.productShowDescription !== false) && fullDesc && (
+        <section className={`rounded-3xl border border-line bg-white p-5 sm:p-8 ${isCitrus ? 'border-2' : ''}`}>
+          <h2 className="mb-4 font-serif text-xl font-semibold text-ink sm:text-2xl">
+            Description
+          </h2>
+          <ProductDescription description={fullDesc} />
+        </section>
+      )}
+
+      <ProductLightbox
+        open={lightboxOpen}
+        images={images}
+        initialIndex={selectedImageIdx}
+        alt={product.title}
+        onClose={() => setLightboxOpen(false)}
+      />
 
       {(!isCitrus || ctr.productShowReviews !== false) && (
         <ProductReviews

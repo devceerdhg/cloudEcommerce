@@ -84,7 +84,7 @@ export function ProductDescription({ description, className = '' }) {
   );
 }
 
-export function DeliveryPaymentSummary({ compact = false }) {
+export function DeliveryPaymentSummary({ compact = false, customTexts = null }) {
   const shippingZones = useAdminMockStore((s) => s.shippingZones || []);
   const deliveryMethods = useAdminMockStore((s) => s.deliveryMethods || []);
   const paymentGateways = useAdminMockStore((s) => s.paymentGateways || []);
@@ -97,6 +97,10 @@ export function DeliveryPaymentSummary({ compact = false }) {
     .filter((g) => g.enabled)
     .map((g) => g.name.split('(')[0].trim());
 
+  const customDelivery = customTexts?.delivery?.trim();
+  const customReturn = customTexts?.returnPolicy?.trim();
+  const customPayment = customTexts?.payment?.trim();
+
   return (
     <div
       className={`space-y-2.5 rounded-2xl border border-line bg-white/80 p-4 text-xs text-ink-muted ${
@@ -106,30 +110,48 @@ export function DeliveryPaymentSummary({ compact = false }) {
       <div className="flex items-start gap-2.5">
         <Truck className="mt-0.5 h-4 w-4 shrink-0 text-rose-brand" />
         <div>
-          <span className="font-semibold text-ink">
-            {dhakaZone?.estimatedDays || '1–2 business days'}
-          </span>{' '}
-          inside Dhaka · Nationwide courier 2–5 days.
-          {freeThreshold ? (
-            <span className="block text-[11px] text-rose-deep">
-              Free standard delivery on orders over {formatPrice(freeThreshold)}.
-            </span>
-          ) : null}
+          {customDelivery ? (
+            <span className="font-medium text-ink">{customDelivery}</span>
+          ) : (
+            <>
+              <span className="font-semibold text-ink">
+                {dhakaZone?.estimatedDays || '1–2 business days'}
+              </span>{' '}
+              inside Dhaka · Nationwide courier 2–5 days.
+              {freeThreshold ? (
+                <span className="block text-[11px] text-rose-deep">
+                  Free standard delivery on orders over {formatPrice(freeThreshold)}.
+                </span>
+              ) : null}
+            </>
+          )}
         </div>
       </div>
 
       <div className="flex items-start gap-2.5">
         <RotateCcw className="mt-0.5 h-4 w-4 shrink-0 text-rose-brand" />
         <span>
-          <strong className="font-semibold text-ink">7-Day Easy Return</strong> for unused items in
-          original packaging.
+          {customReturn ? (
+            <span className="font-medium text-ink">{customReturn}</span>
+          ) : (
+            <>
+              <strong className="font-semibold text-ink">7-Day Easy Return</strong> for unused items in
+              original packaging.
+            </>
+          )}
         </span>
       </div>
 
-      {activePayments.length > 0 && (
+      {(customPayment || activePayments.length > 0) && (
         <div className="flex items-start gap-2.5">
           <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-rose-brand" />
-          <span>Payments accepted: {activePayments.join(' · ')}.</span>
+          <span>
+            {customPayment ? (
+              <span className="font-medium text-ink">{customPayment}</span>
+            ) : (
+              <>Payments accepted: {activePayments.join(' · ')}.</>
+            )}
+          </span>
         </div>
       )}
     </div>
@@ -141,60 +163,100 @@ export function ProductShareBar({ title, displayPrice, compact = false }) {
   const shareText = encodeURIComponent(`${title} — ${formatPrice(displayPrice)}`);
   const encodedUrl = encodeURIComponent(shareUrl);
 
-  const handleCopy = async () => {
+  const copyToClipboard = async (msg = 'Product link copied') => {
     try {
       await navigator.clipboard.writeText(shareUrl);
-      toast.success('Product link copied');
+      toast.success(msg);
     } catch {
       toast.error('Unable to copy link');
     }
   };
 
-  const handleNativeShare = async () => {
-    if (navigator.share) {
-      try {
-        await navigator.share({
-          title,
-          text: `${title} — ${formatPrice(displayPrice)}`,
-          url: shareUrl,
-        });
-      } catch {
-        // User dismissed share sheet
-      }
-    } else {
-      handleCopy();
+  const handleMessenger = async () => {
+    const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+    if (isMobile) {
+      window.location.href = `fb-messenger://share/?link=${encodedUrl}`;
+      return;
     }
+    await copyToClipboard('Link copied — paste in Messenger!');
+    window.open('https://www.messenger.com/', '_blank', 'noopener,noreferrer');
+  };
+
+  const handleTikTok = async () => {
+    await copyToClipboard('Link copied — share on TikTok!');
+    window.open('https://www.tiktok.com/', '_blank', 'noopener,noreferrer');
   };
 
   return (
     <div className="flex flex-wrap items-center gap-2 text-xs">
       {!compact && <span className="font-semibold text-ink-muted">Share:</span>}
+
+      {/* Facebook Wall */}
+      <a
+        href={`https://www.facebook.com/sharer/sharer.php?u=${encodedUrl}`}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="Share on Facebook"
+        title="Facebook Wall"
+        className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line bg-white px-3 font-semibold text-[#1877F2] transition hover:border-[#1877F2] hover:bg-[#1877F2] hover:text-white"
+      >
+        <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 fill-current" aria-hidden="true">
+          <path d="M13.5 22v-8h2.7l.4-3h-3.1V9.1c0-.9.3-1.5 1.6-1.5h1.6V4.9c-.3 0-1.3-.1-2.4-.1-2.4 0-4 1.4-4 4.1V11H7.5v3h2.8v8h3.2z" />
+        </svg>
+        {!compact && <span>Facebook</span>}
+      </a>
+
+      {/* Messenger */}
       <button
         type="button"
-        onClick={handleNativeShare}
-        className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-line bg-white px-3 py-1.5 font-medium text-ink transition hover:border-rose-brand hover:text-rose-brand"
+        onClick={handleMessenger}
+        aria-label="Share on Messenger"
+        title="Messenger"
+        className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line bg-white px-3 font-semibold text-[#0084FF] transition hover:border-[#0084FF] hover:bg-[#0084FF] hover:text-white"
       >
-        <Share2 className="h-3.5 w-3.5" />
-        <span>Share</span>
+        <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 fill-current" aria-hidden="true">
+          <path d="M12 2C6.48 2 2 6.14 2 11.24c0 2.9 1.45 5.5 3.72 7.2V22l3.4-1.87c.9.25 1.87.38 2.88.38 5.52 0 10-4.14 10-9.27C22 6.14 17.52 2 12 2zm1 12.46l-2.55-2.72-4.97 2.72 5.47-5.8 2.61 2.72 4.91-2.72-5.47 5.8z" />
+        </svg>
+        {!compact && <span>Messenger</span>}
       </button>
+
+      {/* WhatsApp */}
       <a
         href={`https://wa.me/?text=${shareText}%20${encodedUrl}`}
         target="_blank"
         rel="noopener noreferrer"
         aria-label="Share on WhatsApp"
-        className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-line bg-white px-3 py-1.5 font-medium text-ink transition hover:border-rose-brand hover:text-rose-brand"
+        title="WhatsApp"
+        className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line bg-white px-3 font-semibold text-[#25D366] transition hover:border-[#25D366] hover:bg-[#25D366] hover:text-white"
       >
         <MessageCircle className="h-3.5 w-3.5" />
         {!compact && <span>WhatsApp</span>}
       </a>
+
+      {/* TikTok */}
       <button
         type="button"
-        onClick={handleCopy}
+        onClick={handleTikTok}
+        aria-label="Share on TikTok"
+        title="TikTok"
+        className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line bg-white px-3 font-semibold text-ink transition hover:border-ink hover:bg-ink hover:text-white"
+      >
+        <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 fill-current" aria-hidden="true">
+          <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5.8 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1.84-.1z" />
+        </svg>
+        {!compact && <span>TikTok</span>}
+      </button>
+
+      {/* Copy Link */}
+      <button
+        type="button"
+        onClick={() => copyToClipboard('Product link copied')}
         aria-label="Copy link"
-        className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-line bg-rose-tint/70 px-3 py-1.5 font-medium text-rose-deep transition hover:bg-rose-brand hover:text-white"
+        title="Copy Link"
+        className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line bg-rose-tint/70 px-3 font-semibold text-rose-deep transition hover:bg-rose-brand hover:text-white"
       >
         <Copy className="h-3.5 w-3.5" />
-        <span>Copy Link</span>
+        <span>Link</span>
       </button>
     </div>
   );

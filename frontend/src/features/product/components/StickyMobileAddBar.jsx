@@ -1,5 +1,5 @@
 import { createPortal } from 'react-dom';
-import { ShoppingBag, Zap } from 'lucide-react';
+import { ShoppingCart, Zap } from 'lucide-react';
 import { formatPrice } from '../../../utils/formatPrice';
 import { useTranslation } from '../../../store/i18nStore';
 
@@ -16,8 +16,8 @@ export function StickyMobileAddBar({
   const soldOut = currentStock <= 0;
 
   return createPortal(
-    <div className="pointer-events-none fixed inset-x-0 bottom-[calc(max(12px,env(safe-area-inset-bottom))+68px)] z-30 px-3.5 md:hidden">
-      <div className="pointer-events-auto mx-auto flex h-[56px] max-w-[390px] items-center justify-between gap-2.5 rounded-2xl border border-line bg-white/95 px-3.5 shadow-[0_8px_24px_rgba(31,23,26,0.12)] backdrop-blur-md">
+    <div className="pointer-events-none fixed inset-x-0 bottom-[calc(max(12px,env(safe-area-inset-bottom))+92px)] z-30 px-3.5 md:hidden">
+      <div className="pointer-events-auto mx-auto flex h-[54px] max-w-[390px] items-center justify-between gap-2.5 rounded-2xl border border-line bg-white/95 px-3.5 shadow-[0_8px_24px_rgba(31,23,26,0.14)] backdrop-blur-md">
         <div className="min-w-0">
           <span className="block text-[9.5px] font-semibold uppercase tracking-wider text-ink-muted">
             {t('checkout.total', 'Total')} {quantity > 1 ? `(${quantity}×)` : ''}
@@ -32,27 +32,22 @@ export function StickyMobileAddBar({
             type="button"
             disabled={soldOut}
             onClick={onAddToCart}
-            aria-label={soldOut ? 'Out of stock' : 'Add to bag'}
-            className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-full border border-line bg-canvas px-3.5 text-xs font-semibold text-ink transition hover:border-rose-brand hover:text-rose-brand active:scale-95 disabled:opacity-40"
+            aria-label={soldOut ? 'Out of stock' : 'Add to cart'}
+            title={soldOut ? 'Out of stock' : 'Add to cart'}
+            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-line bg-canvas text-ink transition hover:border-rose-brand hover:text-rose-brand active:scale-95 disabled:opacity-40"
           >
-            <ShoppingBag className="h-4 w-4 shrink-0" />
-            <span>{t('nav.cart', 'Bag')}</span>
+            <ShoppingCart className="h-4 w-4 shrink-0" />
           </button>
 
           <button
             type="button"
             disabled={soldOut}
             onClick={onQuickOrder || onAddToCart}
-            className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-full bg-ink px-4 text-xs font-semibold text-canvas transition hover:bg-rose-brand active:scale-95 disabled:opacity-40"
+            aria-label={soldOut ? 'Out of stock' : 'Quick order'}
+            title={soldOut ? 'Out of stock' : 'Quick order'}
+            className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-ink text-canvas transition hover:bg-rose-brand active:scale-95 disabled:opacity-40"
           >
-            {!soldOut && <Zap className="h-3.5 w-3.5 shrink-0" />}
-            <span>
-              {soldOut
-                ? t('common.outOfStock', 'Out of Stock')
-                : onQuickOrder
-                  ? t('common.buyNow', 'Order Now')
-                  : t('common.addToCart', 'Add to Bag')}
-            </span>
+            <Zap className="h-4 w-4 shrink-0" />
           </button>
         </div>
       </div>

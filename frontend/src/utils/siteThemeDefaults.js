@@ -935,6 +935,7 @@ export const DEFAULT_CITRUS_CONFIG = {
   productGalleryPosition: 'left', // 'left' | 'right'
   productInfoBoxStyle: 'card', // 'card' | 'flat'
   productGalleryRadius: 28,
+  productGalleryAspect: 'auto', // 'auto' | 'fixed'
   productShowBreadcrumb: true,
   productShowThumbnails: true,
   productThumbSize: 'md', // 'sm' | 'md' | 'lg'
@@ -963,6 +964,9 @@ export const DEFAULT_CITRUS_CONFIG = {
   productBuyBtnText: '',
   productShowDescription: true,
   productShowDeliverySummary: true,
+  productDeliveryLine: '',
+  productReturnLine: '',
+  productPaymentLine: '',
   productShowShareBar: true,
   productShowSpecifications: true,
   productShowReviews: true,

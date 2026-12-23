@@ -3068,13 +3068,13 @@ export default function CitrusMeadowCustomizer() {
             </div>
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Info Panel Style</label>
+                <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Image Box Height</label>
                 <StyledSelect
-                  value={ctr.productInfoBoxStyle || 'card'}
-                  onChange={(v) => upd({ productInfoBoxStyle: v })}
+                  value={ctr.productGalleryAspect || 'auto'}
+                  onChange={(v) => upd({ productGalleryAspect: v })}
                   options={[
-                    { value: 'card', label: 'Bordered Card' },
-                    { value: 'flat', label: 'Clean Flat' },
+                    { value: 'auto', label: 'Auto (Match Image)' },
+                    { value: 'fixed', label: 'Fixed (4:5 Box)' },
                   ]}
                 />
               </div>
@@ -3082,6 +3082,17 @@ export default function CitrusMeadowCustomizer() {
                 <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Gallery Radius (px)</label>
                 <input type="number" min={0} max={48} value={ctr.productGalleryRadius ?? 28} onChange={(e) => upd({ productGalleryRadius: Number(e.target.value) })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
               </div>
+            </div>
+            <div>
+              <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Info Panel Style</label>
+              <StyledSelect
+                value={ctr.productInfoBoxStyle || 'card'}
+                onChange={(v) => upd({ productInfoBoxStyle: v })}
+                options={[
+                  { value: 'card', label: 'Bordered Card' },
+                  { value: 'flat', label: 'Clean Flat' },
+                ]}
+              />
             </div>
             <label className="flex cursor-pointer items-center justify-between rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-700">
               <span>Show Breadcrumb</span>
@@ -3197,13 +3208,34 @@ export default function CitrusMeadowCustomizer() {
               <span>Show Delivery &amp; Payment Summary</span>
               <input type="checkbox" checked={ctr.productShowDeliverySummary !== false} onChange={(e) => upd({ productShowDeliverySummary: e.target.checked })} />
             </label>
+            {ctr.productShowDeliverySummary !== false && (
+              <div className="space-y-1.5 rounded-lg border border-slate-200 bg-slate-50/70 p-2.5">
+                <p className="text-[10px] leading-snug text-slate-500">
+                  Defaults auto-load from <strong>Store Settings → Shipping &amp; Payment</strong>. Type below to override any line.
+                </p>
+                <input
+                  value={ctr.productDeliveryLine || ''}
+                  onChange={(e) => upd({ productDeliveryLine: e.target.value })}
+                  placeholder="Delivery line (leave blank for auto)"
+                  className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs"
+                />
+                <input
+                  value={ctr.productReturnLine || ''}
+                  onChange={(e) => upd({ productReturnLine: e.target.value })}
+                  placeholder="Return policy line (leave blank for auto)"
+                  className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs"
+                />
+                <input
+                  value={ctr.productPaymentLine || ''}
+                  onChange={(e) => upd({ productPaymentLine: e.target.value })}
+                  placeholder="Payment line (leave blank for auto)"
+                  className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs"
+                />
+              </div>
+            )}
             <label className="flex cursor-pointer items-center justify-between rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-700">
               <span>Show Social Share Bar</span>
               <input type="checkbox" checked={ctr.productShowShareBar !== false} onChange={(e) => upd({ productShowShareBar: e.target.checked })} />
-            </label>
-            <label className="flex cursor-pointer items-center justify-between rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-700">
-              <span>Show Specifications Table</span>
-              <input type="checkbox" checked={ctr.productShowSpecifications !== false} onChange={(e) => upd({ productShowSpecifications: e.target.checked })} />
             </label>
             <label className="flex cursor-pointer items-center justify-between rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-700">
               <span>Show Customer Reviews</span>

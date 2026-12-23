@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ZoomIn } from 'lucide-react';
 
 /**
  * Swipeable main product image viewer with touch swipe, prev/next arrows,
@@ -68,9 +68,24 @@ export function SwipeableProductImage({
         src={images[safeIdx]?.url}
         alt={alt}
         onClick={onImageClick}
-        className={`${imgClassName} transition-opacity duration-200`}
+        className={`${imgClassName} transition-opacity duration-200 ${onImageClick ? 'cursor-zoom-in' : ''}`}
         draggable={false}
       />
+
+      {onImageClick && (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onImageClick();
+          }}
+          aria-label="Zoom image"
+          title="Preview image"
+          className="absolute bottom-3 right-3 z-10 flex h-9 w-9 items-center justify-center rounded-full border border-line bg-white/90 text-ink shadow-sm backdrop-blur-sm transition hover:bg-white"
+        >
+          <ZoomIn className="h-4 w-4" />
+        </button>
+      )}
 
       {children}
 
