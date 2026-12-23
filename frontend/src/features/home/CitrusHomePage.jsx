@@ -125,10 +125,10 @@ export function CitrusHomePage() {
   const catColsClass = CAT_COL_CLASSES[Number(ctr.catColumns) || 5] || CAT_COL_CLASSES[5];
   const prodColsClass = PROD_COL_CLASSES[Number(ctr.prodColumns) || 4] || PROD_COL_CLASSES[4];
   const campLayout = ctr.campLayout || 'two-rows';
-  const campLimit = campLayout === 'one-row' || campLayout === 'two-rows' ? 4 : Math.max(1, Math.min(12, Number(ctr.campLimit) || 4));
+  const campLimit = campLayout === 'one-row' ? 3 : 4;
   const campColsClass =
     campLayout === 'one-row'
-      ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4'
+      ? 'grid-cols-1 md:grid-cols-3'
       : 'grid-cols-1 md:grid-cols-2';
   const campaigns = Array.isArray(activeCampaigns) ? activeCampaigns.slice(0, campLimit) : [];
   const campRadius = Number(ctr.campCardRadius ?? 28);
@@ -585,7 +585,7 @@ export function CitrusHomePage() {
                   to={`/campaign/${camp.slug}`}
                   style={{ borderRadius: `${campRadius}px`, borderColor: line }}
                   className={`group relative flex flex-col justify-between overflow-hidden border bg-ink text-white shadow-md transition hover:-translate-y-0.5 hover:shadow-xl ${
-                    campLayout === 'one-row' ? 'min-h-[230px] p-5' : 'min-h-[260px] p-6 sm:p-8'
+                    campLayout === 'one-row' ? 'min-h-[380px] p-6 sm:min-h-[420px]' : 'min-h-[260px] p-6 sm:p-8'
                   }`}
                 >
                   <img
@@ -606,7 +606,7 @@ export function CitrusHomePage() {
                   </div>
 
                   <div className="relative z-10 space-y-2.5 pt-8">
-                    <h3 className={`font-serif font-bold text-white ${campLayout === 'one-row' ? 'text-lg leading-snug sm:text-xl' : 'text-2xl sm:text-3xl'}`}>
+                    <h3 className={`font-serif font-bold text-white ${campLayout === 'one-row' ? 'text-2xl leading-tight' : 'text-2xl sm:text-3xl'}`}>
                       {camp.design?.headline || camp.title}
                     </h3>
                     {(camp.design?.subheadline || camp.description) && (
