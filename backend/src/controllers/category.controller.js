@@ -16,19 +16,57 @@ const buildCategoryTree = (categories, parentId = null) => {
     }));
 };
 
+const filterCategoriesWithActiveProducts = async (categories) => {
+  if (!categories.length) return [];
+  const byId = new Map(categories.map((c) => [String(c._id), c]));
+
+  // Find all category IDs that have at least one active product
+  const activeProducts = await Product.find({ isActive: true })
+    .select('category categories')
+    .lean();
+
+  const keepIds = new Set();
+  const markWithAncestors = (rawId) => {
+    let curId = rawId ? String(rawId) : null;
+    const guard = new Set();
+    while (curId && !guard.has(curId)) {
+      guard.add(curId);
+      if (byId.has(curId)) {
+        keepIds.add(curId);
+        const parent = byId.get(curId).parentId;
+        curId = parent ? String(parent) : null;
+      } else {
+        break;
+      }
+    }
+  };
+
+  for (const p of activeProducts) {
+    if (p.category) markWithAncestors(p.category);
+    if (Array.isArray(p.categories)) {
+      for (const cid of p.categories) markWithAncestors(cid);
+    }
+  }
+
+  return categories.filter((c) => keepIds.has(String(c._id)));
+};
+
 export const getCategories = asyncHandler(async (req, res) => {
-  const { tree, includeInactive } = req.query;
+  const { tree, includeInactive, includeEmpty } = req.query;
+  const isAdminList = includeInactive === 'true' || includeEmpty === 'true';
   const filter = includeInactive === 'true' ? {} : { isActive: true };
 
   const loadCategories = async () => {
     const categories = await Category.find(filter).sort({ name: 1 }).lean();
-    return tree === 'true' ? buildCategoryTree(categories) : categories;
+    const finalList = isAdminList
+      ? categories
+      : await filterCategoriesWithActiveProducts(categories);
+    return tree === 'true' ? buildCategoryTree(finalList) : finalList;
   };
   // Public lists are cached (invalidated by Category model hooks); admin view stays live.
-  const data =
-    includeInactive === 'true'
-      ? await loadCategories()
-      : await cached(`cat:list:${tree === 'true'}`, 60 * 1000, loadCategories);
+  const data = isAdminList
+    ? await loadCategories()
+    : await cached(`cat:list:nonempty:${tree === 'true'}`, 60 * 1000, loadCategories);
   return res.status(200).json(new ApiResponse(200, { categories: data }, 'Categories fetched'));
 });
 
