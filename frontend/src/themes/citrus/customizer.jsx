@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ExternalLink, Palette, RotateCcw } from 'lucide-react';
+import { ArrowDown, ArrowUp, ExternalLink, Palette, Plus, RotateCcw, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAdminMockStore } from '../../store/adminMockStore';
 import { useConfirm } from '../../components/common/ConfirmDialog';
@@ -600,52 +600,382 @@ export default function CitrusMeadowCustomizer() {
         </div>
       )}
 
-      {/* FOOTER */}
-      {tab === 'footer' && (
-        <SectionCard title="Footer Content">
-          <div>
-            <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Footer Description</label>
-            <textarea rows={2} value={ctr.footerDescription ?? ''} onChange={(e) => upd({ footerDescription: e.target.value })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
-          </div>
-          <div className="grid grid-cols-2 gap-2">
-            <div>
-              <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Column 1 Title</label>
-              <input value={ctr.footerCol1Title || ''} onChange={(e) => upd({ footerCol1Title: e.target.value })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
-            </div>
-            <div>
-              <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Column 2 Title</label>
-              <input value={ctr.footerCol2Title || ''} onChange={(e) => upd({ footerCol2Title: e.target.value })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
-            </div>
-            <div>
-              <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Column 3 Title</label>
-              <input value={ctr.footerCol3Title || ''} onChange={(e) => upd({ footerCol3Title: e.target.value })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
-            </div>
-            <div>
-              <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Bottom Tagline</label>
-              <input value={ctr.footerTagline ?? ''} onChange={(e) => upd({ footerTagline: e.target.value })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
-            </div>
-          </div>
-          <div>
-            <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Guarantee Line 1</label>
-            <input value={ctr.footerGuarantee1 || ''} onChange={(e) => upd({ footerGuarantee1: e.target.value })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
-          </div>
-          <div>
-            <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Guarantee Line 2</label>
-            <input value={ctr.footerGuarantee2 || ''} onChange={(e) => upd({ footerGuarantee2: e.target.value })} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
-          </div>
-          <div className="grid gap-1.5">
-            {[
-              ['showFooterLogo', 'Show Site Logo in Footer'],
-              ['showFooterHotline', 'Show Hotline in Footer'],
-            ].map(([key, label]) => (
-              <label key={key} className="flex cursor-pointer items-center justify-between rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-700">
-                <span>{label}</span>
-                <input type="checkbox" checked={ctr[key] !== false} onChange={(e) => upd({ [key]: e.target.checked })} />
+      {/* FOOTER — FLEXIBLE COLUMN BUILDER */}
+      {tab === 'footer' && (() => {
+        const footerColumns =
+          Array.isArray(ctr.footerColumns) && ctr.footerColumns.length > 0
+            ? ctr.footerColumns
+            : DEFAULTS.footerColumns;
+        const socialLinks = ctr.footerSocialLinks || {};
+        const paymentBadges = Array.isArray(ctr.footerPaymentBadges)
+          ? ctr.footerPaymentBadges
+          : ['COD', 'bKash', 'Nagad', 'Visa', 'Mastercard'];
+
+        const updateCol = (idx, patch) => {
+          const next = footerColumns.map((c, i) => (i === idx ? { ...c, ...patch } : c));
+          upd({ footerColumns: next });
+        };
+        const moveCol = (idx, dir) => {
+          const target = idx + dir;
+          if (target < 0 || target >= footerColumns.length) return;
+          const next = [...footerColumns];
+          [next[idx], next[target]] = [next[target], next[idx]];
+          upd({ footerColumns: next });
+        };
+        const removeCol = (idx) => {
+          if (footerColumns.length <= 1) return;
+          upd({ footerColumns: footerColumns.filter((_, i) => i !== idx) });
+        };
+        const addCol = () => {
+          if (footerColumns.length >= 5) {
+            toast.error('Maximum 5 footer columns allowed');
+            return;
+          }
+          upd({
+            footerColumns: [
+              ...footerColumns,
+              {
+                id: `col-${Date.now()}`,
+                type: 'text',
+                title: 'Info',
+                content: 'Add your business info, hours, or policy notes here.',
+              },
+            ],
+          });
+        };
+
+        const togglePaymentBadge = (badge) => {
+          const exists = paymentBadges.includes(badge);
+          const next = exists
+            ? paymentBadges.filter((b) => b !== badge)
+            : [...paymentBadges, badge];
+          upd({ footerPaymentBadges: next });
+        };
+
+        return (
+          <div className="space-y-3.5">
+            {/* Colors */}
+            <SectionCard title="Footer Colors">
+              <div className="grid grid-cols-2 gap-2">
+                <ColorField label="Bg Start" value={ctr.footerBgStart} fallback="#5F9C3F" onChange={(v) => upd({ footerBgStart: v })} />
+                <ColorField label="Bg End" value={ctr.footerBgEnd} fallback="#45782B" onChange={(v) => upd({ footerBgEnd: v })} />
+                <ColorField label="Heading Color" value={ctr.footerHeadingColor} fallback="#FFE134" onChange={(v) => upd({ footerHeadingColor: v })} />
+                <ColorField label="Link / Text" value={ctr.footerTextColor} fallback="#FFFFFF" onChange={(v) => upd({ footerTextColor: v })} />
+                <ColorField label="Link Hover" value={ctr.footerLinkHoverColor} fallback="#FFE134" onChange={(v) => upd({ footerLinkHoverColor: v })} />
+                <ColorField label="Muted Text" value={ctr.footerMutedColor} fallback="#E5F0DC" onChange={(v) => upd({ footerMutedColor: v })} />
+                <ColorField label="Border / Line" value={ctr.footerBorderColor} fallback="#7EB363" onChange={(v) => upd({ footerBorderColor: v })} />
+              </div>
+            </SectionCard>
+
+            {/* Flexible Columns Builder */}
+            <SectionCard title={`Footer Columns (${footerColumns.length}/5)`}>
+              <div className="space-y-2.5">
+                {footerColumns.map((col, idx) => (
+                  <div key={col.id || idx} className="space-y-2 rounded-xl border border-slate-200 bg-white p-2.5">
+                    <div className="flex items-center justify-between gap-1.5">
+                      <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-600">
+                        Col {idx + 1}
+                      </span>
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => moveCol(idx, -1)}
+                          disabled={idx === 0}
+                          className="rounded border border-slate-200 p-1 text-slate-600 hover:bg-slate-50 disabled:opacity-30"
+                          title="Move up"
+                        >
+                          <ArrowUp className="h-3 w-3" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => moveCol(idx, 1)}
+                          disabled={idx === footerColumns.length - 1}
+                          className="rounded border border-slate-200 p-1 text-slate-600 hover:bg-slate-50 disabled:opacity-30"
+                          title="Move down"
+                        >
+                          <ArrowDown className="h-3 w-3" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => removeCol(idx)}
+                          disabled={footerColumns.length <= 1}
+                          className="rounded border border-rose-200 p-1 text-rose-600 hover:bg-rose-50 disabled:opacity-30"
+                          title="Remove column"
+                        >
+                          <Trash2 className="h-3 w-3" />
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2">
+                      <div>
+                        <label className="mb-0.5 block text-[10px] font-semibold text-slate-500">Block Type</label>
+                        <select
+                          value={col.type || 'menu'}
+                          onChange={(e) => {
+                            const nextType = e.target.value;
+                            const patch = { type: nextType };
+                            if (nextType === 'trust' && !Array.isArray(col.items)) {
+                              patch.items = [{ id: `t-${Date.now()}`, icon: 'truck', text: 'Fast delivery nationwide' }];
+                            }
+                            if (nextType === 'menu' && !col.menuSource) {
+                              patch.menuSource = 'FOOTER_QUICK';
+                            }
+                            updateCol(idx, patch);
+                          }}
+                          className="w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-semibold"
+                        >
+                          <option value="brand">Brand / About</option>
+                          <option value="menu">Navigation Menu</option>
+                          <option value="trust">Trust &amp; Info Lines</option>
+                          <option value="text">Custom Text</option>
+                          <option value="social">Social Links</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className="mb-0.5 block text-[10px] font-semibold text-slate-500">Column Heading</label>
+                        <input
+                          value={col.title || ''}
+                          onChange={(e) => updateCol(idx, { title: e.target.value })}
+                          placeholder="Optional"
+                          className="w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px]"
+                        />
+                      </div>
+                    </div>
+
+                    {col.type === 'brand' && (
+                      <div className="space-y-2 border-t border-slate-100 pt-2">
+                        <textarea
+                          rows={2}
+                          value={ctr.footerDescription ?? ''}
+                          onChange={(e) => upd({ footerDescription: e.target.value })}
+                          placeholder="Short store description..."
+                          className="w-full rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5 text-[11px]"
+                        />
+                        <div className="grid grid-cols-2 gap-1.5">
+                          <input
+                            value={ctr.footerEmail || ''}
+                            onChange={(e) => upd({ footerEmail: e.target.value })}
+                            placeholder="support@store.com"
+                            className="rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-[11px]"
+                          />
+                          <input
+                            value={ctr.footerAddress || ''}
+                            onChange={(e) => upd({ footerAddress: e.target.value })}
+                            placeholder="Dhaka, Bangladesh"
+                            className="rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-[11px]"
+                          />
+                        </div>
+                        <div className="flex flex-wrap gap-1.5">
+                          {[
+                            ['showLogo', 'Logo'],
+                            ['showHotline', 'Hotline'],
+                            ['showSocial', 'Social Icons'],
+                          ].map(([k, lbl]) => (
+                            <label key={k} className="inline-flex cursor-pointer items-center gap-1 rounded border border-slate-200 bg-slate-50 px-2 py-1 text-[10px] font-semibold">
+                              <input
+                                type="checkbox"
+                                checked={col[k] !== false}
+                                onChange={(e) => updateCol(idx, { [k]: e.target.checked })}
+                              />
+                              <span>{lbl}</span>
+                            </label>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {col.type === 'menu' && (
+                      <div className="border-t border-slate-100 pt-2">
+                        <div className="mb-1 flex items-center justify-between">
+                          <label className="text-[10px] font-semibold text-slate-500">Menu Source</label>
+                          <a
+                            href="/admin/menus"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 text-[10px] font-bold text-[#5F9C3F] hover:underline"
+                          >
+                            <span>Edit Menus</span>
+                            <ExternalLink className="h-2.5 w-2.5" />
+                          </a>
+                        </div>
+                        <select
+                          value={col.menuSource || 'FOOTER_QUICK'}
+                          onChange={(e) => updateCol(idx, { menuSource: e.target.value })}
+                          className="w-full rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5 text-[11px]"
+                        >
+                          <option value="FOOTER_QUICK">CMS: Footer Quick Links</option>
+                          <option value="FOOTER_POLICY">CMS: Footer Policies</option>
+                          <option value="HEADER">CMS: Header Navigation</option>
+                          <option value="MOBILE">CMS: Mobile Menu</option>
+                          <option value="categories">Auto: Product Categories</option>
+                          <option value="account">Built-in: Customer Account Links</option>
+                        </select>
+                      </div>
+                    )}
+
+                    {col.type === 'trust' && (
+                      <div className="space-y-1.5 border-t border-slate-100 pt-2">
+                        {(Array.isArray(col.items) ? col.items : []).map((it, itIdx) => (
+                          <div key={it.id || itIdx} className="flex items-center gap-1">
+                            <select
+                              value={it.icon || 'shield'}
+                              onChange={(e) => {
+                                const nextItems = col.items.map((x, j) =>
+                                  j === itIdx ? { ...x, icon: e.target.value } : x
+                                );
+                                updateCol(idx, { items: nextItems });
+                              }}
+                              className="w-20 shrink-0 rounded border border-slate-200 bg-slate-50 px-1 py-1 text-[10px]"
+                            >
+                              <option value="truck">Truck</option>
+                              <option value="shield">Shield</option>
+                              <option value="phone">Phone</option>
+                              <option value="mail">Mail</option>
+                              <option value="map">Map</option>
+                              <option value="clock">Clock</option>
+                            </select>
+                            <input
+                              value={it.text || ''}
+                              onChange={(e) => {
+                                const nextItems = col.items.map((x, j) =>
+                                  j === itIdx ? { ...x, text: e.target.value } : x
+                                );
+                                updateCol(idx, { items: nextItems });
+                              }}
+                              className="min-w-0 flex-1 rounded border border-slate-200 bg-slate-50 px-2 py-1 text-[11px]"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => updateCol(idx, { items: col.items.filter((_, j) => j !== itIdx) })}
+                              className="rounded p-1 text-rose-500 hover:bg-rose-50"
+                            >
+                              <Trash2 className="h-3 w-3" />
+                            </button>
+                          </div>
+                        ))}
+                        <button
+                          type="button"
+                          onClick={() =>
+                            updateCol(idx, {
+                              items: [
+                                ...(Array.isArray(col.items) ? col.items : []),
+                                { id: `t-${Date.now()}`, icon: 'shield', text: '100% Authentic Guarantee' },
+                              ],
+                            })
+                          }
+                          className="inline-flex items-center gap-1 rounded-md border border-dashed border-slate-300 px-2 py-1 text-[10px] font-bold text-slate-600 hover:bg-slate-50"
+                        >
+                          <Plus className="h-3 w-3" /> Add Line
+                        </button>
+                      </div>
+                    )}
+
+                    {(col.type === 'text' || col.type === 'social') && (
+                      <div className="border-t border-slate-100 pt-2">
+                        <textarea
+                          rows={2}
+                          value={col.content || ''}
+                          onChange={(e) => updateCol(idx, { content: e.target.value })}
+                          placeholder={col.type === 'social' ? 'Optional short note above social icons...' : 'Trade license, office hours, return policy...'}
+                          className="w-full rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5 text-[11px]"
+                        />
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+
+              <button
+                type="button"
+                onClick={addCol}
+                disabled={footerColumns.length >= 5}
+                className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-[#5F9C3F] bg-white py-2 text-xs font-bold text-[#5F9C3F] transition hover:bg-[#EFF5E8] disabled:opacity-40"
+              >
+                <Plus className="h-3.5 w-3.5" /> Add Footer Column
+              </button>
+            </SectionCard>
+
+            {/* Social Media Links */}
+            <SectionCard title="Social Media Links">
+              <div className="grid gap-1.5">
+                {[
+                  ['facebook', 'Facebook URL'],
+                  ['instagram', 'Instagram URL'],
+                  ['whatsapp', 'WhatsApp Number or URL'],
+                  ['youtube', 'YouTube URL'],
+                  ['tiktok', 'TikTok URL'],
+                ].map(([key, label]) => (
+                  <input
+                    key={key}
+                    value={socialLinks[key] || ''}
+                    onChange={(e) =>
+                      upd({ footerSocialLinks: { ...socialLinks, [key]: e.target.value } })
+                    }
+                    placeholder={label}
+                    className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px]"
+                  />
+                ))}
+              </div>
+            </SectionCard>
+
+            {/* Bottom Copyright Bar & Payment Badges */}
+            <SectionCard title="Bottom Bar & Payment Badges">
+              <label className="flex cursor-pointer items-center justify-between rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-700">
+                <span>Show Bottom Copyright Bar</span>
+                <input type="checkbox" checked={ctr.footerShowBottomBar !== false} onChange={(e) => upd({ footerShowBottomBar: e.target.checked })} />
               </label>
-            ))}
+
+              <div>
+                <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Copyright Text ({'{year}'}, {'{storeName}'})</label>
+                <input
+                  value={ctr.footerCopyrightText ?? '© {year} {storeName}. All rights reserved.'}
+                  onChange={(e) => upd({ footerCopyrightText: e.target.value })}
+                  className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Tagline</label>
+                <input
+                  value={ctr.footerTagline ?? ''}
+                  onChange={(e) => upd({ footerTagline: e.target.value })}
+                  className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                <ColorField label="Bottom Bg" value={ctr.footerBottomBgColor === 'transparent' ? '#45782B' : ctr.footerBottomBgColor} fallback="#45782B" onChange={(v) => upd({ footerBottomBgColor: v })} />
+                <ColorField label="Bottom Text" value={ctr.footerBottomTextColor} fallback="#E5F0DC" onChange={(v) => upd({ footerBottomTextColor: v })} />
+              </div>
+
+              <label className="flex cursor-pointer items-center justify-between rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-700">
+                <span>Show Payment Badges</span>
+                <input type="checkbox" checked={ctr.footerShowPaymentBadges !== false} onChange={(e) => upd({ footerShowPaymentBadges: e.target.checked })} />
+              </label>
+
+              <div className="flex flex-wrap gap-1.5">
+                {['COD', 'bKash', 'Nagad', 'Rocket', 'Visa', 'Mastercard'].map((badge) => {
+                  const active = paymentBadges.includes(badge);
+                  return (
+                    <button
+                      key={badge}
+                      type="button"
+                      onClick={() => togglePaymentBadge(badge)}
+                      className={`rounded-md border px-2 py-1 text-[10px] font-bold transition ${
+                        active
+                          ? 'border-[#5F9C3F] bg-[#EFF5E8] text-[#1F3314]'
+                          : 'border-slate-200 bg-white text-slate-400'
+                      }`}
+                    >
+                      {badge}
+                    </button>
+                  );
+                })}
+              </div>
+            </SectionCard>
           </div>
-        </SectionCard>
-      )}
+        );
+      })()}
 
       {/* ARCHIVE */}
       {tab === 'archive' && (

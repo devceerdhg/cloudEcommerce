@@ -752,9 +752,31 @@ export const DEFAULT_CITRUS_CONFIG = {
   mobileMenuShowCta: true,
   mobileMenuShowAccount: true,
 
-  // Footer Copy
+  // Footer Copy & Flexible Columns
   showFooterLogo: true,
   showFooterHotline: true,
+  footerBgStart: '#5F9C3F',
+  footerBgEnd: '#45782B',
+  footerHeadingColor: '#FFE134',
+  footerTextColor: '#FFFFFF',
+  footerMutedColor: 'rgba(255,255,255,0.82)',
+  footerLinkHoverColor: '#FFE134',
+  footerBorderColor: 'rgba(255,255,255,0.2)',
+  footerBottomBgColor: 'transparent',
+  footerBottomTextColor: 'rgba(255,255,255,0.78)',
+  footerShowBottomBar: true,
+  footerCopyrightText: '© {year} {storeName}. All rights reserved.',
+  footerShowPaymentBadges: true,
+  footerPaymentBadges: ['COD', 'bKash', 'Nagad', 'Visa', 'Mastercard'],
+  footerEmail: '',
+  footerAddress: '',
+  footerSocialLinks: {
+    facebook: '',
+    instagram: '',
+    whatsapp: '',
+    youtube: '',
+    tiktok: '',
+  },
   footerDescription:
     'Bright, sun-ripened organic essentials harvested cleanly and delivered fresh across all 64 districts of Bangladesh.',
   footerTagline: 'Fresh · Natural · Joyfully Pure',
@@ -763,6 +785,37 @@ export const DEFAULT_CITRUS_CONFIG = {
   footerCol3Title: 'Guarantee',
   footerGuarantee1: 'Fast nationwide home delivery',
   footerGuarantee2: 'COD, bKash, Nagad & Card accepted',
+  footerColumns: [
+    {
+      id: 'col-brand',
+      type: 'brand',
+      title: '',
+      showLogo: true,
+      showHotline: true,
+      showSocial: true,
+    },
+    {
+      id: 'col-market',
+      type: 'menu',
+      title: 'Market',
+      menuSource: 'FOOTER_QUICK',
+    },
+    {
+      id: 'col-account',
+      type: 'menu',
+      title: 'Account',
+      menuSource: 'account',
+    },
+    {
+      id: 'col-trust',
+      type: 'trust',
+      title: 'Guarantee',
+      items: [
+        { id: 't1', icon: 'truck', text: 'Fast nationwide home delivery' },
+        { id: 't2', icon: 'shield', text: 'COD, bKash, Nagad & Card accepted' },
+      ],
+    },
+  ],
 
   // Archive / Shop Page Copy
   archiveTitle: 'All Fresh Items',
