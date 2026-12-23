@@ -206,12 +206,12 @@ export function ShopPage() {
     ? 'grid grid-cols-2 gap-3.5 sm:grid-cols-3 xl:grid-cols-4'
     : isCitrus
     ? Number(ctr.archiveColumns) === 2
-      ? 'grid grid-cols-2 gap-3.5 sm:gap-6'
+      ? 'grid grid-cols-2 gap-2.5 sm:gap-5'
       : Number(ctr.archiveColumns) === 3
-        ? 'grid grid-cols-2 gap-3.5 sm:grid-cols-3'
+        ? 'grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-5'
         : Number(ctr.archiveColumns) === 5
-          ? 'grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5'
-          : 'grid grid-cols-2 gap-3.5 sm:grid-cols-3 xl:grid-cols-4'
+          ? 'grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 sm:gap-4'
+          : 'grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-4 sm:gap-5'
     : 'grid grid-cols-2 gap-3.5 sm:gap-6 xl:grid-cols-3';
 
   return (
@@ -1914,12 +1914,22 @@ export function ShopPage() {
             ? {
                 '--citrus-arch-title-size': `${Number(ctr.archiveCardTitleSize) || 14}px`,
                 '--citrus-arch-price-size': `${Number(ctr.archiveCardPriceSize) || 15}px`,
+                '--citrus-arch-gap-mobile': `${Math.min(10, Math.max(4, Number(ctr.archiveGridGap ?? 20)))}px`,
+                '--citrus-arch-gap-desktop': `${Math.max(6, Number(ctr.archiveGridGap ?? 20))}px`,
               }
             : undefined
         }
       >
         {isCitrus && (
           <style>{`
+            .citrus-archive-grid {
+              gap: var(--citrus-arch-gap-mobile, 10px) !important;
+            }
+            @media (min-width: 640px) {
+              .citrus-archive-grid {
+                gap: var(--citrus-arch-gap-desktop, 20px) !important;
+              }
+            }
             .citrus-archive-grid a h3,
             .citrus-archive-grid .line-clamp-2,
             .citrus-archive-grid .line-clamp-1 {
@@ -1945,7 +1955,7 @@ export function ShopPage() {
 
         <div className={isCitrus && ctr.archiveSidebarPosition === 'hidden' ? 'lg:col-span-1' : isCitrus && ctr.archiveSidebarPosition === 'right' ? 'lg:order-1 lg:col-span-3' : 'lg:col-span-3'}>
           {isLoading ? (
-            <div className={shopGridClass} style={isCitrus ? { gap: `${Number(ctr.archiveGridGap ?? 20)}px` } : undefined}>
+            <div className={`${shopGridClass} ${isCitrus ? 'citrus-archive-grid' : ''}`}>
               {[...Array(6)].map((_, i) => (
                 <ProductSkeleton key={i} />
               ))}
@@ -1975,7 +1985,6 @@ export function ShopPage() {
             <>
               <div
                 className={`${shopGridClass} ${isCitrus ? 'citrus-archive-grid' : ''}`}
-                style={isCitrus ? { gap: `${Number(ctr.archiveGridGap ?? 20)}px` } : undefined}
               >
                 {products.map((product) => (
                   <ProductCard
