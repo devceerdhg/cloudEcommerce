@@ -258,28 +258,26 @@ export function CitrusNavbar() {
       ? catData
       : [];
 
-    const assignedMenu =
-      subHeaderMenuSource !== 'categories' ? cmsBootstrap?.menus?.[subHeaderMenuSource] : null;
-
-    if (assignedMenu && Array.isArray(assignedMenu.items) && assignedMenu.items.length > 0) {
-      return assignedMenu.items.map((item) => ({
+    const normalizeMenuItems = (items = [], depth = 0) => {
+      if (!Array.isArray(items) || depth > 5) return [];
+      return items.map((item) => ({
         id: item.id || item.url,
         label: item.label,
         url: item.url || '/shop',
         badge: item.badge || '',
         openInNewTab: Boolean(item.openInNewTab),
-        children: Array.isArray(item.children)
-          ? item.children.map((ch) => ({
-              id: ch.id || ch.url,
-              label: ch.label,
-              url: ch.url || '/shop',
-              openInNewTab: Boolean(ch.openInNewTab),
-            }))
-          : [],
+        children: normalizeMenuItems(item.children, depth + 1),
       }));
+    };
+
+    const assignedMenu =
+      subHeaderMenuSource !== 'categories' ? cmsBootstrap?.menus?.[subHeaderMenuSource] : null;
+
+    if (assignedMenu && Array.isArray(assignedMenu.items) && assignedMenu.items.length > 0) {
+      return normalizeMenuItems(assignedMenu.items);
     }
 
-    // Fallback: Live categories grouped by parentId
+    // Fallback: Live categories grouped recursively by parentId (unlimited depth)
     const byId = new Map(rawCats.map((c) => [String(c._id), c]));
     const roots = rawCats.filter((c) => !c.parentId || !byId.has(String(c.parentId)));
     const childrenMap = new Map();
@@ -291,17 +289,25 @@ export function CitrusNavbar() {
       }
     });
 
+    const buildCatNodes = (catId, visited = new Set()) => {
+      if (visited.has(catId)) return [];
+      const nextVisited = new Set(visited);
+      nextVisited.add(catId);
+      return (childrenMap.get(catId) || []).map((ch) => ({
+        id: String(ch._id),
+        label: ch.name,
+        url: `/category/${ch.slug}`,
+        children: buildCatNodes(String(ch._id), nextVisited),
+      }));
+    };
+
     return [
       { id: 'all-items', label: ctr.archiveTitle || 'All Fresh Items', url: '/shop', children: [] },
       ...roots.slice(0, 8).map((cat) => ({
         id: String(cat._id),
         label: cat.name,
         url: `/category/${cat.slug}`,
-        children: (childrenMap.get(String(cat._id)) || []).map((ch) => ({
-          id: String(ch._id),
-          label: ch.name,
-          url: `/category/${ch.slug}`,
-        })),
+        children: buildCatNodes(String(cat._id)),
       })),
     ];
   }, [catData, cmsBootstrap, subHeaderMenuSource, ctr.archiveTitle]);
@@ -345,17 +351,25 @@ export function CitrusNavbar() {
       }
     });
 
+    const buildMobileCatNodes = (catId, visited = new Set()) => {
+      if (visited.has(catId)) return [];
+      const nextVisited = new Set(visited);
+      nextVisited.add(catId);
+      return (childrenMap.get(catId) || []).map((ch) => ({
+        id: String(ch._id),
+        label: ch.name,
+        url: `/category/${ch.slug}`,
+        children: buildMobileCatNodes(String(ch._id), nextVisited),
+      }));
+    };
+
     return [
       { id: 'all-items', label: ctr.archiveTitle || 'All Fresh Items', url: '/shop', children: [] },
       ...roots.slice(0, 12).map((cat) => ({
         id: String(cat._id),
         label: cat.name,
         url: `/category/${cat.slug}`,
-        children: (childrenMap.get(String(cat._id)) || []).map((ch) => ({
-          id: String(ch._id),
-          label: ch.name,
-          url: `/category/${ch.slug}`,
-        })),
+        children: buildMobileCatNodes(String(cat._id)),
       })),
     ];
   }, [mobileMenuSource, navItems, catData, cmsBootstrap, ctr.archiveTitle]);
@@ -768,47 +782,77 @@ export function CitrusNavbar() {
                               borderColor: submenuBorderColor,
                               borderRadius: `${submenuRadius}px`,
                             }}
-                            className="min-w-[200px] border p-1.5 shadow-xl"
+                            className="min-w-[205px] border p-1.5 shadow-xl"
                           >
-                            {item.children.map((ch) => {
-                              const childExternal = /^https?:\/\//i.test(ch.url || '');
-                              const commonCls =
-                                'block whitespace-nowrap rounded-lg px-3 py-2 text-xs font-semibold transition';
-                              const handleEnter = (e) => {
-                                e.currentTarget.style.backgroundColor = submenuHoverBgColor;
-                                e.currentTarget.style.color = submenuHoverTextColor;
-                              };
-                              const handleLeave = (e) => {
-                                e.currentTarget.style.backgroundColor = 'transparent';
-                                e.currentTarget.style.color = submenuTextColor;
-                              };
-                              return childExternal ? (
-                                <a
-                                  key={ch.id}
-                                  href={ch.url}
-                                  target={ch.openInNewTab ? '_blank' : undefined}
-                                  rel={ch.openInNewTab ? 'noopener noreferrer' : undefined}
-                                  style={{ color: submenuTextColor }}
-                                  onMouseEnter={handleEnter}
-                                  onMouseLeave={handleLeave}
-                                  className={commonCls}
-                                >
-                                  {ch.label}
-                                </a>
-                              ) : (
-                                <Link
-                                  key={ch.id}
-                                  to={ch.url || '/shop'}
-                                  style={{ color: submenuTextColor }}
-                                  onMouseEnter={handleEnter}
-                                  onMouseLeave={handleLeave}
-                                  onClick={() => setOpenDropdownId(null)}
-                                  className={commonCls}
-                                >
-                                  {ch.label}
-                                </Link>
-                              );
-                            })}
+                            {(() => {
+                              const renderSubItems = (list, level = 0) =>
+                                list.map((ch) => {
+                                  const childExternal = /^https?:\/\//i.test(ch.url || '');
+                                  const subHasChildren = Array.isArray(ch.children) && ch.children.length > 0 && level < 4;
+                                  const commonCls =
+                                    'flex items-center justify-between gap-2 whitespace-nowrap rounded-lg px-3 py-2 text-xs font-semibold transition';
+                                  const handleEnter = (e) => {
+                                    e.currentTarget.style.backgroundColor = submenuHoverBgColor;
+                                    e.currentTarget.style.color = submenuHoverTextColor;
+                                  };
+                                  const handleLeave = (e) => {
+                                    e.currentTarget.style.backgroundColor = 'transparent';
+                                    e.currentTarget.style.color = submenuTextColor;
+                                  };
+                                  const labelEl = (
+                                    <>
+                                      <span>{ch.label}</span>
+                                      {subHasChildren && (
+                                        <ChevronDown className="h-3 w-3 shrink-0 -rotate-90 opacity-65" />
+                                      )}
+                                    </>
+                                  );
+                                  const linkEl = childExternal ? (
+                                    <a
+                                      href={ch.url}
+                                      target={ch.openInNewTab ? '_blank' : undefined}
+                                      rel={ch.openInNewTab ? 'noopener noreferrer' : undefined}
+                                      style={{ color: submenuTextColor }}
+                                      onMouseEnter={handleEnter}
+                                      onMouseLeave={handleLeave}
+                                      className={commonCls}
+                                    >
+                                      {labelEl}
+                                    </a>
+                                  ) : (
+                                    <Link
+                                      to={ch.url || '/shop'}
+                                      style={{ color: submenuTextColor }}
+                                      onMouseEnter={handleEnter}
+                                      onMouseLeave={handleLeave}
+                                      onClick={() => setOpenDropdownId(null)}
+                                      className={commonCls}
+                                    >
+                                      {labelEl}
+                                    </Link>
+                                  );
+                                  return (
+                                    <div key={ch.id} className="group/sub relative">
+                                      {linkEl}
+                                      {subHasChildren && (
+                                        <div className="pointer-events-none invisible absolute left-full top-0 z-50 pl-1.5 opacity-0 transition-all duration-150 group-hover/sub:pointer-events-auto group-hover/sub:visible group-hover/sub:opacity-100">
+                                          <div
+                                            style={{
+                                              backgroundColor: submenuBgColor,
+                                              borderColor: submenuBorderColor,
+                                              borderRadius: `${submenuRadius}px`,
+                                            }}
+                                            className="min-w-[190px] border p-1.5 shadow-xl"
+                                          >
+                                            {renderSubItems(ch.children, level + 1)}
+                                          </div>
+                                        </div>
+                                      )}
+                                    </div>
+                                  );
+                                });
+                              return renderSubItems(item.children);
+                            })()}
                           </div>
                         </div>
                       )}
