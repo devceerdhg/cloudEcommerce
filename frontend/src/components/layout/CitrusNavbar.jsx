@@ -565,16 +565,21 @@ export function CitrusNavbar() {
                 </span>
               </button>
 
-              {/* Inline Mini Cart Dropdown */}
-              {cartBehavior === 'mini' && miniCartOpen && (
+              {/* Inline Mini Cart Dropdown (smooth open/close) */}
+              {cartBehavior === 'mini' && (
                 <div
+                  aria-hidden={!miniCartOpen}
                   style={{
                     backgroundColor: submenuBgColor,
                     borderColor: submenuBorderColor,
                     borderRadius: `${submenuRadius}px`,
                     color: submenuTextColor,
                   }}
-                  className="absolute right-0 top-[calc(100%+10px)] z-50 w-[300px] border p-3.5 shadow-2xl sm:w-[330px]"
+                  className={`absolute right-0 top-[calc(100%+10px)] z-50 w-[300px] origin-top-right border p-3.5 shadow-2xl transition-all duration-200 ease-out sm:w-[330px] ${
+                    miniCartOpen
+                      ? 'translate-y-0 scale-100 opacity-100 pointer-events-auto'
+                      : '-translate-y-2 scale-95 opacity-0 pointer-events-none'
+                  }`}
                 >
                   <div className="mb-2.5 flex items-center justify-between border-b pb-2" style={{ borderColor: submenuBorderColor }}>
                     <span className="text-xs font-extrabold">
@@ -723,8 +728,15 @@ export function CitrusNavbar() {
                         </NavLink>
                       )}
 
-                      {hasChildren && isOpen && (
-                        <div className="absolute left-0 top-full z-50 pt-1.5">
+                      {hasChildren && (
+                        <div
+                          aria-hidden={!isOpen}
+                          className={`absolute left-0 top-full z-50 pt-1.5 transition-all duration-200 ease-out ${
+                            isOpen
+                              ? 'translate-y-0 opacity-100 pointer-events-auto'
+                              : '-translate-y-1.5 opacity-0 pointer-events-none'
+                          }`}
+                        >
                           <div
                             style={{
                               backgroundColor: submenuBgColor,
@@ -798,11 +810,20 @@ export function CitrusNavbar() {
           </div>
         )}
 
-        {/* Mobile Menu (Dropdown Style) */}
-        {mobileMenuOpen && mobileMenuStyle === 'dropdown' && (
+        {/* Mobile Menu (Dropdown Style — smooth open/close) */}
+        {mobileMenuStyle === 'dropdown' && (
+          <div
+            aria-hidden={!mobileMenuOpen}
+            className={`grid overflow-hidden transition-[grid-template-rows,opacity] duration-300 ease-out md:hidden ${
+              mobileMenuOpen
+                ? 'grid-rows-[1fr] opacity-100 pointer-events-auto'
+                : 'grid-rows-[0fr] opacity-0 pointer-events-none'
+            }`}
+          >
+            <div className="min-h-0 overflow-hidden">
           <div
             style={{ backgroundColor: mobileMenuBgColor, borderColor: mobileMenuBorderColor }}
-            className="border-t px-4 py-4 md:hidden"
+            className="border-t px-4 py-4"
           >
             {mobileMenuShowSearch && (
               <form onSubmit={handleSearch} className="mb-4 flex items-center gap-2">
@@ -903,20 +924,31 @@ export function CitrusNavbar() {
               )}
             </nav>
           </div>
+            </div>
+          </div>
         )}
       </header>
 
-      {/* Mobile Slide-In Drawer */}
-      {mobileMenuOpen && mobileMenuStyle === 'slide' && (
-        <div className="fixed inset-0 z-50 flex md:hidden">
+      {/* Mobile Slide-In Drawer (smooth fade & slide) */}
+      {mobileMenuStyle === 'slide' && (
+        <div
+          aria-hidden={!mobileMenuOpen}
+          className={`fixed inset-0 z-50 flex transition-opacity duration-300 ease-out md:hidden ${
+            mobileMenuOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
+          }`}
+        >
           <div
-            className="fixed inset-0 bg-black/45 backdrop-blur-[1px]"
+            className={`fixed inset-0 bg-black/45 backdrop-blur-[1px] transition-opacity duration-300 ease-out ${
+              mobileMenuOpen ? 'opacity-100' : 'opacity-0'
+            }`}
             onClick={() => setMobileMenuOpen(false)}
             aria-hidden="true"
           />
           <aside
             style={{ backgroundColor: mobileMenuBgColor, borderColor: mobileMenuBorderColor }}
-            className="relative z-10 flex h-full w-[82%] max-w-[320px] flex-col border-r shadow-2xl"
+            className={`relative z-10 flex h-full w-[82%] max-w-[320px] flex-col border-r shadow-2xl transition-transform duration-300 ease-out ${
+              mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
+            }`}
           >
             <div
               className="flex items-center justify-between border-b px-4 py-3.5"
