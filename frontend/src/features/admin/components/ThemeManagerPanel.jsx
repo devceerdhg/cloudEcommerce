@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   Check,
   Download,
@@ -17,10 +18,11 @@ import toast from 'react-hot-toast';
 import { themeApi } from '../../../api/theme.api';
 import { useAdminMockStore } from '../../../store/adminMockStore';
 import { useConfirm } from '../../../components/common/ConfirmDialog';
-import { getInstalledThemes, getThemePackage } from '../../../themes/registry';
+import { getInstalledThemes } from '../../../themes/registry';
 
 export function ThemeManagerPanel() {
   const { confirm } = useConfirm();
+  const navigate = useNavigate();
   const siteThemeConfig = useAdminMockStore((s) => s.siteThemeConfig);
   const setActiveSiteTheme = useAdminMockStore((s) => s.setActiveSiteTheme);
 
@@ -30,9 +32,6 @@ export function ThemeManagerPanel() {
   const activeTheme = siteThemeConfig?.activeTheme || 'default';
 
   const [subTab, setSubTab] = useState('installed');
-  const [selectedCustomizerId, setSelectedCustomizerId] = useState(() =>
-    localIds.has(activeTheme) ? activeTheme : localPackages[0]?.id || 'default'
-  );
 
   // Backend synced state
   const [serverInstalled, setServerInstalled] = useState(null);
@@ -138,7 +137,6 @@ export function ThemeManagerPanel() {
     try {
       await themeApi.activate(theme.id);
       setActiveSiteTheme(theme.id);
-      setSelectedCustomizerId(theme.id);
       toast.success(`"${theme.name}" is now active!`);
       await Promise.all([fetchInstalled(), fetchMarketplace()]);
     } catch (err) {
@@ -230,12 +228,6 @@ export function ThemeManagerPanel() {
     }
   };
 
-  const selectedPkg = useMemo(
-    () => (localIds.has(selectedCustomizerId) ? getThemePackage(selectedCustomizerId) : null),
-    [localIds, selectedCustomizerId]
-  );
-  const SelectedCustomizer = selectedPkg?.Customizer || null;
-
   return (
     <div className="space-y-5">
       {/* Sub-navigation bar */}
@@ -321,7 +313,6 @@ export function ThemeManagerPanel() {
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {installedList.map((theme) => {
               const isActive = theme.active;
-              const isSelected = selectedCustomizerId === theme.id;
               const isBusy = busyThemeId === theme.id;
               const anyBusy = Boolean(busyThemeId);
               const swatches = Array.isArray(theme.previewColors) ? theme.previewColors : [];
@@ -332,8 +323,6 @@ export function ThemeManagerPanel() {
                   className={`flex flex-col overflow-hidden rounded-2xl border-2 bg-white transition ${
                     isActive
                       ? 'border-slate-900 shadow-sm'
-                      : isSelected
-                      ? 'border-indigo-400'
                       : 'border-slate-200 hover:border-slate-300'
                   }`}
                 >
@@ -407,12 +396,8 @@ export function ThemeManagerPanel() {
                       {theme.inBundle && theme.hasCustomizer && (
                         <button
                           type="button"
-                          onClick={() => setSelectedCustomizerId(theme.id)}
-                          className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold transition ${
-                            isSelected
-                              ? 'border-indigo-600 bg-indigo-50 text-indigo-700'
-                              : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
-                          }`}
+                          onClick={() => navigate(`/admin/themes/customize/${theme.id}`)}
+                          className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700"
                         >
                           <Sliders className="h-3.5 w-3.5" />
                           Customize
@@ -449,33 +434,6 @@ export function ThemeManagerPanel() {
             </div>
           )}
 
-          {/* Dynamic Per-Theme Customizer */}
-          {SelectedCustomizer ? (
-            <div className="space-y-2">
-              <div className="flex flex-wrap items-center justify-between gap-2 px-1">
-                <div className="flex items-center gap-2 text-xs font-bold text-slate-700">
-                  <Sliders className="h-3.5 w-3.5 text-indigo-600" />
-                  <span>
-                    Customizing: <span className="text-slate-900">{selectedPkg?.manifest?.name}</span>
-                  </span>
-                  {selectedPkg?.id === activeTheme ? (
-                    <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
-                      Live Theme
-                    </span>
-                  ) : (
-                    <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-500">
-                      Preview / Inactive
-                    </span>
-                  )}
-                </div>
-              </div>
-              <SelectedCustomizer />
-            </div>
-          ) : (
-            <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-6 text-center text-xs text-slate-500">
-              Select an installed theme above and click <strong>Customize</strong> to edit its dedicated settings.
-            </div>
-          )}
         </div>
       )}
 
@@ -693,14 +651,11 @@ export function ThemeManagerPanel() {
                             <button
                               type="button"
                               disabled={anyBusy}
-                              onClick={() => {
-                                setSelectedCustomizerId(theme.id);
-                                setSubTab('installed');
-                              }}
+                              onClick={() => navigate(`/admin/themes/customize/${theme.id}`)}
                               className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50"
                             >
                               <Sliders className="h-3.5 w-3.5" />
-                              Manage
+                              Customize
                             </button>
                           </>
                         ) : (

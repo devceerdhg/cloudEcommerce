@@ -169,6 +169,9 @@ const AdminPaymentsPage = lazyWithRetry(() =>
 const AdminAppearancePage = lazyWithRetry(() =>
   import('./features/admin/AdminAppearancePage').then((m) => ({ default: m.AdminAppearancePage }))
 );
+const ThemeCustomizerPage = lazyWithRetry(() =>
+  import('./features/admin/ThemeCustomizerPage').then((m) => ({ default: m.ThemeCustomizerPage }))
+);
 const AdminSettingsPage = lazyWithRetry(() =>
   import('./features/admin/AdminSettingsPage').then((m) => ({ default: m.AdminSettingsPage }))
 );
@@ -340,6 +343,19 @@ export default function App() {
     hydrateFromServer();
   }, [fetchCurrentUser, hydrateFromServer]);
 
+  // Live Theme Customizer preview bridge (same-origin iframe only)
+  useEffect(() => {
+    if (typeof window === 'undefined' || window.self === window.top) return;
+    const onMessage = (event) => {
+      if (event.origin !== window.location.origin) return;
+      if (event.data?.type === 'THEME_CUSTOMIZER_PREVIEW' && event.data?.siteThemeConfig) {
+        useAdminMockStore.setState({ siteThemeConfig: event.data.siteThemeConfig });
+      }
+    };
+    window.addEventListener('message', onMessage);
+    return () => window.removeEventListener('message', onMessage);
+  }, []);
+
   useEffect(() => {
     if (isAuthenticated) {
       syncOnLogin().catch(() => {});
@@ -390,6 +406,15 @@ export default function App() {
 
           {/* Code-split Admin Console */}
           <Route element={<ProtectedRoute allowedRoles={['ADMIN', 'STAFF']} />}>
+            <Route
+              path="/admin/themes/customize/:themeId"
+              element={permRoute(
+                <Suspense fallback={<AdminFallback />}>
+                  <ThemeCustomizerPage />
+                </Suspense>,
+                'settings.manage'
+              )}
+            />
             <Route
               path="/admin/pages/builder/:id"
               element={permRoute(
