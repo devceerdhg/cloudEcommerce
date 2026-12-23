@@ -234,6 +234,103 @@ export function CitrusHomePage() {
         </section>
       )}
 
+      {/* 1.5 Active Campaigns Showcase */}
+      {ctr.showCampaignsSection !== false && campaigns.length > 0 && (
+        <section className="mx-auto max-w-[1400px] px-4 py-8 sm:px-6 lg:px-8">
+          <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <span
+                style={{ backgroundColor: sun, color: ink }}
+                className="inline-block rounded-full px-3 py-0.5 text-[10px] font-extrabold uppercase tracking-[0.16em]"
+              >
+                {ctr.campEyebrow || 'Limited Offers'}
+              </span>
+              <h2
+                className="mt-2 font-serif text-2xl font-bold sm:text-3xl"
+                style={{ color: ctr.campTitleColor || ink }}
+              >
+                {ctr.campTitle || 'Active Campaigns & Deals'}
+              </h2>
+            </div>
+            <Link
+              to={ctr.campSeeAllUrl || '/campaigns'}
+              style={{ color: primary }}
+              className="inline-flex items-center gap-1 text-xs font-extrabold hover:underline"
+            >
+              {ctr.campSeeAllLabel || 'View All Campaigns'} <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+
+          <div className={`grid gap-5 ${campColsClass}`}>
+            {campaigns.map((camp) => {
+              const campTheme = getCampaignTheme(camp.design?.themeId);
+              const t = campTheme.tokens;
+              const bannerImg = camp.design?.bannerImageUrl || campTheme.defaultBanner;
+              const chips = summarizeCampaignRules(camp);
+
+              return (
+                <Link
+                  key={camp._id}
+                  to={`/campaign/${camp.slug}`}
+                  style={{ borderRadius: `${campRadius}px`, borderColor: line }}
+                  className="group relative flex min-h-[260px] flex-col justify-between overflow-hidden border bg-ink p-6 text-white shadow-md transition hover:-translate-y-0.5 hover:shadow-xl sm:p-8"
+                >
+                  <img
+                    loading="lazy"
+                    src={bannerImg}
+                    alt={camp.title}
+                    className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-55 transition duration-500 group-hover:scale-105"
+                  />
+                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/45 to-black/25" />
+
+                  <div className="relative z-10 flex flex-wrap items-center justify-between gap-2">
+                    <span className={`rounded-full px-3 py-1 text-[10px] font-bold uppercase tracking-wider ${t.badge}`}>
+                      {camp.design?.badgeText || camp.campaignType}
+                    </span>
+                    {ctr.campShowCountdown !== false && camp.design?.showCountdown !== false && camp.endsAt && (
+                      <CampaignCountdown endsAt={camp.endsAt} label="Ends" styleVariant="MINIMAL" />
+                    )}
+                  </div>
+
+                  <div className="relative z-10 space-y-2.5 pt-8">
+                    <h3 className="font-serif text-2xl font-bold text-white sm:text-3xl">
+                      {camp.design?.headline || camp.title}
+                    </h3>
+                    {(camp.design?.subheadline || camp.description) && (
+                      <p className="line-clamp-2 text-xs text-white/85 sm:text-sm">
+                        {camp.design?.subheadline || camp.description}
+                      </p>
+                    )}
+
+                    {chips.length > 0 && (
+                      <div className="flex flex-wrap gap-1.5">
+                        {chips.slice(0, 3).map((chip) => (
+                          <span
+                            key={chip}
+                            className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-semibold text-white backdrop-blur-xs"
+                          >
+                            <ShieldCheck className="h-3 w-3" /> {chip}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+
+                    <div className="pt-1">
+                      <span
+                        style={{ backgroundColor: accent, color: ink }}
+                        className="inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-extrabold uppercase tracking-wider shadow-xs transition group-hover:brightness-95"
+                      >
+                        {ctr.campCtaLabel || 'View Offer'} <ArrowRight className="h-3.5 w-3.5" />
+                      </span>
+                    </div>
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
       {/* 2. Vibrant Honey-Gold Ticker */}
       {ctr.showTicker !== false && (
         <div
@@ -401,103 +498,6 @@ export function CitrusHomePage() {
               </Link>
             </div>
           )}
-        </section>
-      )}
-
-      {/* 4.5 Active Campaigns Showcase */}
-      {ctr.showCampaignsSection !== false && campaigns.length > 0 && (
-        <section className="mx-auto max-w-[1400px] px-4 py-8 sm:px-6 lg:px-8">
-          <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <span
-                style={{ backgroundColor: sun, color: ink }}
-                className="inline-block rounded-full px-3 py-0.5 text-[10px] font-extrabold uppercase tracking-[0.16em]"
-              >
-                {ctr.campEyebrow || 'Limited Offers'}
-              </span>
-              <h2
-                className="mt-2 font-serif text-2xl font-bold sm:text-3xl"
-                style={{ color: ctr.campTitleColor || ink }}
-              >
-                {ctr.campTitle || 'Active Campaigns & Deals'}
-              </h2>
-            </div>
-            <Link
-              to={ctr.campSeeAllUrl || '/campaigns'}
-              style={{ color: primary }}
-              className="inline-flex items-center gap-1 text-xs font-extrabold hover:underline"
-            >
-              {ctr.campSeeAllLabel || 'View All Campaigns'} <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
-          </div>
-
-          <div className={`grid gap-5 ${campColsClass}`}>
-            {campaigns.map((camp) => {
-              const campTheme = getCampaignTheme(camp.design?.themeId);
-              const t = campTheme.tokens;
-              const bannerImg = camp.design?.bannerImageUrl || campTheme.defaultBanner;
-              const chips = summarizeCampaignRules(camp);
-
-              return (
-                <Link
-                  key={camp._id}
-                  to={`/campaign/${camp.slug}`}
-                  style={{ borderRadius: `${campRadius}px`, borderColor: line }}
-                  className="group relative flex min-h-[260px] flex-col justify-between overflow-hidden border bg-ink p-6 text-white shadow-md transition hover:-translate-y-0.5 hover:shadow-xl sm:p-8"
-                >
-                  <img
-                    loading="lazy"
-                    src={bannerImg}
-                    alt={camp.title}
-                    className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-55 transition duration-500 group-hover:scale-105"
-                  />
-                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/45 to-black/25" />
-
-                  <div className="relative z-10 flex flex-wrap items-center justify-between gap-2">
-                    <span className={`rounded-full px-3 py-1 text-[10px] font-bold uppercase tracking-wider ${t.badge}`}>
-                      {camp.design?.badgeText || camp.campaignType}
-                    </span>
-                    {ctr.campShowCountdown !== false && camp.design?.showCountdown !== false && camp.endsAt && (
-                      <CampaignCountdown endsAt={camp.endsAt} label="Ends" styleVariant="MINIMAL" />
-                    )}
-                  </div>
-
-                  <div className="relative z-10 space-y-2.5 pt-8">
-                    <h3 className="font-serif text-2xl font-bold text-white sm:text-3xl">
-                      {camp.design?.headline || camp.title}
-                    </h3>
-                    {(camp.design?.subheadline || camp.description) && (
-                      <p className="line-clamp-2 text-xs text-white/85 sm:text-sm">
-                        {camp.design?.subheadline || camp.description}
-                      </p>
-                    )}
-
-                    {chips.length > 0 && (
-                      <div className="flex flex-wrap gap-1.5">
-                        {chips.slice(0, 3).map((chip) => (
-                          <span
-                            key={chip}
-                            className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-semibold text-white backdrop-blur-xs"
-                          >
-                            <ShieldCheck className="h-3 w-3" /> {chip}
-                          </span>
-                        ))}
-                      </div>
-                    )}
-
-                    <div className="pt-1">
-                      <span
-                        style={{ backgroundColor: accent, color: ink }}
-                        className="inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-extrabold uppercase tracking-wider shadow-xs transition group-hover:brightness-95"
-                      >
-                        {ctr.campCtaLabel || 'View Offer'} <ArrowRight className="h-3.5 w-3.5" />
-                      </span>
-                    </div>
-                  </div>
-                </Link>
-              );
-            })}
-          </div>
         </section>
       )}
 
