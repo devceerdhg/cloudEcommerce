@@ -2886,19 +2886,42 @@ export default function CitrusMeadowCustomizer() {
             </label>
 
             <div>
-              <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Default Sorting</label>
-              <StyledSelect
-                value={ctr.archiveDefaultSort || 'newest'}
-                onChange={(v) => upd({ archiveDefaultSort: v })}
-                options={[
-                  { value: 'newest', label: 'Newest Harvest' },
-                  { value: 'popular', label: 'Most Popular' },
-                  { value: 'price_asc', label: 'Price: Low to High' },
-                  { value: 'price_desc', label: 'Price: High to Low' },
-                  { value: 'rating', label: 'Top Rated' },
-                ]}
-              />
+              <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Default Sorting &amp; Direction</label>
+              <div className="grid grid-cols-[1fr_auto] items-center gap-1.5">
+                <StyledSelect
+                  value={ctr.archiveDefaultSort || 'newest'}
+                  onChange={(v) => upd({ archiveDefaultSort: v })}
+                  options={[
+                    { value: 'newest', label: 'Date / Newest' },
+                    { value: 'popular', label: 'Most Popular' },
+                    { value: 'price_asc', label: 'Price: Low to High' },
+                    { value: 'price_desc', label: 'Price: High to Low' },
+                    { value: 'rating', label: 'Top Rated' },
+                  ]}
+                />
+                <button
+                  type="button"
+                  onClick={() => upd({ archiveDefaultOrder: (ctr.archiveDefaultOrder || 'desc') === 'asc' ? 'desc' : 'asc' })}
+                  className={`rounded-lg border px-2.5 py-1.5 text-[11px] font-bold transition ${
+                    (ctr.archiveDefaultOrder || 'desc') === 'asc'
+                      ? 'border-amber-300 bg-amber-50 text-amber-800'
+                      : 'border-[#5F9C3F]/40 bg-[#EFF5E8] text-[#45782B]'
+                  }`}
+                >
+                  {(ctr.archiveDefaultOrder || 'desc') === 'asc' ? 'Asc ↑' : 'Desc ↓'}
+                </button>
+              </div>
             </div>
+
+            <label className="flex cursor-pointer items-center justify-between rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-700">
+              <span>In-Stock Products Only by Default</span>
+              <input type="checkbox" checked={Boolean(ctr.archiveDefaultInStockOnly)} onChange={(e) => upd({ archiveDefaultInStockOnly: e.target.checked })} />
+            </label>
+
+            <label className="flex cursor-pointer items-center justify-between rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-700">
+              <span>Show Only Parent Categories in Chips</span>
+              <input type="checkbox" checked={Boolean(ctr.archiveOnlyRootChips)} onChange={(e) => upd({ archiveOnlyRootChips: e.target.checked })} />
+            </label>
           </SectionCard>
 
           {/* 4. Card Typography & Empty State */}

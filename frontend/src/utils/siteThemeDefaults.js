@@ -908,6 +908,9 @@ export const DEFAULT_CITRUS_CONFIG = {
   archiveCardStyle: 'theme-default', // 'theme-default' | 'default' | 'action-buttons' | 'editorial-overlay' | 'compact-dual'
   archiveShowSort: true,
   archiveDefaultSort: 'newest',
+  archiveDefaultOrder: 'desc', // 'desc' | 'asc'
+  archiveDefaultInStockOnly: false,
+  archiveOnlyRootChips: false,
   archiveCardTitleSize: 14,
   archiveCardPriceSize: 15,
   archiveEmptyTitle: 'No matching pieces',

@@ -92,8 +92,9 @@ export function ShopPage() {
     brand: searchParams.get('brand') || '',
     minPrice: searchParams.get('minPrice') || '',
     maxPrice: searchParams.get('maxPrice') || '',
-    inStock: searchParams.get('inStock') || '',
+    inStock: searchParams.get('inStock') || (isCitrus && ctr.archiveDefaultInStockOnly ? 'true' : ''),
     sort: searchParams.get('sort') || (isCitrus ? ctr.archiveDefaultSort || 'newest' : 'newest'),
+    order: isCitrus && !searchParams.get('sort') ? ctr.archiveDefaultOrder || undefined : undefined,
     limit: isCitrus ? Math.max(4, Math.min(48, Number(ctr.archiveProductsPerPage) || 12)) : 12,
   };
 
@@ -648,7 +649,7 @@ export function ShopPage() {
               >
                 All Harvest ({pagination.total})
               </Link>
-              {categories.map((cat) => {
+              {(isCitrus && ctr.archiveOnlyRootChips ? categories.filter((c) => !c.parentId) : categories).map((cat) => {
                 const isAct = filters.category === cat.slug;
                 return (
                   <Link
@@ -851,7 +852,7 @@ export function ShopPage() {
               >
                 {ctr.archiveAllChipLabel || 'All Fresh'} ({pagination.total})
               </Link>
-              {categories.map((cat) => {
+              {(isCitrus && ctr.archiveOnlyRootChips ? categories.filter((c) => !c.parentId) : categories).map((cat) => {
                 const isAct = filters.category === cat.slug;
                 return (
                   <Link
@@ -1000,7 +1001,7 @@ export function ShopPage() {
               >
                 All ({pagination.total})
               </Link>
-              {categories.map((cat) => {
+              {(isCitrus && ctr.archiveOnlyRootChips ? categories.filter((c) => !c.parentId) : categories).map((cat) => {
                 const isAct = filters.category === cat.slug;
                 return (
                   <Link
