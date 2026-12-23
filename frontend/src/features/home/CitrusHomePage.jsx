@@ -234,7 +234,30 @@ export function CitrusHomePage() {
         </section>
       )}
 
-      {/* 1.5 Active Campaigns Showcase */}
+      {/* 2. Vibrant Honey-Gold Ticker */}
+      {ctr.showTicker !== false && (
+        <div
+          style={{
+            backgroundColor: ctr.tickerBgColor || accent,
+            color: ctr.tickerTextColor || ink,
+          }}
+          className="mt-7 overflow-hidden py-3 font-extrabold"
+        >
+          <div
+            style={{ animation: `marquee ${tickerDuration}s linear infinite` }}
+            className="flex w-max items-center gap-10 whitespace-nowrap text-[11px] uppercase tracking-[0.22em]"
+          >
+            {[0, 1, 2].map((i) => (
+              <span key={i} className="inline-flex items-center gap-2">
+                {TickerIcon && <TickerIcon className="h-3.5 w-3.5" />}
+                {ctr.tickerText || DEFAULT_CITRUS_CONFIG.tickerText}
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* 2.5 Active Campaigns Showcase */}
       {ctr.showCampaignsSection !== false && campaigns.length > 0 && (
         <section className="mx-auto max-w-[1400px] px-4 py-8 sm:px-6 lg:px-8">
           <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
@@ -329,29 +352,6 @@ export function CitrusHomePage() {
             })}
           </div>
         </section>
-      )}
-
-      {/* 2. Vibrant Honey-Gold Ticker */}
-      {ctr.showTicker !== false && (
-        <div
-          style={{
-            backgroundColor: ctr.tickerBgColor || accent,
-            color: ctr.tickerTextColor || ink,
-          }}
-          className="mt-7 overflow-hidden py-3 font-extrabold"
-        >
-          <div
-            style={{ animation: `marquee ${tickerDuration}s linear infinite` }}
-            className="flex w-max items-center gap-10 whitespace-nowrap text-[11px] uppercase tracking-[0.22em]"
-          >
-            {[0, 1, 2].map((i) => (
-              <span key={i} className="inline-flex items-center gap-2">
-                {TickerIcon && <TickerIcon className="h-3.5 w-3.5" />}
-                {ctr.tickerText || DEFAULT_CITRUS_CONFIG.tickerText}
-              </span>
-            ))}
-          </div>
-        </div>
       )}
 
       {/* 3. Fresh Market Categories */}
