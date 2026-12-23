@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ExternalLink, Palette, RotateCcw } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAdminMockStore } from '../../store/adminMockStore';
+import { useConfirm } from '../../components/common/ConfirmDialog';
 import { PRESETS, DEFAULTS } from './defaults';
 
 function ColorField({ label, value, fallback, onChange }) {
@@ -36,6 +37,7 @@ function SectionCard({ title, children }) {
 }
 
 export default function CitrusMeadowCustomizer() {
+  const { confirm } = useConfirm();
   const [tab, setTab] = useState('header');
   const siteThemeConfig = useAdminMockStore((s) => s.siteThemeConfig);
   const updateCitrusConfig = useAdminMockStore((s) => s.updateCitrusConfig);
@@ -57,11 +59,19 @@ export default function CitrusMeadowCustomizer() {
         </div>
         <button
           type="button"
-          onClick={() => {
+          onClick={async () => {
+            const ok = await confirm({
+              title: 'Reset Citrus Meadow to default?',
+              message:
+                'All customized colors, header/footer styles, menus, archive, and product settings for Citrus Meadow will be restored to their default values.',
+              confirmLabel: 'Reset to Default',
+              danger: true,
+            });
+            if (!ok) return;
             resetCitrusConfig();
             toast.success('Citrus Meadow restored to defaults');
           }}
-          className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-50"
+          className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 hover:bg-rose-50 hover:border-rose-200 hover:text-rose-700"
         >
           <RotateCcw className="h-3 w-3" />
           <span>Reset</span>

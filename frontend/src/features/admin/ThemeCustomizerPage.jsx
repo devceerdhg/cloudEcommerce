@@ -19,6 +19,7 @@ import toast from 'react-hot-toast';
 import { useAdminMockStore } from '../../store/adminMockStore';
 import { storeConfigApi } from '../../api/storeConfig.api';
 import { themeApi } from '../../api/theme.api';
+import { useConfirm } from '../../components/common/ConfirmDialog';
 import { getInstalledThemes, getThemePackage, isThemeInstalled } from '../../themes/registry';
 
 const PREVIEW_PAGES = [
@@ -37,6 +38,7 @@ const VIEWPORTS = [
 export function ThemeCustomizerPage() {
   const { themeId } = useParams();
   const navigate = useNavigate();
+  const { confirm } = useConfirm();
   const iframeRef = useRef(null);
 
   const siteThemeConfig = useAdminMockStore((s) => s.siteThemeConfig);
@@ -58,6 +60,45 @@ export function ThemeCustomizerPage() {
   const [activating, setActivating] = useState(false);
   const [iframeKey, setIframeKey] = useState(0);
   const [iframeLoading, setIframeLoading] = useState(true);
+
+  const initialSnapshotRef = useRef(null);
+  if (initialSnapshotRef.current === null && siteThemeConfig) {
+    initialSnapshotRef.current = JSON.stringify(siteThemeConfig);
+  }
+  const currentSnapshot = useMemo(
+    () => (siteThemeConfig ? JSON.stringify(siteThemeConfig) : ''),
+    [siteThemeConfig]
+  );
+  const isDirty = Boolean(
+    initialSnapshotRef.current !== null &&
+      currentSnapshot &&
+      currentSnapshot !== initialSnapshotRef.current
+  );
+
+  // Warn before browser refresh / tab close when there are unsaved edits
+  useEffect(() => {
+    if (!isDirty) return;
+    const handleBeforeUnload = (e) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [isDirty]);
+
+  const handleBack = async () => {
+    if (isDirty) {
+      const ok = await confirm({
+        title: 'Leave without saving?',
+        message:
+          'You have unsaved theme changes. Are you sure you want to leave this page?',
+        confirmLabel: 'Leave Page',
+        danger: true,
+      });
+      if (!ok) return;
+    }
+    navigate('/admin/appearance');
+  };
 
   // Build preview config that temporarily previews the theme being customized
   // without changing the real live storefront for shoppers until Activated.
@@ -105,6 +146,7 @@ export function ThemeCustomizerPage() {
     setSaving(true);
     try {
       await storeConfigApi.updateConfig({ siteThemeConfig });
+      initialSnapshotRef.current = JSON.stringify(siteThemeConfig || {});
       toast.success('Theme settings saved');
       pushPreviewToIframe();
     } catch (err) {
@@ -117,11 +159,11 @@ export function ThemeCustomizerPage() {
   const handleActivate = async () => {
     setActivating(true);
     try {
-      await storeConfigApi.updateConfig({
-        siteThemeConfig: { ...(siteThemeConfig || {}), activeTheme: targetId },
-      });
+      const nextCfg = { ...(siteThemeConfig || {}), activeTheme: targetId };
+      await storeConfigApi.updateConfig({ siteThemeConfig: nextCfg });
       await themeApi.activate(targetId);
       setActiveSiteTheme(targetId);
+      initialSnapshotRef.current = JSON.stringify(nextCfg);
       toast.success(`"${pkg?.manifest?.name || targetId}" is now live!`);
       handleRefreshPreview();
     } catch (err) {
@@ -159,7 +201,7 @@ export function ThemeCustomizerPage() {
         <div className="flex min-w-0 items-center gap-2.5">
           <button
             type="button"
-            onClick={() => navigate('/admin/appearance')}
+            onClick={handleBack}
             className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 transition hover:bg-slate-50"
             title="Back to Store Themes"
           >
@@ -200,6 +242,11 @@ export function ThemeCustomizerPage() {
               ) : (
                 <span className="shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800">
                   Preview
+                </span>
+              )}
+              {isDirty && (
+                <span className="hidden shrink-0 rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-bold text-rose-700 sm:inline">
+                  Unsaved
                 </span>
               )}
             </div>

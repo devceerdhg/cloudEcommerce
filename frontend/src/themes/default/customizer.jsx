@@ -1,9 +1,11 @@
 import { RotateCcw, Palette } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAdminMockStore } from '../../store/adminMockStore';
+import { useConfirm } from '../../components/common/ConfirmDialog';
 import { PRESETS, DEFAULTS } from './defaults';
 
 export default function RoseEditorialCustomizer() {
+  const { confirm } = useConfirm();
   const siteThemeConfig = useAdminMockStore((s) => s.siteThemeConfig);
   const updateRoseConfig = useAdminMockStore((s) => s.updateRoseConfig);
   const applyRoseColorPreset = useAdminMockStore((s) => s.applyRoseColorPreset);
@@ -25,11 +27,19 @@ export default function RoseEditorialCustomizer() {
         </div>
         <button
           type="button"
-          onClick={() => {
+          onClick={async () => {
+            const ok = await confirm({
+              title: 'Reset Rose Editorial to default?',
+              message:
+                'All customized colors, announcement text, hotline, and typography settings for Rose Editorial will be restored to default.',
+              confirmLabel: 'Reset to Default',
+              danger: true,
+            });
+            if (!ok) return;
             resetRoseConfig();
             toast.success('Rose Editorial restored to defaults');
           }}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+          className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700"
         >
           <RotateCcw className="h-3.5 w-3.5" />
           <span>Reset</span>
