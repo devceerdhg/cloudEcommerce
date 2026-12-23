@@ -645,10 +645,61 @@ export const DEFAULT_CITRUS_CONFIG = {
   sunColor: '#FFE134',
   glowColor: '#FFF347',
   canvasColor: '#FAFBF2',
+  surfaceColor: '#FFFFFF',
   tintColor: '#EFF5E8',
   inkColor: '#1F3314',
   mutedColor: '#4E6542',
   lineColor: '#D6E4C9',
+
+  // Global Layout & Container
+  globalContainerMaxWidth: 1280,
+
+  // Global Typography
+  globalBodyFont: 'DM Sans',
+  globalHeadingFont: 'DM Sans',
+  globalBodySize: 15,
+  globalBodyWeight: '420',
+  globalBodyLineHeight: 1.6,
+  globalBodyColor: '',
+  globalLinkColor: '#5F9C3F',
+  globalLinkHoverColor: '#45782B',
+  globalTypography: {
+    h1: { fontFamily: '', fontSize: 40, fontWeight: '700', lineHeight: 1.15, letterSpacing: -0.02, color: '' },
+    h2: { fontFamily: '', fontSize: 30, fontWeight: '700', lineHeight: 1.22, letterSpacing: -0.015, color: '' },
+    h3: { fontFamily: '', fontSize: 22, fontWeight: '650', lineHeight: 1.28, letterSpacing: -0.01, color: '' },
+    h4: { fontFamily: '', fontSize: 18, fontWeight: '600', lineHeight: 1.35, letterSpacing: 0, color: '' },
+    p: { fontFamily: '', fontSize: 15, fontWeight: '420', lineHeight: 1.6, letterSpacing: 0, color: '' },
+  },
+
+  // Global Components
+  globalBtnPrimaryBg: '#5F9C3F',
+  globalBtnPrimaryText: '#FFFFFF',
+  globalBtnPrimaryHoverBg: '#45782B',
+  globalBtnPrimaryRadius: 12,
+  globalBtnPrimaryFontSize: 14,
+  globalBtnPrimaryFontWeight: '600',
+  globalBtnSecondaryBg: '#FFFFFF',
+  globalBtnSecondaryText: '#1F3314',
+  globalBtnSecondaryBorder: '#D6E4C9',
+  globalBtnSecondaryRadius: 12,
+
+  globalCardBg: '#FFFFFF',
+  globalCardBorderColor: '#D6E4C9',
+  globalCardBorderWidth: 1,
+  globalCardRadius: 16,
+  globalCardShadow: 'soft', // 'none' | 'soft' | 'medium' | 'strong'
+
+  globalInputBg: '#FFFFFF',
+  globalInputText: '#1F3314',
+  globalInputBorderColor: '#D6E4C9',
+  globalInputFocusBorderColor: '#5F9C3F',
+  globalInputRadius: 12,
+  globalInputFontSize: 14,
+
+  globalBadgeBg: '#F5BD1E',
+  globalBadgeText: '#1F3314',
+  globalBadgeRadius: 999,
+  globalBadgeFontSize: 11,
 
   // Header & Copy
   announcementText: 'FRESH FARM HARVEST · FREE DELIVERY OVER ৳1,500 · 100% ORGANIC & NATURAL',

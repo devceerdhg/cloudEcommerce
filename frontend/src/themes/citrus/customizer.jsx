@@ -9,6 +9,12 @@ import { useConfirm } from '../../components/common/ConfirmDialog';
 import { IconPickerButton, StyledSelect } from '../../components/common/StyledControls';
 import { MediaPickerModal } from '../../features/admin/components/MediaPickerModal';
 import { PRESETS, DEFAULTS } from './defaults';
+import {
+  CITRUS_BASE_FONT_OPTIONS,
+  CITRUS_FONT_OPTIONS,
+  CITRUS_SHADOW_OPTIONS,
+  CITRUS_WEIGHT_OPTIONS,
+} from './globalStyles';
 
 function ColorField({ label, value, fallback, onChange }) {
   return (
@@ -43,7 +49,8 @@ function SectionCard({ title, children }) {
 
 export default function CitrusMeadowCustomizer() {
   const { confirm } = useConfirm();
-  const [tab, setTab] = useState('header');
+  const [tab, setTab] = useState('global');
+  const [typoTag, setTypoTag] = useState('h1');
   const [uploadingLogo, setUploadingLogo] = useState(false);
   const [uploadingPayment, setUploadingPayment] = useState(false);
   const [mediaTarget, setMediaTarget] = useState(null); // 'footerLogo' | 'paymentLogo' | null
@@ -56,6 +63,14 @@ export default function CitrusMeadowCustomizer() {
 
   const ctr = { ...DEFAULTS, ...(siteThemeConfig?.citrus || {}) };
   const upd = (patch) => updateCitrusConfig(patch);
+  const typo = ctr.globalTypography || DEFAULTS.globalTypography || {};
+  const updTypo = (tag, patch) =>
+    upd({
+      globalTypography: {
+        ...typo,
+        [tag]: { ...(DEFAULTS.globalTypography?.[tag] || {}), ...(typo[tag] || {}), ...patch },
+      },
+    });
 
   // Dynamically load ALL Menu Groups (including custom ones created in /admin/menus)
   const { data: cmsBootstrap } = useQuery({
@@ -119,7 +134,8 @@ export default function CitrusMeadowCustomizer() {
       {/* Tabs */}
       <div className="flex flex-wrap gap-1.5">
         {[
-          { id: 'home', label: 'Colors & Home' },
+          { id: 'global', label: 'Global' },
+          { id: 'home', label: 'Home' },
           { id: 'header', label: 'Header' },
           { id: 'footer', label: 'Footer' },
           { id: 'archive', label: 'Archive' },
@@ -141,40 +157,441 @@ export default function CitrusMeadowCustomizer() {
         ))}
       </div>
 
-      {/* COLORS & HOME */}
-      {tab === 'home' && (
+      {/* GLOBAL CUSTOMIZATION */}
+      {tab === 'global' && (
         <div className="space-y-3.5">
-          <div className="grid gap-2.5">
-            {PRESETS.map((preset) => {
-              const isSelected = ctr.presetId === preset.id;
-              return (
+          {/* 1. Quick Color Presets */}
+          <SectionCard title="Color Presets">
+            <div className="grid gap-2">
+              {PRESETS.map((preset) => {
+                const isSelected = ctr.presetId === preset.id;
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    onClick={() => {
+                      applyCitrusColorPreset(preset.id);
+                      toast.success(`Applied "${preset.name}"`);
+                    }}
+                    className={`rounded-xl border-2 p-2.5 text-left transition ${
+                      isSelected ? 'border-[#5F9C3F] bg-[#EFF5E8]/60' : 'border-slate-200 bg-white hover:border-slate-300'
+                    }`}
+                  >
+                    <div className="flex items-center gap-1.5">
+                      {[preset.primaryColor, preset.secondaryColor, preset.accentColor, preset.sunColor, preset.glowColor].map((hex) => (
+                        <span
+                          key={hex}
+                          className="h-3.5 w-3.5 rounded-full border border-slate-300"
+                          style={{ backgroundColor: hex }}
+                        />
+                      ))}
+                    </div>
+                    <p className="mt-1.5 text-xs font-bold text-slate-900">{preset.name}</p>
+                    <p className="text-[10px] text-slate-500">{preset.desc}</p>
+                  </button>
+                );
+              })}
+            </div>
+          </SectionCard>
+
+          {/* 2. Global Palette Colors */}
+          <SectionCard title="Global Colors">
+            <div className="grid grid-cols-2 gap-2">
+              <ColorField label="Primary Brand" value={ctr.primaryColor} fallback="#5F9C3F" onChange={(v) => upd({ primaryColor: v })} />
+              <ColorField label="Primary Dark" value={ctr.primaryDarkColor} fallback="#45782B" onChange={(v) => upd({ primaryDarkColor: v })} />
+              <ColorField label="Secondary" value={ctr.secondaryColor} fallback="#7BB662" onChange={(v) => upd({ secondaryColor: v })} />
+              <ColorField label="Accent / Promo" value={ctr.accentColor} fallback="#F5BD1E" onChange={(v) => upd({ accentColor: v })} />
+              <ColorField label="Page Canvas" value={ctr.canvasColor} fallback="#FAFBF2" onChange={(v) => upd({ canvasColor: v })} />
+              <ColorField label="Surface / Card" value={ctr.surfaceColor} fallback="#FFFFFF" onChange={(v) => upd({ surfaceColor: v })} />
+              <ColorField label="Soft Tint" value={ctr.tintColor} fallback="#EFF5E8" onChange={(v) => upd({ tintColor: v })} />
+              <ColorField label="Border / Line" value={ctr.lineColor} fallback="#D6E4C9" onChange={(v) => upd({ lineColor: v })} />
+              <ColorField label="Primary Ink" value={ctr.inkColor} fallback="#1F3314" onChange={(v) => upd({ inkColor: v })} />
+              <ColorField label="Muted Text" value={ctr.mutedColor} fallback="#4E6542" onChange={(v) => upd({ mutedColor: v })} />
+              <ColorField label="Sun Highlight" value={ctr.sunColor} fallback="#FFE134" onChange={(v) => upd({ sunColor: v })} />
+              <ColorField label="Glow Highlight" value={ctr.glowColor} fallback="#FFF347" onChange={(v) => upd({ glowColor: v })} />
+            </div>
+          </SectionCard>
+
+          {/* 3. Global Layout & Base Typography */}
+          <SectionCard title="Base Typography & Layout">
+            <div className="grid grid-cols-1 gap-2.5">
+              <div>
+                <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Global Body Font</label>
+                <StyledSelect
+                  value={ctr.globalBodyFont || 'DM Sans'}
+                  onChange={(v) => upd({ globalBodyFont: v })}
+                  options={CITRUS_BASE_FONT_OPTIONS}
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Global Heading Font</label>
+                <StyledSelect
+                  value={ctr.globalHeadingFont || 'DM Sans'}
+                  onChange={(v) => upd({ globalHeadingFont: v })}
+                  options={CITRUS_BASE_FONT_OPTIONS}
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Body Size (px)</label>
+                <input
+                  type="number"
+                  min={12}
+                  max={22}
+                  value={ctr.globalBodySize ?? 15}
+                  onChange={(e) => upd({ globalBodySize: Number(e.target.value) || 15 })}
+                  className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs outline-none focus:border-[#5F9C3F]"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Line Height</label>
+                <input
+                  type="number"
+                  min={1.1}
+                  max={2.2}
+                  step={0.05}
+                  value={ctr.globalBodyLineHeight ?? 1.6}
+                  onChange={(e) => upd({ globalBodyLineHeight: Number(e.target.value) || 1.6 })}
+                  className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs outline-none focus:border-[#5F9C3F]"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Body Weight</label>
+                <StyledSelect
+                  value={String(ctr.globalBodyWeight || '420')}
+                  onChange={(v) => upd({ globalBodyWeight: v })}
+                  options={CITRUS_WEIGHT_OPTIONS}
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Container Width</label>
+                <StyledSelect
+                  value={String(ctr.globalContainerMaxWidth || 1280)}
+                  onChange={(v) => upd({ globalContainerMaxWidth: Number(v) || 1280 })}
+                  options={[
+                    { value: '1140', label: '1140px (Compact)' },
+                    { value: '1200', label: '1200px (Standard)' },
+                    { value: '1280', label: '1280px (Default)' },
+                    { value: '1360', label: '1360px (Wide)' },
+                    { value: '1440', label: '1440px (Extra Wide)' },
+                    { value: '1536', label: '1536px (Full Grid)' },
+                  ]}
+                />
+              </div>
+            </div>
+
+            <ColorField label="Global Body Text Override" value={ctr.globalBodyColor} fallback={ctr.inkColor || '#1F3314'} onChange={(v) => upd({ globalBodyColor: v })} />
+          </SectionCard>
+
+          {/* 4. Typography by Tag (H1–H4, Paragraph, Links) */}
+          <SectionCard title="Typography by Tag">
+            <div className="flex flex-wrap gap-1.5">
+              {[
+                { id: 'h1', label: 'H1' },
+                { id: 'h2', label: 'H2' },
+                { id: 'h3', label: 'H3' },
+                { id: 'h4', label: 'H4' },
+                { id: 'p', label: 'Paragraph' },
+                { id: 'links', label: 'Links' },
+              ].map((item) => (
                 <button
-                  key={preset.id}
+                  key={item.id}
                   type="button"
-                  onClick={() => {
-                    applyCitrusColorPreset(preset.id);
-                    toast.success(`Applied "${preset.name}"`);
-                  }}
-                  className={`rounded-xl border-2 p-2.5 text-left transition ${
-                    isSelected ? 'border-[#5F9C3F] bg-[#EFF5E8]/60' : 'border-slate-200 hover:border-slate-300'
+                  onClick={() => setTypoTag(item.id)}
+                  className={`rounded-lg px-2.5 py-1 text-[10.5px] font-bold transition ${
+                    typoTag === item.id
+                      ? 'bg-slate-900 text-white'
+                      : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-100'
                   }`}
                 >
-                  <div className="flex items-center gap-1.5">
-                    {[preset.primaryColor, preset.secondaryColor, preset.accentColor, preset.sunColor, preset.glowColor].map((hex) => (
-                      <span
-                        key={hex}
-                        className="h-3.5 w-3.5 rounded-full border border-slate-300"
-                        style={{ backgroundColor: hex }}
-                      />
-                    ))}
-                  </div>
-                  <p className="mt-1.5 text-xs font-bold text-slate-900">{preset.name}</p>
-                  <p className="text-[10px] text-slate-500">{preset.desc}</p>
+                  {item.label}
                 </button>
-              );
-            })}
-          </div>
+              ))}
+            </div>
 
+            {typoTag === 'links' ? (
+              <div className="space-y-2.5 pt-1">
+                <div className="grid grid-cols-2 gap-2">
+                  <ColorField label="Link Color" value={ctr.globalLinkColor} fallback="#5F9C3F" onChange={(v) => upd({ globalLinkColor: v })} />
+                  <ColorField label="Link Hover" value={ctr.globalLinkHoverColor} fallback="#45782B" onChange={(v) => upd({ globalLinkHoverColor: v })} />
+                </div>
+                <div className="rounded-lg border border-slate-200 bg-white p-2.5 text-xs">
+                  Sample link:{' '}
+                  <span className="font-semibold underline" style={{ color: ctr.globalLinkColor || '#5F9C3F' }}>
+                    Explore Fresh Products →
+                  </span>
+                </div>
+              </div>
+            ) : (() => {
+              const cur = { ...(DEFAULTS.globalTypography?.[typoTag] || {}), ...(typo[typoTag] || {}) };
+              return (
+                <div className="space-y-2.5 pt-1">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10.5px] font-bold uppercase tracking-wide text-slate-500">
+                      Editing &lt;{typoTag}&gt;
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => updTypo(typoTag, DEFAULTS.globalTypography?.[typoTag] || {})}
+                      className="text-[10px] font-semibold text-slate-500 hover:text-rose-600"
+                    >
+                      Reset &lt;{typoTag}&gt;
+                    </button>
+                  </div>
+
+                  <div>
+                    <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Font Family</label>
+                    <StyledSelect
+                      value={cur.fontFamily || ''}
+                      onChange={(v) => updTypo(typoTag, { fontFamily: v })}
+                      options={CITRUS_FONT_OPTIONS}
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Size (px)</label>
+                      <input
+                        type="number"
+                        min={10}
+                        max={84}
+                        value={cur.fontSize ?? 16}
+                        onChange={(e) => updTypo(typoTag, { fontSize: Number(e.target.value) || 16 })}
+                        className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs outline-none focus:border-[#5F9C3F]"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Weight</label>
+                      <StyledSelect
+                        value={String(cur.fontWeight || '600')}
+                        onChange={(v) => updTypo(typoTag, { fontWeight: v })}
+                        options={CITRUS_WEIGHT_OPTIONS}
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Line Height</label>
+                      <input
+                        type="number"
+                        min={0.9}
+                        max={2.4}
+                        step={0.05}
+                        value={cur.lineHeight ?? 1.25}
+                        onChange={(e) => updTypo(typoTag, { lineHeight: Number(e.target.value) || 1.25 })}
+                        className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs outline-none focus:border-[#5F9C3F]"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Letter Spacing (em)</label>
+                      <input
+                        type="number"
+                        min={-0.1}
+                        max={0.25}
+                        step={0.005}
+                        value={cur.letterSpacing ?? 0}
+                        onChange={(e) => updTypo(typoTag, { letterSpacing: Number(e.target.value) })}
+                        className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs outline-none focus:border-[#5F9C3F]"
+                      />
+                    </div>
+                  </div>
+
+                  <ColorField
+                    label="Text Color"
+                    value={cur.color}
+                    fallback={ctr.inkColor || '#1F3314'}
+                    onChange={(v) => updTypo(typoTag, { color: v })}
+                  />
+
+                  <div className="overflow-hidden rounded-lg border border-slate-200 bg-white p-2.5">
+                    <span
+                      style={{
+                        fontFamily: cur.fontFamily
+                          ? `"${cur.fontFamily}", "Hind Siliguri", sans-serif`
+                          : `"${typoTag === 'p' ? ctr.globalBodyFont : ctr.globalHeadingFont || 'DM Sans'}", "Hind Siliguri", sans-serif`,
+                        fontSize: `${Math.min(Number(cur.fontSize) || 16, 28)}px`,
+                        fontWeight: cur.fontWeight || '600',
+                        lineHeight: cur.lineHeight || 1.25,
+                        letterSpacing: `${Number(cur.letterSpacing) || 0}em`,
+                        color: cur.color || ctr.inkColor || '#1F3314',
+                      }}
+                    >
+                      Fresh Organic · বাংলা টেক্সট
+                    </span>
+                  </div>
+                </div>
+              );
+            })()}
+          </SectionCard>
+
+          {/* 5. Global Buttons */}
+          <SectionCard title="Global Buttons">
+            <p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">Primary Button</p>
+            <div className="grid grid-cols-2 gap-2">
+              <ColorField label="Bg Color" value={ctr.globalBtnPrimaryBg} fallback="#5F9C3F" onChange={(v) => upd({ globalBtnPrimaryBg: v })} />
+              <ColorField label="Text Color" value={ctr.globalBtnPrimaryText} fallback="#FFFFFF" onChange={(v) => upd({ globalBtnPrimaryText: v })} />
+              <ColorField label="Hover Bg" value={ctr.globalBtnPrimaryHoverBg} fallback="#45782B" onChange={(v) => upd({ globalBtnPrimaryHoverBg: v })} />
+              <div>
+                <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Radius (px)</label>
+                <input
+                  type="number"
+                  min={0}
+                  max={999}
+                  value={ctr.globalBtnPrimaryRadius ?? 12}
+                  onChange={(e) => upd({ globalBtnPrimaryRadius: Number(e.target.value) })}
+                  className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs outline-none focus:border-[#5F9C3F]"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Font Size (px)</label>
+                <input
+                  type="number"
+                  min={11}
+                  max={22}
+                  value={ctr.globalBtnPrimaryFontSize ?? 14}
+                  onChange={(e) => upd({ globalBtnPrimaryFontSize: Number(e.target.value) || 14 })}
+                  className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs outline-none focus:border-[#5F9C3F]"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Font Weight</label>
+                <StyledSelect
+                  value={String(ctr.globalBtnPrimaryFontWeight || '600')}
+                  onChange={(v) => upd({ globalBtnPrimaryFontWeight: v })}
+                  options={CITRUS_WEIGHT_OPTIONS}
+                />
+              </div>
+            </div>
+
+            <div className="border-t border-slate-200 pt-2.5">
+              <p className="mb-2 text-[10px] font-bold uppercase tracking-wide text-slate-500">Secondary Button</p>
+              <div className="grid grid-cols-2 gap-2">
+                <ColorField label="Bg Color" value={ctr.globalBtnSecondaryBg} fallback="#FFFFFF" onChange={(v) => upd({ globalBtnSecondaryBg: v })} />
+                <ColorField label="Text Color" value={ctr.globalBtnSecondaryText} fallback="#1F3314" onChange={(v) => upd({ globalBtnSecondaryText: v })} />
+                <ColorField label="Border Color" value={ctr.globalBtnSecondaryBorder} fallback="#D6E4C9" onChange={(v) => upd({ globalBtnSecondaryBorder: v })} />
+                <div>
+                  <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Radius (px)</label>
+                  <input
+                    type="number"
+                    min={0}
+                    max={999}
+                    value={ctr.globalBtnSecondaryRadius ?? 12}
+                    onChange={(e) => upd({ globalBtnSecondaryRadius: Number(e.target.value) })}
+                    className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs outline-none focus:border-[#5F9C3F]"
+                  />
+                </div>
+              </div>
+            </div>
+          </SectionCard>
+
+          {/* 6. Global Cards & Surfaces */}
+          <SectionCard title="Global Cards & Containers">
+            <div className="grid grid-cols-2 gap-2">
+              <ColorField label="Card Bg" value={ctr.globalCardBg} fallback="#FFFFFF" onChange={(v) => upd({ globalCardBg: v })} />
+              <ColorField label="Card Border" value={ctr.globalCardBorderColor} fallback="#D6E4C9" onChange={(v) => upd({ globalCardBorderColor: v })} />
+              <div>
+                <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Border Width (px)</label>
+                <input
+                  type="number"
+                  min={0}
+                  max={6}
+                  value={ctr.globalCardBorderWidth ?? 1}
+                  onChange={(e) => upd({ globalCardBorderWidth: Number(e.target.value) })}
+                  className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs outline-none focus:border-[#5F9C3F]"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Border Radius (px)</label>
+                <input
+                  type="number"
+                  min={0}
+                  max={40}
+                  value={ctr.globalCardRadius ?? 16}
+                  onChange={(e) => upd({ globalCardRadius: Number(e.target.value) })}
+                  className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs outline-none focus:border-[#5F9C3F]"
+                />
+              </div>
+            </div>
+            <div>
+              <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Card Shadow</label>
+              <StyledSelect
+                value={ctr.globalCardShadow || 'soft'}
+                onChange={(v) => upd({ globalCardShadow: v })}
+                options={CITRUS_SHADOW_OPTIONS}
+              />
+            </div>
+          </SectionCard>
+
+          {/* 7. Global Inputs & Form Controls */}
+          <SectionCard title="Global Inputs & Forms">
+            <div className="grid grid-cols-2 gap-2">
+              <ColorField label="Input Bg" value={ctr.globalInputBg} fallback="#FFFFFF" onChange={(v) => upd({ globalInputBg: v })} />
+              <ColorField label="Input Text" value={ctr.globalInputText} fallback="#1F3314" onChange={(v) => upd({ globalInputText: v })} />
+              <ColorField label="Border Color" value={ctr.globalInputBorderColor} fallback="#D6E4C9" onChange={(v) => upd({ globalInputBorderColor: v })} />
+              <ColorField label="Focus Border" value={ctr.globalInputFocusBorderColor} fallback="#5F9C3F" onChange={(v) => upd({ globalInputFocusBorderColor: v })} />
+              <div>
+                <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Radius (px)</label>
+                <input
+                  type="number"
+                  min={0}
+                  max={999}
+                  value={ctr.globalInputRadius ?? 12}
+                  onChange={(e) => upd({ globalInputRadius: Number(e.target.value) })}
+                  className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs outline-none focus:border-[#5F9C3F]"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Font Size (px)</label>
+                <input
+                  type="number"
+                  min={11}
+                  max={20}
+                  value={ctr.globalInputFontSize ?? 14}
+                  onChange={(e) => upd({ globalInputFontSize: Number(e.target.value) || 14 })}
+                  className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs outline-none focus:border-[#5F9C3F]"
+                />
+              </div>
+            </div>
+          </SectionCard>
+
+          {/* 8. Global Badges & Pills */}
+          <SectionCard title="Global Badges & Pills">
+            <div className="grid grid-cols-2 gap-2">
+              <ColorField label="Badge Bg" value={ctr.globalBadgeBg} fallback="#F5BD1E" onChange={(v) => upd({ globalBadgeBg: v })} />
+              <ColorField label="Badge Text" value={ctr.globalBadgeText} fallback="#1F3314" onChange={(v) => upd({ globalBadgeText: v })} />
+              <div>
+                <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Radius (px)</label>
+                <input
+                  type="number"
+                  min={0}
+                  max={999}
+                  value={ctr.globalBadgeRadius ?? 999}
+                  onChange={(e) => upd({ globalBadgeRadius: Number(e.target.value) })}
+                  className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs outline-none focus:border-[#5F9C3F]"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Font Size (px)</label>
+                <input
+                  type="number"
+                  min={9}
+                  max={18}
+                  value={ctr.globalBadgeFontSize ?? 11}
+                  onChange={(e) => upd({ globalBadgeFontSize: Number(e.target.value) || 11 })}
+                  className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs outline-none focus:border-[#5F9C3F]"
+                />
+              </div>
+            </div>
+          </SectionCard>
+        </div>
+      )}
+
+      {/* HOME */}
+      {tab === 'home' && (
+        <div className="space-y-3.5">
           <SectionCard title="Hero Copy">
             <div>
               <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Hero Eyebrow</label>

@@ -89,6 +89,7 @@ import { CartDrawer } from '../shop/CartDrawer';
 import { FlyToCartOverlay } from '../shop/FlyToCartOverlay';
 import { useAdminMockStore } from '../../store/adminMockStore';
 import { useAuthStore } from '../../store/authStore';
+import { applyCitrusGlobalStyles, removeCitrusGlobalStyles } from '../../themes/citrus/globalStyles';
 import {
   DEFAULT_CIRCUITPRO_CONFIG,
   DEFAULT_KASA_CONFIG,
@@ -285,6 +286,7 @@ export function MainLayout() {
 
     if (isCitrus) {
       root.style.setProperty('--color-canvas', ctr.canvasColor || '#FAFBF2');
+      root.style.setProperty('--color-surface', ctr.surfaceColor || '#FFFFFF');
       root.style.setProperty('--color-ink', ctr.inkColor || '#1F3314');
       root.style.setProperty('--color-ink-muted', ctr.mutedColor || '#4E6542');
       root.style.setProperty('--color-line', ctr.lineColor || '#D6E4C9');
@@ -292,7 +294,9 @@ export function MainLayout() {
       root.style.setProperty('--color-rose-deep', ctr.primaryDarkColor || '#45782B');
       root.style.setProperty('--color-rose-tint', ctr.tintColor || '#EFF5E8');
       root.style.removeProperty('--font-serif');
+      applyCitrusGlobalStyles(ctr);
       return () => {
+        removeCitrusGlobalStyles();
         root.removeAttribute('data-site-theme');
         THEME_CSS_VARS.forEach((v) => root.style.removeProperty(v));
       };
@@ -399,13 +403,7 @@ export function MainLayout() {
     mnt.primaryDarkColor,
     mnt.tintColor,
     isCitrus,
-    ctr.canvasColor,
-    ctr.inkColor,
-    ctr.mutedColor,
-    ctr.lineColor,
-    ctr.primaryColor,
-    ctr.primaryDarkColor,
-    ctr.tintColor,
+    ctr,
     isHarvest,
     isMegaBazaar,
     isTechMall,
