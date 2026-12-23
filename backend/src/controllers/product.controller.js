@@ -153,17 +153,26 @@ export const getProducts = asyncHandler(async (req, res) => {
   const skip = (pageNum - 1) * limitNum;
 
   if (searchTerm) {
-    // Prefer the indexed $text search; fall back to a (slower) partial regex match
-    // so that prefix/substring queries such as "shir" still work.
-    const textFilter = { ...filter, $text: { $search: searchTerm } };
-    if (await Product.exists(textFilter)) {
+    // Prefer the indexed $text search; fall back to a partial regex match
+    // if the text index is missing or returns no matches (e.g. prefix/Bangla queries).
+    let useTextSearch = false;
+    try {
+      const textFilter = { ...filter, $text: { $search: searchTerm } };
+      if (await Product.exists(textFilter)) {
+        useTextSearch = true;
+      }
+    } catch {
+      useTextSearch = false;
+    }
+
+    if (useTextSearch) {
       Object.assign(filter, { $text: { $search: searchTerm } });
     } else {
       const escaped = searchTerm.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       const regex = new RegExp(escaped, 'i');
       filter.$and = [
         ...(filter.$and || []),
-        { $or: [{ title: regex }, { brand: regex }, { description: regex }] },
+        { $or: [{ title: regex }, { brand: regex }, { tags: regex }, { description: regex }] },
       ];
     }
   }
