@@ -1191,18 +1191,37 @@ export function CitrusHomePage() {
               </div>
             )}
 
-            {styleMode === 'marquee' ? (
-              <div className="overflow-hidden py-3">
+            {styleMode === 'marquee' ? (() => {
+              const repeatCount = Math.max(2, Math.ceil(12 / items.length));
+              const repeated = Array.from({ length: repeatCount }, () => items).flat();
+              const renderTrack = (trackKey) => (
                 <div
-                  style={{ animation: `marquee ${speedSec}s linear infinite` }}
-                  className="flex w-max items-center gap-10 hover:[animation-play-state:paused] sm:gap-14"
+                  key={trackKey}
+                  className="flex shrink-0 items-center justify-around gap-10 pr-10 sm:gap-14 sm:pr-14"
                 >
-                  {[...items, ...items].map((item, idx) =>
-                    renderLogo(item, `${item.id || idx}-${idx}`, 'px-2')
+                  {repeated.map((item, idx) =>
+                    renderLogo(item, `${trackKey}-${item.id || idx}-${idx}`, 'px-2')
                   )}
                 </div>
-              </div>
-            ) : styleMode === 'carousel' ? (
+              );
+              return (
+                <div className="overflow-hidden py-3">
+                  <style>{`
+                    @keyframes citrusLogoMarquee {
+                      0% { transform: translate3d(0, 0, 0); }
+                      100% { transform: translate3d(-50%, 0, 0); }
+                    }
+                  `}</style>
+                  <div
+                    style={{ animation: `citrusLogoMarquee ${speedSec}s linear infinite` }}
+                    className="flex w-max items-center hover:[animation-play-state:paused]"
+                  >
+                    {renderTrack('a')}
+                    {renderTrack('b')}
+                  </div>
+                </div>
+              );
+            })() : styleMode === 'carousel' ? (
               <div
                 style={{ WebkitOverflowScrolling: 'touch' }}
                 className="flex items-center gap-8 overflow-x-auto py-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:gap-12"
