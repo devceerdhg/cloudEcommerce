@@ -56,6 +56,42 @@ export function CitrusHomePage() {
   const [activeTab, setActiveTab] = useState('all');
   const [slideIdx, setSlideIdx] = useState(0);
   const catScrollRef = useRef(null);
+  const catDragRef = useRef({ active: false, startX: 0, scrollLeft: 0, moved: false });
+
+  const onCatMouseDown = (e) => {
+    const el = catScrollRef.current;
+    if (!el) return;
+    catDragRef.current = {
+      active: true,
+      startX: e.pageX - el.offsetLeft,
+      scrollLeft: el.scrollLeft,
+      moved: false,
+    };
+  };
+
+  const onCatMouseMove = (e) => {
+    if (!catDragRef.current.active) return;
+    const el = catScrollRef.current;
+    if (!el) return;
+    const x = e.pageX - el.offsetLeft;
+    const walk = x - catDragRef.current.startX;
+    if (Math.abs(walk) > 5) {
+      catDragRef.current.moved = true;
+    }
+    el.scrollLeft = catDragRef.current.scrollLeft - walk;
+  };
+
+  const onCatMouseUp = () => {
+    catDragRef.current.active = false;
+  };
+
+  const onCatClickCapture = (e) => {
+    if (catDragRef.current.moved) {
+      e.preventDefault();
+      e.stopPropagation();
+      catDragRef.current.moved = false;
+    }
+  };
 
   const prodLimit = Math.max(4, Math.min(24, Number(ctr.prodLimit) || 8));
   const catLimit = Math.max(2, Math.min(20, Number(ctr.catLimit) || 10));
@@ -726,7 +762,7 @@ export function CitrusHomePage() {
                       borderRadius: `${Math.min(Number(ctr.catCardRadius ?? 18), 24)}px`,
                     }}
                     className={`group flex items-center gap-3 border-2 p-2.5 transition hover:-translate-y-0.5 hover:border-[#7BB662] ${
-                      isCarousel ? 'w-[200px] shrink-0 snap-start sm:w-[220px]' : ''
+                      isCarousel ? 'w-[200px] shrink-0 sm:w-[220px]' : ''
                     }`}
                   >
                     <div
@@ -761,7 +797,7 @@ export function CitrusHomePage() {
                     key={cat._id}
                     to={`/category/${cat.slug}`}
                     className={`group flex flex-col items-center p-2 text-center transition hover:-translate-y-0.5 ${
-                      isCarousel ? 'w-[132px] shrink-0 snap-start sm:w-[156px]' : ''
+                      isCarousel ? 'w-[132px] shrink-0 sm:w-[156px]' : ''
                     }`}
                   >
                     <div
@@ -806,7 +842,7 @@ export function CitrusHomePage() {
                     borderRadius: `${Number(ctr.catCardRadius ?? 24)}px`,
                   }}
                   className={`group flex flex-col items-center border-2 p-3 text-center transition hover:-translate-y-0.5 hover:border-[#7BB662] ${
-                    isCarousel ? 'w-[165px] shrink-0 snap-start sm:w-[195px]' : ''
+                    isCarousel ? 'w-[165px] shrink-0 sm:w-[195px]' : ''
                   }`}
                 >
                   <div
@@ -839,7 +875,14 @@ export function CitrusHomePage() {
               return (
                 <div
                   ref={catScrollRef}
-                  className="flex snap-x snap-mandatory gap-3.5 overflow-x-auto py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                  onMouseDown={onCatMouseDown}
+                  onMouseMove={onCatMouseMove}
+                  onMouseUp={onCatMouseUp}
+                  onMouseLeave={onCatMouseUp}
+                  onClickCapture={onCatClickCapture}
+                  onDragStart={(e) => e.preventDefault()}
+                  style={{ WebkitOverflowScrolling: 'touch' }}
+                  className="flex cursor-grab select-none gap-3.5 overflow-x-auto py-2 active:cursor-grabbing [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
                 >
                   {categories.map(renderCategoryItem)}
                 </div>
