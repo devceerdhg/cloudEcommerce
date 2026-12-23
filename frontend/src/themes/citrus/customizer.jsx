@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowDown, ArrowUp, ExternalLink, Images, Loader2, Palette, Plus, RotateCcw, Trash2, Upload, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, ExternalLink, GripVertical, Images, Link2, Loader2, Palette, Plus, RotateCcw, Trash2, Upload, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { adminApi } from '../../api/admin.api';
 import { useAdminMockStore } from '../../store/adminMockStore';
@@ -45,6 +45,8 @@ export default function CitrusMeadowCustomizer() {
   const [uploadingLogo, setUploadingLogo] = useState(false);
   const [uploadingPayment, setUploadingPayment] = useState(false);
   const [mediaTarget, setMediaTarget] = useState(null); // 'footerLogo' | 'paymentLogo' | null
+  const [dragState, setDragState] = useState({ colIdx: null, itemIdx: null });
+  const [openLinkKey, setOpenLinkKey] = useState(null);
   const siteThemeConfig = useAdminMockStore((s) => s.siteThemeConfig);
   const updateCitrusConfig = useAdminMockStore((s) => s.updateCitrusConfig);
   const applyCitrusColorPreset = useAdminMockStore((s) => s.applyCitrusColorPreset);
@@ -770,7 +772,7 @@ export default function CitrusMeadowCustomizer() {
                           options={[
                             { value: 'brand', label: 'Brand' },
                             { value: 'menu', label: 'Menu' },
-                            { value: 'trust', label: 'Trust' },
+                            { value: 'trust', label: 'Icon List' },
                             { value: 'text', label: 'Text' },
                             { value: 'social', label: 'Social' },
                             { value: 'map', label: 'Map Embed' },
@@ -938,51 +940,142 @@ export default function CitrusMeadowCustomizer() {
 
                     {col.type === 'trust' && (
                       <div className="space-y-1.5 border-t border-slate-100 pt-2">
-                        {(Array.isArray(col.items) ? col.items : []).map((it, itIdx) => (
-                          <div key={it.id || itIdx} className="flex items-center gap-1">
-                            <IconPickerButton
-                              compact
-                              value={it.icon || 'shield'}
-                              onChange={(val) => {
-                                const nextItems = col.items.map((x, j) =>
-                                  j === itIdx ? { ...x, icon: val } : x
-                                );
-                                updateCol(idx, { items: nextItems });
+                        <p className="text-[9.5px] text-slate-400">
+                          Drag handle to reorder · Click link icon to add URL
+                        </p>
+                        {(Array.isArray(col.items) ? col.items : []).map((it, itIdx) => {
+                          const rowKey = `${col.id || idx}-${it.id || itIdx}`;
+                          const isDragging = dragState.colIdx === idx && dragState.itemIdx === itIdx;
+                          const hasUrl = Boolean(String(it.url || '').trim());
+                          const linkOpen = openLinkKey === rowKey;
+                          return (
+                            <div
+                              key={it.id || itIdx}
+                              draggable
+                              onDragStart={(e) => {
+                                setDragState({ colIdx: idx, itemIdx: itIdx });
+                                e.dataTransfer.effectAllowed = 'move';
                               }}
-                              title="Choose Trust Line Icon"
-                            />
-                            <input
-                              value={it.text || ''}
-                              onChange={(e) => {
-                                const nextItems = col.items.map((x, j) =>
-                                  j === itIdx ? { ...x, text: e.target.value } : x
-                                );
-                                updateCol(idx, { items: nextItems });
+                              onDragOver={(e) => {
+                                e.preventDefault();
+                                e.dataTransfer.dropEffect = 'move';
                               }}
-                              className="min-w-0 flex-1 rounded border border-slate-200 bg-slate-50 px-2 py-1 text-[11px]"
-                            />
-                            <button
-                              type="button"
-                              onClick={() => updateCol(idx, { items: col.items.filter((_, j) => j !== itIdx) })}
-                              className="rounded p-1 text-rose-500 hover:bg-rose-50"
+                              onDrop={(e) => {
+                                e.preventDefault();
+                                if (dragState.colIdx !== idx || dragState.itemIdx === null || dragState.itemIdx === itIdx) {
+                                  setDragState({ colIdx: null, itemIdx: null });
+                                  return;
+                                }
+                                const nextItems = [...(col.items || [])];
+                                const [moved] = nextItems.splice(dragState.itemIdx, 1);
+                                nextItems.splice(itIdx, 0, moved);
+                                updateCol(idx, { items: nextItems });
+                                setDragState({ colIdx: null, itemIdx: null });
+                              }}
+                              onDragEnd={() => setDragState({ colIdx: null, itemIdx: null })}
+                              className={`space-y-1.5 rounded-lg border p-1.5 transition ${
+                                isDragging
+                                  ? 'border-[#5F9C3F] bg-[#EFF5E8]/60 opacity-70'
+                                  : 'border-slate-200 bg-slate-50/70'
+                              }`}
                             >
-                              <Trash2 className="h-3 w-3" />
-                            </button>
-                          </div>
-                        ))}
+                              <div className="flex items-center gap-1">
+                                <span
+                                  className="cursor-grab text-slate-400 hover:text-slate-600 active:cursor-grabbing"
+                                  title="Drag to reorder"
+                                >
+                                  <GripVertical className="h-3.5 w-3.5" />
+                                </span>
+                                <IconPickerButton
+                                  compact
+                                  value={it.icon || 'shield'}
+                                  onChange={(val) => {
+                                    const nextItems = col.items.map((x, j) =>
+                                      j === itIdx ? { ...x, icon: val } : x
+                                    );
+                                    updateCol(idx, { items: nextItems });
+                                  }}
+                                  title="Choose Icon"
+                                />
+                                <input
+                                  value={it.text || ''}
+                                  onChange={(e) => {
+                                    const nextItems = col.items.map((x, j) =>
+                                      j === itIdx ? { ...x, text: e.target.value } : x
+                                    );
+                                    updateCol(idx, { items: nextItems });
+                                  }}
+                                  placeholder="Label text..."
+                                  className="min-w-0 flex-1 rounded border border-slate-200 bg-white px-2 py-1 text-[11px]"
+                                />
+                                <button
+                                  type="button"
+                                  onClick={() => setOpenLinkKey(linkOpen ? null : rowKey)}
+                                  title={hasUrl ? `Link: ${it.url}` : 'Add link URL'}
+                                  className={`rounded p-1 transition ${
+                                    hasUrl || linkOpen
+                                      ? 'bg-[#EFF5E8] text-[#5F9C3F]'
+                                      : 'text-slate-400 hover:bg-slate-200/70 hover:text-slate-700'
+                                  }`}
+                                >
+                                  <Link2 className="h-3.5 w-3.5" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => updateCol(idx, { items: col.items.filter((_, j) => j !== itIdx) })}
+                                  className="rounded p-1 text-rose-500 hover:bg-rose-50"
+                                  title="Remove item"
+                                >
+                                  <Trash2 className="h-3 w-3" />
+                                </button>
+                              </div>
+
+                              {linkOpen && (
+                                <div className="flex items-center gap-1.5 pl-5">
+                                  <input
+                                    value={it.url || ''}
+                                    onChange={(e) => {
+                                      const nextItems = col.items.map((x, j) =>
+                                        j === itIdx ? { ...x, url: e.target.value } : x
+                                      );
+                                      updateCol(idx, { items: nextItems });
+                                    }}
+                                    placeholder="/page or https://..."
+                                    className="min-w-0 flex-1 rounded border border-slate-200 bg-white px-2 py-1 font-mono text-[10.5px]"
+                                  />
+                                  {hasUrl && (
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        const nextItems = col.items.map((x, j) =>
+                                          j === itIdx ? { ...x, url: '' } : x
+                                        );
+                                        updateCol(idx, { items: nextItems });
+                                      }}
+                                      className="rounded p-1 text-slate-400 hover:bg-slate-200/60 hover:text-rose-600"
+                                      title="Clear link"
+                                    >
+                                      <X className="h-3 w-3" />
+                                    </button>
+                                  )}
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })}
                         <button
                           type="button"
                           onClick={() =>
                             updateCol(idx, {
                               items: [
                                 ...(Array.isArray(col.items) ? col.items : []),
-                                { id: `t-${Date.now()}`, icon: 'shield', text: '100% Authentic Guarantee' },
+                                { id: `t-${Date.now()}`, icon: 'shield', text: '100% Authentic Guarantee', url: '' },
                               ],
                             })
                           }
                           className="inline-flex items-center gap-1 rounded-md border border-dashed border-slate-300 px-2 py-1 text-[10px] font-bold text-slate-600 hover:bg-slate-50"
                         >
-                          <Plus className="h-3 w-3" /> Add Line
+                          <Plus className="h-3 w-3" /> Add Item
                         </button>
                       </div>
                     )}

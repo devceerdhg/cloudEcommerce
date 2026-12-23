@@ -463,10 +463,44 @@ export function CitrusFooter() {
                   <div className="space-y-2.5 text-xs" style={{ color: mutedColor }}>
                     {items.map((item, idx) => {
                       const Icon = getThemeIcon(item.icon, ShieldCheck) || ShieldCheck;
-                      return (
-                        <p key={item.id || idx} className="flex items-start gap-2">
+                      const url = String(item.url || '').trim();
+                      const isExt = /^https?:\/\//i.test(url);
+                      const content = (
+                        <>
                           <Icon className="mt-0.5 h-4 w-4 shrink-0" style={{ color: accent }} />
                           <span>{item.text}</span>
+                        </>
+                      );
+                      if (url) {
+                        return isExt ? (
+                          <a
+                            key={item.id || idx}
+                            href={url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            style={{ color: mutedColor }}
+                            onMouseEnter={(e) => { e.currentTarget.style.color = hoverColor; }}
+                            onMouseLeave={(e) => { e.currentTarget.style.color = mutedColor; }}
+                            className="flex items-start gap-2 transition hover:underline"
+                          >
+                            {content}
+                          </a>
+                        ) : (
+                          <Link
+                            key={item.id || idx}
+                            to={url}
+                            style={{ color: mutedColor }}
+                            onMouseEnter={(e) => { e.currentTarget.style.color = hoverColor; }}
+                            onMouseLeave={(e) => { e.currentTarget.style.color = mutedColor; }}
+                            className="flex items-start gap-2 transition hover:underline"
+                          >
+                            {content}
+                          </Link>
+                        );
+                      }
+                      return (
+                        <p key={item.id || idx} className="flex items-start gap-2">
+                          {content}
                         </p>
                       );
                     })}
