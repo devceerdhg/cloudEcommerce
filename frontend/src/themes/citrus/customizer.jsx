@@ -2890,7 +2890,11 @@ export default function CitrusMeadowCustomizer() {
               <div className="grid grid-cols-[1fr_auto] items-center gap-1.5">
                 <StyledSelect
                   value={ctr.archiveDefaultSort || 'newest'}
-                  onChange={(v) => upd({ archiveDefaultSort: v })}
+                  onChange={(v) => {
+                    if (v === 'price_asc') upd({ archiveDefaultSort: v, archiveDefaultOrder: 'asc' });
+                    else if (v === 'price_desc') upd({ archiveDefaultSort: v, archiveDefaultOrder: 'desc' });
+                    else upd({ archiveDefaultSort: v });
+                  }}
                   options={[
                     { value: 'newest', label: 'Date / Newest' },
                     { value: 'popular', label: 'Most Popular' },

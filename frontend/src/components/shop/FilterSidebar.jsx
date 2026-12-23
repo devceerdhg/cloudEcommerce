@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { RotateCcw } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { ChevronDown, ChevronRight, RotateCcw } from 'lucide-react';
 import { useAdminMockStore } from '../../store/adminMockStore';
 import { getThemePageMeta } from '../../utils/themePageStyles';
 
@@ -15,6 +15,115 @@ export function FilterSidebar({
   const isFashion = activeTheme === 'fashion';
   const [minInput, setMinInput] = useState(filters.minPrice || '');
   const [maxInput, setMaxInput] = useState(filters.maxPrice || '');
+  const [expandedCatIds, setExpandedCatIds] = useState(() => new Set());
+
+  // Build recursive category tree (supports unlimited nesting depth)
+  const categoryTree = useMemo(() => {
+    const byId = new Map(categories.map((c) => [String(c._id), c]));
+    const childrenMap = new Map();
+    const roots = [];
+
+    categories.forEach((c) => {
+      const pid = c.parentId ? String(c.parentId._id || c.parentId) : null;
+      if (pid && byId.has(pid)) {
+        if (!childrenMap.has(pid)) childrenMap.set(pid, []);
+        childrenMap.get(pid).push(c);
+      } else {
+        roots.push(c);
+      }
+    });
+
+    const buildNodes = (list, visited = new Set()) =>
+      list.map((node) => {
+        const id = String(node._id);
+        if (visited.has(id)) return { ...node, children: [] };
+        const nextVisited = new Set(visited);
+        nextVisited.add(id);
+        return {
+          ...node,
+          children: buildNodes(childrenMap.get(id) || [], nextVisited),
+        };
+      });
+
+    return buildNodes(roots);
+  }, [categories]);
+
+  // Auto-expand ancestor categories when a nested category is active
+  useEffect(() => {
+    if (!filters.category || !categories.length) return;
+    const bySlug = categories.find((c) => c.slug === filters.category);
+    if (!bySlug) return;
+    const byId = new Map(categories.map((c) => [String(c._id), c]));
+    const ancestors = [];
+    let cur = bySlug.parentId ? String(bySlug.parentId._id || bySlug.parentId) : null;
+    const guard = new Set();
+    while (cur && !guard.has(cur) && byId.has(cur)) {
+      guard.add(cur);
+      ancestors.push(cur);
+      const next = byId.get(cur).parentId;
+      cur = next ? String(next._id || next) : null;
+    }
+    if (ancestors.length > 0) {
+      setExpandedCatIds((prev) => {
+        const next = new Set(prev);
+        ancestors.forEach((id) => next.add(id));
+        return next;
+      });
+    }
+  }, [filters.category, categories]);
+
+  const toggleCatExpand = (id) => {
+    setExpandedCatIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const renderCategoryNode = (node, depth = 0) => {
+    const id = String(node._id);
+    const hasChildren = Array.isArray(node.children) && node.children.length > 0;
+    const isExpanded = expandedCatIds.has(id);
+    const isActive = filters.category === node.slug;
+
+    return (
+      <li key={id}>
+        <div
+          className="flex items-center gap-0.5"
+          style={depth > 0 ? { paddingLeft: `${Math.min(depth * 14, 70)}px` } : undefined}
+        >
+          {hasChildren ? (
+            <button
+              type="button"
+              onClick={() => toggleCatExpand(id)}
+              aria-label={isExpanded ? 'Collapse subcategories' : 'Expand subcategories'}
+              className="flex h-7 w-6 shrink-0 items-center justify-center rounded-md text-ink-muted transition hover:bg-black/5 hover:text-ink"
+            >
+              {isExpanded ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
+            </button>
+          ) : (
+            <span className="w-6 shrink-0" />
+          )}
+          <button
+            type="button"
+            onClick={() => onChange({ category: node.slug, page: 1 })}
+            className={`min-w-0 flex-1 truncate px-2.5 py-1.5 text-left transition ${
+              depth > 0 ? 'text-[13px]' : 'text-sm'
+            } ${isActive ? meta.filterItemActive : meta.filterItemInactive}`}
+          >
+            {node.name}
+          </button>
+        </div>
+
+        {hasChildren && isExpanded && (
+          <ul className="mt-0.5 space-y-0.5 border-l border-line/70 pl-1" style={{ marginLeft: `${Math.min(depth * 14, 70) + 12}px` }}>
+            {node.children.map((child) => renderCategoryNode(child, 0))}
+          </ul>
+        )}
+      </li>
+    );
+  };
 
   useEffect(() => {
     setMinInput(filters.minPrice || '');
@@ -86,19 +195,7 @@ export function FilterSidebar({
               All Collections
             </button>
           </li>
-          {categories.map((cat) => (
-            <li key={cat._id}>
-              <button
-                type="button"
-                onClick={() => onChange({ category: cat.slug, page: 1 })}
-                className={`w-full px-3 py-2 text-left transition ${
-                  filters.category === cat.slug ? meta.filterItemActive : meta.filterItemInactive
-                }`}
-              >
-                {cat.name}
-              </button>
-            </li>
-          ))}
+          {categoryTree.map((cat) => renderCategoryNode(cat, 0))}
         </ul>
       </div>
 
