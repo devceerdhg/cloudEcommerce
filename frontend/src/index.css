@@ -55,6 +55,19 @@
     height: 0;
   }
 
+  /* Ensure interactive buttons show pointer cursor across the entire system (Tailwind v4 resets default to arrow) */
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  summary,
+  label[for] {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  [role="button"][aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+
   /* Prevent iOS Safari viewport auto-zoom when tapping text inputs on mobile */
   @media (max-width: 640px) {
     input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
