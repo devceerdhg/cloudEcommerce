@@ -184,11 +184,11 @@ export function CartPage() {
 
   if (items.length === 0) {
     return (
-      <div className={`mx-auto max-w-lg p-12 text-center ${meta.cardClass}`}>
-        <div className={`mx-auto mb-5 flex h-18 w-18 items-center justify-center ${meta.emptyIconClass}`}>
-          <ShoppingBag className="h-8 w-8" />
+      <div className={`mx-auto max-w-lg p-6 text-center sm:p-12 ${meta.cardClass}`}>
+        <div className={`mx-auto mb-4 flex h-16 w-16 items-center justify-center sm:mb-5 sm:h-18 sm:w-18 ${meta.emptyIconClass}`}>
+          <ShoppingBag className="h-7 w-7 sm:h-8 sm:w-8" />
         </div>
-        <h1 className={`text-3xl ${meta.headingClass}`}>
+        <h1 className={`text-2xl sm:text-3xl ${meta.headingClass}`}>
           {isCitrus
             ? ctr.cartEmptyTitle || 'Your cart is empty'
             : isOrganic || isHarvest
@@ -214,14 +214,14 @@ export function CartPage() {
   }
 
   return (
-    <div className="space-y-6 sm:space-y-8">
+    <div className="min-w-0 space-y-4 sm:space-y-6 lg:space-y-8">
       {/* Theme-Specific Header */}
-      <div className={`flex flex-wrap items-end justify-between gap-4 ${isFashion || isDefaultHeader(activeTheme) ? 'border-b border-line pb-5' : meta.heroHeaderClass}`}>
-        <div>
+      <div className={`flex flex-wrap items-end justify-between gap-3 sm:gap-4 ${isFashion || isDefaultHeader(activeTheme) ? 'border-b border-line pb-4 sm:pb-5' : meta.heroHeaderClass}`}>
+        <div className="min-w-0">
           <p className={isFashion || isDefaultHeader(activeTheme) ? meta.eyebrowClass : meta.heroEyebrowClass}>
             {isCitrus && ctr.cartEyebrow ? ctr.cartEyebrow : `${meta.brandLabel} · Review Items`}
           </p>
-          <h1 className={`mt-1 ${isFashion || isDefaultHeader(activeTheme) ? `text-3xl sm:text-4xl ${meta.headingClass}` : meta.heroTitleClass}`}>
+          <h1 className={`mt-1 break-words ${isFashion || isDefaultHeader(activeTheme) ? `text-2xl sm:text-4xl ${meta.headingClass}` : meta.heroTitleClass}`}>
             {cartTitle} ({itemCount})
           </h1>
           <p className={`mt-1 text-xs ${isFashion || isDefaultHeader(activeTheme) ? 'text-ink-muted' : meta.heroMetaClass}`}>
@@ -235,7 +235,7 @@ export function CartPage() {
         <button
           type="button"
           onClick={() => clearCart(isAuthenticated)}
-          className={`px-4 py-2 text-xs font-semibold uppercase tracking-wider transition ${
+          className={`shrink-0 px-3.5 py-1.5 text-xs font-semibold uppercase tracking-wider transition sm:px-4 sm:py-2 ${
             isFashion || isDefaultHeader(activeTheme)
               ? 'text-ink-muted hover:text-rose-brand'
               : isMint
@@ -251,19 +251,21 @@ export function CartPage() {
 
       {/* Free Shipping Progress Card */}
       {hasFreeShipGoal && (!isCitrus || ctr.cartShowFreeShipBar !== false) && (
-        <div className={`p-4 sm:px-6 ${meta.softCardClass}`}>
+        <div className={`p-3.5 sm:px-6 sm:py-4 ${meta.softCardClass}`}>
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-ink">
-            <span className="inline-flex items-center gap-2">
+            <span className="inline-flex min-w-0 items-center gap-2 leading-snug">
               {freeShipUnlocked ? (
-                <Sparkles className="h-4 w-4 text-rose-brand" />
+                <Sparkles className="h-4 w-4 shrink-0 text-rose-brand" />
               ) : (
-                <Truck className="h-4 w-4 text-rose-brand" />
+                <Truck className="h-4 w-4 shrink-0 text-rose-brand" />
               )}
-              {freeShipUnlocked
-                ? (isCitrus && ctr.cartFreeShipUnlockedText) || 'Awesome! You unlocked free delivery on this order.'
-                : `Add ${formatPrice(remainingForFreeShip)} more to unlock free delivery (${formatPrice(freeShipGoal)} threshold).`}
+              <span className="min-w-0 break-words">
+                {freeShipUnlocked
+                  ? (isCitrus && ctr.cartFreeShipUnlockedText) || 'Awesome! You unlocked free delivery on this order.'
+                  : `Add ${formatPrice(remainingForFreeShip)} more to unlock free delivery (${formatPrice(freeShipGoal)} threshold).`}
+              </span>
             </span>
-            <span className="font-bold text-rose-brand">{freeShipPct}%</span>
+            <span className="shrink-0 font-bold text-rose-brand">{freeShipPct}%</span>
           </div>
           <div className={`mt-2 h-2 w-full overflow-hidden ${isFashion ? 'rounded-none' : 'rounded-full'} ${meta.progressTrackClass}`}>
             <div
@@ -274,17 +276,17 @@ export function CartPage() {
         </div>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-12 lg:gap-8">
+      <div className="grid min-w-0 gap-4 sm:gap-6 lg:grid-cols-12 lg:gap-8">
         {/* Items */}
-        <div className="space-y-4 lg:col-span-8">
+        <div className="min-w-0 space-y-3 sm:space-y-4 lg:col-span-8">
           {items.map((item) => (
             <div
               key={item._id}
-              className={`flex gap-4 p-4 sm:p-5 ${meta.panelClass}`}
+              className={`flex min-w-0 gap-3 p-3 sm:gap-4 sm:p-5 ${meta.panelClass}`}
             >
               <Link
                 to={`/product/${item.slug}`}
-                className={`h-28 w-24 shrink-0 overflow-hidden bg-rose-tint/40 ${thumbShape}`}
+                className={`h-24 w-20 shrink-0 overflow-hidden bg-rose-tint/40 sm:h-28 sm:w-24 ${thumbShape}`}
               >
                 <img
                   loading="lazy"
@@ -296,54 +298,54 @@ export function CartPage() {
               </Link>
 
               <div className="flex min-w-0 flex-1 flex-col">
-                <div className="flex items-start justify-between gap-3">
+                <div className="flex items-start justify-between gap-2 sm:gap-3">
                   <div className="min-w-0">
-                    <p className={`text-[10px] font-bold uppercase tracking-wider text-rose-brand`}>
+                    <p className="truncate text-[10px] font-bold uppercase tracking-wider text-rose-brand">
                       {item.brand}
                     </p>
                     <Link
                       to={`/product/${item.slug}`}
-                      className={`mt-0.5 block text-ink hover:text-rose-brand ${isFashion ? 'font-serif text-lg font-normal' : 'font-semibold'}`}
+                      className={`mt-0.5 block break-words text-ink hover:text-rose-brand ${isFashion ? 'font-serif text-base font-normal sm:text-lg' : 'text-sm font-semibold leading-snug sm:text-base'}`}
                     >
                       {item.title}
                     </Link>
                     {item.variantLabel && (
-                      <p className="mt-0.5 text-xs text-ink-muted">{item.variantLabel}</p>
+                      <p className="mt-0.5 break-words text-xs text-ink-muted">{item.variantLabel}</p>
                     )}
                   </div>
                   <button
                     type="button"
                     onClick={() => removeItem(item._id, isAuthenticated)}
                     aria-label="Remove item"
-                    className={`p-2 text-ink-muted transition hover:bg-rose-tint hover:text-rose-brand ${isFashion ? 'rounded-none' : 'rounded-full'}`}
+                    className={`shrink-0 p-1.5 text-ink-muted transition hover:bg-rose-tint hover:text-rose-brand sm:p-2 ${isFashion ? 'rounded-none' : 'rounded-full'}`}
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>
                 </div>
 
-                <div className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-4">
-                  <div className={`inline-flex items-center px-1 ${meta.qtyWrapClass}`}>
+                <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-3 sm:gap-3 sm:pt-4">
+                  <div className={`inline-flex shrink-0 items-center px-0.5 sm:px-1 ${meta.qtyWrapClass}`}>
                     <button
                       type="button"
                       onClick={() => handleQty(item._id, item.quantity - 1)}
-                      className="flex h-8 w-8 items-center justify-center text-ink hover:text-rose-brand"
+                      className="flex h-7 w-7 items-center justify-center text-ink hover:text-rose-brand sm:h-8 sm:w-8"
                     >
                       <Minus className="h-3.5 w-3.5" />
                     </button>
-                    <span className="w-8 text-center text-sm font-semibold text-ink">
+                    <span className="w-7 text-center text-xs font-semibold text-ink sm:w-8 sm:text-sm">
                       {item.quantity}
                     </span>
                     <button
                       type="button"
                       onClick={() => handleQty(item._id, item.quantity + 1)}
-                      className="flex h-8 w-8 items-center justify-center text-ink hover:text-rose-brand"
+                      className="flex h-7 w-7 items-center justify-center text-ink hover:text-rose-brand sm:h-8 sm:w-8"
                     >
                       <Plus className="h-3.5 w-3.5" />
                     </button>
                   </div>
 
                   <div className="text-right">
-                    <p className={`text-base text-ink ${isFashion ? 'font-medium' : 'font-extrabold'}`}>
+                    <p className={`text-sm text-ink sm:text-base ${isFashion ? 'font-medium' : 'font-extrabold'}`}>
                       {formatPrice(item.lineTotal)}
                     </p>
                     <p className="text-[11px] text-ink-muted">
@@ -367,11 +369,11 @@ export function CartPage() {
         </div>
 
         {/* Summary */}
-        <div className="lg:col-span-4">
-          <div className={`sticky top-24 space-y-5 p-6 ${meta.cardClass}`}>
-            <div className="flex items-center justify-between border-b border-line pb-3">
-              <h2 className={`text-xl ${meta.headingClass}`}>Order Summary</h2>
-              <span className={`px-2.5 py-0.5 text-[10px] ${meta.badgeClass}`}>
+        <div className="min-w-0 lg:col-span-4">
+          <div className={`space-y-4 p-4 sm:space-y-5 sm:p-6 lg:sticky lg:top-24 ${meta.cardClass}`}>
+            <div className="flex items-center justify-between gap-2 border-b border-line pb-3">
+              <h2 className={`text-lg sm:text-xl ${meta.headingClass}`}>Order Summary</h2>
+              <span className={`shrink-0 px-2.5 py-0.5 text-[10px] ${meta.badgeClass}`}>
                 {itemCount} {itemCount === 1 ? 'item' : 'items'}
               </span>
             </div>
@@ -415,12 +417,12 @@ export function CartPage() {
                     value={couponCode}
                     onChange={(e) => setCouponCode(e.target.value)}
                     placeholder={`Promo code (e.g. ${meta.couponHint})`}
-                    className={`min-w-0 flex-1 px-4 py-2.5 text-xs uppercase outline-none ${meta.inputPillClass}`}
+                    className={`min-w-0 flex-1 px-3.5 py-2.5 text-xs uppercase outline-none sm:px-4 ${meta.inputPillClass}`}
                   />
                   <button
                     type="submit"
                     disabled={applying}
-                    className={`px-4 py-2.5 text-xs font-semibold uppercase tracking-wider transition disabled:opacity-50 ${meta.buttonSecondary}`}
+                    className={`shrink-0 px-4 py-2.5 text-xs font-semibold uppercase tracking-wider transition disabled:opacity-50 ${meta.buttonSecondary}`}
                   >
                     {applying ? '...' : 'Apply'}
                   </button>
@@ -473,9 +475,9 @@ export function CartPage() {
                   Boolean(campaignEval?.freeShippingUnlocked || appliedCoupon?.freeShippingUnlocked)
                 }
               />
-              <div className="flex justify-between text-ink-muted">
+              <div className="flex justify-between gap-2 text-ink-muted">
                 <span>Estimated Delivery</span>
-                <span className={freeShipUnlocked ? 'font-bold text-rose-brand' : ''}>
+                <span className={`text-right ${freeShipUnlocked ? 'font-bold text-rose-brand' : ''}`}>
                   {freeShipUnlocked ? 'Free' : 'Calculated at checkout'}
                 </span>
               </div>
