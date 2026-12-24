@@ -8,6 +8,7 @@ import {
   Truck,
 } from 'lucide-react';
 import { formatPrice } from '../../utils/formatPrice';
+import { getBdPhoneError } from '../../utils/bdPhone';
 
 const getCheckoutVariant = (layoutEngine) => {
   if (layoutEngine === 'cartflows-vsl-longform' || layoutEngine === 'vsl-single-column') {
@@ -188,16 +189,36 @@ export function FunnelCheckoutSection({
           </label>
           <input
             type="tel"
+            inputMode="numeric"
             value={formValues.phone}
-            onChange={(e) => setFormValues((v) => ({ ...v, phone: e.target.value }))}
+            onChange={(e) => {
+              const raw = e.target.value;
+              setFormValues((v) => ({ ...v, phone: raw }));
+              if (onFormInteract) onFormInteract();
+            }}
             placeholder="017XXXXXXXX"
-            className="h-11 w-full rounded-lg border px-3.5 text-sm outline-none transition focus:ring-1"
+            className="h-11 w-full rounded-xl border px-3.5 text-sm outline-none transition focus:ring-1"
             style={{
               backgroundColor: palette.bgColor,
-              borderColor: formErrors.phone ? '#DC2626' : palette.borderColor,
+              borderColor:
+                formErrors.phone || (formValues.phone && getBdPhoneError(formValues.phone))
+                  ? '#DC2626'
+                  : formValues.phone && !getBdPhoneError(formValues.phone)
+                    ? '#16A34A'
+                    : palette.borderColor,
             }}
           />
-          {formErrors.phone && <p className="mt-1 text-xs text-rose-500">{formErrors.phone}</p>}
+          {formErrors.phone ? (
+            <p className="mt-1 text-xs text-rose-500">{formErrors.phone}</p>
+          ) : formValues.phone ? (
+            getBdPhoneError(formValues.phone) ? (
+              <p className="mt-1 text-[11px] text-rose-500">{getBdPhoneError(formValues.phone)}</p>
+            ) : (
+              <p className="mt-1 flex items-center gap-1 text-[11px] font-semibold text-emerald-600">
+                <Check className="h-3 w-3" /> Valid BD mobile number
+              </p>
+            )
+          ) : null}
         </div>
       </div>
 
@@ -327,7 +348,7 @@ export function FunnelCheckoutSection({
         <label className="mb-1.5 block text-xs font-medium" style={{ color: palette.mutedText }}>
           Payment Method *
         </label>
-        <div className="grid gap-2.5 sm:grid-cols-2">
+        <div className={`grid gap-2.5 ${checkoutCfg.allowCod !== false && checkoutCfg.allowSslcommerz !== false ? 'sm:grid-cols-2' : 'grid-cols-1'}`}>
           {checkoutCfg.allowCod !== false && (
             <button
               type="button"
@@ -461,8 +482,15 @@ export function FunnelCheckoutSection({
       );
     }
 
+    const autoCols =
+      packages.length === 1
+        ? 'grid grid-cols-1 gap-3'
+        : packages.length === 2
+          ? 'grid grid-cols-1 gap-3 sm:grid-cols-2'
+          : columnsClass;
+
     return (
-      <div className={`mt-4 ${columnsClass}`}>
+      <div className={`mt-4 ${autoCols}`}>
         {packages.map((pkg) => {
           const isSelected = effectiveSelectedPkg?.id === pkg.id;
           const pkgImg = pkg.imageUrl || getProductImageFromItem(pkg.items?.[0]);
@@ -525,10 +553,10 @@ export function FunnelCheckoutSection({
               </div>
 
               <div
-                className="mt-3 flex items-center justify-between gap-2 border-t pt-2.5 text-xs"
+                className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t pt-2.5 text-xs"
                 style={{ borderColor: palette.borderColor }}
               >
-                <span>
+                <div className="flex items-center gap-2">
                   {pkg.freeShipping ? (
                     <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
                       Free Delivery
@@ -538,7 +566,39 @@ export function FunnelCheckoutSection({
                       Save {formatPrice(saveAmt)}
                     </span>
                   ) : null}
-                </span>
+
+                  {isSelected && (
+                    <span
+                      onClick={(e) => e.stopPropagation()}
+                      className="inline-flex items-center gap-1 rounded-full border bg-white px-1.5 py-0.5 text-[11px] font-bold"
+                      style={{ borderColor: palette.borderColor }}
+                    >
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setPackageQuantity((q) => Math.max(1, q - 1));
+                        }}
+                        aria-label="Decrease quantity"
+                        className="flex h-5 w-5 items-center justify-center rounded-full hover:bg-slate-100"
+                      >
+                        <Minus className="h-3 w-3" />
+                      </button>
+                      <span className="min-w-[16px] text-center tabular-nums">{packageQuantity}</span>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setPackageQuantity((q) => Math.min(20, q + 1));
+                        }}
+                        aria-label="Increase quantity"
+                        className="flex h-5 w-5 items-center justify-center rounded-full hover:bg-slate-100"
+                      >
+                        <Plus className="h-3 w-3" />
+                      </button>
+                    </span>
+                  )}
+                </div>
                 <div>
                   {regular > offer && (
                     <span className="mr-1.5 line-through" style={{ color: palette.subtleText }}>
@@ -572,19 +632,18 @@ export function FunnelCheckoutSection({
             >
               {checkoutCfg.heading || 'Complete Your Order'}
             </h2>
-            <p className="mt-1.5 text-xs sm:text-sm" style={{ color: palette.mutedText }}>
-              {checkoutCfg.subheading}
-            </p>
+            {checkoutCfg.subheading?.trim() ? (
+              <p className="mt-1.5 text-xs sm:text-sm" style={{ color: palette.mutedText }}>
+                {checkoutCfg.subheading}
+              </p>
+            ) : null}
           </div>
 
           <form onSubmit={handleCheckoutSubmit} className="mt-6 space-y-6">
             <div>
-              <div className="flex items-center justify-between gap-2">
-                <h3 className="text-xs font-semibold uppercase tracking-[0.14em]" style={{ color: palette.mutedText }}>
-                  1. Select Package
-                </h3>
-                {renderQtyControl()}
-              </div>
+              <h3 className="text-xs font-semibold uppercase tracking-[0.14em]" style={{ color: palette.mutedText }}>
+                1. Select Package
+              </h3>
               {renderPackageGrid('grid grid-cols-1 gap-3')}
             </div>
 
@@ -627,11 +686,12 @@ export function FunnelCheckoutSection({
                 >
                   {checkoutCfg.heading || 'Select Your Package'}
                 </h2>
-                <p className="mt-1 text-xs sm:text-sm" style={{ color: palette.mutedText }}>
-                  {checkoutCfg.subheading}
-                </p>
+                {checkoutCfg.subheading?.trim() ? (
+                  <p className="mt-1 text-xs sm:text-sm" style={{ color: palette.mutedText }}>
+                    {checkoutCfg.subheading}
+                  </p>
+                ) : null}
               </div>
-              {renderQtyControl()}
             </div>
             {renderPackageGrid('grid gap-3 sm:grid-cols-2 lg:grid-cols-3')}
           </div>
@@ -680,11 +740,12 @@ export function FunnelCheckoutSection({
             >
               {checkoutCfg.heading || 'Complete Your Order'}
             </h2>
-            <p className="mt-1.5 text-xs sm:text-sm" style={{ color: palette.mutedText }}>
-              {checkoutCfg.subheading}
-            </p>
+            {checkoutCfg.subheading?.trim() ? (
+              <p className="mt-1.5 text-xs sm:text-sm" style={{ color: palette.mutedText }}>
+                {checkoutCfg.subheading}
+              </p>
+            ) : null}
           </div>
-          {renderQtyControl()}
         </div>
 
         <div className="mt-6">

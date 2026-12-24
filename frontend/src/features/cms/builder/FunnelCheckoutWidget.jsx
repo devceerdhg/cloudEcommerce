@@ -3,6 +3,7 @@ import { AlertCircle, Package, ShoppingBag } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { FunnelCheckoutSection } from '../../../components/funnel/FunnelCheckoutSection';
 import { getBdPhoneError, normalizeBdPhone } from '../../../utils/bdPhone';
+import { useAdminMockStore } from '../../../store/adminMockStore';
 import {
   captureAbandonedCheckout,
   fetchRecoveryCheckout,
@@ -56,6 +57,18 @@ export function FunnelCheckoutWidget({
   const [activeBumpIds, setActiveBumpIds] = useState(() =>
     enabledBumps.filter((b) => b.preChecked).map((b) => b.id)
   );
+  const paymentGateways = useAdminMockStore((s) => s.paymentGateways || []);
+  const deliveryMethods = useAdminMockStore((s) => s.deliveryMethods || []);
+  const standardMethod = useMemo(
+    () => deliveryMethods.find((m) => m.id === 'STANDARD') || null,
+    [deliveryMethods]
+  );
+  const storeCodEnabled =
+    paymentGateways.length === 0 ||
+    paymentGateways.some((g) => g.id === 'COD' && g.enabled !== false);
+  const storeOnlineEnabled = paymentGateways.some(
+    (g) => ['SSLCOMMERZ', 'BKASH', 'NAGAD'].includes(g.id) && g.enabled !== false
+  );
   const [shippingZone, setShippingZone] = useState('DHAKA');
   const [paymentMethod, setPaymentMethod] = useState(
     funnel?.checkout?.allowCod === false ? 'SSLCOMMERZ' : 'COD'
@@ -107,27 +120,32 @@ export function FunnelCheckoutWidget({
 
   const checkoutCfg = useMemo(() => {
     const base = funnel?.checkout || {};
+    const resolvedSubheading =
+      base.subheading !== undefined
+        ? base.subheading
+        : content.subheading !== undefined
+          ? content.subheading
+          : '';
     return {
       heading: content.heading || base.heading || 'Complete Your Order',
-      subheading:
-        content.subheading ||
-        base.subheading ||
-        'Select your package below and confirm delivery details in 30 seconds.',
+      subheading: resolvedSubheading,
       ctaText: content.ctaText || base.ctaText || 'Confirm Order Now',
       guaranteeText:
         content.guaranteeText ||
         base.guaranteeText ||
         '100% Authentic Product · Cash on Delivery Available · Easy Return',
-      dhakaShippingFee: Number(base.dhakaShippingFee ?? 70),
-      outsideDhakaShippingFee: Number(base.outsideDhakaShippingFee ?? 120),
-      freeShippingAbove: Number(base.freeShippingAbove ?? 0),
-      allowCod: base.allowCod !== false,
-      allowSslcommerz: base.allowSslcommerz !== false,
+      dhakaShippingFee: Number(base.dhakaShippingFee ?? standardMethod?.feeDhaka ?? 70),
+      outsideDhakaShippingFee: Number(
+        base.outsideDhakaShippingFee ?? standardMethod?.feeOutside ?? 120
+      ),
+      freeShippingAbove: Number(base.freeShippingAbove ?? standardMethod?.freeAbove ?? 0),
+      allowCod: base.allowCod !== false && storeCodEnabled,
+      allowSslcommerz: base.allowSslcommerz !== false && storeOnlineEnabled,
       allowCoupon: base.allowCoupon !== false,
       showEmailField: Boolean(base.showEmailField),
       showNotesField: base.showNotesField !== false,
     };
-  }, [funnel?.checkout, content]);
+  }, [funnel?.checkout, content, standardMethod, storeCodEnabled, storeOnlineEnabled]);
 
   const effectivePaymentMethod = useMemo(() => {
     if (paymentMethod === 'COD' && !checkoutCfg.allowCod && checkoutCfg.allowSslcommerz) {
