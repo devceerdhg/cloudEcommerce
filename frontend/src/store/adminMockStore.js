@@ -197,6 +197,7 @@ export const DEFAULT_DELIVERY_METHODS = [
 export const DEFAULT_CHECKOUT_CONFIG = {
   requireLogin: false,
   showDeliveryMethodSelector: true,
+  defaultDeliveryArea: 'DHAKA_CITY',
   shippingFields: {
     fullName: { label: 'Full Name', enabled: true, required: true, locked: true },
     phone: { label: 'Phone Number', enabled: true, required: true, locked: true },

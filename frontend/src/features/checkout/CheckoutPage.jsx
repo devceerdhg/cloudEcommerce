@@ -193,7 +193,19 @@ export function CheckoutPage() {
   const [deliveryMethod, setDeliveryMethod] = useState(
     () => deliveryMethods[0]?.id || 'STANDARD'
   );
-  const [deliveryArea, setDeliveryArea] = useState('DHAKA_CITY');
+  const [deliveryArea, setDeliveryArea] = useState(
+    () => (checkoutConfig?.defaultDeliveryArea === 'OUTSIDE_DHAKA' ? 'OUTSIDE_DHAKA' : 'DHAKA_CITY')
+  );
+  const deliveryAreaTouchedRef = useRef(false);
+  useEffect(() => {
+    if (deliveryAreaTouchedRef.current) return;
+    if (
+      checkoutConfig?.defaultDeliveryArea === 'OUTSIDE_DHAKA' ||
+      checkoutConfig?.defaultDeliveryArea === 'DHAKA_CITY'
+    ) {
+      setDeliveryArea(checkoutConfig.defaultDeliveryArea);
+    }
+  }, [checkoutConfig?.defaultDeliveryArea]);
   const [paymentMethod, setPaymentMethod] = useState(
     () => enabledPayments[0]?.code || 'COD'
   );
@@ -288,7 +300,7 @@ export function CheckoutPage() {
       phone: normalizeBdPhone(defaultSavedAddress?.phone || user?.phone || ''),
       email: user?.email || '',
       street: defaultSavedAddress?.street || '',
-      city: defaultSavedAddress?.city || 'Dhaka',
+      city: defaultSavedAddress?.city || '',
       postalCode: defaultSavedAddress?.postalCode || '',
       notes: '',
     },
@@ -300,12 +312,12 @@ export function CheckoutPage() {
       shouldValidate: true,
     });
     setValue('street', addr.street || '', { shouldValidate: true });
-    setValue('city', addr.city || 'Dhaka', { shouldValidate: true });
+    setValue('city', addr.city || '', { shouldValidate: true });
     setValue('postalCode', addr.postalCode || '', { shouldValidate: true });
     toast.success(`Loaded "${addr.label || 'Saved'}" address`);
   };
 
-  const watchedCity = watch('city') || 'Dhaka';
+  const watchedCity = watch('city') || '';
   const watchedPhone = watch('phone') || '';
   const watchedEmail = watch('email') || '';
   const watchedFullName = watch('fullName') || '';
@@ -991,7 +1003,10 @@ export function CheckoutPage() {
                       <button
                         key={opt.id}
                         type="button"
-                        onClick={() => setDeliveryArea(opt.id)}
+                        onClick={() => {
+                          deliveryAreaTouchedRef.current = true;
+                          setDeliveryArea(opt.id);
+                        }}
                         className={`flex min-h-[46px] items-center justify-between rounded-xl border px-4 py-2.5 text-left text-sm font-semibold transition ${
                           selected
                             ? 'border-rose-brand bg-rose-tint/70 text-ink ring-1 ring-rose-brand/30'

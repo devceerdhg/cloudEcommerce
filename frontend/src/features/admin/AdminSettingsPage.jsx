@@ -626,6 +626,46 @@ export function AdminSettingsPage() {
           </div>
         </div>
 
+        {/* Default Delivery Area Selection */}
+        <div className="space-y-2.5 border-t border-slate-100 pt-5">
+          <label className="block font-bold text-slate-800">Default Delivery Area</label>
+          <p className="text-[11px] text-slate-500">
+            Choose which delivery zone is selected by default on the checkout page.
+          </p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {[
+              { id: 'DHAKA_CITY', label: 'Dhaka City (Inside Dhaka)', desc: 'Pre-select Inside Dhaka shipping rate.' },
+              { id: 'OUTSIDE_DHAKA', label: 'Outside Dhaka City', desc: 'Pre-select Outside Dhaka shipping rate.' },
+            ].map((opt) => {
+              const active = (checkoutConfig.defaultDeliveryArea || 'DHAKA_CITY') === opt.id;
+              return (
+                <label
+                  key={opt.id}
+                  className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3.5 transition ${
+                    active
+                      ? 'border-indigo-600 bg-indigo-50/50'
+                      : 'border-slate-200 bg-slate-50/60'
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="defaultDeliveryArea"
+                    checked={active}
+                    onChange={() => {
+                      updateCheckoutConfig({ defaultDeliveryArea: opt.id });
+                      toast.success(`Default delivery area set to ${opt.label}`);
+                    }}
+                  />
+                  <div>
+                    <span className="block font-bold text-slate-900">{opt.label}</span>
+                    <span className="text-[11px] text-slate-500">{opt.desc}</span>
+                  </div>
+                </label>
+              );
+            })}
+          </div>
+        </div>
+
         {/* Shipping Details Fields */}
         <div className="space-y-4 border-t border-slate-100 pt-5">
           <div>

@@ -159,12 +159,17 @@ export function FunnelCheckoutSection({
     );
   };
 
-  const renderShippingFields = () => (
+  const renderShippingFields = () => {
+    const fCfg = checkoutCfg.fields || {};
+    const fLabel = (key, fallback) => fCfg[key]?.label || fallback;
+    const fPh = (key, fallback) => (fCfg[key]?.placeholder !== undefined ? fCfg[key].placeholder : fallback);
+    const fReq = (key) => Boolean(fCfg[key]?.required);
+    return (
     <div className="space-y-4">
       <div className="grid gap-3.5 sm:grid-cols-2">
         <div>
           <label className="mb-1.5 block text-xs font-medium" style={{ color: palette.mutedText }}>
-            Full Name *
+            {fLabel('fullName', 'Full Name')} *
           </label>
           <input
             type="text"
@@ -173,7 +178,7 @@ export function FunnelCheckoutSection({
               setFormValues((v) => ({ ...v, fullName: e.target.value }));
               if (onFormInteract) onFormInteract();
             }}
-            placeholder="e.g. Rahim Uddin"
+            placeholder={fPh('fullName', 'e.g. Rahim Uddin')}
             className="h-11 w-full rounded-lg border px-3.5 text-sm outline-none transition focus:ring-1"
             style={{
               backgroundColor: palette.bgColor,
@@ -185,7 +190,7 @@ export function FunnelCheckoutSection({
 
         <div>
           <label className="mb-1.5 block text-xs font-medium" style={{ color: palette.mutedText }}>
-            Mobile Number (BD) *
+            {fLabel('phone', 'Mobile Number (BD)')} *
           </label>
           {(() => {
             const phoneVal = formValues.phone || '';
@@ -226,7 +231,7 @@ export function FunnelCheckoutSection({
                       setFormValues((v) => ({ ...v, phone: formatted }));
                       if (onFormInteract) onFormInteract();
                     }}
-                    placeholder="017XXXXXXXX"
+                    placeholder={fPh('phone', '017XXXXXXXX')}
                     className="w-full bg-transparent px-3.5 text-sm outline-none"
                   />
                 </div>
@@ -251,13 +256,13 @@ export function FunnelCheckoutSection({
 
       <div>
         <label className="mb-1.5 block text-xs font-medium" style={{ color: palette.mutedText }}>
-          Full Delivery Address *
+          {fLabel('street', 'Full Delivery Address')} *
         </label>
         <input
           type="text"
           value={formValues.street}
           onChange={(e) => setFormValues((v) => ({ ...v, street: e.target.value }))}
-          placeholder="House, Road, Block, Thana & District"
+          placeholder={fPh('street', 'House, Road, Block, Thana & District')}
           className="h-11 w-full rounded-lg border px-3.5 text-sm outline-none transition focus:ring-1"
           style={{
             backgroundColor: palette.bgColor,
@@ -269,7 +274,7 @@ export function FunnelCheckoutSection({
 
       <div>
         <label className="mb-1.5 block text-xs font-medium" style={{ color: palette.mutedText }}>
-          Delivery Area *
+          {fLabel('deliveryArea', 'Delivery Area')} *
         </label>
         <div className="grid grid-cols-2 gap-3">
           <button
@@ -290,7 +295,7 @@ export function FunnelCheckoutSection({
                   <span className="h-2 w-2 rounded-full" style={{ backgroundColor: palette.primaryColor }} />
                 )}
               </span>
-              <span className="font-semibold">Dhaka City</span>
+              <span className="font-semibold">{checkoutCfg.dhakaLabel || 'Dhaka City'}</span>
             </span>
             <span className="font-bold" style={{ color: palette.primaryColor }}>
               {freeShippingUnlocked ? 'Free' : formatPrice(checkoutCfg.dhakaShippingFee ?? 70)}
@@ -314,7 +319,7 @@ export function FunnelCheckoutSection({
                   <span className="h-2 w-2 rounded-full" style={{ backgroundColor: palette.primaryColor }} />
                 )}
               </span>
-              <span className="font-semibold">Outside Dhaka</span>
+              <span className="font-semibold">{checkoutCfg.outsideDhakaLabel || 'Outside Dhaka'}</span>
             </span>
             <span className="font-bold" style={{ color: palette.primaryColor }}>
               {freeShippingUnlocked ? 'Free' : formatPrice(checkoutCfg.outsideDhakaShippingFee ?? 120)}
@@ -327,13 +332,14 @@ export function FunnelCheckoutSection({
         {checkoutCfg.showEmailField && (
           <div>
             <label className="mb-1.5 block text-xs font-medium" style={{ color: palette.mutedText }}>
-              Email (Optional)
+              {fLabel('email', 'Email (Optional)')}{fReq('email') ? ' *' : ''}
             </label>
             <input
               type="email"
+              required={fReq('email')}
               value={formValues.email}
               onChange={(e) => setFormValues((v) => ({ ...v, email: e.target.value }))}
-              placeholder="you@example.com"
+              placeholder={fPh('email', 'you@example.com')}
               className="h-11 w-full rounded-lg border px-3.5 text-sm outline-none"
               style={{ backgroundColor: palette.bgColor, borderColor: palette.borderColor }}
             />
@@ -342,13 +348,14 @@ export function FunnelCheckoutSection({
         {checkoutCfg.allowCoupon !== false && (
           <div>
             <label className="mb-1.5 block text-xs font-medium" style={{ color: palette.mutedText }}>
-              Coupon Code (Optional)
+              {fLabel('coupon', 'Coupon Code (Optional)')}{fReq('coupon') ? ' *' : ''}
             </label>
             <input
               type="text"
+              required={fReq('coupon')}
               value={formValues.couponCode}
               onChange={(e) => setFormValues((v) => ({ ...v, couponCode: e.target.value.toUpperCase() }))}
-              placeholder="SAVE10"
+              placeholder={fPh('coupon', 'SAVE10')}
               className="h-11 w-full rounded-lg border px-3.5 text-sm uppercase outline-none"
               style={{ backgroundColor: palette.bgColor, borderColor: palette.borderColor }}
             />
@@ -357,13 +364,14 @@ export function FunnelCheckoutSection({
         {checkoutCfg.showNotesField !== false && (
           <div className={!checkoutCfg.showEmailField && checkoutCfg.allowCoupon === false ? 'sm:col-span-2' : ''}>
             <label className="mb-1.5 block text-xs font-medium" style={{ color: palette.mutedText }}>
-              Order Notes / Size
+              {fLabel('notes', 'Order Notes / Size')}{fReq('notes') ? ' *' : ''}
             </label>
             <input
               type="text"
+              required={fReq('notes')}
               value={formValues.notes}
               onChange={(e) => setFormValues((v) => ({ ...v, notes: e.target.value }))}
-              placeholder="Size, delivery note, etc."
+              placeholder={fPh('notes', 'Size, delivery note, etc.')}
               className="h-11 w-full rounded-lg border px-3.5 text-sm outline-none"
               style={{ backgroundColor: palette.bgColor, borderColor: palette.borderColor }}
             />
@@ -418,7 +426,8 @@ export function FunnelCheckoutSection({
         </div>
       </div>
     </div>
-  );
+    );
+  };
 
   const renderSummaryLines = () => (
     <>

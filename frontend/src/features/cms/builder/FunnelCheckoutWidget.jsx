@@ -69,7 +69,14 @@ export function FunnelCheckoutWidget({
   const storeOnlineEnabled = paymentGateways.some(
     (g) => ['sslcommerz', 'bkash', 'nagad'].includes(String(g.id || '').toLowerCase()) && g.enabled !== false
   );
-  const [shippingZone, setShippingZone] = useState('DHAKA');
+  const [shippingZone, setShippingZone] = useState(
+    () => (funnel?.checkout?.defaultShippingZone === 'OUTSIDE' ? 'OUTSIDE' : 'DHAKA')
+  );
+  useEffect(() => {
+    if (funnel?.checkout?.defaultShippingZone === 'OUTSIDE' || funnel?.checkout?.defaultShippingZone === 'DHAKA') {
+      setShippingZone(funnel.checkout.defaultShippingZone);
+    }
+  }, [funnel?.checkout?.defaultShippingZone]);
   const [paymentMethod, setPaymentMethod] = useState(
     funnel?.checkout?.allowCod === false ? 'SSLCOMMERZ' : 'COD'
   );
@@ -139,6 +146,10 @@ export function FunnelCheckoutWidget({
         base.outsideDhakaShippingFee ?? standardMethod?.feeOutside ?? 120
       ),
       freeShippingAbove: Number(base.freeShippingAbove ?? standardMethod?.freeAbove ?? 0),
+      defaultShippingZone: base.defaultShippingZone === 'OUTSIDE' ? 'OUTSIDE' : 'DHAKA',
+      dhakaLabel: base.dhakaLabel || 'Dhaka City',
+      outsideDhakaLabel: base.outsideDhakaLabel || 'Outside Dhaka',
+      fields: base.fields || {},
       allowCod: base.allowCod !== false && storeCodEnabled,
       allowSslcommerz: base.allowSslcommerz !== false && storeOnlineEnabled,
       allowCoupon: base.allowCoupon !== false,

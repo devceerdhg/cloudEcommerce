@@ -1424,6 +1424,162 @@ export function FunnelCommerceModal({
                   </div>
                 </div>
 
+                <div className="grid gap-3 rounded-xl border border-slate-200 bg-slate-50/60 p-3 sm:grid-cols-3">
+                  <div>
+                    <label className="mb-1 block text-[11px] font-semibold text-slate-600">
+                      Default Delivery Area
+                    </label>
+                    <select
+                      value={form.checkout?.defaultShippingZone || 'DHAKA'}
+                      onChange={(e) =>
+                        setForm((p) => ({
+                          ...p,
+                          checkout: { ...p.checkout, defaultShippingZone: e.target.value },
+                        }))
+                      }
+                      className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs"
+                    >
+                      <option value="DHAKA">Inside Dhaka (Default)</option>
+                      <option value="OUTSIDE">Outside Dhaka (Default)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-[11px] font-semibold text-slate-600">
+                      Inside Dhaka Label
+                    </label>
+                    <input
+                      type="text"
+                      value={form.checkout?.dhakaLabel ?? 'Dhaka City'}
+                      onChange={(e) =>
+                        setForm((p) => ({
+                          ...p,
+                          checkout: { ...p.checkout, dhakaLabel: e.target.value },
+                        }))
+                      }
+                      placeholder="Dhaka City"
+                      className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-[11px] font-semibold text-slate-600">
+                      Outside Dhaka Label
+                    </label>
+                    <input
+                      type="text"
+                      value={form.checkout?.outsideDhakaLabel ?? 'Outside Dhaka'}
+                      onChange={(e) =>
+                        setForm((p) => ({
+                          ...p,
+                          checkout: { ...p.checkout, outsideDhakaLabel: e.target.value },
+                        }))
+                      }
+                      placeholder="Outside Dhaka"
+                      className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-xs"
+                    />
+                  </div>
+                </div>
+
+                {/* Per-field customization (label, placeholder, required) */}
+                <div className="space-y-2 rounded-xl border border-slate-200 bg-white p-3">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                    Customize Checkout Form Fields
+                  </p>
+                  <div className="space-y-2">
+                    {[
+                      { key: 'fullName', defaultLabel: 'Full Name', defaultPlaceholder: 'e.g. Rahim Uddin', locked: true },
+                      { key: 'phone', defaultLabel: 'Mobile Number (BD)', defaultPlaceholder: '017XXXXXXXX', locked: true },
+                      { key: 'street', defaultLabel: 'Full Delivery Address', defaultPlaceholder: 'House, Road, Block, Thana & District', locked: true },
+                      { key: 'deliveryArea', defaultLabel: 'Delivery Area', defaultPlaceholder: '', noPlaceholder: true, locked: true },
+                      { key: 'email', defaultLabel: 'Email (Optional)', defaultPlaceholder: 'you@example.com', toggleKey: 'showEmailField' },
+                      { key: 'coupon', defaultLabel: 'Coupon Code (Optional)', defaultPlaceholder: 'SAVE10', toggleKey: 'allowCoupon' },
+                      { key: 'notes', defaultLabel: 'Order Notes / Size', defaultPlaceholder: 'Size, delivery note, etc.', toggleKey: 'showNotesField' },
+                    ].map((f) => {
+                      const saved = form.checkout?.fields?.[f.key] || {};
+                      const enabled = f.toggleKey ? form.checkout?.[f.toggleKey] !== false : true;
+                      const updateField = (patch) =>
+                        setForm((p) => ({
+                          ...p,
+                          checkout: {
+                            ...p.checkout,
+                            fields: {
+                              ...(p.checkout?.fields || {}),
+                              [f.key]: {
+                                ...(p.checkout?.fields?.[f.key] || {}),
+                                ...patch,
+                              },
+                            },
+                          },
+                        }));
+                      return (
+                        <div
+                          key={f.key}
+                          className={`grid gap-2 rounded-lg border p-2 sm:grid-cols-12 sm:items-center ${
+                            enabled ? 'border-slate-200 bg-slate-50/40' : 'border-slate-100 bg-slate-50/20 opacity-60'
+                          }`}
+                        >
+                          <div className="sm:col-span-4">
+                            <input
+                              type="text"
+                              value={saved.label ?? f.defaultLabel}
+                              onChange={(e) => updateField({ label: e.target.value })}
+                              placeholder={f.defaultLabel}
+                              className="h-8 w-full rounded-md border border-slate-200 bg-white px-2.5 text-[11px] font-medium"
+                            />
+                          </div>
+                          <div className="sm:col-span-5">
+                            {f.noPlaceholder ? (
+                              <span className="text-[10px] text-slate-400">Uses area selector buttons</span>
+                            ) : (
+                              <input
+                                type="text"
+                                value={saved.placeholder ?? f.defaultPlaceholder}
+                                onChange={(e) => updateField({ placeholder: e.target.value })}
+                                placeholder="Placeholder text..."
+                                className="h-8 w-full rounded-md border border-slate-200 bg-white px-2.5 text-[11px]"
+                              />
+                            )}
+                          </div>
+                          <div className="flex items-center justify-end gap-2 sm:col-span-3">
+                            {!f.locked && f.toggleKey && (
+                              <label className="inline-flex items-center gap-1 text-[10px] font-semibold text-slate-600">
+                                <input
+                                  type="checkbox"
+                                  checked={Boolean(
+                                    f.toggleKey === 'showEmailField'
+                                      ? form.checkout?.[f.toggleKey]
+                                      : form.checkout?.[f.toggleKey] !== false
+                                  )}
+                                  onChange={(e) =>
+                                    setForm((p) => ({
+                                      ...p,
+                                      checkout: { ...p.checkout, [f.toggleKey]: e.target.checked },
+                                    }))
+                                  }
+                                />
+                                Show
+                              </label>
+                            )}
+                            {f.locked ? (
+                              <span className="rounded bg-slate-200/70 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600">
+                                Required
+                              </span>
+                            ) : (
+                              <label className="inline-flex items-center gap-1 text-[10px] font-semibold text-slate-600">
+                                <input
+                                  type="checkbox"
+                                  checked={Boolean(saved.required)}
+                                  onChange={(e) => updateField({ required: e.target.checked })}
+                                />
+                                Req
+                              </label>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
                 <div className="grid gap-2.5 rounded-xl border border-slate-200 bg-[#FAF7F5] p-3 font-semibold sm:grid-cols-2">
                   {[
                     ['allowCod', 'Allow Cash on Delivery (COD)'],
