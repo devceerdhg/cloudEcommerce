@@ -44,6 +44,7 @@ export function ShopPage() {
   const loadMoreRef = useRef(null);
 
   const effectiveTheme = useAdminMockStore((s) => s.siteThemeConfig?.activeTheme || 'default');
+  const storeName = useAdminMockStore((s) => s.generalSettings?.storeName?.trim() || '');
   const mp = useAdminMockStore((s) => s.siteThemeConfig?.marketplace) || DEFAULT_MARKETPLACE_CONFIG;
   const fsh = useAdminMockStore((s) => s.siteThemeConfig?.fashion) || DEFAULT_FASHION_CONFIG;
   const org = useAdminMockStore((s) => s.siteThemeConfig?.organic) || DEFAULT_ORGANIC_CONFIG;
@@ -63,29 +64,7 @@ export function ShopPage() {
   const isFolio = effectiveTheme === 'folio';
   const isVelvetMart = effectiveTheme === 'velvetmart';
 
-  const catalogEyebrow = isFashion
-    ? 'Atelier Collection'
-    : isOrganic
-    ? 'Pure Harvest Pantry'
-    : isCitrus
-    ? 'Citrus Meadow Market'
-    : isHarvest
-    ? 'Mango Berry Harvest'
-    : isMint
-    ? 'Botanica Mint Archive'
-    : isCircuitPro
-    ? 'Electro Electronics Store'
-    : isKasa
-    ? 'KASA Living Archive'
-    : isFolio
-    ? 'Folio & Quill Catalog'
-    : isMegaBazaar
-    ? 'MegaBazaar Flash Catalog'
-    : isTechMall
-    ? 'NexTech Official Catalog'
-    : isVelvetMart
-    ? 'VelvetMart Prime Departments'
-    : 'Maison Rose Catalog';
+  const catalogEyebrow = storeName || 'Our Store';
 
   const filters = {
     q: searchParams.get('q') || '',

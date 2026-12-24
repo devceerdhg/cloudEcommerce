@@ -3,6 +3,7 @@
 // RegisterPage, ForgotPasswordPage, ResetPasswordPage, WishlistPage & TrackOrderPage.
 
 import { AUTH_LOGIN_IMAGE, AUTH_REGISTER_IMAGE } from './defaultImages';
+import { useAdminMockStore } from '../store/adminMockStore';
 
 export const THEME_PAGE_META = {
   default: {
@@ -666,5 +667,8 @@ export const THEME_PAGE_META = {
 };
 
 export function getThemePageMeta(activeTheme) {
-  return THEME_PAGE_META[activeTheme] || THEME_PAGE_META.default;
+  const base = THEME_PAGE_META[activeTheme] || THEME_PAGE_META.default;
+  const storeName = useAdminMockStore.getState()?.generalSettings?.storeName?.trim();
+  if (!storeName) return base;
+  return { ...base, brandLabel: storeName };
 }
