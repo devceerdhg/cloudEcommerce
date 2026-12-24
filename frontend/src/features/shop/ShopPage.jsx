@@ -1279,76 +1279,102 @@ export function ShopPage() {
             </div>
           )}
         </div>
-      ) : (
-        <>
-          <div className="relative overflow-hidden rounded-3xl border border-line bg-ink">
-            <img
-              loading="lazy"
-              decoding="async"
-              src={activeCategory?.coverImage || activeCategory?.image || SHOP_HEADER_IMAGE}
-              alt={activeCategory?.name || 'All Products'}
-              style={{ objectPosition: activeCategory?.coverPosition || '50% 50%' }}
-              className="h-44 w-full object-cover opacity-60 sm:h-56 lg:h-64"
+      ) : (() => {
+        const showSort = !isRose || def.archiveShowSortDropdown !== false;
+        const sortInsideBanner = isRose && showSort && def.archiveSortPosition === 'inside-banner';
+        const sortControls = showSort ? (
+          <div className="flex flex-1 items-center gap-1.5 sm:flex-none">
+            <CustomSelect
+              variant="pill"
+              value={filters.sort}
+              onChange={(sort) => updateFilters({ sort })}
+              className="flex-1 sm:w-52 sm:flex-none"
+              options={[
+                { value: 'newest', label: 'Newest Arrivals' },
+                { value: 'popular', label: 'Most Popular' },
+                { value: 'price_asc', label: 'Price: Low to High' },
+                { value: 'price_desc', label: 'Price: High to Low' },
+                { value: 'rating', label: 'Top Rated' },
+              ]}
             />
-            <div className="absolute inset-0 bg-gradient-to-r from-ink/85 via-ink/50 to-transparent" />
-            <div className="absolute inset-0 flex flex-col justify-center px-6 text-canvas sm:px-10">
-              <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-rose-tint">
-                {(isRose && def.archiveEyebrow) || catalogEyebrow}
-              </p>
-              <h1 className="mt-1 font-serif text-3xl font-semibold sm:text-4xl">
-                {activeCategory?.name || (isRose && def.archiveTitle) || 'All Products'}
-              </h1>
-              <p className="mt-1 text-xs text-canvas/80">
-                {isRose && def.archiveSubtitle
-                  ? def.archiveSubtitle
-                  : `${pagination.total} ${pagination.total === 1 ? 'item' : 'items'}${filters.q ? ` matching "${filters.q}"` : ''}`}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center justify-end gap-2.5 border-b border-line pb-4">
-            <button
-              type="button"
-              onClick={() => setMobileFiltersOpen(true)}
-              className="inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-full border border-line bg-white px-4 text-xs font-semibold uppercase tracking-wider text-ink sm:flex-none lg:hidden"
-            >
-              <SlidersHorizontal className="h-3.5 w-3.5 text-rose-brand" /> Filters
-            </button>
-
-            {(!isRose || def.archiveShowSortDropdown !== false) && (
-              <div className="flex flex-1 items-center gap-1.5 sm:flex-none">
-                <CustomSelect
-                  variant="pill"
-                  value={filters.sort}
-                  onChange={(sort) => updateFilters({ sort })}
-                  className="flex-1 sm:w-52 sm:flex-none"
-                  options={[
-                    { value: 'newest', label: 'Newest Arrivals' },
-                    { value: 'popular', label: 'Most Popular' },
-                    { value: 'price_asc', label: 'Price: Low to High' },
-                    { value: 'price_desc', label: 'Price: High to Low' },
-                    { value: 'rating', label: 'Top Rated' },
-                  ]}
-                />
-                {isRose && (
-                  <button
-                    type="button"
-                    onClick={() => updateFilters({ order: filters.order === 'asc' ? 'desc' : 'asc' })}
-                    title={filters.order === 'asc' ? 'Ascending' : 'Descending'}
-                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-line bg-white text-ink transition hover:border-rose-brand hover:text-rose-brand"
-                  >
-                    {filters.order === 'asc' ? (
-                      <ArrowUpNarrowWide className="h-4 w-4" />
-                    ) : (
-                      <ArrowDownWideNarrow className="h-4 w-4" />
-                    )}
-                  </button>
+            {isRose && (
+              <button
+                type="button"
+                onClick={() => updateFilters({ order: filters.order === 'asc' ? 'desc' : 'asc' })}
+                title={filters.order === 'asc' ? 'Ascending' : 'Descending'}
+                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full border transition ${
+                  sortInsideBanner
+                    ? 'border-white/30 bg-white/95 text-ink hover:bg-white'
+                    : 'border-line bg-white text-ink hover:border-rose-brand hover:text-rose-brand'
+                }`}
+              >
+                {filters.order === 'asc' ? (
+                  <ArrowUpNarrowWide className="h-4 w-4" />
+                ) : (
+                  <ArrowDownWideNarrow className="h-4 w-4" />
                 )}
-              </div>
+              </button>
             )}
           </div>
-        </>
-      )}
+        ) : null;
+
+        return (
+          <>
+            <div className="relative rounded-3xl border border-line bg-ink">
+              <div className="absolute inset-0 overflow-hidden rounded-3xl">
+                <img
+                  loading="lazy"
+                  decoding="async"
+                  src={activeCategory?.coverImage || activeCategory?.image || SHOP_HEADER_IMAGE}
+                  alt={activeCategory?.name || 'All Products'}
+                  style={{ objectPosition: activeCategory?.coverPosition || '50% 50%' }}
+                  className="h-full w-full object-cover opacity-60"
+                />
+                <div className="absolute inset-0 bg-gradient-to-r from-ink/85 via-ink/50 to-transparent" />
+              </div>
+
+              <div className="relative z-20 flex min-h-[176px] flex-col justify-center gap-4 px-6 py-6 text-canvas sm:min-h-[224px] sm:flex-row sm:items-end sm:justify-between sm:px-10 lg:min-h-[256px]">
+                <div className="my-auto">
+                  <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-rose-tint">
+                    {(isRose && def.archiveEyebrow) || catalogEyebrow}
+                  </p>
+                  <h1 className="mt-1 font-serif text-3xl font-semibold sm:text-4xl">
+                    {activeCategory?.name || (isRose && def.archiveTitle) || 'All Products'}
+                  </h1>
+                  <p className="mt-1 text-xs text-canvas/80">
+                    {isRose && def.archiveSubtitle
+                      ? def.archiveSubtitle
+                      : `${pagination.total} ${pagination.total === 1 ? 'item' : 'items'}${filters.q ? ` matching "${filters.q}"` : ''}`}
+                  </p>
+                </div>
+
+                {sortInsideBanner && (
+                  <div className="relative z-30 flex items-center gap-2 sm:shrink-0">
+                    {sortControls}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {(!sortInsideBanner || true) && (
+              <div
+                className={`flex items-center justify-end gap-2.5 border-b border-line pb-4 ${
+                  sortInsideBanner ? 'lg:hidden' : ''
+                }`}
+              >
+                <button
+                  type="button"
+                  onClick={() => setMobileFiltersOpen(true)}
+                  className="inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-full border border-line bg-white px-4 text-xs font-semibold uppercase tracking-wider text-ink sm:flex-none lg:hidden"
+                >
+                  <SlidersHorizontal className="h-3.5 w-3.5 text-rose-brand" /> Filters
+                </button>
+                {!sortInsideBanner && sortControls}
+              </div>
+            )}
+          </>
+        );
+      })()}
 
       {/* Citrus / Rose Sticky Single-Row Multi-Layer Category Chips */}
       {((isCitrus && ctr.archiveShowCategoryChips !== false) ||

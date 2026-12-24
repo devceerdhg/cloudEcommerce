@@ -1521,6 +1521,7 @@ export const DEFAULT_ROSE_CONFIG = {
   archiveDefaultSort: 'newest',
   archiveDefaultSortDir: 'desc',
   archiveShowSortDropdown: true,
+  archiveSortPosition: 'after-banner', // 'after-banner' | 'inside-banner'
   archiveShowCategoryChips: true,
   archiveChipsDesign: 'pill', // 'pill' | 'card' | 'soft' | 'underline' | 'avatar'
   archiveChipsSticky: false,

@@ -1314,6 +1314,17 @@ export default function RoseEditorialCustomizer() {
               />
             </div>
             <ToggleRow label="Show Sort Dropdown" checked={cfg.archiveShowSortDropdown !== false} onChange={(v) => upd({ archiveShowSortDropdown: v })} />
+            {cfg.archiveShowSortDropdown !== false && (
+              <StyledSelect
+                label="Sort Dropdown Position"
+                value={cfg.archiveSortPosition || 'after-banner'}
+                onChange={(v) => upd({ archiveSortPosition: v })}
+                options={[
+                  { value: 'after-banner', label: 'After Banner (Default)' },
+                  { value: 'inside-banner', label: 'Inside Banner (Right Side)' },
+                ]}
+              />
+            )}
             <ToggleRow label="Show Filter Sidebar" checked={cfg.archiveShowFilterSidebar !== false} onChange={(v) => upd({ archiveShowFilterSidebar: v })} />
             <StyledSelect
               label="Out-of-Stock Products"
