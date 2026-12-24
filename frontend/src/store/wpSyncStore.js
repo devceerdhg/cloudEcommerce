@@ -289,12 +289,13 @@ export const useWpSyncStore = create((set, get) => ({
           done += batch.length;
         }
       } else {
-        // Fast page-by-page streaming mode — NEVER hits 120s timeout even for 10,000+ orders!
+        // Fast page-by-page streaming mode — supports up to 1,000,000 orders safely!
         let page = 1;
         let totalPages = 1;
-        const PER_PAGE = 50;
+        const PER_PAGE = 100;
+        const MAX_PAGES = 10000;
 
-        while (page <= totalPages && page <= 500) {
+        while (page <= totalPages && page <= MAX_PAGES) {
           const res = await adminApi.importWpOrdersPage({
             ...credentials,
             ...filters,
