@@ -288,23 +288,60 @@ export async function markAbandonedAsRecovered({
 
   if (orConditions.length === 0) return 0;
 
-  const result = await AbandonedCheckout.updateMany(
-    {
-      status: { $in: ['ABANDONED', 'CONTACTED'] },
-      $or: orConditions,
-    },
-    {
-      $set: {
-        status: 'RECOVERED',
-        recoveredOrderId: order._id,
-        recoveredOrderNumber: order.orderNumber || '',
-        recoveredAt: new Date(),
-        nextReminderAt: null,
-      },
-    }
-  );
+  const cfg = await getAbandonedCartConfig().catch(() => DEFAULT_ABANDONED_CART_CONFIG);
+  const graceMinutes = Math.max(10, Math.min(240, Number(cfg.step1DelayMinutes || 30)));
+  const graceCutoff = new Date(Date.now() - graceMinutes * 60 * 1000);
+  const cleanRecoveryToken = recoveryToken ? String(recoveryToken).trim() : '';
 
-  return result.modifiedCount || 0;
+  const matched = await AbandonedCheckout.find({
+    status: { $in: ['ABANDONED', 'CONTACTED'] },
+    $or: orConditions,
+  })
+    .select('_id recoveryToken status reminderCount createdAt')
+    .lean();
+
+  if (matched.length === 0) return 0;
+
+  const idsToRecover = [];
+  const idsToDiscard = [];
+
+  for (const doc of matched) {
+    const usedRecoveryLink = Boolean(
+      cleanRecoveryToken && doc.recoveryToken && doc.recoveryToken === cleanRecoveryToken
+    );
+    const wasContacted = doc.status === 'CONTACTED' || Number(doc.reminderCount || 0) > 0;
+    const pastGraceWindow = doc.createdAt && new Date(doc.createdAt) <= graceCutoff;
+
+    if (usedRecoveryLink || wasContacted || pastGraceWindow) {
+      idsToRecover.push(doc._id);
+    } else {
+      // Customer completed a normal checkout right away — remove the temporary draft
+      idsToDiscard.push(doc._id);
+    }
+  }
+
+  let recoveredCount = 0;
+  if (idsToRecover.length > 0) {
+    const result = await AbandonedCheckout.updateMany(
+      { _id: { $in: idsToRecover } },
+      {
+        $set: {
+          status: 'RECOVERED',
+          recoveredOrderId: order._id,
+          recoveredOrderNumber: order.orderNumber || '',
+          recoveredAt: new Date(),
+          nextReminderAt: null,
+        },
+      }
+    );
+    recoveredCount = result.modifiedCount || 0;
+  }
+
+  if (idsToDiscard.length > 0) {
+    await AbandonedCheckout.deleteMany({ _id: { $in: idsToDiscard } });
+  }
+
+  return recoveredCount;
 }
 
 export async function getRecoveryPayloadByToken(token) {
