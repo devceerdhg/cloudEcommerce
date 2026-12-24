@@ -668,7 +668,18 @@ export const THEME_PAGE_META = {
 
 export function getThemePageMeta(activeTheme) {
   const base = THEME_PAGE_META[activeTheme] || THEME_PAGE_META.default;
-  const storeName = useAdminMockStore.getState()?.generalSettings?.storeName?.trim();
-  if (!storeName) return base;
-  return { ...base, brandLabel: storeName };
+  const state = useAdminMockStore.getState();
+  const storeName = state?.generalSettings?.storeName?.trim();
+  const citrusCfg = activeTheme === 'citrus' ? state?.siteThemeConfig?.citrus : null;
+  const next = { ...base };
+  if (storeName) next.brandLabel = storeName;
+  if (citrusCfg) {
+    if (citrusCfg.authTagline?.trim()) next.tagline = citrusCfg.authTagline.trim();
+    if (citrusCfg.authRegisterTagline?.trim()) next.registerTagline = citrusCfg.authRegisterTagline.trim();
+    if (citrusCfg.authLoginImage?.trim()) next.loginImage = citrusCfg.authLoginImage.trim();
+    if (citrusCfg.authRegisterImage?.trim()) next.registerImage = citrusCfg.authRegisterImage.trim();
+    if (citrusCfg.authLoginSubtitle?.trim()) next.loginSubtitle = citrusCfg.authLoginSubtitle.trim();
+    if (citrusCfg.authRegisterBadge?.trim()) next.registerBadge = citrusCfg.authRegisterBadge.trim();
+  }
+  return next;
 }

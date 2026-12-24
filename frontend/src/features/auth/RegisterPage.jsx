@@ -267,7 +267,7 @@ export function RegisterPage() {
           <div className="absolute inset-0 bg-gradient-to-t from-[#132A22]/85 via-[#1C5B47]/45 to-transparent" />
           <div className="absolute bottom-4 left-7 right-7 text-white">
             <span className="inline-block rounded-full bg-white/20 px-3 py-0.5 text-[10px] font-bold uppercase tracking-[0.2em]">
-              Member Benefits
+              {meta.registerBadge || 'Member Benefits'}
             </span>
           </div>
         </div>
@@ -323,7 +323,7 @@ export function RegisterPage() {
               isCitrus ? 'inline-block rounded-full bg-[#FFE134] px-2.5 py-0.5 text-[#1F3314]' : 'text-white/85'
             }`}
           >
-            Member Benefits
+            {meta.registerBadge || 'Member Benefits'}
           </p>
           <p className={`mt-2 text-xl ${isFashion ? 'font-serif font-normal' : isMarketplace ? 'font-sans font-extrabold' : 'font-serif font-medium'}`}>
             {meta.registerTagline}

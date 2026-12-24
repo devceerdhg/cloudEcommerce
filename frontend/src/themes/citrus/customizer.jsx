@@ -144,6 +144,7 @@ export default function CitrusMeadowCustomizer() {
           { id: 'archive', label: 'Archive' },
           { id: 'product', label: 'Product' },
           { id: 'cart', label: 'Cart' },
+          { id: 'auth', label: 'Auth' },
         ].map((t) => (
           <button
             key={t.id}
@@ -3302,6 +3303,16 @@ export default function CitrusMeadowCustomizer() {
                 <input value={ctr.cartEmptyTitle ?? 'Your cart is empty'} onChange={(e) => upd({ cartEmptyTitle: e.target.value })} placeholder="Your cart is empty" className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
               </div>
             </div>
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Empty Cart Subtitle</label>
+                <input value={ctr.cartEmptySubtitle || ''} onChange={(e) => upd({ cartEmptySubtitle: e.target.value })} placeholder="Leave blank for store tagline" className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
+              </div>
+              <div>
+                <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Empty Cart Button</label>
+                <input value={ctr.cartEmptyBtnLabel ?? 'Browse Products'} onChange={(e) => upd({ cartEmptyBtnLabel: e.target.value })} placeholder="Browse Products" className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
+              </div>
+            </div>
           </SectionCard>
 
           <SectionCard title="Free Delivery Progress Bar">
@@ -3340,6 +3351,67 @@ export default function CitrusMeadowCustomizer() {
         </div>
       )}
 
+      {/* AUTH (LOGIN & REGISTER) */}
+      {tab === 'auth' && (
+        <div className="space-y-3">
+          <SectionCard title="Login Page">
+            <div>
+              <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Store Tagline (Login &amp; Empty Cart)</label>
+              <input value={ctr.authTagline || ''} onChange={(e) => upd({ authTagline: e.target.value })} placeholder="Leave blank for default tagline" className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
+            </div>
+            <div>
+              <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Sign-in Subtitle</label>
+              <input value={ctr.authLoginSubtitle ?? 'Access your saved bag and order history.'} onChange={(e) => upd({ authLoginSubtitle: e.target.value })} placeholder="Access your saved bag and order history." className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
+            </div>
+            <div>
+              <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Login Side Image</label>
+              <div className="flex gap-1.5">
+                <input value={ctr.authLoginImage || ''} onChange={(e) => upd({ authLoginImage: e.target.value })} placeholder="Paste image URL or pick from gallery" className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
+                <button type="button" onClick={() => setMediaTarget('authLoginImg')} className="shrink-0 rounded-lg border border-[#5F9C3F]/40 bg-[#EFF5E8] px-2.5 py-1.5 text-[11px] font-bold text-[#45782B] hover:bg-[#5F9C3F] hover:text-white transition">
+                  Gallery
+                </button>
+              </div>
+              {ctr.authLoginImage && (
+                <div className="mt-2 flex items-center gap-2">
+                  <img src={ctr.authLoginImage} alt="" className="h-12 w-12 rounded-lg border border-slate-200 object-cover" />
+                  <button type="button" onClick={() => upd({ authLoginImage: '' })} className="text-[10.5px] font-semibold text-rose-600 hover:underline">
+                    Reset Default
+                  </button>
+                </div>
+              )}
+            </div>
+          </SectionCard>
+
+          <SectionCard title="Register / Create Account Page">
+            <div>
+              <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Badge Label</label>
+              <input value={ctr.authRegisterBadge ?? 'Member Benefits'} onChange={(e) => upd({ authRegisterBadge: e.target.value })} placeholder="Member Benefits" className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
+            </div>
+            <div>
+              <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Benefits / Tagline Text</label>
+              <input value={ctr.authRegisterTagline || ''} onChange={(e) => upd({ authRegisterTagline: e.target.value })} placeholder="Leave blank for default benefits text" className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
+            </div>
+            <div>
+              <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Register Side Image</label>
+              <div className="flex gap-1.5">
+                <input value={ctr.authRegisterImage || ''} onChange={(e) => upd({ authRegisterImage: e.target.value })} placeholder="Paste image URL or pick from gallery" className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
+                <button type="button" onClick={() => setMediaTarget('authRegisterImg')} className="shrink-0 rounded-lg border border-[#5F9C3F]/40 bg-[#EFF5E8] px-2.5 py-1.5 text-[11px] font-bold text-[#45782B] hover:bg-[#5F9C3F] hover:text-white transition">
+                  Gallery
+                </button>
+              </div>
+              {ctr.authRegisterImage && (
+                <div className="mt-2 flex items-center gap-2">
+                  <img src={ctr.authRegisterImage} alt="" className="h-12 w-12 rounded-lg border border-slate-200 object-cover" />
+                  <button type="button" onClick={() => upd({ authRegisterImage: '' })} className="text-[10.5px] font-semibold text-rose-600 hover:underline">
+                    Reset Default
+                  </button>
+                </div>
+              )}
+            </div>
+          </SectionCard>
+        </div>
+      )}
+
       {/* Shared Media Library Gallery Picker */}
       <MediaPickerModal
         open={Boolean(mediaTarget)}
@@ -3356,6 +3428,10 @@ export default function CitrusMeadowCustomizer() {
             ? 'Add Brand / Partner Logos from Gallery'
             : mediaTarget === 'archiveBannerImg'
             ? 'Choose Archive Banner Image'
+            : mediaTarget === 'authLoginImg'
+            ? 'Choose Login Side Image'
+            : mediaTarget === 'authRegisterImg'
+            ? 'Choose Register Side Image'
             : mediaTarget === 'footerLogo'
             ? 'Choose Footer Logo from Gallery'
             : 'Choose Payment Logos from Gallery'
@@ -3378,6 +3454,12 @@ export default function CitrusMeadowCustomizer() {
           } else if (mediaTarget === 'archiveBannerImg') {
             upd({ archiveBannerImage: url });
             toast.success('Archive banner image selected');
+          } else if (mediaTarget === 'authLoginImg') {
+            upd({ authLoginImage: url });
+            toast.success('Login image selected from gallery');
+          } else if (mediaTarget === 'authRegisterImg') {
+            upd({ authRegisterImage: url });
+            toast.success('Register image selected from gallery');
           } else if (mediaTarget === 'footerLogo') {
             upd({ footerLogoUrl: url, showFooterLogo: true });
             toast.success('Footer logo selected from gallery');

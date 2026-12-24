@@ -984,6 +984,16 @@ export const DEFAULT_CITRUS_CONFIG = {
   cartFreeShipThreshold: '', // blank = auto from Store Settings → Shipping
   cartFreeShipUnlockedText: 'Awesome! You unlocked free delivery on this order.',
   cartEmptyTitle: 'Your cart is empty',
+  cartEmptySubtitle: '',
+  cartEmptyBtnLabel: 'Browse Products',
+
+  // Auth Pages (Login & Register) Customization
+  authTagline: '',
+  authLoginSubtitle: 'Access your saved bag and order history.',
+  authLoginImage: '',
+  authRegisterBadge: 'Member Benefits',
+  authRegisterTagline: '',
+  authRegisterImage: '',
 
   // Hero Mode, Design & Styling
   showHero: true,

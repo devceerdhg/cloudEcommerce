@@ -207,7 +207,9 @@ export function LoginPage() {
         {meta.brandLabel} · Welcome Back
       </p>
       <h2 className={`mt-1 text-3xl ${meta.headingClass}`}>Sign in</h2>
-      <p className="mt-1 text-sm text-ink-muted">Access your saved bag and order history.</p>
+      <p className="mt-1 text-sm text-ink-muted">
+        {meta.loginSubtitle || 'Access your saved bag and order history.'}
+      </p>
 
       <div className={`mt-5 grid grid-cols-2 gap-1 ${toggleWrapClass}`}>
         <button

@@ -192,12 +192,19 @@ export function CartPage() {
               ? 'Your basket is empty'
               : 'Your bag is empty'}
         </h1>
-        <p className="mt-2 text-sm text-ink-muted">{meta.tagline}</p>
+        <p className="mt-2 text-sm text-ink-muted">
+          {(isCitrus && ctr.cartEmptySubtitle) || meta.tagline}
+        </p>
         <Link
           to="/shop"
           className={`mt-6 inline-flex h-12 items-center gap-2 px-7 text-xs font-semibold uppercase tracking-[0.14em] transition ${meta.buttonPrimary}`}
         >
-          {isFashion ? 'Explore Collection' : 'Browse Products'} <ArrowRight className="h-4 w-4" />
+          {isCitrus && ctr.cartEmptyBtnLabel
+            ? ctr.cartEmptyBtnLabel
+            : isFashion
+              ? 'Explore Collection'
+              : 'Browse Products'}{' '}
+          <ArrowRight className="h-4 w-4" />
         </Link>
       </div>
     );
