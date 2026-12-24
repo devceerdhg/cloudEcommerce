@@ -2,6 +2,7 @@ import mongoose from 'mongoose';
 import slugify from 'slugify';
 import { Category } from '../models/category.model.js';
 import { Product } from '../models/product.model.js';
+import { StoreConfig } from '../models/storeConfig.model.js';
 import { cleanupUnusedUploadedImages } from '../utils/imageOptimizer.js';
 import { ApiError } from '../utils/ApiError.js';
 import { ApiResponse } from '../utils/ApiResponse.js';
@@ -125,7 +126,20 @@ export const getProducts = asyncHandler(async (req, res) => {
     filter.ratingsAvg = { $gte: Number(rating) };
   }
 
+  let effectiveInStock = '';
   if (inStock === 'true') {
+    effectiveInStock = 'true';
+  } else if (inStock === 'false') {
+    effectiveInStock = 'false';
+  } else {
+    const globalHide = await cached('storeconfig:hideOutOfStock', 5 * 1000, async () => {
+      const cfg = await StoreConfig.findOne({}).select('storefrontCms.hideOutOfStock').lean();
+      return Boolean(cfg?.storefrontCms?.hideOutOfStock);
+    });
+    if (globalHide) effectiveInStock = 'true';
+  }
+
+  if (effectiveInStock === 'true') {
     filter.totalStock = { $gt: 0 };
   }
 
@@ -187,7 +201,7 @@ export const getProducts = asyncHandler(async (req, res) => {
     minPrice: minPrice ?? '',
     maxPrice: maxPrice ?? '',
     rating: rating || '',
-    inStock: inStock || '',
+    inStock: effectiveInStock,
     featured: featured || '',
     sort,
     order: order === 'asc' || order === 'desc' ? order : '',

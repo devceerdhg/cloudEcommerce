@@ -1496,6 +1496,7 @@ export const DEFAULT_ROSE_CONFIG = {
   homeProductsColsDesktop: 4,
   homeProductsColsMobile: 2,
   homeProductsShowFilterTabs: false,
+  homeProductsOutOfStock: 'inherit', // 'inherit' | 'hide' | 'show'
 
   homeShowLogoShowcase: false,
   homeLogoShowcaseTitle: 'Featured Brands',
@@ -1529,6 +1530,7 @@ export const DEFAULT_ROSE_CONFIG = {
   archiveGridColsDesktop: 4,
   archiveGridColsMobile: 2,
   archiveGridGap: 20,
+  archiveOutOfStock: 'inherit', // 'inherit' | 'hide' | 'show'
 
   // Single Product Page
   productGalleryAspect: 'auto', // 'auto' | 'fixed'

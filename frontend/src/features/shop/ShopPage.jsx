@@ -75,7 +75,15 @@ export function ShopPage() {
     brand: searchParams.get('brand') || '',
     minPrice: searchParams.get('minPrice') || '',
     maxPrice: searchParams.get('maxPrice') || '',
-    inStock: searchParams.get('inStock') || (isCitrus && ctr.archiveDefaultInStockOnly ? 'true' : ''),
+    inStock:
+      searchParams.get('inStock') ||
+      (isCitrus && ctr.archiveDefaultInStockOnly
+        ? 'true'
+        : isRose && def.archiveOutOfStock === 'hide'
+        ? 'true'
+        : isRose && def.archiveOutOfStock === 'show'
+        ? 'false'
+        : ''),
     sort: searchParams.get('sort') || (isCitrus ? ctr.archiveDefaultSort || 'newest' : isRose ? def.archiveDefaultSort || 'newest' : 'newest'),
     order: searchParams.get('order') || (isCitrus ? ctr.archiveDefaultOrder || 'desc' : isRose ? def.archiveDefaultSortDir || 'desc' : undefined),
     limit: isCitrus ? Math.max(4, Math.min(48, Number(ctr.archiveProductsPerPage) || 12)) : 12,

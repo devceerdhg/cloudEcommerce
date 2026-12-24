@@ -301,6 +301,7 @@ export function AdminAppearancePage() {
 
   const reviewImages = storefrontCms.customerReviewImages ?? DEFAULT_CUSTOMER_REVIEW_IMAGES;
   const reviewCarouselEnabled = storefrontCms.customerReviewCarouselEnabled !== false;
+  const hideOutOfStock = Boolean(storefrontCms.hideOutOfStock);
   const activeCardStyle = storefrontCms.productCardStyle || 'theme-default';
   const activeProductPageStyle = storefrontCms.productPageStyle || 'theme-default';
 
@@ -823,6 +824,47 @@ export function AdminAppearancePage() {
               </button>
             );
           })}
+        </div>
+      </div>
+
+      {/* Global Out-of-Stock Product Visibility */}
+      <div className="rounded-2xl border border-slate-200 bg-white p-6">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-2">
+              <h2 className="text-sm font-bold text-slate-900">
+                Hide Out-of-Stock Products
+              </h2>
+              <StatusBadge status={hideOutOfStock ? 'ACTIVE' : 'INACTIVE'} />
+            </div>
+            <p className="mt-1 text-xs text-slate-500">
+              Globally hide sold-out products (stock &le; 0) across Homepage, Shop/Archive, Category &amp; Search pages.
+              You can override this per section inside Theme Customizer.
+            </p>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={hideOutOfStock}
+            onClick={() => {
+              const next = !hideOutOfStock;
+              updateCms({ hideOutOfStock: next });
+              toast.success(
+                next
+                  ? 'Out-of-stock products will be hidden globally'
+                  : 'Out-of-stock products are now visible globally'
+              );
+            }}
+            className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors ${
+              hideOutOfStock ? 'bg-indigo-600' : 'bg-slate-300'
+            }`}
+          >
+            <span
+              className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${
+                hideOutOfStock ? 'translate-x-6' : 'translate-x-1'
+              }`}
+            />
+          </button>
         </div>
       </div>
 

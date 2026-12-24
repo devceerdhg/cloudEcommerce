@@ -94,6 +94,14 @@ function DefaultBoutiqueHomePage() {
 
   const productSort = activeProductSort || def.homeProductsSort || 'newest';
   const productLimit = Math.max(4, Math.min(24, Number(def.homeProductsLimit) || 8));
+  const homeInStockParam =
+    def.homeProductsOutOfStock === 'hide'
+      ? 'true'
+      : def.homeProductsOutOfStock === 'show'
+      ? 'false'
+      : storefrontCms?.hideOutOfStock
+      ? 'true'
+      : undefined;
 
   const { data: categories = [], isLoading: catsLoading } = useQuery({
     queryKey: ['categories', 'home'],
@@ -101,8 +109,13 @@ function DefaultBoutiqueHomePage() {
   });
 
   const { data: productsData, isLoading: productsLoading } = useQuery({
-    queryKey: ['products', 'home-for-you', productSort, productLimit],
-    queryFn: () => productApi.getProducts({ sort: productSort, limit: productLimit }),
+    queryKey: ['products', 'home-for-you', productSort, productLimit, homeInStockParam || 'global'],
+    queryFn: () =>
+      productApi.getProducts({
+        sort: productSort,
+        limit: productLimit,
+        ...(homeInStockParam ? { inStock: homeInStockParam } : {}),
+      }),
   });
 
   const { data: activeCampaigns = [] } = useQuery({

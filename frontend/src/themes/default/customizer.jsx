@@ -752,6 +752,16 @@ export default function RoseEditorialCustomizer() {
               />
             </div>
             <ToggleRow label="Show Quick Filter Tabs" checked={Boolean(cfg.homeProductsShowFilterTabs)} onChange={(v) => upd({ homeProductsShowFilterTabs: v })} />
+            <StyledSelect
+              label="Out-of-Stock Products"
+              value={cfg.homeProductsOutOfStock || 'inherit'}
+              onChange={(v) => upd({ homeProductsOutOfStock: v })}
+              options={[
+                { value: 'inherit', label: 'Follow Global Setting (Sliders & Layouts)' },
+                { value: 'hide', label: 'Hide Out-of-Stock' },
+                { value: 'show', label: 'Show Out-of-Stock' },
+              ]}
+            />
           </SectionCard>
 
           <SectionCard title="Logo / Brand Showcase">
@@ -1305,6 +1315,16 @@ export default function RoseEditorialCustomizer() {
             </div>
             <ToggleRow label="Show Sort Dropdown" checked={cfg.archiveShowSortDropdown !== false} onChange={(v) => upd({ archiveShowSortDropdown: v })} />
             <ToggleRow label="Show Filter Sidebar" checked={cfg.archiveShowFilterSidebar !== false} onChange={(v) => upd({ archiveShowFilterSidebar: v })} />
+            <StyledSelect
+              label="Out-of-Stock Products"
+              value={cfg.archiveOutOfStock || 'inherit'}
+              onChange={(v) => upd({ archiveOutOfStock: v })}
+              options={[
+                { value: 'inherit', label: 'Follow Global Setting (Sliders & Layouts)' },
+                { value: 'hide', label: 'Hide Out-of-Stock' },
+                { value: 'show', label: 'Show Out-of-Stock' },
+              ]}
+            />
           </SectionCard>
           <SectionCard title="Category Chips & Grid">
             <ToggleRow label="Show Category Chips" checked={cfg.archiveShowCategoryChips !== false} onChange={(v) => upd({ archiveShowCategoryChips: v })} />
