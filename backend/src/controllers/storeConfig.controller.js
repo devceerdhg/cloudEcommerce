@@ -65,6 +65,7 @@ const ALLOWED_KEYS = [
   'adminThemeConfig',
   'invoiceConfig',
   'generalSettings',
+  'orderStatuses',
   'warehouses',
   'rmaRequests',
   'fraudAlerts',

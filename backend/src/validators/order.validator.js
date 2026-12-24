@@ -83,14 +83,13 @@ export const createOrderSchema = z.object({
 
 export const updateOrderStatusSchema = z.object({
   body: z.object({
-    orderStatus: z.enum([
-      'PENDING',
-      'CONFIRMED',
-      'PROCESSING',
-      'SHIPPED',
-      'DELIVERED',
-      'CANCELLED',
-    ]),
+    orderStatus: z
+      .string()
+      .trim()
+      .min(2, 'Order status is required')
+      .max(40, 'Order status is too long')
+      .regex(/^[A-Za-z0-9_]+$/, 'Order status key may only contain letters, numbers, and underscores')
+      .transform((val) => val.toUpperCase()),
     note: z.string().trim().max(300).optional(),
   }),
 });

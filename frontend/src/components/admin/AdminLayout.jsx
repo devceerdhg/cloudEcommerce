@@ -80,6 +80,8 @@ import {
   Receipt,
   Activity,
   ArrowUpCircle,
+  PanelLeftClose,
+  PanelLeftOpen,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import {
@@ -612,6 +614,24 @@ export function AdminLayout() {
   const location = useLocation();
   const queryClient = useQueryClient();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
+    try {
+      return localStorage.getItem('shopbd_admin_sidebar_collapsed') === '1';
+    } catch {
+      return false;
+    }
+  });
+  const toggleSidebarCollapsed = () => {
+    setSidebarCollapsed((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('shopbd_admin_sidebar_collapsed', next ? '1' : '0');
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  };
   const [commandOpen, setCommandOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [commandQuery, setCommandQuery] = useState('');
@@ -852,7 +872,7 @@ export function AdminLayout() {
     .slice(0, 2)
     .toUpperCase();
 
-  const SidebarContent = (
+  const renderSidebar = (isCompact = false) => (
     <div
       className="admin-sidebar flex h-full flex-col border-r"
       style={{
@@ -861,30 +881,52 @@ export function AdminLayout() {
       }}
     >
       <div
-        className="flex h-14 items-center justify-between border-b px-4"
+        className={`flex h-14 items-center border-b ${isCompact ? 'justify-center px-2' : 'justify-between px-4'}`}
         style={{ borderColor: isDarkSidebar ? 'rgba(255,255,255,0.08)' : admColors.borderColor }}
       >
-        <Link to={firstAllowedAdminRoute(user)} className="flex items-center gap-2.5">
+        <Link
+          to={firstAllowedAdminRoute(user)}
+          title={isCompact ? storeName : undefined}
+          className="flex items-center gap-2.5"
+        >
           <span
-            className="flex h-8 w-8 items-center justify-center rounded-lg text-xs font-bold text-white"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-xs font-bold text-white"
             style={{ backgroundColor: admColors.primaryColor }}
           >
             MR
           </span>
-          <div className="leading-tight">
-            <span
-              className="block truncate text-sm font-semibold tracking-tight"
-              style={{ color: isDarkSidebar ? '#F8FAFC' : admColors.textColor }}
-            >
-              {storeName}
-            </span>
-            <span
-              className="block text-[10px] font-medium uppercase tracking-wider opacity-65"
-            >
-              Admin
-            </span>
-          </div>
+          {!isCompact && (
+            <div className="leading-tight">
+              <span
+                className="block truncate text-sm font-semibold tracking-tight"
+                style={{ color: isDarkSidebar ? '#F8FAFC' : admColors.textColor }}
+              >
+                {storeName}
+              </span>
+              <span
+                className="block text-[10px] font-medium uppercase tracking-wider opacity-65"
+              >
+                Admin
+              </span>
+            </div>
+          )}
         </Link>
+
+        {!isCompact && (
+          <button
+            type="button"
+            onClick={toggleSidebarCollapsed}
+            title="Hide sidebar"
+            aria-label="Hide sidebar"
+            className={`hidden rounded-lg p-1.5 transition lg:inline-flex ${
+              isDarkSidebar
+                ? 'text-slate-300 hover:bg-white/10 hover:text-white'
+                : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800'
+            }`}
+          >
+            <PanelLeftClose className="h-4 w-4" />
+          </button>
+        )}
 
         <button
           type="button"
@@ -895,72 +937,82 @@ export function AdminLayout() {
         </button>
       </div>
 
-      <div
-        className="px-3 pt-2.5 pb-1.5"
-        style={{ borderColor: isDarkSidebar ? 'rgba(255,255,255,0.08)' : admColors.borderColor }}
-      >
-        <div className="flex items-center gap-1.5">
-          <div className="relative flex-1">
-            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 opacity-45" />
-            <input
-              type="text"
-              value={sidebarFilter}
-              onChange={(e) => setSidebarFilter(e.target.value)}
-              placeholder="Filter menu..."
-              className={`w-full rounded-lg border py-1.5 pl-8 pr-7 text-xs outline-none transition ${
+      {!isCompact && (
+        <div
+          className="px-3 pt-2.5 pb-1.5"
+          style={{ borderColor: isDarkSidebar ? 'rgba(255,255,255,0.08)' : admColors.borderColor }}
+        >
+          <div className="flex items-center gap-1.5">
+            <div className="relative flex-1">
+              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 opacity-45" />
+              <input
+                type="text"
+                value={sidebarFilter}
+                onChange={(e) => setSidebarFilter(e.target.value)}
+                placeholder="Filter menu..."
+                className={`w-full rounded-lg border py-1.5 pl-8 pr-7 text-xs outline-none transition ${
+                  isDarkSidebar
+                    ? 'border-white/10 bg-white/5 text-white placeholder:text-slate-400 focus:border-white/25'
+                    : 'border-slate-200 bg-slate-50/80 text-slate-800 placeholder:text-slate-400 focus:border-slate-300 focus:bg-white'
+                }`}
+              />
+              {sidebarFilter && (
+                <button
+                  type="button"
+                  onClick={() => setSidebarFilter('')}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-0.5 opacity-60 hover:opacity-100"
+                  aria-label="Clear filter"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={toggleAllGroups}
+              title={anyGroupCollapsed ? 'Expand all menu groups' : 'Compact view'}
+              className={`shrink-0 rounded-lg border px-2 py-1.5 text-[10px] font-semibold transition ${
                 isDarkSidebar
-                  ? 'border-white/10 bg-white/5 text-white placeholder:text-slate-400 focus:border-white/25'
-                  : 'border-slate-200 bg-slate-50/80 text-slate-800 placeholder:text-slate-400 focus:border-slate-300 focus:bg-white'
+                  ? 'border-white/10 bg-white/5 text-slate-300 hover:bg-white/10 hover:text-white'
+                  : 'border-slate-200 bg-slate-50/80 text-slate-600 hover:bg-slate-100'
               }`}
-            />
-            {sidebarFilter && (
-              <button
-                type="button"
-                onClick={() => setSidebarFilter('')}
-                className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-0.5 opacity-60 hover:opacity-100"
-                aria-label="Clear filter"
-              >
-                <X className="h-3 w-3" />
-              </button>
-            )}
+            >
+              {anyGroupCollapsed ? 'All' : 'Compact'}
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={toggleAllGroups}
-            title={anyGroupCollapsed ? 'Expand all menu groups' : 'Compact view'}
-            className={`shrink-0 rounded-lg border px-2 py-1.5 text-[10px] font-semibold transition ${
-              isDarkSidebar
-                ? 'border-white/10 bg-white/5 text-slate-300 hover:bg-white/10 hover:text-white'
-                : 'border-slate-200 bg-slate-50/80 text-slate-600 hover:bg-slate-100'
-            }`}
-          >
-            {anyGroupCollapsed ? 'All' : 'Compact'}
-          </button>
         </div>
-      </div>
+      )}
 
-      <nav className="flex-1 space-y-3.5 overflow-y-auto px-3 py-2">
-        {sidebarGroups.length === 0 && (
+      <nav className={`flex-1 overflow-y-auto py-2 ${isCompact ? 'space-y-2 px-2' : 'space-y-3.5 px-3'}`}>
+        {sidebarGroups.length === 0 && !isCompact && (
           <p className="px-3 py-6 text-center text-xs opacity-60">No matching menu items</p>
         )}
         {sidebarGroups.map((section) => {
           const hasActiveChild = section.items.some((it) => isNavItemActive(it, location));
-          const isCollapsed = !filterTerm && !hasActiveChild && Boolean(collapsedGroups[section.group]);
+          const isCollapsed =
+            !isCompact && !filterTerm && !hasActiveChild && Boolean(collapsedGroups[section.group]);
 
           return (
             <div key={section.group} className="space-y-0.5">
-              <button
-                type="button"
-                onClick={() => toggleGroupCollapse(section.group)}
-                className="flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 transition hover:text-slate-500"
-              >
-                <span className="truncate whitespace-nowrap">{section.group}</span>
-                <ChevronDown
-                  className={`h-3 w-3 transition-transform duration-150 ${
-                    isCollapsed ? '-rotate-90 opacity-60' : 'rotate-0 opacity-80'
-                  }`}
+              {!isCompact ? (
+                <button
+                  type="button"
+                  onClick={() => toggleGroupCollapse(section.group)}
+                  className="flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 transition hover:text-slate-500"
+                >
+                  <span className="truncate whitespace-nowrap">{section.group}</span>
+                  <ChevronDown
+                    className={`h-3 w-3 transition-transform duration-150 ${
+                      isCollapsed ? '-rotate-90 opacity-60' : 'rotate-0 opacity-80'
+                    }`}
+                  />
+                </button>
+              ) : (
+                <div
+                  className="mx-2 my-1 border-t"
+                  style={{ borderColor: isDarkSidebar ? 'rgba(255,255,255,0.08)' : admColors.borderColor }}
                 />
-              </button>
+              )}
 
               {!isCollapsed &&
                 section.items.map((item) => {
@@ -981,8 +1033,19 @@ export function AdminLayout() {
                     <Link
                       key={item.to}
                       to={item.to}
+                      title={isCompact ? `${item.label}${badgeVal > 0 ? ` (${badgeVal})` : ''}` : undefined}
                       onClick={() => setSidebarOpen(false)}
-                      className={getNavLinkClass(isActive)}
+                      className={
+                        isCompact
+                          ? `relative mx-auto flex h-10 w-10 items-center justify-center transition ${
+                              isActive
+                                ? 'text-white shadow-xs'
+                                : isDarkSidebar
+                                  ? 'hover:bg-white/10 hover:text-white'
+                                  : 'hover:bg-black/5'
+                            }`
+                          : getNavLinkClass(isActive)
+                      }
                       style={{
                         borderRadius: admRadiusPx,
                         ...(isActive
@@ -990,37 +1053,59 @@ export function AdminLayout() {
                           : { color: admColors.sidebarTextColor }),
                       }}
                     >
-                      <span className="flex min-w-0 items-center gap-2.5">
-                        <Icon className="h-4 w-4 shrink-0" />
-                        <span className="truncate whitespace-nowrap">{item.label}</span>
-                      </span>
-                      {item.to === '/admin/meta-ads' && hasActiveMetaAds && (
-                        <span
-                          title={`Active ads running${activeMetaAccountsTitle ? `: ${activeMetaAccountsTitle}` : ''}`}
-                          className="relative flex h-2.5 w-2.5 shrink-0"
-                        >
-                          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-                          <span
-                            className={`relative inline-flex h-2.5 w-2.5 rounded-full ${
-                              isActive ? 'bg-emerald-300 ring-2 ring-white/50' : 'bg-emerald-500'
-                            }`}
-                          />
-                        </span>
-                      )}
-                      {badgeVal > 0 && (
-                        <span
-                          className={`rounded-full px-2 py-0.5 text-[10px] font-bold tabular-nums ${
-                            isActive
-                              ? 'bg-white/20 text-white'
-                              : isUpdateBadge
-                                ? 'bg-emerald-500 text-white'
-                                : isWarningBadge
-                                  ? 'bg-amber-50 text-amber-700'
-                                  : 'bg-indigo-50 text-indigo-600'
-                          }`}
-                        >
-                          {badgeVal}
-                        </span>
+                      {isCompact ? (
+                        <>
+                          <Icon className="h-4 w-4 shrink-0" />
+                          {badgeVal > 0 && (
+                            <span
+                              className={`absolute right-1.5 top-1.5 h-2 w-2 rounded-full ring-2 ring-white ${
+                                isUpdateBadge
+                                  ? 'bg-emerald-500'
+                                  : isWarningBadge
+                                    ? 'bg-amber-500'
+                                    : 'bg-indigo-500'
+                              }`}
+                            />
+                          )}
+                          {item.to === '/admin/meta-ads' && hasActiveMetaAds && (
+                            <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-emerald-500 ring-2 ring-white" />
+                          )}
+                        </>
+                      ) : (
+                        <>
+                          <span className="flex min-w-0 items-center gap-2.5">
+                            <Icon className="h-4 w-4 shrink-0" />
+                            <span className="truncate whitespace-nowrap">{item.label}</span>
+                          </span>
+                          {item.to === '/admin/meta-ads' && hasActiveMetaAds && (
+                            <span
+                              title={`Active ads running${activeMetaAccountsTitle ? `: ${activeMetaAccountsTitle}` : ''}`}
+                              className="relative flex h-2.5 w-2.5 shrink-0"
+                            >
+                              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+                              <span
+                                className={`relative inline-flex h-2.5 w-2.5 rounded-full ${
+                                  isActive ? 'bg-emerald-300 ring-2 ring-white/50' : 'bg-emerald-500'
+                                }`}
+                              />
+                            </span>
+                          )}
+                          {badgeVal > 0 && (
+                            <span
+                              className={`rounded-full px-2 py-0.5 text-[10px] font-bold tabular-nums ${
+                                isActive
+                                  ? 'bg-white/20 text-white'
+                                  : isUpdateBadge
+                                    ? 'bg-emerald-500 text-white'
+                                    : isWarningBadge
+                                      ? 'bg-amber-50 text-amber-700'
+                                      : 'bg-indigo-50 text-indigo-600'
+                              }`}
+                            >
+                              {badgeVal}
+                            </span>
+                          )}
+                        </>
                       )}
                     </Link>
                   );
@@ -1030,61 +1115,76 @@ export function AdminLayout() {
         })}
       </nav>
 
-      <div className="border-t border-slate-100 p-3.5 space-y-2">
-        {/* Mobile-only quick controls (kept out of top bar on small screens to reduce clutter) */}
-        <div className="grid grid-cols-2 gap-1.5 sm:hidden">
-          <button
-            type="button"
-            onClick={cycleAdminMode}
-            className="flex min-h-[36px] items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-semibold text-slate-700"
-          >
-            {adminTheme.mode === 'dark' ? (
-              <Moon className="h-3.5 w-3.5" />
-            ) : adminTheme.mode === 'semi-dark' ? (
-              <Contrast className="h-3.5 w-3.5" />
-            ) : (
-              <Sun className="h-3.5 w-3.5" />
-            )}
-            <span className="capitalize">{adminTheme.mode}</span>
-          </button>
-          <button
-            type="button"
-            disabled={clearingCache}
-            onClick={handleClearCache}
-            className="flex min-h-[36px] items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-semibold text-slate-700 disabled:opacity-50"
-          >
-            <RefreshCw className={`h-3.5 w-3.5 ${clearingCache ? 'animate-spin' : ''}`} />
-            <span>Refresh</span>
-          </button>
-        </div>
+      <div className={`border-t border-slate-100 space-y-2 ${isCompact ? 'p-2' : 'p-3.5'}`}>
+        {!isCompact && (
+          <div className="grid grid-cols-2 gap-1.5 sm:hidden">
+            <button
+              type="button"
+              onClick={cycleAdminMode}
+              className="flex min-h-[36px] items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-semibold text-slate-700"
+            >
+              {adminTheme.mode === 'dark' ? (
+                <Moon className="h-3.5 w-3.5" />
+              ) : adminTheme.mode === 'semi-dark' ? (
+                <Contrast className="h-3.5 w-3.5" />
+              ) : (
+                <Sun className="h-3.5 w-3.5" />
+              )}
+              <span className="capitalize">{adminTheme.mode}</span>
+            </button>
+            <button
+              type="button"
+              disabled={clearingCache}
+              onClick={handleClearCache}
+              className="flex min-h-[36px] items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-semibold text-slate-700 disabled:opacity-50"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${clearingCache ? 'animate-spin' : ''}`} />
+              <span>Refresh</span>
+            </button>
+          </div>
+        )}
 
         <Link
           to="/"
-          className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-100"
+          title={isCompact ? 'View Storefront' : undefined}
+          className={`flex items-center rounded-xl border border-slate-200 bg-slate-50/70 text-xs font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-100 ${
+            isCompact ? 'mx-auto h-10 w-10 justify-center' : 'justify-between px-3.5 py-2'
+          }`}
         >
-          <span>View Storefront</span>
+          {!isCompact && <span>View Storefront</span>}
           <ArrowUpRight className="h-3.5 w-3.5 text-slate-400" />
         </Link>
 
-        <div className="flex items-center justify-between rounded-xl bg-slate-50 px-3 py-2">
-          <div className="flex min-w-0 items-center gap-2.5">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-900 text-[11px] font-bold text-white">
-              {initials}
-            </span>
-            <div className="min-w-0">
-              <p className="truncate text-xs font-semibold text-slate-900">{user?.name}</p>
-              <p className="truncate text-[11px] text-slate-500">{getRoleBadgeLabel(user)}</p>
-            </div>
-          </div>
+        {isCompact ? (
           <button
             type="button"
             onClick={handleLogout}
-            title="Logout"
-            className="rounded-lg p-1.5 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600"
+            title={`Logout (${user?.name || ''})`}
+            className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl bg-slate-50 text-slate-500 transition hover:bg-rose-50 hover:text-rose-600"
           >
             <LogOut className="h-4 w-4" />
           </button>
-        </div>
+        ) : (
+          <div className="flex items-center justify-between rounded-xl bg-slate-50 px-3 py-2">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-900 text-[11px] font-bold text-white">
+                {initials}
+              </span>
+              <div className="min-w-0">
+                <p className="truncate text-xs font-semibold text-slate-900">{user?.name}</p>
+                <p className="truncate text-[11px] text-slate-500">{getRoleBadgeLabel(user)}</p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={handleLogout}
+              title="Logout"
+              className="rounded-lg p-1.5 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600"
+            >
+              <LogOut className="h-4 w-4" />
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );
@@ -1107,15 +1207,19 @@ export function AdminLayout() {
       }}
     >
       {/* Desktop Sidebar */}
-      <aside className="hidden w-[268px] shrink-0 lg:sticky lg:top-0 lg:block lg:h-screen">
-        {SidebarContent}
+      <aside
+        className={`hidden shrink-0 transition-[width] duration-200 lg:sticky lg:top-0 lg:block lg:h-screen ${
+          sidebarCollapsed ? 'w-[72px]' : 'w-[268px]'
+        }`}
+      >
+        {renderSidebar(sidebarCollapsed)}
       </aside>
 
       {/* Mobile Sidebar Drawer */}
       {sidebarOpen && (
         <div className="fixed inset-0 z-50 flex lg:hidden">
           <div className="animate-backdrop-in fixed inset-0 bg-slate-900/40" onClick={() => setSidebarOpen(false)} />
-          <div className="animate-drawer-left relative h-full w-64 max-w-[85vw]">{SidebarContent}</div>
+          <div className="animate-drawer-left relative h-full w-64 max-w-[85vw]">{renderSidebar(false)}</div>
         </div>
       )}
 
@@ -1130,6 +1234,20 @@ export function AdminLayout() {
               className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-slate-600 hover:bg-slate-100 lg:hidden"
             >
               <Menu className="h-5 w-5" />
+            </button>
+
+            <button
+              type="button"
+              onClick={toggleSidebarCollapsed}
+              title={sidebarCollapsed ? 'Expand sidebar' : 'Hide sidebar'}
+              aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Hide sidebar'}
+              className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50 hover:text-slate-900 lg:flex"
+            >
+              {sidebarCollapsed ? (
+                <PanelLeftOpen className="h-4 w-4" />
+              ) : (
+                <PanelLeftClose className="h-4 w-4" />
+              )}
             </button>
 
             {activeNavItem && (

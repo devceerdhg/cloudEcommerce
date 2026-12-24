@@ -29,7 +29,8 @@ const statusHistorySchema = new mongoose.Schema(
   {
     status: {
       type: String,
-      enum: ['PENDING', 'CONFIRMED', 'PROCESSING', 'SHIPPED', 'DELIVERED', 'CANCELLED'],
+      trim: true,
+      uppercase: true,
       required: true,
     },
     note: { type: String, default: '' },
@@ -103,7 +104,8 @@ const orderSchema = new mongoose.Schema(
     },
     orderStatus: {
       type: String,
-      enum: ['PENDING', 'CONFIRMED', 'PROCESSING', 'SHIPPED', 'DELIVERED', 'CANCELLED'],
+      trim: true,
+      uppercase: true,
       default: 'PENDING',
       index: true,
     },

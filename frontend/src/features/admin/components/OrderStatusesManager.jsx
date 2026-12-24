@@ -1,0 +1,331 @@
+import { useState } from 'react';
+import { Plus, RotateCcw, Save, Trash2, Lock, Tag } from 'lucide-react';
+import toast from 'react-hot-toast';
+import { useAdminMockStore } from '../../../store/adminMockStore';
+import {
+  CORE_STATUS_ICONS,
+  DEFAULT_ORDER_STATUSES,
+  STATUS_COLOR_OPTIONS,
+  getStatusColorMeta,
+  normalizeOrderStatuses,
+  slugifyStatusKey,
+} from '../../../utils/orderStatuses';
+import { useConfirm } from '../../../components/common/ConfirmDialog';
+
+const BEHAVIOR_FLAGS = [
+  { key: 'markCodPaid', label: 'Mark COD Paid' },
+  { key: 'awardPoints', label: 'Award Points' },
+  { key: 'restockOnEnter', label: 'Restore Stock' },
+  { key: 'lockEditing', label: 'Lock Editing' },
+];
+
+export function OrderStatusesManager() {
+  const { confirm } = useConfirm();
+  const rawStatuses = useAdminMockStore((s) => s.orderStatuses);
+  const updateOrderStatuses = useAdminMockStore((s) => s.updateOrderStatuses);
+
+  const [items, setItems] = useState(() => normalizeOrderStatuses(rawStatuses));
+  const [newLabel, setNewLabel] = useState('');
+  const [newKey, setNewKey] = useState('');
+  const [newColor, setNewColor] = useState('teal');
+  const [newBehavior, setNewBehavior] = useState({
+    markCodPaid: false,
+    awardPoints: false,
+    restockOnEnter: false,
+    lockEditing: false,
+  });
+
+  const patchItem = (key, patch) => {
+    setItems((prev) => prev.map((it) => (it.key === key ? { ...it, ...patch } : it)));
+  };
+
+  const toggleBehavior = (key, flag) => {
+    setItems((prev) =>
+      prev.map((it) =>
+        it.key === key
+          ? {
+              ...it,
+              behavior: {
+                ...(it.behavior || {}),
+                [flag]: !it.behavior?.[flag],
+              },
+            }
+          : it
+      )
+    );
+  };
+
+  const handleAdd = () => {
+    const label = newLabel.trim();
+    const key = slugifyStatusKey(newKey || label);
+    if (!label) {
+      toast.error('Please enter a status name');
+      return;
+    }
+    if (!key || key.length < 2) {
+      toast.error('Status key must be at least 2 characters (letters/numbers)');
+      return;
+    }
+    if (items.some((it) => it.key === key)) {
+      toast.error(`Status key "${key}" already exists`);
+      return;
+    }
+    setItems((prev) => [
+      ...prev,
+      {
+        key,
+        label,
+        color: newColor,
+        isCore: false,
+        behavior: { ...newBehavior },
+      },
+    ]);
+    setNewLabel('');
+    setNewKey('');
+    setNewColor('teal');
+    setNewBehavior({
+      markCodPaid: false,
+      awardPoints: false,
+      restockOnEnter: false,
+      lockEditing: false,
+    });
+    toast.success(`Added "${label}" — click Save Changes to apply`);
+  };
+
+  const handleDelete = async (item) => {
+    if (item.isCore) return;
+    const ok = await confirm({
+      title: `Remove "${item.label}"?`,
+      message:
+        'Existing orders with this status will keep their stored value, but it will no longer appear in status dropdowns.',
+      confirmText: 'Remove Status',
+      tone: 'danger',
+    });
+    if (!ok) return;
+    setItems((prev) => prev.filter((it) => it.key !== item.key));
+  };
+
+  const handleReset = async () => {
+    const ok = await confirm({
+      title: 'Reset Order Statuses?',
+      message: 'Restore the 6 default order statuses, labels, colors, and behaviors?',
+      confirmText: 'Reset Defaults',
+      tone: 'danger',
+    });
+    if (!ok) return;
+    setItems(DEFAULT_ORDER_STATUSES);
+    updateOrderStatuses(DEFAULT_ORDER_STATUSES);
+    toast.success('Order statuses reset to defaults');
+  };
+
+  const handleSave = () => {
+    const cleaned = items.map((it) => ({
+      ...it,
+      label: String(it.label || it.key).trim() || it.key,
+    }));
+    updateOrderStatuses(cleaned);
+    toast.success('Order statuses saved');
+  };
+
+  return (
+    <div className="space-y-5 rounded-2xl border border-slate-200 bg-white p-5 text-xs sm:p-7">
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-4">
+        <div>
+          <h2 className="text-base font-bold text-slate-900">Order Statuses &amp; Behavior</h2>
+          <p className="mt-0.5 text-xs text-slate-500">
+            Rename existing statuses, pick badge colors, add custom workflow statuses, and configure automatic behaviors.
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={handleReset}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 font-semibold text-slate-600 hover:bg-slate-50"
+          >
+            <RotateCcw className="h-3.5 w-3.5" /> Reset
+          </button>
+          <button
+            type="button"
+            onClick={handleSave}
+            className="inline-flex items-center gap-1.5 rounded-xl px-4 py-2 font-semibold text-white transition hover:opacity-90"
+            style={{ backgroundColor: 'var(--adm-primary, #3B5BDB)' }}
+          >
+            <Save className="h-3.5 w-3.5" /> Save Changes
+          </button>
+        </div>
+      </div>
+
+      {/* Existing statuses */}
+      <div className="space-y-2.5">
+        {items.map((item) => {
+          const colorMeta = getStatusColorMeta(item.color);
+          const Icon = CORE_STATUS_ICONS[item.key] || Tag;
+          return (
+            <div
+              key={item.key}
+              className="rounded-xl border border-slate-200 bg-slate-50/50 p-3.5 transition hover:border-slate-300"
+            >
+              <div className="flex flex-wrap items-center gap-3">
+                {/* Preview badge */}
+                <span
+                  className={`inline-flex w-28 shrink-0 items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold ${colorMeta.badgeCls}`}
+                >
+                  <Icon className="h-3.5 w-3.5 shrink-0" />
+                  <span className="truncate">{item.label || item.key}</span>
+                </span>
+
+                {/* Rename input */}
+                <div className="min-w-[160px] flex-1">
+                  <input
+                    type="text"
+                    value={item.label}
+                    onChange={(e) => patchItem(item.key, { label: e.target.value })}
+                    placeholder="Display name"
+                    className="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-900 outline-none focus:border-indigo-500"
+                  />
+                </div>
+
+                {/* Color selector */}
+                <div className="flex flex-wrap items-center gap-1">
+                  {STATUS_COLOR_OPTIONS.map((c) => (
+                    <button
+                      key={c.id}
+                      type="button"
+                      title={c.label}
+                      onClick={() => patchItem(item.key, { color: c.id })}
+                      className={`h-5 w-5 rounded-full ${c.swatch} transition ${
+                        item.color === c.id ? 'ring-2 ring-slate-900 ring-offset-1' : 'opacity-65 hover:opacity-100'
+                      }`}
+                    />
+                  ))}
+                </div>
+
+                {/* Key + core/delete */}
+                <div className="flex items-center gap-2">
+                  <span className="rounded bg-slate-200/70 px-2 py-0.5 font-mono text-[10px] font-semibold text-slate-600">
+                    {item.key}
+                  </span>
+                  {item.isCore ? (
+                    <span
+                      title="Core status (cannot be deleted, can be renamed & styled)"
+                      className="inline-flex items-center gap-1 rounded-full bg-white px-2 py-0.5 text-[10px] font-semibold text-slate-500 ring-1 ring-slate-200"
+                    >
+                      <Lock className="h-2.5 w-2.5" /> Core
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => handleDelete(item)}
+                      title="Remove custom status"
+                      className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* Behavior toggles */}
+              <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-slate-200/70 pt-2.5">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  Behavior:
+                </span>
+                {BEHAVIOR_FLAGS.map((flag) => (
+                  <label
+                    key={flag.key}
+                    className="inline-flex cursor-pointer items-center gap-1.5 text-[11px] font-medium text-slate-700"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={Boolean(item.behavior?.[flag.key])}
+                      onChange={() => toggleBehavior(item.key, flag.key)}
+                      className="h-3.5 w-3.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                    />
+                    {flag.label}
+                  </label>
+                ))}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Add new custom status */}
+      <div className="space-y-3 rounded-xl border border-dashed border-slate-300 bg-slate-50/40 p-4">
+        <p className="text-xs font-bold text-slate-900">Add New Custom Order Status</p>
+        <div className="grid gap-3 sm:grid-cols-3">
+          <div>
+            <label className="mb-1 block text-[11px] font-semibold text-slate-600">
+              Status Name *
+            </label>
+            <input
+              type="text"
+              value={newLabel}
+              onChange={(e) => setNewLabel(e.target.value)}
+              placeholder="e.g. On Hold, Packed, Returned"
+              className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs outline-none focus:border-indigo-500"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-[11px] font-semibold text-slate-600">
+              Status Key (optional)
+            </label>
+            <input
+              type="text"
+              value={newKey}
+              onChange={(e) => setNewKey(e.target.value.toUpperCase().replace(/[^A-Z0-9_]/g, ''))}
+              placeholder={slugifyStatusKey(newLabel) || 'AUTO_GENERATED'}
+              className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 font-mono text-xs uppercase outline-none focus:border-indigo-500"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-[11px] font-semibold text-slate-600">
+              Badge Color
+            </label>
+            <div className="flex flex-wrap items-center gap-1.5 pt-1">
+              {STATUS_COLOR_OPTIONS.map((c) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  title={c.label}
+                  onClick={() => setNewColor(c.id)}
+                  className={`h-5 w-5 rounded-full ${c.swatch} transition ${
+                    newColor === c.id ? 'ring-2 ring-slate-900 ring-offset-1' : 'opacity-65 hover:opacity-100'
+                  }`}
+                />
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+            {BEHAVIOR_FLAGS.map((flag) => (
+              <label
+                key={flag.key}
+                className="inline-flex cursor-pointer items-center gap-1.5 text-[11px] font-medium text-slate-700"
+              >
+                <input
+                  type="checkbox"
+                  checked={Boolean(newBehavior[flag.key])}
+                  onChange={() =>
+                    setNewBehavior((prev) => ({ ...prev, [flag.key]: !prev[flag.key] }))
+                  }
+                  className="h-3.5 w-3.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                />
+                {flag.label}
+              </label>
+            ))}
+          </div>
+          <button
+            type="button"
+            onClick={handleAdd}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-600"
+          >
+            <Plus className="h-3.5 w-3.5" /> Add Status
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

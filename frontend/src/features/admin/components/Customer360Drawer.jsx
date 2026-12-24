@@ -22,6 +22,7 @@ import { adminApi } from '../../../api/admin.api';
 import { StatusBadge } from '../../../components/admin/StatusBadge';
 import { CustomDatePicker, CustomSelect } from '../../../components/common/FormControls';
 import { formatPrice } from '../../../utils/formatPrice';
+import { useDateFormat } from '../../../utils/formatDate';
 import { useAuthStore } from '../../../store/authStore';
 import { hasPermission } from '../../../utils/permissions';
 import { useSoftphoneStore } from '../../../store/softphoneStore';
@@ -56,6 +57,7 @@ export function buildWhatsAppLink(phone, message = '') {
 
 export function Customer360Drawer({ customerKey, onClose }) {
   const currentUser = useAuthStore((s) => s.user);
+  const { formatDate, formatDateTime } = useDateFormat();
   const queryClient = useQueryClient();
   const canManage = hasPermission(currentUser, 'customers.manage');
   const registerDrawer = useSoftphoneStore((s) => s.registerDrawer);
@@ -346,7 +348,7 @@ export function Customer360Drawer({ customerKey, onClose }) {
                       </p>
                       <p className="text-[10px] text-slate-500">
                         {customer.lastOrderAt
-                          ? `Last: ${new Date(customer.lastOrderAt).toLocaleDateString()}`
+                          ? `Last: ${formatDate(customer.lastOrderAt)}`
                           : 'No orders yet'}
                       </p>
                     </div>
@@ -445,7 +447,7 @@ export function Customer360Drawer({ customerKey, onClose }) {
                                 {ord.orderNumber}
                               </Link>
                               <p className="text-[11px] text-slate-500">
-                                {new Date(ord.createdAt).toLocaleString()} · {ord.items?.length || 0}{' '}
+                                {formatDateTime(ord.createdAt)} · {ord.items?.length || 0}{' '}
                                 item(s) · {ord.paymentMethod}
                               </p>
                             </div>
@@ -648,13 +650,13 @@ export function Customer360Drawer({ customerKey, onClose }) {
                                 </span>
                                 <span className="font-semibold text-slate-800">{n.authorName}</span>
                                 <span className="text-[11px] text-slate-400">
-                                  {new Date(n.createdAt).toLocaleString()}
+                                  {formatDateTime(n.createdAt)}
                                 </span>
                               </div>
                               <p className="text-slate-700">{n.text}</p>
                               {n.nextFollowUpAt && (
                                 <p className="text-[11px] font-semibold text-amber-700">
-                                  Follow-up: {new Date(n.nextFollowUpAt).toLocaleDateString()}
+                                  Follow-up: {formatDate(n.nextFollowUpAt)}
                                 </p>
                               )}
                             </div>
@@ -790,7 +792,7 @@ export function Customer360Drawer({ customerKey, onClose }) {
                           </p>
                           <p className="text-[11px] text-emerald-800">
                             Ready to share · Expires{' '}
-                            {new Date(issuedCoupon.expiresAt).toLocaleDateString()}
+                            {formatDate(issuedCoupon.expiresAt)}
                           </p>
                         </div>
                       </div>

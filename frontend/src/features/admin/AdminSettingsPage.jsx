@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Save, Lock, ShieldCheck, RefreshCw, Trash2, Plus, Palette, Globe, Upload, Image as ImageIcon } from 'lucide-react';
+import { Save, Lock, ShieldCheck, RefreshCw, Trash2, Plus, Palette, Globe, Upload, Image as ImageIcon, Tag } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { adminApi } from '../../api/admin.api';
 import { DEFAULT_CHECKOUT_CONFIG, useAdminMockStore } from '../../store/adminMockStore';
@@ -9,6 +9,13 @@ import { CustomSelect } from '../../components/common/FormControls';
 import { useConfirm } from '../../components/common/ConfirmDialog';
 import { useUrlTab } from '../../hooks/useUrlTab';
 import { AdminThemeCustomizer } from './components/AdminThemeCustomizer';
+import { OrderStatusesManager } from './components/OrderStatusesManager';
+import {
+  DATE_FORMAT_OPTIONS,
+  TIME_FORMAT_OPTIONS,
+  formatDate,
+  formatTime,
+} from '../../utils/formatDate';
 
 const CUSTOM_FIELD_TYPES = [
   { value: 'text', label: 'Text' },
@@ -47,7 +54,7 @@ export function AdminSettingsPage() {
     required: false,
   });
   const [form, setForm] = useState(generalSettings);
-  const [activeTab, setActiveTab] = useUrlTab(['general', 'checkout', 'seo', 'theme', 'cache'], 'general');
+  const [activeTab, setActiveTab] = useUrlTab(['general', 'statuses', 'checkout', 'seo', 'theme', 'cache'], 'general');
   const queryClient = useQueryClient();
   const [clearingCache, setClearingCache] = useState(false);
   const [uploadingField, setUploadingField] = useState('');
@@ -127,6 +134,7 @@ export function AdminSettingsPage() {
         <div className="flex flex-wrap gap-1.5">
           {[
             { id: 'general', label: 'General & Brand', icon: Save },
+            { id: 'statuses', label: 'Order Statuses', icon: Tag },
             { id: 'checkout', label: 'Checkout Fields', icon: ShieldCheck },
             { id: 'seo', label: 'Site SEO & Meta', icon: Globe },
             { id: 'theme', label: 'Admin Theme', icon: Palette },
@@ -155,6 +163,8 @@ export function AdminSettingsPage() {
       </div>
 
       {activeTab === 'theme' && <AdminThemeCustomizer />}
+
+      {activeTab === 'statuses' && <OrderStatusesManager />}
 
       {activeTab === 'general' && (
       <form onSubmit={handleSave} className="space-y-6 rounded-2xl border border-slate-200 bg-white p-6 text-xs sm:p-8">
@@ -321,6 +331,40 @@ export function AdminSettingsPage() {
               onChange={(e) => setForm({ ...form, lowStockThreshold: e.target.value })}
               className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 outline-none focus:border-indigo-500"
             />
+          </div>
+
+          <div>
+            <label className="mb-1.5 block font-semibold text-slate-700">
+              System Date Format
+            </label>
+            <CustomSelect
+              value={form.dateFormat || 'DD/MM/YYYY'}
+              onChange={(val) => setForm({ ...form, dateFormat: val })}
+              options={DATE_FORMAT_OPTIONS.map((opt) => ({
+                value: opt.value,
+                label: `${opt.label}  (${opt.example})`,
+              }))}
+            />
+            <p className="mt-1 text-[11px] text-slate-500">
+              Preview: <span className="font-mono font-semibold text-slate-800">{formatDate(new Date(), form.dateFormat || 'DD/MM/YYYY')}</span>
+            </p>
+          </div>
+
+          <div>
+            <label className="mb-1.5 block font-semibold text-slate-700">
+              System Time Format
+            </label>
+            <CustomSelect
+              value={form.timeFormat || '12h'}
+              onChange={(val) => setForm({ ...form, timeFormat: val })}
+              options={TIME_FORMAT_OPTIONS.map((opt) => ({
+                value: opt.value,
+                label: `${opt.label}  (${opt.example})`,
+              }))}
+            />
+            <p className="mt-1 text-[11px] text-slate-500">
+              Preview: <span className="font-mono font-semibold text-slate-800">{formatTime(new Date(), form.timeFormat || '12h')}</span>
+            </p>
           </div>
         </div>
 

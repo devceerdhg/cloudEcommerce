@@ -49,6 +49,9 @@ import {
 import { formatPrice } from '../../utils/formatPrice';
 import { getOrderChannelInfo } from '../../utils/orderChannel';
 import { OrderChannelBadge } from './components/OrderChannelBadge';
+import { useAdminMockStore } from '../../store/adminMockStore';
+import { getOrderStatusMeta, normalizeOrderStatuses } from '../../utils/orderStatuses';
+import { useDateFormat } from '../../utils/formatDate';
 import {
   printCourierPackingSlips,
   printOrderInvoices,
@@ -97,6 +100,10 @@ export function AdminOrdersPage() {
     clearHighlight,
     markOrderRead,
   } = useLiveOrdersStore();
+  const rawOrderStatuses = useAdminMockStore((s) => s.orderStatuses);
+  const configuredStatuses = normalizeOrderStatuses(rawOrderStatuses);
+  const { formatDate, formatDateTime } = useDateFormat();
+  const statusTabs = ['', ...configuredStatuses.map((s) => s.key)];
   const [statusFilter, setStatusFilter] = useState('');
   const [paymentStatusFilter, setPaymentStatusFilter] = useState('');
   const [paymentMethodFilter, setPaymentMethodFilter] = useState('');
@@ -118,7 +125,13 @@ export function AdminOrdersPage() {
   const [bulkApplying, setBulkApplying] = useState(false);
   const [dispatchOrders, setDispatchOrders] = useState([]);
 
-  const isOrderEditable = (o) => ['PENDING', 'CONFIRMED', 'PROCESSING'].includes(o?.orderStatus);
+  const isOrderEditable = (o) => {
+    const meta = getOrderStatusMeta(o?.orderStatus, rawOrderStatuses);
+    if (meta.behavior?.lockEditing !== undefined) {
+      return !meta.behavior.lockEditing;
+    }
+    return ['PENDING', 'CONFIRMED', 'PROCESSING'].includes(o?.orderStatus);
+  };
 
   const inspectOrderNumber = searchParams.get('inspect');
   useEffect(() => {
@@ -550,8 +563,10 @@ export function AdminOrdersPage() {
       <div className="space-y-2 rounded-2xl border border-slate-200 bg-white p-2.5 sm:p-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="no-scrollbar flex max-w-full gap-1 overflow-x-auto">
-            {STATUS_TABS.map((tab) => {
-              const meta = STATUS_TAB_META[tab] || STATUS_TAB_META[''];
+            {statusTabs.map((tab) => {
+              const meta = tab
+                ? getOrderStatusMeta(tab, rawOrderStatuses)
+                : STATUS_TAB_META[''];
               const TabIcon = meta.Icon;
               const active = statusFilter === tab;
               return (
@@ -693,7 +708,7 @@ export function AdminOrdersPage() {
               value={bulkStatus}
               onChange={(val) => setBulkStatus(val)}
               className="w-36"
-              options={ALLOWED_STATUSES.map((st) => ({ value: st, label: st }))}
+              options={configuredStatuses.map((st) => ({ value: st.key, label: st.label }))}
             />
             <button
               type="button"
@@ -822,16 +837,11 @@ export function AdminOrdersPage() {
                           </span>
                         )}
                         <span className="hidden text-[10px] text-slate-400 min-[390px]:inline">
-                          · {new Date(order.createdAt).toLocaleDateString()}
+                          · {formatDate(order.createdAt)}
                         </span>
                       </div>
                       <p className="text-[10px] text-slate-400 min-[390px]:hidden">
-                        {new Date(order.createdAt).toLocaleString([], {
-                          month: 'short',
-                          day: 'numeric',
-                          hour: '2-digit',
-                          minute: '2-digit',
-                        })}
+                        {formatDateTime(order.createdAt)}
                       </p>
                     </div>
                   </div>
@@ -1086,7 +1096,7 @@ export function AdminOrdersPage() {
                       if (col.id === 'createdAt') {
                         return (
                           <td key={col.id} className="px-4 py-3.5 text-slate-500">
-                            {new Date(order.createdAt).toLocaleDateString()}
+                            {formatDate(order.createdAt)}
                           </td>
                         );
                       }

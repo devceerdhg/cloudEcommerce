@@ -16,6 +16,7 @@ const storeConfigSchema = new mongoose.Schema(
     adminThemeConfig: { type: mongoose.Schema.Types.Mixed, default: undefined },
     invoiceConfig: { type: mongoose.Schema.Types.Mixed, default: undefined },
     generalSettings: { type: mongoose.Schema.Types.Mixed, default: undefined },
+    orderStatuses: { type: [mongoose.Schema.Types.Mixed], default: undefined },
     warehouses: { type: [mongoose.Schema.Types.Mixed], default: undefined },
     rmaRequests: { type: [mongoose.Schema.Types.Mixed], default: undefined },
     fraudAlerts: { type: [mongoose.Schema.Types.Mixed], default: undefined },

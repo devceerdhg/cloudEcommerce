@@ -714,8 +714,11 @@ export const getAllOrders = asyncHandler(async (req, res) => {
   );
 });
 
+const CORE_ORDER_STATUSES = ['PENDING', 'CONFIRMED', 'PROCESSING', 'SHIPPED', 'DELIVERED', 'CANCELLED'];
+
 export const updateOrderStatus = asyncHandler(async (req, res) => {
-  const { orderStatus, note = '' } = req.body;
+  const orderStatus = String(req.body.orderStatus || '').trim().toUpperCase();
+  const note = req.body.note || '';
   const order = await Order.findById(req.params.id);
 
   if (!order) {
@@ -726,26 +729,44 @@ export const updateOrderStatus = asyncHandler(async (req, res) => {
     throw new ApiError(400, 'Cancelled orders cannot change status');
   }
 
+  const storeCfg = await StoreConfig.findOne({ key: 'default' }).select('orderStatuses').lean();
+  const configuredStatuses = Array.isArray(storeCfg?.orderStatuses) ? storeCfg.orderStatuses : [];
+  const statusMeta = configuredStatuses.find(
+    (s) => String(s?.key || '').trim().toUpperCase() === orderStatus
+  );
+
+  if (!CORE_ORDER_STATUSES.includes(orderStatus) && !statusMeta) {
+    throw new ApiError(400, `Unknown order status: ${orderStatus}`);
+  }
+
+  const behavior = statusMeta?.behavior || {};
+  const shouldMarkCodPaid =
+    behavior.markCodPaid !== undefined ? Boolean(behavior.markCodPaid) : orderStatus === 'DELIVERED';
+  const shouldRestock =
+    behavior.restockOnEnter !== undefined ? Boolean(behavior.restockOnEnter) : orderStatus === 'CANCELLED';
+  const shouldAwardPoints =
+    behavior.awardPoints !== undefined ? Boolean(behavior.awardPoints) : orderStatus === 'DELIVERED';
+
   const prevStatus = order.orderStatus;
   const prevPayStatus = order.paymentStatus;
 
   order.orderStatus = orderStatus;
-  if (orderStatus === 'DELIVERED' && order.paymentMethod === 'COD') {
+  if (shouldMarkCodPaid && order.paymentMethod === 'COD') {
     order.paymentStatus = 'PAID';
   }
-  if (orderStatus === 'CANCELLED') {
+  if (shouldRestock && prevStatus !== orderStatus) {
     await restoreStock(order.items);
   }
 
   order.statusHistory.push({
     status: orderStatus,
-    note: note || `Status updated to ${orderStatus}`,
+    note: note || `Status updated to ${statusMeta?.label || orderStatus}`,
     by: actorSnapshot(req),
   });
 
   await order.save();
 
-  if (orderStatus === 'DELIVERED' && order.user) {
+  if (shouldAwardPoints && order.user) {
     earnPointsForOrder({
       userId: order.user,
       orderNumber: order.orderNumber,

@@ -22,6 +22,7 @@ import { adminApi } from '../../api/admin.api';
 import { OrderStatusBadge } from '../../components/admin/StatusBadge';
 import { RevenueChart } from '../../components/admin/RevenueChart';
 import { OrderDonutChart } from '../../components/admin/OrderDonutChart';
+import { useDateFormat } from '../../utils/formatDate';
 import {
   BarList,
   Card,
@@ -81,6 +82,7 @@ function OpsTile({ icon: Icon, label, value, tone, to }) {
 }
 
 export function AdminDashboardPage() {
+  const { formatDate } = useDateFormat();
   const [range, setRange] = useState('30d');
 
   const { data, isLoading, isFetching, refetch } = useQuery({
@@ -402,7 +404,7 @@ export function AdminDashboardPage() {
                   <div className="shrink-0 text-right">
                     <p className="text-xs font-bold text-slate-900 tabular-nums">{formatPrice(order.totalAmount)}</p>
                     <p className="text-[10px] text-slate-400">
-                      {new Date(order.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })}
+                      {formatDate(order.createdAt)}
                     </p>
                   </div>
                 </div>

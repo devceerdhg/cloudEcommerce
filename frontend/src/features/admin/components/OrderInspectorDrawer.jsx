@@ -40,6 +40,9 @@ import { CourierDispatchModal } from './CourierDispatchModal';
 import { CallActionButton } from './CallActionButton';
 import { formatPrice } from '../../../utils/formatPrice';
 import { DEFAULT_PRODUCT_IMAGE } from '../../../utils/defaultImages';
+import { useAdminMockStore } from '../../../store/adminMockStore';
+import { getOrderStatusMeta, normalizeOrderStatuses } from '../../../utils/orderStatuses';
+import { useDateFormat } from '../../../utils/formatDate';
 import {
   printCourierPackingSlips,
   printOrderInvoices,
@@ -58,6 +61,9 @@ export function OrderInspectorDrawer({
   onEditOrder,
 }) {
   const currentUser = useAuthStore((s) => s.user);
+  const rawOrderStatuses = useAdminMockStore((s) => s.orderStatuses);
+  const configuredStatuses = normalizeOrderStatuses(rawOrderStatuses);
+  const { formatDateTime } = useDateFormat();
   const queryClient = useQueryClient();
   const { confirm } = useConfirm();
   const [tab, setTab] = useState('fulfillment');
@@ -147,7 +153,13 @@ export function OrderInspectorDrawer({
 
   if (!order) return null;
 
-  const canEditOrder = ['PENDING', 'CONFIRMED', 'PROCESSING'].includes(order.orderStatus);
+  const canEditOrder = (() => {
+    const meta = getOrderStatusMeta(order.orderStatus, rawOrderStatuses);
+    if (meta.behavior?.lockEditing !== undefined) {
+      return !meta.behavior.lockEditing;
+    }
+    return ['PENDING', 'CONFIRMED', 'PROCESSING'].includes(order.orderStatus);
+  })();
   const customFieldEntries = Object.entries(order.shippingAddress?.customFields || {});
 
   const handleStatusUpdate = async (e) => {
@@ -306,7 +318,7 @@ export function OrderInspectorDrawer({
               </div>
             </div>
             <p className="mt-1 text-[11px] text-slate-400">
-              {new Date(order.createdAt).toLocaleString()} · {order.paymentMethod}
+              {formatDateTime(order.createdAt)} · {order.paymentMethod}
             </p>
             {order.funnel?.slug && (
               <p className="mt-1.5 inline-flex items-center gap-1.5 rounded-full bg-rose-50/80 px-2.5 py-0.5 text-[11px] font-medium text-rose-700">
@@ -574,7 +586,7 @@ export function OrderInspectorDrawer({
                     <CustomSelect
                       value={nextStatus}
                       onChange={setNextStatus}
-                      options={ALLOWED_STATUSES.map((st) => ({ value: st, label: st }))}
+                      options={configuredStatuses.map((st) => ({ value: st.key, label: st.label }))}
                     />
                     <input
                       type="text"
@@ -1023,7 +1035,7 @@ export function OrderInspectorDrawer({
                             <p className="mt-1.5 text-slate-700">{h.note || 'Status updated'}</p>
                           </div>
                           <span className="shrink-0 text-[11px] text-slate-400">
-                            {new Date(h.updatedAt).toLocaleString()}
+                            {formatDateTime(h.updatedAt)}
                           </span>
                         </div>
                       ))
@@ -1063,7 +1075,7 @@ export function OrderInspectorDrawer({
                               )}
                             </div>
                             <span className="text-[10px] text-slate-400">
-                              {new Date(entry.createdAt).toLocaleString()}
+                              {formatDateTime(entry.createdAt)}
                             </span>
                           </div>
 

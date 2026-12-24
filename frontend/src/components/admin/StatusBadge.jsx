@@ -9,6 +9,8 @@ import {
   BadgeDollarSign,
   RotateCcw,
 } from 'lucide-react';
+import { useAdminMockStore } from '../../store/adminMockStore';
+import { getOrderStatusMeta } from '../../utils/orderStatuses';
 
 const ORDER_STATUS_META = {
   PENDING: { Icon: Clock, label: 'Pending', cls: 'border-amber-200 bg-amber-50 text-amber-700' },
@@ -28,8 +30,8 @@ const PAYMENT_STATUS_META = {
 };
 
 export function OrderStatusBadge({ status, iconOnly = false }) {
-  const key = String(status || 'PENDING').toUpperCase();
-  const meta = ORDER_STATUS_META[key] || ORDER_STATUS_META.PENDING;
+  const configured = useAdminMockStore((s) => s.orderStatuses);
+  const meta = getOrderStatusMeta(status, configured);
   const Icon = meta.Icon;
 
   if (iconOnly) {
@@ -37,7 +39,7 @@ export function OrderStatusBadge({ status, iconOnly = false }) {
       <span
         title={`Order: ${meta.label}`}
         aria-label={`Order status: ${meta.label}`}
-        className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border ${meta.cls}`}
+        className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border ${meta.badgeCls}`}
       >
         <Icon className="h-3.5 w-3.5" />
       </span>
@@ -48,10 +50,10 @@ export function OrderStatusBadge({ status, iconOnly = false }) {
     <span
       title={`Order: ${meta.label}`}
       aria-label={`Order status: ${meta.label}`}
-      className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-medium tracking-tight ${meta.cls}`}
+      className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-medium tracking-tight ${meta.badgeCls}`}
     >
       <Icon className="h-3 w-3 shrink-0" />
-      <span>{key}</span>
+      <span>{meta.label}</span>
     </span>
   );
 }

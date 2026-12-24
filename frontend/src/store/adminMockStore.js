@@ -41,6 +41,7 @@ import {
   mergeAdminThemeConfig,
   saveCachedAdminTheme,
 } from '../utils/adminThemeDefaults';
+import { DEFAULT_ORDER_STATUSES, normalizeOrderStatuses } from '../utils/orderStatuses';
 
 export const DEFAULT_HERO_SLIDES = [
   {
@@ -320,6 +321,8 @@ const INITIAL_STATE = {
     supportEmail: 'support@maisonrose.bd',
     supportPhone: '+880 1700-000000',
     currency: 'BDT (৳)',
+    dateFormat: 'DD/MM/YYYY',
+    timeFormat: '12h',
     taxRate: 0,
     lowStockThreshold: 8,
     orderPrefix: 'MR-2026-',
@@ -333,6 +336,8 @@ const INITIAL_STATE = {
     facebookDomainVerification: '',
     twitterHandle: '',
   },
+
+  orderStatuses: DEFAULT_ORDER_STATUSES,
 
   warehouses: [
     { id: 'wh-dhk', name: 'Dhaka Central Hub (Tejgaon)', code: 'DHK-01', stockUnits: 142, capacityPct: 74, active: true },
@@ -471,6 +476,11 @@ function mergeRemoteConfig(base, remote) {
             ...base.generalSettings,
             ...remote.generalSettings,
           },
+        }
+      : {}),
+    ...(Array.isArray(remote.orderStatuses)
+      ? {
+          orderStatuses: normalizeOrderStatuses(remote.orderStatuses),
         }
       : {}),
     ...(remote.siteThemeConfig
@@ -824,6 +834,9 @@ export const useAdminMockStore = create((set, get) => ({
       ...s.generalSettings,
       ...patch,
     })),
+
+  updateOrderStatuses: (statuses) =>
+    updateAndSync(set, get, 'orderStatuses', () => normalizeOrderStatuses(statuses)),
 
   updateRmaStatus: (id, status) =>
     updateAndSync(set, get, 'rmaRequests', (s) =>

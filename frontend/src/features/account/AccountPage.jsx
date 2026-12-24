@@ -20,6 +20,7 @@ import { firstAllowedAdminRoute, isBackofficeUser } from '../../utils/permission
 import { useWishlistStore } from '../../store/wishlistStore';
 import { orderApi } from '../../api/order.api';
 import { formatPrice } from '../../utils/formatPrice';
+import { useDateFormat } from '../../utils/formatDate';
 import { ProductCard } from '../../components/shop/ProductCard';
 import { AccountOverviewTab } from './components/AccountOverviewTab';
 import { AccountOrdersTab } from './components/AccountOrdersTab';
@@ -38,6 +39,7 @@ const TABS = [
 
 export function AccountPage() {
   const navigate = useNavigate();
+  const { formatDate } = useDateFormat();
   const [searchParams, setSearchParams] = useSearchParams();
   const user = useAuthStore((s) => s.user);
   const logout = useAuthStore((s) => s.logout);
@@ -116,10 +118,7 @@ export function AccountPage() {
               <p className={`truncate text-xs sm:text-sm ${meta.heroMetaClass}`}>
                 {user?.email}
                 {user?.createdAt
-                  ? ` · Member since ${new Date(user.createdAt).toLocaleDateString('en-US', {
-                      month: 'short',
-                      year: 'numeric',
-                    })}`
+                  ? ` · Member since ${formatDate(user.createdAt)}`
                   : ''}
               </p>
             </div>

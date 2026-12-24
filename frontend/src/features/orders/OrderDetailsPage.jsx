@@ -5,12 +5,14 @@ import toast from 'react-hot-toast';
 import { orderApi } from '../../api/order.api';
 import { formatPrice } from '../../utils/formatPrice';
 import { DEFAULT_PRODUCT_IMAGE } from '../../utils/defaultImages';
+import { useDateFormat } from '../../utils/formatDate';
 
 const TRACKING_STEPS = ['PENDING', 'CONFIRMED', 'PROCESSING', 'SHIPPED', 'DELIVERED'];
 
 export function OrderDetailsPage() {
   const { orderNumber } = useParams();
   const queryClient = useQueryClient();
+  const { formatDateTime } = useDateFormat();
 
   const { data, isLoading, isError } = useQuery({
     queryKey: ['order', orderNumber],
@@ -64,7 +66,7 @@ export function OrderDetailsPage() {
             Order {order.orderNumber}
           </h1>
           <p className="mt-1 text-xs text-ink-muted">
-            Placed on {new Date(order.createdAt).toLocaleString()}
+            Placed on {formatDateTime(order.createdAt)}
           </p>
         </div>
 
@@ -185,7 +187,7 @@ export function OrderDetailsPage() {
                     <strong className="font-semibold">{entry.status}</strong> — {entry.note}
                   </span>
                   <span className="shrink-0 text-ink-muted">
-                    {new Date(entry.updatedAt).toLocaleString()}
+                    {formatDateTime(entry.updatedAt)}
                   </span>
                 </div>
               ))}
