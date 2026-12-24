@@ -1420,6 +1420,36 @@ export default function RoseEditorialCustomizer() {
       {tab === 'product' && (
         <div className="space-y-3.5">
           <SectionCard title="Gallery & Display">
+            <div>
+              <div className="mb-1 flex items-center justify-between text-[11px] font-semibold text-slate-700">
+                <span>Image / Info Column Split</span>
+                <span className="font-mono text-[10.5px] text-slate-600">
+                  {Number(cfg.productGalleryWidth) || 42}% / {100 - (Number(cfg.productGalleryWidth) || 42)}%
+                </span>
+              </div>
+              <input
+                type="range"
+                min={30}
+                max={65}
+                step={1}
+                value={Number(cfg.productGalleryWidth) || 42}
+                onChange={(e) => upd({ productGalleryWidth: Number(e.target.value) })}
+                className="w-full accent-slate-900"
+              />
+              <div className="mt-0.5 flex items-center justify-between text-[10px] text-slate-500">
+                <span>Compact Image (30%)</span>
+                {cfg.productGalleryWidth && cfg.productGalleryWidth !== 42 && (
+                  <button
+                    type="button"
+                    onClick={() => upd({ productGalleryWidth: 42 })}
+                    className="font-semibold text-indigo-600 hover:underline"
+                  >
+                    Reset
+                  </button>
+                )}
+                <span>Wide Image (65%)</span>
+              </div>
+            </div>
             <StyledSelect
               label="Image Box Height"
               value={cfg.productGalleryAspect || 'auto'}

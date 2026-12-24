@@ -62,6 +62,9 @@ export function DefaultProductLayout({
     : isRose
     ? def.productGalleryAspect || 'auto'
     : 'fixed';
+  const roseGalleryWidthPct = isRose
+    ? Math.min(65, Math.max(30, Number(def.productGalleryWidth) || 50))
+    : null;
   const shortDesc = product.shortDescription || '';
   const fullDesc = product.description || '';
 
@@ -125,6 +128,8 @@ export function DefaultProductLayout({
     ? 'rounded-[30px] border-2 border-[#D6E4C9] bg-white p-5 sm:p-7'
     : isOrganic
     ? 'space-y-5 rounded-3xl border border-[#DCE4D8] bg-white p-5 sm:p-7 lg:col-span-6'
+    : isRose
+    ? 'space-y-5'
     : 'space-y-5 lg:col-span-6';
 
   const citrusPreset = isCitrus ? ctr.productPagePreset || 'standard' : 'standard';
@@ -227,10 +232,23 @@ export function DefaultProductLayout({
       {(!isCitrus || ctr.productShowBreadcrumb !== false) && <ProductBreadcrumb product={product} />}
 
       {/* Product Main */}
-      <div className="grid gap-6 lg:grid-cols-12 lg:gap-10">
+      <div
+        style={roseGalleryWidthPct ? { '--prod-gal-w': `${roseGalleryWidthPct}%` } : undefined}
+        className={`grid gap-6 lg:gap-10 ${
+          roseGalleryWidthPct
+            ? 'lg:grid-cols-[var(--prod-gal-w)_minmax(0,1fr)]'
+            : 'lg:grid-cols-12'
+        }`}
+      >
         {/* Image Gallery */}
         <div
-          className={`min-w-0 space-y-3 ${isCitrus ? `${citrusGalleryCol} ${citrusGalleryOrder} ${citrusPreset === 'sticky-gallery' ? 'lg:sticky lg:top-24 lg:self-start' : ''}` : 'lg:col-span-6'}`}
+          className={`min-w-0 space-y-3 ${
+            isCitrus
+              ? `${citrusGalleryCol} ${citrusGalleryOrder} ${citrusPreset === 'sticky-gallery' ? 'lg:sticky lg:top-24 lg:self-start' : ''}`
+              : roseGalleryWidthPct
+              ? ''
+              : 'lg:col-span-6'
+          }`}
         >
           <div
             style={

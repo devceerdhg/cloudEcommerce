@@ -89,6 +89,7 @@ export function TrustShowcaseLayout({
   );
 
   const galleryAspectMode = themeCfg.productGalleryAspect || 'auto';
+  const galleryWidthPct = Math.min(65, Math.max(30, Number(themeCfg.productGalleryWidth) || 42));
   const enableLightbox = themeCfg.productEnableLightbox !== false;
 
   const reviewStyle = themeCfg.reviewShowcaseStyle || 'carousel';
@@ -310,9 +311,12 @@ export function TrustShowcaseLayout({
   return (
     <div className="min-w-0 space-y-8 pb-24 sm:space-y-12 md:pb-8">
       {/* Top 2-Column Showcase */}
-      <div className="grid gap-5 lg:grid-cols-12 lg:gap-8">
+      <div
+        style={{ '--prod-gal-w': `${galleryWidthPct}%` }}
+        className="grid gap-5 lg:grid-cols-[var(--prod-gal-w)_minmax(0,1fr)] lg:gap-8"
+      >
         {/* Left: Zoomable & Swipeable Image Gallery */}
-        <div className="min-w-0 space-y-3 lg:col-span-5">
+        <div className="min-w-0 space-y-3">
           <SwipeableProductImage
             images={images}
             selectedIdx={selectedImageIdx}
@@ -344,21 +348,6 @@ export function TrustShowcaseLayout({
                 -{discountPct}% Off
               </span>
             )}
-            {enableLightbox && (
-              <button
-                type="button"
-                onClick={() =>
-                  openLightbox(
-                    images.map((img) => ({ imageUrl: img.url, author: product.title })),
-                    selectedImageIdx
-                  )
-                }
-                aria-label="Zoom product image"
-                className="absolute right-4 top-4 flex h-11 w-11 items-center justify-center rounded-full border border-line bg-white/95 text-ink shadow-sm transition hover:border-rose-brand hover:text-rose-brand"
-              >
-                <ZoomIn className="h-4 w-4" />
-              </button>
-            )}
           </SwipeableProductImage>
 
           {images.length > 1 && (
@@ -382,7 +371,7 @@ export function TrustShowcaseLayout({
         </div>
 
         {/* Right: Product Info + Trust Guarantees + Meta */}
-        <div className="min-w-0 rounded-2xl border border-line bg-white p-4 sm:rounded-3xl sm:p-7 lg:col-span-7">
+        <div className="min-w-0 rounded-2xl border border-line bg-white p-4 sm:rounded-3xl sm:p-7">
           {/* Breadcrumb */}
           <nav className="flex items-center gap-1.5 overflow-x-auto text-xs font-medium text-ink-muted whitespace-nowrap">
             <Link to="/" className="hover:text-rose-brand">
