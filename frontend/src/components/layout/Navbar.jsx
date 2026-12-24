@@ -488,14 +488,26 @@ export function Navbar({ onOpenSearch }) {
               <Link
                 to="/wishlist"
                 aria-label="Wishlist"
-                className="relative hidden h-10 w-10 items-center justify-center rounded-full transition hover:bg-rose-tint sm:flex"
-                style={{ color: def.headerWishlistIconColor || undefined }}
+                className={`relative hidden h-9 w-9 items-center justify-center rounded-full transition sm:flex sm:h-10 sm:w-10 ${
+                  isClassicBar ? 'hover:scale-105' : 'hover:bg-rose-tint'
+                }`}
+                style={
+                  isClassicBar
+                    ? { backgroundColor: circleIconBg, color: circleIconColor }
+                    : { color: def.headerWishlistIconColor || undefined }
+                }
               >
                 <Heart className="h-4 w-4" />
                 {wishlistCount > 0 && (
                   <span
-                    className="absolute right-1 top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full px-1 text-[10px] font-bold text-white"
-                    style={{ backgroundColor: def.headerWishlistBadgeBg || '#BA566F' }}
+                    className={`absolute flex h-4 min-w-[16px] items-center justify-center rounded-full px-1 text-[10px] font-bold ${
+                      isClassicBar ? '-right-0.5 -top-0.5' : 'right-1 top-1 text-white'
+                    }`}
+                    style={
+                      isClassicBar
+                        ? { backgroundColor: bagBadgeBg, color: bagBadgeText }
+                        : { backgroundColor: def.headerWishlistBadgeBg || '#BA566F' }
+                    }
                   >
                     {wishlistCount}
                   </span>
