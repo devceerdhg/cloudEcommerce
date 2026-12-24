@@ -41,13 +41,34 @@ export const disconnectRedis = async () => {
  * express-rate-limit v8 compatible store backed by Redis when available,
  * transparently falling back to per-worker memory if Redis is absent/down.
  */
+const resolveRateLimitSiteNs = () => {
+  const override = String(process.env.RATE_LIMIT_PREFIX || '').trim();
+  if (override) return override.toLowerCase().replace(/[^a-z0-9.-]/g, '_');
+  const rawUrl = env.clientUrl || env.serverUrl || '';
+  try {
+    if (/^https?:\/\//i.test(rawUrl)) {
+      const u = new URL(rawUrl);
+      if (u.hostname && u.hostname !== 'localhost' && u.hostname !== '127.0.0.1') {
+        return u.hostname.toLowerCase();
+      }
+      return `${u.hostname}_${u.port || env.port || 5000}`;
+    }
+  } catch {
+    // ignore URL parse error
+  }
+  return `port_${env.port || 5000}`;
+};
+
+const RATE_LIMIT_SITE_NS = resolveRateLimitSiteNs();
+
 export const createRateLimitStore = (prefix = 'rl:') => {
+  const scopedPrefix = `${prefix}${RATE_LIMIT_SITE_NS}:`;
   let windowMs = 60 * 1000;
   const fallback = new Map();
 
   return {
     localKeys: false,
-    prefix,
+    prefix: scopedPrefix,
     init(options) {
       windowMs = options.windowMs;
     },
@@ -55,7 +76,7 @@ export const createRateLimitStore = (prefix = 'rl:') => {
       const redis = getRedis();
       if (redis) {
         try {
-          const rKey = `${prefix}${key}`;
+          const rKey = `${scopedPrefix}${key}`;
           const results = await redis
             .multi()
             .incr(rKey)
@@ -89,7 +110,7 @@ export const createRateLimitStore = (prefix = 'rl:') => {
     async decrement(key) {
       const redis = getRedis();
       if (redis) {
-        await redis.decr(`${prefix}${key}`).catch(() => {});
+        await redis.decr(`${scopedPrefix}${key}`).catch(() => {});
         return;
       }
       const hit = fallback.get(key);
@@ -98,7 +119,7 @@ export const createRateLimitStore = (prefix = 'rl:') => {
     async resetKey(key) {
       const redis = getRedis();
       if (redis) {
-        await redis.del(`${prefix}${key}`).catch(() => {});
+        await redis.del(`${scopedPrefix}${key}`).catch(() => {});
       }
       fallback.delete(key);
     },
