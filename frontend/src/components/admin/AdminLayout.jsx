@@ -657,7 +657,7 @@ export function AdminLayout() {
       top: rect.top + rect.height / 2,
       left: rect.left - 4,
       notchOffset: Math.max(40, Math.round(asideRight - (rect.left - 4) - 1)),
-      height: Math.max(42, Math.round(rect.height + 2)),
+      height: 50,
     });
     setTipVisible(true);
   };
@@ -1303,12 +1303,12 @@ export function AdminLayout() {
         {renderSidebar(sidebarCollapsed)}
       </aside>
 
-      {/* Floating Outward-Bulging Smooth Gliding Wave Tab for Collapsed Desktop Sidebar */}
+      {/* Sidebar 12 Organic SVG Bump + Inner Pill for Collapsed Desktop Sidebar */}
       {sidebarCollapsed && hoveredTip && (() => {
         const TipIcon = hoveredTip.Icon;
-        const tabBg = admColors.sidebarColor || (isDarkSidebar ? '#1E293B' : '#FFFFFF');
-        const tabText = admColors.sidebarTextColor || (isDarkSidebar ? '#F8FAFC' : '#0F172A');
-        const lightRing = !isDarkSidebar ? `1px solid ${admColors.borderColor || '#E2E8F0'}` : undefined;
+        const tabBg = admColors.sidebarColor || (isDarkSidebar ? '#0B1120' : '#FFFFFF');
+        const innerBg = isDarkSidebar ? '#FFFFFF' : '#0F172A';
+        const innerText = isDarkSidebar ? '#0F172A' : '#FFFFFF';
         return (
           <div
             className="admin-wave-tab pointer-events-none fixed z-[80] hidden items-center lg:flex"
@@ -1317,77 +1317,84 @@ export function AdminLayout() {
               left: `${hoveredTip.left}px`,
               height: `${hoveredTip.height}px`,
               opacity: tipVisible ? 1 : 0,
-              transform: `translateY(-50%) scaleX(${tipVisible ? 1 : 0.88})`,
+              transform: `translateY(-50%) scaleX(${tipVisible ? 1 : 0.9})`,
               transformOrigin: 'left center',
             }}
           >
-            {/* Top concave fillet curving outward from sidebar edge */}
-            <span
+            {/* Top organic bezier S-curve flowing out of sidebar edge */}
+            <svg
               aria-hidden="true"
-              className="admin-wave-notch-top"
-              style={{
-                left: `${hoveredTip.notchOffset}px`,
-                boxShadow: `-6px 6px 0 6px ${tabBg}`,
-              }}
-            />
-            {/* Bottom concave fillet curving outward from sidebar edge */}
-            <span
+              width="34"
+              height="26"
+              viewBox="0 0 34 26"
+              className="pointer-events-none absolute -top-[25px]"
+              style={{ left: `${hoveredTip.notchOffset}px` }}
+            >
+              <path d="M 0,0 C 0,14 14,26 34,26 L 0,26 Z" fill={tabBg} />
+            </svg>
+            {/* Bottom organic bezier S-curve flowing back into sidebar edge */}
+            <svg
               aria-hidden="true"
-              className="admin-wave-notch-bottom"
-              style={{
-                left: `${hoveredTip.notchOffset}px`,
-                boxShadow: `-6px -6px 0 6px ${tabBg}`,
-              }}
-            />
-            {/* Seamless pill bulging out of sidebar in sidebar's own background */}
+              width="34"
+              height="26"
+              viewBox="0 0 34 26"
+              className="pointer-events-none absolute -bottom-[25px]"
+              style={{ left: `${hoveredTip.notchOffset}px` }}
+            >
+              <path d="M 0,26 C 0,12 14,0 34,0 L 0,0 Z" fill={tabBg} />
+            </svg>
+            {/* Outer sidebar-colored liquid bump */}
             <div
-              className="relative flex h-full items-center gap-3 rounded-l-xl rounded-r-full pl-3 pr-5"
+              className="relative flex h-full items-center rounded-l-full rounded-r-full p-[5px]"
               style={{
                 backgroundColor: tabBg,
-                color: tabText,
-                borderTop: lightRing,
-                borderRight: lightRing,
-                borderBottom: lightRing,
                 boxShadow: isDarkSidebar
-                  ? '10px 0 24px -10px rgba(0, 0, 0, 0.45)'
-                  : '10px 0 22px -12px rgba(15, 23, 42, 0.22)',
+                  ? '10px 0 28px -14px rgba(0, 0, 0, 0.5)'
+                  : '10px 0 24px -12px rgba(15, 23, 42, 0.25)',
               }}
             >
-              {TipIcon && (
-                <span
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl transition-colors duration-150"
-                  style={
-                    hoveredTip.isActive
-                      ? { backgroundColor: admColors.primaryColor, color: '#FFFFFF' }
-                      : { color: tabText }
-                  }
-                >
-                  <TipIcon className="h-[17px] w-[17px]" />
+              {/* Contrasting inner pill holding the icon + title (Sidebar 12 style) */}
+              <div
+                className="flex h-full items-center gap-2.5 rounded-full pl-2.5 pr-4 shadow-sm"
+                style={{
+                  backgroundColor: innerBg,
+                  color: innerText,
+                }}
+              >
+                {TipIcon && (
+                  <span
+                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full"
+                    style={
+                      hoveredTip.isActive
+                        ? { backgroundColor: admColors.primaryColor, color: '#FFFFFF' }
+                        : { color: innerText }
+                    }
+                  >
+                    <TipIcon className="h-[18px] w-[18px]" />
+                  </span>
+                )}
+                <span className="whitespace-nowrap text-[13px] font-semibold tracking-tight">
+                  {hoveredTip.label}
                 </span>
-              )}
-              <span className="whitespace-nowrap text-[13px] font-semibold tracking-tight">
-                {hoveredTip.label}
-              </span>
-              {hoveredTip.hasLiveDot && (
-                <span className="h-2 w-2 rounded-full bg-emerald-400 ring-2 ring-emerald-400/30" />
-              )}
-              {hoveredTip.badgeVal > 0 && (
-                <span
-                  className={`rounded-full px-2 py-0.5 text-[10px] font-bold tabular-nums ${
-                    hoveredTip.isUpdate
-                      ? 'bg-emerald-500 text-white'
-                      : hoveredTip.isWarning
-                        ? isDarkSidebar
+                {hoveredTip.hasLiveDot && (
+                  <span className="h-2 w-2 rounded-full bg-emerald-500 ring-2 ring-emerald-500/25" />
+                )}
+                {hoveredTip.badgeVal > 0 && (
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-[10px] font-bold tabular-nums ${
+                      hoveredTip.isUpdate
+                        ? 'bg-emerald-500 text-white'
+                        : hoveredTip.isWarning
                           ? 'bg-amber-400 text-slate-900'
-                          : 'bg-amber-100 text-amber-800'
-                        : isDarkSidebar
-                          ? 'bg-white/20 text-white'
-                          : 'bg-indigo-100 text-indigo-700'
-                  }`}
-                >
-                  {hoveredTip.badgeVal}
-                </span>
-              )}
+                          : isDarkSidebar
+                            ? 'bg-slate-900 text-white'
+                            : 'bg-white/20 text-white'
+                    }`}
+                  >
+                    {hoveredTip.badgeVal}
+                  </span>
+                )}
+              </div>
             </div>
           </div>
         );
