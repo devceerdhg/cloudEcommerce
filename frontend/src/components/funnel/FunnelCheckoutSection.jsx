@@ -100,22 +100,28 @@ export function FunnelCheckoutSection({
             <label
               key={bump.id}
               onClick={() => toggleBump(bump.id)}
-              className="block cursor-pointer overflow-hidden rounded-xl border border-dashed p-4 transition"
+              className="relative block cursor-pointer overflow-hidden rounded-2xl border-2 border-dashed p-4 transition-all duration-200 hover:shadow-sm"
               style={{
-                borderColor: checked ? palette.primaryColor : palette.borderColor,
-                backgroundColor: checked ? palette.softTint : palette.surfaceColor,
+                borderColor: checked ? palette.primaryColor : '#F59E0B',
+                backgroundColor: checked ? palette.softTint : '#FFFBEB',
               }}
             >
+              <span
+                className="mb-2.5 inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-white"
+                style={{ backgroundColor: checked ? palette.primaryColor : '#D97706' }}
+              >
+                {bump.badgeText || 'One-Time Offer'}
+              </span>
               <div className="flex items-start gap-3">
                 <span
-                  className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border"
+                  className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border-2 transition"
                   style={{
-                    borderColor: checked ? palette.primaryColor : palette.borderColor,
-                    backgroundColor: checked ? palette.primaryColor : 'transparent',
+                    borderColor: checked ? palette.primaryColor : '#D97706',
+                    backgroundColor: checked ? palette.primaryColor : '#FFFFFF',
                     color: '#FFFFFF',
                   }}
                 >
-                  {checked && <Check className="h-3 w-3" />}
+                  {checked && <Check className="h-3.5 w-3.5" />}
                 </span>
                 {bumpImg && (
                   <img
@@ -221,30 +227,50 @@ export function FunnelCheckoutSection({
           <button
             type="button"
             onClick={() => setShippingZone('DHAKA')}
-            className="rounded-lg border px-3.5 py-3 text-left text-xs transition sm:text-sm"
+            className="flex items-center justify-between gap-2 rounded-xl border-2 px-3.5 py-3 text-left text-xs transition sm:text-sm"
             style={{
               borderColor: shippingZone === 'DHAKA' ? palette.primaryColor : palette.borderColor,
-              backgroundColor: shippingZone === 'DHAKA' ? palette.softTint : 'transparent',
+              backgroundColor: shippingZone === 'DHAKA' ? palette.softTint : palette.surfaceColor,
             }}
           >
-            <p className="font-medium">Inside Dhaka</p>
-            <p className="mt-0.5 font-semibold" style={{ color: palette.primaryColor }}>
+            <span className="flex items-center gap-2">
+              <span
+                className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full border-2"
+                style={{ borderColor: shippingZone === 'DHAKA' ? palette.primaryColor : palette.borderColor }}
+              >
+                {shippingZone === 'DHAKA' && (
+                  <span className="h-2 w-2 rounded-full" style={{ backgroundColor: palette.primaryColor }} />
+                )}
+              </span>
+              <span className="font-semibold">Dhaka City</span>
+            </span>
+            <span className="font-bold" style={{ color: palette.primaryColor }}>
               {freeShippingUnlocked ? 'Free' : formatPrice(checkoutCfg.dhakaShippingFee ?? 70)}
-            </p>
+            </span>
           </button>
           <button
             type="button"
             onClick={() => setShippingZone('OUTSIDE')}
-            className="rounded-lg border px-3.5 py-3 text-left text-xs transition sm:text-sm"
+            className="flex items-center justify-between gap-2 rounded-xl border-2 px-3.5 py-3 text-left text-xs transition sm:text-sm"
             style={{
               borderColor: shippingZone === 'OUTSIDE' ? palette.primaryColor : palette.borderColor,
-              backgroundColor: shippingZone === 'OUTSIDE' ? palette.softTint : 'transparent',
+              backgroundColor: shippingZone === 'OUTSIDE' ? palette.softTint : palette.surfaceColor,
             }}
           >
-            <p className="font-medium">Outside Dhaka</p>
-            <p className="mt-0.5 font-semibold" style={{ color: palette.primaryColor }}>
+            <span className="flex items-center gap-2">
+              <span
+                className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full border-2"
+                style={{ borderColor: shippingZone === 'OUTSIDE' ? palette.primaryColor : palette.borderColor }}
+              >
+                {shippingZone === 'OUTSIDE' && (
+                  <span className="h-2 w-2 rounded-full" style={{ backgroundColor: palette.primaryColor }} />
+                )}
+              </span>
+              <span className="font-semibold">Outside Dhaka</span>
+            </span>
+            <span className="font-bold" style={{ color: palette.primaryColor }}>
               {freeShippingUnlocked ? 'Free' : formatPrice(checkoutCfg.outsideDhakaShippingFee ?? 120)}
-            </p>
+            </span>
           </button>
         </div>
       </div>
@@ -452,11 +478,11 @@ export function FunnelCheckoutSection({
                 setSelectedPkgId(pkg.id);
                 if (onFormInteract) onFormInteract();
               }}
-              className="relative flex flex-col justify-between rounded-xl border p-4 text-left transition"
+              className="relative flex flex-col justify-between rounded-2xl border-2 p-4 text-left transition-all duration-200 hover:-translate-y-0.5"
               style={{
                 borderColor: isSelected ? palette.primaryColor : palette.borderColor,
                 backgroundColor: isSelected ? palette.softTint : palette.surfaceColor,
-                boxShadow: isSelected ? `0 0 0 1px ${palette.primaryColor}` : 'none',
+                boxShadow: isSelected ? `0 10px 24px -16px ${palette.primaryColor}` : 'none',
               }}
             >
               <div className="flex items-start gap-3">
@@ -502,8 +528,16 @@ export function FunnelCheckoutSection({
                 className="mt-3 flex items-center justify-between gap-2 border-t pt-2.5 text-xs"
                 style={{ borderColor: palette.borderColor }}
               >
-                <span style={{ color: palette.mutedText }}>
-                  {pkg.freeShipping ? 'Free Delivery' : saveAmt > 0 ? `Save ${formatPrice(saveAmt)}` : ''}
+                <span>
+                  {pkg.freeShipping ? (
+                    <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
+                      Free Delivery
+                    </span>
+                  ) : saveAmt > 0 ? (
+                    <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-800">
+                      Save {formatPrice(saveAmt)}
+                    </span>
+                  ) : null}
                 </span>
                 <div>
                   {regular > offer && (

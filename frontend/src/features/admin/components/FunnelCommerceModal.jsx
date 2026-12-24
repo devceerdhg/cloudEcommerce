@@ -1,6 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
+  Check,
+  ChevronDown,
+  ChevronUp,
+  Copy,
   Layers,
   LayoutTemplate,
   Package,
@@ -95,6 +99,7 @@ export function FunnelCommerceModal({
   const [quickProductId, setQuickProductId] = useState('');
   const [saving, setSaving] = useState(false);
   const [uploadingKey, setUploadingKey] = useState('');
+  const [expandedPkgId, setExpandedPkgId] = useState(null);
 
   useEffect(() => {
     if (open) {
@@ -201,6 +206,7 @@ export function FunnelCommerceModal({
       prod.images?.find((i) => i.isPrimary)?.url || prod.images?.[0]?.url || '';
     const firstVariantId = prod.variants?.[0]?._id || null;
 
+    const newId = getUid('pkg');
     setForm((prev) => {
       const existing = prev.packages || [];
       return {
@@ -208,7 +214,7 @@ export function FunnelCommerceModal({
         packages: [
           ...existing,
           {
-            id: getUid('pkg'),
+            id: newId,
             name: prod.title,
             subtitle: 'Single Product',
             badgeText: existing.length === 0 ? 'RECOMMENDED' : '',
@@ -223,6 +229,7 @@ export function FunnelCommerceModal({
         ],
       };
     });
+    setExpandedPkgId(newId);
     toast.success(`Added "${prod.title}" as a single product`);
   };
 
@@ -594,61 +601,194 @@ export function FunnelCommerceModal({
                     </p>
                   </div>
                 ) : (
-                  (form.packages || []).map((pkg, pkgIdx) => (
+                  (form.packages || []).map((pkg, pkgIdx) => {
+                    const isExpanded = expandedPkgId === pkg.id;
+                    const firstItemProd = productMap.get(String(pkg.items?.[0]?.productId));
+                    const previewImg =
+                      pkg.imageUrl ||
+                      firstItemProd?.images?.find((i) => i.isPrimary)?.url ||
+                      firstItemProd?.images?.[0]?.url ||
+                      '';
+                    return (
                     <div
                       key={pkg.id}
-                      className="space-y-3 rounded-2xl border border-[#E6DCDF] bg-white p-4 shadow-2xs"
+                      className={`overflow-hidden rounded-2xl border bg-white transition ${
+                        isExpanded
+                          ? 'border-[#C25972] shadow-md'
+                          : 'border-[#E6DCDF] shadow-2xs hover:border-[#C25972]/50'
+                      }`}
                     >
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="rounded-full bg-[#FAF7F5] px-2.5 py-1 text-[11px] font-bold text-[#1F171A]">
-                          Package #{pkgIdx + 1}
-                        </span>
-                        <div className="flex flex-wrap items-center gap-3">
-                          <label className="flex items-center gap-1.5 text-[11px] font-semibold text-[#4A3F43]">
-                            <input
-                              type="checkbox"
-                              checked={Boolean(pkg.isDefault)}
-                              onChange={(e) =>
-                                updatePackageField(pkg.id, { isDefault: e.target.checked })
-                              }
+                      {/* Clean CartFlows-style Summary Row */}
+                      <div
+                        role="button"
+                        tabIndex={0}
+                        onClick={() => setExpandedPkgId(isExpanded ? null : pkg.id)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            setExpandedPkgId(isExpanded ? null : pkg.id);
+                          }
+                        }}
+                        className="flex cursor-pointer flex-wrap items-center justify-between gap-3 px-4 py-3"
+                      >
+                        <div className="flex min-w-0 flex-1 items-center gap-3">
+                          {previewImg ? (
+                            <img
+                              src={previewImg}
+                              alt=""
+                              className="h-10 w-10 shrink-0 rounded-xl border border-slate-100 object-cover"
                             />
-                            Pre-Selected Default
-                          </label>
-                          <label className="flex items-center gap-1.5 text-[11px] font-semibold text-[#4A3F43]">
-                            <input
-                              type="checkbox"
-                              checked={Boolean(pkg.isPopular)}
-                              onChange={(e) =>
-                                updatePackageField(pkg.id, { isPopular: e.target.checked })
-                              }
-                            />
-                            Highlight Popular
-                          </label>
-                          <label className="flex items-center gap-1.5 text-[11px] font-semibold text-emerald-700">
-                            <input
-                              type="checkbox"
-                              checked={Boolean(pkg.freeShipping)}
-                              onChange={(e) =>
-                                updatePackageField(pkg.id, { freeShipping: e.target.checked })
-                              }
-                            />
-                            Free Delivery
-                          </label>
+                          ) : (
+                            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#F9EEF1] text-xs font-bold text-[#A44259]">
+                              #{pkgIdx + 1}
+                            </span>
+                          )}
+                          <div className="min-w-0 flex-1">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className="truncate text-xs font-bold text-[#1F171A] sm:text-sm">
+                                {pkg.name || `Package #${pkgIdx + 1}`}
+                              </span>
+                              {pkg.isDefault && (
+                                <span className="rounded-full bg-[#1F171A] px-2 py-0.5 text-[9.5px] font-bold text-white">
+                                  DEFAULT
+                                </span>
+                              )}
+                              {pkg.isPopular && (
+                                <span className="rounded-full bg-[#F9EEF1] px-2 py-0.5 text-[9.5px] font-bold text-[#A44259]">
+                                  {pkg.badgeText || 'POPULAR'}
+                                </span>
+                              )}
+                              {pkg.freeShipping && (
+                                <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[9.5px] font-bold text-emerald-700">
+                                  FREE DELIVERY
+                                </span>
+                              )}
+                            </div>
+                            <p className="mt-0.5 truncate text-[11px] text-slate-500">
+                              {(pkg.items || []).length} product{(pkg.items || []).length === 1 ? '' : 's'}
+                              {pkg.subtitle ? ` · ${pkg.subtitle}` : ''}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="flex shrink-0 items-center gap-2">
+                          <div className="mr-1 text-right">
+                            {Number(pkg.regularPrice) > Number(pkg.offerPrice) && (
+                              <span className="mr-1.5 text-[11px] text-slate-400 line-through">
+                                {formatPrice(pkg.regularPrice)}
+                              </span>
+                            )}
+                            <span className="text-sm font-extrabold text-[#C25972]">
+                              {formatPrice(pkg.offerPrice)}
+                            </span>
+                          </div>
                           <button
                             type="button"
-                            onClick={() =>
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              const copyId = getUid('pkg');
+                              setForm((prev) => ({
+                                ...prev,
+                                packages: [
+                                  ...(prev.packages || []),
+                                  {
+                                    ...pkg,
+                                    id: copyId,
+                                    name: `${pkg.name} (Copy)`,
+                                    isDefault: false,
+                                  },
+                                ],
+                              }));
+                              setExpandedPkgId(copyId);
+                            }}
+                            className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-800"
+                            title="Duplicate Package"
+                          >
+                            <Copy className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
                               setForm((prev) => ({
                                 ...prev,
                                 packages: prev.packages.filter((p) => p.id !== pkg.id),
-                              }))
-                            }
-                            className="rounded-lg p-1 text-rose-600 hover:bg-rose-50"
+                              }));
+                            }}
+                            className="rounded-lg p-1.5 text-rose-600 hover:bg-rose-50"
                             title="Remove Package"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>
+                          <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
+                            {isExpanded ? (
+                              <ChevronUp className="h-4 w-4" />
+                            ) : (
+                              <ChevronDown className="h-4 w-4" />
+                            )}
+                          </span>
                         </div>
                       </div>
+
+                      {/* Expandable Details Editor */}
+                      {isExpanded && (
+                        <div className="space-y-3.5 border-t border-slate-100 bg-[#FFFCFD] p-4">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <label
+                              className={`flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-semibold transition ${
+                                pkg.isDefault
+                                  ? 'border-[#1F171A] bg-[#1F171A] text-white'
+                                  : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                              }`}
+                            >
+                              <input
+                                type="checkbox"
+                                className="hidden"
+                                checked={Boolean(pkg.isDefault)}
+                                onChange={(e) =>
+                                  updatePackageField(pkg.id, { isDefault: e.target.checked })
+                                }
+                              />
+                              <Check className={`h-3 w-3 ${pkg.isDefault ? 'opacity-100' : 'opacity-30'}`} />
+                              Default Selected
+                            </label>
+                            <label
+                              className={`flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-semibold transition ${
+                                pkg.isPopular
+                                  ? 'border-[#C25972] bg-[#F9EEF1] text-[#A44259]'
+                                  : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                              }`}
+                            >
+                              <input
+                                type="checkbox"
+                                className="hidden"
+                                checked={Boolean(pkg.isPopular)}
+                                onChange={(e) =>
+                                  updatePackageField(pkg.id, { isPopular: e.target.checked })
+                                }
+                              />
+                              <Check className={`h-3 w-3 ${pkg.isPopular ? 'opacity-100' : 'opacity-30'}`} />
+                              Popular Highlight
+                            </label>
+                            <label
+                              className={`flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-semibold transition ${
+                                pkg.freeShipping
+                                  ? 'border-emerald-600 bg-emerald-50 text-emerald-700'
+                                  : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                              }`}
+                            >
+                              <input
+                                type="checkbox"
+                                className="hidden"
+                                checked={Boolean(pkg.freeShipping)}
+                                onChange={(e) =>
+                                  updatePackageField(pkg.id, { freeShipping: e.target.checked })
+                                }
+                              />
+                              <Check className={`h-3 w-3 ${pkg.freeShipping ? 'opacity-100' : 'opacity-30'}`} />
+                              Free Delivery
+                            </label>
+                          </div>
 
                       <div className="grid gap-2.5 sm:grid-cols-3">
                         <div>
@@ -863,8 +1003,11 @@ export function FunnelCommerceModal({
                           );
                         })}
                       </div>
+                      </div>
+                      )}
                     </div>
-                  ))
+                    );
+                  })
                 )}
               </div>
             </div>
