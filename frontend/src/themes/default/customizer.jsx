@@ -1286,6 +1286,17 @@ export default function RoseEditorialCustomizer() {
       {tab === 'archive' && (
         <div className="space-y-3.5">
           <SectionCard title="Shop / Archive Header">
+            <StyledSelect
+              label="Banner Design Style"
+              value={cfg.archiveBannerStyle || 'overlay'}
+              onChange={(v) => upd({ archiveBannerStyle: v })}
+              options={[
+                { value: 'overlay', label: '1. Classic Image Overlay' },
+                { value: 'minimal', label: '2. Minimal Clean Typographic' },
+                { value: 'split', label: '3. Split Editorial (Text + Image)' },
+                { value: 'centered', label: '4. Centered Luxe Banner' },
+              ]}
+            />
             <TextField label="Eyebrow" value={cfg.archiveEyebrow} placeholder="Uses Store Name" onChange={(v) => upd({ archiveEyebrow: v })} />
             <TextField label="Archive Title" value={cfg.archiveTitle} placeholder="All Products" onChange={(v) => upd({ archiveTitle: v })} />
             <TextField label="Subtitle" value={cfg.archiveSubtitle} placeholder="Optional subtitle" onChange={(v) => upd({ archiveSubtitle: v })} />

@@ -1518,6 +1518,7 @@ export const DEFAULT_ROSE_CONFIG = {
   archiveEyebrow: '',
   archiveTitle: '',
   archiveSubtitle: '',
+  archiveBannerStyle: 'overlay', // 'overlay' | 'minimal' | 'split' | 'centered'
   archiveDefaultSort: 'newest',
   archiveDefaultSortDir: 'desc',
   archiveShowSortDropdown: true,

@@ -1280,8 +1280,18 @@ export function ShopPage() {
           )}
         </div>
       ) : (() => {
+        const bannerStyle = isRose ? def.archiveBannerStyle || 'overlay' : 'overlay';
         const showSort = !isRose || def.archiveShowSortDropdown !== false;
         const sortInsideBanner = isRose && showSort && def.archiveSortPosition === 'inside-banner';
+        const isLightBanner = bannerStyle === 'minimal' || bannerStyle === 'split' || bannerStyle === 'centered';
+        const bannerEyebrow = (isRose && def.archiveEyebrow) || catalogEyebrow;
+        const bannerTitle = activeCategory?.name || (isRose && def.archiveTitle) || 'All Products';
+        const bannerSubtitle =
+          isRose && def.archiveSubtitle
+            ? def.archiveSubtitle
+            : `${pagination.total} ${pagination.total === 1 ? 'item' : 'items'}${filters.q ? ` matching "${filters.q}"` : ''}`;
+        const bannerImage = activeCategory?.coverImage || activeCategory?.image || SHOP_HEADER_IMAGE;
+
         const sortControls = showSort ? (
           <div className="flex flex-1 items-center gap-1.5 sm:flex-none">
             <CustomSelect
@@ -1303,7 +1313,7 @@ export function ShopPage() {
                 onClick={() => updateFilters({ order: filters.order === 'asc' ? 'desc' : 'asc' })}
                 title={filters.order === 'asc' ? 'Ascending' : 'Descending'}
                 className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full border transition ${
-                  sortInsideBanner
+                  sortInsideBanner && !isLightBanner
                     ? 'border-white/30 bg-white/95 text-ink hover:bg-white'
                     : 'border-line bg-white text-ink hover:border-rose-brand hover:text-rose-brand'
                 }`}
@@ -1318,15 +1328,87 @@ export function ShopPage() {
           </div>
         ) : null;
 
-        return (
-          <>
+        let bannerContent = null;
+        if (bannerStyle === 'minimal') {
+          bannerContent = (
+            <div className="relative flex flex-col gap-4 rounded-2xl border border-line bg-white px-6 py-7 sm:flex-row sm:items-end sm:justify-between sm:px-8">
+              <div className="min-w-0">
+                <span className="inline-block rounded-full bg-rose-tint px-3 py-0.5 text-[10px] font-bold uppercase tracking-[0.2em] text-rose-brand">
+                  {bannerEyebrow}
+                </span>
+                <h1 className="mt-2 font-serif text-3xl font-semibold text-ink sm:text-4xl">
+                  {bannerTitle}
+                </h1>
+                <p className="mt-1 text-xs text-ink-muted sm:text-sm">{bannerSubtitle}</p>
+              </div>
+              {sortInsideBanner && (
+                <div className="relative z-30 flex items-center gap-2 sm:shrink-0">
+                  {sortControls}
+                </div>
+              )}
+            </div>
+          );
+        } else if (bannerStyle === 'split') {
+          bannerContent = (
+            <div className="relative grid rounded-3xl border border-line bg-white sm:grid-cols-12">
+              <div className="flex flex-col justify-center gap-4 px-6 py-7 sm:col-span-7 sm:px-10 sm:py-9">
+                <div>
+                  <span className="inline-block text-[11px] font-bold uppercase tracking-[0.2em] text-rose-brand">
+                    {bannerEyebrow}
+                  </span>
+                  <h1 className="mt-1.5 font-serif text-3xl font-semibold leading-tight text-ink sm:text-4xl">
+                    {bannerTitle}
+                  </h1>
+                  <p className="mt-2 max-w-md text-xs text-ink-muted sm:text-sm">{bannerSubtitle}</p>
+                </div>
+                {sortInsideBanner && (
+                  <div className="relative z-30 flex items-center gap-2 pt-1">
+                    {sortControls}
+                  </div>
+                )}
+              </div>
+              <div className="h-44 overflow-hidden rounded-b-3xl sm:col-span-5 sm:h-auto sm:min-h-[210px] sm:rounded-b-none sm:rounded-r-3xl">
+                <img
+                  loading="lazy"
+                  decoding="async"
+                  src={bannerImage}
+                  alt={bannerTitle}
+                  style={{ objectPosition: activeCategory?.coverPosition || '50% 50%' }}
+                  className="h-full w-full object-cover"
+                />
+              </div>
+            </div>
+          );
+        } else if (bannerStyle === 'centered') {
+          bannerContent = (
+            <div className="relative rounded-3xl border border-line bg-gradient-to-b from-rose-tint/75 via-white to-canvas px-6 py-10 text-center sm:px-10 sm:py-12">
+              <span className="inline-block text-[11px] font-bold uppercase tracking-[0.24em] text-rose-brand">
+                {bannerEyebrow}
+              </span>
+              <h1 className="mx-auto mt-2 max-w-2xl font-serif text-3xl font-semibold text-ink sm:text-4xl lg:text-5xl">
+                {bannerTitle}
+              </h1>
+              <div className="mx-auto mt-3 h-0.5 w-14 rounded-full bg-rose-brand/70" />
+              <p className="mx-auto mt-3 max-w-xl text-xs text-ink-muted sm:text-sm">
+                {bannerSubtitle}
+              </p>
+              {sortInsideBanner && (
+                <div className="relative z-30 mt-5 flex justify-center">
+                  {sortControls}
+                </div>
+              )}
+            </div>
+          );
+        } else {
+          // 'overlay' (Default)
+          bannerContent = (
             <div className="relative rounded-3xl border border-line bg-ink">
               <div className="absolute inset-0 overflow-hidden rounded-3xl">
                 <img
                   loading="lazy"
                   decoding="async"
-                  src={activeCategory?.coverImage || activeCategory?.image || SHOP_HEADER_IMAGE}
-                  alt={activeCategory?.name || 'All Products'}
+                  src={bannerImage}
+                  alt={bannerTitle}
                   style={{ objectPosition: activeCategory?.coverPosition || '50% 50%' }}
                   className="h-full w-full object-cover opacity-60"
                 />
@@ -1336,16 +1418,12 @@ export function ShopPage() {
               <div className="relative z-20 flex min-h-[176px] flex-col justify-center gap-4 px-6 py-6 text-canvas sm:min-h-[224px] sm:flex-row sm:items-end sm:justify-between sm:px-10 lg:min-h-[256px]">
                 <div className="my-auto">
                   <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-rose-tint">
-                    {(isRose && def.archiveEyebrow) || catalogEyebrow}
+                    {bannerEyebrow}
                   </p>
                   <h1 className="mt-1 font-serif text-3xl font-semibold sm:text-4xl">
-                    {activeCategory?.name || (isRose && def.archiveTitle) || 'All Products'}
+                    {bannerTitle}
                   </h1>
-                  <p className="mt-1 text-xs text-canvas/80">
-                    {isRose && def.archiveSubtitle
-                      ? def.archiveSubtitle
-                      : `${pagination.total} ${pagination.total === 1 ? 'item' : 'items'}${filters.q ? ` matching "${filters.q}"` : ''}`}
-                  </p>
+                  <p className="mt-1 text-xs text-canvas/80">{bannerSubtitle}</p>
                 </div>
 
                 {sortInsideBanner && (
@@ -1355,23 +1433,27 @@ export function ShopPage() {
                 )}
               </div>
             </div>
+          );
+        }
 
-            {(!sortInsideBanner || true) && (
-              <div
-                className={`flex items-center justify-end gap-2.5 border-b border-line pb-4 ${
-                  sortInsideBanner ? 'lg:hidden' : ''
-                }`}
+        return (
+          <>
+            {bannerContent}
+
+            <div
+              className={`flex items-center justify-end gap-2.5 border-b border-line pb-4 ${
+                sortInsideBanner ? 'lg:hidden' : ''
+              }`}
+            >
+              <button
+                type="button"
+                onClick={() => setMobileFiltersOpen(true)}
+                className="inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-full border border-line bg-white px-4 text-xs font-semibold uppercase tracking-wider text-ink sm:flex-none lg:hidden"
               >
-                <button
-                  type="button"
-                  onClick={() => setMobileFiltersOpen(true)}
-                  className="inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-full border border-line bg-white px-4 text-xs font-semibold uppercase tracking-wider text-ink sm:flex-none lg:hidden"
-                >
-                  <SlidersHorizontal className="h-3.5 w-3.5 text-rose-brand" /> Filters
-                </button>
-                {!sortInsideBanner && sortControls}
-              </div>
-            )}
+                <SlidersHorizontal className="h-3.5 w-3.5 text-rose-brand" /> Filters
+              </button>
+              {!sortInsideBanner && sortControls}
+            </div>
           </>
         );
       })()}
