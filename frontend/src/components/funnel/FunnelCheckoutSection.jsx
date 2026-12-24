@@ -8,7 +8,7 @@ import {
   Truck,
 } from 'lucide-react';
 import { formatPrice } from '../../utils/formatPrice';
-import { getBdPhoneError } from '../../utils/bdPhone';
+import { getBdPhoneError, isValidBdPhone, normalizeBdPhone } from '../../utils/bdPhone';
 
 const getCheckoutVariant = (layoutEngine) => {
   if (layoutEngine === 'cartflows-vsl-longform' || layoutEngine === 'vsl-single-column') {
@@ -187,38 +187,65 @@ export function FunnelCheckoutSection({
           <label className="mb-1.5 block text-xs font-medium" style={{ color: palette.mutedText }}>
             Mobile Number (BD) *
           </label>
-          <input
-            type="tel"
-            inputMode="numeric"
-            value={formValues.phone}
-            onChange={(e) => {
-              const raw = e.target.value;
-              setFormValues((v) => ({ ...v, phone: raw }));
-              if (onFormInteract) onFormInteract();
-            }}
-            placeholder="017XXXXXXXX"
-            className="h-11 w-full rounded-xl border px-3.5 text-sm outline-none transition focus:ring-1"
-            style={{
-              backgroundColor: palette.bgColor,
-              borderColor:
-                formErrors.phone || (formValues.phone && getBdPhoneError(formValues.phone))
-                  ? '#DC2626'
-                  : formValues.phone && !getBdPhoneError(formValues.phone)
-                    ? '#16A34A'
-                    : palette.borderColor,
-            }}
-          />
-          {formErrors.phone ? (
-            <p className="mt-1 text-xs text-rose-500">{formErrors.phone}</p>
-          ) : formValues.phone ? (
-            getBdPhoneError(formValues.phone) ? (
-              <p className="mt-1 text-[11px] text-rose-500">{getBdPhoneError(formValues.phone)}</p>
-            ) : (
-              <p className="mt-1 flex items-center gap-1 text-[11px] font-semibold text-emerald-600">
-                <Check className="h-3 w-3" /> Valid BD mobile number
-              </p>
-            )
-          ) : null}
+          {(() => {
+            const phoneVal = formValues.phone || '';
+            const liveErr = phoneVal ? getBdPhoneError(phoneVal) : '';
+            const isPhoneValid = isValidBdPhone(phoneVal);
+            return (
+              <>
+                <div
+                  className="flex h-11 w-full overflow-hidden rounded-xl border transition focus-within:ring-1"
+                  style={{
+                    backgroundColor: palette.bgColor,
+                    borderColor: formErrors.phone
+                      ? '#DC2626'
+                      : liveErr
+                        ? '#D97706'
+                        : isPhoneValid
+                          ? '#16A34A'
+                          : palette.borderColor,
+                  }}
+                >
+                  <span
+                    className="flex shrink-0 items-center border-r px-3 text-sm font-semibold"
+                    style={{
+                      borderColor: palette.borderColor,
+                      backgroundColor: palette.surfaceColor,
+                      color: palette.textColor,
+                    }}
+                  >
+                    +88
+                  </span>
+                  <input
+                    type="tel"
+                    inputMode="numeric"
+                    maxLength={18}
+                    value={phoneVal}
+                    onChange={(e) => {
+                      const formatted = normalizeBdPhone(e.target.value);
+                      setFormValues((v) => ({ ...v, phone: formatted }));
+                      if (onFormInteract) onFormInteract();
+                    }}
+                    placeholder="017XXXXXXXX"
+                    className="w-full bg-transparent px-3.5 text-sm outline-none"
+                  />
+                </div>
+                {formErrors.phone ? (
+                  <p className="mt-1 text-xs text-rose-500">{formErrors.phone}</p>
+                ) : liveErr ? (
+                  <p className="mt-1 text-[11px] font-medium text-amber-700">{liveErr}</p>
+                ) : isPhoneValid ? (
+                  <p className="mt-1 flex items-center gap-1 text-[11px] font-medium text-emerald-700">
+                    <Check className="h-3 w-3" /> Valid number (+88{phoneVal})
+                  </p>
+                ) : (
+                  <p className="mt-1 text-[11px]" style={{ color: palette.subtleText }}>
+                    11 digits starting with 012–019
+                  </p>
+                )}
+              </>
+            );
+          })()}
         </div>
       </div>
 

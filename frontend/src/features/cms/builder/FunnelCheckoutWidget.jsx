@@ -65,9 +65,9 @@ export function FunnelCheckoutWidget({
   );
   const storeCodEnabled =
     paymentGateways.length === 0 ||
-    paymentGateways.some((g) => g.id === 'COD' && g.enabled !== false);
+    paymentGateways.some((g) => String(g.id || '').toLowerCase() === 'cod' && g.enabled !== false);
   const storeOnlineEnabled = paymentGateways.some(
-    (g) => ['SSLCOMMERZ', 'BKASH', 'NAGAD'].includes(g.id) && g.enabled !== false
+    (g) => ['sslcommerz', 'bkash', 'nagad'].includes(String(g.id || '').toLowerCase()) && g.enabled !== false
   );
   const [shippingZone, setShippingZone] = useState('DHAKA');
   const [paymentMethod, setPaymentMethod] = useState(
@@ -121,10 +121,10 @@ export function FunnelCheckoutWidget({
   const checkoutCfg = useMemo(() => {
     const base = funnel?.checkout || {};
     const resolvedSubheading =
-      base.subheading !== undefined
-        ? base.subheading
-        : content.subheading !== undefined
-          ? content.subheading
+      content.subheading !== undefined
+        ? content.subheading
+        : base.subheading !== undefined
+          ? base.subheading
           : '';
     return {
       heading: content.heading || base.heading || 'Complete Your Order',
