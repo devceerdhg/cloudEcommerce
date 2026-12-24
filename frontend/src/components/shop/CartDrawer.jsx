@@ -72,7 +72,7 @@ export function CartDrawer() {
   );
 
   const enabledZones = shippingZones.filter((z) => z.enabled !== false);
-  const standardMethod = deliveryMethods.find((m) => m.id === 'STANDARD' && m.enabled !== false);
+  const standardMethod = deliveryMethods.find((m) => m.id === 'STANDARD');
   const settingsFreeShip = Number(standardMethod?.freeAbove ?? enabledZones[0]?.freeAbove ?? 0);
   const citrusOverrideThreshold =
     isCitrus && ctr.cartFreeShipThreshold !== '' && ctr.cartFreeShipThreshold !== null && ctr.cartFreeShipThreshold !== undefined

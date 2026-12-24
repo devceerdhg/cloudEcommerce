@@ -91,7 +91,7 @@ export function DeliveryPaymentSummary({ compact = false, customTexts = null }) 
 
   const enabledZones = shippingZones.filter((z) => z.enabled !== false);
   const dhakaZone = enabledZones[0];
-  const standardMethod = deliveryMethods.find((m) => m.id === 'STANDARD' && m.enabled !== false);
+  const standardMethod = deliveryMethods.find((m) => m.id === 'STANDARD');
   const freeThreshold = standardMethod?.freeAbove ?? dhakaZone?.freeAbove;
   const activePayments = paymentGateways
     .filter((g) => g.enabled)
