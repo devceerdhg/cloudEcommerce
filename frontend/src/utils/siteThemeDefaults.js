@@ -975,6 +975,16 @@ export const DEFAULT_CITRUS_CONFIG = {
   productRelatedCardStyle: 'theme-default', // 'theme-default' | 'default' | 'action-buttons' | 'editorial-overlay' | 'compact-dual'
   productShowRecentlyViewed: true,
 
+  // Cart Page Customization
+  cartEyebrow: '',
+  cartTitle: 'Shopping Cart',
+  cartSubtitle: '',
+  cartClearLabel: 'Clear Cart',
+  cartShowFreeShipBar: true,
+  cartFreeShipThreshold: '', // blank = auto from Store Settings → Shipping
+  cartFreeShipUnlockedText: 'Awesome! You unlocked free delivery on this order.',
+  cartEmptyTitle: 'Your cart is empty',
+
   // Hero Mode, Design & Styling
   showHero: true,
   heroMode: 'theme-default', // 'theme-default' | 'slider'

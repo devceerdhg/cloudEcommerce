@@ -143,6 +143,7 @@ export default function CitrusMeadowCustomizer() {
           { id: 'footer', label: 'Footer' },
           { id: 'archive', label: 'Archive' },
           { id: 'product', label: 'Product' },
+          { id: 'cart', label: 'Cart' },
         ].map((t) => (
           <button
             key={t.id}
@@ -3271,6 +3272,70 @@ export default function CitrusMeadowCustomizer() {
                 ]}
               />
             </div>
+          </SectionCard>
+        </div>
+      )}
+
+      {/* CART */}
+      {tab === 'cart' && (
+        <div className="space-y-3">
+          <SectionCard title="Cart Page Header & Text">
+            <div>
+              <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Eyebrow Label (optional)</label>
+              <input value={ctr.cartEyebrow || ''} onChange={(e) => upd({ cartEyebrow: e.target.value })} placeholder="Auto: Store Name · Review Items" className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
+            </div>
+            <div>
+              <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Cart Title</label>
+              <input value={ctr.cartTitle ?? 'Shopping Cart'} onChange={(e) => upd({ cartTitle: e.target.value })} placeholder="Shopping Cart" className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
+            </div>
+            <div>
+              <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Subtitle (optional)</label>
+              <input value={ctr.cartSubtitle || ''} onChange={(e) => upd({ cartSubtitle: e.target.value })} placeholder="Auto: Free delivery over ৳X · Fast COD" className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Clear Button Label</label>
+                <input value={ctr.cartClearLabel ?? 'Clear Cart'} onChange={(e) => upd({ cartClearLabel: e.target.value })} placeholder="Clear Cart" className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
+              </div>
+              <div>
+                <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Empty Cart Title</label>
+                <input value={ctr.cartEmptyTitle ?? 'Your cart is empty'} onChange={(e) => upd({ cartEmptyTitle: e.target.value })} placeholder="Your cart is empty" className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs" />
+              </div>
+            </div>
+          </SectionCard>
+
+          <SectionCard title="Free Delivery Progress Bar">
+            <label className="flex cursor-pointer items-center justify-between rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-700">
+              <span>Show Free Delivery Progress Bar</span>
+              <input type="checkbox" checked={ctr.cartShowFreeShipBar !== false} onChange={(e) => upd({ cartShowFreeShipBar: e.target.checked })} />
+            </label>
+            {ctr.cartShowFreeShipBar !== false && (
+              <>
+                <div>
+                  <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Free Delivery Threshold (৳)</label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={ctr.cartFreeShipThreshold ?? ''}
+                    onChange={(e) => upd({ cartFreeShipThreshold: e.target.value })}
+                    placeholder="Blank = auto from Store Settings → Shipping"
+                    className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs"
+                  />
+                  <p className="mt-1 text-[10px] text-slate-500">
+                    Leave blank to auto-sync with <strong>Store Settings → Shipping</strong>.
+                  </p>
+                </div>
+                <div>
+                  <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Unlocked Message</label>
+                  <input
+                    value={ctr.cartFreeShipUnlockedText ?? ''}
+                    onChange={(e) => upd({ cartFreeShipUnlockedText: e.target.value })}
+                    placeholder="Awesome! You unlocked free delivery on this order."
+                    className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs"
+                  />
+                </div>
+              </>
+            )}
           </SectionCard>
         </div>
       )}
