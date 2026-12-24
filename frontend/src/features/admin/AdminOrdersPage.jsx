@@ -916,6 +916,8 @@ export function AdminOrdersPage() {
                           aria-label="Book Courier"
                           onClick={(e) => {
                             e.stopPropagation();
+                            clearHighlight(order._id);
+                            markOrderRead(order._id);
                             setDispatchOrders([order]);
                           }}
                           className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-indigo-200 bg-indigo-50 text-indigo-700"

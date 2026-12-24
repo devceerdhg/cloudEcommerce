@@ -129,28 +129,63 @@ export const useLiveOrdersStore = create((set, get) => ({
   },
 
   clearHighlight: (orderId) => {
+    const id = String(orderId || '');
+    if (!id) return;
     const state = get();
-    if (!orderId || !state.highlightedIds[orderId]) return;
+    const hasHighlight = Boolean(state.highlightedIds[id]);
+    const hasUnread = state.unreadOrders.some((o) => String(o._id) === id);
+    if (!hasHighlight && !hasUnread) return;
     const nextHighlights = { ...state.highlightedIds };
-    delete nextHighlights[orderId];
-    const nextState = { ...state, highlightedIds: nextHighlights };
-    set({ highlightedIds: nextHighlights });
+    delete nextHighlights[id];
+    const nextUnread = hasUnread
+      ? state.unreadOrders.filter((o) => String(o._id) !== id)
+      : state.unreadOrders;
+    const nextSeen = capObjectKeys({ ...state.seenIds, [id]: true }, 200);
+    const nextState = {
+      ...state,
+      highlightedIds: nextHighlights,
+      unreadOrders: nextUnread,
+      seenIds: nextSeen,
+    };
+    set({
+      highlightedIds: nextHighlights,
+      unreadOrders: nextUnread,
+      seenIds: nextSeen,
+    });
     persistState(nextState);
   },
 
   markOrderRead: (orderId) => {
+    const id = String(orderId || '');
+    if (!id) return;
     const state = get();
-    if (!orderId || !state.unreadOrders.some((o) => o._id === orderId)) return;
-    const nextUnread = state.unreadOrders.filter((o) => o._id !== orderId);
-    const nextState = { ...state, unreadOrders: nextUnread };
-    set({ unreadOrders: nextUnread });
+    const hasHighlight = Boolean(state.highlightedIds[id]);
+    const hasUnread = state.unreadOrders.some((o) => String(o._id) === id);
+    if (!hasHighlight && !hasUnread) return;
+    const nextUnread = hasUnread
+      ? state.unreadOrders.filter((o) => String(o._id) !== id)
+      : state.unreadOrders;
+    const nextHighlights = { ...state.highlightedIds };
+    delete nextHighlights[id];
+    const nextSeen = capObjectKeys({ ...state.seenIds, [id]: true }, 200);
+    const nextState = {
+      ...state,
+      unreadOrders: nextUnread,
+      highlightedIds: nextHighlights,
+      seenIds: nextSeen,
+    };
+    set({
+      unreadOrders: nextUnread,
+      highlightedIds: nextHighlights,
+      seenIds: nextSeen,
+    });
     persistState(nextState);
   },
 
   markAllRead: () => {
     const state = get();
-    const nextState = { ...state, unreadOrders: [] };
-    set({ unreadOrders: [] });
+    const nextState = { ...state, unreadOrders: [], highlightedIds: {} };
+    set({ unreadOrders: [], highlightedIds: {} });
     persistState(nextState);
   },
 
