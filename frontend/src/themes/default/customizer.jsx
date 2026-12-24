@@ -51,10 +51,10 @@ const PAYMENT_METHOD_OPTIONS = [
 
 const CARD_STYLE_OPTIONS = [
   { value: 'theme-default', label: 'Theme Default (Rose Editorial)' },
-  { value: 'default', label: 'Classic Minimal' },
-  { value: 'modern-shadow', label: 'Modern Shadow Card' },
+  { value: 'default', label: 'Classic Minimal (Circular Quick Add)' },
   { value: 'action-buttons', label: 'Add to Cart + Quick Order' },
-  { value: 'compact-grid', label: 'Compact Grid Card' },
+  { value: 'editorial-overlay', label: 'Boutique Editorial (Portrait 4:5)' },
+  { value: 'compact-dual', label: 'Compact Spec + Dual Pill CTA' },
 ];
 
 const FOOTER_WIDGET_TYPES = [

@@ -578,7 +578,7 @@ function DefaultBoutiqueHomePage() {
           </div>
 
           {def.homeProductsShowFilterTabs && (
-            <div className="flex flex-wrap gap-2">
+            <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-1">
               {HOME_FILTER_TABS.map((ft) => {
                 const isActive = productSort === ft.id;
                 return (
@@ -586,9 +586,9 @@ function DefaultBoutiqueHomePage() {
                     key={ft.id}
                     type="button"
                     onClick={() => setActiveProductSort(ft.id)}
-                    className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+                    className={`shrink-0 rounded-full px-4 py-1.5 text-xs font-semibold transition ${
                       isActive
-                        ? 'bg-rose-brand text-white'
+                        ? 'bg-rose-brand text-white shadow-2xs'
                         : 'border border-line bg-white text-ink-muted hover:border-rose-brand hover:text-ink'
                     }`}
                   >
@@ -599,7 +599,7 @@ function DefaultBoutiqueHomePage() {
             </div>
           )}
 
-          <div className={`grid ${mobileColsClass} gap-3.5 sm:gap-5 ${desktopColsClass}`}>
+          <div className={`grid ${mobileColsClass} gap-3 sm:gap-5 ${desktopColsClass}`}>
             {productsLoading
               ? [...Array(productLimit)].map((_, i) => <ProductSkeleton key={i} />)
               : forYouProducts.map((product) => (

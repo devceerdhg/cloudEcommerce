@@ -122,8 +122,6 @@ html[data-site-theme="default"] body {
 
 html[data-site-theme="default"] main h1,
 html[data-site-theme="default"] main h2,
-html[data-site-theme="default"] main h3,
-html[data-site-theme="default"] main h4,
 html[data-site-theme="default"] .font-serif {
   font-family: var(--rose-heading-font);
 }
@@ -153,11 +151,11 @@ html[data-site-theme="default"] .max-w-7xl {
 /* Global Primary Buttons */
 ${
   def.globalBtnPrimaryBg || def.globalBtnPrimaryText || def.globalBtnPrimaryRadius !== undefined || def.globalBtnPrimaryFontSize || def.globalBtnPrimaryFontWeight
-    ? `html[data-site-theme="default"] main button.bg-rose-brand,
-html[data-site-theme="default"] main a.bg-rose-brand {
+    ? `html[data-site-theme="default"] main button.bg-rose-brand:not(.pc-btn-add),
+html[data-site-theme="default"] main a.bg-rose-brand:not(.pc-btn-add) {
   ${def.globalBtnPrimaryBg ? `background-color: ${def.globalBtnPrimaryBg} !important;` : ''}
   ${def.globalBtnPrimaryText ? `color: ${def.globalBtnPrimaryText} !important;` : ''}
-  ${def.globalBtnPrimaryRadius !== undefined && def.globalBtnPrimaryRadius !== '' ? `border-radius: ${Number(def.globalBtnPrimaryRadius)}px !important;` : ''}
+  ${def.globalBtnPrimaryRadius !== undefined && def.globalBtnPrimaryRadius !== '' ? `border-radius: ${Number(def.globalBtnPrimaryRadius)}px;` : ''}
   ${def.globalBtnPrimaryFontSize ? `font-size: ${Number(def.globalBtnPrimaryFontSize)}px;` : ''}
   ${def.globalBtnPrimaryFontWeight ? `font-weight: ${def.globalBtnPrimaryFontWeight};` : ''}
 }`
@@ -185,12 +183,14 @@ html[data-site-theme="default"] main a.border-line.bg-white {
     : ''
 }
 
-/* Global Cards */
+/* Global Cards (skip icon pills, buttons & nested badges) */
 ${
   def.globalCardBg || def.globalCardBorderColor || def.globalCardBorderWidth !== undefined || def.globalCardRadius !== undefined || def.globalCardShadow
-    ? `html[data-site-theme="default"] main .bg-white.border {
+    ? `html[data-site-theme="default"] main div.bg-white.border:not([class*="rounded-full"]),
+html[data-site-theme="default"] main article.bg-white.border:not([class*="rounded-full"]),
+html[data-site-theme="default"] main section.bg-white.border:not([class*="rounded-full"]) {
   ${def.globalCardBg ? `background-color: ${def.globalCardBg};` : ''}
-  ${def.globalCardBorderColor ? `border-color: ${def.globalCardBorderColor} !important;` : ''}
+  ${def.globalCardBorderColor ? `border-color: ${def.globalCardBorderColor};` : ''}
   ${def.globalCardBorderWidth !== undefined && def.globalCardBorderWidth !== '' ? `border-width: ${Number(def.globalCardBorderWidth)}px;` : ''}
   ${def.globalCardRadius !== undefined && def.globalCardRadius !== '' ? `border-radius: ${Number(def.globalCardRadius)}px;` : ''}
   box-shadow: ${cardShadow};
@@ -222,10 +222,10 @@ html[data-site-theme="default"] main select:focus {
     : ''
 }
 
-/* Global Promo Badges */
+/* Global Promo Badges (only explicit pill badges, not soft section/button tints) */
 ${
-  def.globalBadgeBg || def.globalBadgeText || def.globalBadgeRadius !== undefined || def.globalBadgeFontSize
-    ? `html[data-site-theme="default"] main .bg-rose-tint {
+  def.globalBadgeBg || def.globalBadgeText
+    ? `html[data-site-theme="default"] main span.bg-rose-tint {
   ${def.globalBadgeBg ? `background-color: ${def.globalBadgeBg};` : ''}
   ${def.globalBadgeText ? `color: ${def.globalBadgeText};` : ''}
   ${def.globalBadgeRadius !== undefined && def.globalBadgeRadius !== '' ? `border-radius: ${Number(def.globalBadgeRadius)}px;` : ''}
