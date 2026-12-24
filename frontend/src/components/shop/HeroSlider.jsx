@@ -87,6 +87,7 @@ export function HeroSlider({ slides = [], variant = 'default' }) {
       onMouseLeave={() => setPaused(false)}
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
+      style={{ backgroundColor: slide.bgColor || undefined }}
       className={`group relative overflow-hidden rounded-2xl border border-line bg-ink sm:rounded-3xl ${
         isMarketplace ? 'lg:h-full' : ''
       }`}
@@ -107,7 +108,11 @@ export function HeroSlider({ slides = [], variant = 'default' }) {
               decoding="async"
               src={desktopSrc}
               alt={slide.title || 'Featured Banner'}
-              className="h-full w-full object-cover object-center"
+              style={{
+                objectFit: slide.imageFit || 'cover',
+                objectPosition: slide.imagePosition || 'center',
+              }}
+              className="h-full w-full"
             />
           </picture>
 

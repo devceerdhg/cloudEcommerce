@@ -249,8 +249,8 @@ export function CitrusHomePage() {
             const cur = activeSlides[slideIdx % activeSlides.length] || activeSlides[0];
             return (
               <div
-                style={{ borderRadius: `${heroRadius}px` }}
-                className="group relative overflow-hidden bg-slate-900 shadow-[0_20px_50px_-24px_rgba(31,51,20,0.35)]"
+                style={{ borderRadius: `${heroRadius}px`, backgroundColor: cur.bgColor || '#0F172A' }}
+                className="group relative overflow-hidden shadow-[0_20px_50px_-24px_rgba(31,51,20,0.35)]"
               >
                 <div className="relative aspect-[16/9] max-h-[540px] w-full sm:aspect-[21/9]">
                   <picture>
@@ -260,7 +260,11 @@ export function CitrusHomePage() {
                     <img
                       src={cur.imageUrl}
                       alt={cur.title || 'Hero slide'}
-                      className="h-full w-full object-cover transition duration-700"
+                      style={{
+                        objectFit: cur.imageFit || 'cover',
+                        objectPosition: cur.imagePosition || 'center',
+                      }}
+                      className="h-full w-full transition duration-700"
                     />
                   </picture>
 

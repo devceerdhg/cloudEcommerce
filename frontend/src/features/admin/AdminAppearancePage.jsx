@@ -13,6 +13,7 @@ import {
   Grid,
   PanelsTopLeft,
   Images,
+  Crop,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { adminApi } from '../../api/admin.api';
@@ -22,6 +23,7 @@ import { CustomSelect } from '../../components/common/FormControls';
 import { useConfirm } from '../../components/common/ConfirmDialog';
 import { ThemeManagerPanel } from './components/ThemeManagerPanel';
 import { MediaPickerModal } from './components/MediaPickerModal';
+import { ImageCropModal } from '../../components/common/ImageCropModal';
 
 const EMPTY_SLIDE = {
   imageUrl: '',
@@ -32,9 +34,30 @@ const EMPTY_SLIDE = {
   ctaText: 'Shop Now',
   linkUrl: '/shop',
   animation: 'fade',
+  imageFit: 'cover',
+  imagePosition: 'center',
+  bgColor: '#0F172A',
   showTextOverlay: true,
   active: true,
 };
+
+const IMAGE_FIT_OPTIONS = [
+  { value: 'cover', label: 'Cover (Fill Container)' },
+  { value: 'contain', label: 'Contain / Fit (Show Full Image)' },
+  { value: 'fill', label: 'Stretch to Fill' },
+];
+
+const IMAGE_POSITION_OPTIONS = [
+  { value: 'center', label: 'Center' },
+  { value: 'top', label: 'Top' },
+  { value: 'bottom', label: 'Bottom' },
+  { value: 'left', label: 'Left' },
+  { value: 'right', label: 'Right' },
+  { value: 'left top', label: 'Top Left' },
+  { value: 'right top', label: 'Top Right' },
+  { value: 'left bottom', label: 'Bottom Left' },
+  { value: 'right bottom', label: 'Bottom Right' },
+];
 
 const ANIMATION_OPTIONS = [
   { value: 'fade', label: 'Smooth Fade' },
@@ -279,6 +302,7 @@ export function AdminAppearancePage() {
   const [editingReviewId, setEditingReviewId] = useState(null);
   const [uploadingReview, setUploadingReview] = useState(false);
   const [mediaPickerTarget, setMediaPickerTarget] = useState(null);
+  const [cropState, setCropState] = useState(null);
   const [appearanceTab, setAppearanceTab] = useState('themes');
   const [newSliderName, setNewSliderName] = useState('');
   const [renamingSliderId, setRenamingSliderId] = useState(null);
@@ -364,22 +388,64 @@ export function AdminAppearancePage() {
       ctaText: slide.ctaText || '',
       linkUrl: slide.linkUrl || '',
       animation: slide.animation || 'fade',
+      imageFit: slide.imageFit || 'cover',
+      imagePosition: slide.imagePosition || 'center',
+      bgColor: slide.bgColor || '#0F172A',
       showTextOverlay: slide.showTextOverlay !== false,
       active: slide.active !== false,
     });
     setModalOpen(true);
   };
 
-  const handleImageUpload = async (e, targetField = 'imageUrl') => {
-    const files = Array.from(e.target.files || []);
-    if (files.length === 0) return;
+  const handleImageUpload = (e, targetField = 'imageUrl') => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    const isMobile = targetField === 'mobileImageUrl';
+    setCropState({
+      file,
+      imageSrc: '',
+      targetField,
+      targetWidth: isMobile ? 800 : 1440,
+      targetHeight: isMobile ? 600 : 520,
+      title: isMobile ? 'Crop Mobile Banner (800×600)' : 'Crop Desktop Banner (1440×520)',
+    });
+  };
+
+  const handleOpenRecrop = (targetField = 'imageUrl') => {
+    const url = slideForm[targetField];
+    if (!url) return;
+    const isMobile = targetField === 'mobileImageUrl';
+    setCropState({
+      file: null,
+      imageSrc: url,
+      targetField,
+      targetWidth: isMobile ? 800 : 1440,
+      targetHeight: isMobile ? 600 : 520,
+      title: isMobile ? 'Re-crop Mobile Banner (800×600)' : 'Re-crop Desktop Banner (1440×520)',
+    });
+  };
+
+  const handleCropConfirm = async (processedFile, meta) => {
+    const targetField = cropState?.targetField || 'imageUrl';
+    setCropState(null);
+    if (!processedFile) return;
     setUploading(true);
     try {
-      const uploaded = await adminApi.uploadImages([files[0]]);
+      const uploaded = await adminApi.uploadImages([processedFile], {
+        preset: 'original',
+        quality: 88,
+      });
       if (uploaded?.[0]?.url) {
         setSlideForm((prev) => ({ ...prev, [targetField]: uploaded[0].url }));
+        const suffix =
+          meta?.mode === 'cropped'
+            ? ` (${meta.width}×${meta.height})`
+            : meta?.mode === 'skipped-resized'
+            ? ` (Resized max 1500px → ${meta.width}×${meta.height})`
+            : '';
         toast.success(
-          targetField === 'mobileImageUrl' ? 'Mobile banner uploaded' : 'Desktop banner uploaded'
+          `${targetField === 'mobileImageUrl' ? 'Mobile' : 'Desktop'} banner uploaded${suffix}`
         );
       }
     } catch (err) {
@@ -710,11 +776,18 @@ export function AdminAppearancePage() {
               key={slide.id}
               className="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-slate-50"
             >
-              <div className="relative h-36 bg-slate-900">
+              <div
+                className="relative h-36"
+                style={{ backgroundColor: slide.bgColor || '#0F172A' }}
+              >
                 <img loading="lazy" decoding="async"
                   src={slide.imageUrl}
                   alt={slide.title || `Slide ${idx + 1}`}
-                  className="h-full w-full object-cover"
+                  style={{
+                    objectFit: slide.imageFit || 'cover',
+                    objectPosition: slide.imagePosition || 'center',
+                  }}
+                  className="h-full w-full"
                 />
                 {slide.showTextOverlay && (
                   <div className="absolute inset-0 flex flex-col justify-end bg-gradient-to-t from-slate-950/80 via-slate-950/20 to-transparent p-3 text-white">
@@ -1195,14 +1268,70 @@ export function AdminAppearancePage() {
                 />
 
                 {slideForm.imageUrl && (
-                  <div className="relative h-28 overflow-hidden rounded-xl border border-slate-200 bg-slate-900">
-                    <img loading="lazy" decoding="async"
+                  <div
+                    className="relative h-32 overflow-hidden rounded-xl border border-slate-200"
+                    style={{ backgroundColor: slideForm.bgColor || '#0F172A' }}
+                  >
+                    <img
+                      loading="lazy"
+                      decoding="async"
                       src={slideForm.imageUrl}
                       alt="Desktop preview"
-                      className="h-full w-full object-cover"
+                      style={{
+                        objectFit: slideForm.imageFit || 'cover',
+                        objectPosition: slideForm.imagePosition || 'center',
+                      }}
+                      className="h-full w-full"
                     />
+                    <button
+                      type="button"
+                      onClick={() => handleOpenRecrop('imageUrl')}
+                      className="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-lg bg-slate-900/85 px-2.5 py-1 text-[10.5px] font-semibold text-white hover:bg-indigo-600"
+                    >
+                      <Crop className="h-3 w-3" /> Crop / Resize
+                    </button>
                   </div>
                 )}
+
+                {/* Image Fit / Position / Background */}
+                <div className="grid gap-2.5 border-t border-slate-200 pt-3 sm:grid-cols-3">
+                  <div>
+                    <label className="mb-1 block text-[11px] font-semibold text-slate-700">
+                      Image Fit Mode
+                    </label>
+                    <CustomSelect
+                      value={slideForm.imageFit || 'cover'}
+                      onChange={(imageFit) => setSlideForm({ ...slideForm, imageFit })}
+                      options={IMAGE_FIT_OPTIONS}
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-[11px] font-semibold text-slate-700">
+                      Focal Position
+                    </label>
+                    <CustomSelect
+                      value={slideForm.imagePosition || 'center'}
+                      onChange={(imagePosition) => setSlideForm({ ...slideForm, imagePosition })}
+                      options={IMAGE_POSITION_OPTIONS}
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-[11px] font-semibold text-slate-700">
+                      Background Color
+                    </label>
+                    <div className="flex h-[38px] items-center gap-2 rounded-xl border border-slate-200 bg-white px-2.5">
+                      <input
+                        type="color"
+                        value={slideForm.bgColor || '#0F172A'}
+                        onChange={(e) => setSlideForm({ ...slideForm, bgColor: e.target.value })}
+                        className="h-6 w-7 cursor-pointer rounded border-0 bg-transparent p-0"
+                      />
+                      <span className="font-mono text-[10.5px] uppercase text-slate-600">
+                        {slideForm.bgColor || '#0F172A'}
+                      </span>
+                    </div>
+                  </div>
+                </div>
 
                 <div className="border-t border-slate-200 pt-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1243,6 +1372,18 @@ export function AdminAppearancePage() {
                     placeholder="Optional mobile image URL (defaults to desktop image)..."
                     className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 outline-none focus:border-indigo-500"
                   />
+                  {slideForm.mobileImageUrl && (
+                    <div className="mt-2 flex items-center justify-between rounded-lg border border-slate-200 bg-white px-2.5 py-1.5">
+                      <span className="truncate text-[10.5px] text-slate-600">Mobile banner ready</span>
+                      <button
+                        type="button"
+                        onClick={() => handleOpenRecrop('mobileImageUrl')}
+                        className="inline-flex shrink-0 items-center gap-1 rounded-md bg-slate-900 px-2 py-1 text-[10px] font-semibold text-white hover:bg-indigo-600"
+                      >
+                        <Crop className="h-3 w-3" /> Crop / Resize
+                      </button>
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -1397,6 +1538,17 @@ export function AdminAppearancePage() {
           }
           setMediaPickerTarget(null);
         }}
+      />
+      <ImageCropModal
+        open={Boolean(cropState)}
+        file={cropState?.file}
+        imageSrc={cropState?.imageSrc}
+        targetWidth={cropState?.targetWidth || 1440}
+        targetHeight={cropState?.targetHeight || 520}
+        maxSkipSize={1500}
+        title={cropState?.title || 'Crop & Resize Image'}
+        onClose={() => setCropState(null)}
+        onConfirm={handleCropConfirm}
       />
     </div>
   );
