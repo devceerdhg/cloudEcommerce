@@ -24,10 +24,10 @@ export function StickyMobileAddBar({
 
   if (styleMode === 'notch') {
     return createPortal(
-      <div className="pointer-events-none fixed inset-x-0 bottom-[calc(max(12px,env(safe-area-inset-bottom))+64px)] z-30 px-3.5 md:hidden">
-        <div className="pointer-events-auto relative mx-auto grid h-14 max-w-[390px] grid-cols-[1fr_112px_1fr] items-stretch drop-shadow-[0_8px_22px_rgba(31,23,26,0.14)]">
+      <div className="pointer-events-none fixed inset-x-0 bottom-[calc(max(12px,env(safe-area-inset-bottom))+62px)] z-30 px-3.5 md:hidden">
+        <div className="pointer-events-auto relative mx-auto grid h-14 max-w-[390px] grid-cols-[1fr_112px_1fr] items-stretch drop-shadow-[0_6px_18px_rgba(31,23,26,0.12)]">
           {/* Left Wing: Total Price */}
-          <div className="flex min-w-0 items-center justify-center rounded-l-[24px] border border-r-0 border-line bg-white/95 pl-3 pr-1 backdrop-blur-md">
+          <div className="relative z-10 flex min-w-0 items-center justify-center rounded-l-[24px] border border-r-0 border-line bg-white pl-3 pr-1">
             <div className="min-w-0 text-center">
               <span className="block text-[9px] font-semibold uppercase tracking-wider text-ink-muted">
                 {t('checkout.total', 'Total')} {quantity > 1 ? `(${quantity}×)` : ''}
@@ -38,28 +38,27 @@ export function StickyMobileAddBar({
             </div>
           </div>
 
-          {/* Center Inverted Concentric Cutout Cradle (exact 7px tangent gap around MobileBottomNav Cart R=24 at center y=67) */}
-          <div className="relative flex w-[112px] items-center justify-center">
+          {/* Center Inverted Concentric Cutout Cradle (exact 1:1 geometry, R=31 at (56,65), 7px gap around R=24 Cart circle) */}
+          <div className="relative z-0 flex w-[112px] items-center justify-center">
             <svg
-              width="114"
+              width="112"
               height="56"
               viewBox="0 0 112 56"
-              preserveAspectRatio="none"
               aria-hidden="true"
-              className="pointer-events-none -mx-px block h-14 w-[114px]"
+              className="pointer-events-none block h-14 w-[112px] overflow-visible"
             >
               <path
-                d="M 0 0 L 112 0 L 112 56 L 92.33 56 A 12 12 0 0 1 82.19 50.42 A 31 31 0 0 0 29.81 50.42 A 12 12 0 0 1 19.67 56 L 0 56 Z"
-                fill="rgba(255,255,255,0.96)"
+                d="M -2 0 L 114 0 L 114 56 L 93.52 56 A 12 12 0 0 1 83.05 49.86 A 31 31 0 0 0 28.95 49.86 A 12 12 0 0 1 18.48 56 L -2 56 Z"
+                fill="#FFFFFF"
               />
               <path
-                d="M 0 0.5 L 112 0.5"
+                d="M -2 0.5 L 114 0.5"
                 fill="none"
                 stroke="var(--color-line, #E6DCDF)"
                 strokeWidth="1"
               />
               <path
-                d="M 112 55.5 L 92.33 55.5 A 12 12 0 0 1 82.19 49.92 A 31 31 0 0 0 29.81 49.92 A 12 12 0 0 1 19.67 55.5 L 0 55.5"
+                d="M 114 55.5 L 93.52 55.5 A 12 12 0 0 1 83.05 49.36 A 31 31 0 0 0 28.95 49.36 A 12 12 0 0 1 18.48 55.5 L -2 55.5"
                 fill="none"
                 stroke="var(--color-line, #E6DCDF)"
                 strokeWidth="1"
@@ -68,7 +67,7 @@ export function StickyMobileAddBar({
           </div>
 
           {/* Right Wing: Icon-Only Add to Cart + Quick Order */}
-          <div className="flex min-w-0 items-center justify-center gap-2 rounded-r-[24px] border border-l-0 border-line bg-white/95 pl-1 pr-3 backdrop-blur-md">
+          <div className="relative z-10 flex min-w-0 items-center justify-center gap-2 rounded-r-[24px] border border-l-0 border-line bg-white pl-1 pr-3">
             <button
               type="button"
               disabled={soldOut}
