@@ -257,7 +257,7 @@ const INITIAL_STATE = {
       id: 'sslcommerz',
       name: 'SSLCommerz (Cards, MFS & Net Banking)',
       description: 'Accept mobile wallets and local/international cards.',
-      enabled: true,
+      enabled: false,
       mode: 'SANDBOX',
       feePercent: 2.5,
       storeId: 'maisonrose_sandbox',
@@ -295,7 +295,7 @@ const INITIAL_STATE = {
   invoiceConfig: DEFAULT_INVOICE_CONFIG,
 
   storefrontCms: {
-    announcementText: 'COMPLIMENTARY DELIVERY OVER ৳2,500 · CASH ON DELIVERY & SSLCOMMERZ',
+    announcementText: 'COMPLIMENTARY DELIVERY OVER ৳2,500 · CASH ON DELIVERY NATIONWIDE',
     heroEyebrow: 'Season Edit · 2026',
     heroTitle: 'Everyday essentials for modern living.',
     heroSubtitle:
@@ -329,7 +329,7 @@ const INITIAL_STATE = {
     orderPrefix: 'MR-2026-',
     maintenanceMode: false,
     seoTitle: 'MAISON ROSE — Everyday Essentials & Modern Living',
-    seoDescription: 'Shop electronics, fashion, and accessories with Cash on Delivery & SSLCommerz.',
+    seoDescription: 'Shop quality collections with fast Cash on Delivery across Bangladesh.',
     seoKeywords: 'online shopping bangladesh, ecommerce, cash on delivery',
     canonicalUrl: '',
     robotsMeta: 'index, follow',
