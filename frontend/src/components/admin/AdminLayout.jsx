@@ -648,7 +648,7 @@ export function AdminLayout() {
       hasLiveDot: Boolean(meta.hasLiveDot),
       top: rect.top + rect.height / 2,
       left: rect.left - 4,
-      notchOffset: Math.max(40, Math.round(asideRight - (rect.left - 4) - 16)),
+      notchOffset: Math.max(40, Math.round(asideRight - (rect.left - 4))),
       height: Math.max(42, Math.round(rect.height + 2)),
     });
   };
@@ -1284,11 +1284,11 @@ export function AdminLayout() {
         {renderSidebar(sidebarCollapsed)}
       </aside>
 
-      {/* Floating Inverted-Curve Wave Tab for Collapsed Desktop Sidebar */}
+      {/* Floating Outward-Bulging Wave Tab for Collapsed Desktop Sidebar */}
       {sidebarCollapsed && hoveredTip && (() => {
         const TipIcon = hoveredTip.Icon;
-        const tabBg = isDarkSidebar ? '#FFFFFF' : admColors.bgColor || '#F8FAFC';
-        const tabText = isDarkSidebar ? '#1E293B' : admColors.textColor || '#0F172A';
+        const tabBg = admColors.sidebarColor || (isDarkSidebar ? '#1E293B' : '#FFFFFF');
+        const tabText = isDarkSidebar ? '#F8FAFC' : admColors.textColor || '#0F172A';
         return (
           <div
             key={hoveredTip.label}
@@ -1299,27 +1299,27 @@ export function AdminLayout() {
               height: `${hoveredTip.height}px`,
             }}
           >
-            {/* Top concave cutout curve at sidebar edge */}
+            {/* Top concave fillet curving outward from sidebar edge */}
             <span
               aria-hidden="true"
               className="admin-wave-notch-top"
               style={{
                 left: `${hoveredTip.notchOffset}px`,
-                boxShadow: `6px 6px 0 6px ${tabBg}`,
+                boxShadow: `-6px 6px 0 6px ${tabBg}`,
               }}
             />
-            {/* Bottom concave cutout curve at sidebar edge */}
+            {/* Bottom concave fillet curving outward from sidebar edge */}
             <span
               aria-hidden="true"
               className="admin-wave-notch-bottom"
               style={{
                 left: `${hoveredTip.notchOffset}px`,
-                boxShadow: `6px -6px 0 6px ${tabBg}`,
+                boxShadow: `-6px -6px 0 6px ${tabBg}`,
               }}
             />
-            {/* Sculpted pill extending seamlessly from sidebar icon */}
+            {/* Seamless pill bulging out of sidebar in sidebar's own background */}
             <div
-              className="relative flex h-full items-center gap-3 rounded-l-full rounded-r-2xl pl-3.5 pr-4 shadow-[0_8px_24px_-12px_rgba(15,23,42,0.28)]"
+              className="relative flex h-full items-center gap-3 rounded-l-xl rounded-r-full pl-3 pr-5 shadow-[6px_0_20px_-10px_rgba(15,23,42,0.35)]"
               style={{
                 backgroundColor: tabBg,
                 color: tabText,
@@ -1327,21 +1327,21 @@ export function AdminLayout() {
             >
               {TipIcon && (
                 <span
-                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full"
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl transition-colors"
                   style={
                     hoveredTip.isActive
                       ? { backgroundColor: admColors.primaryColor, color: '#FFFFFF' }
                       : { color: tabText }
                   }
                 >
-                  <TipIcon className="h-[18px] w-[18px]" />
+                  <TipIcon className="h-[17px] w-[17px]" />
                 </span>
               )}
-              <span className="whitespace-nowrap pl-1 text-[13px] font-semibold tracking-tight">
+              <span className="whitespace-nowrap text-[13px] font-semibold tracking-tight">
                 {hoveredTip.label}
               </span>
               {hoveredTip.hasLiveDot && (
-                <span className="h-2 w-2 rounded-full bg-emerald-500 ring-2 ring-emerald-500/25" />
+                <span className="h-2 w-2 rounded-full bg-emerald-400 ring-2 ring-emerald-400/30" />
               )}
               {hoveredTip.badgeVal > 0 && (
                 <span
@@ -1349,8 +1349,8 @@ export function AdminLayout() {
                     hoveredTip.isUpdate
                       ? 'bg-emerald-500 text-white'
                       : hoveredTip.isWarning
-                        ? 'bg-amber-100 text-amber-800'
-                        : 'bg-indigo-100 text-indigo-700'
+                        ? 'bg-amber-400 text-slate-900'
+                        : 'bg-white/20 text-white'
                   }`}
                 >
                   {hoveredTip.badgeVal}
