@@ -417,25 +417,25 @@ export function DefaultProductLayout({
             onSelectVariant={setSelectedVariant}
           />
 
-          {/* Mobile Inline Quantity + Add to Cart + Order Now */}
-          <div className="flex items-center gap-2 sm:hidden">
-            <div className={`inline-flex h-11 shrink-0 items-center px-1 ${meta.qtyWrapClass}`}>
+          {/* Mobile Stacked Quantity + Add to Cart + Order Now */}
+          <div className="flex flex-col gap-2.5 sm:hidden">
+            <div className={`flex h-11 w-full items-center justify-between px-3 ${meta.qtyWrapClass}`}>
               <button
                 type="button"
                 onClick={() => setQuantity((q) => Math.max(1, q - 1))}
                 aria-label="Decrease quantity"
-                className="flex h-8 w-7 items-center justify-center rounded-full text-ink hover:bg-rose-tint"
+                className="flex h-8 w-10 items-center justify-center rounded-full text-ink hover:bg-rose-tint"
               >
-                <Minus className="h-3.5 w-3.5" />
+                <Minus className="h-4 w-4" />
               </button>
-              <span className="w-6 text-center text-xs font-bold text-ink tabular-nums">{quantity}</span>
+              <span className="text-sm font-bold text-ink tabular-nums">{quantity}</span>
               <button
                 type="button"
                 onClick={() => setQuantity((q) => Math.min(Math.max(1, currentStock), q + 1))}
                 aria-label="Increase quantity"
-                className="flex h-8 w-7 items-center justify-center rounded-full text-ink hover:bg-rose-tint"
+                className="flex h-8 w-10 items-center justify-center rounded-full text-ink hover:bg-rose-tint"
               >
-                <Plus className="h-3.5 w-3.5" />
+                <Plus className="h-4 w-4" />
               </button>
             </div>
 
@@ -444,10 +444,10 @@ export function DefaultProductLayout({
               disabled={currentStock <= 0}
               onClick={onAddToCart}
               style={citrusAddBtnStyle}
-              className={`inline-flex h-11 min-w-0 flex-1 items-center justify-center gap-1 px-2.5 text-[11px] font-bold transition hover:brightness-95 disabled:opacity-40 ${meta.buttonPrimary}`}
+              className={`inline-flex h-11 w-full items-center justify-center gap-2 px-4 text-xs font-bold uppercase tracking-[0.12em] transition hover:brightness-95 disabled:opacity-40 ${meta.buttonPrimary}`}
             >
-              <ShoppingCart className="h-3.5 w-3.5 shrink-0" />
-              <span className="truncate">
+              <ShoppingCart className="h-4 w-4 shrink-0" />
+              <span>
                 {currentStock > 0
                   ? isCitrus
                     ? ctr.productAddToCartLabel || 'Add to Cart'
@@ -462,10 +462,10 @@ export function DefaultProductLayout({
                 disabled={currentStock <= 0}
                 onClick={onQuickOrder}
                 style={citrusBuyBtnStyle}
-                className={`inline-flex h-11 min-w-0 flex-1 items-center justify-center gap-1 px-2.5 text-[11px] font-bold transition hover:brightness-95 disabled:opacity-40 ${buyNowClass}`}
+                className={`inline-flex h-11 w-full items-center justify-center gap-2 px-4 text-xs font-bold uppercase tracking-[0.12em] transition hover:brightness-95 disabled:opacity-40 ${buyNowClass}`}
               >
-                <Zap className="h-3.5 w-3.5 shrink-0" />
-                <span className="truncate">{(isCitrus && ctr.productBuyNowLabel) || 'Order Now'}</span>
+                <Zap className="h-4 w-4 shrink-0" />
+                <span>{(isCitrus && ctr.productBuyNowLabel) || 'Order Now'}</span>
               </button>
             )}
           </div>

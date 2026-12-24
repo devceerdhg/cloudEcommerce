@@ -16,7 +16,7 @@ export function StickyMobileAddBar({
   const soldOut = currentStock <= 0;
 
   return createPortal(
-    <div className="pointer-events-none fixed inset-x-0 bottom-[calc(max(12px,env(safe-area-inset-bottom))+92px)] z-30 px-3.5 md:hidden">
+    <div className="pointer-events-none fixed inset-x-0 bottom-[calc(max(12px,env(safe-area-inset-bottom))+80px)] z-30 px-3.5 md:hidden">
       <div className="pointer-events-auto mx-auto flex h-[54px] max-w-[390px] items-center justify-between gap-2.5 rounded-2xl border border-line bg-white/95 px-3.5 shadow-[0_8px_24px_rgba(31,23,26,0.14)] backdrop-blur-md">
         <div className="min-w-0">
           <span className="block text-[9.5px] font-semibold uppercase tracking-wider text-ink-muted">

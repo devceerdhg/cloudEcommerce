@@ -189,8 +189,6 @@ export function ProductShareBar({ title, displayPrice, compact = false }) {
 
   return (
     <div className="flex flex-wrap items-center gap-2 text-xs">
-      {!compact && <span className="font-semibold text-ink-muted">Share:</span>}
-
       {/* Facebook Wall */}
       <a
         href={`https://www.facebook.com/sharer/sharer.php?u=${encodedUrl}`}
@@ -198,12 +196,11 @@ export function ProductShareBar({ title, displayPrice, compact = false }) {
         rel="noopener noreferrer"
         aria-label="Share on Facebook"
         title="Facebook Wall"
-        className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line bg-white px-3 font-semibold text-[#1877F2] transition hover:border-[#1877F2] hover:bg-[#1877F2] hover:text-white"
+        className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-line bg-white text-[#1877F2] transition hover:border-[#1877F2] hover:bg-[#1877F2] hover:text-white"
       >
-        <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 fill-current" aria-hidden="true">
+        <svg viewBox="0 0 24 24" className="h-4 w-4 fill-current" aria-hidden="true">
           <path d="M13.5 22v-8h2.7l.4-3h-3.1V9.1c0-.9.3-1.5 1.6-1.5h1.6V4.9c-.3 0-1.3-.1-2.4-.1-2.4 0-4 1.4-4 4.1V11H7.5v3h2.8v8h3.2z" />
         </svg>
-        {!compact && <span>Facebook</span>}
       </a>
 
       {/* Messenger */}
@@ -212,12 +209,11 @@ export function ProductShareBar({ title, displayPrice, compact = false }) {
         onClick={handleMessenger}
         aria-label="Share on Messenger"
         title="Messenger"
-        className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line bg-white px-3 font-semibold text-[#0084FF] transition hover:border-[#0084FF] hover:bg-[#0084FF] hover:text-white"
+        className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-line bg-white text-[#0084FF] transition hover:border-[#0084FF] hover:bg-[#0084FF] hover:text-white"
       >
-        <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 fill-current" aria-hidden="true">
+        <svg viewBox="0 0 24 24" className="h-4 w-4 fill-current" aria-hidden="true">
           <path d="M12 2C6.48 2 2 6.14 2 11.24c0 2.9 1.45 5.5 3.72 7.2V22l3.4-1.87c.9.25 1.87.38 2.88.38 5.52 0 10-4.14 10-9.27C22 6.14 17.52 2 12 2zm1 12.46l-2.55-2.72-4.97 2.72 5.47-5.8 2.61 2.72 4.91-2.72-5.47 5.8z" />
         </svg>
-        {!compact && <span>Messenger</span>}
       </button>
 
       {/* WhatsApp */}
@@ -227,10 +223,9 @@ export function ProductShareBar({ title, displayPrice, compact = false }) {
         rel="noopener noreferrer"
         aria-label="Share on WhatsApp"
         title="WhatsApp"
-        className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line bg-white px-3 font-semibold text-[#25D366] transition hover:border-[#25D366] hover:bg-[#25D366] hover:text-white"
+        className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-line bg-white text-[#25D366] transition hover:border-[#25D366] hover:bg-[#25D366] hover:text-white"
       >
-        <MessageCircle className="h-3.5 w-3.5" />
-        {!compact && <span>WhatsApp</span>}
+        <MessageCircle className="h-4 w-4" />
       </a>
 
       {/* TikTok */}
@@ -239,12 +234,11 @@ export function ProductShareBar({ title, displayPrice, compact = false }) {
         onClick={handleTikTok}
         aria-label="Share on TikTok"
         title="TikTok"
-        className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line bg-white px-3 font-semibold text-ink transition hover:border-ink hover:bg-ink hover:text-white"
+        className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-line bg-white text-ink transition hover:border-ink hover:bg-ink hover:text-white"
       >
-        <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 fill-current" aria-hidden="true">
+        <svg viewBox="0 0 24 24" className="h-4 w-4 fill-current" aria-hidden="true">
           <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5.8 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1.84-.1z" />
         </svg>
-        {!compact && <span>TikTok</span>}
       </button>
 
       {/* Copy Link */}
@@ -253,10 +247,9 @@ export function ProductShareBar({ title, displayPrice, compact = false }) {
         onClick={() => copyToClipboard('Product link copied')}
         aria-label="Copy link"
         title="Copy Link"
-        className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line bg-rose-tint/70 px-3 font-semibold text-rose-deep transition hover:bg-rose-brand hover:text-white"
+        className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-line bg-rose-tint/70 text-rose-deep transition hover:bg-rose-brand hover:text-white"
       >
-        <Copy className="h-3.5 w-3.5" />
-        <span>Link</span>
+        <Copy className="h-4 w-4" />
       </button>
     </div>
   );
