@@ -66,10 +66,10 @@ export function AdminMediaPage() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [previewItem]);
 
-  // Optimization controls
-  const [preset, setPreset] = useState('product');
-  const [quality, setQuality] = useState(78);
-  const [fit, setFit] = useState('cover');
+  // Optimization controls (safe default: keep full image, resize max 1600px & compress to WebP without cropping)
+  const [preset, setPreset] = useState('original');
+  const [quality, setQuality] = useState(82);
+  const [fit, setFit] = useState('inside');
   const [lastSavings, setLastSavings] = useState(null);
 
   // Google Drive / External CDN helper
@@ -329,8 +329,8 @@ export function AdminMediaPage() {
               value={fit}
               onChange={setFit}
               options={[
+                { value: 'inside', label: 'No Crop (Resize & Compress Only)' },
                 { value: 'cover', label: 'Auto Smart Crop (Fill Frame)' },
-                { value: 'inside', label: 'Fit Inside (Preserve Full Image)' },
               ]}
             />
           </div>
