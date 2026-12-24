@@ -6,7 +6,7 @@ import toast from 'react-hot-toast';
 import { useCartStore } from '../../store/cartStore';
 import { useAuthStore } from '../../store/authStore';
 import { useAdminMockStore } from '../../store/adminMockStore';
-import { DEFAULT_CITRUS_CONFIG } from '../../utils/siteThemeDefaults';
+import { DEFAULT_CITRUS_CONFIG, DEFAULT_ROSE_CONFIG } from '../../utils/siteThemeDefaults';
 import { formatPrice } from '../../utils/formatPrice';
 import { DEFAULT_PRODUCT_IMAGE } from '../../utils/defaultImages';
 import { useCartCampaignEvaluation } from '../../hooks/useCartCampaignEvaluation';
@@ -21,9 +21,11 @@ export function CartDrawer() {
   const queryClient = useQueryClient();
   const activeTheme = useAdminMockStore((s) => s.siteThemeConfig?.activeTheme || 'default');
   const ctr = useAdminMockStore((s) => s.siteThemeConfig?.citrus) || DEFAULT_CITRUS_CONFIG;
+  const def = useAdminMockStore((s) => s.siteThemeConfig?.default) || DEFAULT_ROSE_CONFIG;
   const shippingZones = useAdminMockStore((s) => s.shippingZones || []);
   const deliveryMethods = useAdminMockStore((s) => s.deliveryMethods || []);
   const meta = getThemePageMeta(activeTheme);
+  const isRose = activeTheme === 'default';
   const isFashion = activeTheme === 'fashion';
   const isMarketplace = activeTheme === 'marketplace';
   const isOrganic = activeTheme === 'organic';
@@ -194,14 +196,27 @@ export function CartDrawer() {
     <div className="fixed inset-0 z-50 flex justify-end" data-drawer-theme={activeTheme}>
       <div className="animate-backdrop-in fixed inset-0 bg-ink/45 backdrop-blur-xs" onClick={closeDrawer} />
 
-      <aside className={`animate-drawer-right relative flex h-full w-full max-w-md flex-col shadow-2xl ${meta.drawerBodyClass}`}>
+      <aside
+        className={`animate-drawer-right relative flex h-full w-full max-w-md flex-col shadow-2xl ${meta.drawerBodyClass}`}
+        style={isRose && def.miniCartBodyBg ? { backgroundColor: def.miniCartBodyBg } : undefined}
+      >
         {/* Theme Accent Top Hairline */}
         {(isHarvest || isCitrus || isOrganic || isMint || isMegaBazaar || isTechMall || isCircuitPro || isKasa || isFolio || isVelvetMart) && (
           <div className={`h-1 w-full shrink-0 ${meta.drawerAccentBar}`} />
         )}
 
         {/* Header */}
-        <div className={`flex items-center justify-between px-5 py-4 ${meta.drawerHeaderClass}`}>
+        <div
+          className={`flex items-center justify-between px-5 py-4 ${meta.drawerHeaderClass}`}
+          style={
+            isRose
+              ? {
+                  backgroundColor: def.miniCartHeaderBg || undefined,
+                  color: def.miniCartHeaderTextColor || undefined,
+                }
+              : undefined
+          }
+        >
           <div className="flex items-center gap-3">
             <div className={`flex h-9 w-9 items-center justify-center ${meta.drawerIconWrap}`}>
               <ShoppingBag className="h-4.5 w-4.5" />
@@ -229,7 +244,7 @@ export function CartDrawer() {
         </div>
 
         {/* Free Shipping Progress Strip */}
-        {items.length > 0 && hasFreeShipGoal && (!isCitrus || ctr.cartShowFreeShipBar !== false) && (
+        {items.length > 0 && hasFreeShipGoal && (!isCitrus || ctr.cartShowFreeShipBar !== false) && (!isRose || def.miniCartShowFreeShipBar !== false) && (
           <div className={`border-b border-line px-5 py-3 ${isFashion ? 'bg-white' : isMegaBazaar ? 'bg-[#FFF1EE]' : isTechMall ? 'bg-[#1E293B] text-white [&_span.text-ink]:text-white [&_span.text-ink-muted]:text-cyan-400' : isVelvetMart ? 'bg-gradient-to-r from-[#EEF2FF] to-[#FFFBEB]' : isCitrus ? 'bg-[#FFFCE0]' : isHarvest ? 'bg-gradient-to-r from-[#ECFDF5] via-[#FEF3C7]/70 to-[#FFF1F2]/70' : isOrganic ? 'bg-[#EEF5F0]' : isMint ? 'bg-[#ECF5F1]' : 'bg-white'}`}>
             <div className="flex items-center justify-between gap-2 text-[11px] font-semibold">
               <span className="inline-flex items-center gap-1.5 text-ink">
@@ -246,7 +261,10 @@ export function CartDrawer() {
             </div>
             <div className={`mt-1.5 h-1.5 w-full overflow-hidden ${isFashion ? 'rounded-none' : 'rounded-full'} ${meta.progressTrackClass}`}>
               <div
-                style={{ width: `${freeShipPct}%` }}
+                style={{
+                  width: `${freeShipPct}%`,
+                  backgroundColor: isRose && def.miniCartAccentColor ? def.miniCartAccentColor : undefined,
+                }}
                 className={`h-full transition-all duration-300 ${isFashion ? 'rounded-none' : 'rounded-full'} ${meta.progressFillClass}`}
               />
             </div>

@@ -1278,9 +1278,282 @@ export const DEFAULT_ROSE_CONFIG = {
   inkColor: '#272023',
   mutedColor: '#5C4F54',
   lineColor: '#E8E0E3',
+  surfaceColor: '#FFFFFF',
   hotlineText: '+880 1700-000000',
   announcementText: 'Free delivery over ৳2,500 · Cash on Delivery nationwide · Code ROSE10',
   headingFont: 'serif', // 'serif' | 'sans'
+
+  // Global Typography & Components
+  globalBodyFont: 'DM Sans',
+  globalHeadingFont: 'Lora',
+  globalBodySize: 15,
+  globalBodyWeight: '400',
+  globalBodyLineHeight: 1.6,
+  globalBodyColor: '',
+  globalContainerMaxWidth: 1280,
+  globalLinkColor: '',
+  globalLinkHoverColor: '',
+  globalBtnPrimaryBg: '',
+  globalBtnPrimaryHoverBg: '',
+  globalBtnPrimaryText: '#FFFFFF',
+  globalBtnPrimaryRadius: 999,
+  globalBtnPrimaryFontSize: 13,
+  globalBtnPrimaryFontWeight: '600',
+  globalBtnSecondaryBg: '',
+  globalBtnSecondaryText: '',
+  globalBtnSecondaryBorder: '',
+  globalBtnSecondaryRadius: 999,
+  globalCardBg: '',
+  globalCardBorderColor: '',
+  globalCardBorderWidth: 1,
+  globalCardRadius: 16,
+  globalCardShadow: 'soft',
+  globalInputBg: '',
+  globalInputText: '',
+  globalInputBorderColor: '',
+  globalInputFocusBorderColor: '',
+  globalInputRadius: 12,
+  globalInputFontSize: 14,
+  globalBadgeBg: '',
+  globalBadgeText: '',
+  globalBadgeRadius: 999,
+  globalBadgeFontSize: 11,
+  globalTypography: {
+    h1: { fontFamily: '', fontSize: '', fontWeight: '', lineHeight: '', letterSpacing: '', color: '' },
+    h2: { fontFamily: '', fontSize: '', fontWeight: '', lineHeight: '', letterSpacing: '', color: '' },
+    h3: { fontFamily: '', fontSize: '', fontWeight: '', lineHeight: '', letterSpacing: '', color: '' },
+    h4: { fontFamily: '', fontSize: '', fontWeight: '', lineHeight: '', letterSpacing: '', color: '' },
+    p: { fontFamily: '', fontSize: '', fontWeight: '', lineHeight: '', letterSpacing: '', color: '' },
+  },
+
+  // Header & Announcement Bar
+  showAnnouncementBar: true,
+  announcementBgColor: '#272023',
+  announcementTextColor: '#FAF8F6',
+  announcementIcon: 'Sparkles',
+  announcementIconColor: '#F9F0F2',
+  headerBehavior: 'sticky', // 'regular' | 'sticky' | 'semi-sticky'
+  headerBgColor: '#FAF8F6',
+  headerBorderColor: '#E8E0E3',
+  headerNavTextColor: '#5C4F54',
+  headerNavHoverColor: '#BA566F',
+  headerNavSource: 'default', // 'default' | custom menu group location
+  headerSubmenuBg: '#FFFFFF',
+  headerSubmenuTextColor: '#272023',
+  headerSubmenuHoverBg: '#F9F0F2',
+  headerSubmenuBorderColor: '#E8E0E3',
+  headerSubmenuRadius: 14,
+  headerSearchIconColor: '#272023',
+  headerShowWishlist: true,
+  headerWishlistIconColor: '#272023',
+  headerWishlistBadgeBg: '#BA566F',
+  headerAccountShowPhoto: true,
+  headerBagLabel: 'Bag',
+  headerBagShowLabel: true,
+  headerBagBg: '#BA566F',
+  headerBagHoverBg: '#9C4258',
+  headerBagTextColor: '#FFFFFF',
+  headerBagBorderColor: '',
+  headerBagBadgeBg: '#272023',
+  headerBagBadgeText: '#FFFFFF',
+  headerBagAction: 'mini-cart', // 'mini-cart' | 'default-cart'
+  headerShowLanguageSwitcher: true,
+
+  // Mobile Hamburger Drawer
+  mobileDrawerBg: '#FAF8F6',
+  mobileDrawerTextColor: '#272023',
+  mobileDrawerBorderColor: '#E8E0E3',
+  mobileDrawerHoverBg: '#F9F0F2',
+  mobileDrawerTitle: '',
+
+  // Mini Cart Drawer
+  miniCartHeaderBg: '#FAF8F6',
+  miniCartHeaderTextColor: '#272023',
+  miniCartBodyBg: '#FFFFFF',
+  miniCartAccentColor: '#BA566F',
+  miniCartShowFreeShipBar: true,
+
+  // Footer
+  footerBgColor: '#272023',
+  footerBgEndColor: '#1A1316',
+  footerTextColor: '#FAF8F6',
+  footerHeadingColor: '#FFFFFF',
+  footerMutedColor: '#CFC5C9',
+  footerLinkHoverColor: '#E89AB0',
+  footerBorderColor: 'rgba(250,248,246,0.15)',
+  footerColumnsCount: 4, // 2 | 3 | 4
+  footerBottomAlign: 'between', // 'left' | 'center' | 'right' | 'between'
+  footerBottomLeftText: '',
+  footerBottomRightText: 'Fast Delivery Across Bangladesh',
+  footerColumns: [
+    {
+      id: 'col-1',
+      type: 'brand',
+      title: '',
+      useSiteLogo: true,
+      logoUrl: '',
+      logoMaxHeight: 40,
+      description: 'Curated essentials and modern living collections delivered swiftly across Bangladesh.',
+      hotline: '+880 1700-000000',
+      email: '',
+      address: '',
+    },
+    {
+      id: 'col-2',
+      type: 'menu',
+      title: 'Explore',
+      menuLocation: 'FOOTER_QUICK',
+      links: [
+        { label: 'Shop All Products', url: '/shop' },
+        { label: 'Offers & Campaigns', url: '/campaigns' },
+        { label: 'Saved Wishlist', url: '/wishlist' },
+        { label: 'Track Your Order', url: '/track-order' },
+      ],
+    },
+    {
+      id: 'col-3',
+      type: 'menu',
+      title: 'Account',
+      menuLocation: 'CUSTOM',
+      links: [
+        { label: 'My Account', url: '/account' },
+        { label: 'Sign In', url: '/login' },
+        { label: 'Create Account', url: '/register' },
+      ],
+    },
+    {
+      id: 'col-4',
+      type: 'payments',
+      title: 'Payments & Delivery',
+      description: 'Cash on Delivery nationwide & verified online checkout via bKash, Nagad, and SSLCommerz.',
+      methods: ['cod', 'bkash', 'nagad', 'visa', 'mastercard'],
+      customBadges: [],
+    },
+  ],
+
+  // Homepage
+  homeHeroMode: 'slider', // 'slider' | 'editorial'
+  homeHeroSliderId: '',
+  homeHeroEditorialVariant: 'split', // 'split' | 'centered' | 'fullbleed'
+  homeHeroEyebrow: 'Season Edit · 2026',
+  homeHeroTitle: 'Timeless elegance for everyday living.',
+  homeHeroSubtitle: 'Thoughtfully curated fashion, beauty, and home essentials delivered across Bangladesh.',
+  homeHeroCtaText: 'Explore Collection',
+  homeHeroCtaUrl: '/shop',
+  homeHeroImageUrl: '',
+  homeHeroOverlayColor: '#272023',
+  homeHeroOverlayOpacity: 45,
+
+  homeShowCampaigns: true,
+  homeCampaignsTitle: 'Live Campaigns',
+  homeCampaignsViewAllLabel: 'View All Offers',
+  homeCampaignsShowViewAll: true,
+  homeCampaignsLayout: 'single-row', // 'single-row' | 'two-row'
+
+  homeShowCategories: true,
+  homeCategoriesTitle: 'Best Categories',
+  homeCategoriesViewAllLabel: 'View All',
+  homeCategoriesShowViewAll: true,
+  homeCategoriesDesign: 'card', // 'card' | 'small' | 'round'
+  homeCategoriesLayout: 'carousel', // 'carousel' | 'grid-1row' | 'grid-wrap'
+
+  homeShowDualPromos: false,
+  homeDualPromos: [
+    {
+      id: 'dp-1',
+      eyebrow: 'New Season',
+      title: 'Curated Favorites',
+      subtitle: 'Handpicked editorial pieces.',
+      ctaText: 'Shop Now',
+      ctaUrl: '/shop',
+      imageUrl: '',
+      overlayColor: '#272023',
+      overlayOpacity: 45,
+    },
+    {
+      id: 'dp-2',
+      eyebrow: 'Limited Offer',
+      title: 'Signature Bundles',
+      subtitle: 'Save more on curated sets.',
+      ctaText: 'View Offers',
+      ctaUrl: '/campaigns',
+      imageUrl: '',
+      overlayColor: '#9C4258',
+      overlayOpacity: 50,
+    },
+  ],
+
+  homeShowProducts: true,
+  homeProductsTitle: 'For You',
+  homeProductsSeeAllLabel: 'See All Product',
+  homeProductsLimit: 8,
+  homeProductsSort: 'newest',
+  homeProductsCardStyle: 'theme-default',
+  homeProductsColsDesktop: 4,
+  homeProductsColsMobile: 2,
+  homeProductsShowFilterTabs: false,
+
+  homeShowLogoShowcase: false,
+  homeLogoShowcaseTitle: 'Featured Brands',
+  homeLogoShowcaseStyle: 'auto-slide', // 'auto-slide' | 'grid'
+  homeLogoShowcaseBorderWidth: 1,
+  homeLogoShowcaseBorderColor: '#E8E0E3',
+  homeLogoShowcaseRadius: 12,
+  homeLogoShowcaseItems: [],
+
+  homeShowGuaranteeStrip: false,
+  homeGuaranteeItems: [
+    { id: 'g-1', icon: 'Truck', title: 'Fast Nationwide Delivery', subtitle: '24–72 hours across 64 districts', url: '' },
+    { id: 'g-2', icon: 'ShieldCheck', title: '100% Authentic', subtitle: 'Verified quality guaranteed', url: '' },
+    { id: 'g-3', icon: 'RotateCcw', title: 'Easy Exchange', subtitle: 'Hassle-free 7-day returns', url: '' },
+    { id: 'g-4', icon: 'Headphones', title: 'Dedicated Support', subtitle: 'Friendly daily assistance', url: '' },
+  ],
+
+  // Archive / Shop Page
+  archiveEyebrow: '',
+  archiveTitle: '',
+  archiveSubtitle: '',
+  archiveDefaultSort: 'newest',
+  archiveDefaultSortDir: 'desc',
+  archiveShowSortDropdown: true,
+  archiveShowCategoryChips: true,
+  archiveChipsDesign: 'pill', // 'pill' | 'card' | 'soft' | 'underline' | 'avatar'
+  archiveChipsSticky: false,
+  archiveChipsStickyBottomRadius: 16,
+  archiveShowFilterSidebar: true,
+  archiveProductCardStyle: 'theme-default',
+  archiveGridColsDesktop: 4,
+  archiveGridColsMobile: 2,
+  archiveGridGap: 20,
+
+  // Single Product Page
+  productGalleryAspect: 'auto', // 'auto' | 'fixed'
+  productEnableLightbox: true,
+  productShowSku: true,
+  productShowShortDesc: true,
+  productShowShareBar: true,
+  productShowDeliverySummary: true,
+  productDeliveryLine1: '',
+  productDeliveryLine2: '',
+  productDeliveryLine3: '',
+  productShowStickyMobileBar: true,
+
+  // Cart & Auth Pages
+  cartEyebrow: '',
+  cartTitle: 'Shopping Bag',
+  cartSubtitle: '',
+  cartClearLabel: 'Clear Bag',
+  cartShowFreeShipBar: true,
+  cartFreeShipUnlockedText: '',
+  cartEmptyTitle: 'Your bag is empty',
+  cartEmptySubtitle: '',
+  cartEmptyBtnLabel: 'Explore Collection',
+  authLoginTitle: '',
+  authLoginSubtitle: '',
+  authLoginImage: '',
+  authRegisterTitle: '',
+  authRegisterSubtitle: '',
+  authRegisterImage: '',
 };
 
 export const MEGABAZAAR_COLOR_PRESETS = [
@@ -1756,6 +2029,25 @@ export function mergeSiteThemeConfig(remote) {
     default: {
       ...DEFAULT_ROSE_CONFIG,
       ...def,
+      globalTypography: {
+        ...DEFAULT_ROSE_CONFIG.globalTypography,
+        ...(def.globalTypography || {}),
+      },
+      footerColumns:
+        Array.isArray(def.footerColumns) && def.footerColumns.length > 0
+          ? def.footerColumns
+          : DEFAULT_ROSE_CONFIG.footerColumns,
+      homeDualPromos:
+        Array.isArray(def.homeDualPromos) && def.homeDualPromos.length >= 2
+          ? def.homeDualPromos
+          : DEFAULT_ROSE_CONFIG.homeDualPromos,
+      homeGuaranteeItems:
+        Array.isArray(def.homeGuaranteeItems) && def.homeGuaranteeItems.length > 0
+          ? def.homeGuaranteeItems
+          : DEFAULT_ROSE_CONFIG.homeGuaranteeItems,
+      homeLogoShowcaseItems: Array.isArray(def.homeLogoShowcaseItems)
+        ? def.homeLogoShowcaseItems
+        : [],
     },
     marketplace: {
       ...DEFAULT_MARKETPLACE_CONFIG,

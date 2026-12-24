@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Heart, Minus, Plus, ShoppingBag, ShoppingCart, Star, Zap, ShieldCheck, Truck, RotateCcw } from 'lucide-react';
 import { formatPrice } from '../../../utils/formatPrice';
 import { useAdminMockStore } from '../../../store/adminMockStore';
-import { DEFAULT_CITRUS_CONFIG } from '../../../utils/siteThemeDefaults';
+import { DEFAULT_CITRUS_CONFIG, DEFAULT_ROSE_CONFIG } from '../../../utils/siteThemeDefaults';
 import { getThemePageMeta } from '../../../utils/themePageStyles';
 import { ProductReviews } from '../../../components/shop/ProductReviews';
 import { StickyMobileAddBar } from '../components/StickyMobileAddBar';
@@ -42,7 +42,9 @@ export function DefaultProductLayout({
 }) {
   const activeTheme = useAdminMockStore((s) => s.siteThemeConfig?.activeTheme || 'default');
   const ctr = useAdminMockStore((s) => s.siteThemeConfig?.citrus) || DEFAULT_CITRUS_CONFIG;
+  const def = useAdminMockStore((s) => s.siteThemeConfig?.default) || DEFAULT_ROSE_CONFIG;
   const meta = getThemePageMeta(activeTheme);
+  const isRose = activeTheme === 'default';
   const isFashion = activeTheme === 'fashion';
   const isMarketplace = activeTheme === 'marketplace';
   const isOrganic = activeTheme === 'organic';
@@ -55,7 +57,11 @@ export function DefaultProductLayout({
 
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const sku = selectedVariant?.sku || product.sku;
-  const galleryAspectMode = isCitrus ? ctr.productGalleryAspect || 'auto' : 'fixed';
+  const galleryAspectMode = isCitrus
+    ? ctr.productGalleryAspect || 'auto'
+    : isRose
+    ? def.productGalleryAspect || 'auto'
+    : 'fixed';
   const shortDesc = product.shortDescription || '';
   const fullDesc = product.description || '';
 
@@ -240,7 +246,10 @@ export function DefaultProductLayout({
               onSelectIdx={setSelectedImageIdx}
               alt={product.title}
               mainImageRef={mainImageRef}
-              onImageClick={() => setLightboxOpen(true)}
+              onImageClick={() => {
+                if (isRose && def.productEnableLightbox === false) return;
+                setLightboxOpen(true);
+              }}
               className={
                 galleryAspectMode === 'auto'
                   ? 'w-full rounded-[22px] bg-white'
@@ -324,7 +333,7 @@ export function DefaultProductLayout({
               {product.title}
             </h1>
 
-            {sku && (
+            {sku && (!isRose || def.productShowSku !== false) && (
               <div className="mt-2">
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-canvas px-2.5 py-0.5 text-[11px] font-semibold text-ink-muted">
                   SKU: <span className="font-mono text-ink">{sku}</span>
@@ -407,7 +416,7 @@ export function DefaultProductLayout({
             </div>
           )}
 
-          {(!isCitrus || ctr.productShowDescription !== false) && shortDesc && (
+          {(!isCitrus || ctr.productShowDescription !== false) && (!isRose || def.productShowShortDesc !== false) && shortDesc && (
             <ProductDescription description={shortDesc} />
           )}
 
@@ -523,7 +532,7 @@ export function DefaultProductLayout({
             )}
           </div>
 
-          {(!isCitrus || ctr.productShowDeliverySummary !== false) && (
+          {(!isCitrus || ctr.productShowDeliverySummary !== false) && (!isRose || def.productShowDeliverySummary !== false) && (
             <DeliveryPaymentSummary
               customTexts={
                 isCitrus
@@ -532,12 +541,18 @@ export function DefaultProductLayout({
                       returnPolicy: ctr.productReturnLine,
                       payment: ctr.productPaymentLine,
                     }
+                  : isRose && (def.productDeliveryLine1 || def.productDeliveryLine2 || def.productDeliveryLine3)
+                  ? {
+                      delivery: def.productDeliveryLine1 || undefined,
+                      returnPolicy: def.productDeliveryLine2 || undefined,
+                      payment: def.productDeliveryLine3 || undefined,
+                    }
                   : null
               }
             />
           )}
 
-          {(!isCitrus || ctr.productShowShareBar !== false) && (
+          {(!isCitrus || ctr.productShowShareBar !== false) && (!isRose || def.productShowShareBar !== false) && (
             <ProductShareBar title={product.title} displayPrice={displayPrice} />
           )}
         </div>
@@ -569,7 +584,7 @@ export function DefaultProductLayout({
         />
       )}
 
-      {(!isCitrus || ctr.productShowStickyMobileBar !== false) && (
+      {(!isCitrus || ctr.productShowStickyMobileBar !== false) && (!isRose || def.productShowStickyMobileBar !== false) && (
         <StickyMobileAddBar
           displayPrice={displayPrice}
           quantity={quantity}

@@ -6,7 +6,7 @@ import toast from 'react-hot-toast';
 import { useCartStore } from '../../store/cartStore';
 import { useAuthStore } from '../../store/authStore';
 import { useAdminMockStore } from '../../store/adminMockStore';
-import { DEFAULT_CITRUS_CONFIG } from '../../utils/siteThemeDefaults';
+import { DEFAULT_CITRUS_CONFIG, DEFAULT_ROSE_CONFIG } from '../../utils/siteThemeDefaults';
 import { couponApi } from '../../api/coupon.api';
 import { formatPrice } from '../../utils/formatPrice';
 import { DEFAULT_PRODUCT_IMAGE } from '../../utils/defaultImages';
@@ -22,9 +22,11 @@ export function CartPage() {
   const queryClient = useQueryClient();
   const activeTheme = useAdminMockStore((s) => s.siteThemeConfig?.activeTheme || 'default');
   const ctr = useAdminMockStore((s) => s.siteThemeConfig?.citrus) || DEFAULT_CITRUS_CONFIG;
+  const def = useAdminMockStore((s) => s.siteThemeConfig?.default) || DEFAULT_ROSE_CONFIG;
   const shippingZones = useAdminMockStore((s) => s.shippingZones || []);
   const deliveryMethods = useAdminMockStore((s) => s.deliveryMethods || []);
   const meta = getThemePageMeta(activeTheme);
+  const isRose = activeTheme === 'default';
   const isFashion = activeTheme === 'fashion';
   const isMarketplace = activeTheme === 'marketplace';
   const isOrganic = activeTheme === 'organic';
@@ -131,7 +133,7 @@ export function CartPage() {
     ? ctr.cartTitle || 'Shopping Cart'
     : isHarvest
     ? 'Harvest Basket'
-    : 'Shopping Bag';
+    : def.cartTitle || 'Shopping Bag';
 
   const handleAddSpecialProduct = async (prod) => {
     if (!prod) return;
@@ -191,12 +193,14 @@ export function CartPage() {
         <h1 className={`text-2xl sm:text-3xl ${meta.headingClass}`}>
           {isCitrus
             ? ctr.cartEmptyTitle || 'Your cart is empty'
-            : isOrganic || isHarvest
-              ? 'Your basket is empty'
-              : 'Your bag is empty'}
+            : isRose
+              ? def.cartEmptyTitle || 'Your bag is empty'
+              : isOrganic || isHarvest
+                ? 'Your basket is empty'
+                : 'Your bag is empty'}
         </h1>
         <p className="mt-2 text-sm text-ink-muted">
-          {(isCitrus && ctr.cartEmptySubtitle) || meta.tagline}
+          {(isCitrus && ctr.cartEmptySubtitle) || (isRose && def.cartEmptySubtitle) || meta.tagline}
         </p>
         <Link
           to="/shop"
@@ -204,9 +208,11 @@ export function CartPage() {
         >
           {isCitrus && ctr.cartEmptyBtnLabel
             ? ctr.cartEmptyBtnLabel
-            : isFashion
-              ? 'Explore Collection'
-              : 'Browse Products'}{' '}
+            : isRose && def.cartEmptyBtnLabel
+              ? def.cartEmptyBtnLabel
+              : isFashion
+                ? 'Explore Collection'
+                : 'Browse Products'}{' '}
           <ArrowRight className="h-4 w-4" />
         </Link>
       </div>
@@ -219,7 +225,11 @@ export function CartPage() {
       <div className={`flex flex-wrap items-end justify-between gap-3 sm:gap-4 ${isFashion || isDefaultHeader(activeTheme) ? 'border-b border-line pb-4 sm:pb-5' : meta.heroHeaderClass}`}>
         <div className="min-w-0">
           <p className={isFashion || isDefaultHeader(activeTheme) ? meta.eyebrowClass : meta.heroEyebrowClass}>
-            {isCitrus && ctr.cartEyebrow ? ctr.cartEyebrow : `${meta.brandLabel} · Review Items`}
+            {isCitrus && ctr.cartEyebrow
+              ? ctr.cartEyebrow
+              : isRose && def.cartEyebrow
+                ? def.cartEyebrow
+                : `${meta.brandLabel} · Review Items`}
           </p>
           <h1 className={`mt-1 break-words ${isFashion || isDefaultHeader(activeTheme) ? `text-2xl sm:text-4xl ${meta.headingClass}` : meta.heroTitleClass}`}>
             {cartTitle} ({itemCount})
@@ -227,9 +237,11 @@ export function CartPage() {
           <p className={`mt-1 text-xs ${isFashion || isDefaultHeader(activeTheme) ? 'text-ink-muted' : meta.heroMetaClass}`}>
             {isCitrus && ctr.cartSubtitle
               ? ctr.cartSubtitle
-              : hasFreeShipGoal
-                ? `Free delivery over ${formatPrice(freeShipGoal)} · Fast Cash on Delivery across 64 districts`
-                : 'Fast Cash on Delivery across 64 districts'}
+              : isRose && def.cartSubtitle
+                ? def.cartSubtitle
+                : hasFreeShipGoal
+                  ? `Free delivery over ${formatPrice(freeShipGoal)} · Fast Cash on Delivery across 64 districts`
+                  : 'Fast Cash on Delivery across 64 districts'}
           </p>
         </div>
         <button
@@ -245,12 +257,16 @@ export function CartPage() {
               : 'rounded-full bg-white/15 text-white hover:bg-white/25'
           }`}
         >
-          {isCitrus && ctr.cartClearLabel ? ctr.cartClearLabel : `Clear ${isOrganic || isCitrus || isHarvest ? 'Basket' : 'Bag'}`}
+          {isCitrus && ctr.cartClearLabel
+            ? ctr.cartClearLabel
+            : isRose && def.cartClearLabel
+              ? def.cartClearLabel
+              : `Clear ${isOrganic || isCitrus || isHarvest ? 'Basket' : 'Bag'}`}
         </button>
       </div>
 
       {/* Free Shipping Progress Card */}
-      {hasFreeShipGoal && (!isCitrus || ctr.cartShowFreeShipBar !== false) && (
+      {hasFreeShipGoal && (!isCitrus || ctr.cartShowFreeShipBar !== false) && (!isRose || def.cartShowFreeShipBar !== false) && (
         <div className={`p-3.5 sm:px-6 sm:py-4 ${meta.softCardClass}`}>
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-ink">
             <span className="inline-flex min-w-0 items-center gap-2 leading-snug">
@@ -261,7 +277,9 @@ export function CartPage() {
               )}
               <span className="min-w-0 break-words">
                 {freeShipUnlocked
-                  ? (isCitrus && ctr.cartFreeShipUnlockedText) || 'Awesome! You unlocked free delivery on this order.'
+                  ? (isCitrus && ctr.cartFreeShipUnlockedText) ||
+                    (isRose && def.cartFreeShipUnlockedText) ||
+                    'Awesome! You unlocked free delivery on this order.'
                   : `Add ${formatPrice(remainingForFreeShip)} more to unlock free delivery (${formatPrice(freeShipGoal)} threshold).`}
               </span>
             </span>

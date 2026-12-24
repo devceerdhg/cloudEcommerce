@@ -90,6 +90,7 @@ import { FlyToCartOverlay } from '../shop/FlyToCartOverlay';
 import { useAdminMockStore } from '../../store/adminMockStore';
 import { useAuthStore } from '../../store/authStore';
 import { applyCitrusGlobalStyles, removeCitrusGlobalStyles } from '../../themes/citrus/globalStyles';
+import { applyRoseGlobalStyles, removeRoseGlobalStyles } from '../../themes/default/globalStyles';
 import {
   DEFAULT_CIRCUITPRO_CONFIG,
   DEFAULT_KASA_CONFIG,
@@ -174,7 +175,10 @@ export function MainLayout() {
       } else {
         root.style.removeProperty('--font-serif');
       }
+      root.style.setProperty('--color-surface', def.surfaceColor || '#FFFFFF');
+      applyRoseGlobalStyles(def);
       return () => {
+        removeRoseGlobalStyles();
         root.removeAttribute('data-site-theme');
         THEME_CSS_VARS.forEach((v) => root.style.removeProperty(v));
       };
@@ -437,6 +441,7 @@ export function MainLayout() {
     vm.tintColor,
     vm.inkColor,
     vm.lineColor,
+    def,
     def.canvasColor,
     def.primaryColor,
     def.primaryDarkColor,

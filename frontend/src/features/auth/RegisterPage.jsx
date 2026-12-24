@@ -7,6 +7,7 @@ import { authApi } from '../../api/auth.api';
 import { useAuthStore } from '../../store/authStore';
 import { useAdminMockStore } from '../../store/adminMockStore';
 import { getThemePageMeta } from '../../utils/themePageStyles';
+import { DEFAULT_ROSE_CONFIG } from '../../utils/siteThemeDefaults';
 
 const registerSchema = z.object({
   name: z.string().min(2, 'Name must be at least 2 characters'),
@@ -22,7 +23,9 @@ export function RegisterPage() {
   const navigate = useNavigate();
   const setUser = useAuthStore((s) => s.setUser);
   const activeTheme = useAdminMockStore((s) => s.siteThemeConfig?.activeTheme || 'default');
+  const def = useAdminMockStore((s) => s.siteThemeConfig?.default) || DEFAULT_ROSE_CONFIG;
   const meta = getThemePageMeta(activeTheme);
+  const isRose = activeTheme === 'default';
   const isFashion = activeTheme === 'fashion';
   const isMint = activeTheme === 'mint';
   const isHarvest = activeTheme === 'harvest';
@@ -58,8 +61,12 @@ export function RegisterPage() {
   const formContent = (
     <>
       <p className={meta.eyebrowClass}>Join {meta.brandLabel}</p>
-      <h2 className={`mt-1 text-3xl ${meta.headingClass}`}>Create Account</h2>
-      <p className="mt-1 text-sm text-ink-muted">{meta.registerTagline}</p>
+      <h2 className={`mt-1 text-3xl ${meta.headingClass}`}>
+        {(isRose && def.authRegisterTitle) || 'Create Account'}
+      </h2>
+      <p className="mt-1 text-sm text-ink-muted">
+        {(isRose && def.authRegisterSubtitle) || meta.registerTagline}
+      </p>
 
       <form onSubmit={handleSubmit(onSubmit)} className="mt-6 space-y-4">
         <div>
@@ -312,7 +319,7 @@ export function RegisterPage() {
         <img
           loading="lazy"
           decoding="async"
-          src={meta.registerImage}
+          src={(isRose && def.authRegisterImage) || meta.registerImage}
           alt={meta.brandLabel}
           className="h-full w-full object-cover"
         />

@@ -1,54 +1,387 @@
 import { Link } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { Mail, MapPin, Phone, Truck, CheckCircle2 } from 'lucide-react';
+import { apiClient } from '../../api/axios';
 import { useAdminMockStore } from '../../store/adminMockStore';
+import { DEFAULT_ROSE_CONFIG } from '../../utils/siteThemeDefaults';
+import { getThemeIcon } from '../common/StyledControls';
 
 const CURRENT_YEAR = 2026;
 
+const GRID_CLASS_BY_COUNT = {
+  1: 'lg:grid-cols-1',
+  2: 'lg:grid-cols-2',
+  3: 'lg:grid-cols-3',
+  4: 'lg:grid-cols-4',
+};
+
+function extractSafeMapSrc(input) {
+  const raw = String(input || '').trim();
+  if (!raw) return '';
+  const match = raw.match(/src\s*=\s*["']([^"']+)["']/i);
+  const candidate = match ? match[1].trim() : raw;
+  try {
+    const parsed = new URL(candidate);
+    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+      return parsed.toString();
+    }
+  } catch {
+    return '';
+  }
+  return '';
+}
+
+function RosePaymentBadge({ id }) {
+  const key = String(id || '').toLowerCase();
+  switch (key) {
+    case 'bkash':
+      return (
+        <span className="inline-flex h-7 items-center gap-1 rounded-md bg-white px-2 text-[10px] font-extrabold text-[#D12053] shadow-2xs">
+          <svg viewBox="0 0 20 20" className="h-3.5 w-3.5 shrink-0" fill="#E2136E" aria-hidden="true">
+            <path d="M10 1 4 9.5 11.2 12 10 1Zm1.6 11.8L4.2 10.3l2.2 6.8L11.6 12.8Zm.8-1L16 9l-2.3-4.6L12.4 11.8Z" />
+          </svg>
+          <span>bKash</span>
+        </span>
+      );
+    case 'nagad':
+      return (
+        <span className="inline-flex h-7 items-center gap-1 rounded-md bg-white px-2 text-[10px] font-extrabold text-[#EC1C24] shadow-2xs">
+          <svg viewBox="0 0 20 20" className="h-3.5 w-3.5 shrink-0" aria-hidden="true">
+            <circle cx="10" cy="10" r="8" fill="#F7941D" />
+            <circle cx="10" cy="10" r="4.5" fill="#EC1C24" />
+          </svg>
+          <span>Nagad</span>
+        </span>
+      );
+    case 'rocket':
+      return (
+        <span className="inline-flex h-7 items-center gap-1 rounded-md bg-white px-2 text-[10px] font-extrabold text-[#8C3494] shadow-2xs">
+          <svg viewBox="0 0 20 20" className="h-3.5 w-3.5 shrink-0" fill="#8C3494" aria-hidden="true">
+            <path d="M10 2c3.2 2.2 4.5 6 4.5 9.2L12 13.5v3l-2-1.2-2 1.2v-3L5.5 11.2C5.5 8 6.8 4.2 10 2Z" />
+          </svg>
+          <span>Rocket</span>
+        </span>
+      );
+    case 'visa':
+      return (
+        <span className="inline-flex h-7 items-center rounded-md bg-white px-2.5 text-[11px] font-black italic tracking-tight text-[#1A1F71] shadow-2xs">
+          VISA
+        </span>
+      );
+    case 'mastercard':
+      return (
+        <span className="inline-flex h-7 items-center gap-1 rounded-md bg-white px-2 text-[9.5px] font-bold text-slate-800 shadow-2xs">
+          <svg viewBox="0 0 24 16" className="h-3.5 w-5 shrink-0" aria-hidden="true">
+            <circle cx="9" cy="8" r="6" fill="#EB001B" />
+            <circle cx="15" cy="8" r="6" fill="#F79E1B" fillOpacity="0.9" />
+          </svg>
+          <span>Master</span>
+        </span>
+      );
+    case 'sslcommerz':
+      return (
+        <span className="inline-flex h-7 items-center rounded-md bg-white px-2 text-[9.5px] font-extrabold text-[#0055A5] shadow-2xs">
+          SSLCommerz
+        </span>
+      );
+    case 'cod':
+    default:
+      return (
+        <span className="inline-flex h-7 items-center gap-1 rounded-md bg-white px-2 text-[10px] font-extrabold text-[#272023] shadow-2xs">
+          <Truck className="h-3 w-3 shrink-0 text-[#BA566F]" />
+          <span>COD</span>
+        </span>
+      );
+  }
+}
+
 export function Footer() {
   const storeName = useAdminMockStore((s) => s.generalSettings?.storeName || 'Maison Rose');
+  const globalLogoUrl = useAdminMockStore((s) => s.generalSettings?.logoUrl || '');
+  const def = useAdminMockStore((s) => s.siteThemeConfig?.default) || DEFAULT_ROSE_CONFIG;
+
+  const { data: cmsBootstrap } = useQuery({
+    queryKey: ['cms', 'public', 'bootstrap'],
+    queryFn: async () => {
+      try {
+        const { data } = await apiClient.get('/cms/public/bootstrap');
+        return data?.data || null;
+      } catch {
+        return null;
+      }
+    },
+    staleTime: 60 * 1000,
+  });
+
+  const bgStart = def.footerBgColor || '#272023';
+  const bgEnd = def.footerBgEndColor || '#1A1316';
+  const headingColor = def.footerHeadingColor || '#FFFFFF';
+  const textColor = def.footerTextColor || '#FAF8F6';
+  const mutedColor = def.footerMutedColor || '#CFC5C9';
+  const hoverColor = def.footerLinkHoverColor || '#E89AB0';
+  const borderColor = def.footerBorderColor || 'rgba(250,248,246,0.15)';
+
+  const rawCols =
+    Array.isArray(def.footerColumns) && def.footerColumns.length > 0
+      ? def.footerColumns
+      : DEFAULT_ROSE_CONFIG.footerColumns;
+  const colCount = Math.max(1, Math.min(4, Number(def.footerColumnsCount) || rawCols.length));
+  const columns = rawCols.slice(0, colCount);
+  const gridColsClass = GRID_CLASS_BY_COUNT[columns.length] || 'lg:grid-cols-4';
+
+  const bottomAlign = def.footerBottomAlign || 'between';
+  const bottomAlignClass =
+    bottomAlign === 'center'
+      ? 'flex-col items-center text-center'
+      : bottomAlign === 'left'
+      ? 'flex-col items-start text-left'
+      : bottomAlign === 'right'
+      ? 'flex-col items-end text-right'
+      : 'flex-col items-center justify-between text-center sm:flex-row sm:text-left';
+
+  const resolveMenuLinks = (col) => {
+    const loc = col.menuLocation || 'CUSTOM';
+    if (loc !== 'CUSTOM' && Array.isArray(cmsBootstrap?.menus?.[loc]?.items) && cmsBootstrap.menus[loc].items.length > 0) {
+      return cmsBootstrap.menus[loc].items.map((item) => ({
+        label: item.label,
+        url: item.url || item.href || '/',
+      }));
+    }
+    return Array.isArray(col.links) ? col.links : [];
+  };
 
   return (
-    <footer className="mt-auto border-t border-line bg-gradient-to-b from-ink via-[#281E22] to-[#1A1316] text-canvas antialiased">
+    <footer
+      className="mt-auto border-t antialiased"
+      style={{
+        background: `linear-gradient(to bottom, ${bgStart}, ${bgEnd})`,
+        borderColor,
+        color: textColor,
+      }}
+    >
       <div className="mx-auto max-w-7xl px-4 pb-12 pt-12 sm:px-6 lg:px-8">
-        <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="space-y-3">
-            <Link to="/" className="font-serif text-2xl font-semibold tracking-tight text-canvas">
-              {storeName}
-            </Link>
-            <p className="text-sm leading-relaxed text-canvas/75">
-              Curated essentials and modern living collections delivered swiftly across Bangladesh.
-            </p>
-          </div>
+        <div className={`grid gap-10 sm:grid-cols-2 ${gridColsClass}`}>
+          {columns.map((col, idx) => {
+            const type = col.type || 'menu';
 
-          <div className="space-y-3">
-            <h4 className="text-xs font-semibold uppercase tracking-wider text-canvas/60">Explore</h4>
-            <ul className="space-y-2.5 text-sm text-canvas/85">
-              <li><Link to="/shop" className="transition hover:text-rose-brand">Shop All Products</Link></li>
-              <li><Link to="/campaigns" className="transition hover:text-rose-brand">Offers &amp; Campaigns</Link></li>
-              <li><Link to="/wishlist" className="transition hover:text-rose-brand">Saved Wishlist</Link></li>
-              <li><Link to="/track-order" className="transition hover:text-rose-brand">Track Your Order</Link></li>
-            </ul>
-          </div>
+            if (type === 'brand') {
+              const useSiteLogo = col.useSiteLogo !== false;
+              const effectiveLogo = useSiteLogo ? globalLogoUrl : (col.logoUrl || '');
+              const maxH = Math.max(20, Math.min(90, Number(col.logoMaxHeight) || 40));
+              return (
+                <div key={col.id || idx} className="space-y-3">
+                  <Link to="/" className="inline-flex items-center">
+                    {effectiveLogo ? (
+                      <img
+                        src={effectiveLogo}
+                        alt={storeName}
+                        style={{ maxHeight: `${maxH}px` }}
+                        className="w-auto max-w-[180px] object-contain"
+                      />
+                    ) : (
+                      <span
+                        className="font-serif text-2xl font-semibold tracking-tight"
+                        style={{ color: headingColor }}
+                      >
+                        {storeName}
+                      </span>
+                    )}
+                  </Link>
+                  {col.description && (
+                    <p className="text-sm leading-relaxed" style={{ color: mutedColor }}>
+                      {col.description}
+                    </p>
+                  )}
+                  <div className="space-y-1.5 text-xs" style={{ color: mutedColor }}>
+                    {col.hotline && (
+                      <a href={`tel:${col.hotline.replace(/\s+/g, '')}`} className="flex items-center gap-2 transition hover:opacity-80">
+                        <Phone className="h-3.5 w-3.5 shrink-0" style={{ color: hoverColor }} />
+                        <span>{col.hotline}</span>
+                      </a>
+                    )}
+                    {col.email && (
+                      <a href={`mailto:${col.email}`} className="flex items-center gap-2 transition hover:opacity-80">
+                        <Mail className="h-3.5 w-3.5 shrink-0" style={{ color: hoverColor }} />
+                        <span>{col.email}</span>
+                      </a>
+                    )}
+                    {col.address && (
+                      <p className="flex items-start gap-2">
+                        <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0" style={{ color: hoverColor }} />
+                        <span>{col.address}</span>
+                      </p>
+                    )}
+                  </div>
+                </div>
+              );
+            }
 
-          <div className="space-y-3">
-            <h4 className="text-xs font-semibold uppercase tracking-wider text-canvas/60">Account</h4>
-            <ul className="space-y-2.5 text-sm text-canvas/85">
-              <li><Link to="/account" className="transition hover:text-rose-brand">My Account</Link></li>
-              <li><Link to="/login" className="transition hover:text-rose-brand">Sign In</Link></li>
-              <li><Link to="/register" className="transition hover:text-rose-brand">Create Account</Link></li>
-            </ul>
-          </div>
+            if (type === 'payments') {
+              const methods = Array.isArray(col.methods) ? col.methods : [];
+              const customBadges = Array.isArray(col.customBadges) ? col.customBadges.filter((b) => b?.imageUrl) : [];
+              return (
+                <div key={col.id || idx} className="space-y-3">
+                  {col.title && (
+                    <h4
+                      className="text-xs font-semibold uppercase tracking-wider"
+                      style={{ color: headingColor }}
+                    >
+                      {col.title}
+                    </h4>
+                  )}
+                  {col.description && (
+                    <p className="text-sm leading-relaxed" style={{ color: mutedColor }}>
+                      {col.description}
+                    </p>
+                  )}
+                  {(methods.length > 0 || customBadges.length > 0) && (
+                    <div className="flex flex-wrap items-center gap-2 pt-1">
+                      {methods.map((m) => (
+                        <RosePaymentBadge key={m} id={m} />
+                      ))}
+                      {customBadges.map((b, bIdx) => (
+                        <img
+                          key={b.id || bIdx}
+                          src={b.imageUrl}
+                          alt={b.label || 'Payment badge'}
+                          className="h-auto max-h-[36px] w-auto rounded object-contain bg-white/95 p-0.5"
+                        />
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            }
 
-          <div className="space-y-3">
-            <h4 className="text-xs font-semibold uppercase tracking-wider text-canvas/60">Payments &amp; Delivery</h4>
-            <p className="text-sm leading-relaxed text-canvas/75">
-              Cash on Delivery nationwide &amp; verified online checkout via bKash, Nagad, and SSLCommerz (Visa / Mastercard).
-            </p>
-          </div>
+            if (type === 'icon-list') {
+              const items = Array.isArray(col.items) ? col.items : [];
+              return (
+                <div key={col.id || idx} className="space-y-3">
+                  {col.title && (
+                    <h4
+                      className="text-xs font-semibold uppercase tracking-wider"
+                      style={{ color: headingColor }}
+                    >
+                      {col.title}
+                    </h4>
+                  )}
+                  <ul className="space-y-2.5 text-sm" style={{ color: mutedColor }}>
+                    {items.map((it, iIdx) => {
+                      const Icon = getThemeIcon(it.icon || 'CheckCircle2', CheckCircle2);
+                      const content = (
+                        <span className="flex items-start gap-2 transition hover:opacity-85">
+                          {Icon && <Icon className="mt-0.5 h-4 w-4 shrink-0" style={{ color: hoverColor }} />}
+                          <span>{it.text}</span>
+                        </span>
+                      );
+                      return (
+                        <li key={it.id || iIdx}>
+                          {it.url ? (
+                            /^https?:\/\//i.test(it.url) ? (
+                              <a href={it.url} target="_blank" rel="noopener noreferrer">
+                                {content}
+                              </a>
+                            ) : (
+                              <Link to={it.url}>{content}</Link>
+                            )
+                          ) : (
+                            content
+                          )}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              );
+            }
+
+            if (type === 'map') {
+              const src = extractSafeMapSrc(col.mapUrl);
+              return (
+                <div key={col.id || idx} className="space-y-3">
+                  {col.title && (
+                    <h4
+                      className="text-xs font-semibold uppercase tracking-wider"
+                      style={{ color: headingColor }}
+                    >
+                      {col.title}
+                    </h4>
+                  )}
+                  {src ? (
+                    <div className="overflow-hidden rounded-xl border" style={{ borderColor }}>
+                      <iframe
+                        src={src}
+                        title={col.title || 'Location Map'}
+                        loading="lazy"
+                        className="h-44 w-full border-0"
+                        referrerPolicy="no-referrer-when-downgrade"
+                      />
+                    </div>
+                  ) : (
+                    <p className="text-xs" style={{ color: mutedColor }}>
+                      Add a Google Maps embed URL in Footer Customizer.
+                    </p>
+                  )}
+                </div>
+              );
+            }
+
+            // Default: 'menu'
+            const links = resolveMenuLinks(col);
+            return (
+              <div key={col.id || idx} className="space-y-3">
+                {col.title && (
+                  <h4
+                    className="text-xs font-semibold uppercase tracking-wider"
+                    style={{ color: headingColor }}
+                  >
+                    {col.title}
+                  </h4>
+                )}
+                <ul className="space-y-2.5 text-sm">
+                  {links.map((lnk, lIdx) => {
+                    const url = lnk.url || '/';
+                    const isExternal = /^https?:\/\//i.test(url);
+                    return (
+                      <li key={lIdx}>
+                        {isExternal ? (
+                          <a
+                            href={url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="transition"
+                            style={{ color: textColor }}
+                            onMouseEnter={(e) => { e.currentTarget.style.color = hoverColor; }}
+                            onMouseLeave={(e) => { e.currentTarget.style.color = textColor; }}
+                          >
+                            {lnk.label}
+                          </a>
+                        ) : (
+                          <Link
+                            to={url}
+                            className="transition"
+                            style={{ color: textColor }}
+                            onMouseEnter={(e) => { e.currentTarget.style.color = hoverColor; }}
+                            onMouseLeave={(e) => { e.currentTarget.style.color = textColor; }}
+                          >
+                            {lnk.label}
+                          </Link>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            );
+          })}
         </div>
 
-        <div className="mt-10 flex flex-col items-center justify-between gap-3 border-t border-canvas/15 pt-6 text-xs text-canvas/60 sm:flex-row">
-          <p>&copy; {CURRENT_YEAR} {storeName}. All rights reserved.</p>
-          <p>Fast Delivery Across Bangladesh</p>
+        <div
+          className={`mt-10 flex gap-3 border-t pt-6 text-xs ${bottomAlignClass}`}
+          style={{ borderColor, color: mutedColor }}
+        >
+          <p>{def.footerBottomLeftText?.trim() || `© ${CURRENT_YEAR} ${storeName}. All rights reserved.`}</p>
+          {def.footerBottomRightText?.trim() && <p>{def.footerBottomRightText}</p>}
         </div>
       </div>
     </footer>

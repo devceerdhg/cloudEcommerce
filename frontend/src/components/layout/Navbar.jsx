@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -11,16 +11,69 @@ import {
   X,
   PackageCheck,
   LayoutDashboard,
+  ChevronDown,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { categoryApi } from '../../api/category.api';
+import { apiClient } from '../../api/axios';
 import { useAuthStore } from '../../store/authStore';
 import { useCartStore } from '../../store/cartStore';
 import { useWishlistStore } from '../../store/wishlistStore';
 import { useAdminMockStore } from '../../store/adminMockStore';
 import { useTranslation } from '../../store/i18nStore';
+import { DEFAULT_ROSE_CONFIG } from '../../utils/siteThemeDefaults';
 import { firstAllowedAdminRoute, isBackofficeUser } from '../../utils/permissions';
 import { LanguageSwitcher } from '../common/LanguageSwitcher';
+import { getThemeIcon } from '../common/StyledControls';
+
+const DEFAULT_ANNOUNCEMENT =
+  'Free delivery over ৳2,500 · Cash on Delivery nationwide · Code ROSE10';
+
+function hexToRgba(hex, alpha = 0.95) {
+  if (!hex || typeof hex !== 'string') return undefined;
+  const trimmed = hex.trim();
+  if (/^rgba?\(/i.test(trimmed)) return trimmed;
+  const raw = trimmed.replace('#', '');
+  const full = raw.length === 3 ? raw.split('').map((c) => c + c).join('') : raw;
+  if (!/^[0-9a-f]{6}$/i.test(full)) return trimmed;
+  const r = parseInt(full.slice(0, 2), 16);
+  const g = parseInt(full.slice(2, 4), 16);
+  const b = parseInt(full.slice(4, 6), 16);
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
+function MenuLink({ item, className, style, onClick, onMouseEnter, onMouseLeave, children }) {
+  const url = item?.url || item?.href || '#';
+  const isExternal = /^https?:\/\//i.test(url);
+  if (isExternal) {
+    return (
+      <a
+        href={url}
+        target={item?.openInNewTab ? '_blank' : undefined}
+        rel={item?.openInNewTab ? 'noopener noreferrer' : undefined}
+        className={className}
+        style={style}
+        onClick={onClick}
+        onMouseEnter={onMouseEnter}
+        onMouseLeave={onMouseLeave}
+      >
+        {children || item?.label}
+      </a>
+    );
+  }
+  return (
+    <Link
+      to={url}
+      className={className}
+      style={style}
+      onClick={onClick}
+      onMouseEnter={onMouseEnter}
+      onMouseLeave={onMouseLeave}
+    >
+      {children || item?.label}
+    </Link>
+  );
+}
 
 export function Navbar({ onOpenSearch }) {
   const user = useAuthStore((s) => s.user);
@@ -31,12 +84,7 @@ export function Navbar({ onOpenSearch }) {
   const openDrawer = useCartStore((s) => s.openDrawer);
   const wishlistCount = useWishlistStore((s) => s.items.length);
   const cmsAnnouncementText = useAdminMockStore((s) => s.storefrontCms.announcementText);
-  const roseAnnouncement = useAdminMockStore((s) => s.siteThemeConfig?.default?.announcementText);
-  const announcementText =
-    roseAnnouncement &&
-    roseAnnouncement !== 'Free delivery over ৳2,500 · Cash on Delivery nationwide · Code ROSE10'
-      ? roseAnnouncement
-      : cmsAnnouncementText;
+  const def = useAdminMockStore((s) => s.siteThemeConfig?.default) || DEFAULT_ROSE_CONFIG;
   const storeName = useAdminMockStore((s) => s.generalSettings.storeName);
   const logoUrl = useAdminMockStore((s) => s.generalSettings.logoUrl);
   const { t } = useTranslation();
@@ -44,7 +92,32 @@ export function Navbar({ onOpenSearch }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [headerHidden, setHeaderHidden] = useState(false);
+  const [openDropdownId, setOpenDropdownId] = useState(null);
+  const lastScrollY = useRef(0);
   const navigate = useNavigate();
+
+  const headerBehavior = def.headerBehavior || 'sticky';
+
+  useEffect(() => {
+    if (headerBehavior !== 'semi-sticky') {
+      setHeaderHidden(false);
+      return;
+    }
+    const onScroll = () => {
+      const y = window.scrollY || 0;
+      if (searchOpen || mobileMenuOpen) {
+        setHeaderHidden(false);
+      } else if (y > 110 && y > lastScrollY.current + 6) {
+        setHeaderHidden(true);
+      } else if (y < lastScrollY.current - 6 || y <= 80) {
+        setHeaderHidden(false);
+      }
+      lastScrollY.current = y;
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, [headerBehavior, searchOpen, mobileMenuOpen]);
 
   const { data: categories = [] } = useQuery({
     queryKey: ['categories'],
@@ -52,9 +125,37 @@ export function Navbar({ onOpenSearch }) {
     staleTime: 5 * 60_000,
   });
 
+  const navSource = def.headerNavSource || 'default';
+  const { data: cmsBootstrap } = useQuery({
+    queryKey: ['cms', 'public', 'bootstrap'],
+    queryFn: async () => {
+      try {
+        const { data } = await apiClient.get('/cms/public/bootstrap');
+        return data?.data || null;
+      } catch {
+        return null;
+      }
+    },
+    staleTime: 60 * 1000,
+    enabled: navSource !== 'default',
+  });
+
+  const customMenuItems =
+    navSource !== 'default' && Array.isArray(cmsBootstrap?.menus?.[navSource]?.items)
+      ? cmsBootstrap.menus[navSource].items
+      : [];
+
   const topCategories = categories
     .filter((c) => !c.parent && c.isActive !== false && c.slug)
     .slice(0, 4);
+
+  const announcementText =
+    def.announcementText && def.announcementText !== DEFAULT_ANNOUNCEMENT
+      ? def.announcementText
+      : cmsAnnouncementText || def.announcementText;
+
+  const showAnnouncement = def.showAnnouncementBar !== false && Boolean(announcementText);
+  const AnnouncementIcon = getThemeIcon(def.announcementIcon || 'none', null);
 
   const handleLogout = async () => {
     await logout();
@@ -71,20 +172,68 @@ export function Navbar({ onOpenSearch }) {
     setMobileMenuOpen(false);
   };
 
+  const navTextColor = def.headerNavTextColor || undefined;
+  const navHoverColor = def.headerNavHoverColor || def.primaryColor || '#BA566F';
+  const headerBg = def.headerBgColor || undefined;
+  const headerBorder = def.headerBorderColor || undefined;
+
   const navLinkClass = ({ isActive }) =>
     `text-xs font-semibold uppercase tracking-[0.13em] transition ${
-      isActive ? 'text-rose-brand' : 'text-ink-muted hover:text-ink'
+      isActive ? 'text-rose-brand' : 'hover:opacity-80'
     }`;
+
+  const headerPositionClass =
+    headerBehavior === 'regular'
+      ? 'relative z-40'
+      : `sticky top-0 z-40 transition-transform duration-300 ${
+          headerHidden ? '-translate-y-full' : 'translate-y-0'
+        }`;
+
+  const userAvatar = user?.avatar || user?.photoURL || user?.image || '';
+  const showUserPhoto = def.headerAccountShowPhoto !== false && Boolean(userAvatar);
+  const bagLabel = def.headerBagLabel?.trim() || t('nav.cart', 'Bag');
+  const bagShowLabel = def.headerBagShowLabel !== false;
+  const bagBg = def.headerBagBg || def.primaryColor || undefined;
+  const bagHoverBg = def.headerBagHoverBg || def.primaryDarkColor || undefined;
+  const bagText = def.headerBagTextColor || '#FFFFFF';
+  const bagBadgeBg = def.headerBagBadgeBg || def.inkColor || '#272023';
+  const bagBadgeText = def.headerBagBadgeText || '#FFFFFF';
+
+  const handleBagClick = () => {
+    if (def.headerBagAction === 'default-cart') {
+      navigate('/cart');
+    } else {
+      openDrawer();
+    }
+  };
 
   return (
     <>
-      {announcementText && (
-        <div className="bg-gradient-to-r from-ink via-[#3A1E27] to-ink px-4 py-1.5 text-center text-[11px] font-medium tracking-wider text-canvas">
-          {announcementText}
+      {showAnnouncement && (
+        <div
+          className="flex items-center justify-center gap-2 px-4 py-1.5 text-center text-[11px] font-medium tracking-wider"
+          style={{
+            backgroundColor: def.announcementBgColor || '#272023',
+            color: def.announcementTextColor || '#FAF8F6',
+          }}
+        >
+          {AnnouncementIcon && (
+            <AnnouncementIcon
+              className="h-3.5 w-3.5 shrink-0"
+              style={{ color: def.announcementIconColor || '#F9F0F2' }}
+            />
+          )}
+          <span>{announcementText}</span>
         </div>
       )}
 
-      <header className="sticky top-0 z-40 border-b border-line bg-canvas/95 backdrop-blur-md">
+      <header
+        className={`${headerPositionClass} border-b border-line backdrop-blur-md`}
+        style={{
+          backgroundColor: headerBg ? hexToRgba(headerBg, 0.95) : undefined,
+          borderColor: headerBorder || undefined,
+        }}
+      >
         <div className="mx-auto flex h-15 max-w-7xl items-center justify-between gap-3 px-4 sm:h-16 sm:px-6 lg:px-8">
           {/* Left: Brand Logo */}
           <div className="flex min-w-0 items-center">
@@ -121,33 +270,108 @@ export function Navbar({ onOpenSearch }) {
           </div>
 
           {/* Center: Desktop Nav */}
-          <nav className="hidden items-center gap-6 lg:flex">
-            <NavLink to="/" end className={navLinkClass}>
-              {t('nav.home', 'Home')}
-            </NavLink>
-            <NavLink to="/shop" className={navLinkClass}>
-              {t('nav.shop', 'Shop')}
-            </NavLink>
-            {topCategories.slice(0, 3).map((cat) => (
-              <NavLink
-                key={cat._id || cat.slug}
-                to={`/category/${cat.slug}`}
-                className={navLinkClass}
-              >
-                {cat.name}
-              </NavLink>
-            ))}
-            <NavLink to="/campaigns" className={navLinkClass}>
-              {t('nav.campaigns', 'Offers')}
-            </NavLink>
-            <NavLink to="/track-order" className={navLinkClass}>
-              {t('nav.trackOrder', 'Track Order')}
-            </NavLink>
+          <nav
+            className="hidden items-center gap-6 lg:flex"
+            style={{ color: navTextColor }}
+          >
+            {customMenuItems.length > 0 ? (
+              customMenuItems.map((item, idx) => {
+                const key = item.id || item._id || idx;
+                const children = Array.isArray(item.children) ? item.children : [];
+                if (children.length > 0) {
+                  const isOpen = openDropdownId === key;
+                  return (
+                    <div
+                      key={key}
+                      className="relative"
+                      onMouseEnter={() => setOpenDropdownId(key)}
+                      onMouseLeave={() => setOpenDropdownId(null)}
+                    >
+                      <button
+                        type="button"
+                        className="inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-[0.13em] transition"
+                        style={{ color: isOpen ? navHoverColor : navTextColor }}
+                        onClick={() => setOpenDropdownId(isOpen ? null : key)}
+                      >
+                        <span>{item.label}</span>
+                        <ChevronDown className={`h-3.5 w-3.5 transition ${isOpen ? 'rotate-180' : ''}`} />
+                      </button>
+                      {isOpen && (
+                        <div
+                          className="absolute left-0 top-full z-50 min-w-[200px] pt-2"
+                        >
+                          <div
+                            className="border p-1.5 shadow-lg"
+                            style={{
+                              backgroundColor: def.headerSubmenuBg || '#FFFFFF',
+                              borderColor: def.headerSubmenuBorderColor || '#E8E0E3',
+                              borderRadius: `${Number(def.headerSubmenuRadius ?? 14)}px`,
+                            }}
+                          >
+                            {children.map((child, cIdx) => (
+                              <MenuLink
+                                key={child.id || child._id || cIdx}
+                                item={child}
+                                onClick={() => setOpenDropdownId(null)}
+                                className="block rounded-lg px-3 py-2 text-xs font-semibold transition"
+                                style={{ color: def.headerSubmenuTextColor || '#272023' }}
+                                onMouseEnter={(e) => {
+                                  if (def.headerSubmenuHoverBg) e.currentTarget.style.backgroundColor = def.headerSubmenuHoverBg;
+                                }}
+                                onMouseLeave={(e) => {
+                                  e.currentTarget.style.backgroundColor = 'transparent';
+                                }}
+                              />
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  );
+                }
+                return (
+                  <MenuLink
+                    key={key}
+                    item={item}
+                    className="text-xs font-semibold uppercase tracking-[0.13em] transition"
+                    style={{ color: navTextColor }}
+                    onMouseEnter={(e) => { e.currentTarget.style.color = navHoverColor; }}
+                    onMouseLeave={(e) => { e.currentTarget.style.color = navTextColor || ''; }}
+                  />
+                );
+              })
+            ) : (
+              <>
+                <NavLink to="/" end className={navLinkClass}>
+                  {t('nav.home', 'Home')}
+                </NavLink>
+                <NavLink to="/shop" className={navLinkClass}>
+                  {t('nav.shop', 'Shop')}
+                </NavLink>
+                {topCategories.slice(0, 3).map((cat) => (
+                  <NavLink
+                    key={cat._id || cat.slug}
+                    to={`/category/${cat.slug}`}
+                    className={navLinkClass}
+                  >
+                    {cat.name}
+                  </NavLink>
+                ))}
+                <NavLink to="/campaigns" className={navLinkClass}>
+                  {t('nav.campaigns', 'Offers')}
+                </NavLink>
+                <NavLink to="/track-order" className={navLinkClass}>
+                  {t('nav.trackOrder', 'Track Order')}
+                </NavLink>
+              </>
+            )}
           </nav>
 
           {/* Right: Actions */}
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-            <LanguageSwitcher className="hidden sm:inline-flex" />
+            {def.headerShowLanguageSwitcher !== false && (
+              <LanguageSwitcher className="hidden sm:inline-flex" />
+            )}
 
             <button
               type="button"
@@ -156,7 +380,8 @@ export function Navbar({ onOpenSearch }) {
                 setSearchOpen((prev) => !prev);
               }}
               aria-label="Search products"
-              className="flex h-10 w-10 items-center justify-center rounded-full text-ink transition hover:bg-rose-tint hover:text-rose-brand"
+              className="flex h-10 w-10 items-center justify-center rounded-full transition hover:bg-rose-tint"
+              style={{ color: def.headerSearchIconColor || undefined }}
             >
               {searchOpen ? <X className="h-4 w-4" /> : <Search className="h-4 w-4" />}
             </button>
@@ -173,9 +398,17 @@ export function Navbar({ onOpenSearch }) {
                 )}
                 <Link
                   to="/account"
-                  className="flex h-10 items-center gap-2 rounded-full border border-line bg-white px-3.5 text-xs font-semibold text-ink transition hover:border-rose-brand"
+                  className="flex h-10 items-center gap-2 rounded-full border border-line bg-white px-3 text-xs font-semibold text-ink transition hover:border-rose-brand"
                 >
-                  <User className="h-3.5 w-3.5 text-rose-brand" />
+                  {showUserPhoto ? (
+                    <img
+                      src={userAvatar}
+                      alt={user?.name || 'Account'}
+                      className="h-6 w-6 rounded-full object-cover"
+                    />
+                  ) : (
+                    <User className="h-3.5 w-3.5 text-rose-brand" />
+                  )}
                   <span className="max-w-[96px] truncate">{user?.name}</span>
                 </Link>
                 <button
@@ -197,33 +430,53 @@ export function Navbar({ onOpenSearch }) {
               </Link>
             )}
 
-            <Link
-              to="/wishlist"
-              aria-label="Wishlist"
-              className="relative hidden h-10 w-10 items-center justify-center rounded-full text-ink transition hover:bg-rose-tint hover:text-rose-brand sm:flex"
-            >
-              <Heart className="h-4 w-4" />
-              {wishlistCount > 0 && (
-                <span className="absolute right-1 top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-brand px-1 text-[10px] font-bold text-white">
-                  {wishlistCount}
-                </span>
-              )}
-            </Link>
+            {def.headerShowWishlist !== false && (
+              <Link
+                to="/wishlist"
+                aria-label="Wishlist"
+                className="relative hidden h-10 w-10 items-center justify-center rounded-full transition hover:bg-rose-tint sm:flex"
+                style={{ color: def.headerWishlistIconColor || undefined }}
+              >
+                <Heart className="h-4 w-4" />
+                {wishlistCount > 0 && (
+                  <span
+                    className="absolute right-1 top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full px-1 text-[10px] font-bold text-white"
+                    style={{ backgroundColor: def.headerWishlistBadgeBg || '#BA566F' }}
+                  >
+                    {wishlistCount}
+                  </span>
+                )}
+              </Link>
+            )}
 
             <button
               key={`desktop-bag-${cartBumpKey}`}
               type="button"
               data-cart-target="true"
-              onClick={openDrawer}
+              onClick={handleBagClick}
               aria-label="Open bag"
-              className={`relative hidden h-10 items-center gap-1.5 rounded-full bg-gradient-to-r from-rose-brand to-rose-deep px-4 text-xs font-semibold text-white shadow-xs transition hover:from-rose-deep hover:to-ink md:flex ${
+              className={`relative hidden h-10 items-center gap-1.5 rounded-full px-4 text-xs font-semibold shadow-xs transition hover:opacity-95 md:flex ${
                 cartBumpKey > 0 ? 'animate-cart-bump' : ''
               }`}
+              style={{
+                backgroundColor: bagBg,
+                color: bagText,
+                border: def.headerBagBorderColor ? `1px solid ${def.headerBagBorderColor}` : undefined,
+              }}
+              onMouseEnter={(e) => {
+                if (bagHoverBg) e.currentTarget.style.backgroundColor = bagHoverBg;
+              }}
+              onMouseLeave={(e) => {
+                if (bagBg) e.currentTarget.style.backgroundColor = bagBg;
+              }}
             >
               <ShoppingBag strokeWidth={1.5} className="h-4 w-4" />
-              <span>{t('nav.cart', 'Bag')}</span>
+              {bagShowLabel && <span>{bagLabel}</span>}
               {itemCount > 0 && (
-                <span className="flex h-5 min-w-[20px] items-center justify-center rounded-full bg-ink px-1.5 text-[10px] font-bold text-white">
+                <span
+                  className="flex h-5 min-w-[20px] items-center justify-center rounded-full px-1.5 text-[10px] font-bold"
+                  style={{ backgroundColor: bagBadgeBg, color: bagBadgeText }}
+                >
                   {itemCount}
                 </span>
               )}
@@ -273,18 +526,27 @@ export function Navbar({ onOpenSearch }) {
             className="animate-backdrop-in fixed inset-0 bg-ink/45 backdrop-blur-xs"
             onClick={() => setMobileMenuOpen(false)}
           />
-          <div className="animate-drawer-right relative ml-auto flex h-full w-80 max-w-[88vw] flex-col bg-canvas p-5 shadow-2xl">
-            <div className="flex items-center justify-between gap-2 border-b border-line pb-3.5">
-              <span className="truncate font-serif text-lg font-semibold text-ink">
-                {storeName || 'Maison Rose'}
+          <div
+            className="animate-drawer-right relative ml-auto flex h-full w-80 max-w-[88vw] flex-col p-5 shadow-2xl"
+            style={{
+              backgroundColor: def.mobileDrawerBg || '#FAF8F6',
+              color: def.mobileDrawerTextColor || '#272023',
+            }}
+          >
+            <div
+              className="flex items-center justify-between gap-2 border-b pb-3.5"
+              style={{ borderColor: def.mobileDrawerBorderColor || '#E8E0E3' }}
+            >
+              <span className="truncate font-serif text-lg font-semibold">
+                {def.mobileDrawerTitle?.trim() || storeName || 'Maison Rose'}
               </span>
               <div className="flex items-center gap-1.5">
-                <LanguageSwitcher />
+                {def.headerShowLanguageSwitcher !== false && <LanguageSwitcher />}
                 <button
                   type="button"
                   onClick={() => setMobileMenuOpen(false)}
                   aria-label="Close menu"
-                  className="flex h-10 w-10 items-center justify-center rounded-full text-ink hover:bg-rose-tint"
+                  className="flex h-10 w-10 items-center justify-center rounded-full hover:opacity-75"
                 >
                   <X className="h-5 w-5" />
                 </button>
@@ -306,64 +568,89 @@ export function Navbar({ onOpenSearch }) {
             </form>
 
             <div className="mt-4 flex flex-1 flex-col gap-1 overflow-y-auto">
-              <Link
-                to="/"
-                onClick={() => setMobileMenuOpen(false)}
-                className="flex min-h-[44px] items-center rounded-xl px-3.5 text-sm font-semibold text-ink transition hover:bg-rose-tint hover:text-rose-brand"
-              >
-                {t('nav.home', 'Home')}
-              </Link>
-              <Link
-                to="/shop"
-                onClick={() => setMobileMenuOpen(false)}
-                className="flex min-h-[44px] items-center rounded-xl px-3.5 text-sm font-semibold text-ink transition hover:bg-rose-tint hover:text-rose-brand"
-              >
-                {t('nav.shop', 'Shop')}
-              </Link>
+              {customMenuItems.length > 0 ? (
+                customMenuItems.map((item, idx) => (
+                  <div key={item.id || item._id || idx} className="space-y-0.5">
+                    <MenuLink
+                      item={item}
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="flex min-h-[44px] items-center rounded-xl px-3.5 text-sm font-semibold transition"
+                    />
+                    {Array.isArray(item.children) &&
+                      item.children.map((child, cIdx) => (
+                        <MenuLink
+                          key={child.id || child._id || cIdx}
+                          item={child}
+                          onClick={() => setMobileMenuOpen(false)}
+                          className="flex min-h-[40px] items-center rounded-xl px-3.5 pl-7 text-sm font-medium opacity-80 transition"
+                        />
+                      ))}
+                  </div>
+                ))
+              ) : (
+                <>
+                  <Link
+                    to="/"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="flex min-h-[44px] items-center rounded-xl px-3.5 text-sm font-semibold transition hover:bg-rose-tint hover:text-rose-brand"
+                  >
+                    {t('nav.home', 'Home')}
+                  </Link>
+                  <Link
+                    to="/shop"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="flex min-h-[44px] items-center rounded-xl px-3.5 text-sm font-semibold transition hover:bg-rose-tint hover:text-rose-brand"
+                  >
+                    {t('nav.shop', 'Shop')}
+                  </Link>
 
-              {topCategories.map((cat) => (
+                  {topCategories.map((cat) => (
+                    <Link
+                      key={cat._id || cat.slug}
+                      to={`/category/${cat.slug}`}
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="flex min-h-[42px] items-center rounded-xl px-3.5 pl-6 text-sm font-medium opacity-80 transition hover:bg-rose-tint hover:text-rose-brand"
+                    >
+                      {cat.name}
+                    </Link>
+                  ))}
+
+                  <Link
+                    to="/campaigns"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="flex min-h-[44px] items-center rounded-xl px-3.5 text-sm font-semibold transition hover:bg-rose-tint hover:text-rose-brand"
+                  >
+                    {t('nav.campaigns', 'Offers')}
+                  </Link>
+
+                  <Link
+                    to="/track-order"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="flex min-h-[44px] items-center gap-2 rounded-xl px-3.5 text-sm font-semibold transition hover:bg-rose-tint hover:text-rose-brand"
+                  >
+                    <PackageCheck className="h-4 w-4 text-rose-brand" />
+                    <span>{t('nav.trackOrder', 'Track Order')}</span>
+                  </Link>
+                </>
+              )}
+
+              {def.headerShowWishlist !== false && (
                 <Link
-                  key={cat._id || cat.slug}
-                  to={`/category/${cat.slug}`}
+                  to="/wishlist"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="flex min-h-[42px] items-center rounded-xl px-3.5 pl-6 text-sm font-medium text-ink-muted transition hover:bg-rose-tint hover:text-rose-brand"
+                  className="flex min-h-[44px] items-center justify-between rounded-xl px-3.5 text-sm font-semibold transition hover:bg-rose-tint hover:text-rose-brand"
                 >
-                  {cat.name}
-                </Link>
-              ))}
-
-              <Link
-                to="/campaigns"
-                onClick={() => setMobileMenuOpen(false)}
-                className="flex min-h-[44px] items-center rounded-xl px-3.5 text-sm font-semibold text-ink transition hover:bg-rose-tint hover:text-rose-brand"
-              >
-                {t('nav.campaigns', 'Offers')}
-              </Link>
-
-              <Link
-                to="/track-order"
-                onClick={() => setMobileMenuOpen(false)}
-                className="flex min-h-[44px] items-center gap-2 rounded-xl px-3.5 text-sm font-semibold text-ink transition hover:bg-rose-tint hover:text-rose-brand"
-              >
-                <PackageCheck className="h-4 w-4 text-rose-brand" />
-                <span>{t('nav.trackOrder', 'Track Order')}</span>
-              </Link>
-
-              <Link
-                to="/wishlist"
-                onClick={() => setMobileMenuOpen(false)}
-                className="flex min-h-[44px] items-center justify-between rounded-xl px-3.5 text-sm font-semibold text-ink transition hover:bg-rose-tint hover:text-rose-brand"
-              >
-                <span className="flex items-center gap-2">
-                  <Heart className="h-4 w-4 text-rose-brand" />
-                  {t('nav.wishlist', 'Wishlist')}
-                </span>
-                {wishlistCount > 0 && (
-                  <span className="rounded-full bg-rose-tint px-2 py-0.5 text-xs font-bold text-rose-brand">
-                    {wishlistCount}
+                  <span className="flex items-center gap-2">
+                    <Heart className="h-4 w-4 text-rose-brand" />
+                    {t('nav.wishlist', 'Wishlist')}
                   </span>
-                )}
-              </Link>
+                  {wishlistCount > 0 && (
+                    <span className="rounded-full bg-rose-tint px-2 py-0.5 text-xs font-bold text-rose-brand">
+                      {wishlistCount}
+                    </span>
+                  )}
+                </Link>
+              )}
 
               {isBackofficeUser(user) && (
                 <Link
@@ -377,7 +664,10 @@ export function Navbar({ onOpenSearch }) {
               )}
             </div>
 
-            <div className="border-t border-line pt-4">
+            <div
+              className="border-t pt-4"
+              style={{ borderColor: def.mobileDrawerBorderColor || '#E8E0E3' }}
+            >
               {isAuthenticated ? (
                 <div className="space-y-2">
                   <Link
@@ -385,7 +675,11 @@ export function Navbar({ onOpenSearch }) {
                     onClick={() => setMobileMenuOpen(false)}
                     className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full border border-line bg-white text-sm font-semibold text-ink"
                   >
-                    <User className="h-4 w-4 text-rose-brand" />
+                    {showUserPhoto ? (
+                      <img src={userAvatar} alt="" className="h-5 w-5 rounded-full object-cover" />
+                    ) : (
+                      <User className="h-4 w-4 text-rose-brand" />
+                    )}
                     <span className="max-w-[180px] truncate">{user?.name}</span>
                   </Link>
                   <button

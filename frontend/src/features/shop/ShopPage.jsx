@@ -28,6 +28,7 @@ import {
   DEFAULT_MARKETPLACE_CONFIG,
   DEFAULT_MINT_CONFIG,
   DEFAULT_ORGANIC_CONFIG,
+  DEFAULT_ROSE_CONFIG,
 } from '../../utils/siteThemeDefaults';
 
 export function ShopPage() {
@@ -51,6 +52,8 @@ export function ShopPage() {
   const mnt = useAdminMockStore((s) => s.siteThemeConfig?.mint) || DEFAULT_MINT_CONFIG;
   const ctr = useAdminMockStore((s) => s.siteThemeConfig?.citrus) || DEFAULT_CITRUS_CONFIG;
   const hrv = useAdminMockStore((s) => s.siteThemeConfig?.harvest) || DEFAULT_HARVEST_CONFIG;
+  const def = useAdminMockStore((s) => s.siteThemeConfig?.default) || DEFAULT_ROSE_CONFIG;
+  const isRose = effectiveTheme === 'default';
   const isMarketplace = effectiveTheme === 'marketplace';
   const isMint = effectiveTheme === 'mint';
   const isCitrus = effectiveTheme === 'citrus';
@@ -73,8 +76,8 @@ export function ShopPage() {
     minPrice: searchParams.get('minPrice') || '',
     maxPrice: searchParams.get('maxPrice') || '',
     inStock: searchParams.get('inStock') || (isCitrus && ctr.archiveDefaultInStockOnly ? 'true' : ''),
-    sort: searchParams.get('sort') || (isCitrus ? ctr.archiveDefaultSort || 'newest' : 'newest'),
-    order: searchParams.get('order') || (isCitrus ? ctr.archiveDefaultOrder || 'desc' : undefined),
+    sort: searchParams.get('sort') || (isCitrus ? ctr.archiveDefaultSort || 'newest' : isRose ? def.archiveDefaultSort || 'newest' : 'newest'),
+    order: searchParams.get('order') || (isCitrus ? ctr.archiveDefaultOrder || 'desc' : isRose ? def.archiveDefaultSortDir || 'desc' : undefined),
     limit: isCitrus ? Math.max(4, Math.min(48, Number(ctr.archiveProductsPerPage) || 12)) : 12,
   };
 
@@ -191,6 +194,16 @@ export function ShopPage() {
         : Number(ctr.archiveColumns) === 5
           ? 'grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 sm:gap-4'
           : 'grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-4 sm:gap-5'
+    : isRose
+    ? `grid ${Number(def.archiveGridColsMobile) === 1 ? 'grid-cols-1' : 'grid-cols-2'} gap-3 sm:grid-cols-3 ${
+        Number(def.archiveGridColsDesktop) === 2
+          ? 'lg:grid-cols-2'
+          : Number(def.archiveGridColsDesktop) === 3
+            ? 'lg:grid-cols-3'
+            : Number(def.archiveGridColsDesktop) === 5
+              ? 'lg:grid-cols-5'
+              : 'lg:grid-cols-4'
+      }`
     : 'grid grid-cols-2 gap-3.5 sm:gap-6 xl:grid-cols-3';
 
   return (
@@ -1272,14 +1285,15 @@ export function ShopPage() {
             <div className="absolute inset-0 bg-gradient-to-r from-ink/85 via-ink/50 to-transparent" />
             <div className="absolute inset-0 flex flex-col justify-center px-6 text-canvas sm:px-10">
               <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-rose-tint">
-                {catalogEyebrow}
+                {(isRose && def.archiveEyebrow) || catalogEyebrow}
               </p>
               <h1 className="mt-1 font-serif text-3xl font-semibold sm:text-4xl">
-                {activeCategory?.name || 'All Products'}
+                {activeCategory?.name || (isRose && def.archiveTitle) || 'All Products'}
               </h1>
               <p className="mt-1 text-xs text-canvas/80">
-                {pagination.total} {pagination.total === 1 ? 'item' : 'items'}
-                {filters.q ? ` matching "${filters.q}"` : ''}
+                {isRose && def.archiveSubtitle
+                  ? def.archiveSubtitle
+                  : `${pagination.total} ${pagination.total === 1 ? 'item' : 'items'}${filters.q ? ` matching "${filters.q}"` : ''}`}
               </p>
             </div>
           </div>
@@ -1293,32 +1307,67 @@ export function ShopPage() {
               <SlidersHorizontal className="h-3.5 w-3.5 text-rose-brand" /> Filters
             </button>
 
-            <CustomSelect
-              variant="pill"
-              value={filters.sort}
-              onChange={(sort) => updateFilters({ sort })}
-              className="flex-1 sm:w-52 sm:flex-none"
-              options={[
-                { value: 'newest', label: 'Newest Arrivals' },
-                { value: 'popular', label: 'Most Popular' },
-                { value: 'price_asc', label: 'Price: Low to High' },
-                { value: 'price_desc', label: 'Price: High to Low' },
-                { value: 'rating', label: 'Top Rated' },
-              ]}
-            />
+            {(!isRose || def.archiveShowSortDropdown !== false) && (
+              <div className="flex flex-1 items-center gap-1.5 sm:flex-none">
+                <CustomSelect
+                  variant="pill"
+                  value={filters.sort}
+                  onChange={(sort) => updateFilters({ sort })}
+                  className="flex-1 sm:w-52 sm:flex-none"
+                  options={[
+                    { value: 'newest', label: 'Newest Arrivals' },
+                    { value: 'popular', label: 'Most Popular' },
+                    { value: 'price_asc', label: 'Price: Low to High' },
+                    { value: 'price_desc', label: 'Price: High to Low' },
+                    { value: 'rating', label: 'Top Rated' },
+                  ]}
+                />
+                {isRose && (
+                  <button
+                    type="button"
+                    onClick={() => updateFilters({ order: filters.order === 'asc' ? 'desc' : 'asc' })}
+                    title={filters.order === 'asc' ? 'Ascending' : 'Descending'}
+                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-line bg-white text-ink transition hover:border-rose-brand hover:text-rose-brand"
+                  >
+                    {filters.order === 'asc' ? (
+                      <ArrowUpNarrowWide className="h-4 w-4" />
+                    ) : (
+                      <ArrowDownWideNarrow className="h-4 w-4" />
+                    )}
+                  </button>
+                )}
+              </div>
+            )}
           </div>
         </>
       )}
 
-      {/* Citrus Sticky Single-Row Multi-Layer Category Chips */}
-      {isCitrus && ctr.archiveShowCategoryChips !== false && categories.length > 0 && (
-        <CitrusCategoryChips
-          categories={categories}
-          activeCategorySlug={filters.category}
-          totalCount={pagination.total}
-          ctr={ctr}
-        />
-      )}
+      {/* Citrus / Rose Sticky Single-Row Multi-Layer Category Chips */}
+      {((isCitrus && ctr.archiveShowCategoryChips !== false) ||
+        (isRose && def.archiveShowCategoryChips !== false)) &&
+        categories.length > 0 && (
+          <CitrusCategoryChips
+            categories={categories}
+            activeCategorySlug={filters.category}
+            totalCount={pagination.total}
+            ctr={
+              isCitrus
+                ? ctr
+                : {
+                    archiveChipStyle: def.archiveChipsDesign || 'pill',
+                    archiveChipsSticky: Boolean(def.archiveChipsSticky),
+                    archiveChipsStickyBottomRadius: def.archiveChipsStickyBottomRadius ?? 16,
+                    archiveAllChipLabel: 'All',
+                    archiveChipsStickyBg: def.canvasColor || '#FAF8F6',
+                    primaryColor: def.primaryColor || '#BA566F',
+                    accentColor: def.primaryDarkColor || '#9C4258',
+                    inkColor: def.inkColor || '#272023',
+                    mutedColor: def.mutedColor || '#5C4F54',
+                    lineColor: def.lineColor || '#E8E0E3',
+                  }
+            }
+          />
+        )}
 
       {/* Layout — Distinct structural architecture per Marketplace theme */}
       {isMegaBazaar ? (
@@ -1887,7 +1936,7 @@ export function ShopPage() {
         </div>
       ) : (
       <div
-        className={`grid grid-cols-1 gap-8 ${isCitrus && ctr.archiveSidebarPosition === 'hidden' ? 'lg:grid-cols-1' : 'lg:grid-cols-4'}`}
+        className={`grid grid-cols-1 gap-8 ${(isCitrus && ctr.archiveSidebarPosition === 'hidden') || (isRose && def.archiveShowFilterSidebar === false) ? 'lg:grid-cols-1' : 'lg:grid-cols-4'}`}
         style={
           isCitrus
             ? {
@@ -1896,9 +1945,26 @@ export function ShopPage() {
                 '--citrus-arch-gap-mobile': `${Math.min(10, Math.max(4, Number(ctr.archiveGridGap ?? 20)))}px`,
                 '--citrus-arch-gap-desktop': `${Math.max(6, Number(ctr.archiveGridGap ?? 20))}px`,
               }
+            : isRose
+            ? {
+                '--rose-arch-gap-mobile': `${Math.min(14, Math.max(4, Number(def.archiveGridGap ?? 20)))}px`,
+                '--rose-arch-gap-desktop': `${Math.max(6, Number(def.archiveGridGap ?? 20))}px`,
+              }
             : undefined
         }
       >
+        {isRose && (
+          <style>{`
+            .rose-archive-grid {
+              gap: var(--rose-arch-gap-mobile, 12px) !important;
+            }
+            @media (min-width: 640px) {
+              .rose-archive-grid {
+                gap: var(--rose-arch-gap-desktop, 20px) !important;
+              }
+            }
+          `}</style>
+        )}
         {isCitrus && (
           <style>{`
             .citrus-archive-grid {
@@ -1920,7 +1986,7 @@ export function ShopPage() {
             }
           `}</style>
         )}
-        {!(isCitrus && ctr.archiveSidebarPosition === 'hidden') && (
+        {!(isCitrus && ctr.archiveSidebarPosition === 'hidden') && !(isRose && def.archiveShowFilterSidebar === false) && (
           <aside className={`hidden lg:sticky lg:top-24 lg:block lg:max-h-[calc(100vh-7rem)] lg:self-start lg:overflow-y-auto lg:pr-1 ${isCitrus && ctr.archiveSidebarPosition === 'right' ? 'lg:order-2' : ''}`}>
             <FilterSidebar
               categories={categories}
@@ -1932,9 +1998,9 @@ export function ShopPage() {
           </aside>
         )}
 
-        <div className={isCitrus && ctr.archiveSidebarPosition === 'hidden' ? 'lg:col-span-1' : isCitrus && ctr.archiveSidebarPosition === 'right' ? 'lg:order-1 lg:col-span-3' : 'lg:col-span-3'}>
+        <div className={(isCitrus && ctr.archiveSidebarPosition === 'hidden') || (isRose && def.archiveShowFilterSidebar === false) ? 'lg:col-span-1' : isCitrus && ctr.archiveSidebarPosition === 'right' ? 'lg:order-1 lg:col-span-3' : 'lg:col-span-3'}>
           {isLoading ? (
-            <div className={`${shopGridClass} ${isCitrus ? 'citrus-archive-grid' : ''}`}>
+            <div className={`${shopGridClass} ${isCitrus ? 'citrus-archive-grid' : isRose ? 'rose-archive-grid' : ''}`}>
               {[...Array(6)].map((_, i) => (
                 <ProductSkeleton key={i} />
               ))}
@@ -1963,13 +2029,19 @@ export function ShopPage() {
           ) : (
             <>
               <div
-                className={`${shopGridClass} ${isCitrus ? 'citrus-archive-grid' : ''}`}
+                className={`${shopGridClass} ${isCitrus ? 'citrus-archive-grid' : isRose ? 'rose-archive-grid' : ''}`}
               >
                 {products.map((product) => (
                   <ProductCard
                     key={product._id}
                     product={product}
-                    overrideStyle={isCitrus ? ctr.archiveCardStyle || 'theme-default' : null}
+                    overrideStyle={
+                      isCitrus
+                        ? ctr.archiveCardStyle || 'theme-default'
+                        : isRose
+                        ? def.archiveProductCardStyle || 'theme-default'
+                        : null
+                    }
                   />
                 ))}
               </div>

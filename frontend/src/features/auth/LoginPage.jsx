@@ -9,6 +9,7 @@ import { authApi } from '../../api/auth.api';
 import { useAuthStore } from '../../store/authStore';
 import { useAdminMockStore } from '../../store/adminMockStore';
 import { getThemePageMeta } from '../../utils/themePageStyles';
+import { DEFAULT_ROSE_CONFIG } from '../../utils/siteThemeDefaults';
 
 const loginSchema = z.object({
   email: z.string().email('Enter a valid email address'),
@@ -20,7 +21,9 @@ export function LoginPage() {
   const location = useLocation();
   const setUser = useAuthStore((s) => s.setUser);
   const activeTheme = useAdminMockStore((s) => s.siteThemeConfig?.activeTheme || 'default');
+  const def = useAdminMockStore((s) => s.siteThemeConfig?.default) || DEFAULT_ROSE_CONFIG;
   const meta = getThemePageMeta(activeTheme);
+  const isRose = activeTheme === 'default';
   const isFashion = activeTheme === 'fashion';
   const isMint = activeTheme === 'mint';
   const isHarvest = activeTheme === 'harvest';
@@ -206,9 +209,11 @@ export function LoginPage() {
       <p className={meta.eyebrowClass}>
         {meta.brandLabel} · Welcome Back
       </p>
-      <h2 className={`mt-1 text-3xl ${meta.headingClass}`}>Sign in</h2>
+      <h2 className={`mt-1 text-3xl ${meta.headingClass}`}>
+        {(isRose && def.authLoginTitle) || 'Sign in'}
+      </h2>
       <p className="mt-1 text-sm text-ink-muted">
-        {meta.loginSubtitle || 'Access your saved bag and order history.'}
+        {(isRose && def.authLoginSubtitle) || meta.loginSubtitle || 'Access your saved bag and order history.'}
       </p>
 
       <div className={`mt-5 grid grid-cols-2 gap-1 ${toggleWrapClass}`}>
@@ -552,7 +557,7 @@ export function LoginPage() {
         <img
           loading="lazy"
           decoding="async"
-          src={meta.loginImage}
+          src={(isRose && def.authLoginImage) || meta.loginImage}
           alt={meta.brandLabel}
           className="h-full w-full object-cover"
         />
