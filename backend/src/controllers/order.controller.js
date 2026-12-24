@@ -44,6 +44,7 @@ export const createOrder = asyncHandler(async (req, res) => {
   const {
     shippingAddress,
     deliveryMethod = 'STANDARD',
+    deliveryArea = null,
     paymentMethod,
     notes = '',
     directItem = null,
@@ -188,7 +189,8 @@ export const createOrder = asyncHandler(async (req, res) => {
     subtotal,
     shippingAddress.city,
     deliveryMethod,
-    storeCfg?.deliveryMethods || null
+    storeCfg?.deliveryMethods || null,
+    deliveryArea
   );
   const shippingFee =
     campaignEval.freeShippingUnlocked || couponFreeShipping ? 0 : baseShippingFee;

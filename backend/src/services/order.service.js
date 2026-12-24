@@ -12,8 +12,16 @@ export const computeShippingFee = (
   subtotal,
   city = '',
   deliveryMethod = 'STANDARD',
-  deliveryMethodsConfig = null
+  deliveryMethodsConfig = null,
+  deliveryArea = null
 ) => {
+  const isDhakaArea =
+    deliveryArea === 'DHAKA_CITY'
+      ? true
+      : deliveryArea === 'OUTSIDE_DHAKA'
+        ? false
+        : city.trim().toLowerCase() === 'dhaka';
+
   if (Array.isArray(deliveryMethodsConfig) && deliveryMethodsConfig.length > 0) {
     const method =
       deliveryMethodsConfig.find((m) => m.id === deliveryMethod) ||
@@ -21,16 +29,14 @@ export const computeShippingFee = (
       deliveryMethodsConfig[0];
     if (method) {
       if (method.freeAbove && subtotal >= Number(method.freeAbove)) return 0;
-      const normalizedCity = city.trim().toLowerCase();
-      return normalizedCity === 'dhaka'
+      return isDhakaArea
         ? Number(method.feeDhaka ?? 70)
         : Number(method.feeOutside ?? 120);
     }
   }
   if (deliveryMethod === 'EXPRESS') return 150;
   if (subtotal >= 2500) return 0;
-  const normalizedCity = city.trim().toLowerCase();
-  return normalizedCity === 'dhaka' ? 70 : 120;
+  return isDhakaArea ? 70 : 120;
 };
 
 /**

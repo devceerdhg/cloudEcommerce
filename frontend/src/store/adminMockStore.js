@@ -201,7 +201,7 @@ export const DEFAULT_CHECKOUT_CONFIG = {
     phone: { label: 'Phone Number', enabled: true, required: true, locked: true },
     email: { label: 'Email Address', enabled: true, required: false, locked: false },
     street: { label: 'Street Address', enabled: true, required: true, locked: true },
-    city: { label: 'City / District', enabled: true, required: true, locked: false },
+    city: { label: 'District', enabled: true, required: true, locked: false },
     postalCode: { label: 'Postal Code', enabled: true, required: false, locked: false },
     notes: { label: 'Order Notes', enabled: true, required: false, locked: false },
   },

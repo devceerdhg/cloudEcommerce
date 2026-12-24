@@ -193,6 +193,7 @@ export function CheckoutPage() {
   const [deliveryMethod, setDeliveryMethod] = useState(
     () => deliveryMethods[0]?.id || 'STANDARD'
   );
+  const [deliveryArea, setDeliveryArea] = useState('DHAKA_CITY');
   const [paymentMethod, setPaymentMethod] = useState(
     () => enabledPayments[0]?.code || 'COD'
   );
@@ -388,8 +389,9 @@ export function CheckoutPage() {
   const computeMethodFee = (method) => {
     if (!method) return 0;
     if (method.freeAbove && subtotal >= method.freeAbove) return 0;
-    const cityNorm = (isCityEnabled ? watchedCity : 'Dhaka').trim().toLowerCase();
-    return cityNorm === 'dhaka' ? Number(method.feeDhaka ?? 70) : Number(method.feeOutside ?? 120);
+    return deliveryArea === 'DHAKA_CITY'
+      ? Number(method.feeDhaka ?? 70)
+      : Number(method.feeOutside ?? 120);
   };
 
   const activeDelivery = showDeliverySection
@@ -614,6 +616,7 @@ export function CheckoutPage() {
           customFields: customPayload,
         },
         deliveryMethod: showDeliverySection ? activeDelivery?.id || 'STANDARD' : 'STANDARD',
+        deliveryArea,
         paymentMethod,
         notes: isNotesEnabled ? values.notes : '',
         ...(quickOrderItem
@@ -939,12 +942,14 @@ export function CheckoutPage() {
               {isCityEnabled && (
                 <div>
                   <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-ink">
-                    {shippingFields.city?.label || 'City / District'}
+                    {!shippingFields.city?.label || shippingFields.city.label === 'City / District'
+                      ? 'District'
+                      : shippingFields.city.label}
                   </label>
                   <input
                     type="text"
                     {...register('city')}
-                    placeholder="Dhaka"
+                    placeholder="e.g. Dhaka, Chattogram, Rajshahi"
                     className="min-h-[44px] w-full rounded-xl border border-line bg-canvas px-4 py-2.5 text-base text-ink outline-none focus:border-rose-brand sm:text-sm"
                   />
                   {errors.city && (
@@ -952,6 +957,65 @@ export function CheckoutPage() {
                   )}
                 </div>
               )}
+
+              {/* Explicit Delivery Area Selector */}
+              <div className="sm:col-span-2">
+                <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-ink">
+                  Delivery Area
+                </label>
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                  {[
+                    {
+                      id: 'DHAKA_CITY',
+                      label: 'Dhaka City',
+                      fee:
+                        campaignEval?.freeShippingUnlocked ||
+                        couponFreeShipping ||
+                        (activeDelivery?.freeAbove && subtotal >= activeDelivery.freeAbove)
+                          ? 0
+                          : Number(activeDelivery?.feeDhaka ?? 70),
+                    },
+                    {
+                      id: 'OUTSIDE_DHAKA',
+                      label: 'Outside Dhaka City',
+                      fee:
+                        campaignEval?.freeShippingUnlocked ||
+                        couponFreeShipping ||
+                        (activeDelivery?.freeAbove && subtotal >= activeDelivery.freeAbove)
+                          ? 0
+                          : Number(activeDelivery?.feeOutside ?? 120),
+                    },
+                  ].map((opt) => {
+                    const selected = deliveryArea === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => setDeliveryArea(opt.id)}
+                        className={`flex min-h-[46px] items-center justify-between rounded-xl border px-4 py-2.5 text-left text-sm font-semibold transition ${
+                          selected
+                            ? 'border-rose-brand bg-rose-tint/70 text-ink ring-1 ring-rose-brand/30'
+                            : 'border-line bg-canvas text-ink-muted hover:border-ink/40 hover:text-ink'
+                        }`}
+                      >
+                        <span className="flex items-center gap-2.5">
+                          <span
+                            className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border-2 ${
+                              selected ? 'border-rose-brand' : 'border-line'
+                            }`}
+                          >
+                            {selected && <span className="h-2 w-2 rounded-full bg-rose-brand" />}
+                          </span>
+                          <span>{opt.label}</span>
+                        </span>
+                        <span className="text-xs font-bold text-rose-brand">
+                          {opt.fee === 0 ? 'Free' : formatPrice(opt.fee)}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
 
               {isPostalEnabled && (
                 <div>
