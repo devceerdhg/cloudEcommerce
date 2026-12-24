@@ -1120,6 +1120,8 @@ export const importWpOrdersPage = asyncHandler(async (req, res) => {
             otpRequired: false,
             otpVerified: false,
           },
+          readAt: createdAt,
+          readBy: { id: null, name: 'WordPress Sync' },
           createdAt,
           updatedAt,
         };
@@ -1402,6 +1404,8 @@ export const importWpOrders = asyncHandler(async (req, res) => {
             otpRequired: false,
             otpVerified: false,
           },
+          readAt: createdAt,
+          readBy: { id: null, name: 'WordPress Sync' },
           createdAt,
           updatedAt,
         };

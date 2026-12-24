@@ -1176,7 +1176,10 @@ export const deleteOrder = asyncHandler(async (req, res) => {
 });
 
 export const getUnreadOrders = asyncHandler(async (_req, res) => {
-  const orders = await Order.find({ readAt: null })
+  const orders = await Order.find({
+    readAt: null,
+    orderNumber: { $not: /^WP-/ },
+  })
     .sort({ createdAt: -1 })
     .limit(30)
     .select(
