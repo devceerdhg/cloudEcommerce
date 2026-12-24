@@ -511,10 +511,8 @@ export function DefaultProductLayout({
               <ShoppingBag className="h-4 w-4" />
               {currentStock > 0
                 ? isCitrus
-                  ? ctr.productAddToCartLabel || 'Add to Basket'
-                  : isOrganic || isHarvest
-                    ? 'Add to Basket'
-                    : 'Add to Bag'
+                  ? ctr.productAddToCartLabel || 'Add to Cart'
+                  : 'Add to Cart'
                 : 'Out of Stock'}
             </button>
 

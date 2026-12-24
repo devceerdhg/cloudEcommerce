@@ -199,7 +199,7 @@ export function Navbar({ onOpenSearch }) {
 
   const userAvatar = user?.avatar || user?.photoURL || user?.image || '';
   const showUserPhoto = def.headerAccountShowPhoto !== false && Boolean(userAvatar);
-  const bagLabel = def.headerBagLabel?.trim() || t('nav.cart', 'Bag');
+  const bagLabel = def.headerBagLabel?.trim() || t('nav.cart', 'Cart');
   const bagShowLabel = def.headerBagShowLabel !== false;
   const bagBg = def.headerBagBg || def.primaryColor || undefined;
   const bagHoverBg = def.headerBagHoverBg || def.primaryDarkColor || undefined;
@@ -520,7 +520,7 @@ export function Navbar({ onOpenSearch }) {
               type="button"
               data-cart-target="true"
               onClick={handleBagClick}
-              aria-label="Open bag"
+              aria-label="Open cart"
               className={`relative hidden h-10 items-center gap-1.5 rounded-full px-4 text-xs font-semibold shadow-xs transition hover:opacity-95 md:flex ${
                 cartBumpKey > 0 ? 'animate-cart-bump' : ''
               }`}

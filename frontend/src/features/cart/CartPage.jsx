@@ -110,30 +110,30 @@ export function CartPage() {
     : 'rounded-xl';
 
   const cartTitle = isFashion
-    ? 'Your Shopping Bag'
+    ? 'Your Shopping Cart'
     : isMegaBazaar
     ? 'MegaBazaar Flash Cart'
     : isCircuitPro
     ? 'Shopping Cart'
     : isKasa
-    ? 'Your Room Selection'
+    ? 'Your Shopping Cart'
     : isFolio
-    ? 'Your Reading Stack'
+    ? 'Your Shopping Cart'
     : isTechMall
     ? 'Your Tech Order Cart'
     : isVelvetMart
-    ? 'Your Prime Shopping Bag'
+    ? 'Your Prime Shopping Cart'
     : isMarketplace
     ? 'Shopping Cart'
     : isOrganic
-    ? 'Pure Pantry Basket'
+    ? 'Shopping Cart'
     : isMint
-    ? 'Your Curated Bag'
+    ? 'Your Shopping Cart'
     : isCitrus
     ? ctr.cartTitle || 'Shopping Cart'
     : isHarvest
-    ? 'Harvest Basket'
-    : def.cartTitle || 'Shopping Bag';
+    ? 'Shopping Cart'
+    : def.cartTitle || 'Shopping Cart';
 
   const handleAddSpecialProduct = async (prod) => {
     if (!prod) return;
@@ -148,7 +148,7 @@ export function CartPage() {
         isAuthenticated
       );
       queryClient.invalidateQueries({ queryKey: ['campaigns', 'evaluate'] });
-      toast.success(`${prod.title} added to bag`);
+      toast.success(`${prod.title} added to cart`);
     } catch (err) {
       toast.error(err.response?.data?.message || 'Unable to add item');
     } finally {
@@ -194,10 +194,8 @@ export function CartPage() {
           {isCitrus
             ? ctr.cartEmptyTitle || 'Your cart is empty'
             : isRose
-              ? def.cartEmptyTitle || 'Your bag is empty'
-              : isOrganic || isHarvest
-                ? 'Your basket is empty'
-                : 'Your bag is empty'}
+              ? def.cartEmptyTitle || 'Your cart is empty'
+              : 'Your cart is empty'}
         </h1>
         <p className="mt-2 text-sm text-ink-muted">
           {(isCitrus && ctr.cartEmptySubtitle) || (isRose && def.cartEmptySubtitle) || meta.tagline}
@@ -261,7 +259,7 @@ export function CartPage() {
             ? ctr.cartClearLabel
             : isRose && def.cartClearLabel
               ? def.cartClearLabel
-              : `Clear ${isOrganic || isCitrus || isHarvest ? 'Basket' : 'Bag'}`}
+              : 'Clear Cart'}
         </button>
       </div>
 

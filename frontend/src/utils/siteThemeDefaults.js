@@ -953,7 +953,7 @@ export const DEFAULT_CITRUS_CONFIG = {
   productPerk1: 'Farm-Direct Freshness',
   productPerk2: 'Zero Chemicals',
   productPerk3: 'Express Delivery',
-  productAddToCartLabel: 'Add to Basket',
+  productAddToCartLabel: 'Add to Cart',
   productBuyNowLabel: 'Buy Now',
   productShowBuyNow: true,
   productShowWishlistBtn: true,
@@ -989,7 +989,7 @@ export const DEFAULT_CITRUS_CONFIG = {
 
   // Auth Pages (Login & Register) Customization
   authTagline: '',
-  authLoginSubtitle: 'Access your saved bag and order history.',
+  authLoginSubtitle: 'Access your saved cart and order history.',
   authLoginImage: '',
   authRegisterBadge: 'Member Benefits',
   authRegisterTagline: '',
@@ -1352,7 +1352,7 @@ export const DEFAULT_ROSE_CONFIG = {
   headerWishlistIconColor: '#272023',
   headerWishlistBadgeBg: '#BA566F',
   headerAccountShowPhoto: true,
-  headerBagLabel: 'Bag',
+  headerBagLabel: 'Cart',
   headerBagShowLabel: true,
   headerBagBg: '#BA566F',
   headerBagHoverBg: '#9C4258',
@@ -1549,12 +1549,12 @@ export const DEFAULT_ROSE_CONFIG = {
 
   // Cart & Auth Pages
   cartEyebrow: '',
-  cartTitle: 'Shopping Bag',
+  cartTitle: 'Shopping Cart',
   cartSubtitle: '',
-  cartClearLabel: 'Clear Bag',
+  cartClearLabel: 'Clear Cart',
   cartShowFreeShipBar: true,
   cartFreeShipUnlockedText: '',
-  cartEmptyTitle: 'Your bag is empty',
+  cartEmptyTitle: 'Your cart is empty',
   cartEmptySubtitle: '',
   cartEmptyBtnLabel: 'Explore Collection',
   authLoginTitle: '',

@@ -71,7 +71,7 @@ export const ProductCard = memo(function ProductCard({ product, overrideStyle = 
     try {
       await addItem({ product, variant: defaultVariant, quantity: 1 }, isAuthenticated);
       triggerFly({ image: primaryImage, sourceRect });
-      toast.success('Added to bag');
+      toast.success('Added to cart');
     } catch (err) {
       toast.error(err.response?.data?.message || 'Unable to add item');
     }
@@ -520,7 +520,7 @@ export const ProductCard = memo(function ProductCard({ product, overrideStyle = 
               onClick={handleAddToCart}
               className="flex h-9 items-center justify-center gap-1 rounded-full bg-rose-tint text-xs font-semibold text-rose-deep transition hover:bg-rose-brand hover:text-white disabled:opacity-40"
             >
-              <ShoppingCart className="h-3.5 w-3.5" /> Bag
+              <ShoppingCart className="h-3.5 w-3.5" /> Cart
             </button>
             <button
               type="button"
@@ -560,7 +560,7 @@ export const ProductCard = memo(function ProductCard({ product, overrideStyle = 
             type="button"
             disabled={!inStock}
             onClick={handleAddToCart}
-            aria-label="Quick add to bag"
+            aria-label="Quick add to cart"
             className="pc-btn-add flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-rose-brand text-white shadow-2xs transition-all duration-200 hover:scale-105 hover:bg-ink active:scale-95 disabled:cursor-not-allowed disabled:bg-line disabled:text-ink-muted sm:h-10 sm:w-10"
           >
             <ShoppingCart strokeWidth={1.6} className="h-4 w-4" />

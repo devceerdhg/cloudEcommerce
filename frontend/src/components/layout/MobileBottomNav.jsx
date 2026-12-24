@@ -89,7 +89,7 @@ export function MobileBottomNav() {
               style={isCartActive ? { color: mp.primaryColor } : undefined}
               className={`text-[10px] font-bold ${isCartActive ? '' : 'text-slate-500'}`}
             >
-              {t('nav.cart', 'Bag')}
+              {t('nav.cart', 'Cart')}
             </span>
           </button>
           {mpNavItem(isAuthenticated ? '/account' : '/login', User, t('nav.account', 'Account'))}
@@ -168,13 +168,13 @@ export function MobileBottomNav() {
             <path d="M 0 57.5 L 104 57.5" fill="none" stroke="var(--color-line, #E6DCDF)" strokeWidth="1" />
           </svg>
 
-          {/* Elevated Center Bag Button */}
+          {/* Elevated Center Cart Button */}
           <button
             key={`mobile-bag-${cartBumpKey}`}
             type="button"
             data-cart-target="true"
             onClick={openDrawer}
-            aria-label="Open shopping bag"
+            aria-label="Open shopping cart"
             className={`absolute -top-[19px] left-1/2 flex h-12 w-12 -translate-x-1/2 items-center justify-center rounded-full bg-ink text-canvas shadow-[0_8px_18px_-3px_rgba(31,23,26,0.38)] transition hover:bg-rose-brand active:scale-95 ${
               cartBumpKey > 0 ? 'animate-cart-bump' : ''
             } ${isCartActive ? 'bg-rose-brand' : ''}`}

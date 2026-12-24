@@ -96,30 +96,30 @@ export function CartDrawer() {
   );
 
   const drawerHeading = isFashion
-    ? 'Shopping Bag'
+    ? 'Shopping Cart'
     : isMegaBazaar
     ? 'Flash Cart'
     : isCircuitPro
     ? 'Your Cart'
     : isKasa
-    ? 'Your Selection'
+    ? 'Your Cart'
     : isFolio
-    ? 'Your Reading Stack'
+    ? 'Your Cart'
     : isTechMall
     ? 'CART_ITEMS'
     : isVelvetMart
-    ? 'Prime Bag'
+    ? 'Prime Cart'
     : isMarketplace
     ? 'My Cart'
     : isOrganic
-    ? 'Pantry Basket'
+    ? 'Shopping Cart'
     : isMint
-    ? 'Your Curated Bag'
+    ? 'Your Cart'
     : isCitrus
-    ? 'Fresh Basket'
+    ? 'Shopping Cart'
     : isHarvest
-    ? 'Harvest Basket'
-    : 'Your Bag';
+    ? 'Shopping Cart'
+    : 'Your Cart';
 
   const thumbShape = isFashion
     ? 'rounded-none'
@@ -152,7 +152,7 @@ export function CartDrawer() {
         isAuthenticated
       );
       queryClient.invalidateQueries({ queryKey: ['campaigns', 'evaluate'] });
-      toast.success(`${prod.title} added to bag`);
+      toast.success(`${prod.title} added to cart`);
     } catch (err) {
       toast.error(err.response?.data?.message || 'Unable to add item');
     } finally {
@@ -171,7 +171,7 @@ export function CartDrawer() {
   const handleRemove = async (itemId) => {
     try {
       await removeItem(itemId, isAuthenticated);
-      toast.success('Removed from bag');
+      toast.success('Removed from cart');
     } catch (err) {
       toast.error(err.response?.data?.message || 'Unable to remove item');
     }
@@ -236,7 +236,7 @@ export function CartDrawer() {
           <button
             type="button"
             onClick={closeDrawer}
-            aria-label="Close bag"
+            aria-label="Close cart"
             className={`flex h-9 w-9 items-center justify-center transition ${meta.drawerCloseClass}`}
           >
             <X className="h-4.5 w-4.5" />
@@ -278,7 +278,7 @@ export function CartDrawer() {
               <ShoppingBag className="h-8 w-8" />
             </div>
             <h3 className={`text-2xl ${meta.headingClass}`}>
-              {isFashion ? 'Your Bag Is Empty' : isOrganic || isCitrus || isHarvest ? 'Your basket is empty' : 'Your bag is empty'}
+              Your cart is empty
             </h3>
             <p className="mt-1.5 max-w-xs text-sm text-ink-muted">
               {meta.tagline}
@@ -449,7 +449,7 @@ export function CartDrawer() {
                   onClick={closeDrawer}
                   className={`flex h-11 items-center justify-center text-xs font-semibold uppercase tracking-wider transition ${btnShape} ${meta.buttonSecondary}`}
                 >
-                  {isFashion ? 'View Bag' : isOrganic || isCitrus || isHarvest ? 'View Basket' : 'View Cart'}
+                  View Cart
                 </Link>
                 <Link
                   to="/checkout"
