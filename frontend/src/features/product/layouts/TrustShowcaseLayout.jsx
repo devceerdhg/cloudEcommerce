@@ -109,9 +109,15 @@ export function TrustShowcaseLayout({
   const reviewShowIcon = themeCfg.reviewShowcaseShowIcon !== false;
   const reviewAlign = themeCfg.reviewShowcaseTextAlign === 'center' ? 'center' : 'left';
   const reviewShowCaption = themeCfg.reviewShowcaseShowCaption !== false;
-  const reviewCols = [2, 3, 4, 5].includes(Number(themeCfg.reviewShowcaseCols))
+  const reviewCols = [2, 3, 4, 5, 6].includes(Number(themeCfg.reviewShowcaseCols))
     ? Number(themeCfg.reviewShowcaseCols)
     : 4;
+  const reviewMobileCols = [1, 1.5, 2, 3].includes(Number(themeCfg.reviewShowcaseMobileCols))
+    ? Number(themeCfg.reviewShowcaseMobileCols)
+    : 1.5;
+  const reviewDesktopHeight = Number(themeCfg.reviewShowcaseDesktopHeight) || 0;
+  const reviewMobileHeight = Number(themeCfg.reviewShowcaseMobileHeight) || 0;
+  const reviewInfinite = themeCfg.reviewShowcaseInfinite !== false;
   const reviewImageFit = themeCfg.reviewShowcaseImageFit === 'cover' ? 'cover' : 'contain';
   const reviewAspect = themeCfg.reviewShowcaseAspect || '4/5';
   const reviewAutoplay = themeCfg.reviewShowcaseAutoplay !== false;
@@ -122,6 +128,14 @@ export function TrustShowcaseLayout({
   const reviewImages = reviewEnabled && globalReviewEnabled
     ? rawReviewImages.filter((item) => item.active !== false)
     : [];
+  const useInfiniteCarousel = reviewStyle === 'carousel' && reviewInfinite && reviewImages.length > 1;
+  const carouselSlides = useInfiniteCarousel
+    ? [
+        ...reviewImages.map((it, idx) => ({ ...it, _origIdx: idx, _dupKey: `pre-${idx}-${it.id}` })),
+        ...reviewImages.map((it, idx) => ({ ...it, _origIdx: idx, _dupKey: `mid-${idx}-${it.id}` })),
+        ...reviewImages.map((it, idx) => ({ ...it, _origIdx: idx, _dupKey: `post-${idx}-${it.id}` })),
+      ]
+    : reviewImages.map((it, idx) => ({ ...it, _origIdx: idx, _dupKey: `s-${idx}-${it.id}` }));
 
   const openLightbox = (items, index = 0) => {
     if (!items?.length) return;
@@ -149,6 +163,31 @@ export function TrustShowcaseLayout({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [lightbox.items.length]);
 
+  // Position infinite carousel in the middle copy on mount / change
+  useEffect(() => {
+    const el = carouselRef.current;
+    if (!el || !useInfiniteCarousel) return;
+    const raf = requestAnimationFrame(() => {
+      const singleSetWidth = el.scrollWidth / 3;
+      if (singleSetWidth > 0) {
+        el.scrollLeft = singleSetWidth;
+      }
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [useInfiniteCarousel, reviewImages.length, reviewCols, reviewMobileCols]);
+
+  const normalizeInfiniteScroll = () => {
+    const el = carouselRef.current;
+    if (!el || !useInfiniteCarousel) return;
+    const singleSetWidth = el.scrollWidth / 3;
+    if (singleSetWidth <= 0) return;
+    if (el.scrollLeft < singleSetWidth * 0.45) {
+      el.scrollLeft += singleSetWidth;
+    } else if (el.scrollLeft > singleSetWidth * 1.55) {
+      el.scrollLeft -= singleSetWidth;
+    }
+  };
+
   useEffect(() => {
     if (
       reviewStyle !== 'carousel' ||
@@ -162,6 +201,14 @@ export function TrustShowcaseLayout({
     const timer = setInterval(() => {
       const el = carouselRef.current;
       if (!el) return;
+      if (useInfiniteCarousel) {
+        normalizeInfiniteScroll();
+        const firstCard = el.querySelector('[data-review-card]');
+        const gap = 16;
+        const step = firstCard ? firstCard.getBoundingClientRect().width + gap : Math.max(240, el.clientWidth * 0.5);
+        el.scrollBy({ left: step, behavior: 'smooth' });
+        return;
+      }
       const atEnd = el.scrollLeft + el.clientWidth >= el.scrollWidth - 12;
       if (atEnd) {
         el.scrollTo({ left: 0, behavior: 'smooth' });
@@ -171,12 +218,23 @@ export function TrustShowcaseLayout({
       }
     }, reviewIntervalMs);
     return () => clearInterval(timer);
-  }, [reviewStyle, reviewAutoplay, reviewIntervalMs, reviewImages.length, carouselPaused, lightbox.items.length]);
+  }, [reviewStyle, reviewAutoplay, reviewIntervalMs, useInfiniteCarousel, reviewImages.length, carouselPaused, lightbox.items.length]);
 
   const scrollCarousel = (direction) => {
-    if (!carouselRef.current) return;
-    const step = Math.max(260, carouselRef.current.clientWidth * 0.75);
-    carouselRef.current.scrollBy({
+    const el = carouselRef.current;
+    if (!el) return;
+    if (useInfiniteCarousel) {
+      normalizeInfiniteScroll();
+      const firstCard = el.querySelector('[data-review-card]');
+      const step = firstCard ? firstCard.getBoundingClientRect().width + 16 : Math.max(260, el.clientWidth * 0.6);
+      el.scrollBy({
+        left: direction === 'next' ? step : -step,
+        behavior: 'smooth',
+      });
+      return;
+    }
+    const step = Math.max(260, el.clientWidth * 0.75);
+    el.scrollBy({
       left: direction === 'next' ? step : -step,
       behavior: 'smooth',
     });
@@ -185,6 +243,18 @@ export function TrustShowcaseLayout({
   const handleCarouselScroll = () => {
     const el = carouselRef.current;
     if (!el || reviewImages.length <= 1) return;
+    if (useInfiniteCarousel) {
+      const singleSetWidth = el.scrollWidth / 3;
+      if (singleSetWidth > 0) {
+        const rel = ((el.scrollLeft % singleSetWidth) + singleSetWidth) % singleSetWidth;
+        const ratio = rel / singleSetWidth;
+        setActiveDot(Math.round(ratio * reviewImages.length) % reviewImages.length);
+        if (el.scrollLeft < singleSetWidth * 0.35 || el.scrollLeft > singleSetWidth * 1.65) {
+          normalizeInfiniteScroll();
+        }
+      }
+      return;
+    }
     const maxScroll = Math.max(1, el.scrollWidth - el.clientWidth);
     const ratio = Math.min(1, Math.max(0, el.scrollLeft / maxScroll));
     setActiveDot(Math.round(ratio * (reviewImages.length - 1)));
@@ -193,6 +263,13 @@ export function TrustShowcaseLayout({
   const scrollToReviewIndex = (idx) => {
     const el = carouselRef.current;
     if (!el || reviewImages.length <= 1) return;
+    if (useInfiniteCarousel) {
+      const singleSetWidth = el.scrollWidth / 3;
+      const targetLeft = singleSetWidth + (idx / reviewImages.length) * singleSetWidth;
+      el.scrollTo({ left: targetLeft, behavior: 'smooth' });
+      setActiveDot(idx);
+      return;
+    }
     const maxScroll = Math.max(0, el.scrollWidth - el.clientWidth);
     const targetLeft = (idx / (reviewImages.length - 1)) * maxScroll;
     el.scrollTo({ left: targetLeft, behavior: 'smooth' });
@@ -533,39 +610,68 @@ export function TrustShowcaseLayout({
 
       {/* Middle Section: Customer Review Showcase (Carousel / Grid / Masonry) */}
       {reviewImages.length > 0 && (() => {
-        const aspectClass =
-          reviewAspect === '1/1'
-            ? 'aspect-square'
-            : reviewAspect === '4/3'
-            ? 'aspect-[4/3]'
-            : reviewAspect === 'auto'
-            ? ''
-            : 'aspect-[4/5]';
+        const hasCustomHeight = reviewDesktopHeight > 0 || reviewMobileHeight > 0;
+        const aspectClass = hasCustomHeight
+          ? 'h-[var(--rev-mob-h)] sm:h-[var(--rev-desk-h)]'
+          : reviewAspect === '1/1'
+          ? 'aspect-square'
+          : reviewAspect === '4/3'
+          ? 'aspect-[4/3]'
+          : reviewAspect === '9/16'
+          ? 'aspect-[9/16]'
+          : reviewAspect === 'auto'
+          ? 'flex-1 min-h-[180px]'
+          : 'aspect-[4/5]';
+        const heightVars = hasCustomHeight
+          ? {
+              '--rev-desk-h': `${reviewDesktopHeight || 340}px`,
+              '--rev-mob-h': `${reviewMobileHeight || 280}px`,
+            }
+          : undefined;
         const imgFitClass = reviewImageFit === 'cover' ? 'object-cover' : 'object-contain';
-        const carouselWidthClass =
+        const mobileCarouselWidth =
+          reviewMobileCols === 1
+            ? 'w-[96%]'
+            : reviewMobileCols === 2
+            ? 'w-[48%]'
+            : reviewMobileCols === 3
+            ? 'w-[31.5%]'
+            : 'w-[68%]';
+        const desktopCarouselWidth =
           reviewCols === 2
-            ? 'w-[82%] sm:w-[48.5%] lg:w-[48.5%]'
+            ? 'lg:w-[48.8%]'
             : reviewCols === 3
-            ? 'w-[76%] sm:w-[48%] lg:w-[32%]'
+            ? 'lg:w-[32.2%]'
             : reviewCols === 5
-            ? 'w-[68%] sm:w-[32%] lg:w-[19%]'
-            : 'w-[72%] sm:w-[46%] lg:w-[23.5%]';
+            ? 'lg:w-[19%]'
+            : reviewCols === 6
+            ? 'lg:w-[15.6%]'
+            : 'lg:w-[23.8%]';
+        const carouselWidthClass = `${mobileCarouselWidth} sm:w-[46%] ${desktopCarouselWidth}`;
+        const mobileGridCols =
+          reviewMobileCols === 1 ? 'grid-cols-1' : reviewMobileCols === 3 ? 'grid-cols-3' : 'grid-cols-2';
         const gridColsClass =
           reviewCols === 2
-            ? 'grid-cols-2'
+            ? `${mobileGridCols} sm:grid-cols-2`
             : reviewCols === 3
-            ? 'grid-cols-2 sm:grid-cols-3'
+            ? `${mobileGridCols} sm:grid-cols-3`
             : reviewCols === 5
-            ? 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-5'
-            : 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4';
+            ? `${mobileGridCols} sm:grid-cols-3 lg:grid-cols-5`
+            : reviewCols === 6
+            ? `${mobileGridCols} sm:grid-cols-3 lg:grid-cols-6`
+            : `${mobileGridCols} sm:grid-cols-3 lg:grid-cols-4`;
+        const mobileMasonryCols =
+          reviewMobileCols === 1 ? 'columns-1' : reviewMobileCols === 3 ? 'columns-3' : 'columns-2';
         const masonryColsClass =
           reviewCols === 2
-            ? 'columns-2'
+            ? `${mobileMasonryCols} sm:columns-2`
             : reviewCols === 3
-            ? 'columns-2 sm:columns-3'
+            ? `${mobileMasonryCols} sm:columns-3`
             : reviewCols === 5
-            ? 'columns-2 sm:columns-3 lg:columns-5'
-            : 'columns-2 sm:columns-3 lg:columns-4';
+            ? `${mobileMasonryCols} sm:columns-3 lg:columns-5`
+            : reviewCols === 6
+            ? `${mobileMasonryCols} sm:columns-3 lg:columns-6`
+            : `${mobileMasonryCols} sm:columns-3 lg:columns-4`;
 
         return (
           <section
@@ -630,21 +736,19 @@ export function TrustShowcaseLayout({
                   ref={carouselRef}
                   onScroll={handleCarouselScroll}
                   className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2 [scrollbar-width:none] sm:gap-4 [&::-webkit-scrollbar]:hidden"
+                  style={heightVars}
                 >
-                  {reviewImages.map((item, idx) => {
+                  {carouselSlides.map((item) => {
                     const hasText = reviewShowCaption && Boolean(item.author || item.caption);
                     return (
                       <button
-                        key={item.id}
+                        key={item._dupKey}
+                        data-review-card
                         type="button"
-                        onClick={() => openLightbox(reviewImages, idx)}
+                        onClick={() => openLightbox(reviewImages, item._origIdx)}
                         className={`group relative flex ${carouselWidthClass} shrink-0 snap-start flex-col overflow-hidden rounded-2xl border border-line bg-white text-left transition hover:border-rose-brand`}
                       >
-                        <div
-                          className={`w-full overflow-hidden bg-rose-tint/40 ${
-                            reviewAspect === 'auto' ? 'flex-1 min-h-[200px]' : `${aspectClass} shrink-0`
-                          }`}
-                        >
+                        <div className={`w-full overflow-hidden bg-rose-tint/40 shrink-0 ${aspectClass}`}>
                           <img
                             loading="lazy"
                             decoding="async"
@@ -688,7 +792,7 @@ export function TrustShowcaseLayout({
 
             {/* Style 2: Clean Grid */}
             {reviewStyle === 'grid' && (
-              <div className={`grid gap-3 sm:gap-4 ${gridColsClass}`}>
+              <div className={`grid gap-3 sm:gap-4 ${gridColsClass}`} style={heightVars}>
                 {reviewImages.map((item, idx) => {
                   const hasText = reviewShowCaption && Boolean(item.author || item.caption);
                   return (
@@ -698,11 +802,7 @@ export function TrustShowcaseLayout({
                       onClick={() => openLightbox(reviewImages, idx)}
                       className="group flex flex-col overflow-hidden rounded-2xl border border-line bg-white text-left transition hover:border-rose-brand"
                     >
-                      <div
-                        className={`w-full overflow-hidden bg-rose-tint/40 ${
-                          reviewAspect === 'auto' ? 'flex-1 min-h-[180px]' : `${aspectClass} shrink-0`
-                        }`}
-                      >
+                      <div className={`w-full overflow-hidden bg-rose-tint/40 shrink-0 ${aspectClass}`}>
                         <img
                           loading="lazy"
                           decoding="async"

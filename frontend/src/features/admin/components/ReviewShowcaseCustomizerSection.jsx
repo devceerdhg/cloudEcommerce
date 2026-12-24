@@ -15,6 +15,10 @@ export function ReviewShowcaseCustomizerSection({ cfg = {}, onUpdate, defaultOpe
   const autoplay = cfg.reviewShowcaseAutoplay !== false;
   const interval = Number(cfg.reviewShowcaseInterval) || 3.5;
   const cols = Number(cfg.reviewShowcaseCols) || 4;
+  const mobileCols = Number(cfg.reviewShowcaseMobileCols) || 1.5;
+  const desktopHeight = Number(cfg.reviewShowcaseDesktopHeight) || 0;
+  const mobileHeight = Number(cfg.reviewShowcaseMobileHeight) || 0;
+  const infinite = cfg.reviewShowcaseInfinite !== false;
   const imageFit = cfg.reviewShowcaseImageFit || 'contain';
   const aspect = cfg.reviewShowcaseAspect || '4/5';
   const align = cfg.reviewShowcaseTextAlign || 'left';
@@ -171,20 +175,39 @@ export function ReviewShowcaseCustomizerSection({ cfg = {}, onUpdate, defaultOpe
             <div className="grid grid-cols-2 gap-2">
               <div>
                 <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">
-                  Desktop Columns
+                  Desktop Count
                 </label>
                 <CustomSelect
                   value={String(cols)}
                   onChange={(v) => onUpdate({ reviewShowcaseCols: Number(v) })}
                   options={[
-                    { value: '2', label: '2 Columns' },
-                    { value: '3', label: '3 Columns' },
-                    { value: '4', label: '4 Columns' },
-                    { value: '5', label: '5 Columns' },
+                    { value: '2', label: '2 Cards' },
+                    { value: '3', label: '3 Cards' },
+                    { value: '4', label: '4 Cards' },
+                    { value: '5', label: '5 Cards' },
+                    { value: '6', label: '6 Cards' },
                   ]}
                 />
               </div>
-              {style !== 'masonry' && (
+              <div>
+                <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">
+                  Mobile Count
+                </label>
+                <CustomSelect
+                  value={String(mobileCols)}
+                  onChange={(v) => onUpdate({ reviewShowcaseMobileCols: Number(v) })}
+                  options={[
+                    { value: '1', label: '1 Card' },
+                    { value: '1.5', label: '1.5 Cards (Peek)' },
+                    { value: '2', label: '2 Cards' },
+                    { value: '3', label: '3 Cards' },
+                  ]}
+                />
+              </div>
+            </div>
+
+            {style !== 'masonry' && (
+              <div className="grid grid-cols-2 gap-2">
                 <div>
                   <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">
                     Card Ratio
@@ -194,14 +217,72 @@ export function ReviewShowcaseCustomizerSection({ cfg = {}, onUpdate, defaultOpe
                     onChange={(v) => onUpdate({ reviewShowcaseAspect: v })}
                     options={[
                       { value: '4/5', label: 'Portrait (4:5)' },
+                      { value: '9/16', label: 'Tall (9:16)' },
                       { value: '1/1', label: 'Square (1:1)' },
                       { value: '4/3', label: 'Wide (4:3)' },
-                      { value: 'auto', label: 'Auto (Full Height)' },
+                      { value: 'auto', label: 'Auto Height' },
                     ]}
                   />
                 </div>
-              )}
-            </div>
+                <div>
+                  <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">
+                    Custom Height
+                  </label>
+                  <CustomSelect
+                    value={desktopHeight || mobileHeight ? 'custom' : 'ratio'}
+                    onChange={(v) => {
+                      if (v === 'ratio') {
+                        onUpdate({ reviewShowcaseDesktopHeight: 0, reviewShowcaseMobileHeight: 0 });
+                      } else {
+                        onUpdate({
+                          reviewShowcaseDesktopHeight: desktopHeight || 340,
+                          reviewShowcaseMobileHeight: mobileHeight || 280,
+                        });
+                      }
+                    }}
+                    options={[
+                      { value: 'ratio', label: 'Use Ratio' },
+                      { value: 'custom', label: 'Fixed px Height' },
+                    ]}
+                  />
+                </div>
+              </div>
+            )}
+
+            {style !== 'masonry' && (desktopHeight > 0 || mobileHeight > 0) && (
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="mb-1 flex justify-between text-[10px] font-semibold text-slate-600">
+                    <span>Desktop Height</span>
+                    <span>{desktopHeight || 340}px</span>
+                  </label>
+                  <input
+                    type="range"
+                    min={160}
+                    max={600}
+                    step={10}
+                    value={desktopHeight || 340}
+                    onChange={(e) => onUpdate({ reviewShowcaseDesktopHeight: Number(e.target.value) })}
+                    className="w-full accent-indigo-600"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 flex justify-between text-[10px] font-semibold text-slate-600">
+                    <span>Mobile Height</span>
+                    <span>{mobileHeight || 280}px</span>
+                  </label>
+                  <input
+                    type="range"
+                    min={140}
+                    max={480}
+                    step={10}
+                    value={mobileHeight || 280}
+                    onChange={(e) => onUpdate({ reviewShowcaseMobileHeight: Number(e.target.value) })}
+                    className="w-full accent-indigo-600"
+                  />
+                </div>
+              </div>
+            )}
 
             <div>
               <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">
@@ -240,6 +321,15 @@ export function ReviewShowcaseCustomizerSection({ cfg = {}, onUpdate, defaultOpe
               <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
                 Slider Controls
               </p>
+              <label className="flex cursor-pointer items-center justify-between text-[11px] font-semibold text-slate-700">
+                <span>Infinite Loop (Seamless Repeat)</span>
+                <input
+                  type="checkbox"
+                  checked={infinite}
+                  onChange={(e) => onUpdate({ reviewShowcaseInfinite: e.target.checked })}
+                  className="h-3.5 w-3.5 accent-indigo-600"
+                />
+              </label>
               <label className="flex cursor-pointer items-center justify-between text-[11px] font-semibold text-slate-700">
                 <span>Auto Slide</span>
                 <input
