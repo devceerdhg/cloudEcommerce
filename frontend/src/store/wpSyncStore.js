@@ -26,13 +26,14 @@ function loadPersisted() {
       catalogJob: cleanJob(parsed.catalogJob),
       ordersJob: cleanJob(parsed.ordersJob),
       lastSiteUrl: String(parsed.lastSiteUrl || ''),
+      dismissedPill: Boolean(parsed.dismissedPill),
     };
   } catch {
     return null;
   }
 }
 
-function persistState(catalogJob, ordersJob, lastSiteUrl) {
+function persistState(catalogJob, ordersJob, lastSiteUrl, dismissedPill = false) {
   try {
     localStorage.setItem(
       STORAGE_KEY,
@@ -40,6 +41,7 @@ function persistState(catalogJob, ordersJob, lastSiteUrl) {
         catalogJob,
         ordersJob,
         lastSiteUrl: lastSiteUrl || '',
+        dismissedPill: Boolean(dismissedPill),
       })
     );
   } catch {
@@ -53,20 +55,25 @@ export const useWpSyncStore = create((set, get) => ({
   catalogJob: initial.catalogJob || null,
   ordersJob: initial.ordersJob || null,
   lastSiteUrl: initial.lastSiteUrl || '',
-  dismissedPill: false,
+  dismissedPill: Boolean(initial.dismissedPill),
 
-  setDismissedPill: (val) => set({ dismissedPill: Boolean(val) }),
+  setDismissedPill: (val) =>
+    set((s) => {
+      const next = Boolean(val);
+      persistState(s.catalogJob, s.ordersJob, s.lastSiteUrl, next);
+      return { dismissedPill: next };
+    }),
 
   clearCatalogJob: () => {
     set((s) => {
-      persistState(null, s.ordersJob, s.lastSiteUrl);
+      persistState(null, s.ordersJob, s.lastSiteUrl, s.dismissedPill);
       return { catalogJob: null };
     });
   },
 
   clearOrdersJob: () => {
     set((s) => {
-      persistState(s.catalogJob, null, s.lastSiteUrl);
+      persistState(s.catalogJob, null, s.lastSiteUrl, s.dismissedPill);
       return { ordersJob: null };
     });
   },

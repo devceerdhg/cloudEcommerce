@@ -8,6 +8,8 @@ export function WpSyncFloatingStatus() {
   const ordersJob = useWpSyncStore((s) => s.ordersJob);
   const dismissedPill = useWpSyncStore((s) => s.dismissedPill);
   const setDismissedPill = useWpSyncStore((s) => s.setDismissedPill);
+  const clearCatalogJob = useWpSyncStore((s) => s.clearCatalogJob);
+  const clearOrdersJob = useWpSyncStore((s) => s.clearOrdersJob);
 
   const activeJob =
     ordersJob?.status === 'RUNNING'
@@ -62,7 +64,11 @@ export function WpSyncFloatingStatus() {
         {!isRunning && (
           <button
             type="button"
-            onClick={() => setDismissedPill(true)}
+            onClick={() => {
+              setDismissedPill(true);
+              if (ordersJob && ordersJob.status !== 'RUNNING') clearOrdersJob();
+              if (catalogJob && catalogJob.status !== 'RUNNING') clearCatalogJob();
+            }}
             className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
             title="Dismiss"
           >
