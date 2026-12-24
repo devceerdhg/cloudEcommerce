@@ -1482,35 +1482,45 @@ html[data-site-theme="velvetmart"] nav.fixed.bottom-0 {
   line-height: 1.52;
 }
 
-/* Collapsed sidebar wave hover tooltip */
-@keyframes sidebarWaveIn {
+/* Collapsed sidebar inverted-curve wave hover tab */
+@keyframes sidebarWaveTabIn {
   0% {
     opacity: 0;
-    transform: translateY(-50%) translateX(-8px) scale(0.92);
+    transform: translateY(-50%) scaleX(0.75);
+    transform-origin: left center;
   }
-  65% {
+  70% {
     opacity: 1;
-    transform: translateY(-50%) translateX(2px) scale(1.02);
+    transform: translateY(-50%) scaleX(1.02);
+    transform-origin: left center;
   }
   100% {
     opacity: 1;
-    transform: translateY(-50%) translateX(0) scale(1);
+    transform: translateY(-50%) scaleX(1);
+    transform-origin: left center;
   }
 }
 
-@keyframes sidebarWaveSweep {
-  0% {
-    transform: translateX(-110%) skewX(-18deg);
-  }
-  100% {
-    transform: translateX(220%) skewX(-18deg);
-  }
+.admin-wave-tab {
+  animation: sidebarWaveTabIn 190ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
-.admin-wave-tooltip {
-  animation: sidebarWaveIn 210ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+.admin-wave-notch-top {
+  position: absolute;
+  top: -16px;
+  width: 16px;
+  height: 16px;
+  background: transparent;
+  border-bottom-right-radius: 16px;
+  pointer-events: none;
 }
 
-.admin-wave-tooltip-shine {
-  animation: sidebarWaveSweep 850ms ease-out 1 forwards;
+.admin-wave-notch-bottom {
+  position: absolute;
+  bottom: -16px;
+  width: 16px;
+  height: 16px;
+  background: transparent;
+  border-top-right-radius: 16px;
+  pointer-events: none;
 }

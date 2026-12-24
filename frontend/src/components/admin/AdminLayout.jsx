@@ -636,14 +636,20 @@ export function AdminLayout() {
   };
   const showCollapsedTip = (e, label, meta = {}) => {
     const rect = e.currentTarget.getBoundingClientRect();
+    const aside = e.currentTarget.closest('aside');
+    const asideRight = aside ? aside.getBoundingClientRect().right : rect.right + 12;
     setHoveredTip({
       label,
+      Icon: meta.Icon || null,
+      isActive: Boolean(meta.isActive),
       badgeVal: meta.badgeVal || 0,
       isWarning: Boolean(meta.isWarning),
       isUpdate: Boolean(meta.isUpdate),
       hasLiveDot: Boolean(meta.hasLiveDot),
       top: rect.top + rect.height / 2,
-      left: rect.right + 12,
+      left: rect.left - 4,
+      notchOffset: Math.max(40, Math.round(asideRight - (rect.left - 4) - 16)),
+      height: Math.max(42, Math.round(rect.height + 2)),
     });
   };
   const hideCollapsedTip = () => setHoveredTip(null);
@@ -1056,6 +1062,8 @@ export function AdminLayout() {
                         isCompact
                           ? (e) =>
                               showCollapsedTip(e, item.label, {
+                                Icon,
+                                isActive,
                                 badgeVal,
                                 isWarning: isWarningBadge,
                                 isUpdate: isUpdateBadge,
@@ -1068,6 +1076,8 @@ export function AdminLayout() {
                         isCompact
                           ? (e) =>
                               showCollapsedTip(e, item.label, {
+                                Icon,
+                                isActive,
                                 badgeVal,
                                 isWarning: isWarningBadge,
                                 isUpdate: isUpdateBadge,
@@ -1192,11 +1202,15 @@ export function AdminLayout() {
         <Link
           to="/"
           aria-label="View Storefront"
-          onMouseEnter={isCompact ? (e) => showCollapsedTip(e, 'View Storefront') : undefined}
+          onMouseEnter={
+            isCompact
+              ? (e) => showCollapsedTip(e, 'View Storefront', { Icon: ArrowUpRight })
+              : undefined
+          }
           onMouseLeave={isCompact ? hideCollapsedTip : undefined}
           onClick={hideCollapsedTip}
           className={`flex items-center rounded-xl border border-slate-200 bg-slate-50/70 text-xs font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-100 ${
-            isCompact ? 'mx-auto h-10 w-10 justify-center hover:scale-110' : 'justify-between px-3.5 py-2'
+            isCompact ? 'mx-auto h-10 w-10 justify-center' : 'justify-between px-3.5 py-2'
           }`}
         >
           {!isCompact && <span>View Storefront</span>}
@@ -1210,10 +1224,12 @@ export function AdminLayout() {
               hideCollapsedTip();
               handleLogout();
             }}
-            onMouseEnter={(e) => showCollapsedTip(e, `Logout · ${user?.name || 'Admin'}`)}
+            onMouseEnter={(e) =>
+              showCollapsedTip(e, `Logout · ${user?.name || 'Admin'}`, { Icon: LogOut })
+            }
             onMouseLeave={hideCollapsedTip}
             aria-label="Logout"
-            className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl bg-slate-50 text-slate-500 transition hover:scale-110 hover:bg-rose-50 hover:text-rose-600"
+            className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl bg-slate-50 text-slate-500 transition hover:bg-rose-50 hover:text-rose-600"
           >
             <LogOut className="h-4 w-4" />
           </button>
@@ -1268,51 +1284,82 @@ export function AdminLayout() {
         {renderSidebar(sidebarCollapsed)}
       </aside>
 
-      {/* Floating Wave Tooltip for Collapsed Desktop Sidebar */}
-      {sidebarCollapsed && hoveredTip && (
-        <div
-          key={hoveredTip.label}
-          className="admin-wave-tooltip pointer-events-none fixed z-[80] hidden items-center lg:flex"
-          style={{
-            top: `${hoveredTip.top}px`,
-            left: `${hoveredTip.left}px`,
-          }}
-        >
-          <span
-            aria-hidden="true"
-            className="h-2.5 w-2.5 -mr-1.5 rotate-45 rounded-[2px] shadow-md"
-            style={{ backgroundColor: admColors.sidebarColor === '#FFFFFF' ? '#0F172A' : '#1E293B' }}
-          />
+      {/* Floating Inverted-Curve Wave Tab for Collapsed Desktop Sidebar */}
+      {sidebarCollapsed && hoveredTip && (() => {
+        const TipIcon = hoveredTip.Icon;
+        const tabBg = isDarkSidebar ? '#FFFFFF' : admColors.bgColor || '#F8FAFC';
+        const tabText = isDarkSidebar ? '#1E293B' : admColors.textColor || '#0F172A';
+        return (
           <div
-            className="relative flex items-center gap-2 overflow-hidden rounded-xl px-3.5 py-2 text-xs font-semibold text-white shadow-xl ring-1 ring-white/15"
+            key={hoveredTip.label}
+            className="admin-wave-tab pointer-events-none fixed z-[80] hidden items-center lg:flex"
             style={{
-              background: `linear-gradient(120deg, ${admColors.primaryColor} 0%, #0F172A 85%)`,
+              top: `${hoveredTip.top}px`,
+              left: `${hoveredTip.left}px`,
+              height: `${hoveredTip.height}px`,
             }}
           >
+            {/* Top concave cutout curve at sidebar edge */}
             <span
               aria-hidden="true"
-              className="admin-wave-tooltip-shine pointer-events-none absolute inset-y-0 left-0 w-12 bg-gradient-to-r from-transparent via-white/30 to-transparent"
+              className="admin-wave-notch-top"
+              style={{
+                left: `${hoveredTip.notchOffset}px`,
+                boxShadow: `6px 6px 0 6px ${tabBg}`,
+              }}
             />
-            <span className="relative whitespace-nowrap tracking-wide">{hoveredTip.label}</span>
-            {hoveredTip.hasLiveDot && (
-              <span className="relative h-2 w-2 rounded-full bg-emerald-400 ring-2 ring-emerald-400/30" />
-            )}
-            {hoveredTip.badgeVal > 0 && (
-              <span
-                className={`relative rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums ${
-                  hoveredTip.isUpdate
-                    ? 'bg-emerald-500 text-white'
-                    : hoveredTip.isWarning
-                      ? 'bg-amber-400 text-slate-900'
-                      : 'bg-white/20 text-white'
-                }`}
-              >
-                {hoveredTip.badgeVal}
+            {/* Bottom concave cutout curve at sidebar edge */}
+            <span
+              aria-hidden="true"
+              className="admin-wave-notch-bottom"
+              style={{
+                left: `${hoveredTip.notchOffset}px`,
+                boxShadow: `6px -6px 0 6px ${tabBg}`,
+              }}
+            />
+            {/* Sculpted pill extending seamlessly from sidebar icon */}
+            <div
+              className="relative flex h-full items-center gap-3 rounded-l-full rounded-r-2xl pl-3.5 pr-4 shadow-[0_8px_24px_-12px_rgba(15,23,42,0.28)]"
+              style={{
+                backgroundColor: tabBg,
+                color: tabText,
+              }}
+            >
+              {TipIcon && (
+                <span
+                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full"
+                  style={
+                    hoveredTip.isActive
+                      ? { backgroundColor: admColors.primaryColor, color: '#FFFFFF' }
+                      : { color: tabText }
+                  }
+                >
+                  <TipIcon className="h-[18px] w-[18px]" />
+                </span>
+              )}
+              <span className="whitespace-nowrap pl-1 text-[13px] font-semibold tracking-tight">
+                {hoveredTip.label}
               </span>
-            )}
+              {hoveredTip.hasLiveDot && (
+                <span className="h-2 w-2 rounded-full bg-emerald-500 ring-2 ring-emerald-500/25" />
+              )}
+              {hoveredTip.badgeVal > 0 && (
+                <span
+                  className={`rounded-full px-2 py-0.5 text-[10px] font-bold tabular-nums ${
+                    hoveredTip.isUpdate
+                      ? 'bg-emerald-500 text-white'
+                      : hoveredTip.isWarning
+                        ? 'bg-amber-100 text-amber-800'
+                        : 'bg-indigo-100 text-indigo-700'
+                  }`}
+                >
+                  {hoveredTip.badgeVal}
+                </span>
+              )}
+            </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* Mobile Sidebar Drawer */}
       {sidebarOpen && (
