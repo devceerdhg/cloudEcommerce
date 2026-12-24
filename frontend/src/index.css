@@ -1482,27 +1482,13 @@ html[data-site-theme="velvetmart"] nav.fixed.bottom-0 {
   line-height: 1.52;
 }
 
-/* Collapsed sidebar outward-bulging wave hover tab */
-@keyframes sidebarWaveTabIn {
-  0% {
-    opacity: 0;
-    transform: translateY(-50%) scaleX(0.7);
-    transform-origin: left center;
-  }
-  70% {
-    opacity: 1;
-    transform: translateY(-50%) scaleX(1.02);
-    transform-origin: left center;
-  }
-  100% {
-    opacity: 1;
-    transform: translateY(-50%) scaleX(1);
-    transform-origin: left center;
-  }
-}
-
+/* Collapsed sidebar outward-bulging smooth gliding wave tab */
 .admin-wave-tab {
-  animation: sidebarWaveTabIn 180ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  transition:
+    top 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 160ms ease,
+    transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: top, transform, opacity;
 }
 
 .admin-wave-notch-top {

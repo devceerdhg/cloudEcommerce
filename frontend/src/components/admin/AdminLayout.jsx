@@ -615,6 +615,8 @@ export function AdminLayout() {
   const queryClient = useQueryClient();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [hoveredTip, setHoveredTip] = useState(null);
+  const [tipVisible, setTipVisible] = useState(false);
+  const tipHideTimerRef = useRef(null);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
     try {
       return localStorage.getItem('shopbd_admin_sidebar_collapsed') === '1';
@@ -623,6 +625,8 @@ export function AdminLayout() {
     }
   });
   const toggleSidebarCollapsed = () => {
+    if (tipHideTimerRef.current) clearTimeout(tipHideTimerRef.current);
+    setTipVisible(false);
     setHoveredTip(null);
     setSidebarCollapsed((prev) => {
       const next = !prev;
@@ -635,6 +639,10 @@ export function AdminLayout() {
     });
   };
   const showCollapsedTip = (e, label, meta = {}) => {
+    if (tipHideTimerRef.current) {
+      clearTimeout(tipHideTimerRef.current);
+      tipHideTimerRef.current = null;
+    }
     const rect = e.currentTarget.getBoundingClientRect();
     const aside = e.currentTarget.closest('aside');
     const asideRight = aside ? aside.getBoundingClientRect().right : rect.right + 12;
@@ -648,11 +656,21 @@ export function AdminLayout() {
       hasLiveDot: Boolean(meta.hasLiveDot),
       top: rect.top + rect.height / 2,
       left: rect.left - 4,
-      notchOffset: Math.max(40, Math.round(asideRight - (rect.left - 4))),
+      notchOffset: Math.max(40, Math.round(asideRight - (rect.left - 4) - 1)),
       height: Math.max(42, Math.round(rect.height + 2)),
     });
+    setTipVisible(true);
   };
-  const hideCollapsedTip = () => setHoveredTip(null);
+  const hideCollapsedTip = () => {
+    if (tipHideTimerRef.current) clearTimeout(tipHideTimerRef.current);
+    tipHideTimerRef.current = setTimeout(() => {
+      setTipVisible(false);
+    }, 65);
+  };
+  const hideCollapsedTipNow = () => {
+    if (tipHideTimerRef.current) clearTimeout(tipHideTimerRef.current);
+    setTipVisible(false);
+  };
   const [commandOpen, setCommandOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [commandQuery, setCommandQuery] = useState('');
@@ -1005,7 +1023,8 @@ export function AdminLayout() {
       )}
 
       <nav
-        onScroll={isCompact ? hideCollapsedTip : undefined}
+        onScroll={isCompact ? hideCollapsedTipNow : undefined}
+        onMouseLeave={isCompact ? hideCollapsedTip : undefined}
         className={`flex-1 overflow-y-auto py-2 ${isCompact ? 'space-y-2 px-2' : 'space-y-3.5 px-3'}`}
       >
         {sidebarGroups.length === 0 && !isCompact && (
@@ -1284,19 +1303,22 @@ export function AdminLayout() {
         {renderSidebar(sidebarCollapsed)}
       </aside>
 
-      {/* Floating Outward-Bulging Wave Tab for Collapsed Desktop Sidebar */}
+      {/* Floating Outward-Bulging Smooth Gliding Wave Tab for Collapsed Desktop Sidebar */}
       {sidebarCollapsed && hoveredTip && (() => {
         const TipIcon = hoveredTip.Icon;
         const tabBg = admColors.sidebarColor || (isDarkSidebar ? '#1E293B' : '#FFFFFF');
-        const tabText = isDarkSidebar ? '#F8FAFC' : admColors.textColor || '#0F172A';
+        const tabText = admColors.sidebarTextColor || (isDarkSidebar ? '#F8FAFC' : '#0F172A');
+        const lightRing = !isDarkSidebar ? `1px solid ${admColors.borderColor || '#E2E8F0'}` : undefined;
         return (
           <div
-            key={hoveredTip.label}
             className="admin-wave-tab pointer-events-none fixed z-[80] hidden items-center lg:flex"
             style={{
               top: `${hoveredTip.top}px`,
               left: `${hoveredTip.left}px`,
               height: `${hoveredTip.height}px`,
+              opacity: tipVisible ? 1 : 0,
+              transform: `translateY(-50%) scaleX(${tipVisible ? 1 : 0.88})`,
+              transformOrigin: 'left center',
             }}
           >
             {/* Top concave fillet curving outward from sidebar edge */}
@@ -1319,15 +1341,21 @@ export function AdminLayout() {
             />
             {/* Seamless pill bulging out of sidebar in sidebar's own background */}
             <div
-              className="relative flex h-full items-center gap-3 rounded-l-xl rounded-r-full pl-3 pr-5 shadow-[6px_0_20px_-10px_rgba(15,23,42,0.35)]"
+              className="relative flex h-full items-center gap-3 rounded-l-xl rounded-r-full pl-3 pr-5"
               style={{
                 backgroundColor: tabBg,
                 color: tabText,
+                borderTop: lightRing,
+                borderRight: lightRing,
+                borderBottom: lightRing,
+                boxShadow: isDarkSidebar
+                  ? '10px 0 24px -10px rgba(0, 0, 0, 0.45)'
+                  : '10px 0 22px -12px rgba(15, 23, 42, 0.22)',
               }}
             >
               {TipIcon && (
                 <span
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl transition-colors"
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl transition-colors duration-150"
                   style={
                     hoveredTip.isActive
                       ? { backgroundColor: admColors.primaryColor, color: '#FFFFFF' }
@@ -1349,8 +1377,12 @@ export function AdminLayout() {
                     hoveredTip.isUpdate
                       ? 'bg-emerald-500 text-white'
                       : hoveredTip.isWarning
-                        ? 'bg-amber-400 text-slate-900'
-                        : 'bg-white/20 text-white'
+                        ? isDarkSidebar
+                          ? 'bg-amber-400 text-slate-900'
+                          : 'bg-amber-100 text-amber-800'
+                        : isDarkSidebar
+                          ? 'bg-white/20 text-white'
+                          : 'bg-indigo-100 text-indigo-700'
                   }`}
                 >
                   {hoveredTip.badgeVal}
