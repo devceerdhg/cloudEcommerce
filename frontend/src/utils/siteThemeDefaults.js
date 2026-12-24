@@ -1333,10 +1333,14 @@ export const DEFAULT_ROSE_CONFIG = {
   announcementIcon: 'Sparkles',
   announcementIconColor: '#F9F0F2',
   headerBehavior: 'sticky', // 'regular' | 'sticky' | 'semi-sticky'
+  headerStyle: 'default', // 'default' | 'classic-bar' (nakfulhouse-style gradient bar)
   headerBgColor: '#FAF8F6',
+  headerBgEndColor: '',
   headerBorderColor: '#E8E0E3',
   headerNavTextColor: '#5C4F54',
   headerNavHoverColor: '#BA566F',
+  headerIconBgColor: '',
+  headerIconColor: '',
   headerNavSource: 'default', // 'default' | custom menu group location
   headerSubmenuBg: '#FFFFFF',
   headerSubmenuTextColor: '#272023',

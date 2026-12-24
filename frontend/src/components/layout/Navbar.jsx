@@ -172,15 +172,23 @@ export function Navbar({ onOpenSearch }) {
     setMobileMenuOpen(false);
   };
 
-  const navTextColor = def.headerNavTextColor || undefined;
-  const navHoverColor = def.headerNavHoverColor || def.primaryColor || '#BA566F';
-  const headerBg = def.headerBgColor || undefined;
+  const isClassicBar = def.headerStyle === 'classic-bar';
+  const navTextColor = def.headerNavTextColor || (isClassicBar ? '#2A2A66' : undefined);
+  const navHoverColor = def.headerNavHoverColor || (isClassicBar ? '#2c2c7c' : def.primaryColor || '#BA566F');
+  const headerBg = def.headerBgColor || (isClassicBar ? '#D3FF00' : undefined);
+  const headerBgEnd = def.headerBgEndColor || (isClassicBar ? '#ABA900' : '');
   const headerBorder = def.headerBorderColor || undefined;
+  const circleIconBg = def.headerIconBgColor || '#2c2c7c';
+  const circleIconColor = def.headerIconColor || '#FFFFFF';
 
   const navLinkClass = ({ isActive }) =>
-    `text-xs font-semibold uppercase tracking-[0.13em] transition ${
-      isActive ? 'text-rose-brand' : 'hover:opacity-80'
-    }`;
+    isClassicBar
+      ? `relative py-1 text-[13px] font-semibold uppercase tracking-[0.06em] transition after:absolute after:bottom-0 after:left-0 after:h-[2px] after:w-full after:origin-left after:bg-[var(--hdr-hover)] after:transition-transform after:duration-200 ${
+          isActive ? 'after:scale-x-100' : 'after:scale-x-0 hover:after:scale-x-100'
+        }`
+      : `text-xs font-semibold uppercase tracking-[0.13em] transition ${
+          isActive ? 'text-rose-brand' : 'hover:opacity-80'
+        }`;
 
   const headerPositionClass =
     headerBehavior === 'regular'
@@ -228,13 +236,31 @@ export function Navbar({ onOpenSearch }) {
       )}
 
       <header
-        className={`${headerPositionClass} border-b border-line backdrop-blur-md`}
+        className={`${headerPositionClass} ${
+          isClassicBar
+            ? 'shadow-[0px_0px_5px_0px_rgba(0,0,0,0.4)]'
+            : 'border-b border-line backdrop-blur-md'
+        }`}
         style={{
-          backgroundColor: headerBg ? hexToRgba(headerBg, 0.95) : undefined,
-          borderColor: headerBorder || undefined,
+          '--hdr-hover': navHoverColor,
+          background:
+            isClassicBar && headerBg && headerBgEnd
+              ? `linear-gradient(180deg, ${headerBg} 0%, ${headerBgEnd} 100%)`
+              : undefined,
+          backgroundColor:
+            isClassicBar && headerBg && headerBgEnd
+              ? undefined
+              : headerBg
+              ? hexToRgba(headerBg, isClassicBar ? 1 : 0.95)
+              : undefined,
+          borderColor: isClassicBar ? undefined : headerBorder || undefined,
         }}
       >
-        <div className="mx-auto flex h-15 max-w-7xl items-center justify-between gap-3 px-4 sm:h-16 sm:px-6 lg:px-8">
+        <div
+          className={`mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8 ${
+            isClassicBar ? 'h-[62px] sm:h-[68px]' : 'h-15 sm:h-16'
+          }`}
+        >
           {/* Left: Brand Logo */}
           <div className="flex min-w-0 items-center">
             <Link to="/" className="group flex min-w-0 items-center gap-2.5">
@@ -271,7 +297,9 @@ export function Navbar({ onOpenSearch }) {
 
           {/* Center: Desktop Nav */}
           <nav
-            className="hidden items-center gap-6 lg:flex"
+            className={`hidden items-center lg:flex ${
+              isClassicBar ? 'flex-1 justify-start gap-6 pl-8' : 'gap-6'
+            }`}
             style={{ color: navTextColor }}
           >
             {customMenuItems.length > 0 ? (
@@ -333,7 +361,11 @@ export function Navbar({ onOpenSearch }) {
                   <MenuLink
                     key={key}
                     item={item}
-                    className="text-xs font-semibold uppercase tracking-[0.13em] transition"
+                    className={
+                      isClassicBar
+                        ? 'relative py-1 text-[13px] font-semibold uppercase tracking-[0.06em] transition after:absolute after:bottom-0 after:left-0 after:h-[2px] after:w-full after:origin-left after:scale-x-0 after:bg-[var(--hdr-hover)] after:transition-transform after:duration-200 hover:after:scale-x-100'
+                        : 'text-xs font-semibold uppercase tracking-[0.13em] transition'
+                    }
                     style={{ color: navTextColor }}
                     onMouseEnter={(e) => { e.currentTarget.style.color = navHoverColor; }}
                     onMouseLeave={(e) => { e.currentTarget.style.color = navTextColor || ''; }}
@@ -380,15 +412,21 @@ export function Navbar({ onOpenSearch }) {
                 setSearchOpen((prev) => !prev);
               }}
               aria-label="Search products"
-              className="flex h-10 w-10 items-center justify-center rounded-full transition hover:bg-rose-tint"
-              style={{ color: def.headerSearchIconColor || undefined }}
+              className={`flex h-9 w-9 items-center justify-center rounded-full transition sm:h-10 sm:w-10 ${
+                isClassicBar ? 'hover:scale-105' : 'hover:bg-rose-tint'
+              }`}
+              style={
+                isClassicBar
+                  ? { backgroundColor: circleIconBg, color: circleIconColor }
+                  : { color: def.headerSearchIconColor || undefined }
+              }
             >
               {searchOpen ? <X className="h-4 w-4" /> : <Search className="h-4 w-4" />}
             </button>
 
             {isAuthenticated ? (
               <div className="hidden items-center gap-1.5 md:flex">
-                {isBackofficeUser(user) && (
+                {isBackofficeUser(user) && !isClassicBar && (
                   <Link
                     to={firstAllowedAdminRoute(user)}
                     className="flex h-10 items-center rounded-full bg-rose-tint px-3.5 text-xs font-semibold text-rose-deep transition hover:bg-rose-brand hover:text-white"
@@ -398,35 +436,51 @@ export function Navbar({ onOpenSearch }) {
                 )}
                 <Link
                   to="/account"
-                  className="flex h-10 items-center gap-2 rounded-full border border-line bg-white px-3 text-xs font-semibold text-ink transition hover:border-rose-brand"
+                  aria-label="My Account"
+                  title={user?.name || 'My Account'}
+                  className={
+                    isClassicBar
+                      ? 'flex h-10 w-10 items-center justify-center overflow-hidden rounded-full transition hover:scale-105'
+                      : 'flex h-10 items-center gap-2 rounded-full border border-line bg-white px-3 text-xs font-semibold text-ink transition hover:border-rose-brand'
+                  }
+                  style={isClassicBar ? { backgroundColor: circleIconBg, color: circleIconColor } : undefined}
                 >
                   {showUserPhoto ? (
                     <img
                       src={userAvatar}
                       alt={user?.name || 'Account'}
-                      className="h-6 w-6 rounded-full object-cover"
+                      className={isClassicBar ? 'h-full w-full object-cover' : 'h-6 w-6 rounded-full object-cover'}
                     />
                   ) : (
-                    <User className="h-3.5 w-3.5 text-rose-brand" />
+                    <User className={isClassicBar ? 'h-4.5 w-4.5' : 'h-3.5 w-3.5 text-rose-brand'} />
                   )}
-                  <span className="max-w-[96px] truncate">{user?.name}</span>
+                  {!isClassicBar && <span className="max-w-[96px] truncate">{user?.name}</span>}
                 </Link>
-                <button
-                  type="button"
-                  onClick={handleLogout}
-                  title="Logout"
-                  className="flex h-10 w-10 items-center justify-center rounded-full text-ink-muted transition hover:bg-rose-tint hover:text-rose-brand"
-                >
-                  <LogOut className="h-4 w-4" />
-                </button>
+                {!isClassicBar && (
+                  <button
+                    type="button"
+                    onClick={handleLogout}
+                    title="Logout"
+                    className="flex h-10 w-10 items-center justify-center rounded-full text-ink-muted transition hover:bg-rose-tint hover:text-rose-brand"
+                  >
+                    <LogOut className="h-4 w-4" />
+                  </button>
+                )}
               </div>
             ) : (
               <Link
                 to="/login"
-                className="hidden h-10 items-center gap-1.5 rounded-full border border-line bg-white px-4 text-xs font-semibold text-ink transition hover:border-ink md:inline-flex"
+                aria-label={t('nav.signIn', 'Sign In')}
+                title={t('nav.signIn', 'Sign In')}
+                className={
+                  isClassicBar
+                    ? 'flex h-9 w-9 items-center justify-center rounded-full transition hover:scale-105 sm:h-10 sm:w-10'
+                    : 'hidden h-10 items-center gap-1.5 rounded-full border border-line bg-white px-4 text-xs font-semibold text-ink transition hover:border-ink md:inline-flex'
+                }
+                style={isClassicBar ? { backgroundColor: circleIconBg, color: circleIconColor } : undefined}
               >
-                <User className="h-3.5 w-3.5" />
-                <span>{t('nav.signIn', 'Sign In')}</span>
+                <User className={isClassicBar ? 'h-4 w-4 sm:h-4.5 sm:w-4.5' : 'h-3.5 w-3.5'} />
+                {!isClassicBar && <span>{t('nav.signIn', 'Sign In')}</span>}
               </Link>
             )}
 
@@ -486,9 +540,12 @@ export function Navbar({ onOpenSearch }) {
               type="button"
               onClick={() => setMobileMenuOpen(true)}
               aria-label="Open menu"
-              className="flex h-10 w-10 items-center justify-center rounded-full text-ink transition hover:bg-rose-tint lg:hidden"
+              className={`flex h-9 w-9 items-center justify-center rounded-full transition sm:h-10 sm:w-10 lg:hidden ${
+                isClassicBar ? 'hover:scale-105' : 'text-ink hover:bg-rose-tint'
+              }`}
+              style={isClassicBar ? { backgroundColor: circleIconBg, color: circleIconColor } : undefined}
             >
-              <Menu strokeWidth={1.6} className="h-5 w-5" />
+              <Menu strokeWidth={1.8} className="h-4.5 w-4.5 sm:h-5 sm:w-5" />
             </button>
           </div>
         </div>

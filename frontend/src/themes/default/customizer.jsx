@@ -895,6 +895,15 @@ export default function RoseEditorialCustomizer() {
 
           <SectionCard title="Header Behavior & Navigation">
             <StyledSelect
+              label="Header Design"
+              value={cfg.headerStyle || 'default'}
+              onChange={(v) => upd({ headerStyle: v })}
+              options={[
+                { value: 'default', label: 'Editorial Default (Rose)' },
+                { value: 'classic-bar', label: 'Classic Gradient Bar (Nakful Style)' },
+              ]}
+            />
+            <StyledSelect
               label="Scroll Behavior"
               value={cfg.headerBehavior || 'sticky'}
               onChange={(v) => upd({ headerBehavior: v })}
@@ -911,10 +920,13 @@ export default function RoseEditorialCustomizer() {
               options={menuGroupOptions}
             />
             <div className="grid grid-cols-2 gap-2">
-              <ColorField label="Header Bg" value={cfg.headerBgColor} fallback="#FAF8F6" onChange={(v) => upd({ headerBgColor: v })} />
+              <ColorField label="Header Bg (Top)" value={cfg.headerBgColor} fallback="#FAF8F6" onChange={(v) => upd({ headerBgColor: v })} />
+              <ColorField label="Header Bg (Bottom)" value={cfg.headerBgEndColor} fallback={cfg.headerBgColor || '#FAF8F6'} onChange={(v) => upd({ headerBgEndColor: v })} />
               <ColorField label="Border Color" value={cfg.headerBorderColor} fallback="#E8E0E3" onChange={(v) => upd({ headerBorderColor: v })} />
               <ColorField label="Nav Link Color" value={cfg.headerNavTextColor} fallback="#5C4F54" onChange={(v) => upd({ headerNavTextColor: v })} />
               <ColorField label="Nav Hover Color" value={cfg.headerNavHoverColor} fallback="#BA566F" onChange={(v) => upd({ headerNavHoverColor: v })} />
+              <ColorField label="Circle Icon Bg" value={cfg.headerIconBgColor} fallback="#2c2c7c" onChange={(v) => upd({ headerIconBgColor: v })} />
+              <ColorField label="Circle Icon Color" value={cfg.headerIconColor} fallback="#FFFFFF" onChange={(v) => upd({ headerIconColor: v })} />
             </div>
           </SectionCard>
 
