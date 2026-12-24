@@ -353,7 +353,7 @@ export function FunnelCheckoutWidget({
 
   const handleCheckoutSubmit = (e) => {
     e?.preventDefault?.();
-    if (isEditing) return;
+    if (isEditing || submittingOrder) return;
 
     if (!effectiveSelectedPkg) {
       setFormErrors({ package: 'Please select a package.' });

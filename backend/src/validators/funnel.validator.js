@@ -204,6 +204,18 @@ export const createFunnelOrderSchema = z.object({
         purchaseEventId: z.string().trim().max(120).optional(),
       })
       .optional(),
+    fraudSignals: z
+      .object({
+        deviceFingerprint: z.string().trim().max(120).optional(),
+        cookieId: z.string().trim().max(120).optional(),
+        isIncognito: z.boolean().optional(),
+        timezone: z.string().trim().max(80).optional(),
+        language: z.string().trim().max(40).optional(),
+        screen: z.string().trim().max(40).optional(),
+        webdriver: z.boolean().optional(),
+        checkoutDurationSec: z.number().min(0).max(86400).nullable().optional(),
+      })
+      .optional(),
     checkoutSessionId: z.string().trim().max(120).optional(),
     recoveryToken: z.string().trim().max(120).optional(),
   }),

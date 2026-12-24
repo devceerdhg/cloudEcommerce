@@ -30,6 +30,7 @@ import {
   getCheckoutSessionId,
   getStoredRecoveryToken,
 } from '../../utils/abandonedCartTracker';
+import { collectFraudSignals } from '../../utils/fraudSignals';
 
 export function FunnelLandingPage() {
   const { slug } = useParams();
@@ -129,12 +130,21 @@ export function FunnelLandingPage() {
     }
   };
 
+  const submittingRef = useRef(false);
   const handleSubmitOrder = async (payload) => {
-    if (!funnel) return;
+    if (!funnel || submittingRef.current) return;
+    submittingRef.current = true;
     setSubmitting(true);
+    let navigatedAway = false;
     try {
       const attribution = getAttributionSnapshot({ checkoutUrl: window.location.href });
       const selectedPkg = (funnel.packages || []).find((p) => p.id === payload.packageId);
+      let fraudSignals = {};
+      try {
+        fraudSignals = collectFraudSignals() || {};
+      } catch {
+        fraudSignals = {};
+      }
       trackEvent('AddPaymentInfo', {
         value: Number(selectedPkg?.offerPrice || 0) * Number(payload.packageQuantity || 1),
         paymentMethod: payload.paymentMethod,
@@ -149,12 +159,14 @@ export function FunnelLandingPage() {
       const res = await funnelApi.placeFunnelOrder(funnel.slug, {
         ...payload,
         attribution,
+        fraudSignals,
         checkoutSessionId: getCheckoutSessionId(),
         recoveryToken: searchParams.get('recover') || getStoredRecoveryToken(),
       });
 
       clearStoredRecoveryToken();
       if (res.requiresPayment) {
+        navigatedAway = true;
         const paymentInit = await paymentApi.initSSLCommerz(res.order.orderNumber);
         window.location.href = paymentInit.gatewayUrl;
         return;
@@ -165,6 +177,7 @@ export function FunnelLandingPage() {
         setCompletedOrder(res.order);
         window.scrollTo({ top: 0, behavior: 'smooth' });
       } else {
+        navigatedAway = true;
         navigate(`/order-success/${res.order.orderNumber}`, { replace: true });
       }
     } catch (err) {
@@ -174,7 +187,10 @@ export function FunnelLandingPage() {
           : err.response?.data?.message || err.message || 'Unable to place order';
       toast.error(msg);
     } finally {
-      setSubmitting(false);
+      if (!navigatedAway) {
+        submittingRef.current = false;
+        setSubmitting(false);
+      }
     }
   };
 

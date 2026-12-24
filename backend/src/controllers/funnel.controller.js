@@ -15,6 +15,7 @@ import { dispatchOrderPurchaseTracking } from '../services/tracking.service.js';
 import { publishOrderCreated } from '../services/orderEvents.service.js';
 import { dispatchAutomatedOrderNotifications } from '../services/omnichannel.service.js';
 import { markAbandonedAsRecovered } from '../services/abandonedCart.service.js';
+import { evaluateOrderFraud } from '../services/fraud.service.js';
 import {
   editRawHtmlWithAi,
   generateFunnelFromReference,
@@ -296,11 +297,6 @@ export const placeFunnelOrder = asyncHandler(async (req, res) => {
 
   const totalAmount = Math.max(0, subtotal - discountAmount + shippingFee);
 
-  // Atomic stock deduction across package products + bump products
-  await deductStockAtomically(orderItems);
-
-  let order;
-  const orderNumber = generateOrderNumber();
   const forwardedIp = String(req.headers['x-forwarded-for'] || '')
     .split(',')[0]
     .trim();
@@ -309,8 +305,35 @@ export const placeFunnelOrder = asyncHandler(async (req, res) => {
   const fbpCookie = req.cookies?._fbp || '';
   const fbcCookie = req.cookies?._fbc || '';
   const ttpCookie = req.cookies?._ttp || '';
+  const fraudCookieId = req.cookies?._sb_did || req.body?.fraudSignals?.cookieId || '';
   const rawAttribution =
     bodyAttribution && typeof bodyAttribution === 'object' ? bodyAttribution : {};
+
+  // Enforce Fraud Detection & velocity rules (Phone / IP / Device / Cookie limits, blocklists, VPN/Incognito)
+  const fraudEval = await evaluateOrderFraud({
+    shippingAddress,
+    paymentMethod,
+    totalAmount,
+    clientIp,
+    userAgent,
+    fraudSignals: req.body?.fraudSignals || {},
+    cookieId: fraudCookieId,
+    headers: req.headers,
+  });
+
+  if (fraudEval?.hardBlock) {
+    throw new ApiError(
+      403,
+      fraudEval.blockMessage ||
+        'Order blocked by fraud protection. Please try again later or contact support.'
+    );
+  }
+
+  // Atomic stock deduction across package products + bump products
+  await deductStockAtomically(orderItems);
+
+  let order;
+  const orderNumber = generateOrderNumber();
 
   try {
     order = await Order.create({
@@ -369,6 +392,7 @@ export const placeFunnelOrder = asyncHandler(async (req, res) => {
         userAgent,
         purchaseEventId: rawAttribution.purchaseEventId || `purchase_${orderNumber}`,
       },
+      fraudCheck: fraudEval?.fraudCheck || undefined,
     });
 
     if (couponCode) {
