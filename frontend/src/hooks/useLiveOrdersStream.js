@@ -108,31 +108,10 @@ export function useLiveOrdersStream(enabled = false) {
 
     const syncMissedOrders = async () => {
       try {
-        const res = await adminApi.getOrders({
-          page: 1,
-          limit: 10,
-          sortBy: 'createdAt',
-          sortDir: 'desc',
-        });
+        const res = await adminApi.getUnreadOrders();
         if (disposed) return;
-        const latest = res?.orders || [];
-        const { lastWatermarkMs, seenIds, setLastWatermark } = useLiveOrdersStore.getState();
-
-        // Process chronologically (oldest first) so newest order lands at index 0
-        const missed = [...latest]
-          .reverse()
-          .filter(
-            (ord) =>
-              ord?._id &&
-              !seenIds[ord._id] &&
-              new Date(ord.createdAt).getTime() > Number(lastWatermarkMs || 0)
-          );
-
-        missed.forEach((ord) => handleIncomingOrder(ord));
-
-        if (latest[0]?.createdAt) {
-          setLastWatermark(new Date(latest[0].createdAt).getTime());
-        }
+        const unread = Array.isArray(res?.orders) ? res.orders : [];
+        useLiveOrdersStore.getState().hydrateUnread(unread);
       } catch {
         // ignore transient sync failure
       }
@@ -168,6 +147,21 @@ export function useLiveOrdersStream(enabled = false) {
         } catch {
           // ignore malformed event payload
         }
+      });
+
+      eventSource.addEventListener('order:read', (event) => {
+        try {
+          const payload = JSON.parse(event.data);
+          if (payload?.orderId) {
+            useLiveOrdersStore.getState().applyRemoteRead(payload.orderId);
+          }
+        } catch {
+          // ignore malformed event payload
+        }
+      });
+
+      eventSource.addEventListener('order:read_all', () => {
+        useLiveOrdersStore.getState().applyRemoteReadAll();
       });
 
       eventSource.onerror = () => {

@@ -178,6 +178,11 @@ const orderSchema = new mongoose.Schema(
     assignedTo: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null, index: true },
     assignedAt: { type: Date, default: null },
     assignedMode: { type: String, enum: ['', 'AUTO', 'MANUAL'], default: '' },
+    readAt: { type: Date, default: null, index: true },
+    readBy: {
+      id: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+      name: { type: String, default: '' },
+    },
     fraudCheck: {
       score: { type: Number, default: 0, min: 0, max: 100 },
       level: { type: String, enum: ['LOW', 'MEDIUM', 'HIGH'], default: 'LOW' },

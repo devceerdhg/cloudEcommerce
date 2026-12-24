@@ -7,6 +7,9 @@ import {
   getAllOrders,
   getMyOrders,
   getOrderByNumber,
+  getUnreadOrders,
+  markAllOrdersAsRead,
+  markOrderAsRead,
   resendOrderFraudOtp,
   streamAdminOrders,
   updateOrderDetails,
@@ -43,8 +46,11 @@ router.post('/:orderNumber/verify-fraud-otp', optionalProtect, validate(verifyFr
 router.post('/:orderNumber/resend-fraud-otp', optionalProtect, resendOrderFraudOtp);
 router.get('/my-orders', protect, getMyOrders);
 router.get('/admin/stream', protect, requirePermission('orders.view'), streamAdminOrders);
+router.get('/admin/unread', protect, requirePermission('orders.view'), getUnreadOrders);
+router.patch('/admin/read-all', protect, requirePermission('orders.view'), markAllOrdersAsRead);
 router.get('/admin/all', protect, requirePermission('orders.view'), getAllOrders);
 router.get('/:orderNumber', optionalProtect, getOrderByNumber);
+router.patch('/:id/read', protect, requirePermission('orders.view'), markOrderAsRead);
 router.patch('/:id/cancel', protect, cancelMyOrder);
 router.patch('/:id/status', protect, requirePermission('orders.status'), validate(updateOrderStatusSchema), updateOrderStatus);
 router.patch('/:id/details', protect, requirePermission('orders.edit'), validate(updateOrderDetailsSchema), updateOrderDetails);

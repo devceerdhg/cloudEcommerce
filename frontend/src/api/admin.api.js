@@ -21,6 +21,18 @@ export const adminApi = {
     const { data } = await apiClient.get('/orders/admin/all', { params: clean });
     return data.data;
   },
+  getUnreadOrders: async () => {
+    const { data } = await apiClient.get('/orders/admin/unread');
+    return data.data;
+  },
+  markOrderRead: async (orderId) => {
+    const { data } = await apiClient.patch(`/orders/${orderId}/read`);
+    return data.data;
+  },
+  markAllOrdersRead: async () => {
+    const { data } = await apiClient.patch('/orders/admin/read-all');
+    return data.data;
+  },
   updateOrderStatus: async (orderId, payload) => {
     const { data } = await apiClient.patch(`/orders/${orderId}/status`, payload);
     return data.data;

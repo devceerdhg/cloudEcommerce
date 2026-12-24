@@ -4,6 +4,8 @@ import { env } from '../config/env.js';
 import { getRedis } from '../config/redis.js';
 
 const ORDER_NEW_CHANNEL = 'events:orders:new';
+const ORDER_READ_CHANNEL = 'events:orders:read';
+const ORDER_READ_ALL_CHANNEL = 'events:orders:read_all';
 
 const localEmitter = new EventEmitter();
 localEmitter.setMaxListeners(200);
@@ -23,14 +25,21 @@ const ensureSubscriber = () => {
 
   subClient.on('ready', () => {
     subReady = true;
-    subClient.subscribe(ORDER_NEW_CHANNEL).catch(() => {});
+    subClient
+      .subscribe(ORDER_NEW_CHANNEL, ORDER_READ_CHANNEL, ORDER_READ_ALL_CHANNEL)
+      .catch(() => {});
   });
 
   subClient.on('message', (channel, message) => {
-    if (channel !== ORDER_NEW_CHANNEL) return;
     try {
       const payload = JSON.parse(message);
-      localEmitter.emit('order:new', payload);
+      if (channel === ORDER_NEW_CHANNEL) {
+        localEmitter.emit('order:new', payload);
+      } else if (channel === ORDER_READ_CHANNEL) {
+        localEmitter.emit('order:read', payload);
+      } else if (channel === ORDER_READ_ALL_CHANNEL) {
+        localEmitter.emit('order:read_all', payload);
+      }
     } catch {
       // ignore malformed messages
     }
@@ -45,26 +54,36 @@ const ensureSubscriber = () => {
   });
 };
 
-export const publishOrderCreated = (order) => {
+const publishEvent = (channel, eventName, payload) => {
   try {
-    const payload = order?.toObject ? order.toObject() : order;
     if (!payload) return;
-
     const redis = getRedis();
     if (redis) {
-      redis.publish(ORDER_NEW_CHANNEL, JSON.stringify(payload)).catch(() => {
-        localEmitter.emit('order:new', payload);
+      redis.publish(channel, JSON.stringify(payload)).catch(() => {
+        localEmitter.emit(eventName, payload);
       });
-      if (!subReady && localEmitter.listenerCount('order:new') > 0) {
-        localEmitter.emit('order:new', payload);
+      if (!subReady && localEmitter.listenerCount(eventName) > 0) {
+        localEmitter.emit(eventName, payload);
       }
       return;
     }
-
-    localEmitter.emit('order:new', payload);
+    localEmitter.emit(eventName, payload);
   } catch {
-    // never break checkout flow on notification failure
+    // never break checkout/order flow on notification failure
   }
+};
+
+export const publishOrderCreated = (order) => {
+  const payload = order?.toObject ? order.toObject() : order;
+  publishEvent(ORDER_NEW_CHANNEL, 'order:new', payload);
+};
+
+export const publishOrderRead = (payload) => {
+  publishEvent(ORDER_READ_CHANNEL, 'order:read', payload);
+};
+
+export const publishAllOrdersRead = (payload) => {
+  publishEvent(ORDER_READ_ALL_CHANNEL, 'order:read_all', payload);
 };
 
 export const subscribeToOrderEvents = (listener) => {
@@ -72,6 +91,22 @@ export const subscribeToOrderEvents = (listener) => {
   localEmitter.on('order:new', listener);
   return () => {
     localEmitter.off('order:new', listener);
+  };
+};
+
+export const subscribeToOrderReadEvents = (listener) => {
+  ensureSubscriber();
+  localEmitter.on('order:read', listener);
+  return () => {
+    localEmitter.off('order:read', listener);
+  };
+};
+
+export const subscribeToOrderReadAllEvents = (listener) => {
+  ensureSubscriber();
+  localEmitter.on('order:read_all', listener);
+  return () => {
+    localEmitter.off('order:read_all', listener);
   };
 };
 

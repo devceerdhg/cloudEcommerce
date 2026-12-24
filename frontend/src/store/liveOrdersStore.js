@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { adminApi } from '../api/admin.api';
 import {
   isOrderSoundEnabled,
   playNewOrderSound,
@@ -128,7 +129,36 @@ export const useLiveOrdersStore = create((set, get) => ({
     return true;
   },
 
-  clearHighlight: (orderId) => {
+  hydrateUnread: (orders = []) => {
+    const list = Array.isArray(orders) ? orders.slice(0, 30) : [];
+    const nextHighlights = {};
+    const nextSeen = { ...get().seenIds };
+    let maxMs = get().lastWatermarkMs || 0;
+    list.forEach((o) => {
+      if (!o?._id) return;
+      const id = String(o._id);
+      nextHighlights[id] = true;
+      nextSeen[id] = true;
+      const t = o.createdAt ? new Date(o.createdAt).getTime() : 0;
+      if (Number.isFinite(t) && t > maxMs) maxMs = t;
+    });
+    const nextState = {
+      ...get(),
+      unreadOrders: list.map(toCompactUnreadOrder),
+      highlightedIds: nextHighlights,
+      seenIds: capObjectKeys(nextSeen, 200),
+      lastWatermarkMs: maxMs,
+    };
+    set({
+      unreadOrders: nextState.unreadOrders,
+      highlightedIds: nextState.highlightedIds,
+      seenIds: nextState.seenIds,
+      lastWatermarkMs: nextState.lastWatermarkMs,
+    });
+    persistState(nextState);
+  },
+
+  applyRemoteRead: (orderId) => {
     const id = String(orderId || '');
     if (!id) return;
     const state = get();
@@ -153,40 +183,33 @@ export const useLiveOrdersStore = create((set, get) => ({
       seenIds: nextSeen,
     });
     persistState(nextState);
+  },
+
+  applyRemoteReadAll: () => {
+    const state = get();
+    if (!state.unreadOrders.length && !Object.keys(state.highlightedIds).length) return;
+    const nextState = { ...state, unreadOrders: [], highlightedIds: {} };
+    set({ unreadOrders: [], highlightedIds: {} });
+    persistState(nextState);
+  },
+
+  clearHighlight: (orderId) => {
+    const id = String(orderId || '');
+    if (!id) return;
+    get().applyRemoteRead(id);
+    adminApi.markOrderRead(id).catch(() => {});
   },
 
   markOrderRead: (orderId) => {
     const id = String(orderId || '');
     if (!id) return;
-    const state = get();
-    const hasHighlight = Boolean(state.highlightedIds[id]);
-    const hasUnread = state.unreadOrders.some((o) => String(o._id) === id);
-    if (!hasHighlight && !hasUnread) return;
-    const nextUnread = hasUnread
-      ? state.unreadOrders.filter((o) => String(o._id) !== id)
-      : state.unreadOrders;
-    const nextHighlights = { ...state.highlightedIds };
-    delete nextHighlights[id];
-    const nextSeen = capObjectKeys({ ...state.seenIds, [id]: true }, 200);
-    const nextState = {
-      ...state,
-      unreadOrders: nextUnread,
-      highlightedIds: nextHighlights,
-      seenIds: nextSeen,
-    };
-    set({
-      unreadOrders: nextUnread,
-      highlightedIds: nextHighlights,
-      seenIds: nextSeen,
-    });
-    persistState(nextState);
+    get().applyRemoteRead(id);
+    adminApi.markOrderRead(id).catch(() => {});
   },
 
   markAllRead: () => {
-    const state = get();
-    const nextState = { ...state, unreadOrders: [], highlightedIds: {} };
-    set({ unreadOrders: [], highlightedIds: {} });
-    persistState(nextState);
+    get().applyRemoteReadAll();
+    adminApi.markAllOrdersRead().catch(() => {});
   },
 
   setLastWatermark: (ms) => {

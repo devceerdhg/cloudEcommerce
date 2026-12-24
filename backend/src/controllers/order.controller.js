@@ -20,7 +20,14 @@ import {
 } from '../services/order.service.js';
 import { getOrderCreationNote, isOnlinePaymentMethod } from '../services/orderHelpers.service.js';
 import { earnPointsForOrder } from '../services/loyalty.service.js';
-import { publishOrderCreated, subscribeToOrderEvents } from '../services/orderEvents.service.js';
+import {
+  publishAllOrdersRead,
+  publishOrderCreated,
+  publishOrderRead,
+  subscribeToOrderEvents,
+  subscribeToOrderReadAllEvents,
+  subscribeToOrderReadEvents,
+} from '../services/orderEvents.service.js';
 import { dispatchAutomatedOrderNotifications } from '../services/omnichannel.service.js';
 import { markAbandonedAsRecovered } from '../services/abandonedCart.service.js';
 import { assignOrderAutomatically } from '../services/staffAssignment.service.js';
@@ -1168,6 +1175,102 @@ export const deleteOrder = asyncHandler(async (req, res) => {
   return res.status(200).json(new ApiResponse(200, null, 'Order deleted'));
 });
 
+export const getUnreadOrders = asyncHandler(async (_req, res) => {
+  const orders = await Order.find({ readAt: null })
+    .sort({ createdAt: -1 })
+    .limit(30)
+    .select(
+      '_id orderNumber totalAmount orderStatus paymentStatus paymentMethod createdAt items shippingAddress.fullName shippingAddress.city shippingAddress.phone readAt readBy'
+    )
+    .lean();
+
+  const compact = orders.map((o) => ({
+    _id: o._id,
+    orderNumber: o.orderNumber,
+    totalAmount: Number(o.totalAmount || 0),
+    orderStatus: o.orderStatus || 'PENDING',
+    paymentStatus: o.paymentStatus || 'PENDING',
+    paymentMethod: o.paymentMethod || 'COD',
+    createdAt: o.createdAt,
+    itemsCount: Array.isArray(o.items) ? o.items.length : 1,
+    shippingAddress: {
+      fullName: o.shippingAddress?.fullName || '',
+      city: o.shippingAddress?.city || '',
+      phone: o.shippingAddress?.phone || '',
+    },
+    readAt: o.readAt || null,
+    readBy: o.readBy || null,
+  }));
+
+  return res.status(200).json(new ApiResponse(200, { orders: compact }, 'Unread orders fetched'));
+});
+
+export const markOrderAsRead = asyncHandler(async (req, res) => {
+  const now = new Date();
+  const readBy = {
+    id: req.user?._id || null,
+    name: req.user?.name || '',
+  };
+
+  const updated = await Order.findOneAndUpdate(
+    { _id: req.params.id, readAt: null },
+    { $set: { readAt: now, readBy } },
+    { returnDocument: 'after' }
+  )
+    .select('_id orderNumber readAt readBy')
+    .lean();
+
+  if (updated) {
+    publishOrderRead({
+      orderId: String(updated._id),
+      orderNumber: updated.orderNumber,
+      readAt: updated.readAt,
+      readBy: updated.readBy,
+    });
+  } else {
+    // Still verify order exists (if already read, return idempotently)
+    const existing = await Order.findById(req.params.id)
+      .select('_id orderNumber readAt readBy')
+      .lean();
+    if (!existing) {
+      throw new ApiError(404, 'Order not found');
+    }
+    return res
+      .status(200)
+      .json(new ApiResponse(200, { order: existing }, 'Order already marked as read'));
+  }
+
+  return res.status(200).json(new ApiResponse(200, { order: updated }, 'Order marked as read'));
+});
+
+export const markAllOrdersAsRead = asyncHandler(async (req, res) => {
+  const now = new Date();
+  const readBy = {
+    id: req.user?._id || null,
+    name: req.user?.name || '',
+  };
+
+  const result = await Order.updateMany(
+    { readAt: null },
+    { $set: { readAt: now, readBy } }
+  );
+
+  publishAllOrdersRead({
+    readAt: now.toISOString(),
+    readBy,
+  });
+
+  return res
+    .status(200)
+    .json(
+      new ApiResponse(
+        200,
+        { modifiedCount: result.modifiedCount || 0 },
+        'All orders marked as read'
+      )
+    );
+});
+
 export const streamAdminOrders = (req, res) => {
   res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
   res.setHeader('Cache-Control', 'no-cache, no-transform');
@@ -1179,11 +1282,21 @@ export const streamAdminOrders = (req, res) => {
     `event: connected\ndata: ${JSON.stringify({ ok: true, serverTime: new Date().toISOString() })}\n\n`
   );
 
-  const unsubscribe = subscribeToOrderEvents((orderPayload) => {
+  const unsubscribeNew = subscribeToOrderEvents((orderPayload) => {
     if (res.writableEnded) return;
     res.write(
       `id: ${orderPayload._id}\nevent: order:new\ndata: ${JSON.stringify(orderPayload)}\n\n`
     );
+  });
+
+  const unsubscribeRead = subscribeToOrderReadEvents((payload) => {
+    if (res.writableEnded) return;
+    res.write(`event: order:read\ndata: ${JSON.stringify(payload)}\n\n`);
+  });
+
+  const unsubscribeReadAll = subscribeToOrderReadAllEvents((payload) => {
+    if (res.writableEnded) return;
+    res.write(`event: order:read_all\ndata: ${JSON.stringify(payload)}\n\n`);
   });
 
   const heartbeat = setInterval(() => {
@@ -1194,7 +1307,9 @@ export const streamAdminOrders = (req, res) => {
 
   req.on('close', () => {
     clearInterval(heartbeat);
-    unsubscribe();
+    unsubscribeNew();
+    unsubscribeRead();
+    unsubscribeReadAll();
     if (!res.writableEnded) {
       res.end();
     }
