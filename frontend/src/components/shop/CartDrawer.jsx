@@ -6,6 +6,7 @@ import toast from 'react-hot-toast';
 import { useCartStore } from '../../store/cartStore';
 import { useAuthStore } from '../../store/authStore';
 import { useAdminMockStore } from '../../store/adminMockStore';
+import { DEFAULT_CITRUS_CONFIG } from '../../utils/siteThemeDefaults';
 import { formatPrice } from '../../utils/formatPrice';
 import { DEFAULT_PRODUCT_IMAGE } from '../../utils/defaultImages';
 import { useCartCampaignEvaluation } from '../../hooks/useCartCampaignEvaluation';
@@ -19,6 +20,9 @@ import {
 export function CartDrawer() {
   const queryClient = useQueryClient();
   const activeTheme = useAdminMockStore((s) => s.siteThemeConfig?.activeTheme || 'default');
+  const ctr = useAdminMockStore((s) => s.siteThemeConfig?.citrus) || DEFAULT_CITRUS_CONFIG;
+  const shippingZones = useAdminMockStore((s) => s.shippingZones || []);
+  const deliveryMethods = useAdminMockStore((s) => s.deliveryMethods || []);
   const meta = getThemePageMeta(activeTheme);
   const isFashion = activeTheme === 'fashion';
   const isMarketplace = activeTheme === 'marketplace';
@@ -67,11 +71,26 @@ export function CartDrawer() {
     subtotal - Math.min(subtotal, effectiveCouponDiscount + effectiveCampaignDiscount)
   );
 
-  const freeShipGoal = meta.freeShipThreshold || 2500;
-  const remainingForFreeShip = Math.max(0, freeShipGoal - subtotal);
-  const freeShipPct = Math.min(100, Math.round((subtotal / freeShipGoal) * 100));
+  const enabledZones = shippingZones.filter((z) => z.enabled !== false);
+  const standardMethod = deliveryMethods.find((m) => m.id === 'STANDARD' && m.enabled !== false);
+  const settingsFreeShip = Number(standardMethod?.freeAbove ?? enabledZones[0]?.freeAbove ?? 0);
+  const citrusOverrideThreshold =
+    isCitrus && ctr.cartFreeShipThreshold !== '' && ctr.cartFreeShipThreshold !== null && ctr.cartFreeShipThreshold !== undefined
+      ? Number(ctr.cartFreeShipThreshold)
+      : NaN;
+  const freeShipGoal =
+    !Number.isNaN(citrusOverrideThreshold) && citrusOverrideThreshold > 0
+      ? citrusOverrideThreshold
+      : settingsFreeShip > 0
+        ? settingsFreeShip
+        : 0;
+  const hasFreeShipGoal = freeShipGoal > 0;
+  const remainingForFreeShip = hasFreeShipGoal ? Math.max(0, freeShipGoal - subtotal) : 0;
+  const freeShipPct = hasFreeShipGoal ? Math.min(100, Math.round((subtotal / freeShipGoal) * 100)) : 0;
   const freeShipUnlocked = Boolean(
-    campaignEval?.freeShippingUnlocked || appliedCoupon?.freeShippingUnlocked || remainingForFreeShip === 0
+    campaignEval?.freeShippingUnlocked ||
+      appliedCoupon?.freeShippingUnlocked ||
+      (hasFreeShipGoal && remainingForFreeShip === 0)
   );
 
   const drawerHeading = isFashion
@@ -210,7 +229,7 @@ export function CartDrawer() {
         </div>
 
         {/* Free Shipping Progress Strip */}
-        {items.length > 0 && (
+        {items.length > 0 && hasFreeShipGoal && (!isCitrus || ctr.cartShowFreeShipBar !== false) && (
           <div className={`border-b border-line px-5 py-3 ${isFashion ? 'bg-white' : isMegaBazaar ? 'bg-[#FFF1EE]' : isTechMall ? 'bg-[#1E293B] text-white [&_span.text-ink]:text-white [&_span.text-ink-muted]:text-cyan-400' : isVelvetMart ? 'bg-gradient-to-r from-[#EEF2FF] to-[#FFFBEB]' : isCitrus ? 'bg-[#FFFCE0]' : isHarvest ? 'bg-gradient-to-r from-[#ECFDF5] via-[#FEF3C7]/70 to-[#FFF1F2]/70' : isOrganic ? 'bg-[#EEF5F0]' : isMint ? 'bg-[#ECF5F1]' : 'bg-white'}`}>
             <div className="flex items-center justify-between gap-2 text-[11px] font-semibold">
               <span className="inline-flex items-center gap-1.5 text-ink">

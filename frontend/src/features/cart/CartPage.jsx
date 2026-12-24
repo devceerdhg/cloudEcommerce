@@ -89,11 +89,14 @@ export function CartPage() {
       ? citrusOverrideThreshold
       : settingsFreeShip > 0
         ? settingsFreeShip
-        : meta.freeShipThreshold || 2500;
-  const remainingForFreeShip = Math.max(0, freeShipGoal - subtotal);
-  const freeShipPct = Math.min(100, Math.round((subtotal / freeShipGoal) * 100));
+        : 0;
+  const hasFreeShipGoal = freeShipGoal > 0;
+  const remainingForFreeShip = hasFreeShipGoal ? Math.max(0, freeShipGoal - subtotal) : 0;
+  const freeShipPct = hasFreeShipGoal ? Math.min(100, Math.round((subtotal / freeShipGoal) * 100)) : 0;
   const freeShipUnlocked = Boolean(
-    campaignEval?.freeShippingUnlocked || appliedCoupon?.freeShippingUnlocked || remainingForFreeShip === 0
+    campaignEval?.freeShippingUnlocked ||
+      appliedCoupon?.freeShippingUnlocked ||
+      (hasFreeShipGoal && remainingForFreeShip === 0)
   );
 
   const thumbShape = isFashion
@@ -224,7 +227,9 @@ export function CartPage() {
           <p className={`mt-1 text-xs ${isFashion || isDefaultHeader(activeTheme) ? 'text-ink-muted' : meta.heroMetaClass}`}>
             {isCitrus && ctr.cartSubtitle
               ? ctr.cartSubtitle
-              : `Free delivery over ${formatPrice(freeShipGoal)} · Fast Cash on Delivery across 64 districts`}
+              : hasFreeShipGoal
+                ? `Free delivery over ${formatPrice(freeShipGoal)} · Fast Cash on Delivery across 64 districts`
+                : 'Fast Cash on Delivery across 64 districts'}
           </p>
         </div>
         <button
@@ -245,7 +250,7 @@ export function CartPage() {
       </div>
 
       {/* Free Shipping Progress Card */}
-      {(!isCitrus || ctr.cartShowFreeShipBar !== false) && (
+      {hasFreeShipGoal && (!isCitrus || ctr.cartShowFreeShipBar !== false) && (
         <div className={`p-4 sm:px-6 ${meta.softCardClass}`}>
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-ink">
             <span className="inline-flex items-center gap-2">
