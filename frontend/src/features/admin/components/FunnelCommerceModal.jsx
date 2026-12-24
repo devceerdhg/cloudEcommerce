@@ -23,6 +23,8 @@ import {
 } from '../../../utils/funnelTemplates';
 import { formatPrice } from '../../../utils/formatPrice';
 import { CustomSelect } from '../../../components/common/FormControls';
+import { SearchableSelect } from '../../../components/common/SearchableSelect';
+import { useDebouncedValue } from '../../../hooks/useDebouncedValue';
 import { buildFunnelBuilderData } from '../../cms/builder/funnelBuilderBridge';
 
 const getUid = (prefix = 'id') => `${prefix}-${Math.random().toString(36).slice(2, 8)}`;
@@ -89,6 +91,7 @@ export function FunnelCommerceModal({
   const [form, setForm] = useState(() => normalizeForCommerceModal(initialFunnel));
   const [activeTab, setActiveTab] = useState('packages');
   const [productSearch, setProductSearch] = useState('');
+  const debouncedProductSearch = useDebouncedValue(productSearch, 250);
   const [quickProductId, setQuickProductId] = useState('');
   const [saving, setSaving] = useState(false);
   const [uploadingKey, setUploadingKey] = useState('');
@@ -97,16 +100,29 @@ export function FunnelCommerceModal({
     if (open) {
       setForm(normalizeForCommerceModal(initialFunnel));
       setActiveTab('packages');
+      setProductSearch('');
     }
   }, [open, initialFunnel]);
 
   const { data: catalogData } = useQuery({
     queryKey: ['admin', 'funnel-products-catalog'],
-    queryFn: () => productApi.getProducts({ limit: 150 }),
+    queryFn: () => productApi.getProducts({ limit: 48 }),
     enabled: open,
   });
 
-  const products = useMemo(() => catalogData?.products || [], [catalogData?.products]);
+  const { data: searchData } = useQuery({
+    queryKey: ['admin', 'funnel-products-search', debouncedProductSearch],
+    queryFn: () => productApi.getProducts({ q: debouncedProductSearch, limit: 48 }),
+    enabled: open && Boolean(debouncedProductSearch.trim()),
+  });
+
+  const products = useMemo(() => {
+    const map = new Map();
+    (catalogData?.products || []).forEach((p) => map.set(String(p._id), p));
+    (searchData?.products || []).forEach((p) => map.set(String(p._id), p));
+    return Array.from(map.values());
+  }, [catalogData?.products, searchData?.products]);
+
   const productMap = useMemo(
     () => new Map(products.map((p) => [String(p._id), p])),
     [products]
@@ -115,12 +131,41 @@ export function FunnelCommerceModal({
   const filteredProducts = useMemo(() => {
     const q = productSearch.trim().toLowerCase();
     if (!q) return products;
-    return products.filter(
+    const fromSearch = searchData?.products || [];
+    const local = products.filter(
       (p) =>
         p.title?.toLowerCase().includes(q) ||
         p.sku?.toLowerCase().includes(q)
     );
-  }, [products, productSearch]);
+    const merged = new Map();
+    fromSearch.forEach((p) => merged.set(String(p._id), p));
+    local.forEach((p) => merged.set(String(p._id), p));
+    return Array.from(merged.values());
+  }, [products, productSearch, searchData?.products]);
+
+  const productOptions = useMemo(
+    () =>
+      filteredProducts.map((p) => ({
+        value: String(p._id),
+        label: p.title,
+        sublabel: `${formatPrice(p.discountPrice ?? p.basePrice)} · Stock: ${p.totalStock ?? 0}${p.sku ? ` · ${p.sku}` : ''}`,
+        image: p.images?.find((i) => i.isPrimary)?.url || p.images?.[0]?.url || '',
+        keywords: `${p.sku || ''} ${p.brand || ''}`,
+      })),
+    [filteredProducts]
+  );
+
+  const allProductOptions = useMemo(
+    () =>
+      products.map((p) => ({
+        value: String(p._id),
+        label: p.title,
+        sublabel: `${formatPrice(p.discountPrice ?? p.basePrice)} · Stock: ${p.totalStock ?? 0}${p.sku ? ` · ${p.sku}` : ''}`,
+        image: p.images?.find((i) => i.isPrimary)?.url || p.images?.[0]?.url || '',
+        keywords: `${p.sku || ''} ${p.brand || ''}`,
+      })),
+    [products]
+  );
 
   if (!open) return null;
 
@@ -142,6 +187,43 @@ export function FunnelCommerceModal({
     } finally {
       setUploadingKey('');
     }
+  };
+
+  const addSingleProduct = () => {
+    const prod = productMap.get(String(quickProductId)) || filteredProducts[0] || products[0];
+    if (!prod) {
+      toast.error('No active products available in catalog');
+      return;
+    }
+    const unitRegular = Number(prod.basePrice || prod.discountPrice || 500);
+    const unitOffer = Number(prod.discountPrice || prod.basePrice || 500);
+    const imgUrl =
+      prod.images?.find((i) => i.isPrimary)?.url || prod.images?.[0]?.url || '';
+    const firstVariantId = prod.variants?.[0]?._id || null;
+
+    setForm((prev) => {
+      const existing = prev.packages || [];
+      return {
+        ...prev,
+        packages: [
+          ...existing,
+          {
+            id: getUid('pkg'),
+            name: prod.title,
+            subtitle: 'Single Product',
+            badgeText: existing.length === 0 ? 'RECOMMENDED' : '',
+            isDefault: existing.length === 0,
+            isPopular: existing.length === 0,
+            items: [{ productId: prod._id, variantId: firstVariantId, quantity: 1 }],
+            regularPrice: unitRegular,
+            offerPrice: unitOffer,
+            freeShipping: false,
+            imageUrl: imgUrl,
+          },
+        ],
+      };
+    });
+    toast.success(`Added "${prod.title}" as a single product`);
   };
 
   const generateQuickPacks = () => {
@@ -452,33 +534,32 @@ export function FunnelCommerceModal({
           {/* TAB 1: PACKAGES & BUNDLES */}
           {activeTab === 'packages' && (
             <div className="space-y-5">
-              {/* 1-Click Auto Tier Generator */}
+              {/* 1-Click Product / Bundle Generator */}
               <div className="rounded-2xl border border-[#E8CBD3] bg-[#F9EEF1]/80 p-4">
                 <p className="text-xs font-bold uppercase tracking-wider text-[#A44259]">
-                  1-Click Bundle Tier Generator
+                  Quick Add Product or Bundle Tiers
                 </p>
                 <p className="mt-1 text-xs text-[#4A3F43]">
-                  Select any catalog product to instantly create 1× Starter, 2× Most Popular (-10% + Free Shipping), and 3× Family Saver (-18% + Free Shipping) packages.
+                  Search &amp; select any catalog product to add it as a <strong>Single Product</strong> or instantly generate 1×, 2×, and 3× bundle tiers.
                 </p>
                 <div className="mt-3 flex flex-wrap items-center gap-2">
-                  <input
-                    type="text"
-                    value={productSearch}
-                    onChange={(e) => setProductSearch(e.target.value)}
-                    placeholder="Filter catalog products..."
-                    className="h-9 w-48 rounded-xl border border-white bg-white px-3 text-xs outline-none focus:border-[#C25972]"
-                  />
-                  <select
+                  <SearchableSelect
                     value={quickProductId || filteredProducts[0]?._id || products[0]?._id || ''}
-                    onChange={(e) => setQuickProductId(e.target.value)}
-                    className="h-9 min-w-[200px] flex-1 rounded-xl border border-white bg-white px-3 text-xs font-medium outline-none focus:border-[#C25972]"
+                    onChange={(val) => setQuickProductId(val)}
+                    onSearchChange={setProductSearch}
+                    options={productOptions}
+                    placeholder="Select a product..."
+                    searchPlaceholder="Search product name or SKU..."
+                    emptyText="No products found"
+                    className="min-w-[240px] flex-1"
+                  />
+                  <button
+                    type="button"
+                    onClick={addSingleProduct}
+                    className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[#C25972] bg-white px-3.5 text-xs font-bold text-[#A44259] transition hover:bg-[#C25972] hover:text-white"
                   >
-                    {filteredProducts.map((p) => (
-                      <option key={p._id} value={p._id}>
-                        {p.title} ({formatPrice(p.discountPrice ?? p.basePrice)} · Stock: {p.totalStock})
-                      </option>
-                    ))}
-                  </select>
+                    <Plus className="h-3.5 w-3.5" /> Add Single Product
+                  </button>
                   <button
                     type="button"
                     onClick={generateQuickPacks}
@@ -706,45 +787,44 @@ export function FunnelCommerceModal({
                           const prod = productMap.get(String(item.productId));
                           return (
                             <div key={itIdx} className="flex flex-wrap items-center gap-2">
-                              <select
+                              <SearchableSelect
                                 value={String(item.productId || '')}
-                                onChange={(e) => {
-                                  const picked = productMap.get(String(e.target.value));
+                                onChange={(val) => {
+                                  const picked = productMap.get(String(val));
                                   const next = [...pkg.items];
                                   next[itIdx] = {
                                     ...item,
-                                    productId: e.target.value,
+                                    productId: val,
                                     variantId: picked?.variants?.[0]?._id || null,
                                   };
                                   updatePackageField(pkg.id, { items: next });
                                 }}
-                                className="h-9 min-w-[180px] flex-1 rounded-lg border border-slate-200 bg-white px-2.5 text-xs"
-                              >
-                                <option value="">Select Product...</option>
-                                {products.map((p) => (
-                                  <option key={p._id} value={p._id}>
-                                    {p.title} ({formatPrice(p.discountPrice ?? p.basePrice)})
-                                  </option>
-                                ))}
-                              </select>
+                                onSearchChange={setProductSearch}
+                                options={allProductOptions}
+                                placeholder="Select Product..."
+                                searchPlaceholder="Search product name or SKU..."
+                                className="min-w-[200px] flex-1"
+                              />
 
                               {prod?.variants?.length > 0 && (
-                                <select
+                                <SearchableSelect
                                   value={String(item.variantId || '')}
-                                  onChange={(e) => {
+                                  onChange={(val) => {
                                     const next = [...pkg.items];
-                                    next[itIdx] = { ...item, variantId: e.target.value || null };
+                                    next[itIdx] = { ...item, variantId: val || null };
                                     updatePackageField(pkg.id, { items: next });
                                   }}
-                                  className="h-9 w-44 rounded-lg border border-slate-200 bg-white px-2 text-xs"
-                                >
-                                  <option value="">Default Variant</option>
-                                  {prod.variants.map((v) => (
-                                    <option key={v._id} value={v._id}>
-                                      {formatVariantOption(v)}
-                                    </option>
-                                  ))}
-                                </select>
+                                  options={[
+                                    { value: '', label: 'Default Variant' },
+                                    ...prod.variants.map((v) => ({
+                                      value: String(v._id),
+                                      label: formatVariantOption(v),
+                                    })),
+                                  ]}
+                                  placeholder="Default Variant"
+                                  searchPlaceholder="Search variant..."
+                                  className="w-48"
+                                />
                               )}
 
                               <div className="flex items-center gap-1">
@@ -829,54 +909,54 @@ export function FunnelCommerceModal({
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex flex-1 flex-wrap items-center gap-2">
-                          <select
+                          <SearchableSelect
                             value={String(bump.productId || '')}
-                            onChange={(e) => {
-                              const picked = productMap.get(String(e.target.value));
+                            onChange={(val) => {
+                              const picked = productMap.get(String(val));
                               setForm((prev) => ({
                                 ...prev,
                                 orderBumps: prev.orderBumps.map((b) =>
                                   b.id === bump.id
                                     ? {
                                         ...b,
-                                        productId: e.target.value,
+                                        productId: val,
                                         variantId: picked?.variants?.[0]?._id || null,
                                       }
                                     : b
                                 ),
                               }));
                             }}
-                            className="h-9 min-w-[180px] flex-1 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold"
-                          >
-                            {products.map((p) => (
-                              <option key={p._id} value={p._id}>
-                                {p.title} ({formatPrice(p.discountPrice ?? p.basePrice)})
-                              </option>
-                            ))}
-                          </select>
+                            onSearchChange={setProductSearch}
+                            options={allProductOptions}
+                            placeholder="Select Product..."
+                            searchPlaceholder="Search product name or SKU..."
+                            className="min-w-[200px] flex-1"
+                          />
 
                           {bumpProd?.variants?.length > 0 && (
-                            <select
+                            <SearchableSelect
                               value={String(bump.variantId || '')}
-                              onChange={(e) =>
+                              onChange={(val) =>
                                 setForm((prev) => ({
                                   ...prev,
                                   orderBumps: prev.orderBumps.map((b) =>
                                     b.id === bump.id
-                                      ? { ...b, variantId: e.target.value || null }
+                                      ? { ...b, variantId: val || null }
                                       : b
                                   ),
                                 }))
                               }
-                              className="h-9 w-40 rounded-lg border border-slate-200 bg-white px-2 text-xs"
-                            >
-                              <option value="">Default Variant</option>
-                              {bumpProd.variants.map((v) => (
-                                <option key={v._id} value={v._id}>
-                                  {formatVariantOption(v)}
-                                </option>
-                              ))}
-                            </select>
+                              options={[
+                                { value: '', label: 'Default Variant' },
+                                ...bumpProd.variants.map((v) => ({
+                                  value: String(v._id),
+                                  label: formatVariantOption(v),
+                                })),
+                              ]}
+                              placeholder="Default Variant"
+                              searchPlaceholder="Search variant..."
+                              className="w-44"
+                            />
                           )}
                         </div>
 
