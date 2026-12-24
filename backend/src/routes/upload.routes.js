@@ -18,7 +18,7 @@ router.post(
   '/images',
   protect,
   requireStaff,
-  uploadMemory.array('images', 8),
+  uploadMemory.array('images', 30),
   asyncHandler(async (req, res) => {
     if (!req.files || req.files.length === 0) {
       throw new ApiError(400, 'Please upload at least one image');

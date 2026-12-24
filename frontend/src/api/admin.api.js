@@ -79,15 +79,25 @@ export const adminApi = {
     return data.data;
   },
   uploadImages: async (files, options = {}) => {
-    const formData = new FormData();
-    files.forEach((file) => formData.append('images', file));
-    if (options.preset) formData.append('preset', options.preset);
-    if (options.quality) formData.append('quality', String(options.quality));
-    if (options.fit) formData.append('fit', options.fit);
-    const { data } = await apiClient.post('/upload/images', formData, {
-      headers: { 'Content-Type': 'multipart/form-data' },
-    });
-    return data.data.files;
+    const list = Array.from(files || []).filter(Boolean);
+    if (list.length === 0) return [];
+    const CHUNK_SIZE = 8;
+    const allUploaded = [];
+    for (let i = 0; i < list.length; i += CHUNK_SIZE) {
+      const batch = list.slice(i, i + CHUNK_SIZE);
+      const formData = new FormData();
+      batch.forEach((file) => formData.append('images', file));
+      if (options.preset) formData.append('preset', options.preset);
+      if (options.quality) formData.append('quality', String(options.quality));
+      if (options.fit) formData.append('fit', options.fit);
+      const { data } = await apiClient.post('/upload/images', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+      if (Array.isArray(data?.data?.files)) {
+        allUploaded.push(...data.data.files);
+      }
+    }
+    return allUploaded;
   },
   getMediaFiles: async () => {
     const { data } = await apiClient.get('/upload/media');
