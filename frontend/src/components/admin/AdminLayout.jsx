@@ -655,9 +655,9 @@ export function AdminLayout() {
       isUpdate: Boolean(meta.isUpdate),
       hasLiveDot: Boolean(meta.hasLiveDot),
       top: rect.top + rect.height / 2,
-      left: rect.left - 4,
-      notchOffset: Math.max(40, Math.round(asideRight - (rect.left - 4) - 1)),
-      height: 50,
+      left: Math.round(asideRight - 1),
+      notchOffset: 0,
+      height: 44,
     });
     setTipVisible(true);
   };
@@ -1303,9 +1303,8 @@ export function AdminLayout() {
         {renderSidebar(sidebarCollapsed)}
       </aside>
 
-      {/* Simple Seamless Outward Wave Tab for Collapsed Desktop Sidebar */}
+      {/* Clean Seamless Outward Wave Label for Collapsed Desktop Sidebar */}
       {sidebarCollapsed && hoveredTip && (() => {
-        const TipIcon = hoveredTip.Icon;
         const tabBg = admColors.sidebarColor || (isDarkSidebar ? '#0B1120' : '#FFFFFF');
         const tabText = isDarkSidebar ? '#F8FAFC' : admColors.sidebarTextColor || '#0F172A';
         const edgeBorder = isDarkSidebar ? 'rgba(255,255,255,0.12)' : admColors.borderColor || '#E2E8F0';
@@ -1315,24 +1314,23 @@ export function AdminLayout() {
             style={{
               top: `${hoveredTip.top}px`,
               left: `${hoveredTip.left}px`,
-              height: '44px',
+              height: '40px',
               opacity: tipVisible ? 1 : 0,
-              transform: `translateY(-50%) scaleX(${tipVisible ? 1 : 0.9})`,
+              transform: `translateY(-50%) scaleX(${tipVisible ? 1 : 0.85})`,
               transformOrigin: 'left center',
             }}
           >
             {/* Top bezier curve seamlessly continuing sidebar right border */}
             <svg
               aria-hidden="true"
-              width="28"
-              height="22"
-              viewBox="0 0 28 22"
-              className="pointer-events-none absolute -top-[21px] z-10"
-              style={{ left: `${hoveredTip.notchOffset}px` }}
+              width="24"
+              height="20"
+              viewBox="0 0 24 20"
+              className="pointer-events-none absolute -top-[19px] left-0 z-10"
             >
-              <path d="M 0,0 C 0,12 11,22 28,22 L 0,22 Z" fill={tabBg} />
+              <path d="M 0,0 C 0,11 10,20 24,20 L 0,20 Z" fill={tabBg} />
               <path
-                d="M 0,0 C 0,12 11,22 28,22"
+                d="M 0,0 C 0,11 10,20 24,20"
                 fill="none"
                 stroke={edgeBorder}
                 strokeWidth="1"
@@ -1341,23 +1339,22 @@ export function AdminLayout() {
             {/* Bottom bezier curve seamlessly continuing sidebar right border */}
             <svg
               aria-hidden="true"
-              width="28"
-              height="22"
-              viewBox="0 0 28 22"
-              className="pointer-events-none absolute -bottom-[21px] z-10"
-              style={{ left: `${hoveredTip.notchOffset}px` }}
+              width="24"
+              height="20"
+              viewBox="0 0 24 20"
+              className="pointer-events-none absolute -bottom-[19px] left-0 z-10"
             >
-              <path d="M 0,22 C 0,10 11,0 28,0 L 0,0 Z" fill={tabBg} />
+              <path d="M 0,20 C 0,9 10,0 24,0 L 0,0 Z" fill={tabBg} />
               <path
-                d="M 0,22 C 0,10 11,0 28,0"
+                d="M 0,20 C 0,9 10,0 24,0"
                 fill="none"
                 stroke={edgeBorder}
                 strokeWidth="1"
               />
             </svg>
-            {/* Clean simple sidebar-colored tab (no inner pill) */}
+            {/* Seamless right-protruding tab (flat left flush with sidebar edge) */}
             <div
-              className="relative flex h-full items-center gap-2.5 rounded-l-full rounded-r-full pl-2.5 pr-4"
+              className="relative flex h-full items-center gap-2 rounded-r-full pl-3 pr-4"
               style={{
                 backgroundColor: tabBg,
                 color: tabText,
@@ -1366,18 +1363,6 @@ export function AdminLayout() {
                 borderBottom: `1px solid ${edgeBorder}`,
               }}
             >
-              {TipIcon && (
-                <span
-                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full"
-                  style={
-                    hoveredTip.isActive
-                      ? { backgroundColor: admColors.primaryColor, color: '#FFFFFF' }
-                      : { color: tabText }
-                  }
-                >
-                  <TipIcon className="h-[17px] w-[17px]" />
-                </span>
-              )}
               <span className="whitespace-nowrap text-[13px] font-medium tracking-tight">
                 {hoveredTip.label}
               </span>
