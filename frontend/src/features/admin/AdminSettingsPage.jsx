@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Save, Lock, ShieldCheck, RefreshCw, Trash2, Plus, Palette, Globe, Upload, Image as ImageIcon, Tag } from 'lucide-react';
+import { Save, Lock, ShieldCheck, RefreshCw, Trash2, Plus, Palette, Globe, Upload, Image as ImageIcon, Images, Tag } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { adminApi } from '../../api/admin.api';
 import { DEFAULT_CHECKOUT_CONFIG, useAdminMockStore } from '../../store/adminMockStore';
@@ -10,6 +10,7 @@ import { useConfirm } from '../../components/common/ConfirmDialog';
 import { useUrlTab } from '../../hooks/useUrlTab';
 import { AdminThemeCustomizer } from './components/AdminThemeCustomizer';
 import { OrderStatusesManager } from './components/OrderStatusesManager';
+import { MediaPickerModal } from './components/MediaPickerModal';
 import {
   DATE_FORMAT_OPTIONS,
   TIME_FORMAT_OPTIONS,
@@ -58,6 +59,7 @@ export function AdminSettingsPage() {
   const queryClient = useQueryClient();
   const [clearingCache, setClearingCache] = useState(false);
   const [uploadingField, setUploadingField] = useState('');
+  const [mediaPickerField, setMediaPickerField] = useState('');
 
   const handleImageUpload = async (field, e) => {
     const file = e.target.files?.[0];
@@ -205,7 +207,7 @@ export function AdminSettingsPage() {
                   placeholder="https://... or upload logo"
                   className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-[11px] outline-none focus:border-indigo-500"
                 />
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-indigo-600">
                     <Upload className="h-3 w-3" />
                     {uploadingField === 'logoUrl' ? 'Uploading...' : 'Upload Logo'}
@@ -216,6 +218,13 @@ export function AdminSettingsPage() {
                       onChange={(e) => handleImageUpload('logoUrl', e)}
                     />
                   </label>
+                  <button
+                    type="button"
+                    onClick={() => setMediaPickerField('logoUrl')}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-100"
+                  >
+                    <Images className="h-3 w-3" /> Gallery
+                  </button>
                   {form.logoUrl && (
                     <button
                       type="button"
@@ -248,7 +257,7 @@ export function AdminSettingsPage() {
                   placeholder="/favicon.svg or upload icon"
                   className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-[11px] outline-none focus:border-indigo-500"
                 />
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-indigo-600">
                     <Upload className="h-3 w-3" />
                     {uploadingField === 'faviconUrl' ? 'Uploading...' : 'Upload Favicon'}
@@ -259,6 +268,13 @@ export function AdminSettingsPage() {
                       onChange={(e) => handleImageUpload('faviconUrl', e)}
                     />
                   </label>
+                  <button
+                    type="button"
+                    onClick={() => setMediaPickerField('faviconUrl')}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-100"
+                  >
+                    <Images className="h-3 w-3" /> Gallery
+                  </button>
                   {form.faviconUrl && (
                     <button
                       type="button"
@@ -523,6 +539,13 @@ export function AdminSettingsPage() {
                   onChange={(e) => handleImageUpload('ogImageUrl', e)}
                 />
               </label>
+              <button
+                type="button"
+                onClick={() => setMediaPickerField('ogImageUrl')}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-[11px] font-semibold text-slate-700 hover:bg-slate-100"
+              >
+                <Images className="h-3.5 w-3.5" /> Gallery
+              </button>
             </div>
           </div>
 
@@ -892,6 +915,19 @@ export function AdminSettingsPage() {
         </div>
       </div>
       )}
+
+      <MediaPickerModal
+        open={Boolean(mediaPickerField)}
+        onClose={() => setMediaPickerField('')}
+        title="Select Image from Gallery"
+        onSelect={(url) => {
+          if (mediaPickerField) {
+            setForm((prev) => ({ ...prev, [mediaPickerField]: url }));
+            toast.success('Image selected — click Save to apply');
+          }
+          setMediaPickerField('');
+        }}
+      />
     </div>
   );
 }

@@ -6,6 +6,7 @@ import {
   ArrowUp,
   Code2,
   ExternalLink,
+  Images,
   LayoutTemplate,
   Pencil,
   Plus,
@@ -21,6 +22,7 @@ import { CustomSelect } from '../../../components/common/FormControls';
 import { useConfirm } from '../../../components/common/ConfirmDialog';
 import { AiFunnelClonerModal } from './AiFunnelClonerModal';
 import { MenuGroupsManager } from './MenuGroupsManager';
+import { MediaPickerModal } from './MediaPickerModal';
 import { useAdminMockStore } from '../../../store/adminMockStore';
 import { buildThemeHomepageBuilderData, getThemeLabel } from '../../cms/builder/themeHomepageBuilder';
 
@@ -43,6 +45,7 @@ export function AdminCmsPanel({ mode = 'pages' }) {
   const [pageModal, setPageModal] = useState(null);
   const [savingPage, setSavingPage] = useState(false);
   const [showAiPageCloner, setShowAiPageCloner] = useState(false);
+  const [postMediaPickerOpen, setPostMediaPickerOpen] = useState(false);
 
   // --- POSTS STATE ---
   const [postModal, setPostModal] = useState(null);
@@ -712,6 +715,14 @@ export function AdminCmsPanel({ mode = 'pages' }) {
                       placeholder="https://..."
                       className="min-h-[38px] flex-1 rounded-xl border border-slate-200 px-3"
                     />
+                    <button
+                      type="button"
+                      onClick={() => setPostMediaPickerOpen(true)}
+                      className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 text-[11px] font-semibold text-slate-700 hover:bg-slate-100"
+                    >
+                      <Images className="h-3.5 w-3.5" />
+                      Gallery
+                    </button>
                     <label className="inline-flex cursor-pointer items-center gap-1 rounded-xl bg-slate-900 px-3 text-[11px] font-semibold text-white">
                       <Upload className="h-3.5 w-3.5" />
                       {uploadingImg ? '...' : 'Upload'}
@@ -781,6 +792,15 @@ export function AdminCmsPanel({ mode = 'pages' }) {
               state: { aiWarnings: warnings || [] },
             });
           }
+        }}
+      />
+      <MediaPickerModal
+        open={postMediaPickerOpen}
+        onClose={() => setPostMediaPickerOpen(false)}
+        title="Select Cover Image from Gallery"
+        onSelect={(url) => {
+          setPostModal((p) => (p ? { ...p, coverImage: url } : p));
+          setPostMediaPickerOpen(false);
         }}
       />
     </div>

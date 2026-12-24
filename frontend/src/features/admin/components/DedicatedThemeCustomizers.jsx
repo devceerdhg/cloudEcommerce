@@ -3,6 +3,7 @@ import {
   Palette,
   Type,
   Image as ImageIcon,
+  Images,
   Upload,
   RotateCcw,
   ExternalLink,
@@ -11,6 +12,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { adminApi } from '../../../api/admin.api';
+import { MediaPickerModal } from './MediaPickerModal';
 import { useAdminMockStore } from '../../../store/adminMockStore';
 import {
   ROSE_COLOR_PRESETS,
@@ -276,6 +278,7 @@ export function DedicatedThemeCustomizer({ themeId }) {
 
   if (!spec) return null;
   const actions = actionsMap[themeId];
+  const [mediaPickerKey, setMediaPickerKey] = useState('');
 
   const handleUpload = async (e, fieldKey) => {
     const file = e.target.files?.[0];
@@ -528,16 +531,26 @@ export function DedicatedThemeCustomizer({ themeId }) {
                     <p className="mt-0.5 text-[10.5px] text-slate-500">{imgField.hint}</p>
                   )}
                 </div>
-                <label className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-[11px] font-bold text-white transition hover:bg-indigo-700">
-                  <Upload className="h-3.5 w-3.5" />
-                  <span>{uploadingKey === imgField.key ? 'Uploading...' : 'Upload'}</span>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    className="hidden"
-                    onChange={(e) => handleUpload(e, imgField.key)}
-                  />
-                </label>
+                <div className="flex shrink-0 items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setMediaPickerKey(imgField.key)}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-700 transition hover:bg-slate-100"
+                  >
+                    <Images className="h-3.5 w-3.5" />
+                    <span>Gallery</span>
+                  </button>
+                  <label className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-[11px] font-bold text-white transition hover:bg-indigo-700">
+                    <Upload className="h-3.5 w-3.5" />
+                    <span>{uploadingKey === imgField.key ? 'Uploading...' : 'Upload'}</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={(e) => handleUpload(e, imgField.key)}
+                    />
+                  </label>
+                </div>
               </div>
 
               {cfg[imgField.key] && (
@@ -561,6 +574,19 @@ export function DedicatedThemeCustomizer({ themeId }) {
           ))}
         </div>
       )}
+
+      <MediaPickerModal
+        open={Boolean(mediaPickerKey)}
+        onClose={() => setMediaPickerKey('')}
+        title="Select Theme Image from Gallery"
+        onSelect={(url) => {
+          if (mediaPickerKey) {
+            actions.update({ [mediaPickerKey]: url });
+            toast.success('Theme image selected & saved');
+          }
+          setMediaPickerKey('');
+        }}
+      />
     </div>
   );
 }

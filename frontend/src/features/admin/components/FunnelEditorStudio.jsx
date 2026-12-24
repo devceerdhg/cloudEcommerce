@@ -9,6 +9,7 @@ import {
   ExternalLink,
   FileText,
   Image as ImageIcon,
+  Images,
   Layers,
   LayoutTemplate,
   Monitor,
@@ -26,6 +27,7 @@ import toast from 'react-hot-toast';
 import { productApi } from '../../../api/product.api';
 import { adminApi } from '../../../api/admin.api';
 import { funnelApi } from '../../../api/funnel.api';
+import { MediaPickerModal } from './MediaPickerModal';
 import {
   DEFAULT_SECTIONS,
   FUNNEL_NICHES,
@@ -287,6 +289,7 @@ export function FunnelEditorStudio({ initialFunnel = null, onBack, onSaved }) {
   const [quickProductId, setQuickProductId] = useState('');
   const [saving, setSaving] = useState(false);
   const [uploadingField, setUploadingField] = useState('');
+  const [mediaTarget, setMediaTarget] = useState(null);
 
   const { data: catalogData } = useQuery({
     queryKey: ['admin', 'funnel-products-catalog'],
@@ -1385,6 +1388,14 @@ export function FunnelEditorStudio({ initialFunnel = null, onBack, onSaved }) {
                         placeholder="Hero Image URL"
                         className="flex-1 rounded-lg border border-slate-200 px-3 py-2"
                       />
+                      <button
+                        type="button"
+                        onClick={() => setMediaTarget({ type: 'hero' })}
+                        className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-2 font-semibold text-slate-700 hover:bg-slate-100"
+                      >
+                        <Images className="h-3.5 w-3.5" />
+                        Gallery
+                      </button>
                       <label className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-slate-900 px-3 py-2 font-semibold text-white hover:bg-slate-800">
                         <Upload className="h-3.5 w-3.5" />
                         {uploadingField === 'hero' ? '...' : 'Upload'}
@@ -1570,6 +1581,14 @@ export function FunnelEditorStudio({ initialFunnel = null, onBack, onSaved }) {
                           placeholder="Caption"
                           className="w-36 rounded border border-slate-200 bg-white px-2 py-1"
                         />
+                        <button
+                          type="button"
+                          title="Choose from Gallery"
+                          onClick={() => setMediaTarget({ type: 'gallery', index: i })}
+                          className="rounded border border-slate-200 bg-white px-2 py-1 text-slate-700 hover:bg-slate-100"
+                        >
+                          <Images className="h-3.5 w-3.5" />
+                        </button>
                         <label className="cursor-pointer rounded bg-slate-900 px-2 py-1 text-white">
                           Up
                           <input
@@ -2164,6 +2183,24 @@ export function FunnelEditorStudio({ initialFunnel = null, onBack, onSaved }) {
           </div>
         )}
       </div>
+
+      <MediaPickerModal
+        open={Boolean(mediaTarget)}
+        onClose={() => setMediaTarget(null)}
+        title="Select Image from Gallery"
+        onSelect={(url) => {
+          if (mediaTarget?.type === 'hero') {
+            setContentSection('hero', { heroImageUrl: url });
+          } else if (mediaTarget?.type === 'gallery' && typeof mediaTarget.index === 'number') {
+            const next = [...(form.content.gallery?.images || [])];
+            if (next[mediaTarget.index]) {
+              next[mediaTarget.index] = { ...next[mediaTarget.index], url };
+              setContentSection('gallery', { images: next });
+            }
+          }
+          setMediaTarget(null);
+        }}
+      />
     </div>
   );
 }

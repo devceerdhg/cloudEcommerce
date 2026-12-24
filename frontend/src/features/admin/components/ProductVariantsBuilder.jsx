@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { Plus, Layers, Upload, X, Image as ImageIcon } from 'lucide-react';
+import { Plus, Layers, Upload, X, Image as ImageIcon, Images } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { adminApi } from '../../../api/admin.api';
+import { MediaPickerModal } from './MediaPickerModal';
 
 const ATTRIBUTE_PRESETS = ['Color', 'Size', 'RAM', 'Storage', 'Material', 'Edition'];
 
@@ -17,6 +18,7 @@ export function ProductVariantsBuilder({ form, setForm }) {
   const [matrixPrice, setMatrixPrice] = useState('');
   const [uploadingIdx, setUploadingIdx] = useState(null);
   const [galleryPickerIdx, setGalleryPickerIdx] = useState(null);
+  const [mediaLibraryIdx, setMediaLibraryIdx] = useState(null);
 
   const attributes = form.variationAttributes || [];
 
@@ -347,6 +349,14 @@ export function ProductVariantsBuilder({ form, setForm }) {
                             className="hidden"
                           />
                         </label>
+                        <button
+                          type="button"
+                          onClick={() => setMediaLibraryIdx(idx)}
+                          className="inline-flex min-h-[32px] items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100"
+                        >
+                          <Images className="h-3 w-3" />
+                          Gallery
+                        </button>
                         {form.images?.length > 0 && (
                           <button
                             type="button"
@@ -511,6 +521,18 @@ export function ProductVariantsBuilder({ form, setForm }) {
           })}
         </div>
       )}
+
+      <MediaPickerModal
+        open={mediaLibraryIdx !== null}
+        onClose={() => setMediaLibraryIdx(null)}
+        title="Select Variant Image from Gallery"
+        onSelect={(url) => {
+          if (mediaLibraryIdx !== null) {
+            updateVariant(mediaLibraryIdx, 'imageUrl', url);
+          }
+          setMediaLibraryIdx(null);
+        }}
+      />
     </div>
   );
 }

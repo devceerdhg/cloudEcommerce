@@ -3,6 +3,7 @@ import {
   Check,
   ClipboardCheck,
   FileText,
+  Images,
   LayoutTemplate,
   PackageCheck,
   Palette,
@@ -15,6 +16,7 @@ import { adminApi } from '../../api/admin.api';
 import { CustomSelect } from '../../components/common/FormControls';
 import { useConfirm } from '../../components/common/ConfirmDialog';
 import { useAdminMockStore } from '../../store/adminMockStore';
+import { MediaPickerModal } from './components/MediaPickerModal';
 import {
   COURIER_SLIP_LAYOUT_OPTIONS,
   FONT_SIZE_OPTIONS,
@@ -124,6 +126,7 @@ export function AdminPrintStudioPage() {
   const [activeTab, setActiveTab] = useState('templates');
   const [previewMode, setPreviewMode] = useState('invoice');
   const [uploadingLogo, setUploadingLogo] = useState(false);
+  const [mediaPickerOpen, setMediaPickerOpen] = useState(false);
 
   const handleTabSwitch = (tabId) => {
     setActiveTab(tabId);
@@ -434,6 +437,14 @@ export function AdminPrintStudioPage() {
                   />
                   <button
                     type="button"
+                    onClick={() => setMediaPickerOpen(true)}
+                    className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                  >
+                    <Images className="h-3.5 w-3.5" />
+                    Gallery
+                  </button>
+                  <button
+                    type="button"
                     disabled={uploadingLogo}
                     onClick={() => logoInputRef.current?.click()}
                     className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-50"
@@ -737,6 +748,16 @@ export function AdminPrintStudioPage() {
           </div>
         </div>
       </div>
+
+      <MediaPickerModal
+        open={mediaPickerOpen}
+        onClose={() => setMediaPickerOpen(false)}
+        title="Select Invoice Logo from Gallery"
+        onSelect={(url) => {
+          updateInvoiceContent({ logoUrl: url });
+          setMediaPickerOpen(false);
+        }}
+      />
     </div>
   );
 }

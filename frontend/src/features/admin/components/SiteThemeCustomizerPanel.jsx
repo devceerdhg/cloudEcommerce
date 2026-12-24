@@ -8,6 +8,7 @@ import {
   Sliders,
   LayoutGrid,
   Image as ImageIcon,
+  Images,
   Upload,
   RotateCcw,
   ExternalLink,
@@ -21,6 +22,7 @@ import {
 import toast from 'react-hot-toast';
 import { CustomDateTimePicker, CustomSelect } from '../../../components/common/FormControls';
 import { adminApi } from '../../../api/admin.api';
+import { MediaPickerModal } from './MediaPickerModal';
 import { useAdminMockStore } from '../../../store/adminMockStore';
 import {
   CITRUS_COLOR_PRESETS,
@@ -182,6 +184,7 @@ export function SiteThemeCustomizerPanel() {
     if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
   };
   const [uploadingTarget, setUploadingTarget] = useState(null);
+  const [promoMediaTarget, setPromoMediaTarget] = useState(null);
   const [selectedCategoryId, setSelectedCategoryId] = useState('all');
   const [showManageCategories, setShowManageCategories] = useState(false);
   const [editingCatId, setEditingCatId] = useState(null);
@@ -3579,18 +3582,28 @@ export function SiteThemeCustomizerPanel() {
                       <span className="text-xs font-bold text-slate-900">
                         Hero Side Card #{idx + 1}
                       </span>
-                      <label className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-slate-900 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-indigo-600">
-                        <Upload className="h-3 w-3" />
-                        <span>
-                          {uploadingTarget === `side-${idx}` ? 'Uploading...' : 'Upload Image'}
-                        </span>
-                        <input
-                          type="file"
-                          accept="image/*"
-                          className="hidden"
-                          onChange={(e) => handlePromoUpload(e, 'side', idx)}
-                        />
-                      </label>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => setPromoMediaTarget({ type: 'side', idx })}
+                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100"
+                        >
+                          <Images className="h-3 w-3" />
+                          <span>Gallery</span>
+                        </button>
+                        <label className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-slate-900 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-indigo-600">
+                          <Upload className="h-3 w-3" />
+                          <span>
+                            {uploadingTarget === `side-${idx}` ? 'Uploading...' : 'Upload Image'}
+                          </span>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            onChange={(e) => handlePromoUpload(e, 'side', idx)}
+                          />
+                        </label>
+                      </div>
                     </div>
 
                     <input
@@ -3670,18 +3683,28 @@ export function SiteThemeCustomizerPanel() {
                       <span className="text-xs font-bold text-slate-900">
                         Mid-Page Banner #{idx + 1}
                       </span>
-                      <label className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-slate-900 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-indigo-600">
-                        <Upload className="h-3 w-3" />
-                        <span>
-                          {uploadingTarget === `mid-${idx}` ? 'Uploading...' : 'Upload Image'}
-                        </span>
-                        <input
-                          type="file"
-                          accept="image/*"
-                          className="hidden"
-                          onChange={(e) => handlePromoUpload(e, 'mid', idx)}
-                        />
-                      </label>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => setPromoMediaTarget({ type: 'mid', idx })}
+                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100"
+                        >
+                          <Images className="h-3 w-3" />
+                          <span>Gallery</span>
+                        </button>
+                        <label className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-slate-900 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-indigo-600">
+                          <Upload className="h-3 w-3" />
+                          <span>
+                            {uploadingTarget === `mid-${idx}` ? 'Uploading...' : 'Upload Image'}
+                          </span>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            onChange={(e) => handlePromoUpload(e, 'mid', idx)}
+                          />
+                        </label>
+                      </div>
                     </div>
 
                     <input
@@ -3752,6 +3775,20 @@ export function SiteThemeCustomizerPanel() {
       )}
       </>
       )}
+
+      <MediaPickerModal
+        open={Boolean(promoMediaTarget)}
+        onClose={() => setPromoMediaTarget(null)}
+        title="Select Banner Image from Gallery"
+        onSelect={(url) => {
+          if (promoMediaTarget?.type === 'side') {
+            updateMarketplaceSidePromo(promoMediaTarget.idx, { imageUrl: url });
+          } else if (promoMediaTarget?.type === 'mid') {
+            updateMarketplaceMidBanner(promoMediaTarget.idx, { imageUrl: url });
+          }
+          setPromoMediaTarget(null);
+        }}
+      />
     </div>
   );
 }

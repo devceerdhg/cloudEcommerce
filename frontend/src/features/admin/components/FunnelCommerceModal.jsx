@@ -5,6 +5,7 @@ import {
   ChevronDown,
   ChevronUp,
   Copy,
+  Images,
   Layers,
   LayoutTemplate,
   Package,
@@ -28,6 +29,7 @@ import {
 import { formatPrice } from '../../../utils/formatPrice';
 import { CustomSelect } from '../../../components/common/FormControls';
 import { SearchableSelect } from '../../../components/common/SearchableSelect';
+import { MediaPickerModal } from './MediaPickerModal';
 import { useDebouncedValue } from '../../../hooks/useDebouncedValue';
 import { buildFunnelBuilderData } from '../../cms/builder/funnelBuilderBridge';
 
@@ -99,6 +101,7 @@ export function FunnelCommerceModal({
   const [quickProductId, setQuickProductId] = useState('');
   const [saving, setSaving] = useState(false);
   const [uploadingKey, setUploadingKey] = useState('');
+  const [mediaTarget, setMediaTarget] = useState(null);
   const [expandedPkgId, setExpandedPkgId] = useState(null);
 
   useEffect(() => {
@@ -876,6 +879,14 @@ export function FunnelCommerceModal({
                               placeholder="Auto from product..."
                               className="h-9 flex-1 rounded-lg border border-slate-200 px-2.5 text-xs"
                             />
+                            <button
+                              type="button"
+                              title="Choose from Gallery"
+                              onClick={() => setMediaTarget({ type: 'pkg', id: pkg.id })}
+                              className="inline-flex h-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white px-2.5 text-slate-600 hover:bg-slate-100"
+                            >
+                              <Images className="h-3.5 w-3.5" />
+                            </button>
                             <label className="inline-flex h-9 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-slate-50 px-2.5 text-slate-600 hover:bg-slate-100">
                               <Upload className="h-3.5 w-3.5" />
                               <input
@@ -1705,6 +1716,14 @@ export function FunnelCommerceModal({
                         placeholder="https://..."
                         className="h-9 flex-1 rounded-lg border border-slate-200 px-3"
                       />
+                      <button
+                        type="button"
+                        title="Choose from Gallery"
+                        onClick={() => setMediaTarget({ type: 'og' })}
+                        className="inline-flex h-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white px-2.5 text-slate-600 hover:bg-slate-100"
+                      >
+                        <Images className="h-3.5 w-3.5" />
+                      </button>
                       <label className="inline-flex h-9 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-slate-50 px-2.5 text-slate-600 hover:bg-slate-100">
                         {uploadingKey === 'og' ? '...' : <Upload className="h-3.5 w-3.5" />}
                         <input
@@ -1794,6 +1813,23 @@ export function FunnelCommerceModal({
           </div>
         </div>
       </div>
+
+      <MediaPickerModal
+        open={Boolean(mediaTarget)}
+        onClose={() => setMediaTarget(null)}
+        title="Select Image from Gallery"
+        onSelect={(url) => {
+          if (mediaTarget?.type === 'pkg') {
+            updatePackageField(mediaTarget.id, { imageUrl: url });
+          } else if (mediaTarget?.type === 'og') {
+            setForm((p) => ({
+              ...p,
+              seo: { ...p.seo, ogImage: url },
+            }));
+          }
+          setMediaTarget(null);
+        }}
+      />
     </div>
   );
 }
