@@ -96,7 +96,7 @@ const seoSchema = z
   })
   .optional();
 
-const baseFunnelBody = z.object({
+const createFunnelBody = z.object({
   title: z.string().trim().min(2, 'Funnel title is required').max(160),
   slug: z.string().trim().optional(),
   status: z.enum(FUNNEL_STATUSES).optional().default('DRAFT'),
@@ -115,12 +115,33 @@ const baseFunnelBody = z.object({
   style: styleSchema,
 });
 
+// IMPORTANT: update schema must NOT have .default(...) on fields, otherwise Zod injects
+// empty arrays/strings (e.g. packages: [], orderBumps: []) on partial PATCH updates and wipes saved data!
+const updateFunnelBody = z.object({
+  title: z.string().trim().min(2, 'Funnel title is required').max(160).optional(),
+  slug: z.string().trim().optional(),
+  status: z.enum(FUNNEL_STATUSES).optional(),
+  templateId: z.string().trim().optional(),
+  niche: z.enum(FUNNEL_NICHES).optional(),
+  seo: seoSchema,
+  packages: z.array(packageSchema).optional(),
+  orderBumps: z.array(orderBumpSchema).optional(),
+  checkout: checkoutSchema,
+  sections: z.array(sectionSchema).optional(),
+  builderVersion: z.coerce.number().int().min(1).max(10).optional(),
+  renderMode: z.enum(['builder', 'raw_html']).optional(),
+  rawHtml: z.string().optional(),
+  builderData: z.record(z.string(), z.any()).nullable().optional(),
+  content: z.record(z.string(), z.any()).optional(),
+  style: styleSchema,
+});
+
 export const createFunnelSchema = z.object({
-  body: baseFunnelBody,
+  body: createFunnelBody,
 });
 
 export const updateFunnelSchema = z.object({
-  body: baseFunnelBody.partial(),
+  body: updateFunnelBody,
 });
 
 export const updateFunnelStatusSchema = z.object({
