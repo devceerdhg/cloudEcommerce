@@ -159,7 +159,7 @@ export function Footer() {
         color: textColor,
       }}
     >
-      <div className="mx-auto max-w-7xl px-4 pb-12 pt-12 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-7xl px-4 pb-28 pt-12 sm:px-6 md:pb-12 lg:px-8">
         <div className={`grid gap-10 sm:grid-cols-2 ${gridColsClass}`}>
           {columns.map((col, idx) => {
             const type = col.type || 'menu';

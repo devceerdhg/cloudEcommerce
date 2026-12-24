@@ -534,7 +534,7 @@ export function MainLayout() {
   return (
     <div
       className={`flex min-h-screen flex-col bg-canvas text-ink ${
-        isDistractionFreeMobile || isCitrus ? '' : 'pb-24 md:pb-0'
+        isDistractionFreeMobile || isCitrus || activeTheme === 'default' ? '' : 'pb-24 md:pb-0'
       }`}
     >
       {isMarketplace ? (
