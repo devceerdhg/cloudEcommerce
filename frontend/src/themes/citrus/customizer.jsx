@@ -8,6 +8,7 @@ import { useAdminMockStore } from '../../store/adminMockStore';
 import { useConfirm } from '../../components/common/ConfirmDialog';
 import { IconPickerButton, StyledSelect } from '../../components/common/StyledControls';
 import { MediaPickerModal } from '../../features/admin/components/MediaPickerModal';
+import { ReviewShowcaseCustomizerSection } from '../../features/admin/components/ReviewShowcaseCustomizerSection';
 import { PRESETS, DEFAULTS } from './defaults';
 import {
   CITRUS_BASE_FONT_OPTIONS,
@@ -3274,6 +3275,9 @@ export default function CitrusMeadowCustomizer() {
               />
             </div>
           </SectionCard>
+
+          {/* 7. Customer Review Showcase (Trust & Showcase Layout) */}
+          <ReviewShowcaseCustomizerSection cfg={ctr} onUpdate={upd} />
         </div>
       )}
 

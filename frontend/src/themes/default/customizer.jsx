@@ -20,6 +20,7 @@ import { useAdminMockStore } from '../../store/adminMockStore';
 import { useConfirm } from '../../components/common/ConfirmDialog';
 import { IconPickerButton, StyledSelect as BaseStyledSelect } from '../../components/common/StyledControls';
 import { MediaPickerModal } from '../../features/admin/components/MediaPickerModal';
+import { ReviewShowcaseCustomizerSection } from '../../features/admin/components/ReviewShowcaseCustomizerSection';
 import { PRESETS, DEFAULTS } from './defaults';
 import {
   ROSE_BASE_FONT_OPTIONS,
@@ -1440,6 +1441,7 @@ export default function RoseEditorialCustomizer() {
             <TextField label="Line 2 (Returns)" value={cfg.productDeliveryLine2} placeholder="7-day easy exchange policy" onChange={(v) => upd({ productDeliveryLine2: v })} />
             <TextField label="Line 3 (Payment)" value={cfg.productDeliveryLine3} placeholder="Cash on Delivery & Online Payment" onChange={(v) => upd({ productDeliveryLine3: v })} />
           </SectionCard>
+          <ReviewShowcaseCustomizerSection cfg={cfg} onUpdate={upd} />
         </div>
       )}
 

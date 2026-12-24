@@ -74,15 +74,52 @@ export function TrustShowcaseLayout({
   const [lightbox, setLightbox] = useState({ items: [], index: 0 });
   const [activeTab, setActiveTab] = useState('description');
   const [carouselPaused, setCarouselPaused] = useState(false);
+  const [activeDot, setActiveDot] = useState(0);
   const carouselRef = useRef(null);
 
-  const reviewCarouselEnabled = useAdminMockStore(
+  const siteThemeConfig = useAdminMockStore((s) => s.siteThemeConfig);
+  const activeThemeId = siteThemeConfig?.activeTheme || 'default';
+  const themeCfg = siteThemeConfig?.[activeThemeId] || {};
+
+  const globalReviewEnabled = useAdminMockStore(
     (s) => s.storefrontCms?.customerReviewCarouselEnabled !== false
   );
   const rawReviewImages = useAdminMockStore(
     (s) => s.storefrontCms?.customerReviewImages ?? DEFAULT_CUSTOMER_REVIEW_IMAGES
   );
-  const reviewImages = reviewCarouselEnabled
+
+  const reviewStyle = themeCfg.reviewShowcaseStyle || 'carousel';
+  const reviewEnabled =
+    themeCfg.reviewShowcaseEnabled !== undefined
+      ? Boolean(themeCfg.reviewShowcaseEnabled)
+      : globalReviewEnabled;
+  const reviewEyebrow =
+    themeCfg.reviewShowcaseEyebrow !== undefined && String(themeCfg.reviewShowcaseEyebrow).trim() !== ''
+      ? themeCfg.reviewShowcaseEyebrow
+      : themeCfg.reviewShowcaseEyebrow === ''
+      ? ''
+      : 'Verified Customer Photos';
+  const reviewTitle =
+    themeCfg.reviewShowcaseTitle !== undefined && String(themeCfg.reviewShowcaseTitle).trim() !== ''
+      ? themeCfg.reviewShowcaseTitle
+      : themeCfg.reviewShowcaseTitle === ''
+      ? ''
+      : 'Great Reviews From Our Customers';
+  const reviewSubtitle = String(themeCfg.reviewShowcaseSubtitle || '').trim();
+  const reviewShowIcon = themeCfg.reviewShowcaseShowIcon !== false;
+  const reviewAlign = themeCfg.reviewShowcaseTextAlign === 'center' ? 'center' : 'left';
+  const reviewShowCaption = themeCfg.reviewShowcaseShowCaption !== false;
+  const reviewCols = [2, 3, 4, 5].includes(Number(themeCfg.reviewShowcaseCols))
+    ? Number(themeCfg.reviewShowcaseCols)
+    : 4;
+  const reviewImageFit = themeCfg.reviewShowcaseImageFit === 'cover' ? 'cover' : 'contain';
+  const reviewAspect = themeCfg.reviewShowcaseAspect || '4/5';
+  const reviewAutoplay = themeCfg.reviewShowcaseAutoplay !== false;
+  const reviewIntervalMs = Math.max(2000, Math.min(10000, (Number(themeCfg.reviewShowcaseInterval) || 3.5) * 1000));
+  const reviewShowArrows = themeCfg.reviewShowcaseShowArrows !== false;
+  const reviewShowDots = Boolean(themeCfg.reviewShowcaseShowDots);
+
+  const reviewImages = reviewEnabled && globalReviewEnabled
     ? rawReviewImages.filter((item) => item.active !== false)
     : [];
 
@@ -113,7 +150,15 @@ export function TrustShowcaseLayout({
   }, [lightbox.items.length]);
 
   useEffect(() => {
-    if (reviewImages.length <= 1 || carouselPaused || lightbox.items.length > 0) return;
+    if (
+      reviewStyle !== 'carousel' ||
+      !reviewAutoplay ||
+      reviewImages.length <= 1 ||
+      carouselPaused ||
+      lightbox.items.length > 0
+    ) {
+      return;
+    }
     const timer = setInterval(() => {
       const el = carouselRef.current;
       if (!el) return;
@@ -124,9 +169,9 @@ export function TrustShowcaseLayout({
         const step = Math.max(240, el.clientWidth * 0.65);
         el.scrollBy({ left: step, behavior: 'smooth' });
       }
-    }, 3500);
+    }, reviewIntervalMs);
     return () => clearInterval(timer);
-  }, [reviewImages.length, carouselPaused, lightbox.items.length]);
+  }, [reviewStyle, reviewAutoplay, reviewIntervalMs, reviewImages.length, carouselPaused, lightbox.items.length]);
 
   const scrollCarousel = (direction) => {
     if (!carouselRef.current) return;
@@ -135,6 +180,23 @@ export function TrustShowcaseLayout({
       left: direction === 'next' ? step : -step,
       behavior: 'smooth',
     });
+  };
+
+  const handleCarouselScroll = () => {
+    const el = carouselRef.current;
+    if (!el || reviewImages.length <= 1) return;
+    const maxScroll = Math.max(1, el.scrollWidth - el.clientWidth);
+    const ratio = Math.min(1, Math.max(0, el.scrollLeft / maxScroll));
+    setActiveDot(Math.round(ratio * (reviewImages.length - 1)));
+  };
+
+  const scrollToReviewIndex = (idx) => {
+    const el = carouselRef.current;
+    if (!el || reviewImages.length <= 1) return;
+    const maxScroll = Math.max(0, el.scrollWidth - el.clientWidth);
+    const targetLeft = (idx / (reviewImages.length - 1)) * maxScroll;
+    el.scrollTo({ left: targetLeft, behavior: 'smooth' });
+    setActiveDot(idx);
   };
 
   const sku = selectedVariant?.sku || product.sku;
@@ -469,86 +531,239 @@ export function TrustShowcaseLayout({
         </div>
       </div>
 
-      {/* Middle Section: Great Reviews From Our Customers (Auto-Slide Image Carousel) */}
-      {reviewImages.length > 0 && (
-        <section
-          className="space-y-4 sm:space-y-5"
-          onMouseEnter={() => setCarouselPaused(true)}
-          onMouseLeave={() => setCarouselPaused(false)}
-          onTouchStart={() => setCarouselPaused(true)}
-          onTouchEnd={() => setCarouselPaused(false)}
-        >
-          <div className="flex items-end justify-between gap-3">
-            <div className="min-w-0">
-              <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.18em] text-rose-brand">
-                <Share2 className="h-3.5 w-3.5 shrink-0" />
-                Verified Customer Photos
-              </span>
-              <h2 className="mt-1 font-serif text-xl font-semibold text-ink sm:text-3xl">
-                Great Reviews From Our Customers
-              </h2>
-            </div>
+      {/* Middle Section: Customer Review Showcase (Carousel / Grid / Masonry) */}
+      {reviewImages.length > 0 && (() => {
+        const aspectClass =
+          reviewAspect === '1/1'
+            ? 'aspect-square'
+            : reviewAspect === '4/3'
+            ? 'aspect-[4/3]'
+            : reviewAspect === 'auto'
+            ? ''
+            : 'aspect-[4/5]';
+        const imgFitClass = reviewImageFit === 'cover' ? 'object-cover' : 'object-contain';
+        const carouselWidthClass =
+          reviewCols === 2
+            ? 'w-[82%] sm:w-[48.5%] lg:w-[48.5%]'
+            : reviewCols === 3
+            ? 'w-[76%] sm:w-[48%] lg:w-[32%]'
+            : reviewCols === 5
+            ? 'w-[68%] sm:w-[32%] lg:w-[19%]'
+            : 'w-[72%] sm:w-[46%] lg:w-[23.5%]';
+        const gridColsClass =
+          reviewCols === 2
+            ? 'grid-cols-2'
+            : reviewCols === 3
+            ? 'grid-cols-2 sm:grid-cols-3'
+            : reviewCols === 5
+            ? 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-5'
+            : 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4';
+        const masonryColsClass =
+          reviewCols === 2
+            ? 'columns-2'
+            : reviewCols === 3
+            ? 'columns-2 sm:columns-3'
+            : reviewCols === 5
+            ? 'columns-2 sm:columns-3 lg:columns-5'
+            : 'columns-2 sm:columns-3 lg:columns-4';
 
-            <div className="flex shrink-0 items-center gap-2">
-              <button
-                type="button"
-                onClick={() => scrollCarousel('prev')}
-                aria-label="Previous customer reviews"
-                className="flex h-10 w-10 items-center justify-center rounded-full border border-line bg-white text-ink transition hover:border-rose-brand hover:text-rose-brand sm:h-11 sm:w-11"
-              >
-                <ChevronLeft className="h-5 w-5" />
-              </button>
-              <button
-                type="button"
-                onClick={() => scrollCarousel('next')}
-                aria-label="Next customer reviews"
-                className="flex h-10 w-10 items-center justify-center rounded-full border border-line bg-white text-ink transition hover:border-rose-brand hover:text-rose-brand sm:h-11 sm:w-11"
-              >
-                <ChevronRight className="h-5 w-5" />
-              </button>
-            </div>
-          </div>
-
-          <div
-            ref={carouselRef}
-            className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2 [scrollbar-width:none] sm:gap-4 [&::-webkit-scrollbar]:hidden"
+        return (
+          <section
+            className="space-y-4 sm:space-y-5"
+            onMouseEnter={() => setCarouselPaused(true)}
+            onMouseLeave={() => setCarouselPaused(false)}
+            onTouchStart={() => setCarouselPaused(true)}
+            onTouchEnd={() => setCarouselPaused(false)}
           >
-            {reviewImages.map((item, idx) => {
-              const hasText = Boolean(item.author || item.caption);
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => openLightbox(reviewImages, idx)}
-                  className="group relative flex w-[72%] shrink-0 snap-start flex-col overflow-hidden rounded-2xl border border-line bg-white text-left transition hover:border-rose-brand sm:w-[46%] lg:w-[23.5%]"
-                >
-                  <div
-                    className={`w-full overflow-hidden bg-rose-tint/40 ${
-                      hasText ? 'aspect-[4/5] shrink-0' : 'flex-1 min-h-[260px]'
-                    }`}
-                  >
-                    <img loading="lazy" decoding="async"
-                      src={item.imageUrl}
-                      alt={item.author || 'Customer review'}
-                      className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
-                    />
-                  </div>
-                  {hasText && (
-                    <div className="w-full border-t border-line bg-white p-3">
-                      {item.author && (
-                        <p className="truncate text-xs font-bold text-ink">{item.author}</p>
-                      )}
-                      {item.caption && (
-                        <p className="mt-0.5 truncate text-[11px] text-ink-muted">{item.caption}</p>
-                      )}
-                    </div>
+            <div
+              className={`flex gap-3 ${
+                reviewAlign === 'center'
+                  ? 'flex-col items-center text-center'
+                  : 'items-end justify-between'
+              }`}
+            >
+              {(reviewEyebrow || reviewTitle || reviewSubtitle) && (
+                <div className="min-w-0">
+                  {reviewEyebrow && (
+                    <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.18em] text-rose-brand">
+                      {reviewShowIcon && <Share2 className="h-3.5 w-3.5 shrink-0" />}
+                      {reviewEyebrow}
+                    </span>
                   )}
-                </button>
-              );
-            })}
-          </div>
-        </section>
-      )}
+                  {reviewTitle && (
+                    <h2 className="mt-1 font-serif text-xl font-semibold text-ink sm:text-3xl">
+                      {reviewTitle}
+                    </h2>
+                  )}
+                  {reviewSubtitle && (
+                    <p className="mt-1 text-xs text-ink-muted sm:text-sm">{reviewSubtitle}</p>
+                  )}
+                </div>
+              )}
+
+              {reviewStyle === 'carousel' && reviewShowArrows && reviewImages.length > 1 && (
+                <div className="flex shrink-0 items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => scrollCarousel('prev')}
+                    aria-label="Previous customer reviews"
+                    className="flex h-10 w-10 items-center justify-center rounded-full border border-line bg-white text-ink transition hover:border-rose-brand hover:text-rose-brand sm:h-11 sm:w-11"
+                  >
+                    <ChevronLeft className="h-5 w-5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => scrollCarousel('next')}
+                    aria-label="Next customer reviews"
+                    className="flex h-10 w-10 items-center justify-center rounded-full border border-line bg-white text-ink transition hover:border-rose-brand hover:text-rose-brand sm:h-11 sm:w-11"
+                  >
+                    <ChevronRight className="h-5 w-5" />
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {/* Style 1: Slider Carousel */}
+            {reviewStyle === 'carousel' && (
+              <>
+                <div
+                  ref={carouselRef}
+                  onScroll={handleCarouselScroll}
+                  className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2 [scrollbar-width:none] sm:gap-4 [&::-webkit-scrollbar]:hidden"
+                >
+                  {reviewImages.map((item, idx) => {
+                    const hasText = reviewShowCaption && Boolean(item.author || item.caption);
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => openLightbox(reviewImages, idx)}
+                        className={`group relative flex ${carouselWidthClass} shrink-0 snap-start flex-col overflow-hidden rounded-2xl border border-line bg-white text-left transition hover:border-rose-brand`}
+                      >
+                        <div
+                          className={`w-full overflow-hidden bg-rose-tint/40 ${
+                            reviewAspect === 'auto' ? 'flex-1 min-h-[200px]' : `${aspectClass} shrink-0`
+                          }`}
+                        >
+                          <img
+                            loading="lazy"
+                            decoding="async"
+                            src={item.imageUrl}
+                            alt={item.author || 'Customer review'}
+                            className={`h-full w-full ${imgFitClass} transition duration-500 group-hover:scale-105`}
+                          />
+                        </div>
+                        {hasText && (
+                          <div className="w-full border-t border-line bg-white p-3">
+                            {item.author && (
+                              <p className="truncate text-xs font-bold text-ink">{item.author}</p>
+                            )}
+                            {item.caption && (
+                              <p className="mt-0.5 truncate text-[11px] text-ink-muted">{item.caption}</p>
+                            )}
+                          </div>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {reviewShowDots && reviewImages.length > 1 && (
+                  <div className="flex flex-wrap items-center justify-center gap-1.5 pt-1">
+                    {reviewImages.map((item, idx) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        aria-label={`Go to review ${idx + 1}`}
+                        onClick={() => scrollToReviewIndex(idx)}
+                        className={`h-2 rounded-full transition-all ${
+                          activeDot === idx ? 'w-5 bg-rose-brand' : 'w-2 bg-line hover:bg-rose-brand/50'
+                        }`}
+                      />
+                    ))}
+                  </div>
+                )}
+              </>
+            )}
+
+            {/* Style 2: Clean Grid */}
+            {reviewStyle === 'grid' && (
+              <div className={`grid gap-3 sm:gap-4 ${gridColsClass}`}>
+                {reviewImages.map((item, idx) => {
+                  const hasText = reviewShowCaption && Boolean(item.author || item.caption);
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => openLightbox(reviewImages, idx)}
+                      className="group flex flex-col overflow-hidden rounded-2xl border border-line bg-white text-left transition hover:border-rose-brand"
+                    >
+                      <div
+                        className={`w-full overflow-hidden bg-rose-tint/40 ${
+                          reviewAspect === 'auto' ? 'flex-1 min-h-[180px]' : `${aspectClass} shrink-0`
+                        }`}
+                      >
+                        <img
+                          loading="lazy"
+                          decoding="async"
+                          src={item.imageUrl}
+                          alt={item.author || 'Customer review'}
+                          className={`h-full w-full ${imgFitClass} transition duration-500 group-hover:scale-105`}
+                        />
+                      </div>
+                      {hasText && (
+                        <div className="w-full border-t border-line bg-white p-3">
+                          {item.author && (
+                            <p className="truncate text-xs font-bold text-ink">{item.author}</p>
+                          )}
+                          {item.caption && (
+                            <p className="mt-0.5 truncate text-[11px] text-ink-muted">{item.caption}</p>
+                          )}
+                        </div>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Style 3: Masonry Collage (Zero Cropping, Natural Screenshot Heights) */}
+            {reviewStyle === 'masonry' && (
+              <div className={`gap-3 space-y-3 sm:gap-4 sm:space-y-4 ${masonryColsClass}`}>
+                {reviewImages.map((item, idx) => {
+                  const hasText = reviewShowCaption && Boolean(item.author || item.caption);
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => openLightbox(reviewImages, idx)}
+                      className="group block w-full break-inside-avoid overflow-hidden rounded-2xl border border-line bg-white text-left transition hover:border-rose-brand"
+                    >
+                      <img
+                        loading="lazy"
+                        decoding="async"
+                        src={item.imageUrl}
+                        alt={item.author || 'Customer review'}
+                        className="block h-auto w-full object-contain transition duration-500 group-hover:scale-[1.02]"
+                      />
+                      {hasText && (
+                        <div className="w-full border-t border-line bg-white p-3">
+                          {item.author && (
+                            <p className="truncate text-xs font-bold text-ink">{item.author}</p>
+                          )}
+                          {item.caption && (
+                            <p className="mt-0.5 truncate text-[11px] text-ink-muted">{item.caption}</p>
+                          )}
+                        </div>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+        );
+      })()}
 
       {/* Bottom 2-Column Split: Tabs (Description/Specs + Reviews) & Related Products */}
       <div className="grid gap-6 lg:grid-cols-12 lg:gap-8">

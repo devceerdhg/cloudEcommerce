@@ -4,6 +4,7 @@ import toast from 'react-hot-toast';
 import { useAdminMockStore } from '../../store/adminMockStore';
 import { useConfirm } from '../../components/common/ConfirmDialog';
 import { PRESETS, DEFAULTS } from './defaults';
+import { ReviewShowcaseCustomizerSection } from '../../features/admin/components/ReviewShowcaseCustomizerSection';
 
 export default function MarketplaceProCustomizer() {
   const { confirm } = useConfirm();
@@ -53,6 +54,7 @@ export default function MarketplaceProCustomizer() {
           { id: 'colors', label: 'Colors & Style' },
           { id: 'header', label: 'Header & Search' },
           { id: 'home', label: 'Homepage & Grid' },
+          { id: 'product', label: 'Product' },
         ].map((t) => (
           <button
             key={t.id}
@@ -272,6 +274,16 @@ export default function MarketplaceProCustomizer() {
               </label>
             ))}
           </div>
+        </div>
+      )}
+
+      {tab === 'product' && (
+        <div className="space-y-4">
+          <ReviewShowcaseCustomizerSection
+            cfg={cfg}
+            onUpdate={updateMarketplaceConfig}
+            defaultOpen
+          />
         </div>
       )}
     </div>
