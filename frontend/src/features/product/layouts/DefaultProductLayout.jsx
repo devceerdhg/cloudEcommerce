@@ -224,7 +224,7 @@ export function DefaultProductLayout({
       <div className="grid gap-6 lg:grid-cols-12 lg:gap-10">
         {/* Image Gallery */}
         <div
-          className={`space-y-3 ${isCitrus ? `${citrusGalleryCol} ${citrusGalleryOrder} ${citrusPreset === 'sticky-gallery' ? 'lg:sticky lg:top-24 lg:self-start' : ''}` : 'lg:col-span-6'}`}
+          className={`min-w-0 space-y-3 ${isCitrus ? `${citrusGalleryCol} ${citrusGalleryOrder} ${citrusPreset === 'sticky-gallery' ? 'lg:sticky lg:top-24 lg:self-start' : ''}` : 'lg:col-span-6'}`}
         >
           <div
             style={
@@ -270,7 +270,7 @@ export function DefaultProductLayout({
           </div>
 
           {images.length > 1 && (!isCitrus || ctr.productShowThumbnails !== false) && (
-            <div className="flex gap-3 overflow-x-auto pb-1">
+            <div className="flex flex-wrap gap-2 sm:gap-3">
               {images.map((img, idx) => (
                 <button
                   key={idx}
@@ -302,7 +302,7 @@ export function DefaultProductLayout({
               ? { borderColor: ctr.lineColor || '#D6E4C9' }
               : undefined
           }
-          className={citrusEffectiveInfoWrapClass}
+          className={`min-w-0 ${citrusEffectiveInfoWrapClass}`}
         >
           <div>
             {(!isCitrus || ctr.productShowEyebrow !== false) && (
