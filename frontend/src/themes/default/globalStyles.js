@@ -170,11 +170,13 @@ html[data-site-theme="default"] main a.bg-rose-brand:hover {
     : ''
 }
 
-/* Global Secondary / Outline Buttons */
+/* Global Secondary / Outline Buttons (explicit pill/inline-flex buttons only, never product cards) */
 ${
   def.globalBtnSecondaryBg || def.globalBtnSecondaryText || def.globalBtnSecondaryBorder || def.globalBtnSecondaryRadius !== undefined
-    ? `html[data-site-theme="default"] main button.border-line.bg-white,
-html[data-site-theme="default"] main a.border-line.bg-white {
+    ? `html[data-site-theme="default"] main button.border-line.bg-white.inline-flex,
+html[data-site-theme="default"] main a.border-line.bg-white.inline-flex,
+html[data-site-theme="default"] main button.border-line.bg-white.rounded-full,
+html[data-site-theme="default"] main a.border-line.bg-white.rounded-full {
   ${def.globalBtnSecondaryBg ? `background-color: ${def.globalBtnSecondaryBg};` : ''}
   ${def.globalBtnSecondaryText ? `color: ${def.globalBtnSecondaryText};` : ''}
   ${def.globalBtnSecondaryBorder ? `border-color: ${def.globalBtnSecondaryBorder};` : ''}
