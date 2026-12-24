@@ -22,11 +22,8 @@ export function MobileBottomNav() {
 
   if (typeof document === 'undefined') return null;
 
-  // Keep checkout & payment screens 100% distraction-free on mobile
-  if (
-    location.pathname.startsWith('/checkout') ||
-    location.pathname.startsWith('/payment')
-  ) {
+  // Keep payment gateway screens distraction-free on mobile
+  if (location.pathname.startsWith('/payment')) {
     return null;
   }
 

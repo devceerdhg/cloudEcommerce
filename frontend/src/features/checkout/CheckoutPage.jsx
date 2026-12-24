@@ -676,7 +676,7 @@ export function CheckoutPage() {
   };
 
   return (
-    <div className="min-w-0 space-y-5 pb-24 sm:space-y-8 md:pb-6">
+    <div className="min-w-0 space-y-5 pb-4 sm:space-y-8 md:pb-6">
       <div
         className={`flex flex-wrap items-end justify-between gap-4 ${
           isDefaultTheme || isFashion ? 'border-b border-line pb-4 sm:pb-5' : meta.heroHeaderClass
