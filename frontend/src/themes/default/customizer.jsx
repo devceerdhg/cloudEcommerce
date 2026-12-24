@@ -1464,6 +1464,17 @@ export default function RoseEditorialCustomizer() {
             <ToggleRow label="Show Short Description" checked={cfg.productShowShortDesc !== false} onChange={(v) => upd({ productShowShortDesc: v })} />
             <ToggleRow label="Show Share Icons Bar" checked={cfg.productShowShareBar !== false} onChange={(v) => upd({ productShowShareBar: v })} />
             <ToggleRow label="Show Sticky Mobile Add Bar" checked={cfg.productShowStickyMobileBar !== false} onChange={(v) => upd({ productShowStickyMobileBar: v })} />
+            {cfg.productShowStickyMobileBar !== false && (
+              <StyledSelect
+                label="Sticky Mobile Bar Design"
+                value={cfg.productStickyBarStyle || 'notch'}
+                onChange={(v) => upd({ productStickyBarStyle: v })}
+                options={[
+                  { value: 'notch', label: '1. Curved Notch (Inverted Cradle)' },
+                  { value: 'pill', label: '2. Floating Pill Bar' },
+                ]}
+              />
+            )}
           </SectionCard>
           <SectionCard title="Delivery & Payment Summary">
             <ToggleRow label="Show Summary Block" checked={cfg.productShowDeliverySummary !== false} onChange={(v) => upd({ productShowDeliverySummary: v })} />
