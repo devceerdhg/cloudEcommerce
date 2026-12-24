@@ -1073,6 +1073,41 @@ export default function RoseEditorialCustomizer() {
                   <TextField label="Hotline" value={col.hotline} placeholder="+880 1700-000000" onChange={(v) => updateFooterCol(idx, { hotline: v })} />
                   <TextField label="Email" value={col.email} placeholder="support@store.com" onChange={(v) => updateFooterCol(idx, { email: v })} />
                   <TextField label="Address" value={col.address} placeholder="Dhaka, Bangladesh" onChange={(v) => updateFooterCol(idx, { address: v })} />
+                  <div className="space-y-1.5 border-t border-slate-100 pt-2">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Social Icons (under logo)</p>
+                    <div className="grid grid-cols-2 gap-1.5">
+                      <TextField
+                        label="Facebook URL"
+                        value={col.socialLinks?.facebook || ''}
+                        placeholder="https://facebook.com/..."
+                        onChange={(v) => updateFooterCol(idx, { socialLinks: { ...(col.socialLinks || {}), facebook: v } })}
+                      />
+                      <TextField
+                        label="Instagram URL"
+                        value={col.socialLinks?.instagram || ''}
+                        placeholder="https://instagram.com/..."
+                        onChange={(v) => updateFooterCol(idx, { socialLinks: { ...(col.socialLinks || {}), instagram: v } })}
+                      />
+                      <TextField
+                        label="WhatsApp / Number"
+                        value={col.socialLinks?.whatsapp || ''}
+                        placeholder="8801XXXXXXXXX"
+                        onChange={(v) => updateFooterCol(idx, { socialLinks: { ...(col.socialLinks || {}), whatsapp: v } })}
+                      />
+                      <TextField
+                        label="YouTube URL"
+                        value={col.socialLinks?.youtube || ''}
+                        placeholder="https://youtube.com/..."
+                        onChange={(v) => updateFooterCol(idx, { socialLinks: { ...(col.socialLinks || {}), youtube: v } })}
+                      />
+                      <TextField
+                        label="TikTok URL"
+                        value={col.socialLinks?.tiktok || ''}
+                        placeholder="https://tiktok.com/@..."
+                        onChange={(v) => updateFooterCol(idx, { socialLinks: { ...(col.socialLinks || {}), tiktok: v } })}
+                      />
+                    </div>
+                  </div>
                 </div>
               )}
 

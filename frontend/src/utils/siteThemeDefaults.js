@@ -1401,6 +1401,7 @@ export const DEFAULT_ROSE_CONFIG = {
       hotline: '+880 1700-000000',
       email: '',
       address: '',
+      socialLinks: { facebook: '', instagram: '', whatsapp: '', youtube: '', tiktok: '' },
     },
     {
       id: 'col-2',

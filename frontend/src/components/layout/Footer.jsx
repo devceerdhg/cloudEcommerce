@@ -1,10 +1,46 @@
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Mail, MapPin, Phone, Truck, CheckCircle2 } from 'lucide-react';
+import { Mail, MapPin, Phone, Truck, CheckCircle2, MessageCircle, Music2 } from 'lucide-react';
 import { apiClient } from '../../api/axios';
 import { useAdminMockStore } from '../../store/adminMockStore';
 import { DEFAULT_ROSE_CONFIG } from '../../utils/siteThemeDefaults';
 import { getThemeIcon } from '../common/StyledControls';
+
+const FacebookIcon = ({ className = 'h-4 w-4' }) => (
+  <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
+    <path d="M13.5 22v-8h2.7l.4-3h-3.1V9.1c0-.9.3-1.5 1.6-1.5h1.6V4.9c-.3 0-1.3-.1-2.5-.1-2.5 0-4.2 1.5-4.2 4.3V11H7.3v3H10v8h3.5Z" />
+  </svg>
+);
+
+const InstagramIcon = ({ className = 'h-4 w-4' }) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={className} aria-hidden="true">
+    <rect x="3" y="3" width="18" height="18" rx="5" />
+    <circle cx="12" cy="12" r="4" />
+    <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
+  </svg>
+);
+
+const YoutubeIcon = ({ className = 'h-4 w-4' }) => (
+  <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
+    <path d="M21.6 7.2a2.5 2.5 0 0 0-1.8-1.8C18.2 5 12 5 12 5s-6.2 0-7.8.4A2.5 2.5 0 0 0 2.4 7.2 26 26 0 0 0 2 12a26 26 0 0 0 .4 4.8 2.5 2.5 0 0 0 1.8 1.8C5.8 19 12 19 12 19s6.2 0 7.8-.4a2.5 2.5 0 0 0 1.8-1.8A26 26 0 0 0 22 12a26 26 0 0 0-.4-4.8ZM10 15V9l5.2 3L10 15Z" />
+  </svg>
+);
+
+const SOCIAL_ITEMS = [
+  { key: 'facebook', label: 'Facebook', icon: FacebookIcon },
+  { key: 'instagram', label: 'Instagram', icon: InstagramIcon },
+  { key: 'whatsapp', label: 'WhatsApp', icon: MessageCircle },
+  { key: 'youtube', label: 'YouTube', icon: YoutubeIcon },
+  { key: 'tiktok', label: 'TikTok', icon: Music2 },
+];
+
+function normalizeWhatsApp(raw) {
+  const val = String(raw || '').trim();
+  if (!val) return '';
+  if (/^https?:\/\//i.test(val)) return val;
+  const digits = val.replace(/\D/g, '');
+  return digits ? `https://wa.me/${digits}` : '';
+}
 
 const CURRENT_YEAR = 2026;
 
@@ -192,6 +228,48 @@ export function Footer() {
                       {col.description}
                     </p>
                   )}
+                  {(() => {
+                    const sl = col.socialLinks || {};
+                    const activeSocials = SOCIAL_ITEMS.map((item) => {
+                      const raw = sl[item.key];
+                      const href = item.key === 'whatsapp' ? normalizeWhatsApp(raw) : String(raw || '').trim();
+                      return { ...item, href };
+                    }).filter((s) => s.href);
+                    if (!activeSocials.length) return null;
+                    return (
+                      <div className="flex flex-wrap items-center gap-2 pt-1">
+                        {activeSocials.map((s) => {
+                          const Icon = s.icon;
+                          return (
+                            <a
+                              key={s.key}
+                              href={s.href}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              aria-label={s.label}
+                              title={s.label}
+                              className="flex h-9 w-9 items-center justify-center rounded-full border transition hover:scale-105"
+                              style={{
+                                borderColor,
+                                color: textColor,
+                                backgroundColor: 'rgba(255,255,255,0.08)',
+                              }}
+                              onMouseEnter={(e) => {
+                                e.currentTarget.style.color = hoverColor;
+                                e.currentTarget.style.borderColor = hoverColor;
+                              }}
+                              onMouseLeave={(e) => {
+                                e.currentTarget.style.color = textColor;
+                                e.currentTarget.style.borderColor = borderColor;
+                              }}
+                            >
+                              <Icon className="h-4 w-4" />
+                            </a>
+                          );
+                        })}
+                      </div>
+                    );
+                  })()}
                   <div className="space-y-1.5 text-xs" style={{ color: mutedColor }}>
                     {col.hotline && (
                       <a href={`tel:${col.hotline.replace(/\s+/g, '')}`} className="flex items-center gap-2 transition hover:opacity-80">
@@ -234,6 +312,48 @@ export function Footer() {
                       {col.description}
                     </p>
                   )}
+                  {(() => {
+                    const sl = col.socialLinks || {};
+                    const activeSocials = SOCIAL_ITEMS.map((item) => {
+                      const raw = sl[item.key];
+                      const href = item.key === 'whatsapp' ? normalizeWhatsApp(raw) : String(raw || '').trim();
+                      return { ...item, href };
+                    }).filter((s) => s.href);
+                    if (!activeSocials.length) return null;
+                    return (
+                      <div className="flex flex-wrap items-center gap-2 pt-1">
+                        {activeSocials.map((s) => {
+                          const Icon = s.icon;
+                          return (
+                            <a
+                              key={s.key}
+                              href={s.href}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              aria-label={s.label}
+                              title={s.label}
+                              className="flex h-9 w-9 items-center justify-center rounded-full border transition hover:scale-105"
+                              style={{
+                                borderColor,
+                                color: textColor,
+                                backgroundColor: 'rgba(255,255,255,0.08)',
+                              }}
+                              onMouseEnter={(e) => {
+                                e.currentTarget.style.color = hoverColor;
+                                e.currentTarget.style.borderColor = hoverColor;
+                              }}
+                              onMouseLeave={(e) => {
+                                e.currentTarget.style.color = textColor;
+                                e.currentTarget.style.borderColor = borderColor;
+                              }}
+                            >
+                              <Icon className="h-4 w-4" />
+                            </a>
+                          );
+                        })}
+                      </div>
+                    );
+                  })()}
                   {(methods.length > 0 || customBadges.length > 0) && (
                     <div className="flex flex-wrap items-center gap-2 pt-1">
                       {methods.map((m) => (
