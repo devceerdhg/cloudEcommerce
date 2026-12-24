@@ -88,6 +88,9 @@ export function TrustShowcaseLayout({
     (s) => s.storefrontCms?.customerReviewImages ?? DEFAULT_CUSTOMER_REVIEW_IMAGES
   );
 
+  const galleryAspectMode = themeCfg.productGalleryAspect || 'auto';
+  const enableLightbox = themeCfg.productEnableLightbox !== false;
+
   const reviewStyle = themeCfg.reviewShowcaseStyle || 'carousel';
   const reviewEnabled =
     themeCfg.reviewShowcaseEnabled !== undefined
@@ -316,13 +319,24 @@ export function TrustShowcaseLayout({
             onSelectIdx={setSelectedImageIdx}
             alt={product.title}
             mainImageRef={mainImageRef}
-            className="aspect-square rounded-2xl border border-line bg-white sm:aspect-[4/5] sm:rounded-3xl"
-            imgClassName="h-full w-full cursor-zoom-in object-cover transition duration-500 hover:scale-[1.03]"
-            onImageClick={() =>
-              openLightbox(
-                images.map((img) => ({ imageUrl: img.url, author: product.title })),
-                selectedImageIdx
-              )
+            className={
+              galleryAspectMode === 'auto'
+                ? 'w-full rounded-2xl border border-line bg-white sm:rounded-3xl'
+                : 'aspect-square rounded-2xl border border-line bg-white sm:aspect-[4/5] sm:rounded-3xl'
+            }
+            imgClassName={
+              galleryAspectMode === 'auto'
+                ? 'block h-auto max-h-[75vh] w-full cursor-zoom-in object-contain transition duration-500 hover:scale-[1.02]'
+                : 'h-full w-full cursor-zoom-in object-cover transition duration-500 hover:scale-[1.03]'
+            }
+            onImageClick={
+              enableLightbox
+                ? () =>
+                    openLightbox(
+                      images.map((img) => ({ imageUrl: img.url, author: product.title })),
+                      selectedImageIdx
+                    )
+                : undefined
             }
           >
             {discountPct > 0 && (
@@ -330,19 +344,21 @@ export function TrustShowcaseLayout({
                 -{discountPct}% Off
               </span>
             )}
-            <button
-              type="button"
-              onClick={() =>
-                openLightbox(
-                  images.map((img) => ({ imageUrl: img.url, author: product.title })),
-                  selectedImageIdx
-                )
-              }
-              aria-label="Zoom product image"
-              className="absolute right-4 top-4 flex h-11 w-11 items-center justify-center rounded-full border border-line bg-white/95 text-ink shadow-sm transition hover:border-rose-brand hover:text-rose-brand"
-            >
-              <ZoomIn className="h-4 w-4" />
-            </button>
+            {enableLightbox && (
+              <button
+                type="button"
+                onClick={() =>
+                  openLightbox(
+                    images.map((img) => ({ imageUrl: img.url, author: product.title })),
+                    selectedImageIdx
+                  )
+                }
+                aria-label="Zoom product image"
+                className="absolute right-4 top-4 flex h-11 w-11 items-center justify-center rounded-full border border-line bg-white/95 text-ink shadow-sm transition hover:border-rose-brand hover:text-rose-brand"
+              >
+                <ZoomIn className="h-4 w-4" />
+              </button>
+            )}
           </SwipeableProductImage>
 
           {images.length > 1 && (
