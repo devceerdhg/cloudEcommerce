@@ -1481,3 +1481,36 @@ html[data-site-theme="velvetmart"] nav.fixed.bottom-0 {
 .admin-main :where(tbody td):not(.funnel-preview-canvas *) {
   line-height: 1.52;
 }
+
+/* Collapsed sidebar wave hover tooltip */
+@keyframes sidebarWaveIn {
+  0% {
+    opacity: 0;
+    transform: translateY(-50%) translateX(-8px) scale(0.92);
+  }
+  65% {
+    opacity: 1;
+    transform: translateY(-50%) translateX(2px) scale(1.02);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(-50%) translateX(0) scale(1);
+  }
+}
+
+@keyframes sidebarWaveSweep {
+  0% {
+    transform: translateX(-110%) skewX(-18deg);
+  }
+  100% {
+    transform: translateX(220%) skewX(-18deg);
+  }
+}
+
+.admin-wave-tooltip {
+  animation: sidebarWaveIn 210ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.admin-wave-tooltip-shine {
+  animation: sidebarWaveSweep 850ms ease-out 1 forwards;
+}

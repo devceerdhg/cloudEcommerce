@@ -614,6 +614,7 @@ export function AdminLayout() {
   const location = useLocation();
   const queryClient = useQueryClient();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [hoveredTip, setHoveredTip] = useState(null);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
     try {
       return localStorage.getItem('shopbd_admin_sidebar_collapsed') === '1';
@@ -622,6 +623,7 @@ export function AdminLayout() {
     }
   });
   const toggleSidebarCollapsed = () => {
+    setHoveredTip(null);
     setSidebarCollapsed((prev) => {
       const next = !prev;
       try {
@@ -632,6 +634,19 @@ export function AdminLayout() {
       return next;
     });
   };
+  const showCollapsedTip = (e, label, meta = {}) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    setHoveredTip({
+      label,
+      badgeVal: meta.badgeVal || 0,
+      isWarning: Boolean(meta.isWarning),
+      isUpdate: Boolean(meta.isUpdate),
+      hasLiveDot: Boolean(meta.hasLiveDot),
+      top: rect.top + rect.height / 2,
+      left: rect.right + 12,
+    });
+  };
+  const hideCollapsedTip = () => setHoveredTip(null);
   const [commandOpen, setCommandOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [commandQuery, setCommandQuery] = useState('');
@@ -983,7 +998,10 @@ export function AdminLayout() {
         </div>
       )}
 
-      <nav className={`flex-1 overflow-y-auto py-2 ${isCompact ? 'space-y-2 px-2' : 'space-y-3.5 px-3'}`}>
+      <nav
+        onScroll={isCompact ? hideCollapsedTip : undefined}
+        className={`flex-1 overflow-y-auto py-2 ${isCompact ? 'space-y-2 px-2' : 'space-y-3.5 px-3'}`}
+      >
         {sidebarGroups.length === 0 && !isCompact && (
           <p className="px-3 py-6 text-center text-xs opacity-60">No matching menu items</p>
         )}
@@ -1033,16 +1051,43 @@ export function AdminLayout() {
                     <Link
                       key={item.to}
                       to={item.to}
-                      title={isCompact ? `${item.label}${badgeVal > 0 ? ` (${badgeVal})` : ''}` : undefined}
-                      onClick={() => setSidebarOpen(false)}
+                      aria-label={item.label}
+                      onMouseEnter={
+                        isCompact
+                          ? (e) =>
+                              showCollapsedTip(e, item.label, {
+                                badgeVal,
+                                isWarning: isWarningBadge,
+                                isUpdate: isUpdateBadge,
+                                hasLiveDot: item.to === '/admin/meta-ads' && hasActiveMetaAds,
+                              })
+                          : undefined
+                      }
+                      onMouseLeave={isCompact ? hideCollapsedTip : undefined}
+                      onFocus={
+                        isCompact
+                          ? (e) =>
+                              showCollapsedTip(e, item.label, {
+                                badgeVal,
+                                isWarning: isWarningBadge,
+                                isUpdate: isUpdateBadge,
+                                hasLiveDot: item.to === '/admin/meta-ads' && hasActiveMetaAds,
+                              })
+                          : undefined
+                      }
+                      onBlur={isCompact ? hideCollapsedTip : undefined}
+                      onClick={() => {
+                        setSidebarOpen(false);
+                        hideCollapsedTip();
+                      }}
                       className={
                         isCompact
-                          ? `relative mx-auto flex h-10 w-10 items-center justify-center transition ${
+                          ? `group relative mx-auto flex h-10 w-10 items-center justify-center transition-all duration-200 hover:scale-110 ${
                               isActive
-                                ? 'text-white shadow-xs'
+                                ? 'text-white shadow-sm'
                                 : isDarkSidebar
-                                  ? 'hover:bg-white/10 hover:text-white'
-                                  : 'hover:bg-black/5'
+                                  ? 'hover:bg-white/15 hover:text-white'
+                                  : 'hover:bg-black/5 hover:text-slate-900'
                             }`
                           : getNavLinkClass(isActive)
                       }
@@ -1146,9 +1191,12 @@ export function AdminLayout() {
 
         <Link
           to="/"
-          title={isCompact ? 'View Storefront' : undefined}
+          aria-label="View Storefront"
+          onMouseEnter={isCompact ? (e) => showCollapsedTip(e, 'View Storefront') : undefined}
+          onMouseLeave={isCompact ? hideCollapsedTip : undefined}
+          onClick={hideCollapsedTip}
           className={`flex items-center rounded-xl border border-slate-200 bg-slate-50/70 text-xs font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-100 ${
-            isCompact ? 'mx-auto h-10 w-10 justify-center' : 'justify-between px-3.5 py-2'
+            isCompact ? 'mx-auto h-10 w-10 justify-center hover:scale-110' : 'justify-between px-3.5 py-2'
           }`}
         >
           {!isCompact && <span>View Storefront</span>}
@@ -1158,9 +1206,14 @@ export function AdminLayout() {
         {isCompact ? (
           <button
             type="button"
-            onClick={handleLogout}
-            title={`Logout (${user?.name || ''})`}
-            className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl bg-slate-50 text-slate-500 transition hover:bg-rose-50 hover:text-rose-600"
+            onClick={() => {
+              hideCollapsedTip();
+              handleLogout();
+            }}
+            onMouseEnter={(e) => showCollapsedTip(e, `Logout · ${user?.name || 'Admin'}`)}
+            onMouseLeave={hideCollapsedTip}
+            aria-label="Logout"
+            className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl bg-slate-50 text-slate-500 transition hover:scale-110 hover:bg-rose-50 hover:text-rose-600"
           >
             <LogOut className="h-4 w-4" />
           </button>
@@ -1214,6 +1267,52 @@ export function AdminLayout() {
       >
         {renderSidebar(sidebarCollapsed)}
       </aside>
+
+      {/* Floating Wave Tooltip for Collapsed Desktop Sidebar */}
+      {sidebarCollapsed && hoveredTip && (
+        <div
+          key={hoveredTip.label}
+          className="admin-wave-tooltip pointer-events-none fixed z-[80] hidden items-center lg:flex"
+          style={{
+            top: `${hoveredTip.top}px`,
+            left: `${hoveredTip.left}px`,
+          }}
+        >
+          <span
+            aria-hidden="true"
+            className="h-2.5 w-2.5 -mr-1.5 rotate-45 rounded-[2px] shadow-md"
+            style={{ backgroundColor: admColors.sidebarColor === '#FFFFFF' ? '#0F172A' : '#1E293B' }}
+          />
+          <div
+            className="relative flex items-center gap-2 overflow-hidden rounded-xl px-3.5 py-2 text-xs font-semibold text-white shadow-xl ring-1 ring-white/15"
+            style={{
+              background: `linear-gradient(120deg, ${admColors.primaryColor} 0%, #0F172A 85%)`,
+            }}
+          >
+            <span
+              aria-hidden="true"
+              className="admin-wave-tooltip-shine pointer-events-none absolute inset-y-0 left-0 w-12 bg-gradient-to-r from-transparent via-white/30 to-transparent"
+            />
+            <span className="relative whitespace-nowrap tracking-wide">{hoveredTip.label}</span>
+            {hoveredTip.hasLiveDot && (
+              <span className="relative h-2 w-2 rounded-full bg-emerald-400 ring-2 ring-emerald-400/30" />
+            )}
+            {hoveredTip.badgeVal > 0 && (
+              <span
+                className={`relative rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums ${
+                  hoveredTip.isUpdate
+                    ? 'bg-emerald-500 text-white'
+                    : hoveredTip.isWarning
+                      ? 'bg-amber-400 text-slate-900'
+                      : 'bg-white/20 text-white'
+                }`}
+              >
+                {hoveredTip.badgeVal}
+              </span>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Mobile Sidebar Drawer */}
       {sidebarOpen && (
