@@ -1223,6 +1223,44 @@ export default function RoseEditorialCustomizer() {
                       <Images className="h-3 w-3" /> Gallery
                     </button>
                   </div>
+                  {(col.customBadges || []).length > 0 && (
+                    <div className="space-y-1.5 pt-1">
+                      <p className="text-[10px] font-semibold text-slate-500">
+                        Uploaded Custom Badges ({(col.customBadges || []).length})
+                      </p>
+                      <div className="flex flex-wrap gap-2">
+                        {(col.customBadges || []).map((badge, bIdx) => {
+                          const imgUrl = typeof badge === 'string' ? badge : badge?.imageUrl;
+                          if (!imgUrl) return null;
+                          return (
+                            <div
+                              key={badge?.id || `${imgUrl}-${bIdx}`}
+                              className="group relative flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white p-1 pr-1.5 shadow-xs"
+                            >
+                              <img
+                                src={imgUrl}
+                                alt={badge?.label || 'Payment badge'}
+                                className="h-7 w-auto max-w-[84px] rounded object-contain"
+                              />
+                              <button
+                                type="button"
+                                title="Remove badge"
+                                aria-label="Remove custom badge"
+                                onClick={() =>
+                                  updateFooterCol(idx, {
+                                    customBadges: (col.customBadges || []).filter((_, j) => j !== bIdx),
+                                  })
+                                }
+                                className="flex h-5 w-5 items-center justify-center rounded-full bg-rose-50 text-rose-600 transition hover:bg-rose-600 hover:text-white"
+                              >
+                                <X className="h-3 w-3" />
+                              </button>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
 
