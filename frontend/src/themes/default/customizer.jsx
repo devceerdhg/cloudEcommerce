@@ -222,7 +222,11 @@ export default function RoseEditorialCustomizer() {
     if (!file) return;
     setUploadingKey(key);
     try {
-      const files = await adminApi.uploadImages([file], { preset: 'banner' });
+      const files = await adminApi.uploadImages([file], {
+        preset: key.startsWith('flogo-') ? 'logo' : key.startsWith('fpay-') ? 'badge' : 'original',
+        fit: 'inside',
+        quality: 88,
+      });
       const url = files?.[0]?.url;
       if (url) {
         onUrl(url);
@@ -1049,21 +1053,55 @@ export default function RoseEditorialCustomizer() {
                     onChange={(v) => updateFooterCol(idx, { useSiteLogo: v })}
                   />
                   {col.useSiteLogo === false && (
-                    <div className="flex gap-1.5">
-                      <label className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-[10.5px] font-semibold">
-                        <Upload className="h-3 w-3" /> Upload Logo
-                        <input type="file" accept="image/*" className="hidden" onChange={(e) => handleUpload(`flogo-${idx}`, e, (url) => updateFooterCol(idx, { logoUrl: url }))} />
-                      </label>
-                      <button
-                        type="button"
-                        onClick={() => setMediaTarget({ type: 'footerLogo', idx })}
-                        className="inline-flex flex-1 items-center justify-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-[10.5px] font-semibold"
-                      >
-                        <Images className="h-3 w-3" /> Gallery
-                      </button>
+                    <div className="space-y-2">
+                      {col.logoUrl && (
+                        <div className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-900/90 p-2">
+                          <img
+                            src={col.logoUrl}
+                            alt="Footer logo preview"
+                            style={{ maxHeight: `${Math.min(64, Number(col.logoMaxHeight) || 40)}px` }}
+                            className="w-auto max-w-[160px] object-contain"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => updateFooterCol(idx, { logoUrl: '' })}
+                            title="Remove custom logo"
+                            className="inline-flex shrink-0 items-center gap-1 rounded-md bg-rose-600 px-2 py-1 text-[10px] font-semibold text-white hover:bg-rose-700"
+                          >
+                            <X className="h-3 w-3" /> Remove
+                          </button>
+                        </div>
+                      )}
+                      <div className="flex gap-1.5">
+                        <label className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-[10.5px] font-semibold">
+                          <Upload className="h-3 w-3" /> Upload Logo
+                          <input type="file" accept="image/*" className="hidden" onChange={(e) => handleUpload(`flogo-${idx}`, e, (url) => updateFooterCol(idx, { logoUrl: url }))} />
+                        </label>
+                        <button
+                          type="button"
+                          onClick={() => setMediaTarget({ type: 'footerLogo', idx })}
+                          className="inline-flex flex-1 items-center justify-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-[10.5px] font-semibold"
+                        >
+                          <Images className="h-3 w-3" /> Gallery
+                        </button>
+                      </div>
                     </div>
                   )}
-                  <NumberField label="Logo Max Height (px)" value={col.logoMaxHeight ?? 40} min={20} max={90} onChange={(v) => updateFooterCol(idx, { logoMaxHeight: v })} />
+                  <div>
+                    <div className="mb-1 flex items-center justify-between text-[11px] font-semibold text-slate-700">
+                      <span>Logo Max Height</span>
+                      <span className="font-mono text-[10.5px] text-slate-600">{Number(col.logoMaxHeight) || 40}px</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={20}
+                      max={140}
+                      step={1}
+                      value={Number(col.logoMaxHeight) || 40}
+                      onChange={(e) => updateFooterCol(idx, { logoMaxHeight: Number(e.target.value) })}
+                      className="w-full accent-slate-900"
+                    />
+                  </div>
                   <textarea
                     rows={2}
                     value={col.description || ''}

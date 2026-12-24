@@ -203,7 +203,7 @@ export function Footer() {
             if (type === 'brand') {
               const useSiteLogo = col.useSiteLogo !== false;
               const effectiveLogo = useSiteLogo ? globalLogoUrl : (col.logoUrl || '');
-              const maxH = Math.max(20, Math.min(90, Number(col.logoMaxHeight) || 40));
+              const maxH = Math.max(20, Math.min(140, Number(col.logoMaxHeight) || 40));
               return (
                 <div key={col.id || idx} className="space-y-3">
                   <Link to="/" className="inline-flex items-center">
@@ -212,7 +212,7 @@ export function Footer() {
                         src={effectiveLogo}
                         alt={storeName}
                         style={{ maxHeight: `${maxH}px` }}
-                        className="w-auto max-w-[180px] object-contain"
+                        className="h-auto w-auto max-w-[260px] object-contain"
                       />
                     ) : (
                       <span
