@@ -1303,98 +1303,104 @@ export function AdminLayout() {
         {renderSidebar(sidebarCollapsed)}
       </aside>
 
-      {/* Sidebar 12 Organic SVG Bump + Inner Pill for Collapsed Desktop Sidebar */}
+      {/* Simple Seamless Outward Wave Tab for Collapsed Desktop Sidebar */}
       {sidebarCollapsed && hoveredTip && (() => {
         const TipIcon = hoveredTip.Icon;
         const tabBg = admColors.sidebarColor || (isDarkSidebar ? '#0B1120' : '#FFFFFF');
-        const innerBg = isDarkSidebar ? '#FFFFFF' : '#0F172A';
-        const innerText = isDarkSidebar ? '#0F172A' : '#FFFFFF';
+        const tabText = isDarkSidebar ? '#F8FAFC' : admColors.sidebarTextColor || '#0F172A';
+        const edgeBorder = isDarkSidebar ? 'rgba(255,255,255,0.12)' : admColors.borderColor || '#E2E8F0';
         return (
           <div
             className="admin-wave-tab pointer-events-none fixed z-[80] hidden items-center lg:flex"
             style={{
               top: `${hoveredTip.top}px`,
               left: `${hoveredTip.left}px`,
-              height: `${hoveredTip.height}px`,
+              height: '44px',
               opacity: tipVisible ? 1 : 0,
               transform: `translateY(-50%) scaleX(${tipVisible ? 1 : 0.9})`,
               transformOrigin: 'left center',
             }}
           >
-            {/* Top organic bezier S-curve flowing out of sidebar edge */}
+            {/* Top bezier curve seamlessly continuing sidebar right border */}
             <svg
               aria-hidden="true"
-              width="34"
-              height="26"
-              viewBox="0 0 34 26"
-              className="pointer-events-none absolute -top-[25px]"
+              width="28"
+              height="22"
+              viewBox="0 0 28 22"
+              className="pointer-events-none absolute -top-[21px] z-10"
               style={{ left: `${hoveredTip.notchOffset}px` }}
             >
-              <path d="M 0,0 C 0,14 14,26 34,26 L 0,26 Z" fill={tabBg} />
+              <path d="M 0,0 C 0,12 11,22 28,22 L 0,22 Z" fill={tabBg} />
+              <path
+                d="M 0,0 C 0,12 11,22 28,22"
+                fill="none"
+                stroke={edgeBorder}
+                strokeWidth="1"
+              />
             </svg>
-            {/* Bottom organic bezier S-curve flowing back into sidebar edge */}
+            {/* Bottom bezier curve seamlessly continuing sidebar right border */}
             <svg
               aria-hidden="true"
-              width="34"
-              height="26"
-              viewBox="0 0 34 26"
-              className="pointer-events-none absolute -bottom-[25px]"
+              width="28"
+              height="22"
+              viewBox="0 0 28 22"
+              className="pointer-events-none absolute -bottom-[21px] z-10"
               style={{ left: `${hoveredTip.notchOffset}px` }}
             >
-              <path d="M 0,26 C 0,12 14,0 34,0 L 0,0 Z" fill={tabBg} />
+              <path d="M 0,22 C 0,10 11,0 28,0 L 0,0 Z" fill={tabBg} />
+              <path
+                d="M 0,22 C 0,10 11,0 28,0"
+                fill="none"
+                stroke={edgeBorder}
+                strokeWidth="1"
+              />
             </svg>
-            {/* Outer sidebar-colored liquid bump */}
+            {/* Clean simple sidebar-colored tab (no inner pill) */}
             <div
-              className="relative flex h-full items-center rounded-l-full rounded-r-full p-[5px]"
+              className="relative flex h-full items-center gap-2.5 rounded-l-full rounded-r-full pl-2.5 pr-4"
               style={{
                 backgroundColor: tabBg,
-                boxShadow: isDarkSidebar
-                  ? '10px 0 28px -14px rgba(0, 0, 0, 0.5)'
-                  : '10px 0 24px -12px rgba(15, 23, 42, 0.25)',
+                color: tabText,
+                borderTop: `1px solid ${edgeBorder}`,
+                borderRight: `1px solid ${edgeBorder}`,
+                borderBottom: `1px solid ${edgeBorder}`,
               }}
             >
-              {/* Contrasting inner pill holding the icon + title (Sidebar 12 style) */}
-              <div
-                className="flex h-full items-center gap-2.5 rounded-full pl-2.5 pr-4 shadow-sm"
-                style={{
-                  backgroundColor: innerBg,
-                  color: innerText,
-                }}
-              >
-                {TipIcon && (
-                  <span
-                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full"
-                    style={
-                      hoveredTip.isActive
-                        ? { backgroundColor: admColors.primaryColor, color: '#FFFFFF' }
-                        : { color: innerText }
-                    }
-                  >
-                    <TipIcon className="h-[18px] w-[18px]" />
-                  </span>
-                )}
-                <span className="whitespace-nowrap text-[13px] font-semibold tracking-tight">
-                  {hoveredTip.label}
+              {TipIcon && (
+                <span
+                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full"
+                  style={
+                    hoveredTip.isActive
+                      ? { backgroundColor: admColors.primaryColor, color: '#FFFFFF' }
+                      : { color: tabText }
+                  }
+                >
+                  <TipIcon className="h-[17px] w-[17px]" />
                 </span>
-                {hoveredTip.hasLiveDot && (
-                  <span className="h-2 w-2 rounded-full bg-emerald-500 ring-2 ring-emerald-500/25" />
-                )}
-                {hoveredTip.badgeVal > 0 && (
-                  <span
-                    className={`rounded-full px-2 py-0.5 text-[10px] font-bold tabular-nums ${
-                      hoveredTip.isUpdate
-                        ? 'bg-emerald-500 text-white'
-                        : hoveredTip.isWarning
+              )}
+              <span className="whitespace-nowrap text-[13px] font-medium tracking-tight">
+                {hoveredTip.label}
+              </span>
+              {hoveredTip.hasLiveDot && (
+                <span className="h-2 w-2 rounded-full bg-emerald-400" />
+              )}
+              {hoveredTip.badgeVal > 0 && (
+                <span
+                  className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums ${
+                    hoveredTip.isUpdate
+                      ? 'bg-emerald-500 text-white'
+                      : hoveredTip.isWarning
+                        ? isDarkSidebar
                           ? 'bg-amber-400 text-slate-900'
-                          : isDarkSidebar
-                            ? 'bg-slate-900 text-white'
-                            : 'bg-white/20 text-white'
-                    }`}
-                  >
-                    {hoveredTip.badgeVal}
-                  </span>
-                )}
-              </div>
+                          : 'bg-amber-100 text-amber-800'
+                        : isDarkSidebar
+                          ? 'bg-white/20 text-white'
+                          : 'bg-indigo-100 text-indigo-700'
+                  }`}
+                >
+                  {hoveredTip.badgeVal}
+                </span>
+              )}
             </div>
           </div>
         );
