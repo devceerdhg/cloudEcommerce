@@ -149,6 +149,7 @@ export const getProducts = asyncHandler(async (req, res) => {
   }
 
   // Global filterable attributes (e.g., ?material=gold,silver&stone-type=ad-stone)
+  const activeAttrFilters = {};
   const filterableAttrs = await cached('attr:filterable-slugs', 60 * 1000, () =>
     Attribute.find({ isActive: true, isFilterable: true }).select('slug').lean()
   );
@@ -160,8 +161,10 @@ export const getProducts = asyncHandler(async (req, res) => {
         const termSlugs = rawVal
           .split(',')
           .map((s) => s.trim().toLowerCase())
-          .filter(Boolean);
+          .filter(Boolean)
+          .sort();
         if (termSlugs.length > 0) {
+          activeAttrFilters[attr.slug] = termSlugs.join(',');
           attrConditions.push({
             productAttributes: {
               $elemMatch: {
@@ -234,6 +237,7 @@ export const getProducts = asyncHandler(async (req, res) => {
     rating: rating || '',
     inStock: effectiveInStock,
     featured: featured || '',
+    attrs: activeAttrFilters,
     sort,
     order: order === 'asc' || order === 'desc' ? order : '',
     page: pageNum,
