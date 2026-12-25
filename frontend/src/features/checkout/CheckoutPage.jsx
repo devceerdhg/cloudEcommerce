@@ -248,6 +248,7 @@ export function CheckoutPage() {
   const [mobileSummaryOpen, setMobileSummaryOpen] = useState(false);
   const [activeStep, setActiveStep] = useState(1);
   const [optionalsOpen, setOptionalsOpen] = useState(false);
+  const [notesOpen, setNotesOpen] = useState(false);
   const [customValues, setCustomValues] = useState({});
   const [customErrors, setCustomErrors] = useState({});
   const [addingBumpId, setAddingBumpId] = useState(null);
@@ -728,6 +729,8 @@ export function CheckoutPage() {
 
   const hasAnyOptionalField = isEmailEnabled || isPostalEnabled || isNotesEnabled;
   const showInlineOptionals = !collapseOptionals || optionalsOpen;
+  const isSingleCodOnly =
+    isDefaultTheme && enabledPayments.length === 1 && enabledPayments[0]?.code === 'COD';
 
   const handleAdvanceFromShipping = async () => {
     const fieldsToCheck = ['fullName', 'phone', 'street'];
@@ -1212,38 +1215,82 @@ export function CheckoutPage() {
                 </div>
               )}
 
-              <div className="sm:col-span-2">
-                <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-ink">
-                  {shippingFields.street?.label || 'Street Address'}
-                </label>
-                <input
-                  type="text"
-                  {...register('street')}
-                  placeholder="House, Road, Block / Area"
-                  className="min-h-[44px] w-full rounded-xl border border-line bg-canvas px-4 py-2.5 text-base text-ink outline-none focus:border-rose-brand sm:text-sm"
-                />
-                {errors.street && (
-                  <p className="mt-1 text-xs text-rose-brand">{errors.street.message}</p>
-                )}
-              </div>
+              {isDefaultTheme ? (
+                <div
+                  className={`sm:col-span-2 grid grid-cols-1 gap-3.5 sm:gap-4 ${
+                    isCityEnabled ? 'sm:grid-cols-[7fr_3fr]' : ''
+                  }`}
+                >
+                  <div>
+                    <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-ink">
+                      {shippingFields.street?.label || 'Street Address'}
+                    </label>
+                    <input
+                      type="text"
+                      {...register('street')}
+                      placeholder="House, Road, Block / Area"
+                      className="min-h-[44px] w-full rounded-xl border border-line bg-canvas px-4 py-2.5 text-base text-ink outline-none focus:border-rose-brand sm:text-sm"
+                    />
+                    {errors.street && (
+                      <p className="mt-1 text-xs text-rose-brand">{errors.street.message}</p>
+                    )}
+                  </div>
 
-              {isCityEnabled && (
-                <div>
-                  <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-ink">
-                    {!shippingFields.city?.label || shippingFields.city.label === 'City / District'
-                      ? 'District'
-                      : shippingFields.city.label}
-                  </label>
-                  <input
-                    type="text"
-                    {...register('city')}
-                    placeholder="e.g. Dhaka, Chattogram, Rajshahi"
-                    className="min-h-[44px] w-full rounded-xl border border-line bg-canvas px-4 py-2.5 text-base text-ink outline-none focus:border-rose-brand sm:text-sm"
-                  />
-                  {errors.city && (
-                    <p className="mt-1 text-xs text-rose-brand">{errors.city.message}</p>
+                  {isCityEnabled && (
+                    <div>
+                      <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-ink">
+                        {!shippingFields.city?.label || shippingFields.city.label === 'City / District'
+                          ? 'District'
+                          : shippingFields.city.label}
+                      </label>
+                      <input
+                        type="text"
+                        {...register('city')}
+                        placeholder="e.g. Dhaka"
+                        className="min-h-[44px] w-full rounded-xl border border-line bg-canvas px-4 py-2.5 text-base text-ink outline-none focus:border-rose-brand sm:text-sm"
+                      />
+                      {errors.city && (
+                        <p className="mt-1 text-xs text-rose-brand">{errors.city.message}</p>
+                      )}
+                    </div>
                   )}
                 </div>
+              ) : (
+                <>
+                  <div className="sm:col-span-2">
+                    <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-ink">
+                      {shippingFields.street?.label || 'Street Address'}
+                    </label>
+                    <input
+                      type="text"
+                      {...register('street')}
+                      placeholder="House, Road, Block / Area"
+                      className="min-h-[44px] w-full rounded-xl border border-line bg-canvas px-4 py-2.5 text-base text-ink outline-none focus:border-rose-brand sm:text-sm"
+                    />
+                    {errors.street && (
+                      <p className="mt-1 text-xs text-rose-brand">{errors.street.message}</p>
+                    )}
+                  </div>
+
+                  {isCityEnabled && (
+                    <div>
+                      <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-ink">
+                        {!shippingFields.city?.label || shippingFields.city.label === 'City / District'
+                          ? 'District'
+                          : shippingFields.city.label}
+                      </label>
+                      <input
+                        type="text"
+                        {...register('city')}
+                        placeholder="e.g. Dhaka, Chattogram, Rajshahi"
+                        className="min-h-[44px] w-full rounded-xl border border-line bg-canvas px-4 py-2.5 text-base text-ink outline-none focus:border-rose-brand sm:text-sm"
+                      />
+                      {errors.city && (
+                        <p className="mt-1 text-xs text-rose-brand">{errors.city.message}</p>
+                      )}
+                    </div>
+                  )}
+                </>
               )}
 
               {/* Explicit Delivery Area Selector */}
@@ -1358,15 +1405,61 @@ export function CheckoutPage() {
 
               {isNotesEnabled && showInlineOptionals && (
                 <div className="sm:col-span-2">
-                  <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-ink">
-                    {shippingFields.notes?.label || 'Order Notes'} (Optional)
-                  </label>
-                  <textarea
-                    rows={2}
-                    {...register('notes')}
-                    placeholder="Any delivery instructions..."
-                    className="w-full rounded-xl border border-line bg-canvas px-4 py-2.5 text-base text-ink outline-none focus:border-rose-brand sm:text-sm"
-                  />
+                  {isDefaultTheme ? (
+                    notesOpen ? (
+                      <div className="space-y-1.5">
+                        <div className="flex items-center justify-between">
+                          <label className="block text-xs font-semibold uppercase tracking-wider text-ink">
+                            {shippingFields.notes?.label || 'Order Notes'} (Optional)
+                          </label>
+                          <button
+                            type="button"
+                            onClick={() => setNotesOpen(false)}
+                            className="inline-flex items-center gap-1 text-[11px] font-semibold text-ink-muted transition hover:text-rose-brand"
+                          >
+                            <Minus className="h-3 w-3" /> Hide
+                          </button>
+                        </div>
+                        <textarea
+                          rows={2}
+                          autoFocus
+                          {...register('notes')}
+                          placeholder="Any delivery instructions (e.g. call before delivery, landmark)..."
+                          className="w-full rounded-xl border border-line bg-canvas px-4 py-2.5 text-base text-ink outline-none focus:border-rose-brand sm:text-sm"
+                        />
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setNotesOpen(true)}
+                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-rose-brand transition hover:underline"
+                      >
+                        <Plus className="h-3.5 w-3.5" />
+                        Add {shippingFields.notes?.label || 'order note'} / delivery instructions (optional)
+                      </button>
+                    )
+                  ) : (
+                    <>
+                      <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-ink">
+                        {shippingFields.notes?.label || 'Order Notes'} (Optional)
+                      </label>
+                      <textarea
+                        rows={2}
+                        {...register('notes')}
+                        placeholder="Any delivery instructions..."
+                        className="w-full rounded-xl border border-line bg-canvas px-4 py-2.5 text-base text-ink outline-none focus:border-rose-brand sm:text-sm"
+                      />
+                    </>
+                  )}
+                </div>
+              )}
+
+              {isSingleCodOnly && (
+                <div className="sm:col-span-2 pt-1">
+                  <div className="flex items-center gap-2.5 rounded-xl border border-rose-brand/20 bg-rose-tint/55 px-4 py-2.5 text-xs font-semibold text-ink">
+                    <Banknote className="h-4 w-4 shrink-0 text-rose-brand" />
+                    <span>100% Cash On Delivery.</span>
+                  </div>
                 </div>
               )}
             </div>
@@ -1427,8 +1520,8 @@ export function CheckoutPage() {
             </section>
           )}
 
-          {/* Payment Method */}
-          {(!isSteppedLayout || activeStep === 2) && (
+          {/* Payment Method (hidden as separate card in Rose when only COD is active) */}
+          {(!isSingleCodOnly || isSteppedLayout) && (!isSteppedLayout || activeStep === 2) && (
           <section className={`${isExpressLayout ? 'p-4 sm:p-6' : 'p-4 sm:p-8'} ${meta.cardClass}`}>
             <h2 className={`text-lg sm:text-xl ${meta.headingClass}`}>Payment Method</h2>
             {enabledPayments.length > 0 ? (
