@@ -1082,7 +1082,11 @@ export function AdminLayout() {
         >
           <div className="flex items-center gap-1.5">
             <div className="relative flex-1">
-              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 opacity-45" />
+              <Search
+                className={`pointer-events-none absolute left-2.5 top-1/2 z-10 h-3.5 w-3.5 -translate-y-1/2 ${
+                  isDarkSidebar ? 'text-slate-300/80' : 'text-slate-500'
+                }`}
+              />
               <input
                 type="text"
                 value={sidebarFilter}
@@ -1090,8 +1094,8 @@ export function AdminLayout() {
                 placeholder="Filter menu..."
                 className={`w-full rounded-lg border py-1.5 pl-8 pr-7 text-xs outline-none transition ${
                   isDarkSidebar
-                    ? 'border-white/10 bg-white/5 text-white placeholder:text-slate-400 focus:border-white/25'
-                    : 'border-slate-200 bg-slate-50/80 text-slate-800 placeholder:text-slate-400 focus:border-slate-300 focus:bg-white'
+                    ? 'border-white/15 bg-white/10 text-white placeholder:text-slate-300/70 focus:border-white/30'
+                    : 'border-slate-200/80 bg-white/60 text-slate-800 placeholder:text-slate-500 focus:border-indigo-400/60 focus:bg-white/85'
                 }`}
               />
               {sidebarFilter && (
@@ -1706,7 +1710,7 @@ export function AdminLayout() {
               title={`Glassmorphism: ${adminTheme.glassmorphism !== false ? 'ON' : 'OFF'} (click to toggle)`}
               aria-label={`Toggle Glassmorphism (${adminTheme.glassmorphism !== false ? 'ON' : 'OFF'})`}
               aria-checked={adminTheme.glassmorphism !== false}
-              className={`inline-flex h-9 shrink-0 items-center gap-2 rounded-xl border px-2.5 text-xs font-semibold transition ${
+              className={`admin-glass-switch inline-flex h-9 shrink-0 items-center gap-2 rounded-xl border px-2.5 text-xs font-semibold transition ${
                 adminTheme.glassmorphism !== false
                   ? 'border-indigo-400/40 bg-white/70 text-slate-800 shadow-xs hover:bg-white'
                   : 'border-slate-200 bg-white text-slate-500 hover:bg-slate-50 hover:text-slate-700'
@@ -1714,7 +1718,7 @@ export function AdminLayout() {
             >
               <Layers
                 className={`h-3.5 w-3.5 shrink-0 transition ${
-                  adminTheme.glassmorphism !== false ? 'text-indigo-600' : 'text-slate-400'
+                  adminTheme.glassmorphism !== false ? 'text-indigo-500' : 'text-slate-400'
                 }`}
               />
               <span
@@ -1725,7 +1729,8 @@ export function AdminLayout() {
                 }`}
               >
                 <span
-                  className={`h-3.5 w-3.5 rounded-full bg-white shadow-sm transition-transform duration-200 ${
+                  data-switch-thumb="true"
+                  className={`admin-switch-thumb h-3.5 w-3.5 rounded-full bg-white shadow-sm transition-transform duration-200 ${
                     adminTheme.glassmorphism !== false ? 'translate-x-3.5' : 'translate-x-0'
                   }`}
                 />
@@ -1967,9 +1972,9 @@ export function AdminLayout() {
       {commandOpen && (
         <div className="fixed inset-0 z-50 flex items-start justify-center bg-slate-900/40 px-4 pt-24 backdrop-blur-xs">
           <div className="animate-backdrop-in fixed inset-0" onClick={() => setCommandOpen(false)} />
-          <div className="animate-modal-pop relative w-full max-w-md overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
+          <div className="admin-command-palette animate-modal-pop relative w-full max-w-md overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
             <div className="flex items-center gap-3 border-b border-slate-100 px-4 py-3.5">
-              <Search className="h-4 w-4 shrink-0 text-slate-400" />
+              <Search className="h-4 w-4 shrink-0 text-slate-500" />
               <input
                 type="text"
                 autoFocus
@@ -1982,7 +1987,7 @@ export function AdminLayout() {
               <button
                 type="button"
                 onClick={() => setCommandOpen(false)}
-                className="shrink-0 rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-500 transition hover:bg-slate-200 hover:text-slate-700"
+                className="admin-cmd-kbd shrink-0 rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600 transition hover:bg-slate-200 hover:text-slate-800"
               >
                 ESC
               </button>
@@ -2005,7 +2010,7 @@ export function AdminLayout() {
                       <Icon className="h-4 w-4 shrink-0" />
                       <span className="truncate">{item.label}</span>
                     </span>
-                    <span className="shrink-0 rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-500">
+                    <span className="admin-cmd-badge shrink-0 rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-500">
                       {item.group}
                     </span>
                   </button>

@@ -2170,6 +2170,92 @@ html[data-site-theme="velvetmart"] nav.fixed.bottom-0 {
   background: rgba(255, 255, 255, 0.18);
 }
 
+/* H. Hotfix: Header Glass Switch, Dark-Sidebar Inputs (Semi-Dark & Dark), Command Palette */
+.admin-shell[data-admin-glass="on"] button.admin-glass-switch {
+  background-color: rgba(255, 255, 255, 0.65) !important;
+  border-color: rgba(99, 102, 241, 0.30) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(180%);
+  backdrop-filter: blur(16px) saturate(180%);
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+.admin-shell[data-admin-glass="on"][data-admin-mode="dark"] button.admin-glass-switch {
+  background-color: rgba(255, 255, 255, 0.09) !important;
+  border-color: rgba(129, 140, 248, 0.34) !important;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.10);
+}
+
+.admin-shell[data-admin-glass="on"][data-admin-mode="dark"] button.admin-glass-switch:hover {
+  background-color: rgba(255, 255, 255, 0.15) !important;
+}
+
+/* Always keep switch thumb pure bright white in ALL modes (overrides dark .bg-white rules) */
+.admin-shell .admin-switch-thumb,
+.admin-shell [data-switch-thumb="true"],
+.admin-shell[data-admin-mode="dark"] .admin-switch-thumb,
+.admin-shell[data-admin-glass="on"][data-admin-mode="dark"] .admin-switch-thumb {
+  background-color: #FFFFFF !important;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.32) !important;
+}
+
+/* Semi-Dark & Dark Sidebar Inputs MUST stay dark frosted glass (never turn white in semi-dark!) */
+.admin-shell[data-admin-glass="on"][data-admin-mode="semi-dark"] .admin-sidebar :where(input, select, textarea):not([type="checkbox"]):not([type="radio"]):not([data-bare-input]),
+.admin-shell[data-admin-glass="on"][data-admin-mode="dark"] .admin-sidebar :where(input, select, textarea):not([type="checkbox"]):not([type="radio"]):not([data-bare-input]) {
+  background-color: rgba(255, 255, 255, 0.09) !important;
+  border-color: rgba(255, 255, 255, 0.15) !important;
+  color: #F1F5F9 !important;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.22) !important;
+}
+
+.admin-shell[data-admin-glass="on"][data-admin-mode="semi-dark"] .admin-sidebar :where(input, textarea)::placeholder,
+.admin-shell[data-admin-glass="on"][data-admin-mode="dark"] .admin-sidebar :where(input, textarea)::placeholder {
+  color: rgba(203, 213, 225, 0.65) !important;
+}
+
+.admin-shell[data-admin-glass="on"][data-admin-mode="semi-dark"] .admin-sidebar :where(input, select, textarea):not([data-bare-input]):focus,
+.admin-shell[data-admin-glass="on"][data-admin-mode="dark"] .admin-sidebar :where(input, select, textarea):not([data-bare-input]):focus {
+  background-color: rgba(255, 255, 255, 0.14) !important;
+  border-color: rgba(129, 140, 248, 0.55) !important;
+}
+
+/* Light Sidebar Search Input soft frosted glass instead of solid stark white */
+.admin-shell[data-admin-glass="on"][data-admin-mode="light"] .admin-sidebar :where(input, select, textarea):not([type="checkbox"]):not([type="radio"]):not([data-bare-input]) {
+  background-color: rgba(255, 255, 255, 0.52) !important;
+  border-color: rgba(100, 116, 139, 0.22) !important;
+  color: #1E293B !important;
+}
+
+/* Command Palette Modal — clean cohesive frost + subtle badges (no stark white pills!) */
+.admin-shell[data-admin-glass="on"]:not([data-admin-mode="dark"]) .admin-command-palette {
+  background-color: rgba(255, 255, 255, 0.84) !important;
+  -webkit-backdrop-filter: blur(32px) saturate(190%) !important;
+  backdrop-filter: blur(32px) saturate(190%) !important;
+  border-color: rgba(255, 255, 255, 0.90) !important;
+}
+
+.admin-shell[data-admin-glass="on"]:not([data-admin-mode="dark"]) .admin-command-palette .admin-cmd-badge,
+.admin-shell[data-admin-glass="on"]:not([data-admin-mode="dark"]) .admin-command-palette .admin-cmd-kbd {
+  background-color: rgba(15, 23, 42, 0.07) !important;
+  border: 1px solid rgba(15, 23, 42, 0.08) !important;
+  color: #475569 !important;
+  box-shadow: none !important;
+}
+
+.admin-shell[data-admin-glass="on"][data-admin-mode="dark"] .admin-command-palette {
+  background-color: rgba(15, 23, 42, 0.84) !important;
+  -webkit-backdrop-filter: blur(32px) saturate(190%) !important;
+  backdrop-filter: blur(32px) saturate(190%) !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+}
+
+.admin-shell[data-admin-glass="on"][data-admin-mode="dark"] .admin-command-palette .admin-cmd-badge,
+.admin-shell[data-admin-glass="on"][data-admin-mode="dark"] .admin-command-palette .admin-cmd-kbd {
+  background-color: rgba(255, 255, 255, 0.10) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  color: #CBD5E1 !important;
+  box-shadow: none !important;
+}
+
 @media (prefers-reduced-transparency: reduce) {
   .admin-shell[data-admin-glass="on"] .admin-sidebar,
   .admin-shell[data-admin-glass="on"] .admin-sidebar-surface,
