@@ -117,6 +117,7 @@ export function AdminOrdersPage() {
   const [sortDir, setSortDir] = useState('desc');
   const [search, setSearch] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const searchInputRef = useRef(null);
   const debouncedSearch = useDebouncedValue(search, 300);
   const [page, setPage] = useState(1);
@@ -184,6 +185,55 @@ export function AdminOrdersPage() {
           : sortField === 'totalAmount' && sortDir === 'asc'
             ? 'amount_asc'
             : 'custom';
+
+  const activeFilterCount =
+    (paymentStatusFilter ? 1 : 0) +
+    (paymentMethodFilter ? 1 : 0) +
+    (dateFrom || dateTo ? 1 : 0) +
+    (activePresetSort !== 'newest' ? 1 : 0);
+
+  const applyMobileDatePreset = (presetId) => {
+    const pad = (n) => String(n).padStart(2, '0');
+    const toDt = (d) =>
+      `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    const now = new Date();
+    const startToday = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0);
+    const endToday = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59);
+    if (presetId === 'today') {
+      setDateFrom(toDt(startToday));
+      setDateTo(toDt(endToday));
+    } else if (presetId === 'yesterday') {
+      const s = new Date(startToday);
+      s.setDate(s.getDate() - 1);
+      const e = new Date(endToday);
+      e.setDate(e.getDate() - 1);
+      setDateFrom(toDt(s));
+      setDateTo(toDt(e));
+    } else if (presetId === '7d') {
+      const s = new Date(startToday);
+      s.setDate(s.getDate() - 6);
+      setDateFrom(toDt(s));
+      setDateTo(toDt(endToday));
+    } else if (presetId === 'month') {
+      const s = new Date(now.getFullYear(), now.getMonth(), 1, 0, 0);
+      setDateFrom(toDt(s));
+      setDateTo(toDt(endToday));
+    } else {
+      setDateFrom('');
+      setDateTo('');
+    }
+    setPage(1);
+  };
+
+  const resetAllFilters = () => {
+    setPaymentStatusFilter('');
+    setPaymentMethodFilter('');
+    setDateFrom('');
+    setDateTo('');
+    setSortField('createdAt');
+    setSortDir('desc');
+    setPage(1);
+  };
 
   const toIsoBound = (val, isEnd = false) => {
     if (!val) return '';
@@ -610,152 +660,179 @@ export function AdminOrdersPage() {
             })}
           </div>
 
-          {/* Right group: Expandable Search + Icon Filters + DateTime Picker + Pagination */}
-          <div className="ml-auto flex shrink-0 items-center gap-1.5 text-[11px]">
-            {/* Expandable Search */}
-            {searchOpen || search ? (
-              <div className="relative flex h-8 items-center">
-                <Search className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-slate-400" />
-                <input
-                  ref={searchInputRef}
-                  type="search"
-                  value={search}
-                  autoFocus
-                  onChange={(e) => {
-                    setSearch(e.target.value);
-                    setPage(1);
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Escape') {
-                      if (!search) setSearchOpen(false);
-                      else {
-                        setSearch('');
-                        setPage(1);
+          {/* Right group: Expandable Search + Icon Filters (Desktop) / Filter Drawer Trigger (Mobile) + Pagination */}
+          <div className="flex w-full items-center justify-between gap-1.5 text-[11px] sm:ml-auto sm:w-auto sm:shrink-0 sm:justify-end">
+            <div className="flex min-w-0 items-center gap-1.5">
+              {/* Expandable Search */}
+              {searchOpen || search ? (
+                <div className="relative flex h-8 items-center">
+                  <Search className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-slate-400" />
+                  <input
+                    ref={searchInputRef}
+                    type="search"
+                    value={search}
+                    autoFocus
+                    onChange={(e) => {
+                      setSearch(e.target.value);
+                      setPage(1);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Escape') {
+                        if (!search) setSearchOpen(false);
+                        else {
+                          setSearch('');
+                          setPage(1);
+                        }
                       }
-                    }
-                  }}
-                  onBlur={() => {
-                    if (!search) setSearchOpen(false);
-                  }}
-                  placeholder="Order #, phone, city..."
-                  className="h-8 w-44 rounded-lg border border-indigo-300 bg-white pl-8 pr-7 text-[11px] text-slate-900 outline-none ring-2 ring-indigo-500/15 transition-all sm:w-52"
-                />
+                    }}
+                    onBlur={() => {
+                      if (!search) setSearchOpen(false);
+                    }}
+                    placeholder="Order #, phone, city..."
+                    className="h-8 w-40 rounded-lg border border-indigo-300 bg-white pl-8 pr-7 text-[11px] text-slate-900 outline-none ring-2 ring-indigo-500/15 transition-all sm:w-52"
+                  />
+                  <button
+                    type="button"
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => {
+                      setSearch('');
+                      setSearchOpen(false);
+                      setPage(1);
+                    }}
+                    title="Close search"
+                    aria-label="Close search"
+                    className="absolute right-1.5 rounded p-0.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                </div>
+              ) : (
                 <button
                   type="button"
-                  onMouseDown={(e) => e.preventDefault()}
                   onClick={() => {
-                    setSearch('');
-                    setSearchOpen(false);
-                    setPage(1);
+                    setSearchOpen(true);
+                    setTimeout(() => searchInputRef.current?.focus(), 0);
                   }}
-                  title="Close search"
-                  aria-label="Close search"
-                  className="absolute right-1.5 rounded p-0.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                  title="Search order #, phone, city..."
+                  aria-label="Search orders"
+                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-600 transition hover:border-slate-300 hover:bg-white"
                 >
-                  <X className="h-3 w-3" />
+                  <Search className="h-3.5 w-3.5" />
                 </button>
-              </div>
-            ) : (
+              )}
+
+              {/* Mobile Floating Filter Sidebar Trigger */}
               <button
                 type="button"
-                onClick={() => {
-                  setSearchOpen(true);
-                  setTimeout(() => searchInputRef.current?.focus(), 0);
-                }}
-                title="Search order #, phone, city..."
-                aria-label="Search orders"
-                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-600 transition hover:border-slate-300 hover:bg-white"
+                onClick={() => setMobileFiltersOpen(true)}
+                aria-label="Open filters"
+                title="Filters"
+                className={`relative inline-flex h-8 shrink-0 items-center justify-center gap-1 rounded-lg border px-2.5 text-[11px] font-semibold transition sm:hidden ${
+                  activeFilterCount > 0
+                    ? 'border-indigo-300 bg-indigo-50 text-indigo-700'
+                    : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-white'
+                }`}
               >
-                <Search className="h-3.5 w-3.5" />
+                <SlidersHorizontal className="h-3.5 w-3.5" />
+                {activeFilterCount > 0 && (
+                  <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-indigo-600 px-1 text-[9px] font-bold text-white">
+                    {activeFilterCount}
+                  </span>
+                )}
               </button>
-            )}
 
-            <ToolbarIconSelect
-              icon={Wallet}
-              title="Payment Status"
-              value={paymentStatusFilter}
-              options={PAYMENT_STATUS_OPTIONS}
-              onChange={(val) => {
-                setPaymentStatusFilter(val);
-                setPage(1);
-              }}
-            />
+              {/* Desktop Inline Icon Filters */}
+              <div className="hidden items-center gap-1.5 sm:flex">
+                <ToolbarIconSelect
+                  icon={Wallet}
+                  title="Payment Status"
+                  value={paymentStatusFilter}
+                  options={PAYMENT_STATUS_OPTIONS}
+                  onChange={(val) => {
+                    setPaymentStatusFilter(val);
+                    setPage(1);
+                  }}
+                />
 
-            <ToolbarIconSelect
-              icon={CreditCard}
-              title="Payment Method"
-              value={paymentMethodFilter}
-              options={PAYMENT_METHOD_OPTIONS}
-              onChange={(val) => {
-                setPaymentMethodFilter(val);
-                setPage(1);
-              }}
-            />
+                <ToolbarIconSelect
+                  icon={CreditCard}
+                  title="Payment Method"
+                  value={paymentMethodFilter}
+                  options={PAYMENT_METHOD_OPTIONS}
+                  onChange={(val) => {
+                    setPaymentMethodFilter(val);
+                    setPage(1);
+                  }}
+                />
 
-            <ToolbarIconSelect
-              icon={ArrowUpDown}
-              title="Sort Orders"
-              value={activePresetSort}
-              defaultValue="newest"
-              options={[
-                ...SORT_OPTIONS,
-                ...(activePresetSort === 'custom'
-                  ? [{ value: 'custom', label: `Sorted: ${sortField} (${sortDir.toUpperCase()})` }]
-                  : []),
-              ]}
-              onChange={handlePresetSortChange}
-            />
+                <ToolbarIconSelect
+                  icon={ArrowUpDown}
+                  title="Sort Orders"
+                  value={activePresetSort}
+                  defaultValue="newest"
+                  options={[
+                    ...SORT_OPTIONS,
+                    ...(activePresetSort === 'custom'
+                      ? [{ value: 'custom', label: `Sorted: ${sortField} (${sortDir.toUpperCase()})` }]
+                      : []),
+                  ]}
+                  onChange={handlePresetSortChange}
+                />
 
-            <DateTimeRangePicker
-              dateFrom={dateFrom}
-              dateTo={dateTo}
-              onChange={(nextFrom, nextTo) => {
-                setDateFrom(nextFrom);
-                setDateTo(nextTo);
-                setPage(1);
-              }}
-            />
+                <DateTimeRangePicker
+                  dateFrom={dateFrom}
+                  dateTo={dateTo}
+                  onChange={(nextFrom, nextTo) => {
+                    setDateFrom(nextFrom);
+                    setDateTo(nextTo);
+                    setPage(1);
+                  }}
+                />
 
-            <span className="mx-0.5 hidden h-5 w-px bg-slate-200 sm:inline-block" />
-
-            <div title="Items per page">
-              <CustomSelect
-                value={perPage}
-                onChange={(val) => {
-                  setPerPage(Number(val));
-                  setPage(1);
-                }}
-                className="w-[68px]"
-                triggerClassName="h-8 rounded-lg px-2.5 gap-1"
-                options={[15, 25, 50, 100, 200].map((c) => ({ value: c, label: String(c) }))}
-              />
+                <span className="mx-0.5 h-5 w-px bg-slate-200" />
+              </div>
             </div>
-            <span className="hidden font-mono text-slate-500 tabular-nums sm:inline">
-              {pagination.total === 0 ? 0 : (pagination.page - 1) * perPage + 1}–{Math.min(pagination.total, pagination.page * perPage)}/{pagination.total}
-            </span>
-            <button
-              type="button"
-              disabled={page <= 1}
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-              title="Previous page"
-              aria-label="Previous page"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 disabled:opacity-40"
-            >
-              <ChevronLeft className="h-3.5 w-3.5" />
-            </button>
-            <span className="font-mono font-semibold text-slate-700 tabular-nums">
-              {pagination.page}/{Math.max(1, pagination.totalPages)}
-            </span>
-            <button
-              type="button"
-              disabled={page >= pagination.totalPages}
-              onClick={() => setPage((p) => p + 1)}
-              title="Next page"
-              aria-label="Next page"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 disabled:opacity-40"
-            >
-              <ChevronRight className="h-3.5 w-3.5" />
-            </button>
+
+            <div className="flex shrink-0 items-center gap-1.5">
+              <div title="Items per page" className="hidden min-[380px]:block">
+                <CustomSelect
+                  value={perPage}
+                  onChange={(val) => {
+                    setPerPage(Number(val));
+                    setPage(1);
+                  }}
+                  className="w-[62px] sm:w-[68px]"
+                  triggerClassName="h-8 rounded-lg px-2 gap-1"
+                  options={[15, 25, 50, 100, 200].map((c) => ({ value: c, label: String(c) }))}
+                />
+              </div>
+              <span className="hidden font-mono text-slate-500 tabular-nums sm:inline">
+                {pagination.total === 0 ? 0 : (pagination.page - 1) * perPage + 1}–{Math.min(pagination.total, pagination.page * perPage)}/{pagination.total}
+              </span>
+              <button
+                type="button"
+                disabled={page <= 1}
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                title="Previous page"
+                aria-label="Previous page"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+              >
+                <ChevronLeft className="h-3.5 w-3.5" />
+              </button>
+              <span className="font-mono font-semibold text-slate-700 tabular-nums">
+                {pagination.page}/{Math.max(1, pagination.totalPages)}
+              </span>
+              <button
+                type="button"
+                disabled={page >= pagination.totalPages}
+                onClick={() => setPage((p) => p + 1)}
+                title="Next page"
+                aria-label="Next page"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+              >
+                <ChevronRight className="h-3.5 w-3.5" />
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -1465,6 +1542,166 @@ export function AdminOrdersPage() {
         onReset={() => updateColumns(DEFAULT_ORDER_COLUMNS)}
         onClose={() => setColumnsModalOpen(false)}
       />
+
+      {/* Mobile Floating Filter Sidebar */}
+      {mobileFiltersOpen && (
+        <div className="fixed inset-0 z-50 sm:hidden">
+          <div
+            className="absolute inset-0 bg-slate-900/40 backdrop-blur-[1px]"
+            onClick={() => setMobileFiltersOpen(false)}
+          />
+          <aside className="absolute inset-y-0 right-0 flex w-[86vw] max-w-[320px] flex-col rounded-l-2xl bg-white shadow-2xl">
+            <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3.5">
+              <div className="flex items-center gap-2">
+                <SlidersHorizontal className="h-4 w-4 text-indigo-600" />
+                <h3 className="text-sm font-bold text-slate-900">Filter Orders</h3>
+                {activeFilterCount > 0 && (
+                  <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-indigo-100 px-1.5 text-[10px] font-bold text-indigo-700">
+                    {activeFilterCount}
+                  </span>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => setMobileFiltersOpen(false)}
+                aria-label="Close filters"
+                className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="flex-1 space-y-5 overflow-y-auto px-4 py-4 text-xs">
+              {/* Date & Time Range */}
+              <div className="space-y-2">
+                <p className="text-[10.5px] font-bold uppercase tracking-wider text-slate-400">
+                  Date &amp; Time Range
+                </p>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {[
+                    { id: 'today', label: 'Today' },
+                    { id: 'yesterday', label: 'Yesterday' },
+                    { id: '7d', label: 'Last 7d' },
+                    { id: 'month', label: 'This Month' },
+                  ].map((p) => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => applyMobileDatePreset(p.id)}
+                      className="h-8 rounded-lg border border-slate-200 bg-slate-50 text-[11px] font-semibold text-slate-700 hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700"
+                    >
+                      {p.label}
+                    </button>
+                  ))}
+                </div>
+                <label className="block space-y-1">
+                  <span className="text-[10px] font-semibold text-slate-500">From</span>
+                  <input
+                    type="datetime-local"
+                    value={dateFrom}
+                    onChange={(e) => {
+                      setDateFrom(e.target.value);
+                      setPage(1);
+                    }}
+                    className="h-9 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs text-slate-800 outline-none focus:border-indigo-500 focus:bg-white"
+                  />
+                </label>
+                <label className="block space-y-1">
+                  <span className="text-[10px] font-semibold text-slate-500">To</span>
+                  <input
+                    type="datetime-local"
+                    value={dateTo}
+                    onChange={(e) => {
+                      setDateTo(e.target.value);
+                      setPage(1);
+                    }}
+                    className="h-9 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs text-slate-800 outline-none focus:border-indigo-500 focus:bg-white"
+                  />
+                </label>
+              </div>
+
+              {/* Payment Status */}
+              <div className="space-y-1.5">
+                <p className="text-[10.5px] font-bold uppercase tracking-wider text-slate-400">
+                  Payment Status
+                </p>
+                <CustomSelect
+                  value={paymentStatusFilter}
+                  onChange={(val) => {
+                    setPaymentStatusFilter(val);
+                    setPage(1);
+                  }}
+                  options={PAYMENT_STATUS_OPTIONS}
+                />
+              </div>
+
+              {/* Payment Method */}
+              <div className="space-y-1.5">
+                <p className="text-[10.5px] font-bold uppercase tracking-wider text-slate-400">
+                  Payment Method
+                </p>
+                <CustomSelect
+                  value={paymentMethodFilter}
+                  onChange={(val) => {
+                    setPaymentMethodFilter(val);
+                    setPage(1);
+                  }}
+                  options={PAYMENT_METHOD_OPTIONS}
+                />
+              </div>
+
+              {/* Sort Orders */}
+              <div className="space-y-1.5">
+                <p className="text-[10.5px] font-bold uppercase tracking-wider text-slate-400">
+                  Sort By
+                </p>
+                <CustomSelect
+                  value={activePresetSort}
+                  onChange={handlePresetSortChange}
+                  options={[
+                    ...SORT_OPTIONS,
+                    ...(activePresetSort === 'custom'
+                      ? [{ value: 'custom', label: `Sorted: ${sortField} (${sortDir.toUpperCase()})` }]
+                      : []),
+                  ]}
+                />
+              </div>
+
+              {/* Per Page */}
+              <div className="space-y-1.5">
+                <p className="text-[10.5px] font-bold uppercase tracking-wider text-slate-400">
+                  Orders Per Page
+                </p>
+                <CustomSelect
+                  value={perPage}
+                  onChange={(val) => {
+                    setPerPage(Number(val));
+                    setPage(1);
+                  }}
+                  options={[15, 25, 50, 100, 200].map((c) => ({ value: c, label: `${c} orders` }))}
+                />
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2 border-t border-slate-100 p-4">
+              <button
+                type="button"
+                onClick={resetAllFilters}
+                className="h-10 flex-1 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50"
+              >
+                Reset All
+              </button>
+              <button
+                type="button"
+                onClick={() => setMobileFiltersOpen(false)}
+                className="h-10 flex-1 rounded-xl bg-indigo-600 text-xs font-bold text-white hover:bg-indigo-700"
+              >
+                Done
+              </button>
+            </div>
+          </aside>
+        </div>
+      )}
     </div>
   );
 }
