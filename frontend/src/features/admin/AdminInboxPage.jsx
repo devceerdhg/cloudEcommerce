@@ -280,10 +280,16 @@ export function AdminInboxPage() {
       imageUrl: primary?.url || '',
       url: p.slug ? `/product/${p.slug}` : '/shop',
     };
-    setAttachedProducts((prev) =>
-      prev.some((x) => x.slug && x.slug === card.slug) ? prev : [...prev, card].slice(0, 4)
-    );
-    toast.success(`Attached: ${p.title}`);
+    setAttachedProducts((prev) => {
+      if (prev.some((x) => x.slug && x.slug === card.slug)) {
+        return prev.filter((x) => x.slug !== card.slug);
+      }
+      if (prev.length >= 5) {
+        toast.error('সর্বোচ্চ ৫টি প্রোডাক্ট একসাথে পাঠানো যাবে');
+        return prev;
+      }
+      return [...prev, card];
+    });
   };
 
   const addActionButton = (label, url) => {
@@ -728,7 +734,7 @@ export function AdminInboxPage() {
                     <div className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50 p-3 text-xs">
                       <div className="flex items-center justify-between">
                         <span className="font-bold text-slate-800">
-                          প্রোডাক্ট সাজেশন ও লিংক বাটন যুক্ত করুন
+                          সিঙ্গেল বা মাল্টিপল প্রোডাক্ট ও লিংক বাটন ({attachedProducts.length}/5)
                         </span>
                         <button
                           type="button"
@@ -758,12 +764,19 @@ export function AdminInboxPage() {
                                 Array.isArray(p?.variants) && p.variants.length > 0
                                   ? p.variants.reduce((s, v) => s + (Number(v?.stock) || 0), 0)
                                   : Number(p?.totalStock ?? 0);
+                              const isSelected = attachedProducts.some(
+                                (x) => x.slug && x.slug === p.slug
+                              );
                               return (
                                 <button
                                   key={p._id}
                                   type="button"
                                   onClick={() => attachProductCard(p)}
-                                  className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white p-1.5 text-left hover:border-indigo-400"
+                                  className={`flex items-center gap-2 rounded-xl border p-1.5 text-left transition ${
+                                    isSelected
+                                      ? 'border-indigo-500 bg-indigo-50/70'
+                                      : 'border-slate-200 bg-white hover:border-indigo-400'
+                                  }`}
                                 >
                                   {primary?.url ? (
                                     <img
@@ -785,7 +798,11 @@ export function AdminInboxPage() {
                                       {stock > 0 ? `${stock} in stock` : 'Out'}
                                     </p>
                                   </div>
-                                  <Plus className="h-3.5 w-3.5 shrink-0 text-indigo-600" />
+                                  {isSelected ? (
+                                    <CheckCircle2 className="h-4 w-4 shrink-0 text-indigo-600" />
+                                  ) : (
+                                    <Plus className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                                  )}
                                 </button>
                               );
                             })}

@@ -87,7 +87,7 @@ function extractChatRichData(rawReply = '', liveDocs = []) {
   );
 
   const suggestedProducts = [];
-  for (const slug of productSlugs.slice(0, 4)) {
+  for (const slug of productSlugs.slice(0, 5)) {
     const doc = docsBySlug.get(slug);
     if (doc) {
       suggestedProducts.push(toSuggestedProductCard(doc));
@@ -545,9 +545,10 @@ function buildSystemPrompt(
 2. NEVER mention or share the phone number, hotline, WhatsApp number, email, or social media in your reply unless the customer explicitly asks for them.
 3. If a product shows IN STOCK in the live stock check, confirm clearly that it is available in stock (and share price/variant stock if helpful). Only say out of stock if the live stock check explicitly shows OUT OF STOCK.
 4. PRODUCT CARDS & LINK BUTTONS:
-   - Whenever you recommend or answer about 1–3 specific products from the live list above, append one tag per product at the END of your reply using its exact slug: [PRODUCT: exact-slug-here]
-   - Whenever the customer asks for a link or a helpful page (shop, track order, cart, checkout, or a specific product), append clickable link button tag(s) at the END of your reply: [BTN: Button Label | /url-path]
-   - Examples: [BTN: সব প্রোডাক্ট দেখুন | /shop], [BTN: অর্ডার ট্র্যাক করুন | /track-order], [BTN: কার্ট দেখুন | /cart], [BTN: চেকআউট করুন | /checkout]
+   - SPECIFIC single product question → append EXACTLY 1 tag at the end: [PRODUCT: exact-slug-here]
+   - GROUP / CATEGORY / SUGGESTION / MULTIPLE product request → append 2 to 5 relevant product tags (maximum 5): [PRODUCT: slug-1] [PRODUCT: slug-2] ... AND also append [BTN: আরো দেখুন | /shop] (or a filtered /shop URL if relevant)
+   - Whenever the customer asks for a link or a helpful page (shop, track order, cart, checkout), append clickable link button tag(s) at the END: [BTN: Button Label | /url-path]
+   - Examples: [BTN: আরো দেখুন | /shop], [BTN: অর্ডার ট্র্যাক করুন | /track-order], [BTN: কার্ট দেখুন | /cart], [BTN: চেকআউট করুন | /checkout]
    - Never write raw markdown URLs when a [BTN: ...] or [PRODUCT: ...] tag works better.
 5. If you genuinely cannot answer the customer's question from the provided information, or if the customer asks to speak with someone else/a manager, politely say in their language that you are looping in another colleague from our team right here who will reply shortly, and append [HANDOFF] at the very end of your message.`,
   ];

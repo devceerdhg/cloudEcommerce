@@ -3,6 +3,8 @@ import { createPortal } from 'react-dom';
 import { Link, useLocation } from 'react-router-dom';
 import {
   ArrowUpRight,
+  ChevronLeft,
+  ChevronRight,
   ExternalLink,
   FileText,
   Loader2,
@@ -76,6 +78,187 @@ function getInitials(name = '') {
   if (parts.length === 0) return 'S';
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
   return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+}
+
+function ChatProductLink({ url, onInternalClick, className, children }) {
+  const isInternal = String(url || '').startsWith('/');
+  if (isInternal) {
+    return (
+      <Link to={url} onClick={onInternalClick} className={className}>
+        {children}
+      </Link>
+    );
+  }
+  return (
+    <a href={url} target="_blank" rel="noreferrer" className={className}>
+      {children}
+    </a>
+  );
+}
+
+function ChatProductShowcase({ products = [], browseUrl = '/shop', onNavigate }) {
+  const trackRef = useRef(null);
+  const items = Array.isArray(products) ? products.slice(0, 5) : [];
+  if (items.length === 0) return null;
+
+  const renderStockBadge = (prod) => {
+    const inStock = Number(prod.stock) > 0;
+    return (
+      <span
+        className={`rounded-full px-2 py-0.5 text-[9px] font-bold ${
+          inStock
+            ? 'bg-emerald-50 text-emerald-700'
+            : prod.isPreOrder
+              ? 'bg-amber-50 text-amber-700'
+              : 'bg-rose-50 text-rose-700'
+        }`}
+      >
+        {inStock ? 'স্টকে আছে' : prod.isPreOrder ? 'প্রি-অর্ডার' : 'স্টক আউট'}
+      </span>
+    );
+  };
+
+  // Single large featured product card
+  if (items.length === 1) {
+    const prod = items[0];
+    const hasDiscount = Number(prod.regularPrice) > Number(prod.price) && Number(prod.price) > 0;
+    return (
+      <div className="mt-2 w-full max-w-[260px]">
+        <ChatProductLink
+          url={prod.url}
+          onInternalClick={onNavigate}
+          className="group block overflow-hidden rounded-2xl border border-[#E5C7D0] bg-white shadow-sm transition hover:shadow-md"
+        >
+          <div className="relative h-44 w-full overflow-hidden bg-canvas">
+            {prod.imageUrl ? (
+              <img
+                src={prod.imageUrl}
+                alt={prod.title}
+                className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+              />
+            ) : (
+              <div className="flex h-full w-full items-center justify-center text-ink/30">
+                <Package className="h-10 w-10" />
+              </div>
+            )}
+            <div className="absolute top-2 left-2">{renderStockBadge(prod)}</div>
+          </div>
+          <div className="space-y-2 p-3">
+            <p className="line-clamp-2 text-xs font-semibold leading-snug text-ink">
+              {prod.title}
+            </p>
+            <div className="flex items-baseline gap-1.5">
+              <span className="text-sm font-bold text-rose-deep">
+                ৳{Number(prod.price || 0).toLocaleString()}
+              </span>
+              {hasDiscount && (
+                <span className="text-[11px] text-ink/40 line-through">
+                  ৳{Number(prod.regularPrice).toLocaleString()}
+                </span>
+              )}
+            </div>
+            <span className="flex w-full items-center justify-center gap-1 rounded-xl bg-rose-brand py-2 text-[11px] font-bold text-white transition group-hover:bg-rose-deep">
+              বিস্তারিত দেখুন
+              <ArrowUpRight className="h-3.5 w-3.5" />
+            </span>
+          </div>
+        </ChatProductLink>
+      </div>
+    );
+  }
+
+  // Multiple products (2-5): Horizontal swipeable carousel + "আরো দেখুন" card
+  const scrollByCards = (dir) => {
+    trackRef.current?.scrollBy({ left: dir * 204, behavior: 'smooth' });
+  };
+
+  return (
+    <div className="relative mt-2 w-full max-w-[290px] sm:max-w-[330px]">
+      <button
+        type="button"
+        onClick={() => scrollByCards(-1)}
+        aria-label="Previous products"
+        className="absolute top-1/2 -left-2 z-10 hidden h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full border border-line bg-white text-ink shadow-md transition hover:bg-rose-tint md:flex"
+      >
+        <ChevronLeft className="h-4 w-4" />
+      </button>
+      <button
+        type="button"
+        onClick={() => scrollByCards(1)}
+        aria-label="Next products"
+        className="absolute top-1/2 -right-2 z-10 hidden h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full border border-line bg-white text-ink shadow-md transition hover:bg-rose-tint md:flex"
+      >
+        <ChevronRight className="h-4 w-4" />
+      </button>
+
+      <div
+        ref={trackRef}
+        className="no-scrollbar flex snap-x snap-mandatory gap-2.5 overflow-x-auto pb-1.5"
+      >
+        {items.map((prod, pIdx) => {
+          const hasDiscount =
+            Number(prod.regularPrice) > Number(prod.price) && Number(prod.price) > 0;
+          return (
+            <ChatProductLink
+              key={`${prod.slug || pIdx}-${pIdx}`}
+              url={prod.url}
+              onInternalClick={onNavigate}
+              className="group flex w-[186px] shrink-0 snap-start flex-col overflow-hidden rounded-2xl border border-[#E5C7D0] bg-white shadow-xs transition hover:shadow-md"
+            >
+              <div className="relative h-32 w-full overflow-hidden bg-canvas">
+                {prod.imageUrl ? (
+                  <img
+                    src={prod.imageUrl}
+                    alt={prod.title}
+                    className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                  />
+                ) : (
+                  <div className="flex h-full w-full items-center justify-center text-ink/30">
+                    <Package className="h-8 w-8" />
+                  </div>
+                )}
+                <div className="absolute top-1.5 left-1.5">{renderStockBadge(prod)}</div>
+              </div>
+              <div className="flex flex-1 flex-col justify-between gap-1.5 p-2.5">
+                <p className="line-clamp-2 text-[11px] font-semibold leading-snug text-ink">
+                  {prod.title}
+                </p>
+                <div className="space-y-1.5">
+                  <div className="flex items-baseline gap-1.5">
+                    <span className="text-xs font-bold text-rose-deep">
+                      ৳{Number(prod.price || 0).toLocaleString()}
+                    </span>
+                    {hasDiscount && (
+                      <span className="text-[10px] text-ink/40 line-through">
+                        ৳{Number(prod.regularPrice).toLocaleString()}
+                      </span>
+                    )}
+                  </div>
+                  <span className="flex w-full items-center justify-center gap-1 rounded-lg bg-rose-tint py-1.5 text-[10px] font-bold text-rose-deep transition group-hover:bg-rose-brand group-hover:text-white">
+                    দেখুন
+                    <ArrowUpRight className="h-3 w-3" />
+                  </span>
+                </div>
+              </div>
+            </ChatProductLink>
+          );
+        })}
+
+        {/* Browse More Card */}
+        <ChatProductLink
+          url={browseUrl || '/shop'}
+          onInternalClick={onNavigate}
+          className="flex w-[142px] shrink-0 snap-start flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-rose-brand/60 bg-rose-tint/45 p-3 text-center transition hover:bg-rose-tint"
+        >
+          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-rose-deep shadow-xs">
+            <ArrowUpRight className="h-5 w-5" />
+          </span>
+          <span className="text-xs font-bold text-rose-deep">আরো দেখুন</span>
+          <span className="text-[10px] text-ink/65">সব কালেকশন ব্রাউজ করুন</span>
+        </ChatProductLink>
+      </div>
+    </div>
+  );
 }
 
 function buildProactiveNudge({ pathname, storeName, productTitle, cartCount }) {
@@ -866,88 +1049,18 @@ export function FloatingSupportWidget() {
                       {msg.text && msg.text !== '[Attachment]' && <p>{msg.text}</p>}
                     </div>
 
-                    {/* Product Suggestion Cards */}
+                    {/* Product Suggestion Card (single large) or Carousel (2-5 + আরো দেখুন) */}
                     {!isUser &&
                       Array.isArray(msg.suggestedProducts) &&
                       msg.suggestedProducts.length > 0 && (
-                        <div className="mt-1.5 w-full space-y-1.5">
-                          {msg.suggestedProducts.map((prod, pIdx) => {
-                            const inStock = Number(prod.stock) > 0;
-                            const hasDiscount =
-                              Number(prod.regularPrice) > Number(prod.price) &&
-                              Number(prod.price) > 0;
-                            const isInternal = String(prod.url || '').startsWith('/');
-                            const cardInner = (
-                              <div className="flex items-center gap-2.5 rounded-xl border border-line bg-white p-2 text-left shadow-xs transition hover:border-rose-brand/60">
-                                {prod.imageUrl ? (
-                                  <img
-                                    src={prod.imageUrl}
-                                    alt={prod.title}
-                                    className="h-12 w-12 shrink-0 rounded-lg border border-line/70 object-cover"
-                                  />
-                                ) : (
-                                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-canvas text-ink/35">
-                                    <Package className="h-5 w-5" />
-                                  </div>
-                                )}
-                                <div className="min-w-0 flex-1">
-                                  <p className="line-clamp-2 text-[11px] font-semibold leading-snug text-ink">
-                                    {prod.title}
-                                  </p>
-                                  <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
-                                    <span className="text-[11px] font-bold text-rose-deep">
-                                      ৳{Number(prod.price || 0).toLocaleString()}
-                                    </span>
-                                    {hasDiscount && (
-                                      <span className="text-[10px] text-ink/40 line-through">
-                                        ৳{Number(prod.regularPrice).toLocaleString()}
-                                      </span>
-                                    )}
-                                    <span
-                                      className={`rounded-full px-1.5 py-0.5 text-[9px] font-semibold ${
-                                        inStock
-                                          ? 'bg-emerald-50 text-emerald-700'
-                                          : prod.isPreOrder
-                                            ? 'bg-amber-50 text-amber-700'
-                                            : 'bg-rose-50 text-rose-700'
-                                      }`}
-                                    >
-                                      {inStock
-                                        ? 'স্টকে আছে'
-                                        : prod.isPreOrder
-                                          ? 'প্রি-অর্ডার'
-                                          : 'স্টক আউট'}
-                                    </span>
-                                  </div>
-                                </div>
-                                <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-rose-tint px-2 py-1 text-[10px] font-bold text-rose-deep">
-                                  দেখুন
-                                  <ArrowUpRight className="h-3 w-3" />
-                                </span>
-                              </div>
-                            );
-                            return isInternal ? (
-                              <Link
-                                key={`${prod.slug || pIdx}-${pIdx}`}
-                                to={prod.url}
-                                onClick={() => isMobile && setChatOpen(false)}
-                                className="block"
-                              >
-                                {cardInner}
-                              </Link>
-                            ) : (
-                              <a
-                                key={`${prod.slug || pIdx}-${pIdx}`}
-                                href={prod.url}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="block"
-                              >
-                                {cardInner}
-                              </a>
-                            );
-                          })}
-                        </div>
+                        <ChatProductShowcase
+                          products={msg.suggestedProducts}
+                          browseUrl={
+                            msg.actionButtons?.find((b) => /\/shop|\/category/i.test(b.url || ''))
+                              ?.url || '/shop'
+                          }
+                          onNavigate={() => isMobile && setChatOpen(false)}
+                        />
                       )}
 
                     {/* Clickable Action Link Buttons */}
@@ -988,11 +1101,19 @@ export function FloatingSupportWidget() {
             })}
 
             {sending && (
-              <div className="flex justify-start">
-                <div className="inline-flex items-center gap-1.5 rounded-2xl rounded-bl-sm border border-line bg-white px-3.5 py-2 text-ink/70">
-                  <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-rose-brand" />
-                  <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-rose-brand [animation-delay:150ms]" />
-                  <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-rose-brand [animation-delay:300ms]" />
+              <div className="flex items-end gap-2 justify-start">
+                <img
+                  src={himuAvatarUrl}
+                  alt={HIMU_NAME}
+                  className="h-6 w-6 shrink-0 rounded-full border border-line bg-white object-cover"
+                />
+                <div className="inline-flex items-center gap-2 rounded-2xl rounded-bl-sm border border-line bg-white px-3.5 py-2 text-[11px] text-ink/75">
+                  <span className="flex items-center gap-1">
+                    <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-rose-brand" />
+                    <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-rose-brand [animation-delay:150ms]" />
+                    <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-rose-brand [animation-delay:300ms]" />
+                  </span>
+                  <span>একটু সময় দিন, আমি দিচ্ছি...</span>
                 </div>
               </div>
             )}
