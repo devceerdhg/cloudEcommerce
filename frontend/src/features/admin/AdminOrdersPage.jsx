@@ -36,7 +36,7 @@ import toast from 'react-hot-toast';
 import { adminApi } from '../../api/admin.api';
 import { CallActionButton } from './components/CallActionButton';
 import { OrderStatusBadge, PaymentStatusBadge } from '../../components/admin/StatusBadge';
-import { CustomSelect } from '../../components/common/FormControls';
+import { CustomDateTimePicker, CustomSelect } from '../../components/common/FormControls';
 import { OrderInspectorDrawer } from './components/OrderInspectorDrawer';
 import { EditOrderModal } from './components/EditOrderModal';
 import { CourierDispatchModal } from './components/CourierDispatchModal';
@@ -107,6 +107,8 @@ export function AdminOrdersPage() {
   const [statusFilter, setStatusFilter] = useState('');
   const [paymentStatusFilter, setPaymentStatusFilter] = useState('');
   const [paymentMethodFilter, setPaymentMethodFilter] = useState('');
+  const [dateFrom, setDateFrom] = useState('');
+  const [dateTo, setDateTo] = useState('');
   const [sortField, setSortField] = useState('createdAt');
   const [sortDir, setSortDir] = useState('desc');
   const [search, setSearch] = useState('');
@@ -177,6 +179,49 @@ export function AdminOrdersPage() {
             ? 'amount_asc'
             : 'custom';
 
+  const toIsoBound = (val, isEnd = false) => {
+    if (!val) return '';
+    const d = new Date(val);
+    if (Number.isNaN(d.getTime())) return '';
+    if (isEnd && String(val).length === 16) d.setSeconds(59, 999);
+    return d.toISOString();
+  };
+
+  const formatLocalDateTimeInput = (d) => {
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  };
+
+  const applyDatePreset = (preset) => {
+    const now = new Date();
+    const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0);
+    const endOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59);
+    if (preset === 'today') {
+      setDateFrom(formatLocalDateTimeInput(startOfToday));
+      setDateTo(formatLocalDateTimeInput(endOfToday));
+    } else if (preset === 'yesterday') {
+      const yStart = new Date(startOfToday);
+      yStart.setDate(yStart.getDate() - 1);
+      const yEnd = new Date(endOfToday);
+      yEnd.setDate(yEnd.getDate() - 1);
+      setDateFrom(formatLocalDateTimeInput(yStart));
+      setDateTo(formatLocalDateTimeInput(yEnd));
+    } else if (preset === '7d') {
+      const s = new Date(startOfToday);
+      s.setDate(s.getDate() - 6);
+      setDateFrom(formatLocalDateTimeInput(s));
+      setDateTo(formatLocalDateTimeInput(endOfToday));
+    } else if (preset === 'month') {
+      const s = new Date(now.getFullYear(), now.getMonth(), 1, 0, 0);
+      setDateFrom(formatLocalDateTimeInput(s));
+      setDateTo(formatLocalDateTimeInput(endOfToday));
+    } else {
+      setDateFrom('');
+      setDateTo('');
+    }
+    setPage(1);
+  };
+
   const { data, isLoading } = useQuery({
     queryKey: [
       'admin',
@@ -184,6 +229,8 @@ export function AdminOrdersPage() {
       statusFilter,
       paymentStatusFilter,
       paymentMethodFilter,
+      dateFrom,
+      dateTo,
       sortField,
       sortDir,
       debouncedSearch,
@@ -195,6 +242,8 @@ export function AdminOrdersPage() {
         status: statusFilter,
         paymentStatus: paymentStatusFilter,
         paymentMethod: paymentMethodFilter,
+        dateFrom: toIsoBound(dateFrom, false),
+        dateTo: toIsoBound(dateTo, true),
         sortBy: sortField,
         sortDir,
         q: debouncedSearch,
@@ -684,6 +733,67 @@ export function AdminOrdersPage() {
             />
           </div>
         </div>
+
+        {/* Date & Time Range Filter */}
+        <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-2">
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+            <div className="flex min-w-[240px] flex-1 items-center gap-1.5 sm:max-w-[300px]">
+              <span className="shrink-0 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                From
+              </span>
+              <CustomDateTimePicker
+                value={dateFrom}
+                onChange={(val) => {
+                  setDateFrom(val);
+                  setPage(1);
+                }}
+                placeholder="Start date & time"
+                className="flex-1"
+              />
+            </div>
+            <div className="flex min-w-[240px] flex-1 items-center gap-1.5 sm:max-w-[300px]">
+              <span className="shrink-0 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                To
+              </span>
+              <CustomDateTimePicker
+                value={dateTo}
+                onChange={(val) => {
+                  setDateTo(val);
+                  setPage(1);
+                }}
+                placeholder="End date & time"
+                className="flex-1"
+              />
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-1">
+            {[
+              { id: 'today', label: 'Today' },
+              { id: 'yesterday', label: 'Yesterday' },
+              { id: '7d', label: '7d' },
+              { id: 'month', label: 'This Month' },
+            ].map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                onClick={() => applyDatePreset(p.id)}
+                className="h-7 rounded-lg border border-slate-200 bg-slate-50 px-2.5 text-[10.5px] font-semibold text-slate-600 transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700"
+              >
+                {p.label}
+              </button>
+            ))}
+            {(dateFrom || dateTo) && (
+              <button
+                type="button"
+                onClick={() => applyDatePreset('clear')}
+                title="Clear date filter"
+                className="inline-flex h-7 items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2 text-[10.5px] font-semibold text-rose-600 transition hover:bg-rose-100"
+              >
+                <X className="h-3 w-3" /> Clear
+              </button>
+            )}
+          </div>
+        </div>
       </div>
 
       {/* Bulk Action Bar (icon-centric) */}
@@ -836,7 +946,10 @@ export function AdminOrdersPage() {
                             NEW
                           </span>
                         )}
-                        <span className="hidden text-[10px] text-slate-400 min-[390px]:inline">
+                        <span
+                          title={formatDateTime(order.createdAt)}
+                          className="hidden text-[10px] text-slate-400 min-[390px]:inline"
+                        >
                           · {formatDate(order.createdAt)}
                         </span>
                       </div>
@@ -1096,9 +1209,22 @@ export function AdminOrdersPage() {
                         );
                       }
                       if (col.id === 'createdAt') {
+                        const fullDateTime = formatDateTime(order.createdAt);
                         return (
                           <td key={col.id} className="px-4 py-3.5 text-slate-500">
-                            {formatDate(order.createdAt)}
+                            <span
+                              title={fullDateTime}
+                              className="group relative inline-flex cursor-default items-center whitespace-nowrap rounded px-1 py-0.5 transition hover:bg-slate-100 hover:text-slate-800"
+                            >
+                              <span>{formatDate(order.createdAt)}</span>
+                              <span
+                                role="tooltip"
+                                className="pointer-events-none invisible absolute bottom-full left-1/2 z-30 mb-1.5 -translate-x-1/2 whitespace-nowrap rounded-lg bg-slate-900 px-2.5 py-1 text-[11px] font-medium text-white opacity-0 shadow-lg transition-all duration-150 group-hover:visible group-hover:opacity-100"
+                              >
+                                {fullDateTime}
+                                <span className="absolute left-1/2 top-full -translate-x-1/2 border-4 border-transparent border-t-slate-900" />
+                              </span>
+                            </span>
                           </td>
                         );
                       }

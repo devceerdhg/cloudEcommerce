@@ -620,6 +620,8 @@ export const getAllOrders = asyncHandler(async (req, res) => {
     status,
     paymentStatus,
     paymentMethod,
+    dateFrom,
+    dateTo,
     sort = 'newest',
     sortBy,
     sortDir,
@@ -631,6 +633,24 @@ export const getAllOrders = asyncHandler(async (req, res) => {
   if (status) filter.orderStatus = status;
   if (paymentStatus) filter.paymentStatus = paymentStatus;
   if (paymentMethod) filter.paymentMethod = paymentMethod;
+  if (dateFrom || dateTo) {
+    const range = {};
+    if (dateFrom) {
+      const fromDt = new Date(dateFrom);
+      if (!Number.isNaN(fromDt.getTime())) range.$gte = fromDt;
+    }
+    if (dateTo) {
+      const toStr = String(dateTo).trim();
+      const toDt = new Date(toStr);
+      if (!Number.isNaN(toDt.getTime())) {
+        if (/^\d{4}-\d{2}-\d{2}$/.test(toStr)) {
+          toDt.setHours(23, 59, 59, 999);
+        }
+        range.$lte = toDt;
+      }
+    }
+    if (Object.keys(range).length > 0) filter.createdAt = range;
+  }
   if (q && q.trim()) {
     const safeRegex = new RegExp(q.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
     filter.$or = [
