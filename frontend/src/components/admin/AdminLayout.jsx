@@ -1391,8 +1391,8 @@ export function AdminLayout() {
                 borderBottom: `1px solid ${edgeBorder}`,
                 ...(glassOn
                   ? {
-                      backdropFilter: 'blur(22px) saturate(180%)',
-                      WebkitBackdropFilter: 'blur(22px) saturate(180%)',
+                      backdropFilter: 'blur(28px) saturate(190%)',
+                      WebkitBackdropFilter: 'blur(28px) saturate(190%)',
                       boxShadow: isDarkSidebar
                         ? '8px 4px 24px rgba(0, 0, 0, 0.32)'
                         : '8px 4px 24px rgba(15, 23, 42, 0.08)',

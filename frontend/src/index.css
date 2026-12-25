@@ -1591,40 +1591,42 @@ html[data-site-theme="velvetmart"] nav.fixed.bottom-0 {
 
 /* ── Admin Glassmorphism System (Optimized for Light / Semi-Dark / Dark) ── */
 .admin-shell[data-admin-glass="on"] {
-  --adm-glass-blur: 18px;
-  --adm-glass-sat: 165%;
+  --adm-glass-blur: 26px;
+  --adm-glass-sat: 185%;
   background-attachment: fixed;
   background-repeat: no-repeat;
   background-size: cover;
+  background-position: center;
 }
 
-/* 1. LIGHT MODE — Vivid Colorful Large Geometric Pattern + Aurora Mesh */
+/* 1. LIGHT MODE — Vivid Colorful Large Geometric Pattern (Cover, No Repeat) + Aurora Mesh */
 .admin-shell[data-admin-glass="on"][data-admin-mode="light"] {
   background-color: #E8EEFB;
   background-image:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='640' viewBox='0 0 640 640'%3E%3Cg fill='none'%3E%3Ccircle cx='120' cy='140' r='160' fill='%236366f1' fill-opacity='0.22'/%3E%3Ccircle cx='520' cy='110' r='145' fill='%23ec4899' fill-opacity='0.18'/%3E%3Ccircle cx='490' cy='500' r='175' fill='%2306b6d4' fill-opacity='0.20'/%3E%3Ccircle cx='150' cy='520' r='135' fill='%23f59e0b' fill-opacity='0.16'/%3E%3Cpath d='M-40 340 C 120 220, 260 440, 420 310 S 600 180, 680 300' stroke='%238b5cf6' stroke-opacity='0.22' stroke-width='44' stroke-linecap='round'/%3E%3Cpath d='M-20 120 C 160 260, 320 40, 500 210 S 640 340, 690 260' stroke='%2310b981' stroke-opacity='0.16' stroke-width='28' stroke-linecap='round'/%3E%3Crect x='255' y='210' width='140' height='140' rx='36' transform='rotate(28 325 280)' fill='%23ffffff' fill-opacity='0.26' stroke='%236366f1' stroke-opacity='0.16' stroke-width='3'/%3E%3C/g%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1440' height='900' viewBox='0 0 1440 900' preserveAspectRatio='xMidYMid slice'%3E%3Cg fill='none'%3E%3Ccircle cx='180' cy='180' r='260' fill='%236366f1' fill-opacity='0.24'/%3E%3Ccircle cx='1260' cy='150' r='240' fill='%23ec4899' fill-opacity='0.20'/%3E%3Ccircle cx='1160' cy='760' r='290' fill='%2306b6d4' fill-opacity='0.22'/%3E%3Ccircle cx='240' cy='780' r='220' fill='%23f59e0b' fill-opacity='0.18'/%3E%3Cpath d='M-80 510 C 260 280, 560 690, 920 420 S 1340 240, 1540 460' stroke='%238b5cf6' stroke-opacity='0.22' stroke-width='76' stroke-linecap='round'/%3E%3Cpath d='M-40 220 C 320 420, 680 90, 1080 340 S 1360 540, 1520 380' stroke='%2310b981' stroke-opacity='0.16' stroke-width='46' stroke-linecap='round'/%3E%3Crect x='580' y='300' width='250' height='250' rx='64' transform='rotate(26 705 425)' fill='%23ffffff' fill-opacity='0.26' stroke='%236366f1' stroke-opacity='0.18' stroke-width='4'/%3E%3C/g%3E%3C/svg%3E"),
     radial-gradient(circle at 8% 12%, rgba(99, 102, 241, 0.36) 0%, transparent 44%),
     radial-gradient(circle at 92% 8%, rgba(236, 72, 153, 0.30) 0%, transparent 40%),
     radial-gradient(circle at 82% 90%, rgba(6, 182, 212, 0.32) 0%, transparent 46%),
     radial-gradient(circle at 14% 88%, rgba(245, 158, 11, 0.24) 0%, transparent 40%),
     linear-gradient(135deg, #EEF2FF 0%, #FDF2F8 48%, #ECFEFF 100%);
-  background-size: 640px 640px, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%;
-  background-repeat: repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat;
+  background-size: cover, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%;
+  background-position: center, center, center, center, center, center;
+  background-repeat: no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat;
   background-attachment: fixed, fixed, fixed, fixed, fixed, fixed;
 }
 
 .admin-shell[data-admin-glass="on"][data-admin-mode="light"] .admin-sidebar {
-  background-color: rgba(255, 255, 255, 0.56) !important;
-  -webkit-backdrop-filter: blur(22px) saturate(175%);
-  backdrop-filter: blur(22px) saturate(175%);
+  background-color: rgba(255, 255, 255, 0.54) !important;
+  -webkit-backdrop-filter: blur(30px) saturate(190%);
+  backdrop-filter: blur(30px) saturate(190%);
   border-right-color: rgba(255, 255, 255, 0.78) !important;
   box-shadow: 4px 0 28px rgba(15, 23, 42, 0.05);
 }
 
 .admin-shell[data-admin-glass="on"][data-admin-mode="light"] .admin-header {
-  background-color: rgba(255, 255, 255, 0.58) !important;
-  -webkit-backdrop-filter: blur(20px) saturate(170%);
-  backdrop-filter: blur(20px) saturate(170%);
+  background-color: rgba(255, 255, 255, 0.56) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(185%);
+  backdrop-filter: blur(28px) saturate(185%);
   border-bottom-color: rgba(255, 255, 255, 0.82) !important;
   box-shadow: 0 4px 24px rgba(15, 23, 42, 0.045);
 }
@@ -1662,8 +1664,8 @@ html[data-site-theme="velvetmart"] nav.fixed.bottom-0 {
   .shadow-xl.bg-white, .shadow-2xl.bg-white, .shadow-lg.bg-white
 ):not(.funnel-preview-canvas *) {
   background-color: rgba(255, 255, 255, 0.78) !important;
-  -webkit-backdrop-filter: blur(24px) saturate(185%) !important;
-  backdrop-filter: blur(24px) saturate(185%) !important;
+  -webkit-backdrop-filter: blur(32px) saturate(195%) !important;
+  backdrop-filter: blur(32px) saturate(195%) !important;
   border-color: rgba(255, 255, 255, 0.9) !important;
   box-shadow:
     0 18px 42px rgba(15, 23, 42, 0.12),
@@ -1678,8 +1680,8 @@ html[data-site-theme="velvetmart"] nav.fixed.bottom-0 {
   a.bg-white
 ):not(.funnel-preview-canvas *) {
   background-color: rgba(255, 255, 255, 0.62) !important;
-  -webkit-backdrop-filter: blur(12px) saturate(160%);
-  backdrop-filter: blur(12px) saturate(160%);
+  -webkit-backdrop-filter: blur(16px) saturate(175%);
+  backdrop-filter: blur(16px) saturate(175%);
   border-color: rgba(255, 255, 255, 0.85) !important;
   box-shadow:
     0 2px 10px rgba(15, 23, 42, 0.05),
@@ -1702,39 +1704,40 @@ html[data-site-theme="velvetmart"] nav.fixed.bottom-0 {
 
 .admin-shell[data-admin-glass="on"][data-admin-mode="light"] :where(input, select, textarea):not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]):not([data-bare-input]):not(.funnel-preview-canvas *) {
   background-color: rgba(255, 255, 255, 0.68) !important;
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
   border-color: rgba(255, 255, 255, 0.84) !important;
   box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.04);
 }
 
-/* 2. SEMI-DARK MODE — Vivid Large Geometric Pattern + Smoked Dark Glass Sidebar */
+/* 2. SEMI-DARK MODE — Vivid Large Geometric Pattern (Cover, No Repeat) + Smoked Dark Glass Sidebar */
 .admin-shell[data-admin-glass="on"][data-admin-mode="semi-dark"] {
   background-color: #E3EAF6;
   background-image:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='640' viewBox='0 0 640 640'%3E%3Cg fill='none'%3E%3Ccircle cx='140' cy='160' r='165' fill='%233b5bdb' fill-opacity='0.22'/%3E%3Ccircle cx='520' cy='140' r='150' fill='%238b5cf6' fill-opacity='0.20'/%3E%3Ccircle cx='480' cy='510' r='180' fill='%230ea5e9' fill-opacity='0.22'/%3E%3Ccircle cx='140' cy='500' r='130' fill='%2310b981' fill-opacity='0.18'/%3E%3Cpath d='M-40 360 C 120 230, 290 470, 460 310 S 620 200, 680 320' stroke='%236366f1' stroke-opacity='0.24' stroke-width='46' stroke-linecap='round'/%3E%3Crect x='260' y='190' width='150' height='150' rx='38' transform='rotate(32 335 265)' fill='%23ffffff' fill-opacity='0.22' stroke='%233b5bdb' stroke-opacity='0.18' stroke-width='3'/%3E%3C/g%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1440' height='900' viewBox='0 0 1440 900' preserveAspectRatio='xMidYMid slice'%3E%3Cg fill='none'%3E%3Ccircle cx='200' cy='200' r='265' fill='%233b5bdb' fill-opacity='0.24'/%3E%3Ccircle cx='1240' cy='160' r='245' fill='%238b5cf6' fill-opacity='0.22'/%3E%3Ccircle cx='1150' cy='760' r='295' fill='%230ea5e9' fill-opacity='0.24'/%3E%3Ccircle cx='230' cy='760' r='215' fill='%2310b981' fill-opacity='0.20'/%3E%3Cpath d='M-80 520 C 260 280, 620 710, 960 420 S 1340 240, 1540 460' stroke='%236366f1' stroke-opacity='0.24' stroke-width='78' stroke-linecap='round'/%3E%3Crect x='590' y='290' width='260' height='260' rx='66' transform='rotate(30 720 420)' fill='%23ffffff' fill-opacity='0.24' stroke='%233b5bdb' stroke-opacity='0.20' stroke-width='4'/%3E%3C/g%3E%3C/svg%3E"),
     radial-gradient(circle at 12% 10%, rgba(59, 91, 219, 0.34) 0%, transparent 42%),
     radial-gradient(circle at 88% 18%, rgba(139, 92, 246, 0.28) 0%, transparent 40%),
     radial-gradient(circle at 72% 88%, rgba(14, 165, 233, 0.30) 0%, transparent 44%),
     radial-gradient(circle at 18% 84%, rgba(16, 185, 129, 0.22) 0%, transparent 38%),
     linear-gradient(145deg, #EAEFFA 0%, #E0E7F6 52%, #EDF3FC 100%);
-  background-size: 640px 640px, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%;
-  background-repeat: repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat;
+  background-size: cover, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%;
+  background-position: center, center, center, center, center, center;
+  background-repeat: no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat;
   background-attachment: fixed, fixed, fixed, fixed, fixed, fixed;
 }
 
 .admin-shell[data-admin-glass="on"][data-admin-mode="semi-dark"] .admin-sidebar {
-  background: linear-gradient(180deg, rgba(15, 23, 42, 0.78) 0%, rgba(17, 24, 39, 0.72) 100%) !important;
-  -webkit-backdrop-filter: blur(24px) saturate(180%);
-  backdrop-filter: blur(24px) saturate(180%);
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.76) 0%, rgba(17, 24, 39, 0.70) 100%) !important;
+  -webkit-backdrop-filter: blur(30px) saturate(195%);
+  backdrop-filter: blur(30px) saturate(195%);
   border-right-color: rgba(255, 255, 255, 0.10) !important;
   box-shadow: 6px 0 32px rgba(15, 23, 42, 0.22);
 }
 
 .admin-shell[data-admin-glass="on"][data-admin-mode="semi-dark"] .admin-header {
-  background-color: rgba(255, 255, 255, 0.58) !important;
-  -webkit-backdrop-filter: blur(20px) saturate(170%);
-  backdrop-filter: blur(20px) saturate(170%);
+  background-color: rgba(255, 255, 255, 0.56) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(185%);
+  backdrop-filter: blur(28px) saturate(185%);
   border-bottom-color: rgba(255, 255, 255, 0.80) !important;
   box-shadow: 0 4px 24px rgba(15, 23, 42, 0.06);
 }
@@ -1770,8 +1773,8 @@ html[data-site-theme="velvetmart"] nav.fixed.bottom-0 {
   .shadow-xl.bg-white, .shadow-2xl.bg-white, .shadow-lg.bg-white
 ):not(.funnel-preview-canvas *) {
   background-color: rgba(255, 255, 255, 0.78) !important;
-  -webkit-backdrop-filter: blur(24px) saturate(185%) !important;
-  backdrop-filter: blur(24px) saturate(185%) !important;
+  -webkit-backdrop-filter: blur(32px) saturate(195%) !important;
+  backdrop-filter: blur(32px) saturate(195%) !important;
   border-color: rgba(255, 255, 255, 0.9) !important;
   box-shadow:
     0 18px 42px rgba(15, 23, 42, 0.14),
@@ -1785,8 +1788,8 @@ html[data-site-theme="velvetmart"] nav.fixed.bottom-0 {
   a.bg-white
 ):not(.funnel-preview-canvas *):not(.admin-sidebar *) {
   background-color: rgba(255, 255, 255, 0.62) !important;
-  -webkit-backdrop-filter: blur(12px) saturate(160%);
-  backdrop-filter: blur(12px) saturate(160%);
+  -webkit-backdrop-filter: blur(16px) saturate(175%);
+  backdrop-filter: blur(16px) saturate(175%);
   border-color: rgba(255, 255, 255, 0.85) !important;
   box-shadow:
     0 2px 10px rgba(15, 23, 42, 0.05),
@@ -1801,8 +1804,8 @@ html[data-site-theme="velvetmart"] nav.fixed.bottom-0 {
 
 .admin-shell[data-admin-glass="on"][data-admin-mode="semi-dark"] :where(input, select, textarea):not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]):not([data-bare-input]):not(.funnel-preview-canvas *) {
   background-color: rgba(255, 255, 255, 0.68) !important;
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
   border-color: rgba(255, 255, 255, 0.84) !important;
 }
 
@@ -1814,33 +1817,34 @@ html[data-site-theme="velvetmart"] nav.fixed.bottom-0 {
   background-color: rgba(59, 91, 219, 0.09);
 }
 
-/* 3. DARK MODE — Vivid Cosmos Aurora + Large Colorful Geometric SVG Pattern */
+/* 3. DARK MODE — Vivid Cosmos Aurora + Large Colorful Geometric SVG Pattern (Cover, No Repeat) */
 .admin-shell[data-admin-glass="on"][data-admin-mode="dark"] {
   background-color: #080C18;
   background-image:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='640' viewBox='0 0 640 640'%3E%3Cg fill='none'%3E%3Ccircle cx='130' cy='150' r='170' fill='%236366f1' fill-opacity='0.26'/%3E%3Ccircle cx='520' cy='120' r='155' fill='%23d946ef' fill-opacity='0.20'/%3E%3Ccircle cx='490' cy='510' r='180' fill='%2306b6d4' fill-opacity='0.22'/%3E%3Ccircle cx='140' cy='520' r='140' fill='%2310b981' fill-opacity='0.18'/%3E%3Cpath d='M-40 350 C 120 220, 280 460, 440 310 S 620 180, 680 300' stroke='%23818cf8' stroke-opacity='0.22' stroke-width='46' stroke-linecap='round'/%3E%3Crect x='255' y='200' width='150' height='150' rx='38' transform='rotate(28 330 275)' fill='%23ffffff' fill-opacity='0.05' stroke='%2338bdf8' stroke-opacity='0.22' stroke-width='3'/%3E%3C/g%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1440' height='900' viewBox='0 0 1440 900' preserveAspectRatio='xMidYMid slice'%3E%3Cg fill='none'%3E%3Ccircle cx='190' cy='190' r='270' fill='%236366f1' fill-opacity='0.28'/%3E%3Ccircle cx='1250' cy='150' r='250' fill='%23d946ef' fill-opacity='0.22'/%3E%3Ccircle cx='1160' cy='770' r='295' fill='%2306b6d4' fill-opacity='0.24'/%3E%3Ccircle cx='220' cy='780' r='225' fill='%2310b981' fill-opacity='0.20'/%3E%3Cpath d='M-80 510 C 260 280, 600 690, 940 420 S 1340 240, 1540 460' stroke='%23818cf8' stroke-opacity='0.24' stroke-width='78' stroke-linecap='round'/%3E%3Crect x='585' y='295' width='260' height='260' rx='66' transform='rotate(26 715 425)' fill='%23ffffff' fill-opacity='0.06' stroke='%2338bdf8' stroke-opacity='0.24' stroke-width='4'/%3E%3C/g%3E%3C/svg%3E"),
     radial-gradient(circle at 12% 14%, rgba(99, 102, 241, 0.42) 0%, transparent 44%),
     radial-gradient(circle at 88% 12%, rgba(217, 70, 239, 0.30) 0%, transparent 40%),
     radial-gradient(circle at 76% 86%, rgba(6, 182, 212, 0.34) 0%, transparent 44%),
     radial-gradient(circle at 20% 88%, rgba(16, 185, 129, 0.24) 0%, transparent 38%),
     linear-gradient(145deg, #080C18 0%, #0F172A 52%, #131229 100%);
-  background-size: 640px 640px, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%;
-  background-repeat: repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat;
+  background-size: cover, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%;
+  background-position: center, center, center, center, center, center;
+  background-repeat: no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat;
   background-attachment: fixed, fixed, fixed, fixed, fixed, fixed;
 }
 
 .admin-shell[data-admin-glass="on"][data-admin-mode="dark"] .admin-sidebar {
-  background-color: rgba(13, 20, 36, 0.62) !important;
-  -webkit-backdrop-filter: blur(22px) saturate(180%);
-  backdrop-filter: blur(22px) saturate(180%);
+  background-color: rgba(13, 20, 36, 0.58) !important;
+  -webkit-backdrop-filter: blur(30px) saturate(195%);
+  backdrop-filter: blur(30px) saturate(195%);
   border-right-color: rgba(255, 255, 255, 0.09) !important;
   box-shadow: 6px 0 32px rgba(0, 0, 0, 0.38);
 }
 
 .admin-shell[data-admin-glass="on"][data-admin-mode="dark"] .admin-header {
-  background-color: rgba(15, 23, 42, 0.56) !important;
-  -webkit-backdrop-filter: blur(20px) saturate(175%);
-  backdrop-filter: blur(20px) saturate(175%);
+  background-color: rgba(15, 23, 42, 0.54) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(190%);
+  backdrop-filter: blur(28px) saturate(190%);
   border-bottom-color: rgba(255, 255, 255, 0.09) !important;
   box-shadow: 0 4px 28px rgba(0, 0, 0, 0.32);
 }
@@ -1850,9 +1854,9 @@ html[data-site-theme="velvetmart"] nav.fixed.bottom-0 {
   .bg-white, .bg-white\/95, .bg-white\/90, .bg-white\/85, .bg-white\/80, .bg-white\/75, .bg-white\/70,
   .admin-mobile-bar
 ):not(.funnel-preview-canvas *):not(button):not(input):not(select):not(textarea):not(.admin-sidebar):not(.admin-header) {
-  background-color: rgba(18, 27, 46, 0.56) !important;
-  -webkit-backdrop-filter: blur(20px) saturate(175%);
-  backdrop-filter: blur(20px) saturate(175%);
+  background-color: rgba(18, 27, 46, 0.54) !important;
+  -webkit-backdrop-filter: blur(var(--adm-glass-blur)) saturate(var(--adm-glass-sat));
+  backdrop-filter: blur(var(--adm-glass-blur)) saturate(var(--adm-glass-sat));
   border-color: rgba(255, 255, 255, 0.11) !important;
   box-shadow:
     0 10px 34px rgba(0, 0, 0, 0.34),
@@ -1876,8 +1880,8 @@ html[data-site-theme="velvetmart"] nav.fixed.bottom-0 {
   .shadow-xl.bg-white, .shadow-2xl.bg-white, .shadow-lg.bg-white
 ):not(.funnel-preview-canvas *) {
   background-color: rgba(15, 23, 42, 0.78) !important;
-  -webkit-backdrop-filter: blur(24px) saturate(185%) !important;
-  backdrop-filter: blur(24px) saturate(185%) !important;
+  -webkit-backdrop-filter: blur(32px) saturate(195%) !important;
+  backdrop-filter: blur(32px) saturate(195%) !important;
   border-color: rgba(255, 255, 255, 0.14) !important;
   box-shadow:
     0 20px 46px rgba(0, 0, 0, 0.48),
@@ -1891,8 +1895,8 @@ html[data-site-theme="velvetmart"] nav.fixed.bottom-0 {
   a.bg-white
 ):not(.funnel-preview-canvas *) {
   background-color: rgba(255, 255, 255, 0.08) !important;
-  -webkit-backdrop-filter: blur(12px) saturate(165%);
-  backdrop-filter: blur(12px) saturate(165%);
+  -webkit-backdrop-filter: blur(16px) saturate(180%);
+  backdrop-filter: blur(16px) saturate(180%);
   border-color: rgba(255, 255, 255, 0.14) !important;
   box-shadow:
     0 2px 10px rgba(0, 0, 0, 0.22),
@@ -1915,15 +1919,15 @@ html[data-site-theme="velvetmart"] nav.fixed.bottom-0 {
 
 .admin-shell[data-admin-glass="on"][data-admin-mode="dark"] :where(input, select, textarea):not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]):not([data-bare-input]):not(.funnel-preview-canvas *) {
   background-color: rgba(15, 23, 42, 0.52) !important;
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
   border-color: rgba(255, 255, 255, 0.12) !important;
 }
 
 /* Smooth glass transition for buttons & header controls */
 .admin-shell[data-admin-glass="on"] .admin-header button:not(.animate-new-order-pill) {
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
 }
 
 @media (prefers-reduced-transparency: reduce) {
