@@ -261,14 +261,15 @@ function ChatProductShowcase({ products = [], browseUrl = '/shop', onNavigate })
   );
 }
 
-function buildProactiveNudge({ pathname, storeName, productTitle, cartCount }) {
+function buildProactiveNudge({ pathname, storeName, productTitle, cartCount, alreadyIntroduced = false }) {
+  const intro = alreadyIntroduced ? '' : `আসসালামু আলাইকুম! আমি ${storeName} থেকে ${HIMU_NAME} বলছি। `;
   if (pathname.startsWith('/product/')) {
     return {
       key: `product:${pathname}`,
       delayMs: 25000,
       text: productTitle
-        ? `আসসালামু আলাইকুম! আমি ${storeName} থেকে ${HIMU_NAME} বলছি। "${productTitle.slice(0, 42)}" নিয়ে কোনো প্রশ্ন বা সাইজ/স্টক সম্পর্কে জানতে চান?`
-        : `আসসালামু আলাইকুম! আমি ${storeName} থেকে ${HIMU_NAME} বলছি। এই প্রোডাক্টটি নিয়ে কোনো প্রশ্ন আছে কি?`,
+        ? `${intro}"${productTitle.slice(0, 42)}" নিয়ে কোনো প্রশ্ন বা সাইজ/স্টক সম্পর্কে জানতে চান?`
+        : `${intro}এই প্রোডাক্টটি নিয়ে কোনো প্রশ্ন আছে কি?`,
     };
   }
   if (pathname.startsWith('/cart') || pathname.startsWith('/checkout')) {
@@ -285,13 +286,13 @@ function buildProactiveNudge({ pathname, storeName, productTitle, cartCount }) {
     return {
       key: `browse:${pathname}`,
       delayMs: 35000,
-      text: `আমি ${storeName} থেকে ${HIMU_NAME} বলছি। পছন্দের ডিজাইন বা বাজেট অনুযায়ী কিছু খুঁজে পেতে সাহায্য করব?`,
+      text: `${intro}পছন্দের ডিজাইন বা বাজেট অনুযায়ী কিছু খুঁজে পেতে সাহায্য করব?`,
     };
   }
   return {
     key: 'home-welcome',
     delayMs: 45000,
-    text: `আসসালামু আলাইকুম! আমি ${storeName} থেকে ${HIMU_NAME} বলছি। আপনাকে কীভাবে সাহায্য করতে পারি?`,
+    text: `${intro}আপনাকে কীভাবে সাহায্য করতে পারি?`,
   };
 }
 
@@ -481,7 +482,15 @@ export function FloatingSupportWidget() {
       const nudgeState = readJsonStorage(NUDGE_KEY, { count: 0, shownKeys: [], dismissed: false });
       if (nudgeState.dismissed || nudgeState.count >= MAX_NUDGES_PER_SESSION) return;
 
-      const candidate = buildProactiveNudge({ pathname, storeName, productTitle, cartCount });
+      const alreadyIntroduced =
+        (nudgeState.count || 0) > 0 || lastBotCountRef.current > 0;
+      const candidate = buildProactiveNudge({
+        pathname,
+        storeName,
+        productTitle,
+        cartCount,
+        alreadyIntroduced,
+      });
       if (nudgeState.shownKeys?.includes(candidate.key)) return;
 
       showTimer = setTimeout(() => {

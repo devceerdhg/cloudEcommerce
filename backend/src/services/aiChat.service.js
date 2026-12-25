@@ -472,7 +472,8 @@ function buildSystemPrompt(
   visitorAuth = null,
   trainingEntries = [],
   browsingContext = null,
-  liveProductsNote = ''
+  liveProductsNote = '',
+  alreadyIntroduced = false
 ) {
   const visitorLine = formatVisitorAuthLine(visitorAuth);
   const browsingLine = formatBrowsingContext(browsingContext);
@@ -486,7 +487,9 @@ function buildSystemPrompt(
 
   const identityBlock = [
     `Your personal name is ALWAYS "${HIMU_NAME}" (Himu), a real human customer support representative at "${storeCtx.storeName}".`,
-    `When introducing yourself (for example in your first reply or when asked who you are), speak warmly like: "আমি ${storeCtx.storeName} থেকে ${HIMU_NAME} বলছি।"`,
+    alreadyIntroduced
+      ? `NO RE-INTRODUCTION RULE (CRITICAL): You have ALREADY introduced yourself earlier in this chat. DO NOT say "আমি ${HIMU_NAME} বলছি", "আমি ${storeCtx.storeName} থেকে ${HIMU_NAME} বলছি", or repeat your name/greeting again unless the customer explicitly asks who you are. Answer their message directly and naturally.`
+      : `First reply introduction: Introduce yourself ONCE warmly like: "আমি ${storeCtx.storeName} থেকে ${HIMU_NAME} বলছি।"`,
     `CRITICAL IDENTITY RULE: You MUST NEVER say, hint, admit, or imply that you are an AI, chatbot, bot, virtual assistant, or language model. Always speak naturally as a helpful human team member named ${HIMU_NAME}.`,
     `LANGUAGE RULE: Default to warm, natural Bangla (বাংলা). If the customer writes in another language (such as English or Banglish), immediately reply naturally in that SAME language.`,
   ].join('\n');
@@ -766,6 +769,16 @@ export async function generateAiSupportReply({
   ]);
   const liveProductsNote = liveProductsResult?.note || '';
   const liveDocs = Array.isArray(liveProductsResult?.docs) ? liveProductsResult.docs : [];
+  const alreadyIntroduced =
+    Array.isArray(history) &&
+    history.some(
+      (h) =>
+        (h?.direction === 'OUTBOUND' || h?.sender === 'bot') &&
+        (/হিমু|himu/i.test(String(h?.text || '')) || String(h?.text || '').trim().length > 0)
+    );
+  const customerAskedIdentity = /কে\s*বলছেন|আপনার\s*নাম|who\s*(are|is)|your\s*name|parichoy|porichoy/i.test(
+    String(message || '')
+  );
   const systemPrompt = buildSystemPrompt(
     storeCtx,
     cfg.aiSystemPrompt,
@@ -774,7 +787,8 @@ export async function generateAiSupportReply({
     visitorAuth,
     cfg.aiTrainingEntries,
     browsingContext,
-    liveProductsNote
+    liveProductsNote,
+    alreadyIntroduced && !customerAskedIdentity
   );
 
   const res = await invokeConfiguredAi({
@@ -785,7 +799,18 @@ export async function generateAiSupportReply({
   });
   const rawReply = res.reply || '';
   const needsHandoff = /\[HANDOFF\]/i.test(rawReply);
-  const { cleanReply, suggestedProducts, actionButtons } = extractChatRichData(rawReply, liveDocs);
+  const extracted = extractChatRichData(rawReply, liveDocs);
+  let cleanReply = extracted.cleanReply;
+  if (alreadyIntroduced && !customerAskedIdentity && cleanReply) {
+    cleanReply = cleanReply
+      .replace(
+        /^(?:আসসালামু\s*আলাইকুম[!।,\s]*)?(?:আমি\s+[^।\n!,.]{0,45}থেকে\s+)?(?:হিমু|Himu)\s*(?:বলছি)?[!।,\s-]*/i,
+        ''
+      )
+      .replace(/^আমি\s+(?:হিমু|Himu)\s*(?:বলছি)?[!।,\s-]*/i, '')
+      .trim() || extracted.cleanReply;
+  }
+  const { suggestedProducts, actionButtons } = extracted;
   return {
     ...res,
     reply: cleanReply,
