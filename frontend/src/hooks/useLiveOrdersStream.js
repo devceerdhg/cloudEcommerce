@@ -19,10 +19,12 @@ function matchesOrderQueryKey(queryKey, order) {
   const statusFilter = queryKey[2] || '';
   const paymentStatusFilter = queryKey[3] || '';
   const paymentMethodFilter = queryKey[4] || '';
-  const sortField = queryKey[5] || 'createdAt';
-  const sortDir = queryKey[6] || 'desc';
-  const search = queryKey[7] || '';
-  const page = Number(queryKey[8] || 1);
+  const dateFrom = queryKey[5] || '';
+  const dateTo = queryKey[6] || '';
+  const sortField = queryKey[7] || 'createdAt';
+  const sortDir = queryKey[8] || 'desc';
+  const search = queryKey[9] || '';
+  const page = Number(queryKey[10] || 1);
 
   if (page !== 1) return false;
   if (sortField !== 'createdAt' || sortDir !== 'desc') return false;
@@ -30,6 +32,19 @@ function matchesOrderQueryKey(queryKey, order) {
   if (statusFilter && order.orderStatus !== statusFilter) return false;
   if (paymentStatusFilter && order.paymentStatus !== paymentStatusFilter) return false;
   if (paymentMethodFilter && order.paymentMethod !== paymentMethodFilter) return false;
+
+  const orderTime = order.createdAt ? new Date(order.createdAt).getTime() : Date.now();
+  if (dateFrom) {
+    const fromTime = new Date(dateFrom).getTime();
+    if (!Number.isNaN(fromTime) && orderTime < fromTime) return false;
+  }
+  if (dateTo) {
+    const toDate = new Date(dateTo);
+    if (String(dateTo).length === 16) toDate.setSeconds(59, 999);
+    const toTime = toDate.getTime();
+    if (!Number.isNaN(toTime) && orderTime > toTime) return false;
+  }
+
   return true;
 }
 
@@ -111,7 +126,15 @@ export function useLiveOrdersStream(enabled = false) {
         const res = await adminApi.getUnreadOrders();
         if (disposed) return;
         const unread = Array.isArray(res?.orders) ? res.orders : [];
+        const prevIds = new Set(
+          (useLiveOrdersStore.getState().unreadOrders || []).map((o) => String(o._id || o))
+        );
+        const hasNewUnread = unread.some((o) => !prevIds.has(String(o._id)));
         useLiveOrdersStore.getState().hydrateUnread(unread);
+        if (hasNewUnread) {
+          queryClient.invalidateQueries({ queryKey: ['admin', 'orders'] });
+          queryClient.invalidateQueries({ queryKey: ['admin', 'analytics'] });
+        }
       } catch {
         // ignore transient sync failure
       }
