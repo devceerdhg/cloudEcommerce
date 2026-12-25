@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { SoftphoneWidget } from '../../features/admin/components/SoftphoneWidget';
 import { WpSyncFloatingStatus } from './WpSyncFloatingStatus';
@@ -625,6 +625,16 @@ export function AdminLayout() {
   const [hoveredTip, setHoveredTip] = useState(null);
   const [tipVisible, setTipVisible] = useState(false);
   const tipHideTimerRef = useRef(null);
+  const asideRef = useRef(null);
+  const waveMeasureRef = useRef(null);
+  const [sidebarHeight, setSidebarHeight] = useState(() =>
+    typeof window !== 'undefined' ? window.innerHeight : 1000
+  );
+  const [measuredWaveW, setMeasuredWaveW] = useState(140);
+  const [waveAnim, setWaveAnim] = useState({ y: 200, extent: 0 });
+  const waveAnimRef = useRef({ y: 200, extent: 0 });
+  const waveTargetRef = useRef({ y: 200, extent: 0 });
+  const waveRafRef = useRef(null);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
     try {
       return localStorage.getItem('shopbd_admin_sidebar_collapsed') === '1';
@@ -634,6 +644,13 @@ export function AdminLayout() {
   });
   const toggleSidebarCollapsed = () => {
     if (tipHideTimerRef.current) clearTimeout(tipHideTimerRef.current);
+    if (waveRafRef.current) {
+      cancelAnimationFrame(waveRafRef.current);
+      waveRafRef.current = null;
+    }
+    waveAnimRef.current = { y: 200, extent: 0 };
+    waveTargetRef.current = { y: 200, extent: 0 };
+    setWaveAnim({ y: 200, extent: 0 });
     setTipVisible(false);
     setHoveredTip(null);
     setSidebarCollapsed((prev) => {
@@ -652,8 +669,9 @@ export function AdminLayout() {
       tipHideTimerRef.current = null;
     }
     const rect = e.currentTarget.getBoundingClientRect();
-    const aside = e.currentTarget.closest('aside');
-    const asideRight = aside ? aside.getBoundingClientRect().right : rect.right + 12;
+    const aside = asideRef.current || e.currentTarget.closest('aside');
+    const asideTop = aside ? aside.getBoundingClientRect().top : 0;
+    const relTop = rect.top - asideTop + rect.height / 2;
     setHoveredTip({
       label,
       Icon: meta.Icon || null,
@@ -662,10 +680,7 @@ export function AdminLayout() {
       isWarning: Boolean(meta.isWarning),
       isUpdate: Boolean(meta.isUpdate),
       hasLiveDot: Boolean(meta.hasLiveDot),
-      top: rect.top + rect.height / 2,
-      left: Math.round(asideRight - 1),
-      notchOffset: 0,
-      height: 44,
+      top: relTop,
     });
     setTipVisible(true);
   };
@@ -679,6 +694,75 @@ export function AdminLayout() {
     if (tipHideTimerRef.current) clearTimeout(tipHideTimerRef.current);
     setTipVisible(false);
   };
+
+  useEffect(() => {
+    if (!sidebarCollapsed) return undefined;
+    const updateH = () => {
+      const h = asideRef.current?.clientHeight || window.innerHeight || 1000;
+      setSidebarHeight(h);
+    };
+    updateH();
+    let ro;
+    if (typeof ResizeObserver !== 'undefined' && asideRef.current) {
+      ro = new ResizeObserver(updateH);
+      ro.observe(asideRef.current);
+    }
+    window.addEventListener('resize', updateH);
+    return () => {
+      if (ro) ro.disconnect();
+      window.removeEventListener('resize', updateH);
+    };
+  }, [sidebarCollapsed]);
+
+  useLayoutEffect(() => {
+    if (!sidebarCollapsed || !hoveredTip || !waveMeasureRef.current) return;
+    const w = Math.max(76, Math.ceil(waveMeasureRef.current.getBoundingClientRect().width));
+    setMeasuredWaveW(w);
+  }, [sidebarCollapsed, hoveredTip?.label, hoveredTip?.badgeVal, hoveredTip?.hasLiveDot]);
+
+  useEffect(() => {
+    if (!sidebarCollapsed) return undefined;
+    const targetExtent = tipVisible && hoveredTip ? measuredWaveW : 0;
+    const targetY = hoveredTip ? hoveredTip.top : waveAnimRef.current.y;
+    if (waveAnimRef.current.extent < 1 && targetExtent > 0 && hoveredTip) {
+      waveAnimRef.current.y = hoveredTip.top;
+    }
+    waveTargetRef.current = { y: targetY, extent: targetExtent };
+
+    let lastTs = performance.now();
+    const tick = (now) => {
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastTs) / 1000));
+      lastTs = now;
+      const cur = waveAnimRef.current;
+      const tgt = waveTargetRef.current;
+      const yFactor = 1 - Math.exp(-22 * dt);
+      const extFactor = 1 - Math.exp(-24 * dt);
+      const nextY = cur.y + (tgt.y - cur.y) * yFactor;
+      const nextExt = cur.extent + (tgt.extent - cur.extent) * extFactor;
+      const done =
+        Math.abs(tgt.y - nextY) < 0.25 && Math.abs(tgt.extent - nextExt) < 0.35;
+      const finalY = done ? tgt.y : nextY;
+      const finalExt = done ? tgt.extent : Math.max(0, nextExt);
+      waveAnimRef.current = { y: finalY, extent: finalExt };
+      setWaveAnim({ y: finalY, extent: finalExt });
+      if (!done) {
+        waveRafRef.current = requestAnimationFrame(tick);
+      } else {
+        waveRafRef.current = null;
+      }
+    };
+
+    if (!waveRafRef.current) {
+      lastTs = performance.now();
+      waveRafRef.current = requestAnimationFrame(tick);
+    }
+    return () => {
+      if (waveRafRef.current) {
+        cancelAnimationFrame(waveRafRef.current);
+        waveRafRef.current = null;
+      }
+    };
+  }, [sidebarCollapsed, tipVisible, hoveredTip, measuredWaveW]);
   const [commandOpen, setCommandOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [commandQuery, setCommandQuery] = useState('');
@@ -927,9 +1011,10 @@ export function AdminLayout() {
 
   const renderSidebar = (isCompact = false) => (
     <div
-      className="admin-sidebar flex h-full flex-col border-r"
+      data-compact={isCompact ? 'true' : undefined}
+      className={`admin-sidebar relative z-10 flex h-full flex-col ${isCompact ? '' : 'border-r'}`}
       style={{
-        backgroundColor: admColors.sidebarColor,
+        backgroundColor: isCompact ? 'transparent' : admColors.sidebarColor,
         color: admColors.sidebarTextColor,
       }}
     >
@@ -1311,122 +1396,176 @@ export function AdminLayout() {
     >
       {/* Desktop Sidebar */}
       <aside
-        className={`hidden shrink-0 transition-[width] duration-200 lg:sticky lg:top-0 lg:block lg:h-screen ${
+        ref={asideRef}
+        className={`relative hidden shrink-0 transition-[width] duration-200 lg:sticky lg:top-0 lg:z-40 lg:block lg:h-screen ${
           sidebarCollapsed ? 'w-[72px]' : 'w-[268px]'
         }`}
       >
+        {/* Unified Single-Surface Frosted Glass / Solid Backdrop + Continuous Wave Border for Collapsed Sidebar */}
+        {sidebarCollapsed && (() => {
+          const glassOn = adminTheme.glassmorphism !== false;
+          const S = 72;
+          const H = Math.max(240, sidebarHeight);
+          const P = waveAnim.extent;
+          const surfaceW = Math.max(S + 8, Math.ceil(S + Math.max(P, measuredWaveW) + 28));
+          const tabText = isDarkSidebar ? '#F8FAFC' : admColors.sidebarTextColor || '#0F172A';
+          const edgeBorder = glassOn
+            ? isDarkSidebar
+              ? 'rgba(255, 255, 255, 0.14)'
+              : 'rgba(255, 255, 255, 0.85)'
+            : isDarkSidebar
+              ? 'rgba(255, 255, 255, 0.10)'
+              : admColors.borderColor || '#E2E8F0';
+
+          let fillPath;
+          let strokePath;
+          const Sb = S - 0.5;
+          if (P < 0.6) {
+            fillPath = `M 0,0 L ${S},0 L ${S},${H} L 0,${H} Z`;
+            strokePath = `M ${Sb},0 L ${Sb},${H}`;
+          } else {
+            const t = Math.min(1, P / 40);
+            const hh = Math.min(20, P * 0.5);
+            const r = hh;
+            const avail = Math.max(0, P - r);
+            const fh = 20 * t;
+            const filletRun = Math.min(24 * t, avail);
+            const fx = S + filletRun;
+            const cx = S + filletRun * 0.42;
+            const rx = S + avail;
+            const yc = Math.max(hh + fh + 2, Math.min(H - hh - fh - 2, waveAnim.y));
+            const y0 = yc - hh - fh;
+            const y1 = yc - hh;
+            const y2 = yc + hh;
+            const y3 = yc + hh + fh;
+
+            fillPath = [
+              `M 0,0`,
+              `L ${S},0`,
+              `L ${S},${y0.toFixed(2)}`,
+              `C ${S},${(y0 + fh * 0.55).toFixed(2)} ${cx.toFixed(2)},${y1.toFixed(2)} ${fx.toFixed(2)},${y1.toFixed(2)}`,
+              `L ${rx.toFixed(2)},${y1.toFixed(2)}`,
+              `A ${r.toFixed(2)},${r.toFixed(2)} 0 0 1 ${rx.toFixed(2)},${y2.toFixed(2)}`,
+              `L ${fx.toFixed(2)},${y2.toFixed(2)}`,
+              `C ${cx.toFixed(2)},${y2.toFixed(2)} ${S},${(y3 - fh * 0.55).toFixed(2)} ${S},${y3.toFixed(2)}`,
+              `L ${S},${H}`,
+              `L 0,${H} Z`,
+            ].join(' ');
+
+            const rs = Math.max(0.5, hh - 0.5);
+            const y1s = yc - rs;
+            const y2s = yc + rs;
+            const rxs = Math.max(Sb, S + P - 0.5 - rs);
+            const fxs = Math.min(rxs, Sb + filletRun);
+            const cxs = Sb + (fxs - Sb) * 0.42;
+
+            strokePath = [
+              `M ${Sb},0`,
+              `L ${Sb},${y0.toFixed(2)}`,
+              `C ${Sb},${(y0 + fh * 0.55).toFixed(2)} ${cxs.toFixed(2)},${y1s.toFixed(2)} ${fxs.toFixed(2)},${y1s.toFixed(2)}`,
+              `L ${rxs.toFixed(2)},${y1s.toFixed(2)}`,
+              `A ${rs.toFixed(2)},${rs.toFixed(2)} 0 0 1 ${rxs.toFixed(2)},${y2s.toFixed(2)}`,
+              `L ${fxs.toFixed(2)},${y2s.toFixed(2)}`,
+              `C ${cxs.toFixed(2)},${y2s.toFixed(2)} ${Sb},${(y3 - fh * 0.55).toFixed(2)} ${Sb},${y3.toFixed(2)}`,
+              `L ${Sb},${H}`,
+            ].join(' ');
+          }
+
+          const labelOpacity =
+            measuredWaveW > 0
+              ? Math.max(0, Math.min(1, (P - measuredWaveW * 0.35) / (measuredWaveW * 0.5)))
+              : 0;
+
+          return (
+            <>
+              <div
+                aria-hidden="true"
+                className="admin-sidebar-surface pointer-events-none absolute top-0 left-0 z-0 h-full"
+                style={{
+                  width: `${surfaceW}px`,
+                  backgroundColor: admColors.sidebarColor,
+                  clipPath: `path('${fillPath}')`,
+                  WebkitClipPath: `path('${fillPath}')`,
+                }}
+              />
+              <svg
+                aria-hidden="true"
+                width={surfaceW}
+                height={H}
+                viewBox={`0 0 ${surfaceW} ${H}`}
+                className="pointer-events-none absolute top-0 left-0 z-20"
+              >
+                <path
+                  d={strokePath}
+                  fill="none"
+                  stroke={isDarkSidebar ? 'rgba(0, 0, 0, 0.28)' : 'rgba(15, 23, 42, 0.055)'}
+                  strokeWidth="3"
+                />
+                <path d={strokePath} fill="none" stroke={edgeBorder} strokeWidth="1" />
+              </svg>
+
+              {/* Offscreen width measurer */}
+              {hoveredTip && (
+                <div
+                  ref={waveMeasureRef}
+                  aria-hidden="true"
+                  className="pointer-events-none invisible fixed -top-96 -left-96 flex h-10 items-center gap-2 pl-3 pr-4.5"
+                >
+                  <span className="whitespace-nowrap text-[13px] font-medium tracking-tight">
+                    {hoveredTip.label}
+                  </span>
+                  {hoveredTip.hasLiveDot && <span className="h-2 w-2 rounded-full" />}
+                  {hoveredTip.badgeVal > 0 && (
+                    <span className="rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums">
+                      {hoveredTip.badgeVal}
+                    </span>
+                  )}
+                </div>
+              )}
+
+              {/* Seamless floating text inside the unified glass wave */}
+              {hoveredTip && P > 6 && (
+                <div
+                  className="pointer-events-none absolute z-20 flex h-10 items-center gap-2 pl-3 pr-4.5"
+                  style={{
+                    left: `${S}px`,
+                    top: `${waveAnim.y}px`,
+                    color: tabText,
+                    opacity: labelOpacity,
+                    transform: `translate3d(${(1 - labelOpacity) * -6}px, -50%, 0)`,
+                  }}
+                >
+                  <span className="whitespace-nowrap text-[13px] font-medium tracking-tight">
+                    {hoveredTip.label}
+                  </span>
+                  {hoveredTip.hasLiveDot && (
+                    <span className="h-2 w-2 rounded-full bg-emerald-400" />
+                  )}
+                  {hoveredTip.badgeVal > 0 && (
+                    <span
+                      className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums ${
+                        hoveredTip.isUpdate
+                          ? 'bg-emerald-500 text-white'
+                          : hoveredTip.isWarning
+                            ? isDarkSidebar
+                              ? 'bg-amber-400 text-slate-900'
+                              : 'bg-amber-100 text-amber-800'
+                            : isDarkSidebar
+                              ? 'bg-white/20 text-white'
+                              : 'bg-indigo-100 text-indigo-700'
+                      }`}
+                    >
+                      {hoveredTip.badgeVal}
+                    </span>
+                  )}
+                </div>
+              )}
+            </>
+          );
+        })()}
+
         {renderSidebar(sidebarCollapsed)}
       </aside>
-
-      {/* Clean Seamless Outward Wave Label for Collapsed Desktop Sidebar */}
-      {sidebarCollapsed && hoveredTip && (() => {
-        const glassOn = adminTheme.glassmorphism !== false;
-        const tabBg = glassOn
-          ? adminTheme.mode === 'dark'
-            ? 'rgba(13, 20, 36, 0.72)'
-            : adminTheme.mode === 'semi-dark'
-              ? 'rgba(15, 23, 42, 0.80)'
-              : 'rgba(255, 255, 255, 0.68)'
-          : admColors.sidebarColor || (isDarkSidebar ? '#0B1120' : '#FFFFFF');
-        const tabText = isDarkSidebar ? '#F8FAFC' : admColors.sidebarTextColor || '#0F172A';
-        const edgeBorder = glassOn
-          ? isDarkSidebar
-            ? 'rgba(255, 255, 255, 0.14)'
-            : 'rgba(255, 255, 255, 0.85)'
-          : isDarkSidebar
-            ? 'rgba(255,255,255,0.12)'
-            : admColors.borderColor || '#E2E8F0';
-        return (
-          <div
-            className="admin-wave-tab pointer-events-none fixed z-[80] hidden items-center lg:flex"
-            style={{
-              top: `${hoveredTip.top}px`,
-              left: `${hoveredTip.left}px`,
-              height: '40px',
-              opacity: tipVisible ? 1 : 0,
-              transform: `translateY(-50%) scaleX(${tipVisible ? 1 : 0.85})`,
-              transformOrigin: 'left center',
-            }}
-          >
-            {/* Top bezier curve seamlessly continuing sidebar right border */}
-            <svg
-              aria-hidden="true"
-              width="24"
-              height="20"
-              viewBox="0 0 24 20"
-              className="pointer-events-none absolute -top-[19px] left-0 z-10"
-            >
-              <path d="M 0,0 C 0,11 10,20 24,20 L 0,20 Z" fill={tabBg} />
-              <path
-                d="M 0,0 C 0,11 10,20 24,20"
-                fill="none"
-                stroke={edgeBorder}
-                strokeWidth="1"
-              />
-            </svg>
-            {/* Bottom bezier curve seamlessly continuing sidebar right border */}
-            <svg
-              aria-hidden="true"
-              width="24"
-              height="20"
-              viewBox="0 0 24 20"
-              className="pointer-events-none absolute -bottom-[19px] left-0 z-10"
-            >
-              <path d="M 0,20 C 0,9 10,0 24,0 L 0,0 Z" fill={tabBg} />
-              <path
-                d="M 0,20 C 0,9 10,0 24,0"
-                fill="none"
-                stroke={edgeBorder}
-                strokeWidth="1"
-              />
-            </svg>
-            {/* Seamless right-protruding tab (flat left flush with sidebar edge) */}
-            <div
-              className="admin-wave-pill relative flex h-full items-center gap-2 rounded-r-full pl-3 pr-4"
-              style={{
-                backgroundColor: tabBg,
-                color: tabText,
-                borderTop: `1px solid ${edgeBorder}`,
-                borderRight: `1px solid ${edgeBorder}`,
-                borderBottom: `1px solid ${edgeBorder}`,
-                ...(glassOn
-                  ? {
-                      backdropFilter: 'blur(28px) saturate(190%)',
-                      WebkitBackdropFilter: 'blur(28px) saturate(190%)',
-                      boxShadow: isDarkSidebar
-                        ? '8px 4px 24px rgba(0, 0, 0, 0.32)'
-                        : '8px 4px 24px rgba(15, 23, 42, 0.08)',
-                    }
-                  : {}),
-              }}
-            >
-              <span className="whitespace-nowrap text-[13px] font-medium tracking-tight">
-                {hoveredTip.label}
-              </span>
-              {hoveredTip.hasLiveDot && (
-                <span className="h-2 w-2 rounded-full bg-emerald-400" />
-              )}
-              {hoveredTip.badgeVal > 0 && (
-                <span
-                  className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums ${
-                    hoveredTip.isUpdate
-                      ? 'bg-emerald-500 text-white'
-                      : hoveredTip.isWarning
-                        ? isDarkSidebar
-                          ? 'bg-amber-400 text-slate-900'
-                          : 'bg-amber-100 text-amber-800'
-                        : isDarkSidebar
-                          ? 'bg-white/20 text-white'
-                          : 'bg-indigo-100 text-indigo-700'
-                  }`}
-                >
-                  {hoveredTip.badgeVal}
-                </span>
-              )}
-            </div>
-          </div>
-        );
-      })()}
 
       {/* Mobile Sidebar Drawer */}
       {sidebarOpen && (

@@ -1615,7 +1615,8 @@ html[data-site-theme="velvetmart"] nav.fixed.bottom-0 {
   background-attachment: fixed, fixed, fixed, fixed, fixed, fixed;
 }
 
-.admin-shell[data-admin-glass="on"][data-admin-mode="light"] .admin-sidebar {
+.admin-shell[data-admin-glass="on"][data-admin-mode="light"] .admin-sidebar:not([data-compact="true"]),
+.admin-shell[data-admin-glass="on"][data-admin-mode="light"] .admin-sidebar-surface {
   background-color: rgba(255, 255, 255, 0.54) !important;
   -webkit-backdrop-filter: blur(30px) saturate(190%);
   backdrop-filter: blur(30px) saturate(190%);
@@ -1726,7 +1727,8 @@ html[data-site-theme="velvetmart"] nav.fixed.bottom-0 {
   background-attachment: fixed, fixed, fixed, fixed, fixed, fixed;
 }
 
-.admin-shell[data-admin-glass="on"][data-admin-mode="semi-dark"] .admin-sidebar {
+.admin-shell[data-admin-glass="on"][data-admin-mode="semi-dark"] .admin-sidebar:not([data-compact="true"]),
+.admin-shell[data-admin-glass="on"][data-admin-mode="semi-dark"] .admin-sidebar-surface {
   background: linear-gradient(180deg, rgba(15, 23, 42, 0.76) 0%, rgba(17, 24, 39, 0.70) 100%) !important;
   -webkit-backdrop-filter: blur(30px) saturate(195%);
   backdrop-filter: blur(30px) saturate(195%);
@@ -1833,7 +1835,8 @@ html[data-site-theme="velvetmart"] nav.fixed.bottom-0 {
   background-attachment: fixed, fixed, fixed, fixed, fixed, fixed;
 }
 
-.admin-shell[data-admin-glass="on"][data-admin-mode="dark"] .admin-sidebar {
+.admin-shell[data-admin-glass="on"][data-admin-mode="dark"] .admin-sidebar:not([data-compact="true"]),
+.admin-shell[data-admin-glass="on"][data-admin-mode="dark"] .admin-sidebar-surface {
   background-color: rgba(13, 20, 36, 0.58) !important;
   -webkit-backdrop-filter: blur(30px) saturate(195%);
   backdrop-filter: blur(30px) saturate(195%);
@@ -1932,6 +1935,7 @@ html[data-site-theme="velvetmart"] nav.fixed.bottom-0 {
 
 @media (prefers-reduced-transparency: reduce) {
   .admin-shell[data-admin-glass="on"] .admin-sidebar,
+  .admin-shell[data-admin-glass="on"] .admin-sidebar-surface,
   .admin-shell[data-admin-glass="on"] .admin-header,
   .admin-shell[data-admin-glass="on"] .admin-main :where(.bg-white) {
     -webkit-backdrop-filter: none !important;
