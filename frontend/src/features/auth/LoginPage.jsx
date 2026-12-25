@@ -540,6 +540,73 @@ export function LoginPage() {
     );
   }
 
+  // Rose Editorial Boutique: 3 selectable custom Auth designs
+  if (isRose) {
+    const authStyle = def.authLayoutStyle || 'split-editorial';
+    const sideBadge = def.authSideBadge || meta.brandLabel;
+    const sideTagline = def.authSideTagline || meta.tagline;
+    const loginImg = def.authLoginImage || meta.loginImage;
+
+    if (authStyle === 'centered-minimal') {
+      return (
+        <div className="mx-auto max-w-md overflow-hidden rounded-3xl border border-line bg-white shadow-[0_18px_48px_-28px_rgba(31,23,26,0.18)]">
+          <div className="h-1.5 w-full bg-gradient-to-r from-ink via-rose-brand to-rose-deep" />
+          <div className="p-7 sm:p-10">{formInner}</div>
+        </div>
+      );
+    }
+
+    if (authStyle === 'hero-banner') {
+      return (
+        <div className="mx-auto max-w-lg overflow-hidden rounded-3xl border border-line bg-white shadow-[0_22px_54px_-28px_rgba(31,23,26,0.24)]">
+          <div className="relative overflow-hidden bg-gradient-to-br from-ink via-ink to-rose-deep px-7 py-7 text-white sm:px-9">
+            {def.authLoginImage && (
+              <img
+                loading="lazy"
+                decoding="async"
+                src={def.authLoginImage}
+                alt={meta.brandLabel}
+                className="absolute inset-0 h-full w-full object-cover opacity-25"
+              />
+            )}
+            <div className="pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full bg-white/10 blur-2xl" />
+            <div className="relative space-y-1.5">
+              <span className="inline-block rounded-full bg-white/15 px-3 py-0.5 text-[10px] font-bold uppercase tracking-[0.2em] text-white backdrop-blur-xs">
+                {sideBadge}
+              </span>
+              <p className="font-serif text-xl font-medium leading-snug text-white">
+                {sideTagline}
+              </p>
+            </div>
+          </div>
+          <div className="p-7 sm:p-9">{formInner}</div>
+        </div>
+      );
+    }
+
+    return (
+      <div className={`mx-auto grid max-w-4xl overflow-hidden md:grid-cols-12 ${meta.cardClass}`}>
+        <div className="relative hidden md:col-span-5 md:block">
+          <img
+            loading="lazy"
+            decoding="async"
+            src={loginImg}
+            alt={meta.brandLabel}
+            className="h-full w-full object-cover"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-ink/80 via-ink/20 to-transparent" />
+          <div className="absolute bottom-6 left-6 right-6 text-white">
+            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/85">
+              {sideBadge}
+            </p>
+            <p className="mt-2 font-serif text-xl font-medium">{sideTagline}</p>
+          </div>
+        </div>
+        <div className="p-7 sm:p-10 md:col-span-7">{formInner}</div>
+      </div>
+    );
+  }
+
   // Standard split layouts (Default, Marketplace, Fashion, Organic, Citrus)
   const overlayClass = isFashion
     ? 'bg-gradient-to-t from-black/90 via-black/40 to-transparent'

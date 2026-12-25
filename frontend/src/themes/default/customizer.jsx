@@ -40,6 +40,7 @@ const TABS = [
   { id: 'checkout', label: 'Checkout' },
   { id: 'thankyou', label: 'Thank You' },
   { id: 'wishlist', label: 'Wishlist' },
+  { id: 'account', label: 'Account' },
   { id: 'auth', label: 'Auth' },
 ];
 
@@ -1904,12 +1905,141 @@ export default function RoseEditorialCustomizer() {
         </div>
       )}
 
+      {/* ==================== ACCOUNT ==================== */}
+      {tab === 'account' && (
+        <div className="space-y-3.5">
+          <SectionCard title="User Account Page Design">
+            <div className="space-y-1.5">
+              {[
+                {
+                  id: 'sidebar-hero',
+                  name: '1. Editorial Hero + Sidebar',
+                  desc: 'Light editorial profile header, KPI cards & sticky left navigation',
+                },
+                {
+                  id: 'top-tabs',
+                  name: '2. Centered Profile + Top Pill Tabs',
+                  desc: 'Centered avatar header with horizontal pill tabs & full-width view',
+                },
+                {
+                  id: 'gradient-dashboard',
+                  name: '3. Boutique Gradient Dashboard',
+                  desc: 'Dark-rose gradient hero banner with frosted KPI cards & sidebar',
+                },
+              ].map((opt) => {
+                const active = (cfg.accountLayoutStyle || 'sidebar-hero') === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => upd({ accountLayoutStyle: opt.id })}
+                    className={`w-full rounded-xl border px-3 py-2.5 text-left transition ${
+                      active
+                        ? 'border-slate-900 bg-slate-900 text-white shadow-xs'
+                        : 'border-slate-200 bg-white text-slate-800 hover:border-slate-300 hover:bg-slate-50'
+                    }`}
+                  >
+                    <p className="text-[11.5px] font-bold">{opt.name}</p>
+                    <p className={`mt-0.5 text-[10px] ${active ? 'text-white/80' : 'text-slate-500'}`}>
+                      {opt.desc}
+                    </p>
+                  </button>
+                );
+              })}
+            </div>
+          </SectionCard>
+
+          <SectionCard title="Account Options & Text">
+            <ToggleRow
+              label="Show KPI Summary Strip"
+              hint="Total Orders, Active Orders, Spent & Wishlist"
+              checked={cfg.accountShowKpiStrip !== false}
+              onChange={(v) => upd({ accountShowKpiStrip: v })}
+            />
+            <ToggleRow
+              label="Show Sidebar Quick Links"
+              hint="Continue Shopping & View Cart links"
+              checked={cfg.accountShowQuickLinks !== false}
+              onChange={(v) => upd({ accountShowQuickLinks: v })}
+            />
+            <TextField
+              label="Eyebrow Label"
+              value={cfg.accountEyebrow}
+              placeholder="Uses Store Name · Member Account"
+              onChange={(v) => upd({ accountEyebrow: v })}
+            />
+            <TextField
+              label="Welcome Prefix (Optional)"
+              value={cfg.accountWelcomePrefix}
+              placeholder="e.g. Welcome back,"
+              onChange={(v) => upd({ accountWelcomePrefix: v })}
+            />
+          </SectionCard>
+        </div>
+      )}
+
       {/* ==================== AUTH ==================== */}
       {tab === 'auth' && (
         <div className="space-y-3.5">
+          <SectionCard title="Auth Pages Design Style (Login & Register)">
+            <div className="space-y-1.5">
+              {[
+                {
+                  id: 'split-editorial',
+                  name: '1. Editorial Split Card',
+                  desc: '2-column split card with full-height photo panel & form',
+                },
+                {
+                  id: 'centered-minimal',
+                  name: '2. Minimal Centered Luxe',
+                  desc: 'Distraction-free centered card with rosewood top accent line',
+                },
+                {
+                  id: 'hero-banner',
+                  name: '3. Gradient Banner Card',
+                  desc: 'Single-column card topped with dark-rose banner & optional photo',
+                },
+              ].map((opt) => {
+                const active = (cfg.authLayoutStyle || 'split-editorial') === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => upd({ authLayoutStyle: opt.id })}
+                    className={`w-full rounded-xl border px-3 py-2.5 text-left transition ${
+                      active
+                        ? 'border-slate-900 bg-slate-900 text-white shadow-xs'
+                        : 'border-slate-200 bg-white text-slate-800 hover:border-slate-300 hover:bg-slate-50'
+                    }`}
+                  >
+                    <p className="text-[11.5px] font-bold">{opt.name}</p>
+                    <p className={`mt-0.5 text-[10px] ${active ? 'text-white/80' : 'text-slate-500'}`}>
+                      {opt.desc}
+                    </p>
+                  </button>
+                );
+              })}
+            </div>
+            <div className="grid grid-cols-2 gap-2 pt-1">
+              <TextField label="Side/Banner Badge" value={cfg.authSideBadge} placeholder="Store Name" onChange={(v) => upd({ authSideBadge: v })} />
+              <TextField label="Tagline" value={cfg.authSideTagline} placeholder="Brand tagline..." onChange={(v) => upd({ authSideTagline: v })} />
+            </div>
+          </SectionCard>
           <SectionCard title="Login Page">
             <TextField label="Heading" value={cfg.authLoginTitle} placeholder="Sign in" onChange={(v) => upd({ authLoginTitle: v })} />
             <TextField label="Subtitle" value={cfg.authLoginSubtitle} placeholder="Access your saved bag and order history." onChange={(v) => upd({ authLoginSubtitle: v })} />
+            {cfg.authLoginImage && (
+              <div className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white p-1.5">
+                <img src={cfg.authLoginImage} alt="Login preview" className="h-10 w-16 rounded object-cover" />
+                <button
+                  type="button"
+                  onClick={() => upd({ authLoginImage: '' })}
+                  className="inline-flex items-center gap-1 rounded-md bg-rose-600 px-2 py-1 text-[10px] font-semibold text-white hover:bg-rose-700"
+                >
+                  <X className="h-3 w-3" /> Remove
+                </button>
+              </div>
+            )}
             <div className="flex gap-1.5">
               <label className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold">
                 <Upload className="h-3.5 w-3.5" /> Upload Image
@@ -1927,6 +2057,18 @@ export default function RoseEditorialCustomizer() {
           <SectionCard title="Register Page">
             <TextField label="Heading" value={cfg.authRegisterTitle} placeholder="Create Account" onChange={(v) => upd({ authRegisterTitle: v })} />
             <TextField label="Subtitle" value={cfg.authRegisterSubtitle} placeholder="Enjoy faster checkout & order tracking." onChange={(v) => upd({ authRegisterSubtitle: v })} />
+            {cfg.authRegisterImage && (
+              <div className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white p-1.5">
+                <img src={cfg.authRegisterImage} alt="Register preview" className="h-10 w-16 rounded object-cover" />
+                <button
+                  type="button"
+                  onClick={() => upd({ authRegisterImage: '' })}
+                  className="inline-flex items-center gap-1 rounded-md bg-rose-600 px-2 py-1 text-[10px] font-semibold text-white hover:bg-rose-700"
+                >
+                  <X className="h-3 w-3" /> Remove
+                </button>
+              </div>
+            )}
             <div className="flex gap-1.5">
               <label className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold">
                 <Upload className="h-3.5 w-3.5" /> Upload Image
