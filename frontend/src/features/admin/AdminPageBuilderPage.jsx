@@ -24,12 +24,12 @@ import {
   Search,
   Settings,
   Smartphone,
-  Sparkles,
+  Award,
   Tablet,
   Trash2,
   Undo2,
   Upload,
-  Wand2,
+  SlidersHorizontal,
   AlertTriangle,
   X,
 } from 'lucide-react';
@@ -825,7 +825,7 @@ export function AdminPageBuilderPage({ mode = 'PAGE' }) {
             className="inline-flex items-center gap-1 rounded-lg bg-[#1F171A] px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-[#C25972]"
             title="Generate full page or sections from an AI command"
           >
-            <Sparkles className="h-3.5 w-3.5" />
+            <Award className="h-3.5 w-3.5" />
             <span className="hidden sm:inline">AI Generate</span>
           </button>
           <button
@@ -834,7 +834,7 @@ export function AdminPageBuilderPage({ mode = 'PAGE' }) {
             className="inline-flex items-center gap-1 rounded-lg border border-[#E8CBD3] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#C25972] hover:bg-[#F9EEF1]"
             title="AI Clone Design from URL, Screenshot, or HTML"
           >
-            <Wand2 className="h-3.5 w-3.5" />
+            <SlidersHorizontal className="h-3.5 w-3.5" />
             <span className="hidden sm:inline">AI Clone</span>
           </button>
           {isFunnelMode && (
@@ -879,7 +879,7 @@ export function AdminPageBuilderPage({ mode = 'PAGE' }) {
               className="hidden items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1.5 text-xs font-bold text-indigo-800 hover:bg-indigo-100 md:inline-flex"
               title={`Load exact "${getThemeLabel(activeTheme)}" theme homepage layout`}
             >
-              <Sparkles className="h-3.5 w-3.5" /> Match Theme
+              <Award className="h-3.5 w-3.5" /> Match Theme
             </button>
           )}
           <button
@@ -1380,7 +1380,7 @@ export function AdminPageBuilderPage({ mode = 'PAGE' }) {
             <div className="flex-1 space-y-3 overflow-y-auto p-3.5 text-xs">
               <div className="space-y-2 rounded-xl border border-[#E8CBD3] bg-[#F9EEF1]/80 p-3">
                 <p className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#1F171A]">
-                  <Sparkles className="h-3.5 w-3.5 text-[#C25972]" /> AI Page Generator
+                  <Award className="h-3.5 w-3.5 text-[#C25972]" /> AI Page Generator
                 </p>
                 <p className="text-[11px] text-[#6B5B61]">
                   কমান্ড লিখে সম্পূর্ণ পেজ বা নতুন সেকশন জেনারেট করুন।
@@ -1390,7 +1390,7 @@ export function AdminPageBuilderPage({ mode = 'PAGE' }) {
                   onClick={() => setShowAiGenerator(true)}
                   className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-[#1F171A] px-3 py-2 text-[11px] font-bold text-white hover:bg-[#C25972]"
                 >
-                  <Sparkles className="h-3.5 w-3.5" /> Generate with AI
+                  <Award className="h-3.5 w-3.5" /> Generate with AI
                 </button>
               </div>
               {isFunnelMode && (

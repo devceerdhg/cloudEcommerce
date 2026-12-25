@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Heart, ArrowRight, ShoppingCart, Trash2, Sparkles } from 'lucide-react';
+import { Heart, ArrowRight, ShoppingCart, Trash2, Award } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useWishlistStore } from '../../store/wishlistStore';
 import { useCartStore } from '../../store/cartStore';
@@ -283,7 +283,7 @@ export function WishlistPage() {
           <div className="relative flex flex-wrap items-center justify-between gap-5">
             <div className="space-y-1.5">
               <p className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.18em] text-white backdrop-blur-xs">
-                <Sparkles className="h-3 w-3 text-rose-tint" /> {eyebrowText}
+                <Award className="h-3 w-3 text-rose-tint" /> {eyebrowText}
               </p>
               <h1 className="font-serif text-3xl font-semibold sm:text-4xl">
                 {titleText} ({items.length})

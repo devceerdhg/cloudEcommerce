@@ -18,7 +18,7 @@ import { getBuilderIconComponent } from './builderPresets';
 
 export function IconWidget({ content = {}, style = {}, isEditing = false }) {
   const size = Number(content.size) || 36;
-  const Icon = getBuilderIconComponent(content.icon || 'Sparkles');
+  const Icon = getBuilderIconComponent(content.icon || 'Award');
   const skin = content.skin || 'rounded';
   const radius =
     skin === 'circle' ? '9999px' : skin === 'plain' ? '0px' : style.borderRadius || '20px';

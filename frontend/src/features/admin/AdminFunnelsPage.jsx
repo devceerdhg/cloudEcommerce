@@ -18,7 +18,7 @@ import {
   ShoppingBag,
   Trash2,
   TrendingUp,
-  Wand2,
+  SlidersHorizontal,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { funnelApi } from '../../api/funnel.api';
@@ -193,7 +193,7 @@ export function AdminFunnelsPage() {
             onClick={() => setShowAiCloner(true)}
             className="inline-flex items-center gap-2 rounded-xl border border-[#E8CBD3] bg-[#F9EEF1] px-4 py-2.5 text-xs font-semibold text-[#1F171A] transition hover:border-[#C25972] hover:bg-[#F3E2E7] sm:text-sm"
           >
-            <Wand2 className="h-4 w-4 text-[#C25972]" /> AI Clone (URL / Screenshot)
+            <SlidersHorizontal className="h-4 w-4 text-[#C25972]" /> AI Clone (URL / Screenshot)
           </button>
           <button
             type="button"

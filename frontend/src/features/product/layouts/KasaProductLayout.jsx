@@ -9,7 +9,7 @@ import {
   Truck,
   ShieldCheck,
   Ruler,
-  Sparkles,
+  Award,
   Check,
 } from 'lucide-react';
 import { formatPrice } from '../../../utils/formatPrice';
@@ -302,7 +302,7 @@ export function KasaProductLayout({
                 <Ruler className="h-3.5 w-3.5 text-[#C49B63]" /> Care Card Included
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <Sparkles className="h-3.5 w-3.5 text-[#B85D3B]" /> Small-Batch Finish
+                <Award className="h-3.5 w-3.5 text-[#B85D3B]" /> Small-Batch Finish
               </span>
             </div>
 

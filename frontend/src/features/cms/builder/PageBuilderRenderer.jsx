@@ -352,7 +352,7 @@ function WidgetRenderer({
       const imgWidth = c.width || s.imageWidth || '100%';
       const imgMaxWidth = c.maxWidth || s.imageMaxWidth || undefined;
       const fillHeight = Boolean(c.fillHeight);
-      const BadgeIcon = c.badgeText ? getBuilderIconComponent(c.badgeIcon || 'Sparkles') : null;
+      const BadgeIcon = c.badgeText ? getBuilderIconComponent(c.badgeIcon || 'Award') : null;
       const alignMargin =
         align === 'center' ? '0 auto' : align === 'right' ? '0 0 0 auto' : undefined;
       const img = (
@@ -541,7 +541,7 @@ function WidgetRenderer({
     }
 
     case 'ICON_BOX': {
-      const BoxIcon = getBuilderIconComponent(c.icon || 'Sparkles');
+      const BoxIcon = getBuilderIconComponent(c.icon || 'Award');
       const skin = c.skin || 'top';
       const isMinimal = skin === 'minimal';
       const isWatermarkNum = skin === 'watermark-num';

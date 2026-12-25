@@ -12,7 +12,7 @@ import {
   CreditCard,
   Headphones,
   ShoppingBag,
-  Sparkles,
+  Award,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { orderApi } from '../../api/order.api';
@@ -356,7 +356,7 @@ export function OrderSuccessPage() {
           <div className="relative flex flex-col items-start justify-between gap-5 sm:flex-row sm:items-center">
             <div className="space-y-2">
               <div className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-[10.5px] font-bold uppercase tracking-[0.18em] text-white backdrop-blur-xs">
-                <Sparkles className="h-3.5 w-3.5 text-rose-tint" /> {eyebrowText}
+                <Award className="h-3.5 w-3.5 text-rose-tint" /> {eyebrowText}
               </div>
               <h1 className="font-serif text-3xl font-semibold sm:text-4xl">{titleText}</h1>
               <p className="max-w-lg text-xs leading-relaxed text-white/80 sm:text-sm">{subtitleText}</p>

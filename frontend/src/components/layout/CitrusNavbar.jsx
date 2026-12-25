@@ -12,7 +12,7 @@ import {
   Search,
   ShieldCheck,
   ShoppingBasket,
-  Sparkles,
+  Award,
   Sun,
   Tag,
   Trash2,

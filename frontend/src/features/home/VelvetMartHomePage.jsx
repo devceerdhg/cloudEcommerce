@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Crown, Sparkles, ArrowRight, Gift, ShieldCheck, Truck } from 'lucide-react';
+import { Crown, Award, ArrowRight, Gift, ShieldCheck, Truck } from 'lucide-react';
 import { categoryApi } from '../../api/category.api';
 import { productApi } from '../../api/product.api';
 import { ProductCard } from '../../components/shop/ProductCard';
@@ -128,7 +128,7 @@ export function VelvetMartHomePage() {
         <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
           <div>
             <p className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.18em] text-[#D97706]">
-              <Sparkles className="h-3.5 w-3.5" /> Prime Exclusive Picks
+              <Award className="h-3.5 w-3.5" /> Prime Exclusive Picks
             </p>
             <h2 className="mt-1 font-serif text-2xl font-bold text-zinc-900">Member Favorites</h2>
           </div>

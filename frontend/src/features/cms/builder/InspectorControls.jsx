@@ -375,7 +375,7 @@ export function MultiMediaGalleryField({ label = 'Gallery Images', images = [], 
   );
 }
 
-export function IconPickerField({ label = 'Icon', value = 'Sparkles', onChange }) {
+export function IconPickerField({ label = 'Icon', value = 'Award', onChange }) {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
   const ActiveIcon = getBuilderIconComponent(value);
@@ -395,7 +395,7 @@ export function IconPickerField({ label = 'Icon', value = 'Sparkles', onChange }
           <span className="flex h-6 w-6 items-center justify-center rounded-md bg-[#F9EEF1] text-[#C25972]">
             <ActiveIcon className="h-3.5 w-3.5" />
           </span>
-          {value || 'Sparkles'}
+          {value || 'Award'}
         </span>
         <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
       </button>

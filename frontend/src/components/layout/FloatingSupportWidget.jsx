@@ -8,7 +8,7 @@ import {
   Paperclip,
   Phone,
   Send,
-  Sparkles,
+  Award,
   X,
 } from 'lucide-react';
 import { apiClient } from '../../api/axios';
@@ -137,7 +137,7 @@ export function FloatingSupportWidget() {
   const [messages, setMessages] = useState([
     {
       id: 'welcome',
-      sender: 'bot',
+      sender: 'MessageSquare',
       text: `Hi! Welcome to ${storeName}. How can we help you today?`,
     },
   ]);
@@ -201,12 +201,12 @@ export function FloatingSupportWidget() {
           setMessages([
             {
               id: 'welcome',
-              sender: 'bot',
+              sender: 'MessageSquare',
               text: `Hi! Welcome to ${storeName}. How can we help you today?`,
             },
             ...payload.messages.map((m, idx) => ({
               id: m._id || `h-${idx}`,
-              sender: m.direction === 'INBOUND' ? 'user' : 'bot',
+              sender: m.direction === 'INBOUND' ? 'user' : 'MessageSquare',
               text: m.text,
               mediaUrl: m.mediaUrl || '',
               senderName: m.senderName || '',
@@ -299,7 +299,7 @@ export function FloatingSupportWidget() {
         ...prev,
         {
           id: `err-${Date.now()}`,
-          sender: 'bot',
+          sender: 'MessageSquare',
           text: 'Could not upload that file. Please try an image (JPG, PNG, WebP) or PDF under 5MB.',
         },
       ]);
@@ -339,7 +339,7 @@ export function FloatingSupportWidget() {
         ...prev,
         {
           id: `b-${Date.now()}`,
-          sender: 'bot',
+          sender: 'MessageSquare',
           text:
             resPayload.reply ||
             'Thanks for reaching out! Our support team has received your message and will reply right here shortly.',
@@ -351,7 +351,7 @@ export function FloatingSupportWidget() {
         ...prev,
         {
           id: `b-${Date.now()}`,
-          sender: 'bot',
+          sender: 'MessageSquare',
           text: 'Thanks for reaching out! Our support team has received your message and will reply right here shortly.',
         },
       ]);
@@ -415,7 +415,7 @@ export function FloatingSupportWidget() {
                 <span className="truncate">{storeName} Support</span>
                 {aiEnabled && (
                   <span className="inline-flex items-center gap-0.5 rounded-full bg-white/20 px-1.5 py-0.5 font-sans text-[9px] font-bold uppercase tracking-wider">
-                    <Sparkles className="h-2.5 w-2.5" /> AI
+                    <Award className="h-2.5 w-2.5" /> AI
                   </span>
                 )}
               </p>

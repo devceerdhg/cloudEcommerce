@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Cpu, Zap, ShieldCheck, Truck, ArrowRight, Layers, Sparkles } from 'lucide-react';
+import { Cpu, Zap, ShieldCheck, Truck, ArrowRight, Layers, Award } from 'lucide-react';
 import { categoryApi } from '../../api/category.api';
 import { productApi } from '../../api/product.api';
 import { ProductCard } from '../../components/shop/ProductCard';
@@ -93,7 +93,7 @@ export function TechMallHomePage() {
 
           <div className="flex flex-col justify-between rounded-xl border border-slate-300 bg-white p-6">
             <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#2563EB]">
-              <Sparkles className="h-4 w-4" /> NexTech Guarantee
+              <Award className="h-4 w-4" /> NexTech Guarantee
             </div>
             <div className="mt-4 grid grid-cols-2 gap-3 text-xs">
               <div className="rounded-lg bg-slate-100 p-3">

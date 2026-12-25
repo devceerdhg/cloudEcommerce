@@ -850,7 +850,7 @@ export default function CitrusMeadowCustomizer() {
                 <div>
                   <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Badge Icon</label>
                   <IconPickerButton
-                    value={ctr.heroBadgeIcon ?? 'sparkles'}
+                    value={ctr.heroBadgeIcon ?? 'Award'}
                     onChange={(val) => upd({ heroBadgeIcon: val })}
                     allowNone
                     title="Choose Hero Badge Icon"

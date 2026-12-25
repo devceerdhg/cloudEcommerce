@@ -3,6 +3,7 @@ import { lazyWithRetry } from './utils/lazyWithRetry';
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { RoseToaster } from './components/common/RoseToaster';
+import { GlobalTooltip } from './components/common/GlobalTooltip';
 
 import { useAuthStore } from './store/authStore';
 import { useCartStore } from './store/cartStore';
@@ -534,6 +535,7 @@ export default function App() {
       </BrowserRouter>
       </ConfirmProvider>
       <RoseToaster />
+      <GlobalTooltip />
     </QueryClientProvider>
   );
 }

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ChevronDown, Loader2, Send, Sparkles } from 'lucide-react';
+import { ChevronDown, Loader2, Send, Award } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { adminApi } from '../../../api/admin.api';
 
@@ -68,7 +68,7 @@ export function AiElementCommandBar({ kind, element, onApplied }) {
         className="flex w-full items-center justify-between text-left"
       >
         <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#1F171A]">
-          <Sparkles className="h-3.5 w-3.5 text-[#C25972]" />
+          <Award className="h-3.5 w-3.5 text-[#C25972]" />
           AI Command
           <span className="rounded-full bg-white px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-[#C25972] ring-1 ring-[#E8CBD3]">
             {kind}

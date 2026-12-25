@@ -639,7 +639,7 @@ export function AdminWebStatsPage() {
                       value={draftFilter.value}
                       onChange={(val) => setDraftFilter((p) => ({ ...p, value: val }))}
                       placeholder="Select device"
-                      options={['Mobile', 'Desktop', 'Tablet', 'Bot'].map((d) => ({
+                      options={['Mobile', 'Desktop', 'Tablet', 'MessageSquare'].map((d) => ({
                         value: d,
                         label: d,
                       }))}
@@ -1097,7 +1097,7 @@ export function AdminWebStatsPage() {
             <InfoStatCard icon={Shield} label="Rate Limited (429)" value={fmtCount(kpis.status429)} sub="Blocked by API limiter" tone={kpis.status429 > 0 ? 'rose' : 'emerald'} />
             <InfoStatCard icon={Shield} label="Unauthorized (401)" value={fmtCount(kpis.status401)} sub="Missing/expired token" tone="amber" />
             <InfoStatCard icon={Shield} label="Forbidden (403)" value={fmtCount(kpis.status403)} sub="RBAC denied" tone="amber" />
-            <InfoStatCard icon={Shield} label="Not Found (404)" value={fmtCount(kpis.status404)} sub="Broken/bot probe paths" tone="slate" />
+            <InfoStatCard icon={Shield} label="Not Found (404)" value={fmtCount(kpis.status404)} sub="Broken/MessageSquare probe paths" tone="slate" />
           </div>
 
           <div className="grid gap-4 lg:grid-cols-2">

@@ -7,7 +7,7 @@ import {
   Gift,
   HeartHandshake,
   ShieldCheck,
-  Sparkles,
+  Award,
   Sprout,
   Truck,
 } from 'lucide-react';
@@ -139,7 +139,7 @@ export function MintHomePage() {
                 style={{ backgroundColor: tint, color: primary }}
                 className="inline-flex h-11 w-11 items-center justify-center rounded-2xl"
               >
-                <Sparkles className="h-5 w-5" style={{ color: accent }} />
+                <Award className="h-5 w-5" style={{ color: accent }} />
               </span>
               <div className="mt-6">
                 <h3 className="font-serif text-xl font-semibold" style={{ color: ink }}>

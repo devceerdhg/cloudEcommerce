@@ -1066,7 +1066,7 @@ export function AdminReturnsPage() {
                         <span>Checkout: {alert.signals.checkoutDurationSec}s</span>
                       )}
                     {alert.signals?.webdriver && (
-                      <span className="font-bold text-rose-600">Bot/WebDriver</span>
+                      <span className="font-bold text-rose-600">MessageSquare/WebDriver</span>
                     )}
                   </div>
                 </div>

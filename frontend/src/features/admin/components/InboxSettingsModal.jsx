@@ -14,7 +14,7 @@ import {
   Send,
   Server,
   Smartphone,
-  Sparkles,
+  Award,
   Trash2,
   Webhook,
   X,
@@ -388,7 +388,7 @@ export function InboxSettingsForm({
       <div className="no-scrollbar flex shrink-0 gap-1.5 overflow-x-auto border-b border-slate-200 bg-slate-50 px-4 py-2.5 sm:px-6">
         {[
           { id: 'channels', label: 'Channels & Webhook', icon: Webhook },
-          { id: 'ai', label: 'AI Live Chat', icon: Sparkles },
+          { id: 'ai', label: 'AI Live Chat', icon: Award },
           {
             id: 'ai-training',
             label: `AI Training Studio (${form.aiTrainingEntries.length})`,
@@ -398,7 +398,7 @@ export function InboxSettingsForm({
           { id: 'email', label: 'Mail Server (SMTP)', icon: Mail },
           { id: 'pbx', label: 'IP PBX / Softphone', icon: PhoneCall },
           { id: 'templates', label: 'Auto Templates', icon: Bot },
-          { id: 'quick', label: `Quick Replies (${form.quickReplies.length})`, icon: Sparkles },
+          { id: 'quick', label: `Quick Replies (${form.quickReplies.length})`, icon: Award },
         ].map((item) => {
           const Icon = item.icon;
           const active = tab === item.id;

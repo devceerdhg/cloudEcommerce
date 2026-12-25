@@ -9,7 +9,7 @@ import {
   Leaf,
   PackageCheck,
   ShieldCheck,
-  Sparkles,
+  Award,
   Sun,
   Truck,
 } from 'lucide-react';
@@ -180,7 +180,7 @@ export function CitrusHomePage() {
   const line = ctr.lineColor || '#D6E4C9';
 
   const HeroEyebrowIcon = ctr.heroEyebrowIcon === 'none' ? null : getThemeIcon(ctr.heroEyebrowIcon || 'sun', Sun);
-  const HeroBadgeIcon = ctr.heroBadgeIcon === 'none' ? null : getThemeIcon(ctr.heroBadgeIcon || 'sparkles', Sparkles);
+  const HeroBadgeIcon = ctr.heroBadgeIcon === 'none' ? null : getThemeIcon(ctr.heroBadgeIcon || 'Award', Award);
   const TickerIcon = ctr.tickerIcon === 'none' ? null : getThemeIcon(ctr.tickerIcon || 'leaf', Leaf);
 
   const guaranteeItems =

@@ -1,13 +1,13 @@
 import { useRef, useState } from 'react';
 import {
   BookOpen,
-  Bot,
+  MessageSquare,
   Check,
   Download,
   FlaskConical,
   Plus,
   Send,
-  Sparkles,
+  Award,
   Trash2,
   Upload,
 } from 'lucide-react';
@@ -39,7 +39,7 @@ export function AiTrainingStudio({
   const [messages, setMessages] = useState([
     {
       id: 'welcome',
-      sender: 'bot',
+      sender: 'MessageSquare',
       text: 'Assalamu Alaikum! I am your AI Support Trainer. Chat with me naturally to teach your store policies and reply rules — I will save them to your permanent Training File. You can also switch to "Test as Customer" mode to preview replies.',
       extractedRule: null,
       savedRuleId: null,
@@ -104,7 +104,7 @@ export function AiTrainingStudio({
         ...prev,
         {
           id: `b_${Date.now()}`,
-          sender: 'bot',
+          sender: 'MessageSquare',
           text: res.reply,
           provider: res.provider,
           extractedRule: res.extractedRule || null,
@@ -207,7 +207,7 @@ export function AiTrainingStudio({
       <div className="flex flex-col overflow-hidden rounded-2xl border border-indigo-200 bg-white lg:col-span-6">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-indigo-100 bg-indigo-50/60 px-4 py-3">
           <div className="flex items-center gap-2">
-            <Bot className="h-4 w-4 text-indigo-600" />
+            <MessageSquare className="h-4 w-4 text-indigo-600" />
             <span className="font-bold text-slate-900">Interactive AI Training Chat</span>
           </div>
           <div className="flex items-center gap-1 rounded-xl bg-white p-1 shadow-2xs ring-1 ring-slate-200">
@@ -218,7 +218,7 @@ export function AiTrainingStudio({
                 mode === 'train' ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:bg-slate-100'
               }`}
             >
-              <Sparkles className="h-3 w-3" /> Teach AI
+              <Award className="h-3 w-3" /> Teach AI
             </button>
             <button
               type="button"

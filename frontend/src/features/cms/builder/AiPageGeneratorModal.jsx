@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Loader2, Sparkles, Wand2, X } from 'lucide-react';
+import { Loader2, Award, SlidersHorizontal, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { adminApi } from '../../../api/admin.api';
 
@@ -79,7 +79,7 @@ export function AiPageGeneratorModal({
         <div className="flex items-center justify-between border-b border-[#E8CBD3]/70 bg-white px-5 py-3.5">
           <div className="flex items-center gap-2.5">
             <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#F9EEF1] text-[#C25972]">
-              <Sparkles className="h-4 w-4" />
+              <Award className="h-4 w-4" />
             </span>
             <div>
               <h3 className="text-sm font-bold text-[#1F171A]">
@@ -228,7 +228,7 @@ export function AiPageGeneratorModal({
                 </>
               ) : (
                 <>
-                  <Wand2 className="h-3.5 w-3.5" />
+                  <SlidersHorizontal className="h-3.5 w-3.5" />
                   Generate with AI
                 </>
               )}

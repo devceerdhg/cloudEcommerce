@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Phone, ShieldCheck, Sparkles, Truck } from 'lucide-react';
+import { Phone, ShieldCheck, Award, Truck } from 'lucide-react';
 import { useAdminMockStore } from '../../store/adminMockStore';
 import { DEFAULT_HARVEST_CONFIG } from '../../utils/siteThemeDefaults';
 
@@ -33,7 +33,7 @@ export function HarvestFooter() {
                 style={{ background: `linear-gradient(135deg, ${accent}, ${coral})` }}
                 className="flex h-9 w-9 items-center justify-center rounded-xl text-white shadow-sm"
               >
-                <Sparkles className="h-5 w-5" />
+                <Award className="h-5 w-5" />
               </span>
               <span>{storeName || 'Mango Berry'}</span>
             </Link>

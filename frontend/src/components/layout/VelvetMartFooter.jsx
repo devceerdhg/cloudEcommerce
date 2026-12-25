@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Crown, ShieldCheck, Truck, Sparkles, RotateCcw } from 'lucide-react';
+import { Crown, ShieldCheck, Truck, Award, RotateCcw } from 'lucide-react';
 import { useAdminMockStore } from '../../store/adminMockStore';
 
 export function VelvetMartFooter() {
@@ -60,7 +60,7 @@ export function VelvetMartFooter() {
           <h4 className="text-xs font-bold uppercase tracking-wider text-white">Join Prime Perks</h4>
           <div className="mt-3 rounded-2xl border border-white/15 bg-white/10 p-4">
             <p className="flex items-center gap-1.5 text-xs font-bold text-[#FCD34D]">
-              <Sparkles className="h-3.5 w-3.5" /> Exclusive Member Code
+              <Award className="h-3.5 w-3.5" /> Exclusive Member Code
             </p>
             <p className="mt-1 text-[11px] text-indigo-100">
               Use <span className="font-mono font-bold text-white">PRIME10</span> for instant member savings.

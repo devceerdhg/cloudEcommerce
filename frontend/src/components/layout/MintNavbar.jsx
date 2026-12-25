@@ -6,7 +6,7 @@ import {
   Menu,
   Search,
   ShoppingBag,
-  Sparkles,
+  Award,
   Sprout,
   User,
   X,
@@ -71,7 +71,7 @@ export function MintNavbar() {
         className="border-b px-4 py-2 text-center text-[11px] font-semibold tracking-wide"
       >
         <span className="inline-flex items-center gap-1.5">
-          <Sparkles className="h-3 w-3" style={{ color: accent }} />
+          <Award className="h-3 w-3" style={{ color: accent }} />
           <span>{mnt.announcementText || DEFAULT_MINT_CONFIG.announcementText}</span>
         </span>
       </div>

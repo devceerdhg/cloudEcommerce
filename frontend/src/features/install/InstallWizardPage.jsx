@@ -9,7 +9,7 @@ import {
   KeyRound,
   Loader2,
   ShieldCheck,
-  Sparkles,
+  Award,
   UserCog,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -177,7 +177,7 @@ export function InstallWizardPage() {
         <div className="border-b border-[#E8CBD3]/60 bg-gradient-to-br from-[#F9EEF1] via-[#FAF7F5] to-white px-6 py-6 sm:px-8">
           <div className="flex items-center gap-2.5">
             <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#1F171A] text-white">
-              <Sparkles className="h-5 w-5" />
+              <Award className="h-5 w-5" />
             </span>
             <div>
               <h1 className="text-lg font-bold text-[#1F171A]">Setup Wizard</h1>

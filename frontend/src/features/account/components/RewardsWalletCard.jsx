@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Gift, Sparkles, Wallet } from 'lucide-react';
+import { Gift, Award, Wallet } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { apiClient } from '../../../api/axios';
 import { formatPrice } from '../../../utils/formatPrice';
@@ -45,7 +45,7 @@ export function RewardsWalletCard() {
   return (
     <div className="rounded-3xl border border-line bg-white p-5 sm:p-6">
       <div className="flex items-center gap-2 border-b border-line pb-3">
-        <Sparkles className="h-4 w-4 text-rose-brand" />
+        <Award className="h-4 w-4 text-rose-brand" />
         <h3 className="font-serif text-lg font-semibold text-ink">{t('loyalty.title')}</h3>
       </div>
 

@@ -8,7 +8,7 @@ import {
   RotateCcw,
   ExternalLink,
   Check,
-  Sparkles,
+  Award,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { adminApi } from '../../../api/admin.api';
@@ -315,7 +315,7 @@ export function DedicatedThemeCustomizer({ themeId }) {
             className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white shadow-2xs"
             style={{ backgroundColor: cfg.primaryColor || '#2563EB' }}
           >
-            <Sparkles className="h-5 w-5" />
+            <Award className="h-5 w-5" />
           </div>
           <div>
             <div className="flex flex-wrap items-center gap-2">

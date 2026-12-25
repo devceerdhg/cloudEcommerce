@@ -6,7 +6,7 @@ import {
   CheckCircle2,
   Loader2,
   RefreshCw,
-  Sparkles,
+  Award,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { adminApi } from '../../api/admin.api';
@@ -210,7 +210,7 @@ export function AdminUpdatesPage() {
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-center gap-3">
                 <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
-                  <Sparkles className="h-5 w-5" />
+                  <Award className="h-5 w-5" />
                 </span>
                 <div>
                   <h2 className="text-base font-bold text-slate-900">

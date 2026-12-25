@@ -12,7 +12,7 @@ import {
   PackageCheck,
   Quote,
   ShieldCheck,
-  Sparkles,
+  Award,
   Star,
   Truck,
   X,
@@ -102,7 +102,7 @@ export function HarvestHomePage() {
           <div className="relative z-10 grid items-center gap-8 lg:grid-cols-12">
             <div className="lg:col-span-7">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-white/40 bg-white/20 px-4 py-1 text-[11px] font-extrabold uppercase tracking-[0.18em] text-white backdrop-blur-md">
-                <Sparkles className="h-3.5 w-3.5" />
+                <Award className="h-3.5 w-3.5" />
                 {hrv.heroEyebrow || DEFAULT_HARVEST_CONFIG.heroEyebrow}
               </span>
 

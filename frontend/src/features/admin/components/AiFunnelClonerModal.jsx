@@ -11,10 +11,10 @@ import {
   Link2,
   Loader2,
   RefreshCw,
-  Sparkles,
+  Award,
   Trash2,
   Upload,
-  Wand2,
+  SlidersHorizontal,
   X,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -447,7 +447,7 @@ export function AiFunnelClonerModal({
         <div className="flex items-center justify-between gap-3 border-b border-[#E6DCDF] bg-white px-5 py-4">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#F9EEF1] text-[#C25972]">
-              <Wand2 className="h-5 w-5" />
+              <SlidersHorizontal className="h-5 w-5" />
             </div>
             <div>
               <h2 className="font-serif text-lg font-bold text-[#1F171A]">
@@ -779,7 +779,7 @@ export function AiFunnelClonerModal({
                   type="submit"
                   className="inline-flex min-h-[40px] items-center gap-2 rounded-full bg-[#C25972] px-6 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-[#A44259]"
                 >
-                  <Sparkles className="h-4 w-4" /> Analyze &amp; Generate Design
+                  <Award className="h-4 w-4" /> Analyze &amp; Generate Design
                 </button>
               </div>
             </form>

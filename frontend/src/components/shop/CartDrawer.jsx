@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { X, ShoppingBag, Minus, Plus, Trash2, Tag, Truck, Sparkles, ShieldCheck, ChevronDown } from 'lucide-react';
+import { X, ShoppingBag, Minus, Plus, Trash2, Tag, Truck, Award, ShieldCheck, ChevronDown } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useCartStore } from '../../store/cartStore';
 import { useAuthStore } from '../../store/authStore';
@@ -279,7 +279,7 @@ export function CartDrawer() {
                 <div className="flex items-center justify-between gap-2 text-[11px] font-semibold text-white">
                   <span className="inline-flex items-center gap-1.5">
                     {freeShipUnlocked ? (
-                      <Sparkles className="h-3.5 w-3.5 text-rose-tint" />
+                      <Award className="h-3.5 w-3.5 text-rose-tint" />
                     ) : (
                       <Truck className="h-3.5 w-3.5 text-rose-tint" />
                     )}
@@ -345,7 +345,7 @@ export function CartDrawer() {
             <div className="flex items-center justify-between gap-2 text-[11px] font-semibold">
               <span className="inline-flex items-center gap-1.5 text-ink">
                 {freeShipUnlocked ? (
-                  <Sparkles className="h-3.5 w-3.5 text-rose-brand" />
+                  <Award className="h-3.5 w-3.5 text-rose-brand" />
                 ) : (
                   <Truck className="h-3.5 w-3.5 text-rose-brand" />
                 )}

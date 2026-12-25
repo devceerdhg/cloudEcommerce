@@ -9,7 +9,7 @@ import {
   Crown,
   Menu,
   X,
-  Sparkles,
+  Award,
 } from 'lucide-react';
 import { categoryApi } from '../../api/category.api';
 import { useCartStore } from '../../store/cartStore';
@@ -154,7 +154,7 @@ export function VelvetMartNavbar() {
               All Departments
             </Link>
             <Link to="/campaigns" className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#FEF3C7] px-3 py-1 font-bold text-[#92400E]">
-              <Sparkles className="h-3 w-3" /> Prime Deals
+              <Award className="h-3 w-3" /> Prime Deals
             </Link>
             {categories.slice(0, 8).map((cat) => (
               <Link

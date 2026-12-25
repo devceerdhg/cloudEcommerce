@@ -6,7 +6,7 @@ import {
   ChevronRight,
   RefreshCw,
   ShieldCheck,
-  Sparkles,
+  Award,
   Truck,
 } from 'lucide-react';
 import { productApi } from '../../api/product.api';
@@ -103,7 +103,7 @@ export function FashionHomePage() {
                 <span
                   className="inline-flex items-center gap-2 border border-white/30 bg-white/10 px-3.5 py-1 text-[10px] font-semibold uppercase tracking-[0.26em] text-white backdrop-blur-sm"
                 >
-                  <Sparkles className="h-3 w-3" />
+                  <Award className="h-3 w-3" />
                   {fsh.heroEyebrow}
                 </span>
               )}

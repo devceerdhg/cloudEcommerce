@@ -8,7 +8,7 @@ import {
   Phone,
   Search,
   ShoppingBag,
-  Sparkles,
+  Award,
   User,
   X,
 } from 'lucide-react';
@@ -80,7 +80,7 @@ export function HarvestNavbar() {
       <div style={{ background: brandGrad }} className="px-4 py-2 text-white">
         <div className="mx-auto flex max-w-[1400px] flex-wrap items-center justify-between gap-2 text-[11px] font-bold">
           <span className="inline-flex items-center gap-1.5 tracking-wide drop-shadow-xs">
-            <Sparkles className="h-3.5 w-3.5 shrink-0" />
+            <Award className="h-3.5 w-3.5 shrink-0" />
             {hrv.announcementText || DEFAULT_HARVEST_CONFIG.announcementText}
           </span>
           {hrv.hotlineText && (
@@ -126,7 +126,7 @@ export function HarvestNavbar() {
                     style={{ background: brandGrad }}
                     className="flex h-10 w-10 items-center justify-center rounded-2xl text-white shadow-md"
                   >
-                    <Sparkles className="h-5 w-5" />
+                    <Award className="h-5 w-5" />
                   </span>
                   <div className="flex flex-col leading-tight">
                     <span

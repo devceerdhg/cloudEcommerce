@@ -13,7 +13,7 @@ import {
   Save,
   Trash2,
   Upload,
-  Wand2,
+  SlidersHorizontal,
   X,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -259,7 +259,7 @@ export function AdminCmsPanel({ mode = 'pages' }) {
                 onClick={() => setShowAiPageCloner(true)}
                 className="inline-flex items-center gap-1.5 rounded-xl border border-[#E8CBD3] bg-[#F9EEF1] px-3.5 py-2 text-xs font-semibold text-[#1F171A] hover:border-[#C25972]"
               >
-                <Wand2 className="h-3.5 w-3.5 text-[#C25972]" /> AI Clone Page
+                <SlidersHorizontal className="h-3.5 w-3.5 text-[#C25972]" /> AI Clone Page
               </button>
               <button
                 type="button"

@@ -7,7 +7,7 @@ import {
   Heart,
   Plus,
   ShoppingBag,
-  Sparkles,
+  Award,
   Star,
   Truck,
   ShieldCheck,
@@ -412,7 +412,7 @@ export function KasaHomePage() {
           ].map((txt, idx) => (
             <span key={idx} className="inline-flex shrink-0 items-center gap-10">
               {txt}
-              <Sparkles className="h-3 w-3 text-[#C49B63]" />
+              <Award className="h-3 w-3 text-[#C49B63]" />
             </span>
           ))}
         </div>

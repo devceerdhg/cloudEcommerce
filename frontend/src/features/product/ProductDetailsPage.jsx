@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { RefreshCw, ShieldCheck, Truck, CreditCard, Sparkles } from 'lucide-react';
+import { RefreshCw, ShieldCheck, Truck, CreditCard, Award } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { productApi } from '../../api/product.api';
 import { useAuthStore } from '../../store/authStore';
@@ -312,7 +312,7 @@ export function ProductDetailsPage() {
           }}
           className="mb-5 flex items-center gap-2 rounded-2xl border px-4 py-2.5 text-xs font-semibold"
         >
-          <Sparkles className="h-4 w-4 shrink-0" style={{ color: ctr.productBannerTextColor || ctr.primaryColor || '#5F9C3F' }} />
+          <Award className="h-4 w-4 shrink-0" style={{ color: ctr.productBannerTextColor || ctr.primaryColor || '#5F9C3F' }} />
           <span>{ctr.productBannerNote}</span>
         </div>
       )}

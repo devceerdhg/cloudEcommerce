@@ -13,7 +13,7 @@ import {
   Search,
   Send,
   Settings,
-  Sparkles,
+  Award,
   User,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -61,7 +61,7 @@ function ChannelLogoIcon({ channel, className = 'h-4 w-4' }) {
     );
   }
   if (channel === 'WEBCHAT') {
-    return <Sparkles className={`${className} text-indigo-600`} />;
+    return <Award className={`${className} text-indigo-600`} />;
   }
   return <Inbox className={className} />;
 }

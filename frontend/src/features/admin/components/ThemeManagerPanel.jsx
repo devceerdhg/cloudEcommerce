@@ -10,7 +10,7 @@ import {
   RefreshCw,
   Search,
   Sliders,
-  Sparkles,
+  Award,
   Store,
   Trash2,
 } from 'lucide-react';
@@ -291,7 +291,7 @@ export function ThemeManagerPanel() {
       {needsReload && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900">
           <div className="flex items-center gap-2 font-medium">
-            <Sparkles className="h-4 w-4 shrink-0 text-amber-600" />
+            <Award className="h-4 w-4 shrink-0 text-amber-600" />
             <span>
               Installed themes changed on the server. Reload the page to activate the updated theme bundle and customizers.
             </span>

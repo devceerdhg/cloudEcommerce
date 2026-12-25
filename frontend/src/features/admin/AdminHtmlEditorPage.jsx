@@ -27,7 +27,7 @@ import {
   Redo2,
   Save,
   Smartphone,
-  Sparkles,
+  Award,
   Trash2,
   Type,
   Undo2,
@@ -1278,7 +1278,7 @@ export function AdminHtmlEditorPage({ mode = 'FUNNEL' }) {
                 : 'border-[#E6DCDF] bg-white text-[#1F171A] hover:border-[#C25972]'
             }`}
           >
-            <Sparkles className="h-3.5 w-3.5" />
+            <Award className="h-3.5 w-3.5" />
             <span className="hidden sm:inline">AI Edit</span>
           </button>
 
@@ -1299,7 +1299,7 @@ export function AdminHtmlEditorPage({ mode = 'FUNNEL' }) {
         <div className="shrink-0 border-b border-[#E8CBD3] bg-[#FDF7F8] px-3 py-2 sm:px-4">
           <form onSubmit={handleAiQuickEdit} className="flex flex-wrap items-center gap-2">
             <div className="flex min-w-[220px] flex-1 items-center gap-2 rounded-xl border border-[#DFC4CC] bg-white px-3 py-1.5 shadow-2xs focus-within:border-[#C25972]">
-              <Sparkles className="h-4 w-4 shrink-0 text-[#C25972]" />
+              <Award className="h-4 w-4 shrink-0 text-[#C25972]" />
               <input
                 type="text"
                 disabled={aiEditing}
@@ -1376,7 +1376,7 @@ export function AdminHtmlEditorPage({ mode = 'FUNNEL' }) {
                 </>
               ) : (
                 <>
-                  <Sparkles className="h-3.5 w-3.5" /> Apply AI Edit
+                  <Award className="h-3.5 w-3.5" /> Apply AI Edit
                 </>
               )}
             </button>
@@ -1916,7 +1916,7 @@ export function AdminHtmlEditorPage({ mode = 'FUNNEL' }) {
 
                       <div className="space-y-2 rounded-2xl border border-[#E8CBD3] bg-[#FDF7F8] p-3">
                         <p className="flex items-center gap-1.5 text-[11px] font-bold text-[#C25972]">
-                          <Sparkles className="h-3.5 w-3.5" /> Batch AI Edit ({selectedItems.length} items)
+                          <Award className="h-3.5 w-3.5" /> Batch AI Edit ({selectedItems.length} items)
                         </p>
                         <textarea
                           rows={3}
@@ -1938,7 +1938,7 @@ export function AdminHtmlEditorPage({ mode = 'FUNNEL' }) {
                             </>
                           ) : (
                             <>
-                              <Sparkles className="h-3 w-3" /> Apply to All {selectedItems.length} Selected
+                              <Award className="h-3 w-3" /> Apply to All {selectedItems.length} Selected
                             </>
                           )}
                         </button>
@@ -2158,7 +2158,7 @@ export function AdminHtmlEditorPage({ mode = 'FUNNEL' }) {
                       {/* Single Element AI Edit Box */}
                       <div className="space-y-2 rounded-2xl border border-[#E8CBD3] bg-[#FDF7F8] p-3">
                         <p className="flex items-center gap-1.5 text-[11px] font-bold text-[#C25972]">
-                          <Sparkles className="h-3.5 w-3.5" /> Edit Selected &lt;{selectedInfo.tag}&gt; with AI
+                          <Award className="h-3.5 w-3.5" /> Edit Selected &lt;{selectedInfo.tag}&gt; with AI
                         </p>
                         <textarea
                           rows={2}
@@ -2180,7 +2180,7 @@ export function AdminHtmlEditorPage({ mode = 'FUNNEL' }) {
                             </>
                           ) : (
                             <>
-                              <Sparkles className="h-3 w-3" /> Apply to &lt;{selectedInfo.tag}&gt;
+                              <Award className="h-3 w-3" /> Apply to &lt;{selectedInfo.tag}&gt;
                             </>
                           )}
                         </button>

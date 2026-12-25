@@ -976,7 +976,7 @@ export default function RoseEditorialCustomizer() {
             <div className="flex items-center gap-2">
               <div className="shrink-0">
                 <label className="mb-1 block text-[10.5px] font-semibold text-slate-600">Icon</label>
-                <IconPickerButton value={cfg.announcementIcon || 'Sparkles'} onChange={(icon) => upd({ announcementIcon: icon })} />
+                <IconPickerButton value={cfg.announcementIcon || 'Award'} onChange={(icon) => upd({ announcementIcon: icon })} />
               </div>
               <div className="flex-1">
                 <ColorField label="Icon Color" value={cfg.announcementIconColor} fallback="#F9F0F2" onChange={(v) => upd({ announcementIconColor: v })} />
