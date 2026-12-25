@@ -994,7 +994,58 @@ export default function RoseEditorialCustomizer() {
             </div>
           </SectionCard>
 
-          <SectionCard title="Mini Cart Drawer">
+          <SectionCard title="Mini Cart / Side Cart Drawer">
+            <div className="space-y-1.5">
+              {[
+                {
+                  id: 'editorial',
+                  name: '1. Editorial Classic',
+                  desc: 'Clean slide drawer with bordered cards & 2-button footer',
+                },
+                {
+                  id: 'boutique-receipt',
+                  name: '2. Luxury Atelier Receipt',
+                  desc: 'Floating rounded panel, compact rows & collapsible coupon',
+                },
+                {
+                  id: 'express-gradient',
+                  name: '3. Express Gradient Drawer',
+                  desc: 'Gradient header with embedded shipping bar & trust strip',
+                },
+              ].map((opt) => {
+                const active = (cfg.miniCartLayoutStyle || 'editorial') === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => upd({ miniCartLayoutStyle: opt.id })}
+                    className={`w-full rounded-xl border px-3 py-2 text-left transition ${
+                      active
+                        ? 'border-slate-900 bg-slate-900 text-white shadow-xs'
+                        : 'border-slate-200 bg-white text-slate-800 hover:border-slate-300 hover:bg-slate-50'
+                    }`}
+                  >
+                    <p className="text-[11px] font-bold">{opt.name}</p>
+                    <p className={`mt-0.5 text-[9.5px] ${active ? 'text-white/80' : 'text-slate-500'}`}>
+                      {opt.desc}
+                    </p>
+                  </button>
+                );
+              })}
+            </div>
+            <StyledSelect
+              label="Slide-In Side"
+              value={cfg.miniCartSide || 'right'}
+              onChange={(v) => upd({ miniCartSide: v })}
+              options={[
+                { value: 'right', label: 'Right Side (Default)' },
+                { value: 'left', label: 'Left Side' },
+              ]}
+            />
+            <div className="grid grid-cols-2 gap-2">
+              <TextField label="Drawer Title" value={cfg.miniCartTitle} placeholder="Your Cart" onChange={(v) => upd({ miniCartTitle: v })} />
+              <TextField label="Checkout Button" value={cfg.miniCartCheckoutBtnLabel} placeholder="Checkout" onChange={(v) => upd({ miniCartCheckoutBtnLabel: v })} />
+            </div>
             <div className="grid grid-cols-2 gap-2">
               <ColorField label="Header Bg" value={cfg.miniCartHeaderBg} fallback="#FAF8F6" onChange={(v) => upd({ miniCartHeaderBg: v })} />
               <ColorField label="Header Text" value={cfg.miniCartHeaderTextColor} fallback="#272023" onChange={(v) => upd({ miniCartHeaderTextColor: v })} />
@@ -1002,6 +1053,38 @@ export default function RoseEditorialCustomizer() {
               <ColorField label="Accent Color" value={cfg.miniCartAccentColor} fallback="#BA566F" onChange={(v) => upd({ miniCartAccentColor: v })} />
             </div>
             <ToggleRow label="Show Free Delivery Progress Bar" checked={cfg.miniCartShowFreeShipBar !== false} onChange={(v) => upd({ miniCartShowFreeShipBar: v })} />
+            <ToggleRow label="Show Promo / Coupon Box" checked={cfg.miniCartShowCoupon !== false} onChange={(v) => upd({ miniCartShowCoupon: v })} />
+            {cfg.miniCartShowCoupon !== false && (
+              <ToggleRow
+                label="Collapse Coupon Behind Toggle"
+                hint="Shows 'Have a promo code?' until clicked"
+                checked={
+                  cfg.miniCartCollapseCoupon !== undefined
+                    ? Boolean(cfg.miniCartCollapseCoupon)
+                    : (cfg.miniCartLayoutStyle || 'editorial') === 'boutique-receipt'
+                }
+                onChange={(v) => upd({ miniCartCollapseCoupon: v })}
+              />
+            )}
+            <ToggleRow label="Show 'View Cart' Button" checked={cfg.miniCartShowViewCartBtn !== false} onChange={(v) => upd({ miniCartShowViewCartBtn: v })} />
+            <ToggleRow
+              label="Show Trust Note Strip"
+              checked={
+                cfg.miniCartShowTrustNote !== undefined
+                  ? Boolean(cfg.miniCartShowTrustNote)
+                  : (cfg.miniCartLayoutStyle || 'editorial') === 'express-gradient'
+              }
+              onChange={(v) => upd({ miniCartShowTrustNote: v })}
+            />
+            {((cfg.miniCartShowTrustNote !== undefined && cfg.miniCartShowTrustNote) ||
+              (cfg.miniCartShowTrustNote === undefined && (cfg.miniCartLayoutStyle || 'editorial') === 'express-gradient')) && (
+              <TextField
+                label="Trust Note Text"
+                value={cfg.miniCartTrustNoteText}
+                placeholder="Cash on Delivery · Fast Nationwide Shipping"
+                onChange={(v) => upd({ miniCartTrustNoteText: v })}
+              />
+            )}
           </SectionCard>
         </div>
       )}

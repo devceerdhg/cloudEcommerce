@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { X, ShoppingBag, Minus, Plus, Trash2, Tag, Truck, Sparkles } from 'lucide-react';
+import { X, ShoppingBag, Minus, Plus, Trash2, Tag, Truck, Sparkles, ShieldCheck, ChevronDown } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useCartStore } from '../../store/cartStore';
 import { useAuthStore } from '../../store/authStore';
@@ -59,6 +59,27 @@ export function CartDrawer() {
   const [couponInput, setCouponInput] = useState('');
   const [applyingCoupon, setApplyingCoupon] = useState(false);
   const [addingBumpId, setAddingBumpId] = useState(null);
+  const [couponOpen, setCouponOpen] = useState(false);
+
+  const miniCartLayout = isRose ? def.miniCartLayoutStyle || 'editorial' : 'editorial';
+  const isReceiptDrawer = isRose && miniCartLayout === 'boutique-receipt';
+  const isExpressDrawer = isRose && miniCartLayout === 'express-gradient';
+  const drawerFromLeft = isRose && def.miniCartSide === 'left';
+  const showMiniCartCoupon = isRose ? def.miniCartShowCoupon !== false : true;
+  const collapseMiniCoupon = isRose
+    ? def.miniCartCollapseCoupon !== undefined
+      ? Boolean(def.miniCartCollapseCoupon)
+      : isReceiptDrawer
+    : false;
+  const showViewCartBtn = isRose ? def.miniCartShowViewCartBtn !== false : true;
+  const showMiniTrustNote = isRose
+    ? def.miniCartShowTrustNote !== undefined
+      ? Boolean(def.miniCartShowTrustNote)
+      : isExpressDrawer
+    : false;
+  const miniTrustNoteText =
+    (isRose && def.miniCartTrustNoteText) || 'Cash on Delivery · Fast Nationwide Shipping';
+  const miniCheckoutLabel = (isRose && def.miniCartCheckoutBtnLabel) || 'Checkout';
 
   const { data: campaignEval } = useCartCampaignEvaluation(items, {
     enabled: isDrawerOpen && items.length > 0,
@@ -95,7 +116,10 @@ export function CartDrawer() {
       (hasFreeShipGoal && remainingForFreeShip === 0)
   );
 
-  const drawerHeading = isFashion
+  const drawerHeading =
+    isRose && def.miniCartTitle
+      ? def.miniCartTitle
+      : isFashion
     ? 'Shopping Cart'
     : isMegaBazaar
     ? 'Flash Cart'
@@ -192,12 +216,27 @@ export function CartDrawer() {
     }
   };
 
+  const showFreeShipStrip =
+    items.length > 0 &&
+    hasFreeShipGoal &&
+    (!isCitrus || ctr.cartShowFreeShipBar !== false) &&
+    (!isRose || def.miniCartShowFreeShipBar !== false);
+
   return (
-    <div className="fixed inset-0 z-50 flex justify-end" data-drawer-theme={activeTheme}>
+    <div
+      className={`fixed inset-0 z-50 flex ${drawerFromLeft ? 'justify-start' : 'justify-end'}`}
+      data-drawer-theme={activeTheme}
+    >
       <div className="animate-backdrop-in fixed inset-0 bg-ink/45 backdrop-blur-xs" onClick={closeDrawer} />
 
       <aside
-        className={`animate-drawer-right relative flex h-full w-full max-w-md flex-col shadow-2xl ${meta.drawerBodyClass}`}
+        className={`relative flex h-full w-full max-w-md flex-col shadow-2xl ${
+          drawerFromLeft ? 'animate-drawer-left' : 'animate-drawer-right'
+        } ${
+          isReceiptDrawer
+            ? 'bg-white sm:m-3 sm:h-[calc(100%-24px)] sm:rounded-3xl sm:border sm:border-line sm:overflow-hidden'
+            : meta.drawerBodyClass
+        }`}
         style={isRose && def.miniCartBodyBg ? { backgroundColor: def.miniCartBodyBg } : undefined}
       >
         {/* Theme Accent Top Hairline */}
@@ -206,45 +245,102 @@ export function CartDrawer() {
         )}
 
         {/* Header */}
-        <div
-          className={`flex items-center justify-between px-5 py-4 ${meta.drawerHeaderClass}`}
-          style={
-            isRose
-              ? {
-                  backgroundColor: def.miniCartHeaderBg || undefined,
-                  color: def.miniCartHeaderTextColor || undefined,
-                }
-              : undefined
-          }
-        >
-          <div className="flex items-center gap-3">
-            <div className={`flex h-9 w-9 items-center justify-center ${meta.drawerIconWrap}`}>
-              <ShoppingBag className="h-4.5 w-4.5" />
+        {isExpressDrawer ? (
+          <div className="relative shrink-0 overflow-hidden bg-gradient-to-br from-ink via-ink to-rose-deep px-5 py-4 text-white">
+            <div className="pointer-events-none absolute -right-8 -top-8 h-28 w-28 rounded-full bg-white/10 blur-2xl" />
+            <div className="relative flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="flex h-9 w-9 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur-xs">
+                  <ShoppingBag className="h-4.5 w-4.5" />
+                </div>
+                <div>
+                  <h2 className="font-serif text-lg font-semibold leading-tight text-white">
+                    {drawerHeading}{' '}
+                    <span className="font-sans text-xs font-semibold text-white/80">
+                      ({itemCount})
+                    </span>
+                  </h2>
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-white/75">
+                    {meta.brandLabel}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={closeDrawer}
+                aria-label="Close cart"
+                className="flex h-9 w-9 items-center justify-center rounded-full bg-white/15 text-white transition hover:bg-white/25"
+              >
+                <X className="h-4.5 w-4.5" />
+              </button>
             </div>
-            <div>
-              <h2 className={meta.drawerTitleClass}>
-                {drawerHeading}{' '}
-                <span className={`font-sans text-xs font-semibold ${meta.drawerSubtitleClass}`}>
-                  ({itemCount})
-                </span>
-              </h2>
-              <p className={`text-[10px] font-semibold uppercase tracking-[0.16em] ${meta.drawerSubtitleClass}`}>
-                {meta.brandLabel}
-              </p>
-            </div>
+            {showFreeShipStrip && (
+              <div className="relative mt-3.5 rounded-2xl border border-white/15 bg-white/10 px-3.5 py-2.5 backdrop-blur-xs">
+                <div className="flex items-center justify-between gap-2 text-[11px] font-semibold text-white">
+                  <span className="inline-flex items-center gap-1.5">
+                    {freeShipUnlocked ? (
+                      <Sparkles className="h-3.5 w-3.5 text-rose-tint" />
+                    ) : (
+                      <Truck className="h-3.5 w-3.5 text-rose-tint" />
+                    )}
+                    {freeShipUnlocked
+                      ? 'Free delivery unlocked!'
+                      : `Add ${formatPrice(remainingForFreeShip)} more for free delivery`}
+                  </span>
+                  <span className="text-white/80">{freeShipPct}%</span>
+                </div>
+                <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-white/20">
+                  <div
+                    style={{ width: `${freeShipPct}%` }}
+                    className="h-full rounded-full bg-white transition-all duration-300"
+                  />
+                </div>
+              </div>
+            )}
           </div>
-          <button
-            type="button"
-            onClick={closeDrawer}
-            aria-label="Close cart"
-            className={`flex h-9 w-9 items-center justify-center transition ${meta.drawerCloseClass}`}
+        ) : (
+          <div
+            className={`flex items-center justify-between px-5 py-4 ${
+              isReceiptDrawer ? 'border-b border-dashed border-line bg-canvas/50' : meta.drawerHeaderClass
+            }`}
+            style={
+              isRose && !isReceiptDrawer
+                ? {
+                    backgroundColor: def.miniCartHeaderBg || undefined,
+                    color: def.miniCartHeaderTextColor || undefined,
+                  }
+                : undefined
+            }
           >
-            <X className="h-4.5 w-4.5" />
-          </button>
-        </div>
+            <div className="flex items-center gap-3">
+              <div className={`flex h-9 w-9 items-center justify-center ${meta.drawerIconWrap}`}>
+                <ShoppingBag className="h-4.5 w-4.5" />
+              </div>
+              <div>
+                <h2 className={meta.drawerTitleClass}>
+                  {drawerHeading}{' '}
+                  <span className={`font-sans text-xs font-semibold ${meta.drawerSubtitleClass}`}>
+                    ({itemCount})
+                  </span>
+                </h2>
+                <p className={`text-[10px] font-semibold uppercase tracking-[0.16em] ${meta.drawerSubtitleClass}`}>
+                  {meta.brandLabel}
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={closeDrawer}
+              aria-label="Close cart"
+              className={`flex h-9 w-9 items-center justify-center transition ${meta.drawerCloseClass}`}
+            >
+              <X className="h-4.5 w-4.5" />
+            </button>
+          </div>
+        )}
 
-        {/* Free Shipping Progress Strip */}
-        {items.length > 0 && hasFreeShipGoal && (!isCitrus || ctr.cartShowFreeShipBar !== false) && (!isRose || def.miniCartShowFreeShipBar !== false) && (
+        {/* Free Shipping Progress Strip (hidden in express mode since it's embedded in hero header) */}
+        {!isExpressDrawer && showFreeShipStrip && (
           <div className={`border-b border-line px-5 py-3 ${isFashion ? 'bg-white' : isMegaBazaar ? 'bg-[#FFF1EE]' : isTechMall ? 'bg-[#1E293B] text-white [&_span.text-ink]:text-white [&_span.text-ink-muted]:text-cyan-400' : isVelvetMart ? 'bg-gradient-to-r from-[#EEF2FF] to-[#FFFBEB]' : isCitrus ? 'bg-[#FFFCE0]' : isHarvest ? 'bg-gradient-to-r from-[#ECFDF5] via-[#FEF3C7]/70 to-[#FFF1F2]/70' : isOrganic ? 'bg-[#EEF5F0]' : isMint ? 'bg-[#ECF5F1]' : 'bg-white'}`}>
             <div className="flex items-center justify-between gap-2 text-[11px] font-semibold">
               <span className="inline-flex items-center gap-1.5 text-ink">
@@ -293,16 +389,24 @@ export function CartDrawer() {
           </div>
         ) : (
           <>
-            <div className="flex-1 space-y-3 overflow-y-auto p-4 sm:p-5">
+            <div
+              className={`flex-1 overflow-y-auto ${
+                isReceiptDrawer ? 'divide-y divide-dashed divide-line px-5 py-2' : 'space-y-3 p-4 sm:p-5'
+              }`}
+            >
               {items.map((item) => (
                 <div
                   key={item._id}
-                  className={`flex gap-3.5 p-3.5 transition ${meta.drawerCardClass}`}
+                  className={`flex gap-3.5 transition ${
+                    isReceiptDrawer ? 'py-3.5' : `p-3.5 ${meta.drawerCardClass}`
+                  }`}
                 >
                   <Link
                     to={`/product/${item.slug}`}
                     onClick={closeDrawer}
-                    className={`h-24 w-20 shrink-0 overflow-hidden bg-rose-tint/40 ${thumbShape}`}
+                    className={`shrink-0 overflow-hidden bg-rose-tint/40 ${
+                      isReceiptDrawer ? 'h-20 w-16 rounded-lg' : `h-24 w-20 ${thumbShape}`
+                    }`}
                   >
                     <img
                       loading="lazy"
@@ -386,79 +490,131 @@ export function CartDrawer() {
             </div>
 
             {/* Footer / Summary */}
-            <div className={`space-y-4 p-5 ${meta.drawerFooterClass}`}>
+            <div
+              className={`space-y-3.5 p-5 ${
+                isReceiptDrawer ? 'border-t-2 border-dashed border-line bg-canvas/50' : meta.drawerFooterClass
+              }`}
+            >
               {/* Coupon */}
-              {appliedCoupon ? (
-                <div className={`flex items-center justify-between px-3.5 py-2 text-xs ${isFashion ? 'rounded-none border border-ink/20 bg-rose-tint' : 'rounded-xl border border-rose-brand/30 bg-rose-tint'}`}>
-                  <span className="flex items-center gap-1.5 font-semibold text-ink">
-                    <Tag className="h-3.5 w-3.5 text-rose-brand" />
-                    Code <span className="uppercase">{appliedCoupon.code}</span> applied (-
-                    {formatPrice(effectiveCouponDiscount)})
-                  </span>
+              {showMiniCartCoupon &&
+                (appliedCoupon ? (
+                  <div className={`flex items-center justify-between px-3.5 py-2 text-xs ${isFashion ? 'rounded-none border border-ink/20 bg-rose-tint' : 'rounded-xl border border-rose-brand/30 bg-rose-tint'}`}>
+                    <span className="flex items-center gap-1.5 font-semibold text-ink">
+                      <Tag className="h-3.5 w-3.5 text-rose-brand" />
+                      Code <span className="uppercase">{appliedCoupon.code}</span> applied (-
+                      {formatPrice(effectiveCouponDiscount)})
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => removeCoupon(isAuthenticated)}
+                      className="font-semibold text-ink hover:text-rose-brand"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                ) : collapseMiniCoupon && !couponOpen ? (
                   <button
                     type="button"
-                    onClick={() => removeCoupon(isAuthenticated)}
-                    className="font-semibold text-ink hover:text-rose-brand"
+                    onClick={() => setCouponOpen(true)}
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-rose-brand transition hover:underline"
                   >
-                    Remove
+                    <Tag className="h-3.5 w-3.5" /> Have a promo code?
+                    <ChevronDown className="h-3.5 w-3.5" />
                   </button>
-                </div>
-              ) : (
-                <form onSubmit={handleApplyCoupon} className="flex gap-2">
-                  <input
-                    type="text"
-                    value={couponInput}
-                    onChange={(e) => setCouponInput(e.target.value)}
-                    placeholder={`Coupon code (e.g. ${meta.couponHint})`}
-                    className={`min-w-0 flex-1 px-4 py-2 text-xs uppercase outline-none ${meta.inputPillClass}`}
-                  />
-                  <button
-                    type="submit"
-                    disabled={applyingCoupon}
-                    className={`px-4 py-2 text-xs font-semibold uppercase tracking-wider transition disabled:opacity-50 ${meta.buttonSecondary}`}
-                  >
-                    Apply
-                  </button>
-                </form>
-              )}
+                ) : (
+                  <form onSubmit={handleApplyCoupon} className="flex gap-2">
+                    <input
+                      type="text"
+                      value={couponInput}
+                      onChange={(e) => setCouponInput(e.target.value)}
+                      placeholder={`Coupon code (e.g. ${meta.couponHint})`}
+                      className={`min-w-0 flex-1 px-4 py-2 text-xs uppercase outline-none ${meta.inputPillClass}`}
+                    />
+                    <button
+                      type="submit"
+                      disabled={applyingCoupon}
+                      className={`px-4 py-2 text-xs font-semibold uppercase tracking-wider transition disabled:opacity-50 ${meta.buttonSecondary}`}
+                    >
+                      Apply
+                    </button>
+                  </form>
+                ))}
 
               <div className="space-y-1.5 text-sm">
                 <div className="flex justify-between text-ink-muted">
                   <span>Subtotal</span>
-                  <span>{formatPrice(subtotal)}</span>
+                  <span className={isReceiptDrawer ? 'font-mono' : ''}>{formatPrice(subtotal)}</span>
                 </div>
                 {effectiveCouponDiscount > 0 && (
-                  <div className="flex justify-between text-rose-brand font-semibold">
+                  <div className="flex justify-between font-semibold text-rose-brand">
                     <span>Coupon Discount</span>
-                    <span>-{formatPrice(effectiveCouponDiscount)}</span>
+                    <span className={isReceiptDrawer ? 'font-mono' : ''}>-{formatPrice(effectiveCouponDiscount)}</span>
                   </div>
                 )}
                 <AppliedCampaignsSummaryRows
                   appliedCampaigns={campaignEval?.appliedCampaigns}
                   freeShippingUnlocked={campaignEval?.freeShippingUnlocked}
                 />
-                <div className="flex justify-between border-t border-line pt-2 text-base font-bold text-ink">
+                <div
+                  className={`flex items-center justify-between pt-2 text-base font-bold text-ink ${
+                    isExpressDrawer
+                      ? 'rounded-2xl bg-rose-tint/65 px-3.5 py-2.5 text-rose-deep'
+                      : isReceiptDrawer
+                        ? 'border-t-2 border-ink font-mono'
+                        : 'border-t border-line'
+                  }`}
+                >
                   <span>Total</span>
                   <span>{formatPrice(effectiveTotal)}</span>
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-2.5">
-                <Link
-                  to="/cart"
-                  onClick={closeDrawer}
-                  className={`flex h-11 items-center justify-center text-xs font-semibold uppercase tracking-wider transition ${btnShape} ${meta.buttonSecondary}`}
-                >
-                  View Cart
-                </Link>
-                <Link
-                  to="/checkout"
-                  onClick={closeDrawer}
-                  className={`flex h-11 items-center justify-center text-xs font-semibold uppercase tracking-wider transition ${btnShape} ${meta.buttonPrimary}`}
-                >
-                  Checkout
-                </Link>
-              </div>
+              {isReceiptDrawer ? (
+                <div className="space-y-2">
+                  <Link
+                    to="/checkout"
+                    onClick={closeDrawer}
+                    className={`flex h-11 w-full items-center justify-center text-xs font-semibold uppercase tracking-wider transition ${btnShape} ${meta.buttonPrimary}`}
+                  >
+                    {miniCheckoutLabel} ({formatPrice(effectiveTotal)})
+                  </Link>
+                  {showViewCartBtn && (
+                    <Link
+                      to="/cart"
+                      onClick={closeDrawer}
+                      className="block text-center text-xs font-semibold uppercase tracking-wider text-ink-muted transition hover:text-rose-brand"
+                    >
+                      View Full Cart
+                    </Link>
+                  )}
+                </div>
+              ) : (
+                <div className={`grid gap-2.5 ${showViewCartBtn ? 'grid-cols-2' : 'grid-cols-1'}`}>
+                  {showViewCartBtn && (
+                    <Link
+                      to="/cart"
+                      onClick={closeDrawer}
+                      className={`flex h-11 items-center justify-center text-xs font-semibold uppercase tracking-wider transition ${btnShape} ${meta.buttonSecondary}`}
+                    >
+                      View Cart
+                    </Link>
+                  )}
+                  <Link
+                    to="/checkout"
+                    onClick={closeDrawer}
+                    className={`flex h-11 items-center justify-center text-xs font-semibold uppercase tracking-wider transition ${btnShape} ${meta.buttonPrimary}`}
+                  >
+                    {miniCheckoutLabel}
+                  </Link>
+                </div>
+              )}
+
+              {showMiniTrustNote && (
+                <p className="flex items-center justify-center gap-1.5 text-center text-[11px] text-ink-muted">
+                  <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-rose-brand" />
+                  <span>{miniTrustNoteText}</span>
+                </p>
+              )}
             </div>
           </>
         )}
