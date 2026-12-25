@@ -96,16 +96,19 @@ export function FunnelCheckoutWidget({
   });
   const [formErrors, setFormErrors] = useState({});
 
-  // Auto-detect Dhaka vs Outside Dhaka as customer types street address or city
+  // Auto-detect Dhaka vs Outside Dhaka strictly from street address (never let stale auto-filled city poison re-detection)
   useEffect(() => {
-    const detected = detectShippingZoneFromAddress(formValues.street, formValues.city);
-    if (!detected) return;
+    const detected = detectShippingZoneFromAddress(formValues.street, '');
+    if (!detected) {
+      setFormValues((prev) => (prev.city ? { ...prev, city: '' } : prev));
+      return;
+    }
     setShippingZone((prev) => (prev === detected.zone ? prev : detected.zone));
     setFormValues((prev) =>
       prev.city === detected.city ? prev : { ...prev, city: detected.city }
     );
     setFormErrors((prev) => (prev.shippingZone ? { ...prev, shippingZone: undefined } : prev));
-  }, [formValues.street, formValues.city]);
+  }, [formValues.street]);
 
   // Sync selected package & pre-checked bumps when funnel data loads or updates inside builder
   useEffect(() => {

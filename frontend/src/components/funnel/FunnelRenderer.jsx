@@ -247,16 +247,19 @@ export const FunnelRenderer = ({
   const [openFaqIndex, setOpenFaqIndex] = useState(0);
   const [showVideoModal, setShowVideoModal] = useState(false);
 
-  // Auto-detect Dhaka vs Outside Dhaka as customer types street address or city
+  // Auto-detect Dhaka vs Outside Dhaka strictly from street address (never let stale auto-filled city poison re-detection)
   useEffect(() => {
-    const detected = detectShippingZoneFromAddress(formValues.street, formValues.city);
-    if (!detected) return;
+    const detected = detectShippingZoneFromAddress(formValues.street, '');
+    if (!detected) {
+      setFormValues((prev) => (prev.city ? { ...prev, city: '' } : prev));
+      return;
+    }
     setShippingZone((prev) => (prev === detected.zone ? prev : detected.zone));
     setFormValues((prev) =>
       prev.city === detected.city ? prev : { ...prev, city: detected.city }
     );
     setFormErrors((prev) => (prev.shippingZone ? { ...prev, shippingZone: undefined } : prev));
-  }, [formValues.street, formValues.city]);
+  }, [formValues.street]);
 
   // Restore saved form & package selections when opening /lp/:slug?recover=<token>
   useEffect(() => {
