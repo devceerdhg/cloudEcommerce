@@ -1320,9 +1320,22 @@ export function AdminLayout() {
 
       {/* Clean Seamless Outward Wave Label for Collapsed Desktop Sidebar */}
       {sidebarCollapsed && hoveredTip && (() => {
-        const tabBg = admColors.sidebarColor || (isDarkSidebar ? '#0B1120' : '#FFFFFF');
+        const glassOn = adminTheme.glassmorphism !== false;
+        const tabBg = glassOn
+          ? adminTheme.mode === 'dark'
+            ? 'rgba(13, 20, 36, 0.72)'
+            : adminTheme.mode === 'semi-dark'
+              ? 'rgba(15, 23, 42, 0.80)'
+              : 'rgba(255, 255, 255, 0.68)'
+          : admColors.sidebarColor || (isDarkSidebar ? '#0B1120' : '#FFFFFF');
         const tabText = isDarkSidebar ? '#F8FAFC' : admColors.sidebarTextColor || '#0F172A';
-        const edgeBorder = isDarkSidebar ? 'rgba(255,255,255,0.12)' : admColors.borderColor || '#E2E8F0';
+        const edgeBorder = glassOn
+          ? isDarkSidebar
+            ? 'rgba(255, 255, 255, 0.14)'
+            : 'rgba(255, 255, 255, 0.85)'
+          : isDarkSidebar
+            ? 'rgba(255,255,255,0.12)'
+            : admColors.borderColor || '#E2E8F0';
         return (
           <div
             className="admin-wave-tab pointer-events-none fixed z-[80] hidden items-center lg:flex"
@@ -1369,13 +1382,22 @@ export function AdminLayout() {
             </svg>
             {/* Seamless right-protruding tab (flat left flush with sidebar edge) */}
             <div
-              className="relative flex h-full items-center gap-2 rounded-r-full pl-3 pr-4"
+              className="admin-wave-pill relative flex h-full items-center gap-2 rounded-r-full pl-3 pr-4"
               style={{
                 backgroundColor: tabBg,
                 color: tabText,
                 borderTop: `1px solid ${edgeBorder}`,
                 borderRight: `1px solid ${edgeBorder}`,
                 borderBottom: `1px solid ${edgeBorder}`,
+                ...(glassOn
+                  ? {
+                      backdropFilter: 'blur(22px) saturate(180%)',
+                      WebkitBackdropFilter: 'blur(22px) saturate(180%)',
+                      boxShadow: isDarkSidebar
+                        ? '8px 4px 24px rgba(0, 0, 0, 0.32)'
+                        : '8px 4px 24px rgba(15, 23, 42, 0.08)',
+                    }
+                  : {}),
               }}
             >
               <span className="whitespace-nowrap text-[13px] font-medium tracking-tight">
@@ -1751,7 +1773,7 @@ export function AdminLayout() {
 
       {/* Mobile Bottom Quick-Access Bar (lg:hidden) for 1-tap everyday operations */}
       <div
-        className="fixed inset-x-0 bottom-0 z-30 border-t pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden"
+        className="admin-mobile-bar fixed inset-x-0 bottom-0 z-30 border-t pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden"
         style={{
           backgroundColor: admColors.surfaceColor,
           borderColor: admColors.borderColor,

@@ -1629,16 +1629,67 @@ html[data-site-theme="velvetmart"] nav.fixed.bottom-0 {
   box-shadow: 0 4px 24px rgba(15, 23, 42, 0.045);
 }
 
-.admin-shell[data-admin-glass="on"][data-admin-mode="light"] .admin-main :where(
-  .bg-white, .bg-white\/95, .bg-white\/90, .bg-white\/85
-):not(.funnel-preview-canvas *):not(button):not(input):not(select):not(textarea) {
+/* Light mode: ALL cards, panels, modals, command palette, drawers & mobile bar */
+.admin-shell[data-admin-glass="on"][data-admin-mode="light"] :where(
+  .bg-white, .bg-white\/95, .bg-white\/90, .bg-white\/85, .bg-white\/80, .bg-white\/75, .bg-white\/70,
+  .admin-mobile-bar
+):not(.funnel-preview-canvas *):not(button):not(input):not(select):not(textarea):not(.admin-sidebar):not(.admin-header) {
   background-color: rgba(255, 255, 255, 0.58) !important;
   -webkit-backdrop-filter: blur(var(--adm-glass-blur)) saturate(var(--adm-glass-sat));
   backdrop-filter: blur(var(--adm-glass-blur)) saturate(var(--adm-glass-sat));
-  border-color: rgba(255, 255, 255, 0.80) !important;
+  border-color: rgba(255, 255, 255, 0.82) !important;
   box-shadow:
     0 8px 30px rgba(31, 41, 55, 0.06),
     inset 0 1px 0 rgba(255, 255, 255, 0.92);
+}
+
+/* Light mode: Secondary cards, pills, containers & sub-panels */
+.admin-shell[data-admin-glass="on"][data-admin-mode="light"] .admin-main :where(
+  .bg-slate-50, .bg-slate-50\/90, .bg-slate-50\/80, .bg-slate-50\/70, .bg-slate-50\/60, .bg-slate-50\/50,
+  .bg-slate-100, .bg-slate-100\/80, .bg-slate-100\/70,
+  .bg-zinc-50, .bg-zinc-100, .bg-gray-50, .bg-gray-100
+):not(.funnel-preview-canvas *):not(button):not(input):not(select):not(textarea) {
+  background-color: rgba(255, 255, 255, 0.44) !important;
+  border-color: rgba(255, 255, 255, 0.72) !important;
+}
+
+/* Light mode: Dropdowns, popovers, menus & floating dialogs (extra readable frost) */
+.admin-shell[data-admin-glass="on"][data-admin-mode="light"] :where(
+  [role="listbox"], [role="menu"], [role="dialog"],
+  .admin-header .animate-dropdown-down,
+  .animate-dropdown-down,
+  .animate-modal-pop,
+  .shadow-xl.bg-white, .shadow-2xl.bg-white, .shadow-lg.bg-white
+):not(.funnel-preview-canvas *) {
+  background-color: rgba(255, 255, 255, 0.78) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(185%) !important;
+  backdrop-filter: blur(24px) saturate(185%) !important;
+  border-color: rgba(255, 255, 255, 0.9) !important;
+  box-shadow:
+    0 18px 42px rgba(15, 23, 42, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95) !important;
+}
+
+/* Light mode: Frosted buttons & dropdown triggers (keeps solid colored CTAs vibrant) */
+.admin-shell[data-admin-glass="on"][data-admin-mode="light"] :where(
+  button.bg-white, button.bg-white\/90, button.bg-white\/85, button.bg-white\/80,
+  button.bg-slate-50, button.bg-slate-100, button.bg-zinc-50, button.bg-zinc-100, button.bg-gray-50, button.bg-gray-100,
+  button[aria-expanded].bg-white,
+  a.bg-white
+):not(.funnel-preview-canvas *) {
+  background-color: rgba(255, 255, 255, 0.62) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(160%);
+  backdrop-filter: blur(12px) saturate(160%);
+  border-color: rgba(255, 255, 255, 0.85) !important;
+  box-shadow:
+    0 2px 10px rgba(15, 23, 42, 0.05),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+.admin-shell[data-admin-glass="on"][data-admin-mode="light"] :where(
+  button.bg-white, button.bg-slate-50, button.bg-slate-100, a.bg-white
+):not(.funnel-preview-canvas *):hover {
+  background-color: rgba(255, 255, 255, 0.82) !important;
 }
 
 .admin-shell[data-admin-glass="on"][data-admin-mode="light"] .admin-main :where(thead, thead tr):not(.funnel-preview-canvas *) {
@@ -1649,9 +1700,12 @@ html[data-site-theme="velvetmart"] nav.fixed.bottom-0 {
   background-color: rgba(99, 102, 241, 0.09);
 }
 
-.admin-shell[data-admin-glass="on"][data-admin-mode="light"] :where(input, select, textarea):not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]):not(.funnel-preview-canvas *) {
-  background-color: rgba(255, 255, 255, 0.72) !important;
-  border-color: rgba(148, 163, 184, 0.34) !important;
+.admin-shell[data-admin-glass="on"][data-admin-mode="light"] :where(input, select, textarea):not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]):not([data-bare-input]):not(.funnel-preview-canvas *) {
+  background-color: rgba(255, 255, 255, 0.68) !important;
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  border-color: rgba(255, 255, 255, 0.84) !important;
+  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.04);
 }
 
 /* 2. SEMI-DARK MODE — Vivid Large Geometric Pattern + Smoked Dark Glass Sidebar */
@@ -1685,16 +1739,71 @@ html[data-site-theme="velvetmart"] nav.fixed.bottom-0 {
   box-shadow: 0 4px 24px rgba(15, 23, 42, 0.06);
 }
 
-.admin-shell[data-admin-glass="on"][data-admin-mode="semi-dark"] .admin-main :where(
-  .bg-white, .bg-white\/95, .bg-white\/90, .bg-white\/85
-):not(.funnel-preview-canvas *):not(button):not(input):not(select):not(textarea) {
+/* Semi-dark: ALL cards, panels, modals, command palette, drawers & mobile bar */
+.admin-shell[data-admin-glass="on"][data-admin-mode="semi-dark"] :where(
+  .bg-white, .bg-white\/95, .bg-white\/90, .bg-white\/85, .bg-white\/80, .bg-white\/75, .bg-white\/70,
+  .admin-mobile-bar
+):not(.funnel-preview-canvas *):not(button):not(input):not(select):not(textarea):not(.admin-sidebar):not(.admin-header) {
   background-color: rgba(255, 255, 255, 0.58) !important;
   -webkit-backdrop-filter: blur(var(--adm-glass-blur)) saturate(var(--adm-glass-sat));
   backdrop-filter: blur(var(--adm-glass-blur)) saturate(var(--adm-glass-sat));
-  border-color: rgba(255, 255, 255, 0.78) !important;
+  border-color: rgba(255, 255, 255, 0.80) !important;
   box-shadow:
     0 8px 30px rgba(15, 23, 42, 0.075),
-    inset 0 1px 0 rgba(255, 255, 255, 0.88);
+    inset 0 1px 0 rgba(255, 255, 255, 0.90);
+}
+
+.admin-shell[data-admin-glass="on"][data-admin-mode="semi-dark"] .admin-main :where(
+  .bg-slate-50, .bg-slate-50\/90, .bg-slate-50\/80, .bg-slate-50\/70, .bg-slate-50\/60, .bg-slate-50\/50,
+  .bg-slate-100, .bg-slate-100\/80, .bg-slate-100\/70,
+  .bg-zinc-50, .bg-zinc-100, .bg-gray-50, .bg-gray-100
+):not(.funnel-preview-canvas *):not(button):not(input):not(select):not(textarea) {
+  background-color: rgba(255, 255, 255, 0.44) !important;
+  border-color: rgba(255, 255, 255, 0.72) !important;
+}
+
+.admin-shell[data-admin-glass="on"][data-admin-mode="semi-dark"] :where(
+  [role="listbox"], [role="menu"], [role="dialog"],
+  .admin-header .animate-dropdown-down,
+  .animate-dropdown-down,
+  .animate-modal-pop,
+  .shadow-xl.bg-white, .shadow-2xl.bg-white, .shadow-lg.bg-white
+):not(.funnel-preview-canvas *) {
+  background-color: rgba(255, 255, 255, 0.78) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(185%) !important;
+  backdrop-filter: blur(24px) saturate(185%) !important;
+  border-color: rgba(255, 255, 255, 0.9) !important;
+  box-shadow:
+    0 18px 42px rgba(15, 23, 42, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95) !important;
+}
+
+.admin-shell[data-admin-glass="on"][data-admin-mode="semi-dark"] :where(
+  button.bg-white, button.bg-white\/90, button.bg-white\/85, button.bg-white\/80,
+  button.bg-slate-50, button.bg-slate-100, button.bg-zinc-50, button.bg-zinc-100, button.bg-gray-50, button.bg-gray-100,
+  button[aria-expanded].bg-white,
+  a.bg-white
+):not(.funnel-preview-canvas *):not(.admin-sidebar *) {
+  background-color: rgba(255, 255, 255, 0.62) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(160%);
+  backdrop-filter: blur(12px) saturate(160%);
+  border-color: rgba(255, 255, 255, 0.85) !important;
+  box-shadow:
+    0 2px 10px rgba(15, 23, 42, 0.05),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+.admin-shell[data-admin-glass="on"][data-admin-mode="semi-dark"] :where(
+  button.bg-white, button.bg-slate-50, button.bg-slate-100, a.bg-white
+):not(.funnel-preview-canvas *):not(.admin-sidebar *):hover {
+  background-color: rgba(255, 255, 255, 0.82) !important;
+}
+
+.admin-shell[data-admin-glass="on"][data-admin-mode="semi-dark"] :where(input, select, textarea):not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]):not([data-bare-input]):not(.funnel-preview-canvas *) {
+  background-color: rgba(255, 255, 255, 0.68) !important;
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  border-color: rgba(255, 255, 255, 0.84) !important;
 }
 
 .admin-shell[data-admin-glass="on"][data-admin-mode="semi-dark"] .admin-main :where(thead, thead tr):not(.funnel-preview-canvas *) {
@@ -1736,9 +1845,11 @@ html[data-site-theme="velvetmart"] nav.fixed.bottom-0 {
   box-shadow: 0 4px 28px rgba(0, 0, 0, 0.32);
 }
 
-.admin-shell[data-admin-glass="on"][data-admin-mode="dark"] .admin-main :where(
-  .bg-white, .bg-white\/95, .bg-white\/90, .bg-white\/85
-):not(.funnel-preview-canvas *):not(button):not(input):not(select):not(textarea) {
+/* Dark mode: ALL cards, panels, modals, command palette, drawers & mobile bar */
+.admin-shell[data-admin-glass="on"][data-admin-mode="dark"] :where(
+  .bg-white, .bg-white\/95, .bg-white\/90, .bg-white\/85, .bg-white\/80, .bg-white\/75, .bg-white\/70,
+  .admin-mobile-bar
+):not(.funnel-preview-canvas *):not(button):not(input):not(select):not(textarea):not(.admin-sidebar):not(.admin-header) {
   background-color: rgba(18, 27, 46, 0.56) !important;
   -webkit-backdrop-filter: blur(20px) saturate(175%);
   backdrop-filter: blur(20px) saturate(175%);
@@ -1746,6 +1857,52 @@ html[data-site-theme="velvetmart"] nav.fixed.bottom-0 {
   box-shadow:
     0 10px 34px rgba(0, 0, 0, 0.34),
     inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.admin-shell[data-admin-glass="on"][data-admin-mode="dark"] .admin-main :where(
+  .bg-slate-50, .bg-slate-50\/90, .bg-slate-50\/80, .bg-slate-50\/70, .bg-slate-50\/60, .bg-slate-50\/50,
+  .bg-slate-100, .bg-slate-100\/80, .bg-slate-100\/70,
+  .bg-zinc-50, .bg-zinc-100, .bg-gray-50, .bg-gray-100
+):not(.funnel-preview-canvas *):not(button):not(input):not(select):not(textarea) {
+  background-color: rgba(255, 255, 255, 0.055) !important;
+  border-color: rgba(255, 255, 255, 0.09) !important;
+}
+
+.admin-shell[data-admin-glass="on"][data-admin-mode="dark"] :where(
+  [role="listbox"], [role="menu"], [role="dialog"],
+  .admin-header .animate-dropdown-down,
+  .animate-dropdown-down,
+  .animate-modal-pop,
+  .shadow-xl.bg-white, .shadow-2xl.bg-white, .shadow-lg.bg-white
+):not(.funnel-preview-canvas *) {
+  background-color: rgba(15, 23, 42, 0.78) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(185%) !important;
+  backdrop-filter: blur(24px) saturate(185%) !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+  box-shadow:
+    0 20px 46px rgba(0, 0, 0, 0.48),
+    inset 0 1px 0 rgba(255, 255, 255, 0.10) !important;
+}
+
+.admin-shell[data-admin-glass="on"][data-admin-mode="dark"] :where(
+  button.bg-white, button.bg-white\/90, button.bg-white\/85, button.bg-white\/80,
+  button.bg-slate-50, button.bg-slate-100, button.bg-zinc-50, button.bg-zinc-100, button.bg-gray-50, button.bg-gray-100,
+  button[aria-expanded].bg-white,
+  a.bg-white
+):not(.funnel-preview-canvas *) {
+  background-color: rgba(255, 255, 255, 0.08) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(165%);
+  backdrop-filter: blur(12px) saturate(165%);
+  border-color: rgba(255, 255, 255, 0.14) !important;
+  box-shadow:
+    0 2px 10px rgba(0, 0, 0, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.admin-shell[data-admin-glass="on"][data-admin-mode="dark"] :where(
+  button.bg-white, button.bg-slate-50, button.bg-slate-100, a.bg-white
+):not(.funnel-preview-canvas *):hover {
+  background-color: rgba(255, 255, 255, 0.14) !important;
 }
 
 .admin-shell[data-admin-glass="on"][data-admin-mode="dark"] .admin-main :where(thead, thead tr):not(.funnel-preview-canvas *) {
@@ -1756,8 +1913,10 @@ html[data-site-theme="velvetmart"] nav.fixed.bottom-0 {
   background-color: rgba(129, 140, 248, 0.10);
 }
 
-.admin-shell[data-admin-glass="on"][data-admin-mode="dark"] :where(input, select, textarea):not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]):not(.funnel-preview-canvas *) {
+.admin-shell[data-admin-glass="on"][data-admin-mode="dark"] :where(input, select, textarea):not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]):not([data-bare-input]):not(.funnel-preview-canvas *) {
   background-color: rgba(15, 23, 42, 0.52) !important;
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
   border-color: rgba(255, 255, 255, 0.12) !important;
 }
 
