@@ -236,8 +236,9 @@ export function AdminInboxPage() {
     apiClient
       .get('/products', {
         params: {
-          limit: 6,
-          ...(debouncedProductSearch.trim() ? { search: debouncedProductSearch.trim() } : {}),
+          limit: 12,
+          inStock: 'false',
+          ...(debouncedProductSearch.trim() ? { q: debouncedProductSearch.trim() } : {}),
         },
       })
       .then(({ data }) => {
@@ -745,17 +746,30 @@ export function AdminInboxPage() {
                         </button>
                       </div>
 
-                      <div className="space-y-1.5">
-                        <input
-                          value={productSearch}
-                          onChange={(e) => setProductSearch(e.target.value)}
-                          placeholder="Search product name or SKU..."
-                          className="h-8 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-[11px] outline-none focus:border-indigo-500"
-                        />
+                      <div className="space-y-2.5">
+                        <div className="relative">
+                          <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                          <input
+                            value={productSearch}
+                            onChange={(e) => setProductSearch(e.target.value)}
+                            placeholder="Search product name or SKU..."
+                            className="h-9 w-full rounded-xl border border-slate-200 bg-white pr-8 pl-8 text-xs outline-none focus:border-indigo-500"
+                          />
+                          {productSearch && (
+                            <button
+                              type="button"
+                              onClick={() => setProductSearch('')}
+                              aria-label="Clear search"
+                              className="absolute top-1/2 right-2 -translate-y-1/2 rounded-full p-0.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                            >
+                              <X className="h-3.5 w-3.5" />
+                            </button>
+                          )}
+                        </div>
                         {searchingProducts ? (
-                          <p className="py-2 text-center text-[11px] text-slate-400">Searching...</p>
+                          <p className="py-6 text-center text-xs text-slate-400">Searching products...</p>
                         ) : productResults.length > 0 ? (
-                          <div className="grid max-h-36 gap-1.5 overflow-y-auto sm:grid-cols-2">
+                          <div className="grid max-h-[340px] grid-cols-2 gap-2.5 overflow-y-auto pr-1 sm:grid-cols-3">
                             {productResults.map((p) => {
                               const imgs = Array.isArray(p?.images) ? p.images : [];
                               const primary =
@@ -772,43 +786,61 @@ export function AdminInboxPage() {
                                   key={p._id}
                                   type="button"
                                   onClick={() => attachProductCard(p)}
-                                  className={`flex items-center gap-2 rounded-xl border p-1.5 text-left transition ${
+                                  className={`group flex flex-col overflow-hidden rounded-2xl border bg-white text-left transition ${
                                     isSelected
-                                      ? 'border-indigo-500 bg-indigo-50/70'
-                                      : 'border-slate-200 bg-white hover:border-indigo-400'
+                                      ? 'border-indigo-600 ring-2 ring-indigo-500/20 shadow-sm'
+                                      : 'border-slate-200 hover:border-indigo-400 hover:shadow-xs'
                                   }`}
                                 >
-                                  {primary?.url ? (
-                                    <img
-                                      src={primary.url}
-                                      alt={p.title}
-                                      className="h-8 w-8 shrink-0 rounded-lg object-cover"
-                                    />
-                                  ) : (
-                                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-400">
-                                      <Package className="h-4 w-4" />
-                                    </div>
-                                  )}
-                                  <div className="min-w-0 flex-1">
-                                    <p className="truncate text-[10px] font-semibold text-slate-800">
+                                  <div className="relative h-28 w-full overflow-hidden bg-slate-100">
+                                    {primary?.url ? (
+                                      <img
+                                        src={primary.url}
+                                        alt={p.title}
+                                        className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                                      />
+                                    ) : (
+                                      <div className="flex h-full w-full items-center justify-center text-slate-400">
+                                        <Package className="h-7 w-7" />
+                                      </div>
+                                    )}
+                                    <span
+                                      className={`absolute top-1.5 left-1.5 rounded-full px-1.5 py-0.5 text-[9px] font-bold shadow-xs ${
+                                        stock > 0
+                                          ? 'bg-emerald-600 text-white'
+                                          : 'bg-rose-600 text-white'
+                                      }`}
+                                    >
+                                      {stock > 0 ? `Stock ${stock}` : 'Out'}
+                                    </span>
+                                    <span
+                                      className={`absolute top-1.5 right-1.5 flex h-5 w-5 items-center justify-center rounded-full shadow-xs ${
+                                        isSelected
+                                          ? 'bg-indigo-600 text-white'
+                                          : 'bg-white/90 text-slate-500'
+                                      }`}
+                                    >
+                                      {isSelected ? (
+                                        <CheckCircle2 className="h-3.5 w-3.5" />
+                                      ) : (
+                                        <Plus className="h-3.5 w-3.5" />
+                                      )}
+                                    </span>
+                                  </div>
+                                  <div className="flex flex-1 flex-col justify-between gap-1 p-2">
+                                    <p className="line-clamp-2 text-[11px] font-semibold leading-snug text-slate-800">
                                       {p.title}
                                     </p>
-                                    <p className="text-[10px] text-slate-500">
-                                      ৳{Number(p.discountPrice || p.basePrice || 0).toLocaleString()} ·{' '}
-                                      {stock > 0 ? `${stock} in stock` : 'Out'}
+                                    <p className="text-[11px] font-bold text-indigo-700">
+                                      ৳{Number(p.discountPrice || p.basePrice || 0).toLocaleString()}
                                     </p>
                                   </div>
-                                  {isSelected ? (
-                                    <CheckCircle2 className="h-4 w-4 shrink-0 text-indigo-600" />
-                                  ) : (
-                                    <Plus className="h-3.5 w-3.5 shrink-0 text-slate-400" />
-                                  )}
                                 </button>
                               );
                             })}
                           </div>
                         ) : (
-                          <p className="py-1 text-center text-[11px] text-slate-400">
+                          <p className="py-5 text-center text-xs text-slate-400">
                             No matching products found
                           </p>
                         )}
