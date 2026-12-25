@@ -39,6 +39,7 @@ const TABS = [
   { id: 'cart', label: 'Cart' },
   { id: 'checkout', label: 'Checkout' },
   { id: 'thankyou', label: 'Thank You' },
+  { id: 'wishlist', label: 'Wishlist' },
   { id: 'auth', label: 'Auth' },
 ];
 
@@ -1812,6 +1813,93 @@ export default function RoseEditorialCustomizer() {
             {cfg.thankYouShowSupportNote !== false && (
               <TextField label="Support Note" value={cfg.thankYouSupportNote} placeholder="Questions about your order?..." onChange={(v) => upd({ thankYouSupportNote: v })} />
             )}
+          </SectionCard>
+        </div>
+      )}
+
+      {/* ==================== WISHLIST ==================== */}
+      {tab === 'wishlist' && (
+        <div className="space-y-3.5">
+          <SectionCard title="Wishlist Page Design">
+            <div className="space-y-1.5">
+              {[
+                {
+                  id: 'editorial-grid',
+                  name: '1. Editorial Gallery Grid',
+                  desc: 'Clean header with standard product cards & quick actions bar',
+                },
+                {
+                  id: 'boutique-list',
+                  name: '2. Boutique Atelier List',
+                  desc: 'Centered serif header with horizontal rows, stock status & Add to Cart',
+                },
+                {
+                  id: 'split-banner',
+                  name: '3. Curated Hero Banner',
+                  desc: 'Gradient hero banner with saved total value & Move to Cart grid',
+                },
+              ].map((opt) => {
+                const active = (cfg.wishlistLayoutStyle || 'editorial-grid') === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => upd({ wishlistLayoutStyle: opt.id })}
+                    className={`w-full rounded-xl border px-3 py-2.5 text-left transition ${
+                      active
+                        ? 'border-slate-900 bg-slate-900 text-white shadow-xs'
+                        : 'border-slate-200 bg-white text-slate-800 hover:border-slate-300 hover:bg-slate-50'
+                    }`}
+                  >
+                    <p className="text-[11.5px] font-bold">{opt.name}</p>
+                    <p className={`mt-0.5 text-[10px] ${active ? 'text-white/80' : 'text-slate-500'}`}>
+                      {opt.desc}
+                    </p>
+                  </button>
+                );
+              })}
+            </div>
+          </SectionCard>
+
+          <SectionCard title="Layout & Actions">
+            <StyledSelect
+              label="Desktop Columns (Grid & Banner)"
+              value={String(cfg.wishlistColsDesktop || 4)}
+              onChange={(v) => upd({ wishlistColsDesktop: Number(v) })}
+              options={[
+                { value: '2', label: '2 Columns' },
+                { value: '3', label: '3 Columns' },
+                { value: '4', label: '4 Columns' },
+                { value: '5', label: '5 Columns' },
+              ]}
+            />
+            <ToggleRow
+              label="Show 'Add All to Cart' Button"
+              checked={cfg.wishlistShowAddAllBtn !== false}
+              onChange={(v) => upd({ wishlistShowAddAllBtn: v })}
+            />
+            <ToggleRow
+              label="Show 'Clear Wishlist' Button"
+              checked={cfg.wishlistShowClearBtn !== false}
+              onChange={(v) => upd({ wishlistShowClearBtn: v })}
+            />
+            <ToggleRow
+              label="Show Total Saved Value"
+              checked={cfg.wishlistShowSummaryValue !== false}
+              onChange={(v) => upd({ wishlistShowSummaryValue: v })}
+            />
+          </SectionCard>
+
+          <SectionCard title="Wishlist Page Text">
+            <TextField label="Eyebrow" value={cfg.wishlistEyebrow} placeholder="Uses Store Name · Saved Pieces" onChange={(v) => upd({ wishlistEyebrow: v })} />
+            <TextField label="Page Title" value={cfg.wishlistTitle} placeholder="Wishlist" onChange={(v) => upd({ wishlistTitle: v })} />
+            <TextField label="Subtitle" value={cfg.wishlistSubtitle} placeholder="Your favorite picks saved in one place..." onChange={(v) => upd({ wishlistSubtitle: v })} />
+          </SectionCard>
+
+          <SectionCard title="Empty Wishlist State">
+            <TextField label="Empty Title" value={cfg.wishlistEmptyTitle} placeholder="Your wishlist is empty" onChange={(v) => upd({ wishlistEmptyTitle: v })} />
+            <TextField label="Empty Subtitle" value={cfg.wishlistEmptySubtitle} placeholder="Tap the heart icon on any product..." onChange={(v) => upd({ wishlistEmptySubtitle: v })} />
+            <TextField label="Button Label" value={cfg.wishlistEmptyBtnLabel} placeholder="Explore Shop" onChange={(v) => upd({ wishlistEmptyBtnLabel: v })} />
           </SectionCard>
         </div>
       )}
