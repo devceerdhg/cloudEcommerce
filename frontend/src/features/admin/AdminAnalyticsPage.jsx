@@ -162,7 +162,7 @@ export function AdminAnalyticsPage() {
           <DateTimeRangePicker
             dateFrom={dateFrom}
             dateTo={dateTo}
-            onChange={({ dateFrom: nextFrom, dateTo: nextTo }) => {
+            onChange={(nextFrom, nextTo) => {
               if (!nextFrom && !nextTo) {
                 setDateRange(computePresetRange('30d'));
               } else {
