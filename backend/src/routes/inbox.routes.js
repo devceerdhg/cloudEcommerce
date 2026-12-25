@@ -9,6 +9,7 @@ import {
   getWebchatHistory,
   listCallLogs,
   listConversations,
+  logWebchatNudge,
   receiveMetaWebhook,
   replyToConversation,
   sendWebchatMessage,
@@ -40,6 +41,7 @@ router.post('/webhooks/meta', receiveMetaWebhook);
 
 // Public Storefront Live Chat endpoints
 router.get('/webchat/history', getWebchatHistory);
+router.post('/webchat/nudge', optionalProtect, logWebchatNudge);
 router.post('/webchat/message', optionalProtect, sendWebchatMessage);
 router.post('/webchat/upload', uploadMemory.single('file'), uploadWebchatFile);
 

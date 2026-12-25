@@ -416,6 +416,78 @@ export const getWebchatHistory = asyncHandler(async (req, res) => {
   );
 });
 
+export const logWebchatNudge = asyncHandler(async (req, res) => {
+  const sessionId = String(req.body?.sessionId || '').trim();
+  const message = String(req.body?.message || '').trim().slice(0, 600);
+  if (!sessionId || !message) {
+    throw new ApiError(400, 'Session ID and message are required');
+  }
+
+  const loggedInUser = req.user || null;
+  const contactName = String(
+    loggedInUser?.name || req.body?.customerName || 'Guest Visitor'
+  )
+    .trim()
+    .slice(0, 80);
+  const contactPhone = String(loggedInUser?.phone || req.body?.customerPhone || '')
+    .trim()
+    .slice(0, 30);
+  const contactEmail = String(loggedInUser?.email || '').trim().slice(0, 120);
+
+  let conv = await CrmConversation.findOne({ channel: 'WEBCHAT', externalId: sessionId });
+  if (!conv) {
+    conv = await CrmConversation.create({
+      channel: 'WEBCHAT',
+      externalId: sessionId,
+      contactName,
+      contactPhone,
+      contactEmail,
+      customerId: loggedInUser?._id || null,
+      status: 'OPEN',
+      unreadCount: 0,
+      lastMessageText: message.slice(0, 200),
+      lastMessageAt: new Date(),
+    });
+  } else {
+    const update = { status: 'OPEN' };
+    if (contactName && contactName !== 'Guest Visitor' && conv.contactName === 'Guest Visitor') {
+      update.contactName = contactName;
+    }
+    if (contactPhone && !conv.contactPhone) update.contactPhone = contactPhone;
+    if (contactEmail && !conv.contactEmail) update.contactEmail = contactEmail;
+    if (loggedInUser?._id && !conv.customerId) update.customerId = loggedInUser._id;
+    await CrmConversation.findByIdAndUpdate(conv._id, { $set: update });
+  }
+
+  // Deduplicate if the exact same proactive message was already logged recently
+  const recentDup = await CrmMessage.findOne({
+    conversationId: conv._id,
+    direction: 'OUTBOUND',
+    text: message,
+    createdAt: { $gte: new Date(Date.now() - 10 * 60 * 1000) },
+  }).lean();
+
+  if (!recentDup) {
+    await sendOutboundMessage({
+      conversationId: conv._id,
+      text: message,
+      sender: {
+        _id: null,
+        name: HIMU_NAME,
+        role: 'SUPPORT',
+      },
+    });
+  }
+
+  return res.status(200).json(
+    new ApiResponse(
+      200,
+      { conversationId: conv._id, logged: !recentDup },
+      'Proactive message synced to inbox'
+    )
+  );
+});
+
 export const uploadWebchatFile = asyncHandler(async (req, res) => {
   if (!req.file) {
     throw new ApiError(400, 'Please select a file to upload');

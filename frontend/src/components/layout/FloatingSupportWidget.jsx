@@ -607,6 +607,46 @@ export function FloatingSupportWidget() {
         }
       : undefined;
 
+  const syncNudgeToInbox = async (nudgeText) => {
+    const cleanText = String(nudgeText || '').trim();
+    if (!cleanText) return;
+    setMessages((prev) => {
+      if (prev.some((m) => m.sender === 'bot' && m.text === cleanText)) return prev;
+      return [
+        ...prev,
+        {
+          id: `nudge-${Date.now()}`,
+          sender: 'bot',
+          senderName: HIMU_NAME,
+          senderAvatar: '',
+          isHumanAgent: false,
+          text: cleanText,
+        },
+      ];
+    });
+    try {
+      await apiClient.post('/inbox/webchat/nudge', {
+        sessionId,
+        message: cleanText,
+        customerName: user?.name || 'Website Visitor',
+        customerPhone: user?.phone || '',
+      });
+    } catch {
+      // non-fatal
+    }
+  };
+
+  const handleOpenFromBubble = () => {
+    const activeNudge = !incomingAlert ? proactiveNudge : null;
+    setIncomingAlert(null);
+    setProactiveNudge(null);
+    setUnreadCount(0);
+    setChatOpen(true);
+    if (activeNudge) {
+      syncNudgeToInbox(activeNudge);
+    }
+  };
+
   const handleChatWheel = (e) => {
     const listEl = listRef.current;
     if (listEl && listEl.contains(e.target) && listEl.scrollHeight > listEl.clientHeight) {
@@ -955,12 +995,7 @@ export function FloatingSupportWidget() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => {
-                    setIncomingAlert(null);
-                    setProactiveNudge(null);
-                    setUnreadCount(0);
-                    setChatOpen(true);
-                  }}
+                  onClick={handleOpenFromBubble}
                   className="flex items-start gap-2.5 text-left"
                 >
                   {incomingAlert && incomingAlert.isHumanAgent ? (
@@ -1002,6 +1037,7 @@ export function FloatingSupportWidget() {
             <button
               type="button"
               onClick={() => {
+                const activeNudge = !chatOpen && !incomingAlert ? proactiveNudge : null;
                 setProactiveNudge(null);
                 setIncomingAlert(null);
                 setUnreadCount(0);
@@ -1009,6 +1045,9 @@ export function FloatingSupportWidget() {
                   if (o) setMobileFullscreen(false);
                   return !o;
                 });
+                if (activeNudge) {
+                  syncNudgeToInbox(activeNudge);
+                }
               }}
               aria-label="Help & live chat"
               className="relative flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-br from-rose-brand to-rose-deep text-white shadow-[0_8px_20px_rgba(194,89,114,0.34)] transition hover:scale-105 active:scale-95 md:h-12 md:w-12"
