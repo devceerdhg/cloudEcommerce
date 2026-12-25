@@ -1,6 +1,7 @@
 import jwt from 'jsonwebtoken';
 import { env } from '../config/env.js';
 import { hasPermission } from '../config/permissions.js';
+import { isWithinShiftWindow } from '../utils/rbacPolicy.js';
 import { User } from '../models/user.model.js';
 import { ApiError } from '../utils/ApiError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
@@ -74,6 +75,9 @@ export const requireStaff = (req, _res, next) => {
   if (!req.user || !['ADMIN', 'STAFF'].includes(req.user.role)) {
     return next(new ApiError(403, 'Back-office access required'));
   }
+  if (!isWithinShiftWindow(req.user)) {
+    return next(new ApiError(403, 'Access restricted outside your assigned shift hours.'));
+  }
   next();
 };
 
@@ -85,6 +89,9 @@ export const requirePermission = (...permissions) => {
   return (req, _res, next) => {
     if (!req.user || !['ADMIN', 'STAFF'].includes(req.user.role)) {
       return next(new ApiError(403, 'Back-office access required'));
+    }
+    if (!isWithinShiftWindow(req.user)) {
+      return next(new ApiError(403, 'Access restricted outside your assigned shift hours.'));
     }
     const allowed = permissions.every((p) => hasPermission(req.user, p));
     if (!allowed) {
@@ -100,6 +107,9 @@ export const requireAnyPermission = (...permissions) => {
   return (req, _res, next) => {
     if (!req.user || !['ADMIN', 'STAFF'].includes(req.user.role)) {
       return next(new ApiError(403, 'Back-office access required'));
+    }
+    if (!isWithinShiftWindow(req.user)) {
+      return next(new ApiError(403, 'Access restricted outside your assigned shift hours.'));
     }
     if (!permissions.some((p) => hasPermission(req.user, p))) {
       return next(new ApiError(403, 'You do not have permission to perform this action'));

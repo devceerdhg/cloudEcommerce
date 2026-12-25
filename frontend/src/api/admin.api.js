@@ -684,6 +684,10 @@ export const adminApi = {
     const { data } = await apiClient.post('/admin/roles', payload);
     return data.data.role;
   },
+  duplicateRole: async (id, payload = {}) => {
+    const { data } = await apiClient.post(`/admin/roles/${id}/duplicate`, payload);
+    return data.data.role;
+  },
   updateRole: async (id, payload) => {
     const { data } = await apiClient.patch(`/admin/roles/${id}`, payload);
     return data.data;

@@ -1,11 +1,16 @@
 import mongoose from 'mongoose';
 import {
   ALL_PERMISSIONS,
+  DEFAULT_ROLE_POLICIES,
   PERMISSION_GROUPS,
   ROLE_PRESETS,
   STAFF_ROLE_KEYS,
+  computeEffectivePermissions,
+  getEffectivePolicies,
   hasPermission,
+  sanitizeOverrides,
   sanitizePermissions,
+  sanitizePolicies,
 } from '../config/permissions.js';
 import { AuditLog } from '../models/auditLog.model.js';
 import { StaffRole, ensureDefaultStaffRoles } from '../models/staffRole.model.js';
@@ -18,29 +23,36 @@ import { asyncHandler } from '../utils/asyncHandler.js';
 const escapeRegex = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const EMAIL_RX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
-const publicStaff = (u, extra = {}) => ({
-  _id: u._id,
-  name: u.name,
-  email: u.email,
-  phone: u.phone || '',
-  avatar: u.avatar || '',
-  role: u.role,
-  staffRoleId: u.staffRoleId || null,
-  staffRole: u.staffRole || '',
-  staffRoleName: u.staffRoleName || ROLE_PRESETS[u.staffRole]?.label || '',
-  permissions: u.role === 'ADMIN' ? ALL_PERMISSIONS : u.permissions || [],
-  isActive: u.isActive,
-  adminNotes: u.adminNotes || '',
-  lastLoginAt: u.lastLoginAt || null,
-  lastLoginIp: u.lastLoginIp || '',
-  loginCount: u.loginCount || 0,
-  createdAt: u.createdAt,
-  ...extra,
-});
+const publicStaff = (u, extra = {}) => {
+  const overrides = sanitizeOverrides(u.permissionOverrides);
+  const isAdmin = u.role === 'ADMIN';
+  return {
+    _id: u._id,
+    name: u.name,
+    email: u.email,
+    phone: u.phone || '',
+    avatar: u.avatar || '',
+    role: u.role,
+    staffRoleId: u.staffRoleId || null,
+    staffRole: u.staffRole || '',
+    staffRoleName: u.staffRoleName || ROLE_PRESETS[u.staffRole]?.label || '',
+    permissions: isAdmin ? ALL_PERMISSIONS : computeEffectivePermissions(u.permissions, overrides),
+    permissionOverrides: isAdmin ? { grant: [], deny: [] } : overrides,
+    assignedWarehouses: Array.isArray(u.assignedWarehouses) ? u.assignedWarehouses : [],
+    policies: getEffectivePolicies(u),
+    isActive: u.isActive,
+    adminNotes: u.adminNotes || '',
+    lastLoginAt: u.lastLoginAt || null,
+    lastLoginIp: u.lastLoginIp || '',
+    loginCount: u.loginCount || 0,
+    createdAt: u.createdAt,
+    ...extra,
+  };
+};
 
 const countActiveAdmins = () => User.countDocuments({ role: 'ADMIN', isActive: true });
 
-/** Resolves the final STAFF role id, slug, display name, and permission list from a payload. */
+/** Resolves the final STAFF role id, slug, display name, base permissions, and policies from a payload. */
 const resolveStaffAccess = async ({ staffRoleId, staffRole, permissions }) => {
   if (staffRoleId) {
     if (!mongoose.isValidObjectId(staffRoleId)) {
@@ -55,6 +67,7 @@ const resolveStaffAccess = async ({ staffRoleId, staffRole, permissions }) => {
       staffRole: doc.slug,
       staffRoleName: doc.name,
       permissions: sanitizePermissions(doc.permissions),
+      rolePolicies: sanitizePolicies(doc.policies),
     };
   }
 
@@ -67,6 +80,7 @@ const resolveStaffAccess = async ({ staffRoleId, staffRole, permissions }) => {
         staffRole: doc.slug,
         staffRoleName: doc.name,
         permissions: sanitizePermissions(doc.permissions),
+        rolePolicies: sanitizePolicies(doc.policies),
       };
     }
     if (ROLE_PRESETS[staffRole]) {
@@ -74,7 +88,8 @@ const resolveStaffAccess = async ({ staffRoleId, staffRole, permissions }) => {
         staffRoleId: null,
         staffRole,
         staffRoleName: ROLE_PRESETS[staffRole].label,
-        permissions: [...ROLE_PRESETS[staffRole].permissions],
+        permissions: sanitizePermissions(ROLE_PRESETS[staffRole].permissions),
+        rolePolicies: sanitizePolicies(ROLE_PRESETS[staffRole].policies),
       };
     }
   }
@@ -89,6 +104,7 @@ const resolveStaffAccess = async ({ staffRoleId, staffRole, permissions }) => {
       staffRole: presetEntry ? presetEntry[0] : 'CUSTOM',
       staffRoleName: presetEntry ? presetEntry[1].label : 'Custom Role',
       permissions: clean,
+      rolePolicies: sanitizePolicies(presetEntry ? presetEntry[1].policies : {}),
     };
   }
 
@@ -100,7 +116,7 @@ const assertCanGrant = (actor, permissions) => {
   if (actor.role === 'ADMIN') return;
   const missing = permissions.filter((p) => !hasPermission(actor, p));
   if (missing.length > 0) {
-    throw new ApiError(403, `You cannot grant permissions you do not have: ${missing.join(', ')}`);
+    throw new ApiError(403, `You cannot grant permissions you do not have: ${missing.slice(0, 6).join(', ')}${missing.length > 6 ? '...' : ''}`);
   }
 };
 
@@ -118,8 +134,14 @@ export const getStaffMeta = asyncHandler(async (req, res) => {
     new ApiResponse(
       200,
       {
-        roles,
+        roles: roles.map((r) => ({
+          ...r,
+          permissions: sanitizePermissions(r.permissions),
+          policies: sanitizePolicies(r.policies),
+        })),
         groups: PERMISSION_GROUPS,
+        defaultPolicies: DEFAULT_ROLE_POLICIES,
+        totalPermissions: ALL_PERMISSIONS.length,
         presets: Object.entries(ROLE_PRESETS).map(([key, p]) => ({ key, ...p })),
         canManageSuperAdmins: req.user.role === 'ADMIN',
         myPermissions: req.user.role === 'ADMIN' ? ALL_PERMISSIONS : req.user.permissions || [],
@@ -171,7 +193,19 @@ export const listStaff = asyncHandler(async (req, res) => {
 });
 
 export const createStaff = asyncHandler(async (req, res) => {
-  const { name, email, phone, password, role = 'STAFF', staffRoleId, staffRole, permissions, adminNotes } = req.body || {};
+  const {
+    name,
+    email,
+    phone,
+    password,
+    role = 'STAFF',
+    staffRoleId,
+    staffRole,
+    permissions,
+    permissionOverrides,
+    assignedWarehouses,
+    adminNotes,
+  } = req.body || {};
   const actor = req.user;
 
   if (!['ADMIN', 'STAFF'].includes(role)) throw new ApiError(400, 'Role must be ADMIN or STAFF');
@@ -181,11 +215,25 @@ export const createStaff = asyncHandler(async (req, res) => {
   const cleanEmail = String(email || '').trim().toLowerCase();
   if (!EMAIL_RX.test(cleanEmail)) throw new ApiError(400, 'A valid email address is required');
 
-  let access = { staffRoleId: null, staffRole: '', staffRoleName: '', permissions: [] };
+  let access = {
+    staffRoleId: null,
+    staffRole: '',
+    staffRoleName: '',
+    permissions: [],
+    rolePolicies: sanitizePolicies({}),
+  };
+  let cleanOverrides = { grant: [], deny: [] };
+  const cleanWarehouses = Array.isArray(assignedWarehouses)
+    ? [...new Set(assignedWarehouses.map((w) => String(w || '').trim()).filter(Boolean))]
+    : [];
+
   if (role === 'STAFF') {
     access = await resolveStaffAccess({ staffRoleId, staffRole, permissions });
-    if (access.permissions.length === 0) throw new ApiError(400, 'Selected role has no permissions');
-    assertCanGrant(actor, access.permissions);
+    cleanOverrides = sanitizeOverrides(permissionOverrides);
+    const effective = computeEffectivePermissions(access.permissions, cleanOverrides);
+    if (effective.length === 0) throw new ApiError(400, 'Selected role has no effective permissions');
+    assertCanGrant(actor, effective);
+    access.permissions = effective;
   }
 
   const existing = await User.findOne({ email: cleanEmail }).select('+passwordHash');
@@ -196,13 +244,15 @@ export const createStaff = asyncHandler(async (req, res) => {
     if (existing.role !== 'CUSTOMER') {
       throw new ApiError(409, 'This email already belongs to a staff account');
     }
-    // Promote an existing customer account into back-office staff
     promoted = true;
     existing.role = role;
     existing.staffRoleId = access.staffRoleId;
     existing.staffRole = access.staffRole;
     existing.staffRoleName = access.staffRoleName;
     existing.permissions = access.permissions;
+    existing.permissionOverrides = cleanOverrides;
+    existing.assignedWarehouses = cleanWarehouses;
+    existing.rolePolicies = access.rolePolicies;
     existing.createdBy = actor._id;
     if (name) existing.name = String(name).trim();
     if (phone) existing.phone = String(phone).trim();
@@ -229,6 +279,9 @@ export const createStaff = asyncHandler(async (req, res) => {
       staffRole: access.staffRole,
       staffRoleName: access.staffRoleName,
       permissions: access.permissions,
+      permissionOverrides: cleanOverrides,
+      assignedWarehouses: cleanWarehouses,
+      rolePolicies: access.rolePolicies,
       adminNotes: adminNotes ? String(adminNotes).slice(0, 500) : '',
       createdBy: actor._id,
     });
@@ -243,7 +296,7 @@ export const createStaff = asyncHandler(async (req, res) => {
     summary: `${promoted ? 'Promoted customer to' : 'Created'} ${
       role === 'ADMIN' ? 'Super Admin' : `staff (${access.staffRoleName || 'Custom role'})`
     } account for ${user.name}`,
-    meta: { role, staffRole: access.staffRole, staffRoleName: access.staffRoleName, permissions: access.permissions },
+    meta: { role, staffRole: access.staffRole, staffRoleName: access.staffRoleName, overrides: cleanOverrides },
   });
 
   return res.status(201).json(new ApiResponse(201, { staff: publicStaff(user) }, 'Staff account created'));
@@ -267,6 +320,7 @@ export const updateStaff = asyncHandler(async (req, res) => {
     body.staffRoleId !== undefined ||
     body.staffRole !== undefined ||
     body.permissions !== undefined ||
+    body.permissionOverrides !== undefined ||
     body.isActive !== undefined;
   if (isSelf && touchesAccess) {
     throw new ApiError(400, 'You cannot change your own role, permissions or active status');
@@ -278,6 +332,9 @@ export const updateStaff = asyncHandler(async (req, res) => {
   }
   if (body.phone !== undefined) target.phone = String(body.phone || '').trim();
   if (body.adminNotes !== undefined) target.adminNotes = String(body.adminNotes || '').slice(0, 500);
+  if (Array.isArray(body.assignedWarehouses)) {
+    target.assignedWarehouses = [...new Set(body.assignedWarehouses.map((w) => String(w || '').trim()).filter(Boolean))];
+  }
 
   // Role transitions
   const nextRole = body.role !== undefined ? body.role : target.role;
@@ -297,20 +354,45 @@ export const updateStaff = asyncHandler(async (req, res) => {
     target.staffRole = '';
     target.staffRoleName = '';
     target.permissions = [];
+    target.permissionOverrides = { grant: [], deny: [] };
+    target.rolePolicies = null;
   } else {
     target.role = 'STAFF';
+    const nextOverrides =
+      body.permissionOverrides !== undefined
+        ? sanitizeOverrides(body.permissionOverrides)
+        : sanitizeOverrides(target.permissionOverrides);
+
     if (body.staffRoleId !== undefined || body.staffRole !== undefined || body.permissions !== undefined) {
       const access = await resolveStaffAccess({
         staffRoleId: body.staffRoleId,
         staffRole: body.staffRole,
         permissions: body.permissions,
       });
-      if (access.permissions.length === 0) throw new ApiError(400, 'Selected role has no permissions');
-      assertCanGrant(actor, access.permissions);
+      const effective = computeEffectivePermissions(access.permissions, nextOverrides);
+      if (effective.length === 0) throw new ApiError(400, 'Selected role has no effective permissions');
+      assertCanGrant(actor, effective);
       target.staffRoleId = access.staffRoleId;
       target.staffRole = access.staffRole;
       target.staffRoleName = access.staffRoleName;
-      target.permissions = access.permissions;
+      target.permissions = effective;
+      target.permissionOverrides = nextOverrides;
+      target.rolePolicies = access.rolePolicies;
+    } else if (body.permissionOverrides !== undefined) {
+      // Re-resolve base role permissions when only overrides changed
+      let basePerms = target.permissions || [];
+      if (target.staffRoleId) {
+        const roleDoc = await StaffRole.findById(target.staffRoleId).lean();
+        if (roleDoc) {
+          basePerms = sanitizePermissions(roleDoc.permissions);
+          target.rolePolicies = sanitizePolicies(roleDoc.policies);
+        }
+      }
+      const effective = computeEffectivePermissions(basePerms, nextOverrides);
+      if (effective.length === 0) throw new ApiError(400, 'Staff must retain at least one effective permission');
+      assertCanGrant(actor, effective);
+      target.permissionOverrides = nextOverrides;
+      target.permissions = effective;
     } else if (before.role === 'ADMIN') {
       throw new ApiError(400, 'Choose a User Role when demoting a Super Admin');
     }
@@ -337,14 +419,14 @@ export const updateStaff = asyncHandler(async (req, res) => {
   if (addedPerms.length || removedPerms.length) {
     changes.push({
       field: 'permissions',
-      label: 'Permissions',
-      from: removedPerms.length ? `removed: ${removedPerms.join(', ')}` : '—',
-      to: addedPerms.length ? `added: ${addedPerms.join(', ')}` : '—',
+      label: 'Effective Permissions',
+      from: removedPerms.length ? `removed ${removedPerms.length}: ${removedPerms.slice(0, 8).join(', ')}` : '—',
+      to: addedPerms.length ? `added ${addedPerms.length}: ${addedPerms.slice(0, 8).join(', ')}` : '—',
     });
   }
 
   if (changes.length > 0) {
-    const permsChanged = changes.some((c) => ['permissions', 'role', 'staffRole'].includes(c.field));
+    const permsChanged = changes.some((c) => ['permissions', 'role', 'staffRoleName'].includes(c.field));
     const suspended = changes.find((c) => c.field === 'isActive');
     await logActivity(req, {
       action: suspended
@@ -433,6 +515,8 @@ export const removeStaffAccess = asyncHandler(async (req, res) => {
   target.staffRole = '';
   target.staffRoleName = '';
   target.permissions = [];
+  target.permissionOverrides = { grant: [], deny: [] };
+  target.rolePolicies = null;
   target.refreshTokenHash = undefined;
   await target.save();
 

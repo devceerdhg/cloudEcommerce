@@ -10,6 +10,12 @@ import { evaluateCartAgainstCampaigns } from '../services/campaign.service.js';
 import { dispatchOrderPurchaseTracking } from '../services/tracking.service.js';
 import { evaluateCoupon } from '../services/coupon.service.js';
 import { hasPermission } from '../config/permissions.js';
+import {
+  assertManualDiscountWithinLimit,
+  buildOrderScopeFilter,
+  maskOrderForUser,
+  requiredPermissionForOrderStatus,
+} from '../utils/rbacPolicy.js';
 import { diffFields, logActivity } from '../services/audit.service.js';
 import {
   computeOrderStockDiff,
@@ -545,11 +551,13 @@ export const getMyOrders = asyncHandler(async (req, res) => {
     Order.countDocuments({ user: req.user._id }),
   ]);
 
+  const maskedOrders = orders.map((o) => maskOrderForUser(o, req.user));
+
   return res.status(200).json(
     new ApiResponse(
       200,
       {
-        orders,
+        orders: maskedOrders,
         pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
       },
       'Orders fetched'
@@ -630,6 +638,10 @@ export const getAllOrders = asyncHandler(async (req, res) => {
     limit = 15,
   } = req.query;
   const filter = {};
+  const scopeFilter = buildOrderScopeFilter(req.user);
+  if (scopeFilter) {
+    filter.$and = [scopeFilter];
+  }
   if (status) filter.orderStatus = status;
   if (paymentStatus) filter.paymentStatus = paymentStatus;
   if (paymentMethod) filter.paymentMethod = paymentMethod;
@@ -721,11 +733,13 @@ export const getAllOrders = asyncHandler(async (req, res) => {
     Order.countDocuments({ orderStatus: 'CANCELLED' }),
   ]);
 
+  const maskedOrders = orders.map((o) => maskOrderForUser(o, req.user));
+
   return res.status(200).json(
     new ApiResponse(
       200,
       {
-        orders,
+        orders: maskedOrders,
         stats: {
           totalCount,
           pendingCount,
@@ -746,6 +760,10 @@ const CORE_ORDER_STATUSES = ['PENDING', 'CONFIRMED', 'PROCESSING', 'SHIPPED', 'D
 export const updateOrderStatus = asyncHandler(async (req, res) => {
   const orderStatus = String(req.body.orderStatus || '').trim().toUpperCase();
   const note = req.body.note || '';
+  const neededStatusPerm = requiredPermissionForOrderStatus(orderStatus);
+  if (!hasPermission(req.user, neededStatusPerm) && !hasPermission(req.user, 'orders.status')) {
+    throw new ApiError(403, `You do not have permission to change order status to ${orderStatus}.`);
+  }
   const order = await Order.findById(req.params.id);
 
   if (!order) {
@@ -929,10 +947,25 @@ export const editOrder = asyncHandler(async (req, res) => {
     paymentMethod !== undefined;
 
   if (editingStructure && !EDITABLE_ORDER_STATUSES.includes(order.orderStatus)) {
-    throw new ApiError(
-      400,
-      'Order items and pricing can only be edited while order is PENDING, CONFIRMED, or PROCESSING'
-    );
+    if (!hasPermission(req.user, 'orders.edit_locked')) {
+      throw new ApiError(
+        403,
+        'Order items and pricing are locked after dispatch. Requires "Edit locked orders" permission.'
+      );
+    }
+  }
+
+  if (discountAmount !== undefined || shippingFee !== undefined) {
+    if (!hasPermission(req.user, 'orders.edit_pricing') && !hasPermission(req.user, 'orders.edit')) {
+      throw new ApiError(403, 'You do not have permission to edit pricing or discounts.');
+    }
+    const nextDisc = discountAmount !== undefined ? Number(discountAmount || 0) : Number(order.discountAmount || 0);
+    const shippingWaived = shippingFee !== undefined && Number(shippingFee) === 0 && Number(order.shippingFee || 0) > 0;
+    assertManualDiscountWithinLimit(req.user, {
+      discountAmount: nextDisc,
+      subtotal: Number(order.subtotal || 0),
+      shippingOverriddenToFree: shippingWaived,
+    });
   }
 
   const before = order.toObject();

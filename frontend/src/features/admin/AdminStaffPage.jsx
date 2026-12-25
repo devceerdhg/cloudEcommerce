@@ -39,6 +39,7 @@ import { ROLE_PRESET_LABELS, hasPermission } from '../../utils/permissions';
 import { StaffHrPanel } from './components/StaffHrPanel';
 import { StaffProfile360Modal } from './components/StaffProfile360Modal';
 import { TeamTasksPanel } from './components/TeamTasksPanel';
+import { RoleEditorDrawer, normalizeRolePolicies } from './components/RoleEditorDrawer';
 
 const ROLE_COLOR_STYLES = {
   indigo: 'border-indigo-200 bg-indigo-50 text-indigo-700',
@@ -75,6 +76,7 @@ const EMPTY_ROLE_FORM = {
   description: '',
   color: 'indigo',
   permissions: [],
+  policies: normalizeRolePolicies({}),
 };
 
 const generateStrongPassword = () => {
@@ -466,6 +468,7 @@ export function AdminStaffPage() {
       permissions: ['dashboard.view', 'orders.view'].filter(
         (k) => canManageSuperAdmins || myPermissions.has(k)
       ),
+      policies: normalizeRolePolicies({}),
     });
     setRoleDrawerOpen(true);
   };
@@ -477,6 +480,7 @@ export function AdminStaffPage() {
       description: role.description || '',
       color: role.color || 'indigo',
       permissions: [...(role.permissions || [])],
+      policies: normalizeRolePolicies(role.policies),
     });
     setRoleDrawerOpen(true);
   };
@@ -490,6 +494,7 @@ export function AdminStaffPage() {
       permissions: [...(role.permissions || [])].filter(
         (k) => canManageSuperAdmins || myPermissions.has(k)
       ),
+      policies: normalizeRolePolicies(role.policies),
     });
     setRoleDrawerOpen(true);
   };
@@ -1235,6 +1240,35 @@ export function AdminStaffPage() {
                       </div>
 
                       <div className="flex flex-wrap gap-1.5">
+                        {role.policies?.scopes?.orders && role.policies.scopes.orders !== 'ALL' && (
+                          <span className="rounded-md border border-sky-200 bg-sky-50 px-2 py-0.5 text-[10px] font-semibold text-sky-700">
+                            Scope: {role.policies.scopes.orders === 'ASSIGNED_ONLY' ? 'Assigned Only' : 'Own Created'}
+                          </span>
+                        )}
+                        {role.policies?.masking?.hideProductCostAndProfit && (
+                          <span className="rounded-md border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-800">
+                            COGS Hidden
+                          </span>
+                        )}
+                        {role.policies?.masking?.maskCustomerPhoneAfterDispatch && (
+                          <span className="rounded-md border border-rose-200 bg-rose-50 px-2 py-0.5 text-[10px] font-semibold text-rose-700">
+                            Phone Masked
+                          </span>
+                        )}
+                        {role.policies?.limits?.maxManualDiscountPercent !== null &&
+                          role.policies?.limits?.maxManualDiscountPercent !== undefined && (
+                            <span className="rounded-md border border-purple-200 bg-purple-50 px-2 py-0.5 text-[10px] font-semibold text-purple-700">
+                              Max Disc: {role.policies.limits.maxManualDiscountPercent}%
+                            </span>
+                          )}
+                        {role.policies?.accessRules?.shiftWindow?.enabled && (
+                          <span className="rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
+                            Shift: {role.policies.accessRules.shiftWindow.start}–{role.policies.accessRules.shiftWindow.end}
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="flex flex-wrap gap-1.5">
                         {(role.permissions || []).slice(0, 7).map((permKey) => (
                           <span
                             key={permKey}
@@ -1719,182 +1753,21 @@ export function AdminStaffPage() {
       {/* ===================================================================== */}
       {/* DRAWER 2: CREATE / EDIT USER ROLE & PERMISSION MATRIX                 */}
       {/* ===================================================================== */}
-      {roleDrawerOpen && (
-        <div className="fixed inset-0 z-50 flex justify-end">
-          <div
-            className="fixed inset-0 bg-slate-900/45 backdrop-blur-xs"
-            onClick={() => setRoleDrawerOpen(false)}
-          />
-          <div className="relative z-10 flex h-full w-full max-w-2xl flex-col bg-white shadow-2xl">
-            <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
-              <div>
-                <h2 className="text-base font-bold text-slate-900">
-                  {editingRole ? `Edit Role — ${editingRole.name}` : 'Create New User Role'}
-                </h2>
-                <p className="text-[11px] text-slate-500">
-                  Choose what pages and actions staff members assigned to this role can perform
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setRoleDrawerOpen(false)}
-                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
-            <form onSubmit={handleSaveRole} className="flex-1 space-y-5 overflow-y-auto p-6 text-xs">
-              {editingRole && editingRole.memberCount > 0 && (
-                <div className="flex items-center gap-2.5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-amber-900">
-                  <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" />
-                  <span>
-                    Saving changes will immediately update permissions for{' '}
-                    <strong>{editingRole.memberCount}</strong> assigned team member(s).
-                  </span>
-                </div>
-              )}
-
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div>
-                  <label className="mb-1 block font-semibold text-slate-700">Role Name *</label>
-                  <input
-                    required
-                    minLength={2}
-                    maxLength={60}
-                    value={roleForm.name}
-                    onChange={(e) => setRoleForm((p) => ({ ...p, name: e.target.value }))}
-                    placeholder="e.g. Fulfillment Lead"
-                    className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 outline-none focus:border-indigo-500"
-                  />
-                </div>
-
-                <div>
-                  <label className="mb-1 block font-semibold text-slate-700">Badge Color</label>
-                  <div className="flex items-center gap-2 pt-1.5">
-                    {Object.keys(ROLE_DOT_STYLES).map((c) => (
-                      <button
-                        key={c}
-                        type="button"
-                        onClick={() => setRoleForm((p) => ({ ...p, color: c }))}
-                        className={`flex h-7 w-7 items-center justify-center rounded-full border-2 transition ${
-                          roleForm.color === c ? 'border-slate-900 scale-110' : 'border-transparent'
-                        }`}
-                        title={c}
-                      >
-                        <span className={`h-4 w-4 rounded-full ${ROLE_DOT_STYLES[c]}`} />
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="sm:col-span-2">
-                  <label className="mb-1 block font-semibold text-slate-700">
-                    Description (Optional)
-                  </label>
-                  <input
-                    maxLength={240}
-                    value={roleForm.description}
-                    onChange={(e) => setRoleForm((p) => ({ ...p, description: e.target.value }))}
-                    placeholder="Short summary of what this role handles..."
-                    className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 outline-none focus:border-indigo-500"
-                  />
-                </div>
-              </div>
-
-              {/* Full Permission Matrix */}
-              <div>
-                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                  <p className="font-bold text-slate-900">
-                    Role Permissions ({roleForm.permissions.length} / {totalPermissionCount} selected)
-                  </p>
-                  <button
-                    type="button"
-                    onClick={toggleAllRolePermissions}
-                    className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1 text-[11px] font-semibold text-indigo-600 hover:bg-indigo-50"
-                  >
-                    {roleForm.permissions.length === totalPermissionCount
-                      ? 'Clear All'
-                      : 'Select All Permissions'}
-                  </button>
-                </div>
-
-                <div className="grid gap-3 sm:grid-cols-2">
-                  {groups.map((group) => {
-                    const allowedInGroup = group.permissions.filter(
-                      (p) => canManageSuperAdmins || myPermissions.has(p.key)
-                    );
-                    const allChecked =
-                      allowedInGroup.length > 0 &&
-                      allowedInGroup.every((p) => roleForm.permissions.includes(p.key));
-
-                    return (
-                      <div
-                        key={group.key}
-                        className="rounded-2xl border border-slate-200 bg-slate-50/60 p-3.5"
-                      >
-                        <div className="mb-2 flex items-center justify-between border-b border-slate-200/80 pb-2">
-                          <span className="font-bold text-slate-800">{group.label}</span>
-                          <button
-                            type="button"
-                            onClick={() => toggleRoleGroup(group)}
-                            className="text-[11px] font-semibold text-indigo-600 hover:underline"
-                          >
-                            {allChecked ? 'Clear' : 'Select All'}
-                          </button>
-                        </div>
-
-                        <div className="space-y-1.5">
-                          {group.permissions.map((perm) => {
-                            const checked = roleForm.permissions.includes(perm.key);
-                            const disabled =
-                              !canManageSuperAdmins && !myPermissions.has(perm.key);
-                            return (
-                              <label
-                                key={perm.key}
-                                className={`flex cursor-pointer items-start gap-2 rounded-lg px-2 py-1 text-[11px] transition hover:bg-white ${
-                                  disabled ? 'cursor-not-allowed opacity-45' : ''
-                                }`}
-                              >
-                                <input
-                                  type="checkbox"
-                                  disabled={disabled}
-                                  checked={checked}
-                                  onChange={() => toggleRolePermission(perm.key)}
-                                  className="mt-0.5 h-3.5 w-3.5 accent-indigo-600"
-                                />
-                                <span className="text-slate-700">{perm.label}</span>
-                              </label>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div className="flex items-center justify-end gap-2 border-t border-slate-200 pt-4">
-                <button
-                  type="button"
-                  onClick={() => setRoleDrawerOpen(false)}
-                  className="rounded-xl border border-slate-200 px-4 py-2.5 font-semibold text-slate-600 hover:bg-slate-50"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={savingRole}
-                  className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-5 py-2.5 font-semibold text-white hover:bg-indigo-600 disabled:opacity-60"
-                >
-                  <Check className="h-4 w-4" />
-                  {savingRole ? 'Saving...' : editingRole ? 'Save Role' : 'Create Role'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+      <RoleEditorDrawer
+        open={roleDrawerOpen}
+        onClose={() => setRoleDrawerOpen(false)}
+        editingRole={editingRole}
+        roleForm={roleForm}
+        setRoleForm={setRoleForm}
+        groups={groups}
+        roleDotStyles={ROLE_DOT_STYLES}
+        canManageSuperAdmins={canManageSuperAdmins}
+        myPermissions={myPermissions}
+        totalPermissionCount={totalPermissionCount}
+        permissionLabelMap={permissionLabelMap}
+        savingRole={savingRole}
+        onSubmit={handleSaveRole}
+      />
 
       {/* ===================================================================== */}
       {/* MODAL 1: DELETE ROLE (with safe staff reassignment)                   */}

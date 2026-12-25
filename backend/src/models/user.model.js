@@ -1,6 +1,6 @@
 import mongoose from 'mongoose';
 import bcrypt from 'bcryptjs';
-import { getEffectivePermissions } from '../config/permissions.js';
+import { getEffectivePermissions, getEffectivePolicies } from '../config/permissions.js';
 
 const addressSchema = new mongoose.Schema(
   {
@@ -56,6 +56,12 @@ const userSchema = new mongoose.Schema(
     staffRole: { type: String, trim: true, default: '' },
     staffRoleName: { type: String, trim: true, default: '' },
     permissions: { type: [String], default: [] },
+    permissionOverrides: {
+      grant: { type: [String], default: [] },
+      deny: { type: [String], default: [] },
+    },
+    assignedWarehouses: { type: [String], default: [] },
+    rolePolicies: { type: mongoose.Schema.Types.Mixed, default: null },
     adminNotes: { type: String, trim: true, maxlength: 500, default: '' },
     lastLoginAt: { type: Date, default: null },
     lastLoginIp: { type: String, trim: true, default: '' },
@@ -126,6 +132,9 @@ userSchema.methods.toSafeObject = function () {
     staffRole: this.staffRole || '',
     staffRoleName: this.staffRoleName || '',
     permissions: getEffectivePermissions(this),
+    permissionOverrides: this.permissionOverrides || { grant: [], deny: [] },
+    assignedWarehouses: Array.isArray(this.assignedWarehouses) ? this.assignedWarehouses : [],
+    policies: getEffectivePolicies(this),
     addresses: this.addresses,
     emailVerified: Boolean(this.emailVerified),
     phoneVerified: Boolean(this.phoneVerified),

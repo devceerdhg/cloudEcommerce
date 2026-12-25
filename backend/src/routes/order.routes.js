@@ -19,7 +19,7 @@ import {
 import rateLimit from 'express-rate-limit';
 import { trackOrderPublic } from '../controllers/publicTracking.controller.js';
 import { createRateLimitStore } from '../config/redis.js';
-import { requirePermission, requireStaff, optionalProtect, protect } from '../middlewares/auth.middleware.js';
+import { requireAnyPermission, optionalProtect, protect } from '../middlewares/auth.middleware.js';
 import { validate } from '../middlewares/validate.middleware.js';
 import {
   createOrderSchema,
@@ -45,16 +45,16 @@ router.post('/', optionalProtect, validate(createOrderSchema), createOrder);
 router.post('/:orderNumber/verify-fraud-otp', optionalProtect, validate(verifyFraudOtpSchema), verifyOrderFraudOtp);
 router.post('/:orderNumber/resend-fraud-otp', optionalProtect, resendOrderFraudOtp);
 router.get('/my-orders', protect, getMyOrders);
-router.get('/admin/stream', protect, requirePermission('orders.view'), streamAdminOrders);
-router.get('/admin/unread', protect, requirePermission('orders.view'), getUnreadOrders);
-router.patch('/admin/read-all', protect, requirePermission('orders.view'), markAllOrdersAsRead);
-router.get('/admin/all', protect, requirePermission('orders.view'), getAllOrders);
+router.get('/admin/stream', protect, requireAnyPermission('orders.view'), streamAdminOrders);
+router.get('/admin/unread', protect, requireAnyPermission('orders.view'), getUnreadOrders);
+router.patch('/admin/read-all', protect, requireAnyPermission('orders.view'), markAllOrdersAsRead);
+router.get('/admin/all', protect, requireAnyPermission('orders.view'), getAllOrders);
 router.get('/:orderNumber', optionalProtect, getOrderByNumber);
-router.patch('/:id/read', protect, requirePermission('orders.view'), markOrderAsRead);
+router.patch('/:id/read', protect, requireAnyPermission('orders.view'), markOrderAsRead);
 router.patch('/:id/cancel', protect, cancelMyOrder);
-router.patch('/:id/status', protect, requirePermission('orders.status'), validate(updateOrderStatusSchema), updateOrderStatus);
-router.patch('/:id/details', protect, requirePermission('orders.edit'), validate(updateOrderDetailsSchema), updateOrderDetails);
-router.patch('/:id/edit', protect, requirePermission('orders.edit'), validate(editOrderSchema), editOrder);
-router.delete('/:id', protect, requirePermission('orders.delete'), deleteOrder);
+router.patch('/:id/status', protect, requireAnyPermission('orders.status_confirm', 'orders.status_dispatch', 'orders.status_complete', 'orders.status_cancel', 'orders.status'), validate(updateOrderStatusSchema), updateOrderStatus);
+router.patch('/:id/details', protect, requireAnyPermission('orders.edit_customer', 'orders.notes_manage', 'orders.payment_status', 'orders.edit'), validate(updateOrderDetailsSchema), updateOrderDetails);
+router.patch('/:id/edit', protect, requireAnyPermission('orders.edit_items', 'orders.edit_pricing', 'orders.edit_customer', 'orders.edit'), validate(editOrderSchema), editOrder);
+router.delete('/:id', protect, requireAnyPermission('orders.delete'), deleteOrder);
 
 export default router;

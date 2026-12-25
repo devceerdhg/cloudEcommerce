@@ -11,6 +11,7 @@ import { restoreStock } from '../services/order.service.js';
 import { dispatchOrderPurchaseTracking } from '../services/tracking.service.js';
 import { dispatchAutomatedOrderNotifications, getOmnichannelConfig } from '../services/omnichannel.service.js';
 import { ApiError } from '../utils/ApiError.js';
+import { maskProductForUser } from '../utils/rbacPolicy.js';
 import { ApiResponse } from '../utils/ApiResponse.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 
@@ -66,7 +67,7 @@ export const getAdminProducts = asyncHandler(async (req, res) => {
     new ApiResponse(
       200,
       {
-        products,
+        products: products.map((p) => maskProductForUser(p, req.user)),
         stats: {
           totalCount,
           activeCount,
