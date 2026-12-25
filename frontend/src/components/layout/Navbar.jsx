@@ -126,12 +126,29 @@ export function Navbar({ onOpenSearch }) {
   });
 
   const navSource = def.headerNavSource || 'default';
-  const { data: cmsBootstrap } = useQuery({
+  const { data: cmsBootstrap, isLoading: isCmsLoading } = useQuery({
     queryKey: ['cms', 'public', 'bootstrap'],
+    initialData: () => {
+      try {
+        const raw = localStorage.getItem('cms-bootstrap-cache-v1');
+        return raw ? JSON.parse(raw) : undefined;
+      } catch {
+        return undefined;
+      }
+    },
+    initialDataUpdatedAt: 0,
     queryFn: async () => {
       try {
         const { data } = await apiClient.get('/cms/public/bootstrap');
-        return data?.data || null;
+        const payload = data?.data || null;
+        if (payload) {
+          try {
+            localStorage.setItem('cms-bootstrap-cache-v1', JSON.stringify(payload));
+          } catch {
+            // ignore storage quota errors
+          }
+        }
+        return payload;
       } catch {
         return null;
       }
@@ -139,6 +156,8 @@ export function Navbar({ onOpenSearch }) {
     staleTime: 60 * 1000,
     enabled: navSource !== 'default',
   });
+
+  const isWaitingForCustomMenu = navSource !== 'default' && !cmsBootstrap && isCmsLoading;
 
   const customMenuItems =
     navSource !== 'default' && Array.isArray(cmsBootstrap?.menus?.[navSource]?.items)
@@ -302,7 +321,17 @@ export function Navbar({ onOpenSearch }) {
             }`}
             style={{ color: navTextColor }}
           >
-            {customMenuItems.length > 0 ? (
+            {isWaitingForCustomMenu ? (
+              <div className="flex items-center gap-5" aria-hidden="true">
+                {[56, 68, 52, 64, 72].map((w, i) => (
+                  <span
+                    key={i}
+                    className="h-3 animate-pulse rounded-full bg-ink/10"
+                    style={{ width: `${w}px` }}
+                  />
+                ))}
+              </div>
+            ) : customMenuItems.length > 0 ? (
               customMenuItems.map((item, idx) => {
                 const key = item.id || item._id || idx;
                 const children = Array.isArray(item.children) ? item.children : [];
@@ -637,7 +666,17 @@ export function Navbar({ onOpenSearch }) {
             </form>
 
             <div className="mt-4 flex flex-1 flex-col gap-1 overflow-y-auto">
-              {customMenuItems.length > 0 ? (
+              {isWaitingForCustomMenu ? (
+              <div className="flex items-center gap-5" aria-hidden="true">
+                {[56, 68, 52, 64, 72].map((w, i) => (
+                  <span
+                    key={i}
+                    className="h-3 animate-pulse rounded-full bg-ink/10"
+                    style={{ width: `${w}px` }}
+                  />
+                ))}
+              </div>
+            ) : customMenuItems.length > 0 ? (
                 customMenuItems.map((item, idx) => (
                   <div key={item.id || item._id || idx} className="space-y-0.5">
                     <MenuLink
