@@ -662,10 +662,10 @@ export function AdminOrdersPage() {
 
           {/* Right group: Expandable Search + Icon Filters (Desktop) / Filter Drawer Trigger (Mobile) + Pagination */}
           <div className="flex w-full items-center justify-between gap-1.5 text-[11px] sm:ml-auto sm:w-auto sm:shrink-0 sm:justify-end">
-            <div className="flex min-w-0 items-center gap-1.5">
+            <div className={`flex items-center gap-1.5 ${searchOpen || search ? 'min-w-0 flex-1 sm:flex-none' : 'shrink-0'}`}>
               {/* Expandable Search */}
               {searchOpen || search ? (
-                <div className="relative flex h-8 items-center">
+                <div className="relative flex h-8 w-full min-w-0 items-center sm:w-52">
                   <Search className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-slate-400" />
                   <input
                     ref={searchInputRef}
@@ -689,7 +689,7 @@ export function AdminOrdersPage() {
                       if (!search) setSearchOpen(false);
                     }}
                     placeholder="Order #, phone, city..."
-                    className="h-8 w-40 rounded-lg border border-indigo-300 bg-white pl-8 pr-7 text-[11px] text-slate-900 outline-none ring-2 ring-indigo-500/15 transition-all sm:w-52"
+                    className="h-8 w-full rounded-lg border border-indigo-300 bg-white pl-8 pr-7 text-[11px] text-slate-900 outline-none ring-2 ring-indigo-500/15 transition-all"
                   />
                   <button
                     type="button"
@@ -793,16 +793,16 @@ export function AdminOrdersPage() {
               </div>
             </div>
 
-            <div className="flex shrink-0 items-center gap-1.5">
-              <div title="Items per page" className="hidden min-[380px]:block">
+            <div className={`shrink-0 items-center gap-1.5 ${searchOpen || search ? 'hidden sm:flex' : 'flex'}`}>
+              <div title="Items per page" className="hidden sm:block">
                 <CustomSelect
                   value={perPage}
                   onChange={(val) => {
                     setPerPage(Number(val));
                     setPage(1);
                   }}
-                  className="w-[62px] sm:w-[68px]"
-                  triggerClassName="h-8 rounded-lg px-2 gap-1"
+                  className="w-[78px]"
+                  triggerClassName="h-8 rounded-lg px-2.5 gap-1 whitespace-nowrap"
                   options={[15, 25, 50, 100, 200].map((c) => ({ value: c, label: String(c) }))}
                 />
               </div>
