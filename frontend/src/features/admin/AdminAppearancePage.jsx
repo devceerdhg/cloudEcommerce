@@ -1373,12 +1373,25 @@ export function AdminAppearancePage() {
                     className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 outline-none focus:border-indigo-500"
                   />
                   {slideForm.mobileImageUrl && (
-                    <div className="mt-2 flex items-center justify-between rounded-lg border border-slate-200 bg-white px-2.5 py-1.5">
-                      <span className="truncate text-[10.5px] text-slate-600">Mobile banner ready</span>
+                    <div
+                      className="relative mt-2 h-28 overflow-hidden rounded-xl border border-slate-200"
+                      style={{ backgroundColor: slideForm.bgColor || '#0F172A' }}
+                    >
+                      <img
+                        loading="lazy"
+                        decoding="async"
+                        src={slideForm.mobileImageUrl}
+                        alt="Mobile preview"
+                        style={{
+                          objectFit: slideForm.imageFit || 'cover',
+                          objectPosition: slideForm.imagePosition || 'center',
+                        }}
+                        className="h-full w-full"
+                      />
                       <button
                         type="button"
                         onClick={() => handleOpenRecrop('mobileImageUrl')}
-                        className="inline-flex shrink-0 items-center gap-1 rounded-md bg-slate-900 px-2 py-1 text-[10px] font-semibold text-white hover:bg-indigo-600"
+                        className="absolute bottom-2 right-2 inline-flex shrink-0 items-center gap-1 rounded-lg bg-slate-900/85 px-2.5 py-1 text-[10.5px] font-semibold text-white hover:bg-indigo-600"
                       >
                         <Crop className="h-3 w-3" /> Crop / Resize
                       </button>
@@ -1517,8 +1530,28 @@ export function AdminAppearancePage() {
         onSelect={(url) => {
           if (mediaPickerTarget === 'slide-desktop') {
             setSlideForm((prev) => ({ ...prev, imageUrl: url }));
+            setMediaPickerTarget(null);
+            setCropState({
+              file: null,
+              imageSrc: url,
+              targetField: 'imageUrl',
+              targetWidth: 1440,
+              targetHeight: 520,
+              title: 'Crop Desktop Banner (1440×520)',
+            });
+            return;
           } else if (mediaPickerTarget === 'slide-mobile') {
             setSlideForm((prev) => ({ ...prev, mobileImageUrl: url }));
+            setMediaPickerTarget(null);
+            setCropState({
+              file: null,
+              imageSrc: url,
+              targetField: 'mobileImageUrl',
+              targetWidth: 800,
+              targetHeight: 600,
+              title: 'Crop Mobile Banner (800×600)',
+            });
+            return;
           } else if (mediaPickerTarget === 'review-single') {
             setReviewForm((prev) => ({ ...prev, imageUrl: url }));
           } else if (mediaPickerTarget === 'review-multiple') {

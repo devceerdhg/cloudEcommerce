@@ -73,20 +73,25 @@ export function ImageCropModal({
     if (!open) return;
     const measure = () => {
       const box = containerRef.current;
-      if (!box) return;
-      const maxW = Math.min(620, box.clientWidth || 560);
-      const maxH = Math.min(340, Math.round(window.innerHeight * 0.45));
+      const fallbackW = Math.min(window.innerWidth - 56, 560);
+      const innerW = box ? Math.max(160, box.clientWidth - 32) : fallbackW;
+      const maxW = Math.min(600, innerW);
+      const maxH = Math.min(340, Math.max(180, Math.round(window.innerHeight * 0.42)));
       let w = maxW;
       let h = w / targetRatio;
       if (h > maxH) {
         h = maxH;
         w = h * targetRatio;
       }
-      setViewport({ w: Math.max(160, Math.round(w)), h: Math.max(120, Math.round(h)) });
+      setViewport({ w: Math.max(160, Math.round(w)), h: Math.max(110, Math.round(h)) });
     };
     measure();
+    const raf = requestAnimationFrame(measure);
     window.addEventListener('resize', measure);
-    return () => window.removeEventListener('resize', measure);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener('resize', measure);
+    };
   }, [open, targetRatio]);
 
   if (!open || !effectiveSrc) return null;

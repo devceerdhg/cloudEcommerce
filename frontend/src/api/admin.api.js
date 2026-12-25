@@ -81,10 +81,29 @@ export const adminApi = {
   uploadImages: async (files, options = {}) => {
     const list = Array.from(files || []).filter(Boolean);
     if (list.length === 0) return [];
-    const CHUNK_SIZE = 8;
+    const MAX_FILES_PER_BATCH = 6;
+    const MAX_BYTES_PER_BATCH = 4.2 * 1024 * 1024;
+    const batches = [];
+    let current = [];
+    let currentBytes = 0;
+
+    for (const file of list) {
+      const fSize = Number(file.size) || 0;
+      if (
+        current.length > 0 &&
+        (current.length >= MAX_FILES_PER_BATCH || currentBytes + fSize > MAX_BYTES_PER_BATCH)
+      ) {
+        batches.push(current);
+        current = [];
+        currentBytes = 0;
+      }
+      current.push(file);
+      currentBytes += fSize;
+    }
+    if (current.length > 0) batches.push(current);
+
     const allUploaded = [];
-    for (let i = 0; i < list.length; i += CHUNK_SIZE) {
-      const batch = list.slice(i, i + CHUNK_SIZE);
+    for (const batch of batches) {
       const formData = new FormData();
       batch.forEach((file) => formData.append('images', file));
       if (options.preset) formData.append('preset', options.preset);
