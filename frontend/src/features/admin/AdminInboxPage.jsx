@@ -3,21 +3,26 @@ import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowLeft,
+  ArrowUpRight,
   CheckCircle2,
   Clock,
   Inbox,
   Link2,
   MessageCircle,
   MessageSquare,
+  Package,
   Phone,
+  Plus,
   Search,
   Send,
   Settings,
   Award,
   User,
+  X,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { adminApi } from '../../api/admin.api';
+import { apiClient } from '../../api/axios';
 import { OrderStatusBadge } from '../../components/admin/StatusBadge';
 import { CustomSelect } from '../../components/common/FormControls';
 import { useDebouncedValue } from '../../hooks/useDebouncedValue';
@@ -121,6 +126,15 @@ export function AdminInboxPage() {
   const [streamConnected, setStreamConnected] = useState(false);
 
   const [linkQuery, setLinkQuery] = useState('');
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [productSearch, setProductSearch] = useState('');
+  const [productResults, setProductResults] = useState([]);
+  const [searchingProducts, setSearchingProducts] = useState(false);
+  const [attachedProducts, setAttachedProducts] = useState([]);
+  const [attachedButtons, setAttachedButtons] = useState([]);
+  const [customBtnLabel, setCustomBtnLabel] = useState('');
+  const [customBtnUrl, setCustomBtnUrl] = useState('');
+  const debouncedProductSearch = useDebouncedValue(productSearch, 300);
   const debouncedLinkQuery = useDebouncedValue(linkQuery, 250);
   const [crmDrawerKey, setCrmDrawerKey] = useState(null);
   const messagesEndRef = useRef(null);
@@ -215,13 +229,104 @@ export function AdminInboxPage() {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages.length, activeConvId]);
 
+  useEffect(() => {
+    if (!pickerOpen) return undefined;
+    let active = true;
+    setSearchingProducts(true);
+    apiClient
+      .get('/products', {
+        params: {
+          limit: 6,
+          ...(debouncedProductSearch.trim() ? { search: debouncedProductSearch.trim() } : {}),
+        },
+      })
+      .then(({ data }) => {
+        if (!active) return;
+        const rows = data?.data?.products || data?.data?.items || data?.data || [];
+        setProductResults(Array.isArray(rows) ? rows : []);
+      })
+      .catch(() => {
+        if (active) setProductResults([]);
+      })
+      .finally(() => {
+        if (active) setSearchingProducts(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [pickerOpen, debouncedProductSearch]);
+
+  const attachProductCard = (p) => {
+    const imgs = Array.isArray(p?.images) ? p.images : [];
+    const primary = imgs.find((i) => i?.isPrimary && i?.url) || imgs.find((i) => i?.url);
+    const regularPrice = Number(p?.basePrice ?? p?.price ?? 0);
+    const salePrice =
+      p?.discountPrice && Number(p.discountPrice) > 0 && Number(p.discountPrice) < regularPrice
+        ? Number(p.discountPrice)
+        : regularPrice;
+    const stock =
+      Array.isArray(p?.variants) && p.variants.length > 0
+        ? p.variants.reduce((sum, v) => sum + (Number(v?.stock) || 0), 0)
+        : Number(p?.totalStock ?? 0);
+    const card = {
+      productId: String(p._id || ''),
+      title: p.title,
+      slug: p.slug || '',
+      price: salePrice,
+      regularPrice,
+      stock,
+      isPreOrder: Boolean(p.isPreOrder),
+      allowBackorder: Boolean(p.allowBackorder),
+      imageUrl: primary?.url || '',
+      url: p.slug ? `/product/${p.slug}` : '/shop',
+    };
+    setAttachedProducts((prev) =>
+      prev.some((x) => x.slug && x.slug === card.slug) ? prev : [...prev, card].slice(0, 4)
+    );
+    toast.success(`Attached: ${p.title}`);
+  };
+
+  const addActionButton = (label, url) => {
+    const cleanLabel = String(label || '').trim();
+    const cleanUrl = String(url || '').trim();
+    if (!cleanLabel || !cleanUrl) {
+      toast.error('Enter both button label and URL');
+      return;
+    }
+    if (!(cleanUrl.startsWith('/') || /^https?:\/\//i.test(cleanUrl))) {
+      toast.error('URL must start with / or https://');
+      return;
+    }
+    setAttachedButtons((prev) =>
+      prev.some((b) => b.url === cleanUrl && b.label === cleanLabel)
+        ? prev
+        : [...prev, { label: cleanLabel, url: cleanUrl }].slice(0, 4)
+    );
+    setCustomBtnLabel('');
+    setCustomBtnUrl('');
+  };
+
   const handleSendReply = async (e) => {
     e.preventDefault();
-    if (!activeConvId || !replyText.trim()) return;
+    if (
+      !activeConvId ||
+      (!replyText.trim() && attachedProducts.length === 0 && attachedButtons.length === 0)
+    ) {
+      return;
+    }
     setSending(true);
     try {
-      const res = await adminApi.replyToInbox(activeConvId, { text: replyText.trim() });
+      const res = await adminApi.replyToInbox(activeConvId, {
+        text:
+          replyText.trim() ||
+          (attachedProducts.length > 0 ? 'আপনার জন্য প্রোডাক্ট সাজেশন:' : 'প্রয়োজনীয় লিংক:'),
+        suggestedProducts: attachedProducts,
+        actionButtons: attachedButtons,
+      });
       setReplyText('');
+      setAttachedProducts([]);
+      setAttachedButtons([]);
+      setPickerOpen(false);
       queryClient.invalidateQueries({ queryKey: ['inbox', 'thread', activeConvId] });
       queryClient.invalidateQueries({ queryKey: ['inbox', 'conversations'] });
       if (res?.message?.status === 'SIMULATED') {
@@ -541,6 +646,48 @@ export function AdminInboxPage() {
                             />
                           )}
                           {m.text && <p className="whitespace-pre-wrap break-words">{m.text}</p>}
+                          {Array.isArray(m.suggestedProducts) && m.suggestedProducts.length > 0 && (
+                            <div className="mt-2 space-y-1.5">
+                              {m.suggestedProducts.map((p, idx) => (
+                                <div
+                                  key={`${p.slug || idx}-${idx}`}
+                                  className="flex items-center gap-2 rounded-xl bg-white/95 p-1.5 text-slate-900"
+                                >
+                                  {p.imageUrl ? (
+                                    <img
+                                      src={p.imageUrl}
+                                      alt={p.title}
+                                      className="h-9 w-9 shrink-0 rounded-lg object-cover"
+                                    />
+                                  ) : (
+                                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-400">
+                                      <Package className="h-4 w-4" />
+                                    </div>
+                                  )}
+                                  <div className="min-w-0 flex-1">
+                                    <p className="truncate text-[10px] font-semibold">{p.title}</p>
+                                    <p className="text-[10px] font-bold text-indigo-700">
+                                      ৳{Number(p.price || 0).toLocaleString()} ·{' '}
+                                      {Number(p.stock) > 0 ? `Stock: ${p.stock}` : 'Out of stock'}
+                                    </p>
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                          {Array.isArray(m.actionButtons) && m.actionButtons.length > 0 && (
+                            <div className="mt-2 flex flex-wrap gap-1">
+                              {m.actionButtons.map((b, idx) => (
+                                <span
+                                  key={`${b.url}-${idx}`}
+                                  className="inline-flex items-center gap-1 rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-semibold text-indigo-700"
+                                >
+                                  {b.label}
+                                  <ArrowUpRight className="h-2.5 w-2.5" />
+                                </span>
+                              ))}
+                            </div>
+                          )}
                           <p
                             className={`mt-1 text-[9px] ${
                               isOut ? 'text-white/75' : 'text-slate-400'
@@ -577,7 +724,174 @@ export function AdminInboxPage() {
                       ))}
                     </div>
                   )}
+                  {pickerOpen && (
+                    <div className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50 p-3 text-xs">
+                      <div className="flex items-center justify-between">
+                        <span className="font-bold text-slate-800">
+                          প্রোডাক্ট সাজেশন ও লিংক বাটন যুক্ত করুন
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setPickerOpen(false)}
+                          className="rounded-full p-1 text-slate-400 hover:bg-white hover:text-slate-700"
+                        >
+                          <X className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <input
+                          value={productSearch}
+                          onChange={(e) => setProductSearch(e.target.value)}
+                          placeholder="Search product name or SKU..."
+                          className="h-8 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-[11px] outline-none focus:border-indigo-500"
+                        />
+                        {searchingProducts ? (
+                          <p className="py-2 text-center text-[11px] text-slate-400">Searching...</p>
+                        ) : productResults.length > 0 ? (
+                          <div className="grid max-h-36 gap-1.5 overflow-y-auto sm:grid-cols-2">
+                            {productResults.map((p) => {
+                              const imgs = Array.isArray(p?.images) ? p.images : [];
+                              const primary =
+                                imgs.find((i) => i?.isPrimary && i?.url) || imgs.find((i) => i?.url);
+                              const stock =
+                                Array.isArray(p?.variants) && p.variants.length > 0
+                                  ? p.variants.reduce((s, v) => s + (Number(v?.stock) || 0), 0)
+                                  : Number(p?.totalStock ?? 0);
+                              return (
+                                <button
+                                  key={p._id}
+                                  type="button"
+                                  onClick={() => attachProductCard(p)}
+                                  className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white p-1.5 text-left hover:border-indigo-400"
+                                >
+                                  {primary?.url ? (
+                                    <img
+                                      src={primary.url}
+                                      alt={p.title}
+                                      className="h-8 w-8 shrink-0 rounded-lg object-cover"
+                                    />
+                                  ) : (
+                                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-400">
+                                      <Package className="h-4 w-4" />
+                                    </div>
+                                  )}
+                                  <div className="min-w-0 flex-1">
+                                    <p className="truncate text-[10px] font-semibold text-slate-800">
+                                      {p.title}
+                                    </p>
+                                    <p className="text-[10px] text-slate-500">
+                                      ৳{Number(p.discountPrice || p.basePrice || 0).toLocaleString()} ·{' '}
+                                      {stock > 0 ? `${stock} in stock` : 'Out'}
+                                    </p>
+                                  </div>
+                                  <Plus className="h-3.5 w-3.5 shrink-0 text-indigo-600" />
+                                </button>
+                              );
+                            })}
+                          </div>
+                        ) : (
+                          <p className="py-1 text-center text-[11px] text-slate-400">
+                            No matching products found
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="space-y-1.5 border-t border-slate-200 pt-2">
+                        <div className="flex flex-wrap gap-1.5">
+                          {[
+                            { label: 'সব প্রোডাক্ট দেখুন', url: '/shop' },
+                            { label: 'অর্ডার ট্র্যাক করুন', url: '/track-order' },
+                            { label: 'কার্ট দেখুন', url: '/cart' },
+                            { label: 'চেকআউট করুন', url: '/checkout' },
+                          ].map((q) => (
+                            <button
+                              key={q.url}
+                              type="button"
+                              onClick={() => addActionButton(q.label, q.url)}
+                              className="rounded-full border border-indigo-200 bg-white px-2.5 py-0.5 text-[10px] font-semibold text-indigo-700 hover:bg-indigo-50"
+                            >
+                              + {q.label}
+                            </button>
+                          ))}
+                        </div>
+                        <div className="flex flex-wrap gap-1.5">
+                          <input
+                            value={customBtnLabel}
+                            onChange={(e) => setCustomBtnLabel(e.target.value)}
+                            placeholder="Button label..."
+                            className="h-8 min-w-[110px] flex-1 rounded-lg border border-slate-200 bg-white px-2 text-[11px]"
+                          />
+                          <input
+                            value={customBtnUrl}
+                            onChange={(e) => setCustomBtnUrl(e.target.value)}
+                            placeholder="/shop or https://..."
+                            className="h-8 min-w-[130px] flex-1 rounded-lg border border-slate-200 bg-white px-2 text-[11px]"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => addActionButton(customBtnLabel, customBtnUrl)}
+                            className="h-8 rounded-lg bg-indigo-600 px-3 text-[11px] font-semibold text-white hover:bg-indigo-700"
+                          >
+                            যুক্ত করুন
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {(attachedProducts.length > 0 || attachedButtons.length > 0) && (
+                    <div className="flex flex-wrap gap-1.5">
+                      {attachedProducts.map((p, idx) => (
+                        <span
+                          key={`${p.slug}-${idx}`}
+                          className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[10px] font-semibold text-emerald-800"
+                        >
+                          <Package className="h-3 w-3" />
+                          <span className="max-w-[120px] truncate">{p.title}</span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setAttachedProducts((prev) => prev.filter((_, i) => i !== idx))
+                            }
+                          >
+                            <X className="h-3 w-3" />
+                          </button>
+                        </span>
+                      ))}
+                      {attachedButtons.map((b, idx) => (
+                        <span
+                          key={`${b.url}-${idx}`}
+                          className="inline-flex items-center gap-1 rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-[10px] font-semibold text-indigo-800"
+                        >
+                          <Link2 className="h-3 w-3" />
+                          <span>{b.label}</span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setAttachedButtons((prev) => prev.filter((_, i) => i !== idx))
+                            }
+                          >
+                            <X className="h-3 w-3" />
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+                  )}
+
                   <form onSubmit={handleSendReply} className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setPickerOpen((o) => !o)}
+                      title="Attach product card or link button"
+                      className={`inline-flex min-h-[40px] shrink-0 items-center gap-1 rounded-xl border px-3 text-xs font-semibold transition ${
+                        pickerOpen
+                          ? 'border-indigo-500 bg-indigo-50 text-indigo-700'
+                          : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100'
+                      }`}
+                    >
+                      <Package className="h-4 w-4" />
+                    </button>
                     <input
                       value={replyText}
                       onChange={(e) => setReplyText(e.target.value)}
@@ -586,7 +900,12 @@ export function AdminInboxPage() {
                     />
                     <button
                       type="submit"
-                      disabled={sending || !replyText.trim()}
+                      disabled={
+                        sending ||
+                        (!replyText.trim() &&
+                          attachedProducts.length === 0 &&
+                          attachedButtons.length === 0)
+                      }
                       className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-slate-900 px-4 text-xs font-semibold text-white hover:bg-indigo-600 disabled:opacity-45"
                     >
                       <Send className="h-3.5 w-3.5" />

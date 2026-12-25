@@ -188,13 +188,61 @@ export const getConversationMessages = asyncHandler(async (req, res) => {
   );
 });
 
+function sanitizeSafeUrl(raw = '') {
+  const s = String(raw || '').trim();
+  if (!s) return '';
+  if (s.startsWith('/') && !s.startsWith('//')) return s.slice(0, 300);
+  if (/^https?:\/\//i.test(s)) return s.slice(0, 300);
+  return '';
+}
+
+function sanitizeSuggestedProducts(list) {
+  if (!Array.isArray(list)) return [];
+  return list
+    .slice(0, 6)
+    .map((p) => {
+      const slug = String(p?.slug || '').trim().slice(0, 140);
+      const url = sanitizeSafeUrl(p?.url || (slug ? `/product/${slug}` : ''));
+      const title = String(p?.title || '').trim().slice(0, 160);
+      if (!title || !url) return null;
+      return {
+        productId: String(p?.productId || p?._id || '').slice(0, 60),
+        title,
+        slug,
+        price: Math.max(0, Number(p?.price) || 0),
+        regularPrice: Math.max(0, Number(p?.regularPrice) || 0),
+        stock: Math.max(0, Number(p?.stock) || 0),
+        isPreOrder: Boolean(p?.isPreOrder),
+        allowBackorder: Boolean(p?.allowBackorder),
+        imageUrl: sanitizeSafeUrl(p?.imageUrl || ''),
+        url,
+      };
+    })
+    .filter(Boolean);
+}
+
+function sanitizeActionButtons(list) {
+  if (!Array.isArray(list)) return [];
+  return list
+    .slice(0, 6)
+    .map((b) => {
+      const label = String(b?.label || '').trim().slice(0, 60);
+      const url = sanitizeSafeUrl(b?.url || '');
+      if (!label || !url) return null;
+      return { label, url };
+    })
+    .filter(Boolean);
+}
+
 export const replyToConversation = asyncHandler(async (req, res) => {
-  const { text, mediaUrl } = req.body;
+  const { text, mediaUrl, suggestedProducts, actionButtons } = req.body;
   const result = await sendOutboundMessage({
     conversationId: req.params.id,
     text,
     mediaUrl,
     sender: req.user,
+    suggestedProducts: sanitizeSuggestedProducts(suggestedProducts),
+    actionButtons: sanitizeActionButtons(actionButtons),
   });
   return res.status(201).json(new ApiResponse(201, result, 'Reply sent'));
 });
@@ -366,7 +414,7 @@ export const getWebchatHistory = asyncHandler(async (req, res) => {
     .sort({ createdAt: 1 })
     .limit(50)
     .populate('senderId', 'name avatar')
-    .select('direction text mediaUrl senderName senderId createdAt')
+    .select('direction text mediaUrl senderName senderId suggestedProducts actionButtons createdAt')
     .lean();
 
   const activeAgentsMap = new Map();
@@ -397,6 +445,8 @@ export const getWebchatHistory = asyncHandler(async (req, res) => {
       senderName: resolvedName,
       senderAvatar: resolvedAvatar,
       isHumanAgent,
+      suggestedProducts: Array.isArray(m.suggestedProducts) ? m.suggestedProducts : [],
+      actionButtons: Array.isArray(m.actionButtons) ? m.actionButtons : [],
       createdAt: m.createdAt,
     };
   });
@@ -598,6 +648,8 @@ export const sendWebchatMessage = asyncHandler(async (req, res) => {
 
   let replyText =
     'আপনার মেসেজটি পেয়েছি। আমাদের সাপোর্ট টিমের একজন প্রতিনিধি খুব শিগগিরই এখানে রিপ্লাই দেবেন।';
+  let suggestedProducts = [];
+  let actionButtons = [];
   let usedAi = false;
   let needsHandoff = false;
 
@@ -620,6 +672,8 @@ export const sendWebchatMessage = asyncHandler(async (req, res) => {
         browsingContext,
       });
       replyText = aiRes.reply;
+      suggestedProducts = sanitizeSuggestedProducts(aiRes.suggestedProducts);
+      actionButtons = sanitizeActionButtons(aiRes.actionButtons);
       usedAi = true;
       needsHandoff = Boolean(aiRes.needsHandoff);
     } catch {
@@ -638,6 +692,8 @@ export const sendWebchatMessage = asyncHandler(async (req, res) => {
         name: HIMU_NAME,
         role: 'SUPPORT',
       },
+      suggestedProducts,
+      actionButtons,
     });
   }
 
@@ -657,6 +713,8 @@ export const sendWebchatMessage = asyncHandler(async (req, res) => {
       {
         conversationId: convId,
         reply: replyText,
+        suggestedProducts,
+        actionButtons,
         senderName: HIMU_NAME,
         senderAvatar: '',
         himuAvatarId,

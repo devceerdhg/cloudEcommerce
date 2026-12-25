@@ -22,6 +22,85 @@ function computeProductStock(p) {
   return Number(p?.totalStock ?? p?.stock ?? 0);
 }
 
+function getPrimaryImageUrl(p) {
+  const imgs = Array.isArray(p?.images) ? p.images : [];
+  const primary = imgs.find((i) => i?.isPrimary && i?.url) || imgs.find((i) => i?.url);
+  return primary?.url || '';
+}
+
+function toSuggestedProductCard(p) {
+  const regularPrice = Number(p?.basePrice ?? p?.price ?? 0);
+  const salePrice =
+    p?.discountPrice && Number(p.discountPrice) > 0 && Number(p.discountPrice) < regularPrice
+      ? Number(p.discountPrice)
+      : regularPrice;
+  const slug = String(p?.slug || '').trim();
+  return {
+    productId: String(p?._id || ''),
+    title: String(p?.title || '').trim(),
+    slug,
+    price: salePrice,
+    regularPrice,
+    stock: computeProductStock(p),
+    isPreOrder: Boolean(p?.isPreOrder),
+    allowBackorder: Boolean(p?.allowBackorder),
+    imageUrl: getPrimaryImageUrl(p),
+    url: slug ? `/product/${slug}` : '/shop',
+  };
+}
+
+function isSafeChatUrl(raw = '') {
+  const s = String(raw || '').trim();
+  if (!s) return false;
+  if (s.startsWith('/') && !s.startsWith('//')) return true;
+  return /^https?:\/\//i.test(s);
+}
+
+function extractChatRichData(rawReply = '', liveDocs = []) {
+  const productSlugs = [];
+  const actionButtons = [];
+
+  const textWithoutTags = String(rawReply || '')
+    .replace(/\[PRODUCT:\s*([^\]]+)\]/gi, (_m, slug) => {
+      const clean = String(slug || '').trim().toLowerCase();
+      if (clean && !productSlugs.includes(clean)) productSlugs.push(clean);
+      return '';
+    })
+    .replace(/\[BTN:\s*([^|\]]+)\|\s*([^\]]+)\]/gi, (_m, label, url) => {
+      const cleanLabel = String(label || '').trim().slice(0, 48);
+      const cleanUrl = String(url || '').trim();
+      if (cleanLabel && isSafeChatUrl(cleanUrl)) {
+        if (!actionButtons.some((b) => b.url === cleanUrl && b.label === cleanLabel)) {
+          actionButtons.push({ label: cleanLabel, url: cleanUrl });
+        }
+      }
+      return '';
+    })
+    .replace(/\[HANDOFF\]/gi, '')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+
+  const docsBySlug = new Map(
+    (Array.isArray(liveDocs) ? liveDocs : [])
+      .filter((d) => d?.slug)
+      .map((d) => [String(d.slug).toLowerCase(), d])
+  );
+
+  const suggestedProducts = [];
+  for (const slug of productSlugs.slice(0, 4)) {
+    const doc = docsBySlug.get(slug);
+    if (doc) {
+      suggestedProducts.push(toSuggestedProductCard(doc));
+    }
+  }
+
+  return {
+    cleanReply: textWithoutTags,
+    suggestedProducts,
+    actionButtons: actionButtons.slice(0, 4),
+  };
+}
+
 function formatProductStockLine(p) {
   const regularPrice = Number(p?.basePrice ?? p?.price ?? 0);
   const salePrice =
@@ -49,7 +128,7 @@ function formatProductStockLine(p) {
           })
           .join('; ')
       : '';
-  return `- ${p.title}${p.sku ? ` [SKU: ${p.sku}]` : ''}: ৳${salePrice}${
+  return `- ${p.title}${p.sku ? ` [SKU: ${p.sku}]` : ''} (slug: ${p.slug || 'n/a'}): ৳${salePrice}${
     regularPrice > salePrice ? ` (was ৳${regularPrice})` : ''
   } | ${stockLabel}${variantBits ? ` | Variants: ${variantBits}` : ''}`;
 }
@@ -69,7 +148,7 @@ const STOP_WORDS = new Set([
 
 async function lookupLiveProducts(message, history = [], browsingContext = null) {
   const selectFields =
-    'title slug sku brand basePrice discountPrice totalStock allowBackorder isPreOrder variants.size variants.color variants.material variants.sku variants.priceOverride variants.stock';
+    'title slug sku brand basePrice discountPrice totalStock allowBackorder isPreOrder images variants.size variants.color variants.material variants.sku variants.priceOverride variants.stock';
 
   const queries = [];
   const seenIds = new Set();
@@ -149,7 +228,7 @@ async function lookupLiveProducts(message, history = [], browsingContext = null)
     );
   }
 
-  if (queries.length === 0) return '';
+  if (queries.length === 0) return { note: '', docs: [] };
   const results = await Promise.all(queries);
   results.forEach(pushUnique);
 
@@ -162,10 +241,13 @@ async function lookupLiveProducts(message, history = [], browsingContext = null)
       .limit(15)
       .select(selectFields)
       .lean();
-    if (!inStockSample.length) return '';
-    return `Live In-Stock Products (no exact keyword match — ask customer for exact product name/code if needed):\n${inStockSample
-      .map(formatProductStockLine)
-      .join('\n')}`;
+    if (!inStockSample.length) return { note: '', docs: [] };
+    return {
+      note: `Live In-Stock Products (no exact keyword match — ask customer for exact product name/code if needed):\n${inStockSample
+        .map(formatProductStockLine)
+        .join('\n')}`,
+      docs: inStockSample,
+    };
   }
 
   const scored = matched
@@ -182,9 +264,12 @@ async function lookupLiveProducts(message, history = [], browsingContext = null)
     .slice(0, 12)
     .map((x) => x.p);
 
-  return `LIVE PRODUCT STOCK CHECK (Real-Time Database — ALWAYS trust this over anything else):\n${scored
-    .map(formatProductStockLine)
-    .join('\n')}`;
+  return {
+    note: `LIVE PRODUCT STOCK CHECK (Real-Time Database — ALWAYS trust this over anything else):\n${scored
+      .map(formatProductStockLine)
+      .join('\n')}`,
+    docs: scored,
+  };
 }
 
 async function getStoreSupportContext() {
@@ -459,7 +544,12 @@ function buildSystemPrompt(
 1. Never invent product prices, discounts, or order statuses that are not listed above. Always trust the "LIVE PRODUCT STOCK CHECK" section for exact real-time stock and prices.
 2. NEVER mention or share the phone number, hotline, WhatsApp number, email, or social media in your reply unless the customer explicitly asks for them.
 3. If a product shows IN STOCK in the live stock check, confirm clearly that it is available in stock (and share price/variant stock if helpful). Only say out of stock if the live stock check explicitly shows OUT OF STOCK.
-4. If you genuinely cannot answer the customer's question from the provided information, or if the customer asks to speak with someone else/a manager, politely say in their language that you are looping in another colleague from our team right here who will reply shortly, and append [HANDOFF] at the very end of your message.`,
+4. PRODUCT CARDS & LINK BUTTONS:
+   - Whenever you recommend or answer about 1–3 specific products from the live list above, append one tag per product at the END of your reply using its exact slug: [PRODUCT: exact-slug-here]
+   - Whenever the customer asks for a link or a helpful page (shop, track order, cart, checkout, or a specific product), append clickable link button tag(s) at the END of your reply: [BTN: Button Label | /url-path]
+   - Examples: [BTN: সব প্রোডাক্ট দেখুন | /shop], [BTN: অর্ডার ট্র্যাক করুন | /track-order], [BTN: কার্ট দেখুন | /cart], [BTN: চেকআউট করুন | /checkout]
+   - Never write raw markdown URLs when a [BTN: ...] or [PRODUCT: ...] tag works better.
+5. If you genuinely cannot answer the customer's question from the provided information, or if the customer asks to speak with someone else/a manager, politely say in their language that you are looping in another colleague from our team right here who will reply shortly, and append [HANDOFF] at the very end of your message.`,
   ];
 
   return lines.filter(Boolean).join('\n\n');
@@ -664,13 +754,17 @@ export async function generateAiSupportReply({
 }) {
   const cfg = passedCfg || (await getOmnichannelConfig({ includeSecrets: true }));
   const strictBoundary = Boolean(cfg.aiStrictBoundaryMode);
-  const [storeCtx, orderLookupNote, liveProductsNote] = await Promise.all([
+  const [storeCtx, orderLookupNote, liveProductsResult] = await Promise.all([
     getStoreSupportContext(),
     strictBoundary && !visitorAuth?.isLoggedIn
       ? Promise.resolve('')
       : lookupSafeOrderStatus(message, history, visitorAuth),
-    strictBoundary ? Promise.resolve('') : lookupLiveProducts(message, history, browsingContext),
+    strictBoundary
+      ? Promise.resolve({ note: '', docs: [] })
+      : lookupLiveProducts(message, history, browsingContext),
   ]);
+  const liveProductsNote = liveProductsResult?.note || '';
+  const liveDocs = Array.isArray(liveProductsResult?.docs) ? liveProductsResult.docs : [];
   const systemPrompt = buildSystemPrompt(
     storeCtx,
     cfg.aiSystemPrompt,
@@ -690,10 +784,12 @@ export async function generateAiSupportReply({
   });
   const rawReply = res.reply || '';
   const needsHandoff = /\[HANDOFF\]/i.test(rawReply);
-  const cleanReply = rawReply.replace(/\[HANDOFF\]/gi, '').trim();
+  const { cleanReply, suggestedProducts, actionButtons } = extractChatRichData(rawReply, liveDocs);
   return {
     ...res,
     reply: cleanReply,
+    suggestedProducts,
+    actionButtons,
     needsHandoff,
   };
 }

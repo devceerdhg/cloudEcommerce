@@ -1,12 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { useLocation } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import {
+  ArrowUpRight,
+  ExternalLink,
   FileText,
   Loader2,
   Maximize2,
   MessageCircle,
   Minimize2,
+  Package,
   Paperclip,
   Phone,
   Send,
@@ -430,6 +433,8 @@ export function FloatingSupportWidget() {
               senderName: m.senderName || HIMU_NAME,
               senderAvatar: m.senderAvatar || '',
               isHumanAgent: Boolean(m.isHumanAgent),
+              suggestedProducts: Array.isArray(m.suggestedProducts) ? m.suggestedProducts : [],
+              actionButtons: Array.isArray(m.actionButtons) ? m.actionButtons : [],
             })),
           ]);
         }
@@ -576,6 +581,10 @@ export function FloatingSupportWidget() {
           senderName: resPayload.senderName || HIMU_NAME,
           senderAvatar: resPayload.senderAvatar || '',
           isHumanAgent: Boolean(resPayload.isHumanAgent),
+          suggestedProducts: Array.isArray(resPayload.suggestedProducts)
+            ? resPayload.suggestedProducts
+            : [],
+          actionButtons: Array.isArray(resPayload.actionButtons) ? resPayload.actionButtons : [],
           text:
             resPayload.reply ||
             'আপনার মেসেজটি পেয়েছি। আমাদের সাপোর্ট টিম খুব শিগগিরই এখানে রিপ্লাই দেবেন।',
@@ -856,6 +865,123 @@ export function FloatingSupportWidget() {
                         ))}
                       {msg.text && msg.text !== '[Attachment]' && <p>{msg.text}</p>}
                     </div>
+
+                    {/* Product Suggestion Cards */}
+                    {!isUser &&
+                      Array.isArray(msg.suggestedProducts) &&
+                      msg.suggestedProducts.length > 0 && (
+                        <div className="mt-1.5 w-full space-y-1.5">
+                          {msg.suggestedProducts.map((prod, pIdx) => {
+                            const inStock = Number(prod.stock) > 0;
+                            const hasDiscount =
+                              Number(prod.regularPrice) > Number(prod.price) &&
+                              Number(prod.price) > 0;
+                            const isInternal = String(prod.url || '').startsWith('/');
+                            const cardInner = (
+                              <div className="flex items-center gap-2.5 rounded-xl border border-line bg-white p-2 text-left shadow-xs transition hover:border-rose-brand/60">
+                                {prod.imageUrl ? (
+                                  <img
+                                    src={prod.imageUrl}
+                                    alt={prod.title}
+                                    className="h-12 w-12 shrink-0 rounded-lg border border-line/70 object-cover"
+                                  />
+                                ) : (
+                                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-canvas text-ink/35">
+                                    <Package className="h-5 w-5" />
+                                  </div>
+                                )}
+                                <div className="min-w-0 flex-1">
+                                  <p className="line-clamp-2 text-[11px] font-semibold leading-snug text-ink">
+                                    {prod.title}
+                                  </p>
+                                  <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
+                                    <span className="text-[11px] font-bold text-rose-deep">
+                                      ৳{Number(prod.price || 0).toLocaleString()}
+                                    </span>
+                                    {hasDiscount && (
+                                      <span className="text-[10px] text-ink/40 line-through">
+                                        ৳{Number(prod.regularPrice).toLocaleString()}
+                                      </span>
+                                    )}
+                                    <span
+                                      className={`rounded-full px-1.5 py-0.5 text-[9px] font-semibold ${
+                                        inStock
+                                          ? 'bg-emerald-50 text-emerald-700'
+                                          : prod.isPreOrder
+                                            ? 'bg-amber-50 text-amber-700'
+                                            : 'bg-rose-50 text-rose-700'
+                                      }`}
+                                    >
+                                      {inStock
+                                        ? 'স্টকে আছে'
+                                        : prod.isPreOrder
+                                          ? 'প্রি-অর্ডার'
+                                          : 'স্টক আউট'}
+                                    </span>
+                                  </div>
+                                </div>
+                                <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-rose-tint px-2 py-1 text-[10px] font-bold text-rose-deep">
+                                  দেখুন
+                                  <ArrowUpRight className="h-3 w-3" />
+                                </span>
+                              </div>
+                            );
+                            return isInternal ? (
+                              <Link
+                                key={`${prod.slug || pIdx}-${pIdx}`}
+                                to={prod.url}
+                                onClick={() => isMobile && setChatOpen(false)}
+                                className="block"
+                              >
+                                {cardInner}
+                              </Link>
+                            ) : (
+                              <a
+                                key={`${prod.slug || pIdx}-${pIdx}`}
+                                href={prod.url}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="block"
+                              >
+                                {cardInner}
+                              </a>
+                            );
+                          })}
+                        </div>
+                      )}
+
+                    {/* Clickable Action Link Buttons */}
+                    {!isUser && Array.isArray(msg.actionButtons) && msg.actionButtons.length > 0 && (
+                      <div className="mt-1.5 flex flex-wrap gap-1.5">
+                        {msg.actionButtons.map((btn, bIdx) => {
+                          const isInternal = String(btn.url || '').startsWith('/');
+                          const cls =
+                            'inline-flex items-center gap-1 rounded-full border border-[#E5C7D0] bg-white px-3 py-1 text-[11px] font-semibold text-rose-deep shadow-xs transition hover:bg-rose-brand hover:text-white';
+                          return isInternal ? (
+                            <Link
+                              key={`${btn.url}-${bIdx}`}
+                              to={btn.url}
+                              onClick={() => isMobile && setChatOpen(false)}
+                              className={cls}
+                            >
+                              <span>{btn.label}</span>
+                              <ArrowUpRight className="h-3 w-3" />
+                            </Link>
+                          ) : (
+                            <a
+                              key={`${btn.url}-${bIdx}`}
+                              href={btn.url}
+                              target="_blank"
+                              rel="noreferrer"
+                              className={cls}
+                            >
+                              <span>{btn.label}</span>
+                              <ExternalLink className="h-3 w-3" />
+                            </a>
+                          );
+                        })}
+                      </div>
+                    )}
                   </div>
                 </div>
               );

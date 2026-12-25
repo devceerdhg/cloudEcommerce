@@ -475,7 +475,14 @@ export async function ingestInboundMessage({
   return { conversation, message };
 }
 
-export async function sendOutboundMessage({ conversationId, text, mediaUrl = '', sender }) {
+export async function sendOutboundMessage({
+  conversationId,
+  text,
+  mediaUrl = '',
+  sender,
+  suggestedProducts = [],
+  actionButtons = [],
+}) {
   const conv = await CrmConversation.findById(conversationId);
   if (!conv) {
     throw new ApiError(404, 'Conversation not found');
@@ -573,12 +580,14 @@ export async function sendOutboundMessage({ conversationId, text, mediaUrl = '',
   conv.unreadCount = 0;
   await conv.save();
 
+  const cleanProducts = Array.isArray(suggestedProducts) ? suggestedProducts.slice(0, 6) : [];
+  const cleanButtons = Array.isArray(actionButtons) ? actionButtons.slice(0, 6) : [];
   const message = (
     await CrmMessage.create({
       conversationId: conv._id,
       channel: conv.channel,
       direction: 'OUTBOUND',
-      messageType: cleanMedia ? 'IMAGE' : 'TEXT',
+      messageType: cleanMedia ? 'IMAGE' : cleanProducts.length > 0 ? 'ORDER_CARD' : 'TEXT',
       text: cleanText,
       mediaUrl: cleanMedia,
       externalMessageId,
@@ -586,6 +595,8 @@ export async function sendOutboundMessage({ conversationId, text, mediaUrl = '',
       errorMessage,
       senderName: sender?.name || 'Staff',
       senderId: sender?._id || null,
+      suggestedProducts: cleanProducts,
+      actionButtons: cleanButtons,
     })
   ).toObject();
 

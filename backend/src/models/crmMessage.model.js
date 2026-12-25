@@ -63,6 +63,34 @@ const crmMessageSchema = new mongoose.Schema(
       ref: 'User',
       default: null,
     },
+    suggestedProducts: {
+      type: [
+        {
+          _id: false,
+          productId: { type: String, default: '' },
+          title: { type: String, default: '' },
+          slug: { type: String, default: '' },
+          price: { type: Number, default: 0 },
+          regularPrice: { type: Number, default: 0 },
+          stock: { type: Number, default: 0 },
+          isPreOrder: { type: Boolean, default: false },
+          allowBackorder: { type: Boolean, default: false },
+          imageUrl: { type: String, default: '' },
+          url: { type: String, default: '' },
+        },
+      ],
+      default: [],
+    },
+    actionButtons: {
+      type: [
+        {
+          _id: false,
+          label: { type: String, default: '' },
+          url: { type: String, default: '' },
+        },
+      ],
+      default: [],
+    },
   },
   { timestamps: true }
 );
