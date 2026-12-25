@@ -205,6 +205,55 @@ const STOP_WORDS = new Set([
   'আরও', 'সব', 'জনপ্রিয়', 'বেস্ট', 'কালেকশন', 'কয়েকটা', 'কয়েকটি', 'গুলো', 'গুলা',
 ]);
 
+const BN_EN_SYNONYMS = [
+  { match: /^(?:শাল|সাল|শাআল|shal|shol|shawls?|শালের|সালের)$/i, terms: ['shawl', 'chador', 'chadar', 'poncho', 'stole'] },
+  { match: /^(?:চাদর|চাদরের|chador|chadar|chadors?|cader)$/i, terms: ['chador', 'chadar', 'shawl', 'bedsheet'] },
+  { match: /^(?:নাকফুল|নাকের|নথ|nakful|nakphul|nosepin|nose)$/i, terms: ['nosepin', 'nose pin', 'nose', 'nath', 'nakful'] },
+  { match: /^(?:আংটি|আংটির|রিং|angti|ring|rings)$/i, terms: ['ring', 'rings'] },
+  { match: /^(?:দুল|কানের|ঝুমকা|dul|earring|earrings|jhumka)$/i, terms: ['earring', 'earrings', 'jhumka', 'stud'] },
+  { match: /^(?:হার|নেকলেস|মালা|har|necklace|chain|pendant)$/i, terms: ['necklace', 'chain', 'pendant'] },
+  { match: /^(?:চুড়ি|বালা|ব্রেসলেট|churi|bala|bracelet|bangle)$/i, terms: ['bracelet', 'bangle', 'bangles'] },
+  { match: /^(?:পায়েল|নূপুর|payel|nupur|anklet)$/i, terms: ['anklet', 'payel'] },
+  { match: /^(?:গোল্ড|সোনা|সোনার|gold|sona|sonar)$/i, terms: ['gold', '18k', 'plated'] },
+  { match: /^(?:সিলভার|রূপা|রূপার|silver|rupa|rupar)$/i, terms: ['silver', 's925', '925'] },
+  { match: /^(?:ডায়মন্ড|ডায়মন্ড|হীরা|হীরার|diamond|hira)$/i, terms: ['diamond', 'moissanite', 'ad', 'stone'] },
+  { match: /^(?:শাড়ি|শাড়ী|শাড়ি|saree|sari)$/i, terms: ['saree', 'sari'] },
+  { match: /^(?:থ্রিপিস|কামিজ|salwar|kameez|kamiz)$/i, terms: ['three piece', 'kameez', 'salwar'] },
+  { match: /^(?:পাঞ্জাবি|পাঞ্জাবী|panjabi|punjabi)$/i, terms: ['panjabi', 'punjabi'] },
+  { match: /^(?:টিশার্ট|টি-শার্ট|tshirt|t-shirt|polo)$/i, terms: ['t-shirt', 'tshirt', 'polo'] },
+  { match: /^(?:জ্যাকেট|হুডি|সোয়েটার|jacket|hoodie|sweater)$/i, terms: ['jacket', 'hoodie', 'sweater'] },
+  { match: /^(?:শীত|শীতের|winter|sheet|shiter)$/i, terms: ['winter', 'shawl', 'hoodie', 'jacket', 'sweater', 'warm'] },
+  { match: /^(?:মধু|modhu|honey)$/i, terms: ['honey'] },
+  { match: /^(?:ঘি|ghee|ghi)$/i, terms: ['ghee'] },
+  { match: /^(?:তেল|tel|oil)$/i, terms: ['oil'] },
+  { match: /^(?:ব্যাগ|পার্স|bag|purse|wallet)$/i, terms: ['bag', 'purse', 'wallet'] },
+  { match: /^(?:ঘড়ি|ghori|watch)$/i, terms: ['watch'] },
+  { match: /^(?:কম্বো|সেট|combo|set)$/i, terms: ['combo', 'set'] },
+  { match: /^(?:গিফট|উপহার|gift|upohar)$/i, terms: ['gift', 'combo', 'set'] },
+  { match: /^(?:লাল|red|lal)$/i, terms: ['red'] },
+  { match: /^(?:কালো|black|kalo)$/i, terms: ['black'] },
+  { match: /^(?:সাদা|white|sada)$/i, terms: ['white'] },
+  { match: /^(?:নীল|blue|nil)$/i, terms: ['blue', 'navy', 'teal'] },
+  { match: /^(?:সবুজ|green|sobuj)$/i, terms: ['green'] },
+  { match: /^(?:মেরুন|maroon)$/i, terms: ['maroon'] },
+  { match: /^(?:কফি|coffee|brown)$/i, terms: ['coffee', 'brown'] },
+  { match: /^(?:গোলাপি|পিঙ্ক|pink|golapi)$/i, terms: ['pink'] },
+  { match: /^(?:বেগুনি|purple|beguni)$/i, terms: ['purple', 'lavender'] },
+];
+
+function expandSearchTokens(rawTokens = []) {
+  const expanded = new Set();
+  for (const token of rawTokens) {
+    expanded.add(token);
+    for (const rule of BN_EN_SYNONYMS) {
+      if (rule.match.test(token)) {
+        for (const term of rule.terms) expanded.add(term);
+      }
+    }
+  }
+  return Array.from(expanded).slice(0, 14);
+}
+
 function isMultiProductRequest(text = '') {
   return /(?:কিছু|সব|কয়েকটা|কয়েকটি|আরো|আরও|সাজেশন|সাজেস্ট|দেখাও|দেখান|তালিকা|লিস্ট|কালেকশন|মাল্টিপল|multiple|suggest|suggestion|recommend|list|show\s+me|some|all|more|popular|best|top|collection|products|items|options|kichu|dekhao|dekhaw|dekhan|aro|sob)/i.test(
     String(text || '')
@@ -264,7 +313,7 @@ async function lookupLiveProducts(message, history = [], browsingContext = null)
       .map((h) => String(h?.text || '')),
   ].join(' ');
 
-  const tokens = Array.from(
+  const rawTokens = Array.from(
     new Set(
       combinedText
         .toLowerCase()
@@ -274,6 +323,7 @@ async function lookupLiveProducts(message, history = [], browsingContext = null)
         .filter((t) => t.length >= 2 && !STOP_WORDS.has(t))
     )
   ).slice(0, 8);
+  const tokens = expandSearchTokens(rawTokens);
 
   if (tokens.length > 0) {
     const tokenRegexes = tokens.map((t) => new RegExp(escapeRegex(t), 'i'));
@@ -292,7 +342,7 @@ async function lookupLiveProducts(message, history = [], browsingContext = null)
         ],
       })
         .sort({ totalStock: -1, isFeatured: -1, soldCount: -1 })
-        .limit(12)
+        .limit(20)
         .populate('category', 'name')
         .select(selectFields)
         .lean()
@@ -303,7 +353,8 @@ async function lookupLiveProducts(message, history = [], browsingContext = null)
   const results = await Promise.all(queries);
   results.forEach(pushUnique);
 
-  if (matched.length < 6) {
+  // Only fall back to unrelated top in-stock products when NO keyword match was found
+  if (matched.length === 0) {
     const inStockSample = await Product.find({
       isActive: { $ne: false },
       totalStock: { $gt: 0 },
@@ -322,16 +373,18 @@ async function lookupLiveProducts(message, history = [], browsingContext = null)
 
   const scored = matched
     .map((p) => {
-      const hay = `${p.title || ''} ${p.sku || ''} ${p.slug || ''} ${p.brand || ''}`.toLowerCase();
+      const titleHay = `${p.title || ''} ${p.slug || ''} ${p.sku || ''}`.toLowerCase();
+      const bodyHay = `${p.brand || ''} ${p.shortDescription || ''} ${p.description || ''}`.toLowerCase();
       let score = 0;
       for (const t of tokens) {
-        if (hay.includes(t)) score += 1;
+        if (titleHay.includes(t)) score += 3;
+        else if (bodyHay.includes(t)) score += 1;
       }
-      if (computeProductStock(p) > 0) score += 0.25;
+      if (computeProductStock(p) > 0) score += 1.5;
       return { p, score };
     })
     .sort((a, b) => b.score - a.score)
-    .slice(0, 12)
+    .slice(0, 15)
     .map((x) => x.p);
 
   return {
