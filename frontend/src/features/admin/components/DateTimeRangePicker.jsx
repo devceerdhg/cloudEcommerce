@@ -235,19 +235,20 @@ export function DateTimeRangePicker({ dateFrom = '', dateTo = '', onChange, clas
         type="button"
         onClick={openPopover}
         aria-expanded={open}
+        aria-label={hasValue ? triggerLabel : 'Filter orders by date & time'}
         title={
           hasValue
             ? `${dateFrom ? formatShort(dateFrom) : 'Start'} → ${dateTo ? formatShort(dateTo) : 'End'}`
             : 'Filter orders by date & time'
         }
-        className={`inline-flex h-8 max-w-full items-center gap-1.5 rounded-lg border px-2.5 text-[11px] font-semibold transition ${
+        className={`inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-lg border text-[11px] font-semibold transition ${
           hasValue
-            ? 'border-indigo-300 bg-indigo-50 text-indigo-700 hover:bg-indigo-100'
-            : 'border-slate-200 bg-slate-50 text-slate-600 hover:border-slate-300 hover:bg-white'
+            ? 'border-indigo-300 bg-indigo-50 px-2.5 text-indigo-700 hover:bg-indigo-100'
+            : 'w-8 border-slate-200 bg-slate-50 text-slate-600 hover:border-slate-300 hover:bg-white'
         }`}
       >
         <Calendar className="h-3.5 w-3.5 shrink-0" />
-        <span className="max-w-[230px] truncate">{triggerLabel}</span>
+        {hasValue && <span className="max-w-[180px] truncate">{triggerLabel}</span>}
         {hasValue && (
           <span
             role="button"

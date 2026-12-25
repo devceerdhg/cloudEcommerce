@@ -605,8 +605,8 @@ export function AdminOrdersPage() {
             })}
           </div>
 
-          {/* Compact Date & Time Range Picker in the middle space */}
-          <div className="flex flex-1 items-center justify-center sm:px-2">
+          {/* Right group: Date & Time icon picker + Inline compact pagination */}
+          <div className="ml-auto flex shrink-0 items-center gap-1.5 text-[11px]">
             <DateTimeRangePicker
               dateFrom={dateFrom}
               dateTo={dateTo}
@@ -616,10 +616,6 @@ export function AdminOrdersPage() {
                 setPage(1);
               }}
             />
-          </div>
-
-          {/* Inline compact pagination */}
-          <div className="flex shrink-0 items-center gap-1.5 text-[11px]">
             <div title="Items per page">
               <CustomSelect
                 value={perPage}
