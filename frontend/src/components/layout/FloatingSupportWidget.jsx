@@ -4,7 +4,9 @@ import { useLocation } from 'react-router-dom';
 import {
   FileText,
   Loader2,
+  Maximize2,
   MessageCircle,
+  Minimize2,
   Paperclip,
   Phone,
   Send,
@@ -130,6 +132,7 @@ export function FloatingSupportWidget() {
   const [aiEnabled, setAiEnabled] = useState(false);
   const [sessionId] = useState(() => getOrCreateChatSessionId());
   const [boxSize, setBoxSize] = useState({ width: BASE_WIDTH, msgHeight: BASE_MSG_HEIGHT });
+  const [mobileFullscreen, setMobileFullscreen] = useState(false);
   const [isMobile, setIsMobile] = useState(() =>
     typeof window !== 'undefined' ? window.innerWidth < 768 : false
   );
@@ -137,7 +140,7 @@ export function FloatingSupportWidget() {
   const [messages, setMessages] = useState([
     {
       id: 'welcome',
-      sender: 'MessageSquare',
+      sender: 'bot',
       text: `Hi! Welcome to ${storeName}. How can we help you today?`,
     },
   ]);
@@ -172,13 +175,13 @@ export function FloatingSupportWidget() {
   }, []);
 
   useEffect(() => {
-    if (!chatOpen || !isMobile || typeof document === 'undefined') return undefined;
+    if (!chatOpen || !isMobile || !mobileFullscreen || typeof document === 'undefined') return undefined;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     return () => {
       document.body.style.overflow = prevOverflow;
     };
-  }, [chatOpen, isMobile]);
+  }, [chatOpen, isMobile, mobileFullscreen]);
 
   useEffect(() => {
     if (!chatOpen) return undefined;
@@ -201,12 +204,12 @@ export function FloatingSupportWidget() {
           setMessages([
             {
               id: 'welcome',
-              sender: 'MessageSquare',
+              sender: 'bot',
               text: `Hi! Welcome to ${storeName}. How can we help you today?`,
             },
             ...payload.messages.map((m, idx) => ({
               id: m._id || `h-${idx}`,
-              sender: m.direction === 'INBOUND' ? 'user' : 'MessageSquare',
+              sender: m.direction === 'INBOUND' ? 'user' : 'bot',
               text: m.text,
               mediaUrl: m.mediaUrl || '',
               senderName: m.senderName || '',
@@ -299,7 +302,7 @@ export function FloatingSupportWidget() {
         ...prev,
         {
           id: `err-${Date.now()}`,
-          sender: 'MessageSquare',
+          sender: 'bot',
           text: 'Could not upload that file. Please try an image (JPG, PNG, WebP) or PDF under 5MB.',
         },
       ]);
@@ -339,7 +342,7 @@ export function FloatingSupportWidget() {
         ...prev,
         {
           id: `b-${Date.now()}`,
-          sender: 'MessageSquare',
+          sender: 'bot',
           text:
             resPayload.reply ||
             'Thanks for reaching out! Our support team has received your message and will reply right here shortly.',
@@ -351,7 +354,7 @@ export function FloatingSupportWidget() {
         ...prev,
         {
           id: `b-${Date.now()}`,
-          sender: 'MessageSquare',
+          sender: 'bot',
           text: 'Thanks for reaching out! Our support team has received your message and will reply right here shortly.',
         },
       ]);
@@ -360,8 +363,9 @@ export function FloatingSupportWidget() {
     }
   };
 
+  const isMobileFull = isMobile && mobileFullscreen;
   const mobileStyle =
-    isMobile && mobileViewport.height
+    isMobileFull && mobileViewport.height
       ? {
           top: `${mobileViewport.offsetTop}px`,
           height: `${mobileViewport.height}px`,
@@ -386,31 +390,24 @@ export function FloatingSupportWidget() {
 
   return createPortal(
     <>
-      {/* Chat Popover (Full-screen on mobile with visualViewport keyboard safety, resizable on desktop) */}
+      {/* Chat Popover (Regular floating card on mobile first; expandable to fullscreen via header toggle) */}
       {chatOpen && (
         <div
           onWheel={handleChatWheel}
           style={isMobile ? mobileStyle : { width: `${boxSize.width}px` }}
           className={
-            isMobile
+            isMobileFull
               ? 'fixed inset-x-0 top-0 z-50 flex h-[100dvh] flex-col overflow-hidden overscroll-contain bg-white'
-              : 'animate-modal-pop fixed bottom-24 right-6 z-50 flex flex-col overflow-hidden overscroll-contain rounded-3xl border border-[#E5C7D0] bg-white shadow-[0_18px_40px_rgba(31,23,26,0.18)]'
+              : isMobile
+                ? `animate-modal-pop fixed inset-x-3 z-50 flex h-[64vh] max-h-[520px] flex-col overflow-hidden overscroll-contain rounded-3xl border border-[#E5C7D0] bg-white shadow-[0_18px_40px_rgba(31,23,26,0.22)] ${
+                    location.pathname.startsWith('/product/') ? 'bottom-[192px]' : 'bottom-[136px]'
+                  }`
+                : 'animate-modal-pop fixed bottom-24 right-6 z-50 flex flex-col overflow-hidden overscroll-contain rounded-3xl border border-[#E5C7D0] bg-white shadow-[0_18px_40px_rgba(31,23,26,0.18)]'
           }
         >
-          {/* Top-Left Corner Resize Handle (Desktop) */}
-          {!isMobile && (
-            <div
-              onPointerDown={startCornerResize}
-              title="Drag to resize chat window"
-              className="group absolute top-0 left-0 z-20 flex h-5 w-5 cursor-nwse-resize items-start justify-start p-1"
-            >
-              <span className="h-2.5 w-2.5 rounded-tl-md border-t-2 border-l-2 border-white/60 transition group-hover:border-white" />
-            </div>
-          )}
-
           {/* Header */}
           <div className="flex shrink-0 items-center justify-between gap-2 bg-gradient-to-r from-rose-brand to-rose-deep px-4 py-3 text-white">
-            <div className={`min-w-0 flex-1 ${!isMobile ? 'pl-2' : ''}`}>
+            <div className="min-w-0 flex-1">
               <p className="flex items-center gap-1.5 font-serif text-sm font-semibold">
                 <span className="truncate">{storeName} Support</span>
                 {aiEnabled && (
@@ -428,16 +425,33 @@ export function FloatingSupportWidget() {
               {cleanPhone && (
                 <a
                   href={`tel:${cleanPhone}`}
-                  title={`Call ${supportPhone}`}
+                  aria-label={`Call ${supportPhone}`}
                   className="inline-flex h-8 items-center gap-1 rounded-full bg-white/18 px-3 text-[11px] font-semibold text-white transition hover:bg-white/28"
                 >
                   <Phone className="h-3.5 w-3.5" />
                   <span>Call</span>
                 </a>
               )}
+              {isMobile && (
+                <button
+                  type="button"
+                  onClick={() => setMobileFullscreen((f) => !f)}
+                  aria-label={mobileFullscreen ? 'Exit fullscreen chat' : 'Open fullscreen chat'}
+                  className="flex h-8 w-8 items-center justify-center rounded-full bg-white/15 text-white transition hover:bg-white/25"
+                >
+                  {mobileFullscreen ? (
+                    <Minimize2 className="h-4 w-4" />
+                  ) : (
+                    <Maximize2 className="h-4 w-4" />
+                  )}
+                </button>
+              )}
               <button
                 type="button"
-                onClick={() => setChatOpen(false)}
+                onClick={() => {
+                  setChatOpen(false);
+                  setMobileFullscreen(false);
+                }}
                 aria-label="Close chat"
                 className="flex h-8 w-8 items-center justify-center rounded-full bg-white/15 text-white transition hover:bg-white/25"
               >
@@ -594,11 +608,8 @@ export function FloatingSupportWidget() {
         </div>
       )}
 
-      {/* Single Calm Floating Help Trigger (hidden on checkout/auth forms & when cart drawer is open) */}
-      {!isCartDrawerOpen &&
-        !/^\/(checkout|payment|login|register|forgot-password|reset-password)/.test(
-          location.pathname
-        ) && (
+      {/* Single Global Floating Help Trigger (visible on all storefront pages, hidden only when cart drawer is open) */}
+      {!isCartDrawerOpen && (
           <div
             className={`fixed right-3.5 z-40 md:bottom-6 md:right-6 ${
               location.pathname.startsWith('/product/') ? 'bottom-[138px]' : 'bottom-[82px]'
@@ -606,15 +617,19 @@ export function FloatingSupportWidget() {
           >
             <button
               type="button"
-              onClick={() => setChatOpen((o) => !o)}
+              onClick={() => {
+                setChatOpen((o) => {
+                  if (o) setMobileFullscreen(false);
+                  return !o;
+                });
+              }}
               aria-label="Help & live chat"
-              title="Live Chat & Call Support"
               className="flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-br from-rose-brand to-rose-deep text-white shadow-[0_8px_20px_rgba(194,89,114,0.34)] transition hover:scale-105 active:scale-95 md:h-12 md:w-12"
             >
               {chatOpen ? <X className="h-5 w-5" /> : <MessageCircle className="h-5 w-5" />}
             </button>
           </div>
-        )}
+      )}
     </>,
     document.body
   );
