@@ -20,7 +20,7 @@ import {
   updatePayrollHandler,
   upsertSalaryProfileHandler,
 } from '../controllers/hr.controller.js';
-import { protect, requirePermission, requireStaff } from '../middlewares/auth.middleware.js';
+import { protect, requireAnyPermission, requirePermission, requireStaff } from '../middlewares/auth.middleware.js';
 
 const router = Router();
 
@@ -30,29 +30,29 @@ router.use(protect, requireStaff);
 router.get('/my-today', getMyTodayHandler);
 router.post('/attendance/check-in', checkInHandler);
 router.post('/attendance/check-out', checkOutHandler);
-router.get('/attendance', requirePermission('users.manage'), listAttendanceHandler);
-router.post('/attendance/mark', requirePermission('users.manage'), markAttendanceHandler);
+router.get('/attendance', requirePermission('hr.attendance_manage'), listAttendanceHandler);
+router.post('/attendance/mark', requirePermission('hr.attendance_manage'), markAttendanceHandler);
 
 // Leaves
 router.get('/leaves', listLeavesHandler);
 router.post('/leaves', createLeaveHandler);
-router.patch('/leaves/:id', requirePermission('users.manage'), reviewLeaveHandler);
+router.patch('/leaves/:id', requirePermission('hr.attendance_manage'), reviewLeaveHandler);
 
 // Salary Profiles & Payroll
-router.get('/salary-profiles', requirePermission('users.manage'), listSalaryProfilesHandler);
-router.put('/salary-profiles/:staffId', requirePermission('users.manage'), upsertSalaryProfileHandler);
-router.get('/payrolls', requirePermission('users.manage'), listPayrollsHandler);
-router.post('/payrolls/generate', requirePermission('users.manage'), generatePayrollHandler);
-router.patch('/payrolls/:id', requirePermission('users.manage'), updatePayrollHandler);
-router.post('/payrolls/:id/pay', requirePermission('users.manage'), payPayrollHandler);
+router.get('/salary-profiles', requirePermission('hr.payroll_manage'), listSalaryProfilesHandler);
+router.put('/salary-profiles/:staffId', requirePermission('hr.payroll_manage'), upsertSalaryProfileHandler);
+router.get('/payrolls', requirePermission('hr.payroll_manage'), listPayrollsHandler);
+router.post('/payrolls/generate', requirePermission('hr.payroll_manage'), generatePayrollHandler);
+router.patch('/payrolls/:id', requirePermission('hr.payroll_manage'), updatePayrollHandler);
+router.post('/payrolls/:id/pay', requirePermission('hr.payroll_manage'), payPayrollHandler);
 
 // Salary Advances & Loans
-router.get('/advances', requirePermission('users.manage'), listAdvancesHandler);
-router.post('/advances', requirePermission('users.manage'), createAdvanceHandler);
-router.post('/advances/:id/repay', requirePermission('users.manage'), repayAdvanceHandler);
-router.delete('/advances/:id', requirePermission('users.manage'), deleteAdvanceHandler);
+router.get('/advances', requirePermission('hr.payroll_manage'), listAdvancesHandler);
+router.post('/advances', requirePermission('hr.payroll_manage'), createAdvanceHandler);
+router.post('/advances/:id/repay', requirePermission('hr.payroll_manage'), repayAdvanceHandler);
+router.delete('/advances/:id', requirePermission('hr.payroll_manage'), deleteAdvanceHandler);
 
 // Complete 360° Staff Profile
-router.get('/staff/:staffId/profile', requirePermission('users.manage'), getStaffFullProfileHandler);
+router.get('/staff/:staffId/profile', requireAnyPermission('staff.view', 'hr.attendance_manage', 'hr.payroll_manage'), getStaffFullProfileHandler);
 
 export default router;

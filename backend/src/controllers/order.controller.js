@@ -10,6 +10,7 @@ import { evaluateCartAgainstCampaigns } from '../services/campaign.service.js';
 import { dispatchOrderPurchaseTracking } from '../services/tracking.service.js';
 import { evaluateCoupon } from '../services/coupon.service.js';
 import { hasPermission } from '../config/permissions.js';
+import { getClientIp } from '../utils/clientIp.js';
 import {
   assertManualDiscountWithinLimit,
   buildOrderScopeFilter,
@@ -224,8 +225,7 @@ export const createOrder = asyncHandler(async (req, res) => {
 
   let order;
   const orderNumber = generateOrderNumber();
-  const forwardedIp = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
-  const clientIp = forwardedIp || req.ip || '';
+  const clientIp = getClientIp(req);
   const userAgent = String(req.headers['user-agent'] || '').slice(0, 400);
   const fbpCookie = req.cookies?._fbp || '';
   const fbcCookie = req.cookies?._fbc || '';

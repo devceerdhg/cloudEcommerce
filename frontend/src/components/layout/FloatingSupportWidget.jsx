@@ -296,11 +296,19 @@ function buildProactiveNudge({ pathname, storeName, productTitle, cartCount, alr
   };
 }
 
+function generateWebchatSessionId() {
+  const rand =
+    typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+      ? crypto.randomUUID().replace(/-/g, '')
+      : `${Date.now().toString(36)}${Math.random().toString(36).slice(2)}${Math.random().toString(36).slice(2)}`.slice(0, 32);
+  return `wc_${rand}`;
+}
+
 function getOrCreateChatSessionId() {
   if (typeof window === 'undefined') return 'ssr';
   let id = localStorage.getItem(SESSION_KEY);
-  if (!id) {
-    id = `wc_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+  if (!id || id.length < 12) {
+    id = generateWebchatSessionId();
     localStorage.setItem(SESSION_KEY, id);
   }
   return id;
@@ -557,6 +565,9 @@ export function FloatingSupportWidget() {
         });
         if (!active) return;
         const payload = data?.data;
+        if (payload?.sessionReset) {
+          localStorage.setItem(SESSION_KEY, generateWebchatSessionId());
+        }
         if (payload?.himuAvatarId) {
           setHimuAvatarId(payload.himuAvatarId);
         }

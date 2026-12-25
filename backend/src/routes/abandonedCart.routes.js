@@ -14,6 +14,7 @@ import {
   optionalProtect,
   protect,
   requireAnyPermission,
+  requirePermission,
   requireStaff,
 } from '../middlewares/auth.middleware.js';
 
@@ -26,12 +27,12 @@ router.get('/recover/:token', recoverAbandonedCheckout);
 // Admin / Staff endpoints
 router.use(protect, requireStaff);
 
-router.get('/', requireAnyPermission('orders.view', 'campaigns.manage'), listAbandonedCheckouts);
-router.get('/config', requireAnyPermission('orders.view', 'campaigns.manage', 'settings.manage'), getConfig);
-router.patch('/config', requireAnyPermission('campaigns.manage', 'settings.manage'), updateConfig);
-router.post('/run-sweep', requireAnyPermission('orders.edit', 'campaigns.manage', 'settings.manage'), triggerSweep);
-router.post('/:id/send', requireAnyPermission('orders.edit', 'campaigns.manage'), sendManualRecovery);
-router.patch('/:id', requireAnyPermission('orders.edit', 'campaigns.manage'), updateAbandonedCheckout);
-router.delete('/:id', requireAnyPermission('orders.delete', 'campaigns.manage'), deleteAbandonedCheckout);
+router.get('/', requirePermission('abandoned_carts.view'), listAbandonedCheckouts);
+router.get('/config', requirePermission('abandoned_carts.view'), getConfig);
+router.patch('/config', requireAnyPermission('abandoned_carts.contact', 'settings.checkout'), updateConfig);
+router.post('/run-sweep', requirePermission('abandoned_carts.contact'), triggerSweep);
+router.post('/:id/send', requirePermission('abandoned_carts.contact'), sendManualRecovery);
+router.patch('/:id', requireAnyPermission('abandoned_carts.claim_assign', 'abandoned_carts.contact', 'abandoned_carts.convert'), updateAbandonedCheckout);
+router.delete('/:id', requireAnyPermission('abandoned_carts.export_delete', 'orders.delete'), deleteAbandonedCheckout);
 
 export default router;

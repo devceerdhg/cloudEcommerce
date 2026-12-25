@@ -149,7 +149,22 @@ export const getInjectedIndexHtml = asyncHandler(async (_req, res) => {
     `<script>window.__INITIAL_STORE_CONFIG__=${safeJson};</script>\n  </head>`
   );
 
-  res.removeHeader('Content-Security-Policy');
+  const STOREFRONT_CSP = [
+    "default-src 'self'",
+    "script-src 'self' 'unsafe-inline' https:",
+    "style-src 'self' 'unsafe-inline' https:",
+    "img-src 'self' data: blob: https:",
+    "font-src 'self' data: https:",
+    "connect-src 'self' https: wss:",
+    "frame-src 'self' https:",
+    "media-src 'self' data: blob: https:",
+    "worker-src 'self' blob:",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self' https:",
+    "frame-ancestors 'self'",
+  ].join('; ');
+  res.setHeader('Content-Security-Policy', STOREFRONT_CSP);
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
   res.setHeader('Cache-Control', 'no-cache');
   return res.status(200).send(html);

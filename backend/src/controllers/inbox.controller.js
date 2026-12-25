@@ -1,4 +1,5 @@
 import crypto from 'crypto';
+import { env } from '../config/env.js';
 import { CrmCallLog } from '../models/crmCallLog.model.js';
 import { CrmConversation } from '../models/crmConversation.model.js';
 import { CrmMessage } from '../models/crmMessage.model.js';
@@ -384,6 +385,54 @@ const HIMU_NAME = 'হিমু';
 const ALLOWED_HIMU_AVATARS = new Set(['himu-1', 'himu-2', 'himu-3', 'himu-4']);
 const safeHimuAvatarId = (id) => (ALLOWED_HIMU_AVATARS.has(id) ? id : 'himu-1');
 
+const WEBCHAT_COOKIE = 'wc_sid';
+const isValidWebchatSessionId = (id) => /^[a-zA-Z0-9_-]{12,100}$/.test(String(id || ''));
+
+const signWebchatSession = (sessionId) => {
+  const sig = crypto
+    .createHmac('sha256', `${env.jwtAccessSecret}::webchat-sid`)
+    .update(String(sessionId))
+    .digest('hex')
+    .slice(0, 32);
+  return `${sessionId}.${sig}`;
+};
+
+const verifyWebchatSessionCookie = (cookieVal, sessionId) => {
+  if (!cookieVal || !sessionId) return false;
+  const expected = signWebchatSession(sessionId);
+  const a = Buffer.from(String(cookieVal), 'utf8');
+  const b = Buffer.from(expected, 'utf8');
+  if (a.length !== b.length) return false;
+  return crypto.timingSafeEqual(a, b);
+};
+
+const setWebchatCookie = (res, sessionId) => {
+  if (!isValidWebchatSessionId(sessionId)) return;
+  res.cookie(WEBCHAT_COOKIE, signWebchatSession(sessionId), {
+    httpOnly: true,
+    secure: env.nodeEnv === 'production',
+    sameSite: env.cookieSameSite,
+    maxAge: 30 * 86_400_000,
+    path: '/',
+  });
+};
+
+const canAccessWebchatConversation = (req, conv, sessionId) => {
+  if (verifyWebchatSessionCookie(req.cookies?.[WEBCHAT_COOKIE], sessionId)) {
+    return true;
+  }
+  const u = req.user;
+  if (!u) return false;
+  if (conv.customerId && String(conv.customerId) === String(u._id)) return true;
+  if (u.email && conv.contactEmail && String(u.email).toLowerCase() === String(conv.contactEmail).toLowerCase()) {
+    return true;
+  }
+  if (u.phone && conv.contactPhone && normalizePhoneDigits(u.phone) && normalizePhoneDigits(u.phone) === normalizePhoneDigits(conv.contactPhone)) {
+    return true;
+  }
+  return false;
+};
+
 function sanitizeBrowsingContext(raw) {
   if (!raw || typeof raw !== 'object') return null;
   const recentProducts = Array.isArray(raw.recentProducts)
@@ -406,17 +455,18 @@ export const getWebchatHistory = asyncHandler(async (req, res) => {
   const cfg = await getOmnichannelConfig({ includeSecrets: false });
   const himuAvatarId = safeHimuAvatarId(cfg.himuAvatarId);
 
-  if (!sessionId) {
+  if (!sessionId || !isValidWebchatSessionId(sessionId)) {
     return res.status(200).json(
       new ApiResponse(
         200,
-        { messages: [], himuAvatarId, agentName: HIMU_NAME },
+        { messages: [], himuAvatarId, agentName: HIMU_NAME, sessionReset: Boolean(sessionId) },
         'Empty session'
       )
     );
   }
   const conv = await CrmConversation.findOne({ channel: 'WEBCHAT', externalId: sessionId }).lean();
   if (!conv) {
+    setWebchatCookie(res, sessionId);
     return res.status(200).json(
       new ApiResponse(
         200,
@@ -425,6 +475,16 @@ export const getWebchatHistory = asyncHandler(async (req, res) => {
       )
     );
   }
+  if (!canAccessWebchatConversation(req, conv, sessionId)) {
+    return res.status(200).json(
+      new ApiResponse(
+        200,
+        { messages: [], himuAvatarId, agentName: HIMU_NAME, sessionReset: true },
+        'New chat session required'
+      )
+    );
+  }
+  setWebchatCookie(res, sessionId);
   const rawMessages = await CrmMessage.find({ conversationId: conv._id })
     .sort({ createdAt: 1 })
     .limit(50)
@@ -484,8 +544,8 @@ export const getWebchatHistory = asyncHandler(async (req, res) => {
 export const logWebchatNudge = asyncHandler(async (req, res) => {
   const sessionId = String(req.body?.sessionId || '').trim();
   const message = String(req.body?.message || '').trim().slice(0, 600);
-  if (!sessionId || !message) {
-    throw new ApiError(400, 'Session ID and message are required');
+  if (!isValidWebchatSessionId(sessionId) || !message) {
+    throw new ApiError(400, 'Valid session ID and message are required');
   }
 
   const loggedInUser = req.user || null;
@@ -500,6 +560,10 @@ export const logWebchatNudge = asyncHandler(async (req, res) => {
   const contactEmail = String(loggedInUser?.email || '').trim().slice(0, 120);
 
   let conv = await CrmConversation.findOne({ channel: 'WEBCHAT', externalId: sessionId });
+  if (conv && !canAccessWebchatConversation(req, conv, sessionId)) {
+    throw new ApiError(403, 'Chat session expired. Please refresh to start a new chat.');
+  }
+  setWebchatCookie(res, sessionId);
   if (!conv) {
     conv = await CrmConversation.create({
       channel: 'WEBCHAT',
@@ -585,9 +649,14 @@ function detectImageMagic(buf) {
 
 export const uploadWebchatFile = asyncHandler(async (req, res) => {
   const sessionId = String(req.body?.sessionId || req.headers['x-webchat-session'] || '').trim();
-  if (!sessionId || sessionId.length < 10 || sessionId.length > 100 || !/^[a-zA-Z0-9_-]+$/.test(sessionId)) {
+  if (!isValidWebchatSessionId(sessionId)) {
     throw new ApiError(400, 'Valid chat session ID is required to upload files');
   }
+  const existingConv = await CrmConversation.findOne({ channel: 'WEBCHAT', externalId: sessionId }).lean();
+  if (existingConv && !canAccessWebchatConversation(req, existingConv, sessionId)) {
+    throw new ApiError(403, 'Chat session expired. Please refresh to start a new chat.');
+  }
+  setWebchatCookie(res, sessionId);
 
   if (!req.file) {
     throw new ApiError(400, 'Please select a file to upload');
@@ -658,9 +727,15 @@ export const sendWebchatMessage = asyncHandler(async (req, res) => {
     .slice(0, 30);
   const customerEmail = String(loggedInUser?.email || '').trim().slice(0, 120);
 
-  if (!sessionId || (!message && !mediaUrl)) {
-    throw new ApiError(400, 'Session ID and message or attachment are required');
+  if (!isValidWebchatSessionId(sessionId) || (!message && !mediaUrl)) {
+    throw new ApiError(400, 'Valid session ID and message or attachment are required');
   }
+
+  const existingConv = await CrmConversation.findOne({ channel: 'WEBCHAT', externalId: sessionId }).lean();
+  if (existingConv && !canAccessWebchatConversation(req, existingConv, sessionId)) {
+    throw new ApiError(403, 'Chat session expired. Please refresh to start a new chat.');
+  }
+  setWebchatCookie(res, sessionId);
 
   const inbound = await ingestInboundMessage({
     channel: 'WEBCHAT',

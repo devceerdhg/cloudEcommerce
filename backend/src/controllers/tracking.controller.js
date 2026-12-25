@@ -9,6 +9,7 @@ import {
 import { ApiError } from '../utils/ApiError.js';
 import { ApiResponse } from '../utils/ApiResponse.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
+import { getClientIp } from '../utils/clientIp.js';
 import { invalidate } from '../utils/memoryCache.js';
 
 const ALLOWED_EVENTS = new Set([
@@ -48,8 +49,7 @@ export const relayBrowserEvent = asyncHandler(async (req, res) => {
     return res.status(202).json(new ApiResponse(202, { skipped: true }, 'Handled by order pipeline'));
   }
 
-  const forwardedIp = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
-  const clientIp = forwardedIp || req.ip || '';
+  const clientIp = getClientIp(req);
   const userAgent = String(req.headers['user-agent'] || '').slice(0, 400);
 
   const user = {
@@ -142,7 +142,6 @@ export const sendAdminTestEvent = asyncHandler(async (req, res) => {
     throw new ApiError(400, 'Save your TikTok Pixel ID and Events API Access Token first');
   }
 
-  const forwardedIp = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
   const results = await dispatchConversionEvent({
     eventName: ALLOWED_EVENTS.has(eventName) ? eventName : 'ViewContent',
     eventId: `test_${Date.now()}`,
@@ -155,7 +154,7 @@ export const sendAdminTestEvent = asyncHandler(async (req, res) => {
       phone: req.user?.phone || '01700000000',
       city: 'Dhaka',
       externalId: req.user?._id ? String(req.user._id) : 'test_admin',
-      clientIp: forwardedIp || req.ip || '103.108.140.1',
+      clientIp: getClientIp(req) || '103.108.140.1',
       userAgent: String(req.headers['user-agent'] || 'Mozilla/5.0'),
     },
     custom: {

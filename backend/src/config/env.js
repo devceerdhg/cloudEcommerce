@@ -56,6 +56,7 @@ const envSchema = z.object({
   // Monitoring
   SENTRY_DSN: z.string().default(''),
   CORS_ORIGINS: z.string().default(''),
+  COOKIE_SAMESITE: z.enum(['lax', 'strict', 'none']).default('lax'),
   TRUST_PROXY: z.coerce.number().int().min(0).max(5).default(2),
 
   // Private GitHub Releases Auto-Update
@@ -101,6 +102,7 @@ export const env = {
     ? raw.CORS_ORIGINS.split(',').map((s) => s.trim()).filter(Boolean)
     : [raw.CLIENT_URL],
   trustProxy: raw.TRUST_PROXY,
+  cookieSameSite: raw.COOKIE_SAMESITE,
   jwtAccessSecret: raw.JWT_ACCESS_SECRET,
   jwtRefreshSecret: raw.JWT_REFRESH_SECRET,
   jwtAccessExpiresIn: raw.JWT_ACCESS_EXPIRES_IN,

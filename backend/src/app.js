@@ -50,8 +50,11 @@ import loyaltyRoutes from './routes/loyalty.routes.js';
 import appUpdateRoutes from './routes/appUpdate.routes.js';
 import themeManagerRoutes from './routes/themeManager.routes.js';
 import { auditTrail } from './middlewares/auditTrail.middleware.js';
+import { csrfOriginGuard } from './middlewares/csrfOrigin.middleware.js';
+import { nosqlSanitize } from './middlewares/nosqlSanitize.middleware.js';
 import { errorHandler, notFoundHandler } from './middlewares/error.middleware.js';
 import { recordCacheEvent, recordRequestStat } from './services/webStats.service.js';
+import { getClientIp } from './utils/clientIp.js';
 import { setCacheObserver } from './utils/memoryCache.js';
 
 setCacheObserver(recordCacheEvent);
@@ -119,7 +122,7 @@ app.use((req, res, next) => {
         statusCode: res.statusCode,
         durationMs: ms,
         bytes: bytesSent || cl,
-        ip: req.headers['cf-connecting-ip'] || req.ip || '',
+        ip: getClientIp(req),
         userAgent: req.headers['user-agent'] || '',
         country: req.headers['cf-ipcountry'] || '',
         cfRay: req.headers['cf-ray'] || '',
@@ -141,7 +144,11 @@ app.use(
 app.use(
   cors({
     origin: (origin, cb) => {
-      if (!origin || env.corsOrigins.includes(origin) || env.corsOrigins.includes('*')) {
+      if (!origin) return cb(null, true);
+      if (env.nodeEnv !== 'production' && env.corsOrigins.includes('*')) {
+        return cb(null, true);
+      }
+      if (env.corsOrigins.filter((o) => o !== '*').includes(origin)) {
         return cb(null, true);
       }
       return cb(null, false);
@@ -186,6 +193,8 @@ app.use((req, res, next) => {
 });
 app.use(express.urlencoded({ extended: true, limit: '512kb' }));
 app.use(cookieParser());
+app.use(nosqlSanitize);
+app.use(csrfOriginGuard);
 app.use(auditTrail);
 
 app.use(
@@ -194,6 +203,13 @@ app.use(
     maxAge: '365d',
     immutable: true,
     etag: true,
+    setHeaders: (res, filePath) => {
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      if (/\.(pdf|html?|svg|xml|js|mjs)$/i.test(filePath)) {
+        res.setHeader('Content-Disposition', 'attachment');
+        res.setHeader('Content-Security-Policy', "default-src 'none'; sandbox");
+      }
+    },
   })
 );
 

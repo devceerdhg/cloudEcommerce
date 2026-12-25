@@ -9,6 +9,7 @@ import { dispatchOrderPurchaseTracking } from '../services/tracking.service.js';
 import { ApiError } from '../utils/ApiError.js';
 import { ApiResponse } from '../utils/ApiResponse.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
+import { getClientIp } from '../utils/clientIp.js';
 import { signOrderAccessToken } from '../utils/orderAccessToken.js';
 
 export const initNagadPayment = asyncHandler(async (req, res) => {
@@ -27,7 +28,7 @@ export const initNagadPayment = asyncHandler(async (req, res) => {
 
   const nagadOrderId = `${order.orderNumber.replace(/[^A-Za-z0-9]/g, '')}${crypto.randomBytes(2).toString('hex').toUpperCase()}`.slice(0, 20);
   const callbackUrl = `${env.serverUrl}/api/v1/payments/nagad/callback`;
-  const clientIp = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.ip || '127.0.0.1';
+  const clientIp = getClientIp(req) || '127.0.0.1';
 
   const created = await createNagadPayment({
     orderId: nagadOrderId,

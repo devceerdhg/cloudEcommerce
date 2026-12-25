@@ -1,14 +1,10 @@
 import { AuditLog } from '../models/auditLog.model.js';
+import { getClientIp } from '../utils/clientIp.js';
 
 const SENSITIVE_KEY = /pass(word)?|secret|token|authorization|api[_-]?key|hash|(^|[._-])(otp|pin)($|[._-])/i;
 const MAX_STR = 280;
 
-const getIp = (req) => {
-  const fwd = String(req?.headers?.['x-forwarded-for'] || '')
-    .split(',')[0]
-    .trim();
-  return fwd || req?.ip || req?.socket?.remoteAddress || '';
-};
+const getIp = (req) => getClientIp(req);
 
 export const actorFromReq = (req) => {
   const u = req?.user;

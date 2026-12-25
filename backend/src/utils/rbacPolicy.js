@@ -1,5 +1,7 @@
+import net from 'net';
 import { getEffectivePolicies, hasPermission } from '../config/permissions.js';
 import { ApiError } from './ApiError.js';
+import { normalizeIp } from './clientIp.js';
 
 /** Mask a phone number for privacy while keeping prefix/suffix identifiable. */
 export const maskPhone = (phone) => {
@@ -196,3 +198,48 @@ export const isWithinShiftWindow = (user, now = new Date()) => {
   // Overnight shift (e.g. 22:00 to 06:00)
   return minutes >= startMin || minutes <= endMin;
 };
+
+const ipv4ToUint32 = (ip) => {
+  const parts = ip.split('.').map(Number);
+  if (parts.length !== 4 || parts.some((n) => !Number.isInteger(n) || n < 0 || n > 255)) return null;
+  return (((parts[0] << 24) | (parts[1] << 16) | (parts[2] << 8) | parts[3]) >>> 0);
+};
+
+/** Checks if a client IP matches the staff user's `allowedIpRanges` policy (empty = allow all). */
+export const isIpAllowedForUser = (user, clientIp) => {
+  if (!user || user.role === 'ADMIN') return true;
+  const ranges = getEffectivePolicies(user).accessRules?.allowedIpRanges;
+  if (!Array.isArray(ranges) || ranges.length === 0) return true;
+
+  const ip = normalizeIp(clientIp);
+  if (!ip) return false;
+  const ipIsV4 = net.isIPv4(ip);
+  const ipInt = ipIsV4 ? ipv4ToUint32(ip) : null;
+
+  for (const rawRule of ranges) {
+    const rule = String(rawRule || '').trim();
+    if (!rule) continue;
+    if (rule === '*' || normalizeIp(rule) === ip) return true;
+
+    if (ipIsV4 && rule.includes('/')) {
+      const [baseRaw, prefixRaw] = rule.split('/');
+      const base = normalizeIp(baseRaw);
+      const prefix = Number(prefixRaw);
+      if (net.isIPv4(base) && Number.isInteger(prefix) && prefix >= 0 && prefix <= 32) {
+        const rangeInt = ipv4ToUint32(base);
+        const mask = prefix === 0 ? 0 : ((~0 << (32 - prefix)) >>> 0);
+        if (ipInt !== null && rangeInt !== null && (ipInt & mask) === (rangeInt & mask)) {
+          return true;
+        }
+      }
+    }
+  }
+  return false;
+};
+
+/** Returns true if a staff user's role enforces 2FA and they have not enabled it yet. */
+export const requiresTwoFactorSetup = (user) => {
+  if (!user || user.role !== 'STAFF') return false;
+  return Boolean(getEffectivePolicies(user).accessRules?.require2FA) && !user.twoFactor?.enabled;
+};
+

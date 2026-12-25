@@ -17,30 +17,29 @@ import {
   switchAdAccount,
   testMetaAdsConnection,
 } from '../controllers/metaAds.controller.js';
-import { protect, requirePermission } from '../middlewares/auth.middleware.js';
+import { protect, requireAnyPermission, requirePermission, requireStaff } from '../middlewares/auth.middleware.js';
 
 const router = Router();
 
-router.use(protect);
-router.use(requirePermission('campaigns.manage'));
+router.use(protect, requireStaff);
 
-router.get('/config', getMetaAdsConfig);
-router.put('/config', saveMetaAdsConfig);
-router.post('/test-connection', testMetaAdsConnection);
-router.get('/ad-accounts', getAccessibleAdAccounts);
-router.get('/active-status', getMetaActiveStatus);
-router.post('/switch-account', switchAdAccount);
-router.post('/refresh', refreshMetaAdsCache);
+router.get('/config', requireAnyPermission('meta_ads.view', 'meta_ads.config'), getMetaAdsConfig);
+router.put('/config', requirePermission('meta_ads.config'), saveMetaAdsConfig);
+router.post('/test-connection', requirePermission('meta_ads.config'), testMetaAdsConnection);
+router.get('/ad-accounts', requireAnyPermission('meta_ads.view', 'meta_ads.config'), getAccessibleAdAccounts);
+router.get('/active-status', requireAnyPermission('meta_ads.view', 'meta_ads.config'), getMetaActiveStatus);
+router.post('/switch-account', requirePermission('meta_ads.config'), switchAdAccount);
+router.post('/refresh', requirePermission('meta_ads.config'), refreshMetaAdsCache);
 
-router.get('/overview', getOverview);
-router.get('/campaigns', getCampaigns);
-router.get('/adsets', getAdSets);
-router.get('/ads', getAds);
+router.get('/overview', requireAnyPermission('meta_ads.view', 'meta_ads.config'), getOverview);
+router.get('/campaigns', requireAnyPermission('meta_ads.view', 'meta_ads.config'), getCampaigns);
+router.get('/adsets', requireAnyPermission('meta_ads.view', 'meta_ads.config'), getAdSets);
+router.get('/ads', requireAnyPermission('meta_ads.view', 'meta_ads.config'), getAds);
 
-router.get('/entity/:entityId/details', getEntityDetails);
-router.patch('/entity/:entityId', patchEntity);
-router.patch('/entity/:entityId/status', patchEntityStatus);
-router.patch('/entity/:entityId/budget', patchEntityBudget);
-router.post('/campaigns/quick-create', createCampaign);
+router.get('/entity/:entityId/details', requireAnyPermission('meta_ads.view', 'meta_ads.config'), getEntityDetails);
+router.patch('/entity/:entityId', requirePermission('meta_ads.config'), patchEntity);
+router.patch('/entity/:entityId/status', requirePermission('meta_ads.config'), patchEntityStatus);
+router.patch('/entity/:entityId/budget', requirePermission('meta_ads.config'), patchEntityBudget);
+router.post('/campaigns/quick-create', requirePermission('meta_ads.config'), createCampaign);
 
 export default router;

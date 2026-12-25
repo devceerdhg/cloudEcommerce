@@ -2,6 +2,9 @@ import crypto from 'crypto';
 import jwt from 'jsonwebtoken';
 import { env } from '../config/env.js';
 import { ApiResponse } from '../utils/ApiResponse.js';
+import { getClientIp } from '../utils/clientIp.js';
+
+export { getClientIp };
 
 export const hashToken = (token) => crypto.createHash('sha256').update(token).digest('hex');
 
@@ -26,14 +29,23 @@ export const generateTokens = (user) => {
 export const getCookieOptions = (maxAgeMs) => ({
   httpOnly: true,
   secure: env.nodeEnv === 'production',
-  sameSite: env.nodeEnv === 'production' ? 'none' : 'lax',
+  sameSite: env.cookieSameSite,
   maxAge: maxAgeMs,
 });
 
 export const clearAuthCookies = (res) => {
-  const opts = { httpOnly: true, secure: env.nodeEnv === 'production', sameSite: env.nodeEnv === 'production' ? 'none' : 'lax' };
+  const opts = {
+    httpOnly: true,
+    secure: env.nodeEnv === 'production',
+    sameSite: env.cookieSameSite,
+  };
   res.clearCookie('accessToken', opts);
   res.clearCookie('refreshToken', opts);
+  if (env.nodeEnv === 'production' && env.cookieSameSite !== 'none') {
+    const legacyOpts = { httpOnly: true, secure: true, sameSite: 'none' };
+    res.clearCookie('accessToken', legacyOpts);
+    res.clearCookie('refreshToken', legacyOpts);
+  }
 };
 
 /** Sets auth cookies (rotating the refresh token) and returns the tokens. */
@@ -48,8 +60,8 @@ export const setSessionCookies = async (res, user) => {
 };
 
 export const issueSession = async (res, user, statusCode, message) => {
-  const { accessToken } = await setSessionCookies(res, user);
-  return res.status(statusCode).json(new ApiResponse(statusCode, { user: user.toSafeObject(), accessToken }, message));
+  await setSessionCookies(res, user);
+  return res.status(statusCode).json(new ApiResponse(statusCode, { user: user.toSafeObject() }, message));
 };
 
 /** Short-lived token proving the password step passed, used to complete 2FA. */
@@ -66,5 +78,3 @@ export const verifyTwoFactorChallenge = (token) => {
     return null;
   }
 };
-
-export const getClientIp = (req) => String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.ip || '';

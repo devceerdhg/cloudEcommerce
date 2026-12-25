@@ -15,11 +15,11 @@ const router = Router();
 router.use(protect, requireStaff);
 
 router.get('/customers', requirePermission('customers.view'), getCrmCustomers);
-router.post('/customers/bulk-tag', requirePermission('customers.manage'), bulkTagCrmCustomers);
+router.post('/customers/bulk-tag', requirePermission('customers.edit'), bulkTagCrmCustomers);
 router.get('/customers/:key', requirePermission('customers.view'), getCrmCustomerDetails);
-router.patch('/customers/:key', requirePermission('customers.manage'), updateCrmCustomer);
-router.post('/customers/:key/notes', requirePermission('customers.manage'), addCrmCustomerNote);
-router.delete('/customers/:key/notes/:noteId', requirePermission('customers.manage'), deleteCrmCustomerNote);
+router.patch('/customers/:key', requirePermission('customers.edit'), updateCrmCustomer);
+router.post('/customers/:key/notes', requirePermission('customers.edit'), addCrmCustomerNote);
+router.delete('/customers/:key/notes/:noteId', requirePermission('customers.edit'), deleteCrmCustomerNote);
 router.post('/customers/:key/vip-coupon', requirePermission('coupons.manage'), createCustomerVipCoupon);
 
 export default router;

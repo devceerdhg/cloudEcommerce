@@ -19,6 +19,7 @@ import {
   protect,
   requireAnyPermission,
   requirePermission,
+  requireStaff,
 } from '../middlewares/auth.middleware.js';
 import { uploadMemory } from '../middlewares/upload.middleware.js';
 import { validate } from '../middlewares/validate.middleware.js';
@@ -44,38 +45,38 @@ router.post('/slug/:slug/order', optionalProtect, validate(createFunnelOrderSche
 router.post(
   '/admin/ai-clone/start',
   protect,
-  requireAnyPermission('campaigns.manage', 'settings.manage'),
+  requireAnyPermission('funnels.ai_cloner', 'pages.manage'),
   aiCloneUpload,
   startAiCloneFunnelJob
 );
 router.get(
   '/admin/ai-clone/jobs/:jobId',
   protect,
-  requireAnyPermission('campaigns.manage', 'settings.manage'),
+  requireAnyPermission('funnels.ai_cloner', 'pages.manage'),
   getAiCloneFunnelJobStatus
 );
 router.post(
   '/admin/ai-clone',
   protect,
-  requireAnyPermission('campaigns.manage', 'settings.manage'),
+  requireAnyPermission('funnels.ai_cloner', 'pages.manage'),
   aiCloneUpload,
   aiCloneFunnel
 );
 router.post(
   '/admin/ai-edit-html',
   protect,
-  requireAnyPermission('campaigns.manage', 'settings.manage'),
+  requireAnyPermission('funnels.ai_cloner', 'pages.manage'),
   aiEditRawHtml
 );
 
 // Admin funnel builder endpoints
-router.use(protect, requirePermission('campaigns.manage'));
-router.get('/admin', getAdminFunnels);
-router.post('/admin', validate(createFunnelSchema), createFunnel);
-router.get('/admin/:id', getAdminFunnelById);
-router.patch('/admin/:id', validate(updateFunnelSchema), updateFunnel);
-router.patch('/admin/:id/status', validate(updateFunnelStatusSchema), updateFunnelStatus);
-router.post('/admin/:id/duplicate', duplicateFunnel);
-router.delete('/admin/:id', deleteFunnel);
+router.use(protect, requireStaff);
+router.get('/admin', requirePermission('funnels.view'), getAdminFunnels);
+router.post('/admin', requirePermission('funnels.create_edit'), validate(createFunnelSchema), createFunnel);
+router.get('/admin/:id', requirePermission('funnels.view'), getAdminFunnelById);
+router.patch('/admin/:id', requirePermission('funnels.create_edit'), validate(updateFunnelSchema), updateFunnel);
+router.patch('/admin/:id/status', requirePermission('funnels.publish_delete'), validate(updateFunnelStatusSchema), updateFunnelStatus);
+router.post('/admin/:id/duplicate', requirePermission('funnels.create_edit'), duplicateFunnel);
+router.delete('/admin/:id', requirePermission('funnels.publish_delete'), deleteFunnel);
 
 export default router;
