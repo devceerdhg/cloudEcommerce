@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Plus, RotateCcw, Save, Trash2, Lock } from 'lucide-react';
+import { ArrowDown, ArrowUp, GripVertical, Plus, RotateCcw, Save, Trash2, Lock } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAdminMockStore } from '../../../store/adminMockStore';
 import {
@@ -90,6 +90,8 @@ export function OrderStatusesManager() {
   const [newKey, setNewKey] = useState('');
   const [newColor, setNewColor] = useState('teal');
   const [newIcon, setNewIcon] = useState('Tag');
+  const [dragKey, setDragKey] = useState('');
+  const [dragOverKey, setDragOverKey] = useState('');
   const [newBehavior, setNewBehavior] = useState({
     markCodPaid: false,
     awardPoints: false,
@@ -191,6 +193,30 @@ export function OrderStatusesManager() {
     toast.success('Order statuses saved');
   };
 
+  const reorderByKeys = (fromKey, toKey) => {
+    if (!fromKey || !toKey || fromKey === toKey) return;
+    setItems((prev) => {
+      const fromIdx = prev.findIndex((it) => it.key === fromKey);
+      const toIdx = prev.findIndex((it) => it.key === toKey);
+      if (fromIdx < 0 || toIdx < 0) return prev;
+      const next = [...prev];
+      const [moved] = next.splice(fromIdx, 1);
+      next.splice(toIdx, 0, moved);
+      return next;
+    });
+  };
+
+  const moveItem = (index, delta) => {
+    const targetIdx = index + delta;
+    if (targetIdx < 0 || targetIdx >= items.length) return;
+    setItems((prev) => {
+      const next = [...prev];
+      const [moved] = next.splice(index, 1);
+      next.splice(targetIdx, 0, moved);
+      return next;
+    });
+  };
+
   return (
     <div className="space-y-5 rounded-2xl border border-slate-200 bg-white p-5 text-xs sm:p-7">
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-4">
@@ -221,15 +247,80 @@ export function OrderStatusesManager() {
 
       {/* Existing statuses */}
       <div className="space-y-2.5">
-        {items.map((item) => {
+        {items.map((item, idx) => {
           const colorMeta = getStatusColorMeta(item.color);
           const Icon = getStatusIconComponent(item.icon, item.key);
+          const isDragging = dragKey === item.key;
+          const isDragOver = dragOverKey === item.key && dragKey !== item.key;
           return (
             <div
               key={item.key}
-              className="rounded-xl border border-slate-200 bg-slate-50/50 p-3.5 transition hover:border-slate-300"
+              draggable
+              onDragStart={(e) => {
+                setDragKey(item.key);
+                e.dataTransfer.effectAllowed = 'move';
+                try {
+                  e.dataTransfer.setData('text/plain', item.key);
+                } catch {}
+              }}
+              onDragOver={(e) => {
+                e.preventDefault();
+                e.dataTransfer.dropEffect = 'move';
+                if (dragOverKey !== item.key) setDragOverKey(item.key);
+              }}
+              onDragLeave={() => {
+                if (dragOverKey === item.key) setDragOverKey('');
+              }}
+              onDrop={(e) => {
+                e.preventDefault();
+                const from = dragKey || e.dataTransfer.getData('text/plain');
+                reorderByKeys(from, item.key);
+                setDragKey('');
+                setDragOverKey('');
+              }}
+              onDragEnd={() => {
+                setDragKey('');
+                setDragOverKey('');
+              }}
+              className={`rounded-xl border bg-slate-50/50 p-3.5 transition ${
+                isDragging
+                  ? 'border-indigo-400 opacity-55 shadow-md'
+                  : isDragOver
+                  ? 'border-indigo-500 ring-2 ring-indigo-500/30'
+                  : 'border-slate-200 hover:border-slate-300'
+              }`}
             >
-              <div className="flex flex-wrap items-center gap-3">
+              <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
+                {/* Drag handle + mobile up/down */}
+                <div className="flex shrink-0 items-center gap-0.5">
+                  <span
+                    title="Drag to reorder"
+                    className="inline-flex h-8 w-6 cursor-grab items-center justify-center rounded-md text-slate-400 hover:bg-slate-200/70 hover:text-slate-700 active:cursor-grabbing"
+                  >
+                    <GripVertical className="h-4 w-4" />
+                  </span>
+                  <div className="flex flex-col sm:hidden">
+                    <button
+                      type="button"
+                      disabled={idx === 0}
+                      onClick={() => moveItem(idx, -1)}
+                      aria-label="Move up"
+                      className="rounded p-0.5 text-slate-400 hover:text-slate-800 disabled:opacity-30"
+                    >
+                      <ArrowUp className="h-3 w-3" />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={idx === items.length - 1}
+                      onClick={() => moveItem(idx, 1)}
+                      aria-label="Move down"
+                      className="rounded p-0.5 text-slate-400 hover:text-slate-800 disabled:opacity-30"
+                    >
+                      <ArrowDown className="h-3 w-3" />
+                    </button>
+                  </div>
+                </div>
+
                 {/* Preview badge */}
                 <span
                   className={`inline-flex w-28 shrink-0 items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold ${colorMeta.badgeCls}`}

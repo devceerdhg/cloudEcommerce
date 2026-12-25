@@ -214,48 +214,58 @@ export function getStatusColorMeta(colorId) {
 
 export function normalizeOrderStatuses(configured) {
   const list = Array.isArray(configured) && configured.length > 0 ? configured : [];
-  const byKey = new Map();
-  list.forEach((item) => {
-    const key = String(item?.key || '').trim().toUpperCase();
-    if (!key) return;
-    byKey.set(key, item);
-  });
+  if (list.length === 0) return DEFAULT_ORDER_STATUSES;
 
-  const merged = DEFAULT_ORDER_STATUSES.map((core) => {
-    const saved = byKey.get(core.key);
-    if (!saved) return core;
-    byKey.delete(core.key);
-    return {
-      key: core.key,
-      label: String(saved.label || core.label).trim() || core.label,
-      color: saved.color || core.color,
-      icon: saved.icon || CORE_STATUS_DEFAULT_ICON_IDS[core.key] || 'Tag',
-      isCore: true,
-      behavior: {
-        ...core.behavior,
-        ...(saved.behavior || {}),
-      },
-    };
-  });
+  const coreMap = new Map(DEFAULT_ORDER_STATUSES.map((c) => [c.key, c]));
+  const seen = new Set();
+  const ordered = [];
 
-  // Append custom statuses
-  for (const [key, custom] of byKey.entries()) {
-    merged.push({
-      key,
-      label: String(custom.label || key).trim() || key,
-      color: custom.color || 'slate',
-      icon: custom.icon || 'Tag',
-      isCore: false,
-      behavior: {
-        markCodPaid: Boolean(custom?.behavior?.markCodPaid),
-        awardPoints: Boolean(custom?.behavior?.awardPoints),
-        restockOnEnter: Boolean(custom?.behavior?.restockOnEnter),
-        lockEditing: Boolean(custom?.behavior?.lockEditing),
-      },
-    });
+  for (const saved of list) {
+    const key = String(saved?.key || '').trim().toUpperCase();
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+
+    const core = coreMap.get(key);
+    if (core) {
+      ordered.push({
+        key: core.key,
+        label: String(saved.label || core.label).trim() || core.label,
+        color: saved.color || core.color,
+        icon: saved.icon || CORE_STATUS_DEFAULT_ICON_IDS[core.key] || 'Tag',
+        isCore: true,
+        behavior: {
+          ...core.behavior,
+          ...(saved.behavior || {}),
+        },
+      });
+    } else {
+      ordered.push({
+        key,
+        label: String(saved.label || key).trim() || key,
+        color: saved.color || 'slate',
+        icon: saved.icon || 'Tag',
+        isCore: false,
+        behavior: {
+          markCodPaid: Boolean(saved?.behavior?.markCodPaid),
+          awardPoints: Boolean(saved?.behavior?.awardPoints),
+          restockOnEnter: Boolean(saved?.behavior?.restockOnEnter),
+          lockEditing: Boolean(saved?.behavior?.lockEditing),
+        },
+      });
+    }
   }
 
-  return merged;
+  // Ensure no core status is ever missing
+  for (const core of DEFAULT_ORDER_STATUSES) {
+    if (!seen.has(core.key)) {
+      ordered.push({
+        ...core,
+        icon: CORE_STATUS_DEFAULT_ICON_IDS[core.key] || 'Tag',
+      });
+    }
+  }
+
+  return ordered;
 }
 
 export function getOrderStatusMeta(statusKey, configuredStatuses) {
