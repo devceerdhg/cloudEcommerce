@@ -36,7 +36,8 @@ import toast from 'react-hot-toast';
 import { adminApi } from '../../api/admin.api';
 import { CallActionButton } from './components/CallActionButton';
 import { OrderStatusBadge, PaymentStatusBadge } from '../../components/admin/StatusBadge';
-import { CustomDateTimePicker, CustomSelect } from '../../components/common/FormControls';
+import { CustomSelect } from '../../components/common/FormControls';
+import { DateTimeRangePicker } from './components/DateTimeRangePicker';
 import { OrderInspectorDrawer } from './components/OrderInspectorDrawer';
 import { EditOrderModal } from './components/EditOrderModal';
 import { CourierDispatchModal } from './components/CourierDispatchModal';
@@ -185,41 +186,6 @@ export function AdminOrdersPage() {
     if (Number.isNaN(d.getTime())) return '';
     if (isEnd && String(val).length === 16) d.setSeconds(59, 999);
     return d.toISOString();
-  };
-
-  const formatLocalDateTimeInput = (d) => {
-    const pad = (n) => String(n).padStart(2, '0');
-    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-  };
-
-  const applyDatePreset = (preset) => {
-    const now = new Date();
-    const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0);
-    const endOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59);
-    if (preset === 'today') {
-      setDateFrom(formatLocalDateTimeInput(startOfToday));
-      setDateTo(formatLocalDateTimeInput(endOfToday));
-    } else if (preset === 'yesterday') {
-      const yStart = new Date(startOfToday);
-      yStart.setDate(yStart.getDate() - 1);
-      const yEnd = new Date(endOfToday);
-      yEnd.setDate(yEnd.getDate() - 1);
-      setDateFrom(formatLocalDateTimeInput(yStart));
-      setDateTo(formatLocalDateTimeInput(yEnd));
-    } else if (preset === '7d') {
-      const s = new Date(startOfToday);
-      s.setDate(s.getDate() - 6);
-      setDateFrom(formatLocalDateTimeInput(s));
-      setDateTo(formatLocalDateTimeInput(endOfToday));
-    } else if (preset === 'month') {
-      const s = new Date(now.getFullYear(), now.getMonth(), 1, 0, 0);
-      setDateFrom(formatLocalDateTimeInput(s));
-      setDateTo(formatLocalDateTimeInput(endOfToday));
-    } else {
-      setDateFrom('');
-      setDateTo('');
-    }
-    setPage(1);
   };
 
   const { data, isLoading } = useQuery({
@@ -639,6 +605,19 @@ export function AdminOrdersPage() {
             })}
           </div>
 
+          {/* Compact Date & Time Range Picker in the middle space */}
+          <div className="flex flex-1 items-center justify-center sm:px-2">
+            <DateTimeRangePicker
+              dateFrom={dateFrom}
+              dateTo={dateTo}
+              onChange={(nextFrom, nextTo) => {
+                setDateFrom(nextFrom);
+                setDateTo(nextTo);
+                setPage(1);
+              }}
+            />
+          </div>
+
           {/* Inline compact pagination */}
           <div className="flex shrink-0 items-center gap-1.5 text-[11px]">
             <div title="Items per page">
@@ -731,67 +710,6 @@ export function AdminOrdersPage() {
                   : []),
               ]}
             />
-          </div>
-        </div>
-
-        {/* Date & Time Range Filter */}
-        <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-2">
-          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-            <div className="flex min-w-[240px] flex-1 items-center gap-1.5 sm:max-w-[300px]">
-              <span className="shrink-0 text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                From
-              </span>
-              <CustomDateTimePicker
-                value={dateFrom}
-                onChange={(val) => {
-                  setDateFrom(val);
-                  setPage(1);
-                }}
-                placeholder="Start date & time"
-                className="flex-1"
-              />
-            </div>
-            <div className="flex min-w-[240px] flex-1 items-center gap-1.5 sm:max-w-[300px]">
-              <span className="shrink-0 text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                To
-              </span>
-              <CustomDateTimePicker
-                value={dateTo}
-                onChange={(val) => {
-                  setDateTo(val);
-                  setPage(1);
-                }}
-                placeholder="End date & time"
-                className="flex-1"
-              />
-            </div>
-          </div>
-          <div className="flex flex-wrap items-center gap-1">
-            {[
-              { id: 'today', label: 'Today' },
-              { id: 'yesterday', label: 'Yesterday' },
-              { id: '7d', label: '7d' },
-              { id: 'month', label: 'This Month' },
-            ].map((p) => (
-              <button
-                key={p.id}
-                type="button"
-                onClick={() => applyDatePreset(p.id)}
-                className="h-7 rounded-lg border border-slate-200 bg-slate-50 px-2.5 text-[10.5px] font-semibold text-slate-600 transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700"
-              >
-                {p.label}
-              </button>
-            ))}
-            {(dateFrom || dateTo) && (
-              <button
-                type="button"
-                onClick={() => applyDatePreset('clear')}
-                title="Clear date filter"
-                className="inline-flex h-7 items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2 text-[10.5px] font-semibold text-rose-600 transition hover:bg-rose-100"
-              >
-                <X className="h-3 w-3" /> Clear
-              </button>
-            )}
           </div>
         </div>
       </div>
