@@ -369,6 +369,7 @@ export const getWebchatHistory = asyncHandler(async (req, res) => {
     .select('direction text mediaUrl senderName senderId createdAt')
     .lean();
 
+  const activeAgentsMap = new Map();
   const messages = rawMessages.map((m) => {
     const isInbound = m.direction === 'INBOUND';
     const isHumanAgent = !isInbound && Boolean(m.senderId && m.senderId._id);
@@ -378,6 +379,16 @@ export const getWebchatHistory = asyncHandler(async (req, res) => {
         ? m.senderId?.name || m.senderName || 'Support Team'
         : HIMU_NAME;
     const resolvedAvatar = isHumanAgent ? m.senderId?.avatar || '' : '';
+    if (isHumanAgent) {
+      const agentKey = String(m.senderId._id);
+      if (!activeAgentsMap.has(agentKey)) {
+        activeAgentsMap.set(agentKey, {
+          id: agentKey,
+          name: resolvedName,
+          avatar: resolvedAvatar,
+        });
+      }
+    }
     return {
       _id: m._id,
       direction: m.direction,
@@ -397,6 +408,7 @@ export const getWebchatHistory = asyncHandler(async (req, res) => {
         conversationId: conv._id,
         himuAvatarId,
         agentName: HIMU_NAME,
+        activeAgents: Array.from(activeAgentsMap.values()),
         messages,
       },
       'Webchat history fetched'

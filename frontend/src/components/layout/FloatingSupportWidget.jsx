@@ -25,6 +25,7 @@ const QUICK_TOPICS = [
 ];
 
 const SESSION_KEY = 'shopbd_webchat_session_v1';
+const LAST_SEEN_OUTBOUND_KEY = 'shopbd_webchat_last_seen_id_v1';
 const BEHAVIOR_KEY = 'shopbd_himu_behavior_v1';
 const NUDGE_KEY = 'shopbd_himu_nudge_v1';
 const MAX_NUDGES_PER_SESSION = 3;
@@ -222,6 +223,9 @@ export function FloatingSupportWidget() {
   const [uploading, setUploading] = useState(false);
   const [attachment, setAttachment] = useState(null);
   const [himuAvatarId, setHimuAvatarId] = useState('himu-1');
+  const [activeAgents, setActiveAgents] = useState([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [incomingAlert, setIncomingAlert] = useState(null);
   const [proactiveNudge, setProactiveNudge] = useState(null);
   const [sessionId] = useState(() => getOrCreateChatSessionId());
   const [boxSize, setBoxSize] = useState({ width: BASE_WIDTH, msgHeight: BASE_MSG_HEIGHT });
@@ -244,26 +248,24 @@ export function FloatingSupportWidget() {
   const listRef = useRef(null);
   const fileInputRef = useRef(null);
   const lastBotCountRef = useRef(0);
+  const chatOpenRef = useRef(chatOpen);
+  chatOpenRef.current = chatOpen;
   const behaviorRef = useRef(readJsonStorage(BEHAVIOR_KEY, { recentProducts: [], visitedPaths: [] }));
   const himuAvatarUrl = getHimuAvatarUrl(himuAvatarId);
 
-  // Preload Himu's selected avatar quietly even before chat opens
-  useEffect(() => {
-    let active = true;
-    apiClient
-      .get('/inbox/webchat/history', { params: { sessionId } })
-      .then(({ data }) => {
-        if (!active) return;
-        const payload = data?.data;
-        if (payload?.himuAvatarId) {
-          setHimuAvatarId(payload.himuAvatarId);
-        }
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, [sessionId]);
+  const getLastSeenOutboundId = () => {
+    if (typeof window === 'undefined') return '';
+    return localStorage.getItem(LAST_SEEN_OUTBOUND_KEY) || '';
+  };
+
+  const setLastSeenOutboundId = (id) => {
+    if (typeof window === 'undefined' || !id) return;
+    try {
+      localStorage.setItem(LAST_SEEN_OUTBOUND_KEY, String(id));
+    } catch {
+      // ignore storage errors
+    }
+  };
 
   // Track browsing behavior in sessionStorage + schedule polite Bangla proactive nudges
   useEffect(() => {
@@ -349,8 +351,8 @@ export function FloatingSupportWidget() {
     };
   }, [chatOpen, isMobile, mobileFullscreen]);
 
+  // Poll history continuously (both open and closed) so admin replies trigger sound, badge & popup
   useEffect(() => {
-    if (!chatOpen) return undefined;
     let active = true;
 
     const loadHistory = async () => {
@@ -363,12 +365,54 @@ export function FloatingSupportWidget() {
         if (payload?.himuAvatarId) {
           setHimuAvatarId(payload.himuAvatarId);
         }
+        if (Array.isArray(payload?.activeAgents)) {
+          setActiveAgents(payload.activeAgents);
+        }
         if (Array.isArray(payload?.messages) && payload.messages.length > 0) {
-          const outboundCount = payload.messages.filter((m) => m.direction !== 'INBOUND').length;
-          if (lastBotCountRef.current > 0 && outboundCount > lastBotCountRef.current) {
+          const outboundMsgs = payload.messages.filter((m) => m.direction !== 'INBOUND');
+          const outboundCount = outboundMsgs.length;
+          const latestOutbound = outboundMsgs[outboundMsgs.length - 1];
+          const latestId = latestOutbound?._id ? String(latestOutbound._id) : '';
+          const lastSeenId = getLastSeenOutboundId();
+
+          // On first ever fetch for this browser, baseline silently so old history doesn't spam
+          if (!lastSeenId && latestId && lastBotCountRef.current === 0 && !chatOpenRef.current) {
+            setLastSeenOutboundId(latestId);
+            lastBotCountRef.current = outboundCount;
+          } else if (outboundCount > lastBotCountRef.current && latestId && latestId !== lastSeenId) {
             playChatReplySound();
+            if (!chatOpenRef.current) {
+              const lastSeenIdx = lastSeenId
+                ? outboundMsgs.findIndex((m) => String(m._id) === lastSeenId)
+                : -1;
+              const newCount =
+                lastSeenIdx >= 0 ? Math.max(1, outboundMsgs.length - 1 - lastSeenIdx) : 1;
+              setUnreadCount(newCount);
+              setProactiveNudge(null);
+              setIncomingAlert({
+                senderName: latestOutbound.senderName || HIMU_NAME,
+                senderAvatar: latestOutbound.isHumanAgent ? latestOutbound.senderAvatar || '' : '',
+                isHumanAgent: Boolean(latestOutbound.isHumanAgent),
+                text:
+                  latestOutbound.text && latestOutbound.text !== '[Attachment]'
+                    ? latestOutbound.text
+                    : 'একটি ফাইল/ছবি পাঠিয়েছেন',
+              });
+            } else {
+              setLastSeenOutboundId(latestId);
+              setUnreadCount(0);
+              setIncomingAlert(null);
+            }
+            lastBotCountRef.current = outboundCount;
+          } else if (chatOpenRef.current && latestId) {
+            setLastSeenOutboundId(latestId);
+            setUnreadCount(0);
+            setIncomingAlert(null);
+            lastBotCountRef.current = outboundCount;
+          } else {
+            lastBotCountRef.current = outboundCount;
           }
-          lastBotCountRef.current = outboundCount;
+
           setMessages([
             {
               id: 'welcome',
@@ -399,7 +443,7 @@ export function FloatingSupportWidget() {
       if (document.visibilityState === 'visible') {
         loadHistory();
       }
-    }, 12000);
+    }, chatOpen ? 7000 : 10000);
     const onVisibility = () => {
       if (document.visibilityState === 'visible') {
         loadHistory();
@@ -411,7 +455,7 @@ export function FloatingSupportWidget() {
       clearInterval(timer);
       document.removeEventListener('visibilitychange', onVisibility);
     };
-  }, [chatOpen, sessionId, storeName]);
+  }, [chatOpen, sessionId, welcomeMessage]);
 
   useEffect(() => {
     if (listRef.current) {
@@ -617,19 +661,44 @@ export function FloatingSupportWidget() {
             </>
           )}
 
-          {/* Header */}
+          {/* Header with Stacked Avatars (Himu + active human support agents) */}
           <div className="flex shrink-0 items-center justify-between gap-2.5 bg-gradient-to-r from-rose-brand to-rose-deep px-4 py-3 text-white">
             <div className="flex min-w-0 flex-1 items-center gap-2.5">
-              <div className="relative shrink-0">
+              <div className="relative flex shrink-0 items-center -space-x-2.5">
                 <img
                   src={himuAvatarUrl}
                   alt={HIMU_NAME}
-                  className="h-9 w-9 rounded-full border-2 border-white/70 bg-white object-cover"
+                  className="relative z-10 h-9 w-9 rounded-full border-2 border-white/85 bg-white object-cover shadow-sm"
                 />
-                <span className="absolute right-0 bottom-0 h-2.5 w-2.5 rounded-full border-2 border-rose-deep bg-emerald-400" />
+                {activeAgents.slice(0, 2).map((agent, idx) =>
+                  agent.avatar ? (
+                    <img
+                      key={agent.id || idx}
+                      src={agent.avatar}
+                      alt={agent.name || 'Support'}
+                      style={{ zIndex: 9 - idx }}
+                      className="relative h-9 w-9 rounded-full border-2 border-white/85 bg-white object-cover shadow-sm"
+                    />
+                  ) : (
+                    <span
+                      key={agent.id || idx}
+                      style={{ zIndex: 9 - idx }}
+                      className="relative flex h-9 w-9 items-center justify-center rounded-full border-2 border-white/85 bg-rose-tint text-[11px] font-bold text-rose-deep shadow-sm"
+                    >
+                      {getInitials(agent.name)}
+                    </span>
+                  )
+                )}
+                <span className="absolute -right-0.5 bottom-0 z-20 h-2.5 w-2.5 rounded-full border-2 border-rose-deep bg-emerald-400" />
               </div>
               <div className="min-w-0 flex-1">
-                <p className="truncate font-serif text-sm font-semibold">{HIMU_NAME}</p>
+                <p className="truncate font-serif text-sm font-semibold">
+                  {activeAgents.length > 0
+                    ? `${HIMU_NAME} ও ${activeAgents[0].name}${
+                        activeAgents.length > 1 ? ` +${activeAgents.length - 1}` : ''
+                      }`
+                    : HIMU_NAME}
+                </p>
                 <p className="truncate text-[11px] text-white/85">
                   {storeName} · অনলাইনে আছেন
                 </p>
@@ -865,15 +934,19 @@ export function FloatingSupportWidget() {
               location.pathname.startsWith('/product/') ? 'bottom-[138px]' : 'bottom-[82px]'
             }`}
           >
-            {proactiveNudge && !chatOpen && (
-              <div className="animate-modal-pop relative max-w-[260px] rounded-2xl rounded-br-sm border border-[#E5C7D0] bg-white p-3 pr-7 text-left shadow-[0_12px_28px_rgba(31,23,26,0.16)]">
+            {(incomingAlert || proactiveNudge) && !chatOpen && (
+              <div className="animate-modal-pop relative max-w-[270px] rounded-2xl rounded-br-sm border border-[#E5C7D0] bg-white p-3 pr-7 text-left shadow-[0_12px_28px_rgba(31,23,26,0.18)]">
                 <button
                   type="button"
                   onClick={(e) => {
                     e.stopPropagation();
-                    setProactiveNudge(null);
-                    const latest = readJsonStorage(NUDGE_KEY, { count: 0, shownKeys: [], dismissed: false });
-                    writeJsonStorage(NUDGE_KEY, { ...latest, dismissed: true });
+                    if (incomingAlert) {
+                      setIncomingAlert(null);
+                    } else {
+                      setProactiveNudge(null);
+                      const latest = readJsonStorage(NUDGE_KEY, { count: 0, shownKeys: [], dismissed: false });
+                      writeJsonStorage(NUDGE_KEY, { ...latest, dismissed: true });
+                    }
                   }}
                   aria-label="Dismiss message"
                   className="absolute top-2 right-2 flex h-5 w-5 items-center justify-center rounded-full text-ink/45 transition hover:bg-canvas hover:text-ink"
@@ -883,20 +956,43 @@ export function FloatingSupportWidget() {
                 <button
                   type="button"
                   onClick={() => {
+                    setIncomingAlert(null);
                     setProactiveNudge(null);
+                    setUnreadCount(0);
                     setChatOpen(true);
                   }}
                   className="flex items-start gap-2.5 text-left"
                 >
-                  <img
-                    src={himuAvatarUrl}
-                    alt={HIMU_NAME}
-                    className="h-8 w-8 shrink-0 rounded-full border border-line bg-white object-cover"
-                  />
+                  {incomingAlert && incomingAlert.isHumanAgent ? (
+                    incomingAlert.senderAvatar ? (
+                      <img
+                        src={incomingAlert.senderAvatar}
+                        alt={incomingAlert.senderName}
+                        className="h-8 w-8 shrink-0 rounded-full border border-line bg-white object-cover"
+                      />
+                    ) : (
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-rose-tint text-[11px] font-bold text-rose-deep">
+                        {getInitials(incomingAlert.senderName)}
+                      </span>
+                    )
+                  ) : (
+                    <img
+                      src={himuAvatarUrl}
+                      alt={HIMU_NAME}
+                      className="h-8 w-8 shrink-0 rounded-full border border-line bg-white object-cover"
+                    />
+                  )}
                   <div className="min-w-0">
-                    <p className="text-[11px] font-bold text-ink">{HIMU_NAME}</p>
-                    <p className="mt-0.5 text-[11px] leading-snug text-ink/80">
-                      {proactiveNudge}
+                    <p className="flex items-center gap-1.5 text-[11px] font-bold text-ink">
+                      <span className="truncate">
+                        {incomingAlert ? incomingAlert.senderName : HIMU_NAME}
+                      </span>
+                      {incomingAlert && (
+                        <span className="inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500" />
+                      )}
+                    </p>
+                    <p className="mt-0.5 line-clamp-3 text-[11px] leading-snug text-ink/80">
+                      {incomingAlert ? incomingAlert.text : proactiveNudge}
                     </p>
                   </div>
                 </button>
@@ -907,15 +1003,22 @@ export function FloatingSupportWidget() {
               type="button"
               onClick={() => {
                 setProactiveNudge(null);
+                setIncomingAlert(null);
+                setUnreadCount(0);
                 setChatOpen((o) => {
                   if (o) setMobileFullscreen(false);
                   return !o;
                 });
               }}
               aria-label="Help & live chat"
-              className="flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-br from-rose-brand to-rose-deep text-white shadow-[0_8px_20px_rgba(194,89,114,0.34)] transition hover:scale-105 active:scale-95 md:h-12 md:w-12"
+              className="relative flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-br from-rose-brand to-rose-deep text-white shadow-[0_8px_20px_rgba(194,89,114,0.34)] transition hover:scale-105 active:scale-95 md:h-12 md:w-12"
             >
               {chatOpen ? <X className="h-5 w-5" /> : <MessageCircle className="h-5 w-5" />}
+              {!chatOpen && unreadCount > 0 && (
+                <span className="absolute -top-1 -right-1 flex h-5 min-w-[20px] items-center justify-center rounded-full border-2 border-white bg-rose-600 px-1 text-[10px] font-bold text-white shadow">
+                  {unreadCount > 9 ? '9+' : unreadCount}
+                </span>
+              )}
             </button>
           </div>
       )}

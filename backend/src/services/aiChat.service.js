@@ -15,6 +15,178 @@ let contextCache = {
   expiresAt: 0,
 };
 
+function computeProductStock(p) {
+  if (Array.isArray(p?.variants) && p.variants.length > 0) {
+    return p.variants.reduce((sum, v) => sum + (Number(v?.stock) || 0), 0);
+  }
+  return Number(p?.totalStock ?? p?.stock ?? 0);
+}
+
+function formatProductStockLine(p) {
+  const regularPrice = Number(p?.basePrice ?? p?.price ?? 0);
+  const salePrice =
+    p?.discountPrice && Number(p.discountPrice) > 0 && Number(p.discountPrice) < regularPrice
+      ? Number(p.discountPrice)
+      : regularPrice;
+  const stock = computeProductStock(p);
+  const stockLabel =
+    stock > 0
+      ? `IN STOCK (${stock} pcs available)`
+      : p?.isPreOrder
+        ? 'PRE-ORDER AVAILABLE'
+        : p?.allowBackorder
+          ? 'AVAILABLE ON BACKORDER'
+          : 'OUT OF STOCK';
+  const variantBits =
+    Array.isArray(p?.variants) && p.variants.length > 0
+      ? p.variants
+          .slice(0, 8)
+          .map((v) => {
+            const label = [v.size, v.color, v.material].filter(Boolean).join('/') || v.sku || 'Variant';
+            const vStock = Number(v?.stock) || 0;
+            const vPrice = v?.priceOverride && v.priceOverride > 0 ? ` ৳${v.priceOverride}` : '';
+            return `${label}: ${vStock > 0 ? `${vStock} in stock` : 'out'}${vPrice}`;
+          })
+          .join('; ')
+      : '';
+  return `- ${p.title}${p.sku ? ` [SKU: ${p.sku}]` : ''}: ৳${salePrice}${
+    regularPrice > salePrice ? ` (was ৳${regularPrice})` : ''
+  } | ${stockLabel}${variantBits ? ` | Variants: ${variantBits}` : ''}`;
+}
+
+function escapeRegex(str = '') {
+  return String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+const STOP_WORDS = new Set([
+  'the', 'and', 'for', 'with', 'this', 'that', 'are', 'you', 'have', 'price', 'cost',
+  'stock', 'available', 'availability', 'ache', 'ase', 'ki', 'koto', 'dam',
+  'daam', 'ta', 'ti', 'eta', 'oita', 'konta', 'ami', 'apnar', 'apnader', 'product',
+  'item', 'nibo', 'chai', 'want', 'need', 'order', 'details', 'info', 'about',
+  'নাই', 'আছে', 'কত', 'দাম', 'স্টক', 'স্টকে', 'এটা', 'ওটা', 'আমি', 'এই', 'প্রোডাক্ট',
+  'চাই', 'নিবো', 'নিব', 'জানতে', 'বিস্তারিত', 'কি', 'কী',
+]);
+
+async function lookupLiveProducts(message, history = [], browsingContext = null) {
+  const selectFields =
+    'title slug sku brand basePrice discountPrice totalStock allowBackorder isPreOrder variants.size variants.color variants.material variants.sku variants.priceOverride variants.stock';
+
+  const queries = [];
+  const seenIds = new Set();
+  const matched = [];
+
+  const pushUnique = (docs = []) => {
+    for (const d of docs) {
+      const id = String(d?._id || '');
+      if (!id || seenIds.has(id)) continue;
+      seenIds.add(id);
+      matched.push(d);
+    }
+  };
+
+  // 1. Current product page slug from browsingContext
+  const currentPath = String(browsingContext?.currentPath || '');
+  const slugMatch = currentPath.match(/^\/product\/([^/?#]+)/i);
+  if (slugMatch?.[1]) {
+    const slug = decodeURIComponent(slugMatch[1]).toLowerCase();
+    queries.push(
+      Product.find({ slug, isActive: { $ne: false } })
+        .limit(2)
+        .select(selectFields)
+        .lean()
+    );
+  }
+
+  // 2. Current product title from browsingContext
+  if (browsingContext?.currentProductTitle) {
+    const rx = new RegExp(escapeRegex(String(browsingContext.currentProductTitle).slice(0, 60)), 'i');
+    queries.push(
+      Product.find({ title: rx, isActive: { $ne: false } })
+        .limit(2)
+        .select(selectFields)
+        .lean()
+    );
+  }
+
+  // 3. Keywords from latest customer message + recent 2 inbound messages
+  const combinedText = [
+    String(message || ''),
+    ...history
+      .slice(-4)
+      .filter((h) => h?.direction === 'INBOUND' || h?.sender === 'user')
+      .slice(-2)
+      .map((h) => String(h?.text || '')),
+  ].join(' ');
+
+  const tokens = Array.from(
+    new Set(
+      combinedText
+        .toLowerCase()
+        .replace(/[^\p{L}\p{N}\s-]/gu, ' ')
+        .split(/\s+/)
+        .map((t) => t.trim())
+        .filter((t) => t.length >= 2 && !STOP_WORDS.has(t))
+    )
+  ).slice(0, 8);
+
+  if (tokens.length > 0) {
+    const tokenRegexes = tokens.map((t) => new RegExp(escapeRegex(t), 'i'));
+    queries.push(
+      Product.find({
+        isActive: { $ne: false },
+        $or: [
+          ...tokenRegexes.map((r) => ({ title: r })),
+          ...tokenRegexes.map((r) => ({ sku: r })),
+          ...tokenRegexes.map((r) => ({ slug: r })),
+          ...tokenRegexes.map((r) => ({ tags: r })),
+          ...tokenRegexes.map((r) => ({ brand: r })),
+        ],
+      })
+        .sort({ totalStock: -1, isFeatured: -1, soldCount: -1 })
+        .limit(12)
+        .select(selectFields)
+        .lean()
+    );
+  }
+
+  if (queries.length === 0) return '';
+  const results = await Promise.all(queries);
+  results.forEach(pushUnique);
+
+  if (matched.length === 0) {
+    const inStockSample = await Product.find({
+      isActive: { $ne: false },
+      totalStock: { $gt: 0 },
+    })
+      .sort({ isFeatured: -1, soldCount: -1, createdAt: -1 })
+      .limit(15)
+      .select(selectFields)
+      .lean();
+    if (!inStockSample.length) return '';
+    return `Live In-Stock Products (no exact keyword match — ask customer for exact product name/code if needed):\n${inStockSample
+      .map(formatProductStockLine)
+      .join('\n')}`;
+  }
+
+  const scored = matched
+    .map((p) => {
+      const hay = `${p.title || ''} ${p.sku || ''} ${p.slug || ''} ${p.brand || ''}`.toLowerCase();
+      let score = 0;
+      for (const t of tokens) {
+        if (hay.includes(t)) score += 1;
+      }
+      if (computeProductStock(p) > 0) score += 0.25;
+      return { p, score };
+    })
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 12)
+    .map((x) => x.p);
+
+  return `LIVE PRODUCT STOCK CHECK (Real-Time Database — ALWAYS trust this over anything else):\n${scored
+    .map(formatProductStockLine)
+    .join('\n')}`;
+}
+
 async function getStoreSupportContext() {
   const now = Date.now();
   if (contextCache.data && contextCache.expiresAt > now) {
@@ -26,9 +198,11 @@ async function getStoreSupportContext() {
       .select('generalSettings shippingSettings')
       .lean(),
     Product.find({ isActive: { $ne: false } })
-      .sort({ featured: -1, createdAt: -1 })
-      .limit(25)
-      .select('title price salePrice stock slug')
+      .sort({ isFeatured: -1, soldCount: -1, createdAt: -1 })
+      .limit(30)
+      .select(
+        'title sku basePrice discountPrice totalStock allowBackorder isPreOrder slug variants.size variants.color variants.material variants.sku variants.priceOverride variants.stock'
+      )
       .lean(),
   ]);
 
@@ -43,16 +217,26 @@ async function getStoreSupportContext() {
     insideDhakaFee: shipping.insideDhakaFee ?? shipping.standardFee ?? 60,
     outsideDhakaFee: shipping.outsideDhakaFee ?? 120,
     freeShippingThreshold: shipping.freeShippingThreshold ?? 0,
-    products: (products || []).map((p) => ({
-      title: p.title,
-      price: p.salePrice && p.salePrice > 0 ? p.salePrice : p.price,
-      regularPrice: p.price,
-      stock: p.stock ?? 0,
-      slug: p.slug,
-    })),
+    products: (products || []).map((p) => {
+      const regularPrice = Number(p.basePrice ?? 0);
+      const salePrice =
+        p.discountPrice && Number(p.discountPrice) > 0 && Number(p.discountPrice) < regularPrice
+          ? Number(p.discountPrice)
+          : regularPrice;
+      return {
+        title: p.title,
+        sku: p.sku || '',
+        price: salePrice,
+        regularPrice,
+        stock: computeProductStock(p),
+        allowBackorder: Boolean(p.allowBackorder),
+        isPreOrder: Boolean(p.isPreOrder),
+        slug: p.slug,
+      };
+    }),
   };
 
-  contextCache = { data: ctx, expiresAt: now + 120_000 };
+  contextCache = { data: ctx, expiresAt: now + 60_000 };
   return ctx;
 }
 
@@ -202,7 +386,8 @@ function buildSystemPrompt(
   strictBoundary = false,
   visitorAuth = null,
   trainingEntries = [],
-  browsingContext = null
+  browsingContext = null,
+  liveProductsNote = ''
 ) {
   const visitorLine = formatVisitorAuthLine(visitorAuth);
   const browsingLine = formatBrowsingContext(browsingContext);
@@ -267,12 +452,14 @@ function buildSystemPrompt(
       storeCtx.supportEmail ? ` | Email: ${storeCtx.supportEmail}` : ''
     }`,
     productLines ? `Top Products:\n${productLines}` : '',
+    liveProductsNote ? `${liveProductsNote}` : '',
     orderLookupNote ? `Order Status Info:\n${orderLookupNote}` : '',
     combinedInstructions ? `Store Instructions & Training Knowledge:\n${combinedInstructions}` : '',
     `STRICT RULES:
-1. Never invent product prices, discounts, or order statuses that are not listed above.
+1. Never invent product prices, discounts, or order statuses that are not listed above. Always trust the "LIVE PRODUCT STOCK CHECK" section for exact real-time stock and prices.
 2. NEVER mention or share the phone number, hotline, WhatsApp number, email, or social media in your reply unless the customer explicitly asks for them.
-3. If you genuinely cannot answer the customer's question from the provided information, or if the customer asks to speak with someone else/a manager, politely say in their language that you are looping in another colleague from our team right here who will reply shortly, and append [HANDOFF] at the very end of your message.`,
+3. If a product shows IN STOCK in the live stock check, confirm clearly that it is available in stock (and share price/variant stock if helpful). Only say out of stock if the live stock check explicitly shows OUT OF STOCK.
+4. If you genuinely cannot answer the customer's question from the provided information, or if the customer asks to speak with someone else/a manager, politely say in their language that you are looping in another colleague from our team right here who will reply shortly, and append [HANDOFF] at the very end of your message.`,
   ];
 
   return lines.filter(Boolean).join('\n\n');
@@ -477,11 +664,12 @@ export async function generateAiSupportReply({
 }) {
   const cfg = passedCfg || (await getOmnichannelConfig({ includeSecrets: true }));
   const strictBoundary = Boolean(cfg.aiStrictBoundaryMode);
-  const [storeCtx, orderLookupNote] = await Promise.all([
+  const [storeCtx, orderLookupNote, liveProductsNote] = await Promise.all([
     getStoreSupportContext(),
     strictBoundary && !visitorAuth?.isLoggedIn
       ? Promise.resolve('')
       : lookupSafeOrderStatus(message, history, visitorAuth),
+    strictBoundary ? Promise.resolve('') : lookupLiveProducts(message, history, browsingContext),
   ]);
   const systemPrompt = buildSystemPrompt(
     storeCtx,
@@ -490,7 +678,8 @@ export async function generateAiSupportReply({
     strictBoundary,
     visitorAuth,
     cfg.aiTrainingEntries,
-    browsingContext
+    browsingContext,
+    liveProductsNote
   );
 
   const res = await invokeConfiguredAi({
