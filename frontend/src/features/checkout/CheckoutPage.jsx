@@ -134,9 +134,6 @@ export function CheckoutPage() {
   const checkoutEyebrowText = isDefaultTheme
     ? roseCfg.checkoutEyebrow || `${meta.brandLabel} · Final Step`
     : `${meta.brandLabel} · Final Step`;
-  const checkoutTitleText = (quickOrderItem
-    ? 'Quick Order Checkout'
-    : (isDefaultTheme && roseCfg.checkoutTitle) || 'Checkout');
   const checkoutSubtitleText = isDefaultTheme ? roseCfg.checkoutSubtitle || '' : '';
   const checkoutSummaryTitleText = (isDefaultTheme && roseCfg.checkoutSummaryTitle) || 'Order Summary';
   const checkoutPlaceOrderLabel = (isDefaultTheme && roseCfg.checkoutPlaceOrderLabel) || 'Place Order';
@@ -218,6 +215,9 @@ export function CheckoutPage() {
   }
 
   const quickOrderItem = isQuickMode ? storedQuickItem : null;
+  const checkoutTitleText = quickOrderItem
+    ? 'Quick Order Checkout'
+    : (isDefaultTheme && roseCfg.checkoutTitle) || 'Checkout';
   const items = quickOrderItem ? [quickOrderItem] : cartItems;
   const subtotal = quickOrderItem ? quickOrderItem.lineTotal : cartSubtotal;
   const couponDisc = quickOrderItem
