@@ -68,7 +68,7 @@ const orderSchema = new mongoose.Schema(
       additionalPhone: { type: String, trim: true, default: '' },
       email: { type: String, trim: true, default: '' },
       street: { type: String, required: true, trim: true },
-      city: { type: String, trim: true, default: 'Dhaka' },
+      city: { type: String, trim: true, default: '' },
       postalCode: { type: String, trim: true, default: '' },
       country: { type: String, trim: true, default: 'Bangladesh' },
       customFields: { type: mongoose.Schema.Types.Mixed, default: {} },

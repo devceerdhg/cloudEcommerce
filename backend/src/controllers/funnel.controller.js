@@ -24,6 +24,7 @@ import {
 } from '../services/aiFunnelCloner.service.js';
 import { cleanupFunnelAssociatedData } from '../services/funnelCleanup.service.js';
 import { ApiError } from '../utils/ApiError.js';
+import { detectShippingZoneFromAddress } from '../utils/bdAddressZone.js';
 import { sanitizeRawHtmlDocument } from '../utils/htmlSanitizer.js';
 import { ApiResponse } from '../utils/ApiResponse.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
@@ -101,7 +102,7 @@ export const placeFunnelOrder = asyncHandler(async (req, res) => {
     packageQuantity = 1,
     bumpIds = [],
     shippingAddress,
-    shippingZone = 'DHAKA',
+    shippingZone: rawShippingZone,
     paymentMethod = 'COD',
     notes = '',
     couponCode: bodyCouponCode = null,
@@ -257,6 +258,43 @@ export const placeFunnelOrder = asyncHandler(async (req, res) => {
   let couponDiscountAmount = 0;
   let couponCode = null;
   let couponFreeShipping = false;
+  // Smart Bangladesh address -> shipping zone & city resolution (never blindly force Dhaka)
+  const detectedAddress = detectShippingZoneFromAddress(
+    shippingAddress?.street || '',
+    shippingAddress?.city || ''
+  );
+  const rawCityLower = String(shippingAddress?.city || '').trim().toLowerCase();
+  let effectiveShippingZone = rawShippingZone;
+  if (!effectiveShippingZone) {
+    if (detectedAddress?.zone) {
+      effectiveShippingZone = detectedAddress.zone;
+    } else if (
+      funnel.checkout?.defaultShippingZone === 'DHAKA' ||
+      funnel.checkout?.defaultShippingZone === 'OUTSIDE'
+    ) {
+      effectiveShippingZone = funnel.checkout.defaultShippingZone;
+    } else {
+      throw new ApiError(400, 'Please select your delivery area (Inside Dhaka or Outside Dhaka)');
+    }
+  } else if (
+    effectiveShippingZone === 'DHAKA' &&
+    detectedAddress?.zone === 'OUTSIDE' &&
+    (!rawCityLower || rawCityLower === 'dhaka')
+  ) {
+    // Customer left DHAKA selected but typed a non-Dhaka district in street address (e.g. Comilla)
+    effectiveShippingZone = 'OUTSIDE';
+  }
+  const resolvedCity =
+    effectiveShippingZone === 'OUTSIDE'
+      ? detectedAddress?.zone === 'OUTSIDE'
+        ? detectedAddress.city
+        : rawCityLower && rawCityLower !== 'dhaka'
+          ? shippingAddress.city.trim()
+          : 'Outside Dhaka'
+      : detectedAddress?.zone === 'DHAKA'
+        ? 'Dhaka'
+        : shippingAddress?.city?.trim() || 'Dhaka';
+
   if (bodyCouponCode && funnel.checkout?.allowCoupon !== false) {
     const evalItems = orderItems.map((oi) => ({
       product: productMap.get(String(oi.product)) || oi.product,
@@ -271,7 +309,7 @@ export const placeFunnelOrder = asyncHandler(async (req, res) => {
       email: shippingAddress.email,
       paymentMethod,
       deliveryMethod: 'STANDARD',
-      city: shippingAddress.city || (shippingZone === 'DHAKA' ? 'Dhaka' : ''),
+      city: resolvedCity,
       stage: 'CHECKOUT',
     });
     couponDiscountAmount = evaluated.discountAmount;
@@ -287,8 +325,7 @@ export const placeFunnelOrder = asyncHandler(async (req, res) => {
     Boolean(selectedPackage.freeShipping) ||
     couponFreeShipping ||
     (freeAbove > 0 && subtotal >= freeAbove);
-  const isDhaka =
-    shippingZone === 'DHAKA' || String(shippingAddress.city || '').trim().toLowerCase() === 'dhaka';
+  const isDhaka = effectiveShippingZone === 'DHAKA';
   const shippingFee = qualifiesFree
     ? 0
     : isDhaka
@@ -342,7 +379,7 @@ export const placeFunnelOrder = asyncHandler(async (req, res) => {
       items: orderItems,
       shippingAddress: {
         ...shippingAddress,
-        city: shippingZone === 'DHAKA' ? shippingAddress.city || 'Dhaka' : shippingAddress.city || 'Outside Dhaka',
+        city: resolvedCity,
       },
       deliveryMethod: 'STANDARD',
       subtotal,

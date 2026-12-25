@@ -157,7 +157,7 @@ const funnelSchema = new mongoose.Schema(
       dhakaShippingFee: { type: Number, min: 0, default: 70 },
       outsideDhakaShippingFee: { type: Number, min: 0, default: 120 },
       freeShippingAbove: { type: Number, min: 0, default: 0 },
-      defaultShippingZone: { type: String, enum: ['DHAKA', 'OUTSIDE'], default: 'DHAKA' },
+      defaultShippingZone: { type: String, enum: ['DHAKA', 'OUTSIDE', 'NONE'], default: 'NONE' },
       dhakaLabel: { type: String, trim: true, default: 'Dhaka City' },
       outsideDhakaLabel: { type: String, trim: true, default: 'Outside Dhaka' },
       fields: { type: mongoose.Schema.Types.Mixed, default: {} },

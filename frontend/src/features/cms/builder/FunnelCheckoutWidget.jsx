@@ -3,6 +3,7 @@ import { AlertCircle, Package, ShoppingBag } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { FunnelCheckoutSection } from '../../../components/funnel/FunnelCheckoutSection';
 import { getBdPhoneError, normalizeBdPhone } from '../../../utils/bdPhone';
+import { detectShippingZoneFromAddress } from '../../../utils/bdAddressZone';
 import { useAdminMockStore } from '../../../store/adminMockStore';
 import {
   captureAbandonedCheckout,
@@ -69,12 +70,16 @@ export function FunnelCheckoutWidget({
   const storeOnlineEnabled = paymentGateways.some(
     (g) => ['sslcommerz', 'bkash', 'nagad'].includes(String(g.id || '').toLowerCase()) && g.enabled !== false
   );
-  const [shippingZone, setShippingZone] = useState(
-    () => (funnel?.checkout?.defaultShippingZone === 'OUTSIDE' ? 'OUTSIDE' : 'DHAKA')
-  );
+  const [shippingZone, setShippingZone] = useState(() => {
+    const def = funnel?.checkout?.defaultShippingZone;
+    return def === 'OUTSIDE' || def === 'DHAKA' ? def : '';
+  });
   useEffect(() => {
-    if (funnel?.checkout?.defaultShippingZone === 'OUTSIDE' || funnel?.checkout?.defaultShippingZone === 'DHAKA') {
-      setShippingZone(funnel.checkout.defaultShippingZone);
+    const def = funnel?.checkout?.defaultShippingZone;
+    if (def === 'OUTSIDE' || def === 'DHAKA') {
+      setShippingZone(def);
+    } else if (def === 'NONE') {
+      setShippingZone('');
     }
   }, [funnel?.checkout?.defaultShippingZone]);
   const [paymentMethod, setPaymentMethod] = useState(
@@ -85,11 +90,22 @@ export function FunnelCheckoutWidget({
     phone: '',
     email: '',
     street: '',
-    city: 'Dhaka',
+    city: '',
     notes: '',
     couponCode: '',
   });
   const [formErrors, setFormErrors] = useState({});
+
+  // Auto-detect Dhaka vs Outside Dhaka as customer types street address or city
+  useEffect(() => {
+    const detected = detectShippingZoneFromAddress(formValues.street, formValues.city);
+    if (!detected) return;
+    setShippingZone((prev) => (prev === detected.zone ? prev : detected.zone));
+    setFormValues((prev) =>
+      prev.city === detected.city ? prev : { ...prev, city: detected.city }
+    );
+    setFormErrors((prev) => (prev.shippingZone ? { ...prev, shippingZone: undefined } : prev));
+  }, [formValues.street, formValues.city]);
 
   // Sync selected package & pre-checked bumps when funnel data loads or updates inside builder
   useEffect(() => {
@@ -146,7 +162,10 @@ export function FunnelCheckoutWidget({
         base.outsideDhakaShippingFee ?? standardMethod?.feeOutside ?? 120
       ),
       freeShippingAbove: Number(base.freeShippingAbove ?? standardMethod?.freeAbove ?? 0),
-      defaultShippingZone: base.defaultShippingZone === 'OUTSIDE' ? 'OUTSIDE' : 'DHAKA',
+      defaultShippingZone:
+        base.defaultShippingZone === 'OUTSIDE' || base.defaultShippingZone === 'DHAKA'
+          ? base.defaultShippingZone
+          : 'NONE',
       dhakaLabel: base.dhakaLabel || 'Dhaka City',
       outsideDhakaLabel: base.outsideDhakaLabel || 'Outside Dhaka',
       fields: base.fields || {},
@@ -186,7 +205,7 @@ export function FunnelCheckoutWidget({
     Boolean(effectiveSelectedPkg?.freeShipping) ||
     (checkoutCfg.freeShippingAbove > 0 && orderSubtotal >= checkoutCfg.freeShippingAbove);
 
-  const shippingFee = freeShippingUnlocked
+  const shippingFee = freeShippingUnlocked || !shippingZone
     ? 0
     : shippingZone === 'DHAKA'
     ? checkoutCfg.dhakaShippingFee
@@ -224,8 +243,11 @@ export function FunnelCheckoutWidget({
           city: c.city || prev.city,
           couponCode: rec.couponCode || prev.couponCode,
         }));
-        if (c.city && c.city.toLowerCase() !== 'dhaka') {
-          setShippingZone('OUTSIDE_DHAKA');
+        const detectedRec = detectShippingZoneFromAddress(c.street || '', c.city || '');
+        if (detectedRec) {
+          setShippingZone(detectedRec.zone);
+        } else if (c.city && c.city.toLowerCase() !== 'dhaka') {
+          setShippingZone('OUTSIDE');
         }
       })
       .catch(() => {});
@@ -278,7 +300,9 @@ export function FunnelCheckoutWidget({
           phone: formValues.phone,
           email: formValues.email,
           street: formValues.street,
-          city: shippingZone === 'DHAKA' ? 'Dhaka' : formValues.city || 'Outside Dhaka',
+          city:
+            formValues.city ||
+            (shippingZone === 'DHAKA' ? 'Dhaka' : shippingZone === 'OUTSIDE' ? 'Outside Dhaka' : ''),
         },
         items,
         subtotal: orderSubtotal,
@@ -372,6 +396,11 @@ export function FunnelCheckoutWidget({
     if (!formValues.street || formValues.street.trim().length < 4) {
       nextErrors.street = 'Please enter your full delivery address';
     }
+    const detectedOnSubmit = detectShippingZoneFromAddress(formValues.street, formValues.city);
+    const resolvedZone = shippingZone || detectedOnSubmit?.zone || '';
+    if (!resolvedZone) {
+      nextErrors.shippingZone = 'Please select your delivery area (Inside Dhaka or Outside Dhaka)';
+    }
     setFormErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
 
@@ -383,12 +412,16 @@ export function FunnelCheckoutWidget({
     }
 
     const normalizedPhone = normalizeBdPhone(formValues.phone);
+    const resolvedCity =
+      detectedOnSubmit?.city ||
+      formValues.city?.trim() ||
+      (resolvedZone === 'DHAKA' ? 'Dhaka' : 'Outside Dhaka');
 
     onSubmitOrder?.({
       packageId: effectiveSelectedPkg.id,
       packageQuantity,
       bumpIds: activeBumpIds,
-      shippingZone,
+      shippingZone: resolvedZone,
       paymentMethod: effectivePaymentMethod,
       couponCode: formValues.couponCode?.trim() || null,
       shippingAddress: {
@@ -396,7 +429,7 @@ export function FunnelCheckoutWidget({
         phone: normalizedPhone,
         email: formValues.email?.trim() || '',
         street: formValues.street.trim(),
-        city: shippingZone === 'DHAKA' ? 'Dhaka' : formValues.city?.trim() || 'Outside Dhaka',
+        city: resolvedCity,
       },
       notes: formValues.notes?.trim() || '',
     });

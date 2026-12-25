@@ -19,7 +19,7 @@ export const createOrderSchema = z.object({
         }),
       email: z.string().trim().email('Valid email is required').optional().or(z.literal('')),
       street: z.string().trim().min(4, 'Street address is required'),
-      city: z.string().trim().optional().default('Dhaka'),
+      city: z.string().trim().optional().default(''),
       postalCode: z.string().trim().optional(),
       country: z.string().trim().optional(),
       customFields: z.record(z.string(), z.any()).optional(),

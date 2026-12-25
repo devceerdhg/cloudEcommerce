@@ -1441,7 +1441,7 @@ export function FunnelCommerceModal({
                       Default Delivery Area
                     </label>
                     <select
-                      value={form.checkout?.defaultShippingZone || 'DHAKA'}
+                      value={form.checkout?.defaultShippingZone || 'NONE'}
                       onChange={(e) =>
                         setForm((p) => ({
                           ...p,
@@ -1450,6 +1450,7 @@ export function FunnelCommerceModal({
                       }
                       className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs"
                     >
+                      <option value="NONE">No Default (Customer Must Select)</option>
                       <option value="DHAKA">Inside Dhaka (Default)</option>
                       <option value="OUTSIDE">Outside Dhaka (Default)</option>
                     </select>

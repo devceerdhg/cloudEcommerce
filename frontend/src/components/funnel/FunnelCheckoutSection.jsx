@@ -326,6 +326,9 @@ export function FunnelCheckoutSection({
             </span>
           </button>
         </div>
+        {formErrors.shippingZone && (
+          <p className="mt-1.5 text-xs font-medium text-rose-500">{formErrors.shippingZone}</p>
+        )}
       </div>
 
       <div className="grid gap-3.5 sm:grid-cols-2">

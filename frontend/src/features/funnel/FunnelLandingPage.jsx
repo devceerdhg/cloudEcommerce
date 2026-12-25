@@ -152,7 +152,7 @@ export function FunnelLandingPage() {
           fullName: payload.shippingAddress.fullName,
           phone: payload.shippingAddress.phone,
           email: payload.shippingAddress.email || '',
-          city: payload.shippingAddress.city || 'Dhaka',
+          city: payload.shippingAddress.city || '',
         },
       });
 
