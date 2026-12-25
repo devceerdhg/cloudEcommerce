@@ -37,7 +37,7 @@ router.post(
       throw new ApiError(400, 'Enter a valid Bangladeshi mobile number');
     }
 
-    const product = await Product.findById(productId).select('name slug stock').lean();
+    const product = await Product.findById(productId).select('title slug totalStock').lean();
     if (!product) throw new ApiError(404, 'Product not found');
 
     const existing = await StockAlert.findOne({
@@ -70,7 +70,7 @@ router.get(
   requirePermission('products.view'),
   asyncHandler(async (_req, res) => {
     const alerts = await StockAlert.find({})
-      .populate('product', 'name slug stock sku')
+      .populate('product', 'title slug totalStock sku images')
       .sort({ createdAt: -1 })
       .limit(200)
       .lean();
@@ -83,7 +83,7 @@ router.post(
   protect,
   requirePermission('products.edit'),
   asyncHandler(async (req, res) => {
-    const product = await Product.findById(req.params.productId).select('name slug stock').lean();
+    const product = await Product.findById(req.params.productId).select('title slug totalStock').lean();
     if (!product) throw new ApiError(404, 'Product not found');
 
     const pending = await StockAlert.find({ product: product._id, status: 'PENDING' });
@@ -94,12 +94,12 @@ router.post(
       if (alert.email) {
         await sendAccountEmail(
           alert.email,
-          `${env.appName}: ${product.name} is back in stock!`,
-          `Good news! ${product.name} is back in stock.\n\nOrder now before it sells out again: ${link}`
+          `${env.appName}: ${product.title} is back in stock!`,
+          `Good news! ${product.title} is back in stock.\n\nOrder now before it sells out again: ${link}`
         ).catch(() => {});
       }
       if (alert.phone) {
-        await sendAccountSms(alert.phone, `${env.appName}: "${product.name}" is back in stock! Shop now: ${link}`).catch(() => {});
+        await sendAccountSms(alert.phone, `${env.appName}: "${product.title}" is back in stock! Shop now: ${link}`).catch(() => {});
       }
       alert.status = 'NOTIFIED';
       alert.notifiedAt = new Date();

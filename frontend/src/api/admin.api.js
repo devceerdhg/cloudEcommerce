@@ -500,6 +500,92 @@ export const adminApi = {
     const { data } = await apiClient.post(`/purchases/${id}/pay`, payload);
     return data.data.purchase;
   },
+  markPurchaseOrdered: async (id) => {
+    const { data } = await apiClient.post(`/purchases/${id}/order`);
+    return data.data.purchase;
+  },
+  receivePurchaseGoods: async (id, payload) => {
+    const { data } = await apiClient.post(`/purchases/${id}/receive`, payload);
+    return data.data;
+  },
+  cancelPurchase: async (id) => {
+    const { data } = await apiClient.post(`/purchases/${id}/cancel`);
+    return data.data.purchase;
+  },
+
+  // Warehouses, Stock Matrix, Transfers, Ledger & Smart Restock
+  getWarehouses: async () => {
+    const { data } = await apiClient.get('/warehouses');
+    return data.data;
+  },
+  createWarehouse: async (payload) => {
+    const { data } = await apiClient.post('/warehouses', payload);
+    return data.data.warehouse;
+  },
+  updateWarehouse: async (id, payload) => {
+    const { data } = await apiClient.patch(`/warehouses/${id}`, payload);
+    return data.data.warehouse;
+  },
+  getWarehouseStock: async (params = {}) => {
+    const clean = Object.fromEntries(
+      Object.entries(params).filter(([, v]) => v !== '' && v !== undefined && v !== null)
+    );
+    const { data } = await apiClient.get('/warehouses/stock', { params: clean });
+    return data.data;
+  },
+  adjustWarehouseStock: async (payload) => {
+    const { data } = await apiClient.post('/warehouses/stock/adjust', payload);
+    return data.data;
+  },
+  submitStocktake: async (payload) => {
+    const { data } = await apiClient.post('/warehouses/stocktake', payload);
+    return data.data;
+  },
+  getStockMovements: async (params = {}) => {
+    const clean = Object.fromEntries(
+      Object.entries(params).filter(([, v]) => v !== '' && v !== undefined && v !== null)
+    );
+    const { data } = await apiClient.get('/warehouses/movements', { params: clean });
+    return data.data;
+  },
+  getRestockSuggestions: async (params = {}) => {
+    const clean = Object.fromEntries(
+      Object.entries(params).filter(([, v]) => v !== '' && v !== undefined && v !== null)
+    );
+    const { data } = await apiClient.get('/warehouses/restock-suggestions', { params: clean });
+    return data.data;
+  },
+  createRestockDraftPo: async (payload) => {
+    const { data } = await apiClient.post('/warehouses/restock-draft-po', payload);
+    return data.data;
+  },
+  getStockTransfers: async (params = {}) => {
+    const clean = Object.fromEntries(
+      Object.entries(params).filter(([, v]) => v !== '' && v !== undefined && v !== null)
+    );
+    const { data } = await apiClient.get('/warehouses/transfers', { params: clean });
+    return data.data.transfers;
+  },
+  createStockTransfer: async (payload) => {
+    const { data } = await apiClient.post('/warehouses/transfers', payload);
+    return data.data.transfer;
+  },
+  dispatchStockTransfer: async (id, payload = {}) => {
+    const { data } = await apiClient.post(`/warehouses/transfers/${id}/dispatch`, payload);
+    return data.data.transfer;
+  },
+  receiveStockTransfer: async (id, payload = {}) => {
+    const { data } = await apiClient.post(`/warehouses/transfers/${id}/receive`, payload);
+    return data.data.transfer;
+  },
+  getStockAlertsAdmin: async () => {
+    const { data } = await apiClient.get('/stock-alerts/admin');
+    return data.data.alerts || [];
+  },
+  notifyStockAlerts: async (productId) => {
+    const { data } = await apiClient.post(`/stock-alerts/admin/notify/${productId}`);
+    return data.data;
+  },
 
   // CMS: Pages, Posts/Updates & Navigation Menus
   getPublicCmsBootstrap: async () => {

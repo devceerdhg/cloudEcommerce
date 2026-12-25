@@ -58,10 +58,49 @@ export function SupplierPurchasePanel({ accounts = [] }) {
   const totalPayable = supData?.totalPayable || 0;
   const products = productsData?.products || productsData || [];
 
+  const { data: whData } = useQuery({
+    queryKey: ['admin', 'warehouses'],
+    queryFn: () => adminApi.getWarehouses(),
+  });
+  const warehouses = whData?.warehouses || [];
+
   const invalidateAll = () => {
     queryClient.invalidateQueries({ queryKey: ['purchases'] });
     queryClient.invalidateQueries({ queryKey: ['finance'] });
     queryClient.invalidateQueries({ queryKey: ['admin', 'products'] });
+    queryClient.invalidateQueries({ queryKey: ['admin', 'warehouses'] });
+    queryClient.invalidateQueries({ queryKey: ['admin', 'warehouse-stock'] });
+    queryClient.invalidateQueries({ queryKey: ['admin', 'restock-suggestions'] });
+  };
+
+  const handleMarkOrdered = async (poId) => {
+    try {
+      await adminApi.markPurchaseOrdered(poId);
+      toast.success('PO marked as Ordered — incoming stock updated!');
+      invalidateAll();
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to update PO');
+    }
+  };
+
+  const handleReceiveFull = async (po) => {
+    try {
+      const res = await adminApi.receivePurchaseGoods(po._id, {
+        items: (po.items || []).map((it) => ({
+          itemId: it._id,
+          goodQty: Math.max(0, Number(it.quantity || 0) - Number(it.receivedQty || 0) - Number(it.damagedQty || 0)),
+          damagedQty: 0,
+        })),
+      });
+      toast.success(
+        res.pendingAlertCount > 0
+          ? `GRN received! ${res.pendingAlertCount} customer(s) waiting for Back-in-Stock alert.`
+          : 'GRN received — stock & WAC cost updated!'
+      );
+      invalidateAll();
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to receive goods');
+    }
   };
 
   const handleCreateSupplier = async (e) => {
@@ -263,6 +302,21 @@ export function SupplierPurchasePanel({ accounts = [] }) {
                     </td>
                     <td className="px-5 py-3">
                       <span
+                        className={`mr-1.5 rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                          po.status === 'RECEIVED'
+                            ? 'bg-emerald-50 text-emerald-700'
+                            : po.status === 'ORDERED'
+                              ? 'bg-sky-50 text-sky-700'
+                              : po.status === 'PARTIALLY_RECEIVED'
+                                ? 'bg-amber-50 text-amber-800'
+                                : po.status === 'CANCELLED'
+                                  ? 'bg-rose-50 text-rose-700'
+                                  : 'bg-slate-100 text-slate-600'
+                        }`}
+                      >
+                        {po.status || 'RECEIVED'}
+                      </span>
+                      <span
                         className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
                           po.paymentStatus === 'PAID'
                             ? 'bg-emerald-50 text-emerald-700'
@@ -275,23 +329,43 @@ export function SupplierPurchasePanel({ accounts = [] }) {
                       </span>
                     </td>
                     <td className="px-5 py-3 text-right">
-                      {po.dueAmount > 0 && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setDueModalPo(po);
-                            setDueForm({
-                              amount: String(po.dueAmount),
-                              accountId: accounts[0]?._id || '',
-                              paymentMethod: 'BANK',
-                              notes: '',
-                            });
-                          }}
-                          className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-emerald-700"
-                        >
-                          <Wallet className="h-3 w-3" /> Pay Due
-                        </button>
-                      )}
+                      <div className="inline-flex flex-wrap justify-end gap-1.5">
+                        {po.status === 'DRAFT' && (
+                          <button
+                            type="button"
+                            onClick={() => handleMarkOrdered(po._id)}
+                            className="inline-flex items-center gap-1 rounded-lg bg-sky-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-sky-700"
+                          >
+                            Mark Ordered
+                          </button>
+                        )}
+                        {['ORDERED', 'PARTIALLY_RECEIVED'].includes(po.status) && (
+                          <button
+                            type="button"
+                            onClick={() => handleReceiveFull(po)}
+                            className="inline-flex items-center gap-1 rounded-lg bg-indigo-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-indigo-700"
+                          >
+                            Receive GRN
+                          </button>
+                        )}
+                        {po.dueAmount > 0 && po.status !== 'DRAFT' && po.status !== 'CANCELLED' && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setDueModalPo(po);
+                              setDueForm({
+                                amount: String(po.dueAmount),
+                                accountId: accounts[0]?._id || '',
+                                paymentMethod: 'BANK',
+                                notes: '',
+                              });
+                            }}
+                            className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-emerald-700"
+                          >
+                            <Wallet className="h-3 w-3" /> Pay Due
+                          </button>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 ))
@@ -389,6 +463,39 @@ export function SupplierPurchasePanel({ accounts = [] }) {
                     value={poForm.date}
                     onChange={(v) => setPoForm((p) => ({ ...p, date: v }))}
                   />
+                </div>
+                <div>
+                  <label className="mb-1 block font-semibold text-slate-700">Target Warehouse</label>
+                  <CustomSelect
+                    value={poForm.warehouseId || ''}
+                    onChange={(v) => setPoForm((p) => ({ ...p, warehouseId: v }))}
+                    options={[
+                      { value: '', label: 'Default Warehouse' },
+                      ...warehouses.map((w) => ({ value: w._id, label: `${w.name} (${w.code})` })),
+                    ]}
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block font-semibold text-slate-700">PO Status &amp; Cost Method</label>
+                  <div className="grid grid-cols-2 gap-2">
+                    <CustomSelect
+                      value={poForm.status || 'RECEIVED'}
+                      onChange={(v) => setPoForm((p) => ({ ...p, status: v }))}
+                      options={[
+                        { value: 'RECEIVED', label: 'Receive Now' },
+                        { value: 'ORDERED', label: 'Ordered (Incoming)' },
+                        { value: 'DRAFT', label: 'Save Draft' },
+                      ]}
+                    />
+                    <CustomSelect
+                      value={poForm.costMethod || 'WAC'}
+                      onChange={(v) => setPoForm((p) => ({ ...p, costMethod: v }))}
+                      options={[
+                        { value: 'WAC', label: 'WAC Avg Cost' },
+                        { value: 'REPLACE_LATEST', label: 'Latest Cost' },
+                      ]}
+                    />
+                  </div>
                 </div>
               </div>
 

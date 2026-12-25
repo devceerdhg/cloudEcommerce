@@ -61,8 +61,8 @@ router.get(
         .lean(),
       PurchaseOrder.find({ dueAmount: { $gt: 0 } })
         .populate('supplierId', 'name companyName phone')
-        .select('poNumber supplierId totalAmount paidAmount dueAmount paymentStatus purchaseDate')
-        .sort({ purchaseDate: -1 })
+        .select('purchaseNumber supplierId totalAmount paidAmount dueAmount paymentStatus date')
+        .sort({ date: -1 })
         .limit(50)
         .lean(),
     ]);

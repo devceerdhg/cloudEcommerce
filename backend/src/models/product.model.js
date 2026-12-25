@@ -28,7 +28,11 @@ const productVariantSchema = new mongoose.Schema(
     imageUrl: { type: String, trim: true, default: '' },
     attributes: [variantAttributeSchema],
     sku: { type: String, required: true, trim: true },
+    barcode: { type: String, trim: true, default: '' },
     priceOverride: { type: Number, min: 0, default: null },
+    costPrice: { type: Number, min: 0, default: null },
+    lowStockThreshold: { type: Number, min: 0, default: null },
+    reorderPoint: { type: Number, min: 0, default: null },
     stock: { type: Number, required: true, min: 0, default: 0 },
   },
   { _id: true }
@@ -120,6 +124,31 @@ const productSchema = new mongoose.Schema(
       default: 0,
     },
     lowStockThreshold: {
+      type: Number,
+      min: 0,
+      default: 5,
+    },
+    defaultSupplierId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Supplier',
+      default: null,
+    },
+    leadTimeDays: {
+      type: Number,
+      min: 1,
+      default: 7,
+    },
+    reorderPoint: {
+      type: Number,
+      min: 0,
+      default: null,
+    },
+    reorderQty: {
+      type: Number,
+      min: 0,
+      default: null,
+    },
+    safetyStockDays: {
       type: Number,
       min: 0,
       default: 5,
