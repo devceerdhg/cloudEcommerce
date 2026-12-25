@@ -15,6 +15,20 @@ const COURIER_COST_PER_ORDER = 85;
 
 const NOT_CANCELLED = { orderStatus: { $ne: 'CANCELLED' } };
 
+function toDhakaDateKey(dt) {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: TZ,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(dt);
+}
+
+function getDhakaTodayStartUtc() {
+  const key = toDhakaDateKey(new Date());
+  return new Date(`${key}T00:00:00+06:00`);
+}
+
 function resolveAnalyticsWindow(query = {}, fallbackKey = '7d') {
   const rawFrom = String(query.dateFrom || '').trim();
   const rawTo = String(query.dateTo || '').trim();
@@ -29,7 +43,12 @@ function resolveAnalyticsWindow(query = {}, fallbackKey = '7d') {
       let endDate = validTo || new Date();
       let startDate = validFrom || new Date(endDate.getTime() - 29 * DAY_MS);
       if (startDate.getTime() >= endDate.getTime()) {
-        endDate = new Date(startDate.getTime() + 60 * 1000);
+        // Expand to the full day in Asia/Dhaka rather than collapsing to 60 seconds
+        const dayKey = toDhakaDateKey(startDate);
+        endDate = new Date(`${dayKey}T23:59:59.999+06:00`);
+        if (startDate.getTime() >= endDate.getTime()) {
+          endDate = new Date(startDate.getTime() + DAY_MS - 1);
+        }
       }
       // Make endDate inclusive of the chosen minute/millisecond for $lt queries
       const endExclusive = new Date(endDate.getTime() + 1);
@@ -51,8 +70,7 @@ function resolveAnalyticsWindow(query = {}, fallbackKey = '7d') {
 
   const rangeKey = RANGE_DAYS[query.range] ? query.range : fallbackKey;
   const days = RANGE_DAYS[rangeKey];
-  const todayStart = new Date();
-  todayStart.setUTCHours(0, 0, 0, 0);
+  const todayStart = getDhakaTodayStartUtc();
   const startDate = new Date(todayStart.getTime() - (days - 1) * DAY_MS);
   const endDate = new Date(todayStart.getTime() + DAY_MS);
   const prevStart = new Date(startDate.getTime() - days * DAY_MS);
@@ -104,8 +122,7 @@ export const getAdminAnalytics = asyncHandler(async (req, res) => {
   const { rangeKey, cacheKey, startDate, endDate, prevStart, days } = resolveAnalyticsWindow(req.query, '7d');
   const payload = await cached(`analytics:${cacheKey}`, 30 * 1000, async () => {
   const now = new Date();
-  const todayStart = new Date();
-  todayStart.setUTCHours(0, 0, 0, 0);
+  const todayStart = getDhakaTodayStartUtc();
 
   const rangeMatch = { createdAt: { $gte: startDate, $lt: endDate } };
   const staleCartBefore = new Date(now.getTime() - 60 * 60 * 1000);
@@ -161,7 +178,7 @@ export const getAdminAnalytics = asyncHandler(async (req, res) => {
       { $match: { ...rangeMatch, ...NOT_CANCELLED } },
       {
         $group: {
-          _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt' } },
+          _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt', timezone: TZ } },
           revenue: { $sum: '$totalAmount' },
           orders: { $sum: 1 },
         },
@@ -372,16 +389,18 @@ export const getAdminAnalytics = asyncHandler(async (req, res) => {
     ]),
   ]);
 
-  // --- Daily series (zero-filled) ---
+  // --- Daily series (zero-filled in Asia/Dhaka timezone) ---
   const seriesMap = new Map(dailySeriesRaw.map((d) => [d._id, d]));
   const revenueSeries = [];
+  const startKey = toDhakaDateKey(startDate);
+  const seriesStartUtc = new Date(`${startKey}T00:00:00+06:00`);
   for (let i = 0; i < days; i++) {
-    const dt = new Date(startDate.getTime() + i * DAY_MS);
-    const key = dt.toISOString().slice(0, 10);
+    const dt = new Date(seriesStartUtc.getTime() + i * DAY_MS);
+    const key = toDhakaDateKey(dt);
     const entry = seriesMap.get(key);
     revenueSeries.push({
       date: key,
-      label: dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }),
+      label: dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: TZ }),
       revenue: entry?.revenue || 0,
       orders: entry?.orders || 0,
     });

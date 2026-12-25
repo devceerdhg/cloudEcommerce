@@ -161,7 +161,7 @@ export function AdminAnalyticsPage() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `sales-report-${range}.csv`;
+    a.download = `sales-report-${String(dateFrom || 'custom').slice(0, 10)}-to-${String(dateTo || 'now').slice(0, 10)}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   };
