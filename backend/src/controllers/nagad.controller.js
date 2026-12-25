@@ -80,28 +80,71 @@ export const nagadCallback = asyncHandler(async (req, res) => {
     return res.redirect(`${env.clientUrl}/order-success/${order.orderNumber}?payment=paid&token=${signOrderAccessToken(order.orderNumber)}`);
   }
 
+  let verifyData = null;
+
   if (String(status || '').toLowerCase() !== 'success') {
     const kind = String(status || '').toLowerCase() === 'cancelled' ? 'CANCELLED' : 'FAILED';
-    if (payment.status === 'INITIATED') {
-      await Payment.updateOne({ _id: payment._id, status: 'INITIATED' }, { $set: { status: kind, rawResponse: req.query } });
-      if (order.orderStatus !== 'CANCELLED') {
-        order.paymentStatus = kind;
-        order.orderStatus = 'CANCELLED';
-        order.statusHistory.push({ status: 'CANCELLED', note: `Nagad payment ${kind.toLowerCase()}` });
-        await order.save();
-        await restoreStock(order.items);
-      }
+    const verified = await verifyNagadPayment(String(paymentRefId)).catch(() => null);
+
+    if (!verified) {
+      logSystemActivity({
+        actorName: 'Nagad Gateway',
+        action: 'order.payment_cancel_unverified',
+        category: 'order',
+        entityType: 'payment',
+        entityId: payment._id,
+        entityLabel: payment.transactionId,
+        summary: `Ignored unverified Nagad ${kind.toLowerCase()} callback for order ${order.orderNumber} (gateway unreachable)`,
+      });
+      return res.redirect(
+        `${env.clientUrl}/payment/status?status=failed&reason=unverified&order=${order.orderNumber}`
+      );
     }
-    return res.redirect(
-      `${env.clientUrl}/payment/status?status=${kind === 'CANCELLED' ? 'cancelled' : 'failed'}&order=${order.orderNumber}`
-    );
+
+    const remoteStatus = String(verified.status || '');
+    if (remoteStatus === 'Success') {
+      // Gateway reports Success despite cancel/failure query param — fall through to server-verified paid flow.
+      verifyData = verified;
+    } else if (['Cancelled', 'Failed', 'Aborted', 'Expired', 'Declined', 'Invalid'].includes(remoteStatus)) {
+      if (payment.status === 'INITIATED') {
+        await Payment.updateOne(
+          { _id: payment._id, status: 'INITIATED' },
+          { $set: { status: kind, rawResponse: { query: req.query, verified } } }
+        );
+        const otherActive = await Payment.exists({
+          order: order._id,
+          _id: { $ne: payment._id },
+          status: { $in: ['INITIATED', 'VALIDATED'] },
+          createdAt: { $gt: payment.createdAt },
+        });
+        if (!otherActive && order.orderStatus !== 'CANCELLED') {
+          order.paymentStatus = kind;
+          order.orderStatus = 'CANCELLED';
+          order.statusHistory.push({
+            status: 'CANCELLED',
+            note: `Nagad payment ${kind.toLowerCase()} (verified with gateway)`,
+          });
+          await order.save();
+          await restoreStock(order.items);
+        }
+      }
+      return res.redirect(
+        `${env.clientUrl}/payment/status?status=${kind === 'CANCELLED' ? 'cancelled' : 'failed'}&order=${order.orderNumber}`
+      );
+    } else {
+      // Still non-terminal (e.g. Pending/OrderCreated/Ready) — do not cancel order so in-progress payments cannot be spoof-cancelled.
+      return res.redirect(
+        `${env.clientUrl}/payment/status?status=${kind === 'CANCELLED' ? 'cancelled' : 'failed'}&order=${order.orderNumber}`
+      );
+    }
   }
 
-  let verifyData;
-  try {
-    verifyData = await verifyNagadPayment(String(paymentRefId));
-  } catch {
-    return res.redirect(`${env.clientUrl}/payment/status?status=failed&reason=verification_unreachable&order=${order.orderNumber}`);
+  if (!verifyData) {
+    try {
+      verifyData = await verifyNagadPayment(String(paymentRefId));
+    } catch {
+      return res.redirect(`${env.clientUrl}/payment/status?status=failed&reason=verification_unreachable&order=${order.orderNumber}`);
+    }
   }
 
   const valid =

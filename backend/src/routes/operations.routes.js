@@ -3,6 +3,7 @@ import { BillStatement, TeamTask } from '../models/operations.model.js';
 import { Supplier } from '../models/supplier.model.js';
 import { PurchaseOrder } from '../models/purchaseOrder.model.js';
 import { User } from '../models/user.model.js';
+import { hasPermission } from '../config/permissions.js';
 import { createExpense } from '../services/finance.service.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { ApiResponse } from '../utils/ApiResponse.js';
@@ -258,14 +259,24 @@ router.delete(
 
 // ─── Team Tasks ─────────────────────────────────────────────────────────────
 
+const canManageAllTasks = (user) =>
+  user?.role === 'ADMIN' ||
+  hasPermission(user, 'tasks.manage_all') ||
+  hasPermission(user, 'users.manage');
+
 router.get(
   '/tasks',
+  requireAnyPermission('tasks.own', 'tasks.manage_all', 'users.manage'),
   asyncHandler(async (req, res) => {
     const { status = '', priority = '', assignedTo = '' } = req.query;
     const filter = {};
     if (status && ['TODO', 'IN_PROGRESS', 'DONE'].includes(status)) filter.status = status;
     if (priority && ['LOW', 'MEDIUM', 'HIGH', 'URGENT'].includes(priority)) filter.priority = priority;
-    if (assignedTo && /^[0-9a-fA-F]{24}$/.test(assignedTo)) filter.assignedTo = assignedTo;
+    if (canManageAllTasks(req.user)) {
+      if (assignedTo && /^[0-9a-fA-F]{24}$/.test(assignedTo)) filter.assignedTo = assignedTo;
+    } else {
+      filter.$or = [{ assignedTo: req.user._id }, { createdBy: req.user._id }];
+    }
 
     const tasks = await TeamTask.find(filter).sort({ createdAt: -1 }).lean();
     const summary = {
@@ -281,17 +292,23 @@ router.get(
 
 router.post(
   '/tasks',
+  requireAnyPermission('tasks.own', 'tasks.manage_all', 'users.manage'),
   asyncHandler(async (req, res) => {
     const body = req.body || {};
     if (!body.title?.trim()) throw new ApiError(400, 'Task title is required');
     let assignedName = '';
     let assignedTo = null;
-    if (body.assignedTo && /^[0-9a-fA-F]{24}$/.test(String(body.assignedTo))) {
-      const u = await User.findById(body.assignedTo).select('name email').lean();
-      if (u) {
-        assignedTo = u._id;
-        assignedName = u.name || u.email || '';
+    if (canManageAllTasks(req.user)) {
+      if (body.assignedTo && /^[0-9a-fA-F]{24}$/.test(String(body.assignedTo))) {
+        const u = await User.findById(body.assignedTo).select('name email').lean();
+        if (u) {
+          assignedTo = u._id;
+          assignedName = u.name || u.email || '';
+        }
       }
+    } else {
+      assignedTo = req.user._id;
+      assignedName = req.user.name || req.user.email || '';
     }
     const task = await TeamTask.create({
       title: body.title.trim(),
@@ -309,9 +326,17 @@ router.post(
 
 router.patch(
   '/tasks/:id',
+  requireAnyPermission('tasks.own', 'tasks.manage_all', 'users.manage'),
   asyncHandler(async (req, res) => {
     const task = await TeamTask.findById(req.params.id);
     if (!task) throw new ApiError(404, 'Task not found');
+    const isManager = canManageAllTasks(req.user);
+    if (!isManager) {
+      const uid = String(req.user._id);
+      if (String(task.assignedTo || '') !== uid && String(task.createdBy || '') !== uid) {
+        throw new ApiError(403, 'You can only update your own tasks');
+      }
+    }
     const body = req.body || {};
     if (body.title !== undefined) task.title = String(body.title).trim();
     if (body.description !== undefined) task.description = String(body.description).trim();
@@ -323,7 +348,7 @@ router.patch(
       task.completedAt = body.status === 'DONE' ? new Date() : null;
     }
     if (body.dueDate !== undefined) task.dueDate = body.dueDate ? new Date(body.dueDate) : null;
-    if (body.assignedTo !== undefined) {
+    if (body.assignedTo !== undefined && isManager) {
       if (body.assignedTo && /^[0-9a-fA-F]{24}$/.test(String(body.assignedTo))) {
         const u = await User.findById(body.assignedTo).select('name email').lean();
         task.assignedTo = u ? u._id : null;
@@ -340,9 +365,14 @@ router.patch(
 
 router.delete(
   '/tasks/:id',
+  requireAnyPermission('tasks.own', 'tasks.manage_all', 'users.manage'),
   asyncHandler(async (req, res) => {
-    const deleted = await TeamTask.findByIdAndDelete(req.params.id);
-    if (!deleted) throw new ApiError(404, 'Task not found');
+    const task = await TeamTask.findById(req.params.id);
+    if (!task) throw new ApiError(404, 'Task not found');
+    if (!canManageAllTasks(req.user) && String(task.createdBy || '') !== String(req.user._id)) {
+      throw new ApiError(403, 'You do not have permission to delete this task');
+    }
+    await task.deleteOne();
     return res.status(200).json(new ApiResponse(200, { deleted: true }, 'Task deleted'));
   })
 );

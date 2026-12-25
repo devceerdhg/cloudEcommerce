@@ -1,9 +1,8 @@
-import dns from 'dns/promises';
-import net from 'net';
 import mongoose from 'mongoose';
 import sharp from 'sharp';
 import { Product } from '../models/product.model.js';
 import { ApiError } from '../utils/ApiError.js';
+import { assertPublicHttpUrl } from '../utils/safeFetch.js';
 import { sanitizeRawHtmlDocument, sanitizeRawHtmlFragment } from '../utils/htmlSanitizer.js';
 import { getOmnichannelConfig } from './omnichannel.service.js';
 import { recordAiUsage } from './aiUsage.service.js';
@@ -317,65 +316,7 @@ export async function getAiCloneJob(jobId) {
   return doc;
 }
 
-/* ─────────────────────────── SSRF PROTECTION ─────────────────────────── */
-
-function isPrivateIp(ip) {
-  if (!ip) return true;
-  if (net.isIPv4(ip)) {
-    const parts = ip.split('.').map(Number);
-    if (parts[0] === 10) return true;
-    if (parts[0] === 127) return true;
-    if (parts[0] === 0) return true;
-    if (parts[0] === 169 && parts[1] === 254) return true;
-    if (parts[0] === 172 && parts[1] >= 16 && parts[1] <= 31) return true;
-    if (parts[0] === 192 && parts[1] === 168) return true;
-    if (parts[0] === 100 && parts[1] >= 64 && parts[1] <= 127) return true;
-    if (parts[0] >= 224) return true;
-    return false;
-  }
-  const lower = ip.toLowerCase();
-  if (lower === '::1' || lower === '::') return true;
-  if (lower.startsWith('fc') || lower.startsWith('fd') || lower.startsWith('fe80:')) return true;
-  if (lower.startsWith('::ffff:')) {
-    return isPrivateIp(lower.replace('::ffff:', ''));
-  }
-  return false;
-}
-
-async function assertPublicHttpUrl(rawUrl) {
-  let parsed;
-  try {
-    parsed = new URL(String(rawUrl || '').trim());
-  } catch {
-    throw new ApiError(400, 'Please enter a valid http/https URL');
-  }
-  if (!['http:', 'https:'].includes(parsed.protocol)) {
-    throw new ApiError(400, 'Only http:// and https:// URLs are supported');
-  }
-  const host = parsed.hostname.toLowerCase();
-  if (
-    host === 'localhost' ||
-    host.endsWith('.local') ||
-    host.endsWith('.internal') ||
-    host.endsWith('.localhost')
-  ) {
-    throw new ApiError(400, 'Private or local URLs are not allowed');
-  }
-  if (net.isIP(host)) {
-    if (isPrivateIp(host)) throw new ApiError(400, 'Private IP addresses are not allowed');
-    return parsed.toString();
-  }
-  let records;
-  try {
-    records = await dns.lookup(host, { all: true });
-  } catch {
-    throw new ApiError(400, `Could not resolve hostname "${host}"`);
-  }
-  if (!records?.length || records.some((r) => isPrivateIp(r.address))) {
-    throw new ApiError(400, 'Target URL resolves to a restricted network address');
-  }
-  return parsed.toString();
-}
+/* ─────────────────────────── SSRF PROTECTION (shared in ../utils/safeFetch.js) ─────────────────────────── */
 
 /* ─────────────────────────── EXTERNAL CSS + MODERN DOM EXTRACTOR ─────────────────────────── */
 

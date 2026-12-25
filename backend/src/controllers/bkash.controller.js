@@ -86,38 +86,75 @@ export const bkashCallback = asyncHandler(async (req, res) => {
     return res.redirect(`${env.clientUrl}/order-success/${order.orderNumber}?payment=paid&token=${signOrderAccessToken(order.orderNumber)}`);
   }
 
+  let txData = null;
+
   if (status !== 'success') {
     const kind = status === 'cancel' ? 'CANCELLED' : 'FAILED';
-    if (payment.status === 'INITIATED') {
-      await Payment.updateOne({ _id: payment._id, status: 'INITIATED' }, { $set: { status: kind, rawResponse: req.query } });
-      const otherActive = await Payment.exists({
-        order: order._id,
-        _id: { $ne: payment._id },
-        status: { $in: ['INITIATED', 'VALIDATED'] },
-        createdAt: { $gt: payment.createdAt },
+    const verified = await queryBkashPayment(String(paymentID)).catch(() => null);
+
+    if (!verified) {
+      logSystemActivity({
+        actorName: 'bKash Gateway',
+        action: 'order.payment_cancel_unverified',
+        category: 'order',
+        entityType: 'payment',
+        entityId: payment._id,
+        entityLabel: payment.transactionId,
+        summary: `Ignored unverified bKash ${kind.toLowerCase()} callback for order ${order.orderNumber} (gateway unreachable)`,
       });
-      if (!otherActive && order.orderStatus !== 'CANCELLED') {
-        order.paymentStatus = kind;
-        order.orderStatus = 'CANCELLED';
-        order.statusHistory.push({
-          status: 'CANCELLED',
-          note: kind === 'CANCELLED' ? 'bKash payment cancelled by customer' : 'bKash payment failed',
-        });
-        await order.save();
-        await restoreStock(order.items);
-      }
+      return res.redirect(
+        `${env.clientUrl}/payment/status?status=failed&reason=unverified&order=${order.orderNumber}`
+      );
     }
-    return res.redirect(
-      `${env.clientUrl}/payment/status?status=${kind === 'CANCELLED' ? 'cancelled' : 'failed'}&order=${order.orderNumber}`
-    );
+
+    const remoteStatus = String(verified.transactionStatus || '');
+    if (remoteStatus === 'Completed') {
+      // Gateway says Completed despite cancel/failure query param — fall through to server-verified paid flow.
+      txData = verified;
+    } else if (['Cancelled', 'Failed', 'Expired', 'Declined'].includes(remoteStatus)) {
+      if (payment.status === 'INITIATED') {
+        await Payment.updateOne(
+          { _id: payment._id, status: 'INITIATED' },
+          { $set: { status: kind, rawResponse: { query: req.query, verified } } }
+        );
+        const otherActive = await Payment.exists({
+          order: order._id,
+          _id: { $ne: payment._id },
+          status: { $in: ['INITIATED', 'VALIDATED'] },
+          createdAt: { $gt: payment.createdAt },
+        });
+        if (!otherActive && order.orderStatus !== 'CANCELLED') {
+          order.paymentStatus = kind;
+          order.orderStatus = 'CANCELLED';
+          order.statusHistory.push({
+            status: 'CANCELLED',
+            note:
+              kind === 'CANCELLED'
+                ? 'bKash payment cancelled (verified with gateway)'
+                : 'bKash payment failed (verified with gateway)',
+          });
+          await order.save();
+          await restoreStock(order.items);
+        }
+      }
+      return res.redirect(
+        `${env.clientUrl}/payment/status?status=${kind === 'CANCELLED' ? 'cancelled' : 'failed'}&order=${order.orderNumber}`
+      );
+    } else {
+      // Still non-terminal (e.g. Initiated) — do not cancel order so in-progress payments cannot be spoof-cancelled.
+      return res.redirect(
+        `${env.clientUrl}/payment/status?status=${kind === 'CANCELLED' ? 'cancelled' : 'failed'}&order=${order.orderNumber}`
+      );
+    }
   }
 
   // Server-to-server execute; fall back to query if execute timed out or already completed.
-  let txData;
-  try {
-    txData = await executeBkashPayment(String(paymentID));
-  } catch {
-    txData = await queryBkashPayment(String(paymentID)).catch(() => null);
+  if (!txData) {
+    try {
+      txData = await executeBkashPayment(String(paymentID));
+    } catch {
+      txData = await queryBkashPayment(String(paymentID)).catch(() => null);
+    }
   }
 
   const valid =

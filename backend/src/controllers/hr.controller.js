@@ -19,8 +19,14 @@ import {
   updatePayroll,
   upsertSalaryProfile,
 } from '../services/hr.service.js';
+import { hasPermission } from '../config/permissions.js';
 import { ApiResponse } from '../utils/ApiResponse.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
+
+const canManageAttendance = (user) =>
+  user?.role === 'ADMIN' ||
+  hasPermission(user, 'hr.attendance_manage') ||
+  hasPermission(user, 'users.manage');
 
 export const getMyTodayHandler = asyncHandler(async (req, res) => {
   const data = await getMyTodayAttendance(req.user._id);
@@ -28,7 +34,8 @@ export const getMyTodayHandler = asyncHandler(async (req, res) => {
 });
 
 export const checkInHandler = asyncHandler(async (req, res) => {
-  const targetStaffId = req.body?.staffId || req.user._id;
+  const targetStaffId =
+    canManageAttendance(req.user) && req.body?.staffId ? req.body.staffId : req.user._id;
   const record = await checkInStaff(
     { staffId: targetStaffId, dateKey: req.body?.dateKey, notes: req.body?.notes },
     req.user
@@ -37,7 +44,8 @@ export const checkInHandler = asyncHandler(async (req, res) => {
 });
 
 export const checkOutHandler = asyncHandler(async (req, res) => {
-  const targetStaffId = req.body?.staffId || req.user._id;
+  const targetStaffId =
+    canManageAttendance(req.user) && req.body?.staffId ? req.body.staffId : req.user._id;
   const record = await checkOutStaff({
     staffId: targetStaffId,
     dateKey: req.body?.dateKey,
@@ -52,14 +60,15 @@ export const markAttendanceHandler = asyncHandler(async (req, res) => {
 });
 
 export const listAttendanceHandler = asyncHandler(async (req, res) => {
-  const data = await listAttendance(req.query);
+  const query = canManageAttendance(req.user)
+    ? req.query
+    : { ...req.query, staffId: req.user._id };
+  const data = await listAttendance(query);
   return res.status(200).json(new ApiResponse(200, data, 'Attendance records fetched'));
 });
 
 export const listLeavesHandler = asyncHandler(async (req, res) => {
-  const isAdminOrManager =
-    req.user.role === 'ADMIN' || (req.user.permissions || []).includes('users.manage');
-  const query = isAdminOrManager
+  const query = canManageAttendance(req.user)
     ? req.query
     : { ...req.query, staffId: req.user._id };
   const leaves = await listLeaves(query);
@@ -67,7 +76,9 @@ export const listLeavesHandler = asyncHandler(async (req, res) => {
 });
 
 export const createLeaveHandler = asyncHandler(async (req, res) => {
-  const leave = await createLeave(req.body, req.user);
+  const targetStaffId =
+    canManageAttendance(req.user) && req.body?.staffId ? req.body.staffId : req.user._id;
+  const leave = await createLeave({ ...req.body, staffId: targetStaffId }, req.user);
   return res.status(201).json(new ApiResponse(201, { leave }, 'Leave request submitted'));
 });
 

@@ -701,6 +701,7 @@ export function FloatingSupportWidget() {
     try {
       const prepared = await compressImageBeforeUpload(file);
       const formData = new FormData();
+      formData.append('sessionId', getOrCreateChatSessionId());
       formData.append('file', prepared);
       const { data } = await apiClient.post('/inbox/webchat/upload', formData, {
         headers: { 'Content-Type': 'multipart/form-data' },
@@ -720,7 +721,7 @@ export function FloatingSupportWidget() {
         {
           id: `err-${Date.now()}`,
           sender: 'bot',
-          text: 'Could not upload that file. Please try an image (JPG, PNG, WebP) or PDF under 5MB.',
+          text: 'Could not upload that file. Please try an image (JPG, PNG, WebP, GIF) under 5MB.',
         },
       ]);
     } finally {
@@ -1185,7 +1186,7 @@ export function FloatingSupportWidget() {
             <input
               ref={fileInputRef}
               type="file"
-              accept="image/*,.pdf"
+              accept="image/jpeg,image/png,image/webp,image/gif"
               onChange={handleFileChange}
               className="hidden"
             />

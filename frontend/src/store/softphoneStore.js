@@ -186,6 +186,10 @@ export const useSoftphoneStore = create((set, get) => ({
 
       uaInstance.start();
     } catch (err) {
+      if (err?.response?.status === 403 || err?.response?.status === 401) {
+        set({ pbxConfig: null, regStatus: 'SIMULATOR', regError: '' });
+        return;
+      }
       set({
         regStatus: 'SIMULATOR',
         regError: err?.message || 'Unable to initialize SIP',

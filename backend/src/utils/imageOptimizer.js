@@ -5,6 +5,7 @@ import { Product } from '../models/product.model.js';
 import { StoreConfig } from '../models/storeConfig.model.js';
 import { User } from '../models/user.model.js';
 import { deleteObject, saveObject, UPLOAD_DIR } from '../services/storage.service.js';
+import { safeFetch } from './safeFetch.js';
 
 export { UPLOAD_DIR };
 
@@ -72,29 +73,28 @@ export async function downloadAndOptimizeToWebp(rawUrl, options = {}) {
   const normalized = normalizeExternalImageUrl(rawUrl);
   const targetUrl = normalized.directUrl || rawUrl;
 
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 15000);
-  try {
-    const response = await fetch(targetUrl, {
-      signal: controller.signal,
-      headers: { 'User-Agent': 'ShopBD-MediaOptimizer/1.0' },
-    });
-    if (!response.ok) {
-      throw new Error(`HTTP ${response.status}`);
-    }
-    const contentType = response.headers.get('content-type') || '';
-    if (!contentType.startsWith('image/')) {
-      throw new Error(`URL did not return an image (${contentType || 'unknown'})`);
-    }
-    const arrayBuffer = await response.arrayBuffer();
-    const buffer = Buffer.from(arrayBuffer);
-    if (buffer.length > 10 * 1024 * 1024) {
-      throw new Error('Remote image exceeds 10MB download limit');
-    }
-    return await optimizeBufferToWebp(buffer, options);
-  } finally {
-    clearTimeout(timeout);
+  const response = await safeFetch(
+    targetUrl,
+    { headers: { 'User-Agent': 'ShopBD-MediaOptimizer/1.0' } },
+    { maxRedirects: 4, timeoutMs: 15000 }
+  );
+  if (!response.ok) {
+    throw new Error(`HTTP ${response.status}`);
   }
+  const contentLength = Number(response.headers.get('content-length') || 0);
+  if (contentLength > 10 * 1024 * 1024) {
+    throw new Error('Remote image exceeds 10MB download limit');
+  }
+  const contentType = response.headers.get('content-type') || '';
+  if (!contentType.startsWith('image/')) {
+    throw new Error(`URL did not return an image (${contentType || 'unknown'})`);
+  }
+  const arrayBuffer = await response.arrayBuffer();
+  const buffer = Buffer.from(arrayBuffer);
+  if (buffer.length > 10 * 1024 * 1024) {
+    throw new Error('Remote image exceeds 10MB download limit');
+  }
+  return await optimizeBufferToWebp(buffer, options);
 }
 
 /**

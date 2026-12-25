@@ -4,6 +4,7 @@ import { Category } from '../models/category.model.js';
 import { Product } from '../models/product.model.js';
 import { Order } from '../models/order.model.js';
 import { downloadAndOptimizeToWebp } from '../utils/imageOptimizer.js';
+import { safeFetch } from '../utils/safeFetch.js';
 import { invalidate } from '../utils/memoryCache.js';
 import { ApiError } from '../utils/ApiError.js';
 import { ApiResponse } from '../utils/ApiResponse.js';
@@ -41,8 +42,6 @@ function buildAuthContext(credentials) {
 }
 
 async function wpFetch(siteUrl, endpoint, authCtx) {
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 25000);
   try {
     const url = new URL(`${siteUrl}${endpoint}`);
     if (authCtx.queryParams && url.protocol === 'https:') {
@@ -50,14 +49,17 @@ async function wpFetch(siteUrl, endpoint, authCtx) {
       url.searchParams.set('consumer_secret', authCtx.queryParams.consumer_secret);
     }
 
-    const res = await fetch(url.toString(), {
-      signal: controller.signal,
-      headers: {
-        Authorization: authCtx.header,
-        Accept: 'application/json',
-        'User-Agent': 'ShopBD-WordPressSync/2.0',
+    const res = await safeFetch(
+      url.toString(),
+      {
+        headers: {
+          Authorization: authCtx.header,
+          Accept: 'application/json',
+          'User-Agent': 'ShopBD-WordPressSync/2.0',
+        },
       },
-    });
+      { maxRedirects: 3, timeoutMs: 25000 }
+    );
 
     if (!res.ok) {
       const text = await res.text().catch(() => '');
@@ -81,8 +83,6 @@ async function wpFetch(siteUrl, endpoint, authCtx) {
   } catch (err) {
     if (err instanceof ApiError) throw err;
     throw new ApiError(400, `Failed to connect to WordPress site: ${err.message}`);
-  } finally {
-    clearTimeout(timeout);
   }
 }
 

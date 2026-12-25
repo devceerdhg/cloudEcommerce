@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import rateLimit from 'express-rate-limit';
 import {
   createCallLog,
   getConversationMessages,
@@ -28,12 +29,24 @@ import {
 import {
   optionalProtect,
   protect,
+  requireAnyPermission,
   requirePermission,
   requireStaff,
 } from '../middlewares/auth.middleware.js';
 import { uploadMemory } from '../middlewares/upload.middleware.js';
 
 const router = Router();
+
+const webchatUploadLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: 'Too many file uploads. Please wait a few minutes and try again.',
+  },
+});
 
 // Public Meta Webhook endpoints (WhatsApp Cloud API & Facebook Messenger)
 router.get('/webhooks/meta', verifyMetaWebhook);
@@ -43,7 +56,7 @@ router.post('/webhooks/meta', receiveMetaWebhook);
 router.get('/webchat/history', getWebchatHistory);
 router.post('/webchat/nudge', optionalProtect, logWebchatNudge);
 router.post('/webchat/message', optionalProtect, sendWebchatMessage);
-router.post('/webchat/upload', uploadMemory.single('file'), uploadWebchatFile);
+router.post('/webchat/upload', webchatUploadLimiter, uploadMemory.single('file'), uploadWebchatFile);
 
 router.use(protect, requireStaff);
 
@@ -63,7 +76,7 @@ router.post('/settings/ai-usage/reset', requirePermission('settings.manage'), re
 router.post('/settings/train-chat', requirePermission('settings.manage'), trainAiChat);
 
 // Call Center & IP PBX Softphone
-router.get('/softphone/credentials', requirePermission('customers.view'), getSoftphoneCredentials);
+router.get('/softphone/credentials', requireAnyPermission('pbx.use_softphone', 'pbx.config'), getSoftphoneCredentials);
 router.get('/calls', requirePermission('customers.view'), listCallLogs);
 router.post('/calls', requirePermission('customers.manage'), createCallLog);
 router.patch('/calls/:id', requirePermission('customers.manage'), updateCallLog);

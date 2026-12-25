@@ -19,6 +19,7 @@ import {
 import toast from 'react-hot-toast';
 import { adminApi } from '../../../api/admin.api';
 import { useAuthStore } from '../../../store/authStore';
+import { sanitizeHtml } from '../../../utils/sanitizeHtml';
 import { getBuilderIconComponent } from './builderPresets';
 import {
   buildColumnInlineStyle,
@@ -341,9 +342,9 @@ function WidgetRenderer({
           }}
           contentEditable={isEditing}
           suppressContentEditableWarning
-          onBlur={(e) => isEditing && commitText('html', e.currentTarget.innerHTML)}
+          onBlur={(e) => isEditing && commitText('html', sanitizeHtml(e.currentTarget.innerHTML))}
           className={`prose prose-sm max-w-none leading-relaxed [&_p]:mb-3 [&_p:last-child]:mb-0 ${inlineCls}`}
-          dangerouslySetInnerHTML={{ __html: c.html || '<p>Click to type...</p>' }}
+          dangerouslySetInnerHTML={{ __html: sanitizeHtml(c.html || '<p>Click to type...</p>') }}
         />
       );
     }
