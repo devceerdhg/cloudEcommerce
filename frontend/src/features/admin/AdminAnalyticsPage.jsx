@@ -3,13 +3,13 @@ import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import {
   Download,
-  TrendingUp,
-  Layers,
+  Banknote,
+  ShoppingBag,
   ShoppingCart,
-  Repeat,
+  Receipt,
+  UsersRound,
   Info,
   Ticket,
-  Percent,
 } from 'lucide-react';
 import { adminApi } from '../../api/admin.api';
 import { GeoDeviceAnalyticsSection } from './components/GeoDeviceAnalyticsSection';
@@ -26,17 +26,51 @@ import { formatPrice } from '../../utils/formatPrice';
 
 const METHOD_LABEL = { COD: 'Cash on Delivery', SSLCOMMERZ: 'Online (SSLCommerz)' };
 
-function Stat({ icon: Icon, label, value, sub, delta, invert }) {
+const STAT_THEMES = {
+  emerald: {
+    badge: 'bg-gradient-to-br from-emerald-400 via-emerald-500 to-teal-600 shadow-[0_10px_26px_-6px_rgba(16,185,129,0.55)]',
+    glow: 'bg-emerald-400/25',
+    dot: 'bg-gradient-to-br from-emerald-400 to-teal-600',
+  },
+  indigo: {
+    badge: 'bg-gradient-to-br from-indigo-400 via-indigo-500 to-blue-600 shadow-[0_10px_26px_-6px_rgba(99,102,241,0.55)]',
+    glow: 'bg-indigo-400/25',
+    dot: 'bg-gradient-to-br from-indigo-400 to-blue-600',
+  },
+  amber: {
+    badge: 'bg-gradient-to-br from-amber-400 via-orange-500 to-rose-500 shadow-[0_10px_26px_-6px_rgba(245,158,11,0.55)]',
+    glow: 'bg-amber-400/25',
+    dot: 'bg-gradient-to-br from-amber-400 to-orange-500',
+  },
+  violet: {
+    badge: 'bg-gradient-to-br from-violet-400 via-purple-500 to-fuchsia-600 shadow-[0_10px_26px_-6px_rgba(139,92,246,0.55)]',
+    glow: 'bg-fuchsia-400/25',
+    dot: 'bg-gradient-to-br from-violet-400 to-fuchsia-600',
+  },
+};
+
+function Stat({ icon: Icon, label, value, sub, delta, invert, tone = 'indigo' }) {
+  const th = STAT_THEMES[tone] || STAT_THEMES.indigo;
   return (
-    <div className="group relative overflow-hidden rounded-2xl border border-slate-200/90 bg-white p-4 shadow-2xs transition sm:p-5">
-      <Icon
+    <div className="group relative overflow-hidden rounded-2xl border border-slate-200/90 bg-white p-4 shadow-2xs transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md sm:p-5">
+      {/* Soft ambient corner color aura */}
+      <span
         aria-hidden="true"
-        strokeWidth={1.35}
-        className="admin-stat-watermark pointer-events-none absolute -bottom-5 -right-5 h-24 w-24 -rotate-6 transition-transform duration-300 group-hover:-rotate-3 group-hover:scale-105 sm:-bottom-6 sm:-right-6 sm:h-28 sm:w-28"
+        className={`pointer-events-none absolute -bottom-8 -right-8 h-28 w-28 rounded-full blur-2xl opacity-65 transition-opacity duration-300 group-hover:opacity-95 ${th.glow}`}
       />
-      <div className="relative z-10">
-        <span className="block text-xs font-medium text-slate-500">{label}</span>
-        <p className="mt-2 truncate text-xl font-bold text-slate-900 tabular-nums sm:text-2xl">{value}</p>
+      {/* Multi-color glossy tilted corner emblem (~75-80% visible, softly cropped at corner) */}
+      <span
+        aria-hidden="true"
+        className={`pointer-events-none absolute -bottom-3 -right-3 flex h-[74px] w-[74px] -rotate-12 items-start justify-start rounded-[20px] border border-white/40 p-3.5 ring-1 ring-white/20 transition-transform duration-300 group-hover:-translate-x-0.5 group-hover:-translate-y-0.5 group-hover:-rotate-6 group-hover:scale-105 sm:-bottom-3.5 sm:-right-3.5 sm:h-[82px] sm:w-[82px] sm:rounded-[22px] sm:p-4 ${th.badge}`}
+      >
+        <Icon className="h-8 w-8 text-white drop-shadow-xs sm:h-9 sm:w-9" strokeWidth={1.9} />
+      </span>
+      <div className="relative z-10 pr-12">
+        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500">
+          <span className={`h-2 w-2 rounded-full ${th.dot}`} aria-hidden="true" />
+          {label}
+        </span>
+        <p className="mt-2 truncate text-xl font-bold tracking-tight text-slate-900 tabular-nums sm:text-2xl">{value}</p>
         <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-slate-400">
           {delta !== undefined && <DeltaBadge value={delta} invert={invert} />}
           <span>{sub}</span>
@@ -184,10 +218,10 @@ export function AdminAnalyticsPage() {
 
       {/* Summary strip */}
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-        <Stat icon={TrendingUp} label="Revenue" value={formatPrice(period.revenue || 0)} delta={period.change?.revenue} sub="vs previous period" />
-        <Stat icon={Layers} label="Orders" value={period.orders || 0} delta={period.change?.orders} sub={`${period.units || 0} units sold`} />
-        <Stat icon={Percent} label="Avg. Order Value" value={formatPrice(period.aov || 0)} delta={period.change?.aov} sub="per completed order" />
-        <Stat icon={Repeat} label="Repeat Customers" value={`${customers.repeatRate ?? 0}%`} sub={`LTV ${formatPrice(customers.lifetimeValue || 0)}`} />
+        <Stat tone="emerald" icon={Banknote} label="Revenue" value={formatPrice(period.revenue || 0)} delta={period.change?.revenue} sub="vs previous period" />
+        <Stat tone="indigo" icon={ShoppingBag} label="Orders" value={period.orders || 0} delta={period.change?.orders} sub={`${period.units || 0} units sold`} />
+        <Stat tone="amber" icon={Receipt} label="Avg. Order Value" value={formatPrice(period.aov || 0)} delta={period.change?.aov} sub="per completed order" />
+        <Stat tone="violet" icon={UsersRound} label="Repeat Customers" value={`${customers.repeatRate ?? 0}%`} sub={`LTV ${formatPrice(customers.lifetimeValue || 0)}`} />
       </div>
 
       {/* Sales chart + status */}
