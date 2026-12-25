@@ -153,8 +153,11 @@ router.post(
         await createExpense(
           {
             entryType: 'EXPENSE',
+            accountingNature: bill.partyType === 'SUPPLIER' ? 'PAYABLE_SETTLEMENT' : 'OPERATING_EXPENSE',
+            sourceModule: 'BILL_STATEMENT',
+            referenceId: String(bill._id),
             title: `Bill Payment: ${bill.title} (${bill.billNumber})`,
-            category: 'Supplier & Vendor Bills',
+            category: bill.partyType === 'SUPPLIER' ? 'Supplier & Vendor Bills' : 'Utilities & Internet',
             amount: paidAmount,
             paymentMethod: ['CASH', 'BANK', 'MFS', 'OTHER'].includes(body.method) ? body.method : 'CASH',
             vendorOrParty: partyName,
@@ -218,8 +221,11 @@ router.post(
         await createExpense(
           {
             entryType: 'EXPENSE',
+            accountingNature: bill.partyType === 'SUPPLIER' ? 'PAYABLE_SETTLEMENT' : 'OPERATING_EXPENSE',
+            sourceModule: 'BILL_STATEMENT',
+            referenceId: String(bill._id),
             title: `Bill Payment: ${bill.title} (${bill.billNumber})`,
-            category: 'Supplier & Vendor Bills',
+            category: bill.partyType === 'SUPPLIER' ? 'Supplier & Vendor Bills' : 'Utilities & Internet',
             amount: applied,
             paymentMethod: ['CASH', 'BANK', 'MFS', 'OTHER'].includes(method) ? method : 'CASH',
             vendorOrParty: bill.partyName,

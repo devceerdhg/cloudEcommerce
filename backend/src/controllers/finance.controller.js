@@ -4,6 +4,7 @@ import {
   createAccount,
   createExpense,
   deleteExpense,
+  getFinancialPosition,
   getProfitAndLoss,
   listAccounts,
   listExpenses,
@@ -73,4 +74,9 @@ export const getTransactionsHandler = asyncHandler(async (req, res) => {
 export const getProfitAndLossHandler = asyncHandler(async (req, res) => {
   const pnl = await getProfitAndLoss(req.query);
   return res.status(200).json(new ApiResponse(200, { pnl }, 'Profit & Loss report generated'));
+});
+
+export const getFinancialPositionHandler = asyncHandler(async (_req, res) => {
+  const position = await getFinancialPosition();
+  return res.status(200).json(new ApiResponse(200, { position }, 'Financial position generated'));
 });

@@ -31,6 +31,7 @@ import { SupplierPurchasePanel } from './components/SupplierPurchasePanel';
 
 const TABS = [
   { id: 'pnl', label: 'Profit & Loss (P&L)', icon: TrendingUp },
+  { id: 'position', label: 'Financial Position', icon: Landmark },
   { id: 'expenses', label: 'Expenses & Income', icon: Receipt },
   { id: 'accounts', label: 'Accounts & Transfers', icon: Wallet },
   { id: 'cashbook', label: 'Cashbook Ledger', icon: BookOpen },
@@ -60,17 +61,18 @@ function getMonthRange() {
   return { from, to };
 }
 
-const FINANCE_TAB_IDS = ['pnl', 'expenses', 'accounts', 'cashbook', 'suppliers', 'reconciliation'];
+const FINANCE_TAB_IDS = ['pnl', 'position', 'expenses', 'accounts', 'cashbook', 'suppliers', 'reconciliation'];
 
 export function AdminFinancePage() {
   const queryClient = useQueryClient();
   const { confirm } = useConfirm();
   const [activeTab, setActiveTab] = useUrlTab(FINANCE_TAB_IDS, 'pnl');
 
-  // Date range for P&L
+  // Date range & basis for P&L
   const defaultRange = useMemo(() => getMonthRange(), []);
   const [pnlFrom, setPnlFrom] = useState(defaultRange.from);
   const [pnlTo, setPnlTo] = useState(defaultRange.to);
+  const [dateBasis, setDateBasis] = useState('delivered');
 
   // Filters for Expenses
   const [expType, setExpType] = useState('');
@@ -127,8 +129,14 @@ export function AdminFinancePage() {
   });
 
   const { data: pnl, isLoading: loadingPnl } = useQuery({
-    queryKey: ['finance', 'pnl', pnlFrom, pnlTo],
-    queryFn: () => adminApi.getFinancePnl({ from: pnlFrom, to: pnlTo }),
+    queryKey: ['finance', 'pnl', pnlFrom, pnlTo, dateBasis],
+    queryFn: () => adminApi.getFinancePnl({ from: pnlFrom, to: pnlTo, dateBasis }),
+  });
+
+  const { data: position, isLoading: loadingPosition } = useQuery({
+    queryKey: ['finance', 'position'],
+    queryFn: () => adminApi.getFinancePosition(),
+    enabled: activeTab === 'position',
   });
 
   const { data: expData, isLoading: loadingExpenses } = useQuery({
@@ -447,6 +455,17 @@ export function AdminFinancePage() {
                 <label className="mb-1 block text-[11px] font-semibold text-slate-600">To Date</label>
                 <CustomDatePicker value={pnlTo} onChange={setPnlTo} />
               </div>
+              <div className="w-44">
+                <label className="mb-1 block text-[11px] font-semibold text-slate-600">Date Basis</label>
+                <CustomSelect
+                  value={dateBasis}
+                  onChange={setDateBasis}
+                  options={[
+                    { value: 'delivered', label: 'Delivery Date (Accrual)' },
+                    { value: 'created', label: 'Order Placed Date' },
+                  ]}
+                />
+              </div>
               <div className="flex gap-1.5">
                 {[
                   {
@@ -573,11 +592,23 @@ export function AdminFinancePage() {
               <div className="divide-y divide-slate-100 px-6 text-xs">
                 {[
                   { label: 'Delivered Order Sales', val: pnl?.revenue?.deliveredRevenue || 0, cls: 'font-semibold text-slate-900' },
+                  ...(pnl?.revenue?.rmaRefundTotal > 0
+                    ? [{ label: '(-) RMA Customer Refunds', val: -pnl.revenue.rmaRefundTotal, cls: 'text-rose-600' }]
+                    : []),
                   { label: '(-) Cost of Goods Sold (COGS)', val: -(pnl?.costs?.cogs || 0), cls: 'text-rose-600' },
+                  ...(pnl?.costs?.damageWriteOffLoss > 0
+                    ? [{ label: '(-) Damaged Inventory Write-off', val: -pnl.costs.damageWriteOffLoss, cls: 'text-rose-600' }]
+                    : []),
                   { label: '= Gross Profit', val: pnl?.profit?.grossProfit || 0, cls: 'font-bold text-indigo-700 bg-indigo-50/40 -mx-6 px-6' },
-                  { label: '(+) Other Business Income', val: pnl?.revenue?.otherIncome || 0, cls: 'text-emerald-700' },
+                  { label: '(+) Other Operating Income', val: pnl?.revenue?.otherIncome || 0, cls: 'text-emerald-700' },
                   { label: '(-) Courier Delivery & COD Fees', val: -((pnl?.costs?.courierDeliveryFees || 0) + (pnl?.costs?.courierCodFees || 0)), cls: 'text-rose-600' },
+                  ...(pnl?.costs?.courierReturnLoss > 0
+                    ? [{ label: '(-) Courier Return / RTO Loss', val: -pnl.costs.courierReturnLoss, cls: 'text-rose-600' }]
+                    : []),
                   { label: '(-) Payment Gateway Fees', val: -(pnl?.costs?.gatewayFees || 0), cls: 'text-rose-600' },
+                  ...(pnl?.costs?.packagingCostTotal > 0
+                    ? [{ label: '(-) Order Packaging Costs', val: -pnl.costs.packagingCostTotal, cls: 'text-rose-600' }]
+                    : []),
                   { label: '(-) Office & Operating Expenses', val: -(pnl?.costs?.operatingExpenses || 0), cls: 'text-rose-600' },
                   {
                     label: '= Net Profit / (Loss)',
@@ -595,9 +626,16 @@ export function AdminFinancePage() {
                   </div>
                 ))}
               </div>
+              {((pnl?.costs?.excludedNonPnlExpense || 0) > 0 || (pnl?.costs?.excludedNonPnlIncome || 0) > 0) && (
+                <div className="border-t border-sky-100 bg-sky-50/70 px-6 py-2.5 text-[11px] text-sky-900">
+                  <strong>Double-Count Guard Active:</strong> Excluded Non-P&amp;L cashflows — Purchases/Payables/Advances:{' '}
+                  <strong>{formatPrice(pnl?.costs?.excludedNonPnlExpense || 0)}</strong> · Capital/Settlement Deposits:{' '}
+                  <strong>{formatPrice(pnl?.costs?.excludedNonPnlIncome || 0)}</strong>.
+                </div>
+              )}
               {pnl?.costs?.itemsMissingCost > 0 && (
                 <div className="border-t border-amber-100 bg-amber-50/70 px-6 py-2.5 text-[11px] text-amber-800">
-                  Note: {pnl.costs.itemsMissingCost} sold item(s) had no Cost Price (`costPrice`) set on the product, so their COGS counted as ৳0.
+                  Note: {pnl.costs.itemsMissingCost} sold item(s) had no Cost Price (<code>costPrice</code>) set, so their COGS counted as ৳0.
                 </div>
               )}
             </div>
@@ -637,6 +675,86 @@ export function AdminFinancePage() {
                     })}
                   </div>
                 )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* TAB: FINANCIAL POSITION (MINI BALANCE SHEET) */}
+      {activeTab === 'position' && (
+        <div className="space-y-6">
+          <div className="grid gap-4 md:grid-cols-3">
+            <div className="rounded-2xl border border-emerald-200 bg-emerald-50/50 p-5">
+              <p className="text-xs font-semibold text-emerald-800">Total Liquid &amp; Working Assets</p>
+              <p className="mt-2 text-2xl font-bold text-emerald-900 tabular-nums">
+                {loadingPosition ? '...' : formatPrice(position?.assets?.totalAssets || 0)}
+              </p>
+              <p className="mt-1 text-[11px] text-emerald-700">Cash + Stock (WAC) + Receivables</p>
+            </div>
+            <div className="rounded-2xl border border-rose-200 bg-rose-50/50 p-5">
+              <p className="text-xs font-semibold text-rose-800">Total Liabilities &amp; Payables</p>
+              <p className="mt-2 text-2xl font-bold text-rose-900 tabular-nums">
+                {loadingPosition ? '...' : formatPrice(position?.liabilities?.totalLiabilities || 0)}
+              </p>
+              <p className="mt-1 text-[11px] text-rose-700">Suppliers + Bills + Payroll + Store Credit</p>
+            </div>
+            <div className="rounded-2xl border border-indigo-200 bg-indigo-50/50 p-5">
+              <p className="text-xs font-semibold text-indigo-800">Net Working Capital</p>
+              <p className="mt-2 text-2xl font-bold text-indigo-900 tabular-nums">
+                {loadingPosition ? '...' : formatPrice(position?.netWorkingCapital || 0)}
+              </p>
+              <p className="mt-1 text-[11px] text-indigo-700">Assets minus Liabilities</p>
+            </div>
+          </div>
+
+          <div className="grid gap-6 lg:grid-cols-2">
+            <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+              <div className="border-b border-slate-100 px-6 py-4">
+                <h2 className="text-sm font-bold text-slate-900">Assets &amp; Receivables</h2>
+              </div>
+              <div className="divide-y divide-slate-100 px-6 text-xs">
+                {[
+                  { label: 'Cash, Bank & MFS Balances', val: position?.assets?.cashAndBank || 0 },
+                  { label: 'Inventory Asset Value (at WAC Cost)', val: position?.assets?.inventoryValue || 0 },
+                  {
+                    label: `Pending Courier COD (${position?.assets?.courierReceivableCount || 0} parcels)`,
+                    val: position?.assets?.courierReceivable || 0,
+                  },
+                  { label: 'Recoverable Staff Salary Advances', val: position?.assets?.staffAdvancesReceivable || 0 },
+                  { label: '= Total Assets', val: position?.assets?.totalAssets || 0, bold: true },
+                ].map((r) => (
+                  <div
+                    key={r.label}
+                    className={`flex items-center justify-between py-3 ${r.bold ? 'bg-emerald-50/50 -mx-6 px-6 font-bold text-emerald-800' : 'text-slate-700'}`}
+                  >
+                    <span>{r.label}</span>
+                    <span className="tabular-nums">{formatPrice(r.val)}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+              <div className="border-b border-slate-100 px-6 py-4">
+                <h2 className="text-sm font-bold text-slate-900">Liabilities &amp; Payables</h2>
+              </div>
+              <div className="divide-y divide-slate-100 px-6 text-xs">
+                {[
+                  { label: 'Supplier PO Payables (Current Due)', val: position?.liabilities?.supplierPayables || 0 },
+                  { label: 'Other Unpaid Bills (Utility / Vendor)', val: position?.liabilities?.otherBillsPayable || 0 },
+                  { label: 'Unpaid Staff Payroll (Draft / Approved)', val: position?.liabilities?.unpaidPayrollTotal || 0 },
+                  { label: 'Customer Store Credit Liability', val: position?.liabilities?.customerStoreCredit || 0 },
+                  { label: '= Total Liabilities', val: position?.liabilities?.totalLiabilities || 0, bold: true },
+                ].map((r) => (
+                  <div
+                    key={r.label}
+                    className={`flex items-center justify-between py-3 ${r.bold ? 'bg-rose-50/50 -mx-6 px-6 font-bold text-rose-800' : 'text-slate-700'}`}
+                  >
+                    <span>{r.label}</span>
+                    <span className="tabular-nums">{formatPrice(r.val)}</span>
+                  </div>
+                ))}
               </div>
             </div>
           </div>

@@ -11,6 +11,7 @@ import {
   testProviderConnection,
 } from '../services/courier.service.js';
 import { logActivity } from '../services/audit.service.js';
+import { recordCashbookMovement } from '../services/finance.service.js';
 
 export const listCouriers = asyncHandler(async (_req, res) => {
   await ensureDefaultCouriers();
@@ -519,6 +520,8 @@ export const markCourierSettlements = asyncHandler(async (req, res) => {
     settlementStatus = 'SETTLED',
     settlementRef = '',
     settledAmountOverride,
+    depositAccountId = '',
+    recordInCashbook = true,
   } = req.body;
 
   if (!Array.isArray(orderIds) || orderIds.length === 0) {
@@ -530,9 +533,11 @@ export const markCourierSettlements = asyncHandler(async (req, res) => {
 
   const orders = await Order.find({ _id: { $in: orderIds } });
   const now = new Date();
+  let totalDeposited = 0;
 
   for (const order of orders) {
     const net = Number(order.tracking?.netPayable || order.totalAmount || 0);
+    const wasAlreadySettled = order.tracking?.settlementStatus === 'SETTLED';
     order.tracking.settlementStatus = settlementStatus;
     order.tracking.settlementRef = String(settlementRef || '').trim();
     if (settlementStatus === 'SETTLED') {
@@ -542,13 +547,18 @@ export const markCourierSettlements = asyncHandler(async (req, res) => {
         settledAmountOverride !== ''
           ? Number(settledAmountOverride)
           : net;
-      order.tracking.settledAmount = Math.max(0, overrideVal);
+      const finalSettled = Math.max(0, overrideVal);
+      order.tracking.settledAmount = finalSettled;
+      order.tracking.settlementVariance = Number((finalSettled - net).toFixed(2));
       order.tracking.settledAt = now;
+      if (depositAccountId) order.tracking.settledAccountId = depositAccountId;
       if (order.paymentMethod === 'COD') {
         order.paymentStatus = 'PAID';
       }
+      if (!wasAlreadySettled) totalDeposited += finalSettled;
     } else {
       order.tracking.settledAmount = 0;
+      order.tracking.settlementVariance = 0;
       order.tracking.settledAt = null;
     }
     await order.save();
@@ -565,11 +575,38 @@ export const markCourierSettlements = asyncHandler(async (req, res) => {
     });
   }
 
+  // Deposit settled batch payout into Cashbook/Bank Account (non-P&L collection, avoids revenue double-count)
+  let cashbookResult = null;
+  if (settlementStatus === 'SETTLED' && recordInCashbook && totalDeposited > 0) {
+    try {
+      cashbookResult = await recordCashbookMovement({
+        accountId: depositAccountId || undefined,
+        preferType: 'BANK',
+        direction: 'IN',
+        amount: totalDeposited,
+        date: now,
+        category: 'Courier Settlement Deposit',
+        description: `COD Payout (${orders.length} order(s))${settlementRef ? ` · Ref: ${settlementRef}` : ''}`,
+        referenceType: 'COURIER_SETTLEMENT',
+        user: req.user,
+      });
+    } catch {
+      // Do not fail settlement status update if cashbook lookup fails
+    }
+  }
+
   return res.status(200).json(
     new ApiResponse(
       200,
-      { count: orders.length, settlementStatus },
-      `Marked ${orders.length} shipment(s) as ${settlementStatus}`
+      {
+        count: orders.length,
+        settlementStatus,
+        totalDeposited,
+        depositedToAccount: cashbookResult?.account?.name || null,
+      },
+      `Marked ${orders.length} shipment(s) as ${settlementStatus}${
+        cashbookResult?.account?.name ? ` & deposited ${totalDeposited} to ${cashbookResult.account.name}` : ''
+      }`
     )
   );
 });

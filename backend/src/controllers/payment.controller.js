@@ -5,6 +5,7 @@ import { Payment } from '../models/payment.model.js';
 import { restoreStock } from '../services/order.service.js';
 import { dispatchOrderPurchaseTracking } from '../services/tracking.service.js';
 import { logSystemActivity } from '../services/audit.service.js';
+import { recordCashbookMovement } from '../services/finance.service.js';
 import {
   confirmSslcommerzNotPaid,
   isMockGatewayAllowed,
@@ -169,6 +170,16 @@ const markPaymentPaid = async ({ payment, gatewayData, actorName }) => {
   );
 
   dispatchOrderPurchaseTracking(order, { baseClientUrl: env.clientUrl }).catch(() => {});
+  // Record online payment collection into Gateway Settlement Wallet (or default Bank)
+  recordCashbookMovement({
+    preferType: 'WALLET',
+    direction: 'IN',
+    amount: Number(order.totalAmount || 0),
+    category: 'Online Gateway Collection',
+    description: `SSLCommerz (${cardType}) for ${order.orderNumber}`,
+    referenceType: 'GATEWAY_COLLECTION',
+    referenceId: order._id,
+  }).catch(() => {});
   logSystemActivity({
     actorName,
     action: 'order.payment_paid',

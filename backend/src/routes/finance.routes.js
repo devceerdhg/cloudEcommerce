@@ -6,6 +6,7 @@ import {
   deleteExpenseHandler,
   getAccountsHandler,
   getExpensesHandler,
+  getFinancialPositionHandler,
   getProfitAndLossHandler,
   getTransactionsHandler,
   updateAccountHandler,
@@ -30,5 +31,6 @@ router.patch('/expenses/:id/status', requireAnyPermission('finance.expenses_appr
 router.delete('/expenses/:id', requireAnyPermission('finance.expenses_approve', 'finance.manage'), deleteExpenseHandler);
 
 router.get('/pnl', requireAnyPermission('finance.pnl_view', 'finance.view'), getProfitAndLossHandler);
+router.get('/position', requireAnyPermission('finance.pnl_view', 'finance.cashbook_view', 'finance.view'), getFinancialPositionHandler);
 
 export default router;

@@ -8,6 +8,33 @@ const financeExpenseSchema = new mongoose.Schema(
       default: 'EXPENSE',
       index: true,
     },
+    accountingNature: {
+      type: String,
+      enum: [
+        'OPERATING_EXPENSE',
+        'OPERATING_INCOME',
+        'INVENTORY_PURCHASE',
+        'PAYABLE_SETTLEMENT',
+        'SETTLEMENT_COLLECTION',
+        'EQUITY_CAPITAL',
+        'OWNER_DRAWING',
+        'LOAN_OR_ADVANCE',
+        'REFUND_PAYOUT',
+        'OTHER_NON_PNL',
+      ],
+      default: null,
+      index: true,
+    },
+    sourceModule: {
+      type: String,
+      trim: true,
+      default: 'MANUAL',
+    },
+    referenceId: {
+      type: String,
+      trim: true,
+      default: '',
+    },
     title: {
       type: String,
       required: [true, 'Title is required'],

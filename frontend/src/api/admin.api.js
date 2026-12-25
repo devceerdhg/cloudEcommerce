@@ -401,6 +401,10 @@ export const adminApi = {
     const { data } = await apiClient.get('/finance/pnl', { params: clean });
     return data.data.pnl;
   },
+  getFinancePosition: async () => {
+    const { data } = await apiClient.get('/finance/position');
+    return data.data.position;
+  },
 
   // Staff HR, Attendance, Leaves & Payroll (Phase 2)
   getMyTodayAttendance: async () => {

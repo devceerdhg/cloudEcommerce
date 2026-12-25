@@ -5,7 +5,7 @@ import { HrPayroll } from '../models/hrPayroll.model.js';
 import { HrSalaryProfile } from '../models/hrSalaryProfile.model.js';
 import { Order } from '../models/order.model.js';
 import { User } from '../models/user.model.js';
-import { createExpense } from './finance.service.js';
+import { createExpense, recordCashbookMovement } from './finance.service.js';
 import { getStaffAssignmentConfig } from './staffAssignment.service.js';
 import { ApiError } from '../utils/ApiError.js';
 
@@ -703,8 +703,10 @@ export async function createAdvance(payload = {}, actor = null) {
       const expense = await createExpense(
         {
           entryType: 'EXPENSE',
+          accountingNature: 'LOAN_OR_ADVANCE',
+          sourceModule: 'HR_ADVANCE',
           title: `Salary Advance: ${staff.name}`,
-          category: 'Staff Salary & Bonus',
+          category: 'Staff Advance (Recoverable)',
           amount: numAmt,
           accountId: accountId || undefined,
           paymentMethod,
@@ -742,8 +744,8 @@ export async function createAdvance(payload = {}, actor = null) {
     .lean();
 }
 
-export async function repayAdvance(id, { amount, method = 'CASH', note = '' } = {}) {
-  const adv = await HrAdvance.findById(id);
+export async function repayAdvance(id, { amount, method = 'CASH', accountId = null, note = '', recordInFinance = true } = {}, actor = null) {
+  const adv = await HrAdvance.findById(id).populate('staffId', 'name');
   if (!adv) throw new ApiError(404, 'Advance record not found');
   if (adv.status === 'RECOVERED' || adv.remainingAmount <= 0) {
     throw new ApiError(400, 'This advance is already fully recovered');
@@ -764,6 +766,23 @@ export async function repayAdvance(id, { amount, method = 'CASH', note = '' } = 
   adv.remainingAmount = Math.max(0, Number(adv.amount) - adv.recoveredAmount);
   adv.status = adv.remainingAmount <= 0 ? 'RECOVERED' : 'PARTIAL';
   await adv.save();
+
+  if (recordInFinance && payAmt > 0) {
+    try {
+      await recordCashbookMovement({
+        accountId: accountId || adv.accountId || undefined,
+        direction: 'IN',
+        amount: payAmt,
+        category: 'Staff Advance Repayment',
+        description: `Advance repaid by ${adv.staffId?.name || 'Staff'}${note ? ` — ${note}` : ''}`,
+        referenceType: 'HR_ADVANCE_REPAY',
+        referenceId: adv._id,
+        user: actor,
+      });
+    } catch {
+      // ignore if no finance account exists
+    }
+  }
 
   return HrAdvance.findById(id)
     .populate('staffId', 'name email phone avatar role')

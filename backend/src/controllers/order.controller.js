@@ -130,6 +130,8 @@ export const createOrder = asyncHandler(async (req, res) => {
         ? variant.attributes.map((a) => `${a.name}: ${a.value}`).join(' · ')
         : [variant?.color, variant?.size, variant?.material].filter(Boolean).join(' · ');
 
+    const unitCostSnapshot = Number(variant?.costPrice ?? product.costPrice ?? 0);
+
     orderItems.push({
       product: product._id,
       variantId: variant?._id || null,
@@ -138,6 +140,7 @@ export const createOrder = asyncHandler(async (req, res) => {
       imageSnapshot: primaryImage,
       variantLabel: variant ? attrLabel : '',
       unitPrice,
+      unitCostSnapshot: unitCostSnapshot > 0 ? unitCostSnapshot : null,
       quantity: cartItem.quantity,
       lineTotal: unitPrice * cartItem.quantity,
     });
@@ -796,6 +799,12 @@ export const updateOrderStatus = asyncHandler(async (req, res) => {
   const prevPayStatus = order.paymentStatus;
 
   order.orderStatus = orderStatus;
+  if (orderStatus === 'DELIVERED' && !order.deliveredAt) {
+    order.deliveredAt = new Date();
+  }
+  if (orderStatus === 'RETURNED' && !order.returnedAt) {
+    order.returnedAt = new Date();
+  }
   if (shouldMarkCodPaid && order.paymentMethod === 'COD') {
     order.paymentStatus = 'PAID';
   }

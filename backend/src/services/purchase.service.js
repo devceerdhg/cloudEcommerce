@@ -194,6 +194,8 @@ export async function createPurchase(payload = {}, actor = null) {
     const exp = await createExpense(
       {
         entryType: 'EXPENSE',
+        accountingNature: 'INVENTORY_PURCHASE',
+        sourceModule: 'PURCHASE_ORDER',
         title: `Stock Purchase ${purchaseNumber} (${supplier.name})`,
         category: 'Stock Purchase & Inventory',
         amount: paidAmount,
@@ -571,6 +573,8 @@ export async function payPurchaseDue(purchaseId, { amount, accountId, paymentMet
   const exp = await createExpense(
     {
       entryType: 'EXPENSE',
+      accountingNature: 'PAYABLE_SETTLEMENT',
+      sourceModule: 'PURCHASE_ORDER',
       title: `Supplier Due Payment: ${purchase.purchaseNumber} (${supplier?.name || 'Supplier'})`,
       category: 'Stock Purchase & Inventory',
       amount: payAmt,

@@ -3,6 +3,7 @@ import { RmaRequest } from '../models/rmaRequest.model.js';
 import { StoreConfig } from '../models/storeConfig.model.js';
 import { logActivity } from '../services/audit.service.js';
 import { restoreStock } from '../services/order.service.js';
+import { recordCashbookMovement } from '../services/finance.service.js';
 import { ApiError } from '../utils/ApiError.js';
 import { ApiResponse } from '../utils/ApiResponse.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
@@ -382,6 +383,31 @@ export const updateAdminRmaRequest = asyncHandler(async (req, res) => {
   }
 
   await rma.save();
+
+  // Deduct cash/bank/MFS refund from Cashbook when RMA Refund completes
+  if (
+    prevStatus !== 'COMPLETED' &&
+    rma.status === 'COMPLETED' &&
+    rma.resolution === 'REFUND' &&
+    rma.refundMethod !== 'STORE_CREDIT' &&
+    Number(rma.refundAmount || 0) > 0
+  ) {
+    try {
+      await recordCashbookMovement({
+        accountId: req.body?.refundAccountId || undefined,
+        preferType: rma.refundMethod === 'BANK' ? 'BANK' : 'MFS',
+        direction: 'OUT',
+        amount: Number(rma.refundAmount),
+        category: 'Customer Refund (RMA)',
+        description: `Refund for ${rma.rmaNumber} (Order ${rma.orderNumber}) via ${rma.refundMethod}`,
+        referenceType: 'RMA_REFUND',
+        referenceId: rma._id,
+        user: req.user,
+      });
+    } catch {
+      // ignore if finance account missing
+    }
+  }
 
   await logActivity(req, {
     action: 'rma.updated',
