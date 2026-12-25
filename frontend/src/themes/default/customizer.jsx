@@ -1565,11 +1565,58 @@ export default function RoseEditorialCustomizer() {
       {/* ==================== CART ==================== */}
       {tab === 'cart' && (
         <div className="space-y-3.5">
+          <SectionCard title="Cart Page Design Style">
+            <div className="space-y-1.5">
+              {[
+                {
+                  id: 'editorial',
+                  name: '1. Editorial Classic',
+                  desc: 'Clean header, progress card & spacious horizontal item cards',
+                },
+                {
+                  id: 'boutique-table',
+                  name: '2. Luxury Atelier Table',
+                  desc: 'Centered serif title, clean row table & dashed receipt summary',
+                },
+                {
+                  id: 'split-banner',
+                  name: '3. Modern Split Banner',
+                  desc: 'Bold hero banner with embedded progress bar & 2-column item grid',
+                },
+              ].map((opt) => {
+                const active = (cfg.cartLayoutStyle || 'editorial') === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => upd({ cartLayoutStyle: opt.id })}
+                    className={`w-full rounded-xl border px-3 py-2.5 text-left transition ${
+                      active
+                        ? 'border-slate-900 bg-slate-900 text-white shadow-xs'
+                        : 'border-slate-200 bg-white text-slate-800 hover:border-slate-300 hover:bg-slate-50'
+                    }`}
+                  >
+                    <p className="text-[11.5px] font-bold">{opt.name}</p>
+                    <p className={`mt-0.5 text-[10px] ${active ? 'text-white/80' : 'text-slate-500'}`}>
+                      {opt.desc}
+                    </p>
+                  </button>
+                );
+              })}
+            </div>
+          </SectionCard>
           <SectionCard title="Cart Page Text & Progress">
             <TextField label="Eyebrow" value={cfg.cartEyebrow} placeholder="Uses Store Name" onChange={(v) => upd({ cartEyebrow: v })} />
-            <TextField label="Cart Title" value={cfg.cartTitle} placeholder="Shopping Bag" onChange={(v) => upd({ cartTitle: v })} />
+            <TextField label="Cart Title" value={cfg.cartTitle} placeholder="Shopping Cart" onChange={(v) => upd({ cartTitle: v })} />
             <TextField label="Subtitle" value={cfg.cartSubtitle} placeholder="Dynamic shipping note" onChange={(v) => upd({ cartSubtitle: v })} />
-            <TextField label="Clear Button Label" value={cfg.cartClearLabel} placeholder="Clear Bag" onChange={(v) => upd({ cartClearLabel: v })} />
+            <TextField label="Clear Button Label" value={cfg.cartClearLabel} placeholder="Clear Cart" onChange={(v) => upd({ cartClearLabel: v })} />
+            <TextField label="Summary Heading" value={cfg.cartSummaryTitle} placeholder="Order Summary" onChange={(v) => upd({ cartSummaryTitle: v })} />
+            <TextField label="Checkout Button Label" value={cfg.cartCheckoutBtnLabel} placeholder="Proceed to Checkout" onChange={(v) => upd({ cartCheckoutBtnLabel: v })} />
+            <ToggleRow label="Show Promo / Coupon Box" checked={cfg.cartShowCoupon !== false} onChange={(v) => upd({ cartShowCoupon: v })} />
+            <ToggleRow label="Show Security Trust Note" checked={cfg.cartShowTrustNote !== false} onChange={(v) => upd({ cartShowTrustNote: v })} />
+            {cfg.cartShowTrustNote !== false && (
+              <TextField label="Trust Note Text" value={cfg.cartTrustNoteText} placeholder="100% Secure Checkout · Cash on Delivery Available" onChange={(v) => upd({ cartTrustNoteText: v })} />
+            )}
             <ToggleRow label="Show Free Delivery Progress Bar" checked={cfg.cartShowFreeShipBar !== false} onChange={(v) => upd({ cartShowFreeShipBar: v })} />
             <TextField label="Unlocked Message" value={cfg.cartFreeShipUnlockedText} placeholder="You unlocked free delivery!" onChange={(v) => upd({ cartFreeShipUnlockedText: v })} />
           </SectionCard>
