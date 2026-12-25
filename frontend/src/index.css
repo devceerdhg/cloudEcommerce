@@ -2367,6 +2367,15 @@ html[data-site-theme="velvetmart"] nav.fixed.bottom-0 {
   border-color: rgba(255, 255, 255, 0.15) !important;
 }
 
+/* Oversized corner watermark icon for Analytics Stat cards */
+.admin-shell .admin-stat-watermark {
+  color: color-mix(in srgb, var(--adm-primary, #4F46E5) 14%, transparent);
+}
+
+.admin-shell[data-admin-mode="dark"] .admin-stat-watermark {
+  color: color-mix(in srgb, var(--adm-primary, #818CF8) 20%, transparent);
+}
+
 @media (prefers-reduced-transparency: reduce) {
   .admin-shell[data-admin-glass="on"] .admin-sidebar,
   .admin-shell[data-admin-glass="on"] .admin-sidebar-surface,

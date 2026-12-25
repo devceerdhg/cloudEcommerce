@@ -28,17 +28,19 @@ const METHOD_LABEL = { COD: 'Cash on Delivery', SSLCOMMERZ: 'Online (SSLCommerz)
 
 function Stat({ icon: Icon, label, value, sub, delta, invert }) {
   return (
-    <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-2xs sm:p-5">
-      <div className="flex items-center justify-between">
-        <span className="text-xs font-medium text-slate-500">{label}</span>
-        <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
-          <Icon className="h-4 w-4" />
-        </span>
-      </div>
-      <p className="mt-2 truncate text-xl font-bold text-slate-900 tabular-nums sm:text-2xl">{value}</p>
-      <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-slate-400">
-        {delta !== undefined && <DeltaBadge value={delta} invert={invert} />}
-        <span>{sub}</span>
+    <div className="group relative overflow-hidden rounded-2xl border border-slate-200/90 bg-white p-4 shadow-2xs transition sm:p-5">
+      <Icon
+        aria-hidden="true"
+        strokeWidth={1.35}
+        className="admin-stat-watermark pointer-events-none absolute -bottom-5 -right-5 h-24 w-24 -rotate-6 transition-transform duration-300 group-hover:-rotate-3 group-hover:scale-105 sm:-bottom-6 sm:-right-6 sm:h-28 sm:w-28"
+      />
+      <div className="relative z-10">
+        <span className="block text-xs font-medium text-slate-500">{label}</span>
+        <p className="mt-2 truncate text-xl font-bold text-slate-900 tabular-nums sm:text-2xl">{value}</p>
+        <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-slate-400">
+          {delta !== undefined && <DeltaBadge value={delta} invert={invert} />}
+          <span>{sub}</span>
+        </div>
       </div>
     </div>
   );
