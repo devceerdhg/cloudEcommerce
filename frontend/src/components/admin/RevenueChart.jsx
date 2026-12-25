@@ -1,9 +1,24 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { formatPrice } from '../../utils/formatPrice';
 
 export function RevenueChart({ data = [] }) {
   const [hoverIdx, setHoverIdx] = useState(null);
   const [metric, setMetric] = useState('revenue'); // 'revenue' | 'orders'
+  const wrapRef = useRef(null);
+  const [width, setWidth] = useState(680);
+
+  useEffect(() => {
+    const el = wrapRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return undefined;
+    const sync = () => {
+      const next = Math.round(el.getBoundingClientRect().width);
+      if (next > 0) setWidth(next);
+    };
+    sync();
+    const ro = new ResizeObserver(sync);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [data?.length]);
 
   if (!data || data.length === 0) {
     return (
@@ -13,7 +28,6 @@ export function RevenueChart({ data = [] }) {
     );
   }
 
-  const width = 680;
   const height = 220;
   const padX = 16;
   const padTop = 18;
@@ -83,8 +97,8 @@ export function RevenueChart({ data = [] }) {
         </div>
       </div>
 
-      <div className="relative w-full">
-        <svg viewBox={`0 0 ${width} ${height}`} className="h-56 w-full overflow-visible">
+      <div ref={wrapRef} className="relative w-full">
+        <svg viewBox={`0 0 ${width} ${height}`} className="h-[220px] w-full overflow-visible">
           <defs>
             <linearGradient id="adminAreaGrad" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="#4F46E5" stopOpacity="0.24" />

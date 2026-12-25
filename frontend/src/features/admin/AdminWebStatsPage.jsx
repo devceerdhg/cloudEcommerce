@@ -193,8 +193,22 @@ function TimeSeriesChart({
 }) {
   const [hoverIdx, setHoverIdx] = useState(null);
   const svgRef = useRef(null);
+  const wrapRef = useRef(null);
+  const [W, setW] = useState(680);
 
-  const W = 680;
+  useEffect(() => {
+    const el = wrapRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return undefined;
+    const sync = () => {
+      const next = Math.round(el.getBoundingClientRect().width);
+      if (next > 0) setW(next);
+    };
+    sync();
+    const ro = new ResizeObserver(sync);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
   const H = 250;
   const PAD = { top: 14, right: 16, bottom: 28, left: 54 };
   const innerW = W - PAD.left - PAD.right;
@@ -301,11 +315,11 @@ function TimeSeriesChart({
       </div>
 
       {/* SVG Plot */}
-      <div className="relative mt-4">
+      <div ref={wrapRef} className="relative mt-4 w-full">
         <svg
           ref={svgRef}
           viewBox={`0 0 ${W} ${H}`}
-          className="h-[240px] w-full select-none"
+          className="h-[250px] w-full select-none"
           onMouseMove={handleMouseMove}
           onMouseLeave={() => setHoverIdx(null)}
         >
