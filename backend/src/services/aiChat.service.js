@@ -118,6 +118,15 @@ function extractChatRichData(rawReply = '', liveDocs = [], wantMultiple = false)
   };
 }
 
+function stripHtmlBrief(html = '', maxLen = 180) {
+  return String(html || '')
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, maxLen);
+}
+
 function formatProductStockLine(p) {
   const regularPrice = Number(p?.basePrice ?? p?.price ?? 0);
   const salePrice =
@@ -145,9 +154,37 @@ function formatProductStockLine(p) {
           })
           .join('; ')
       : '';
+  const attrsText =
+    Array.isArray(p?.productAttributes) && p.productAttributes.length > 0
+      ? p.productAttributes
+          .map((a) => `${a.name}: ${(a.values || []).join(', ')}`)
+          .filter(Boolean)
+          .join('; ')
+      : '';
+  const specsText =
+    Array.isArray(p?.specifications) && p.specifications.length > 0
+      ? p.specifications
+          .slice(0, 6)
+          .map((s) => `${s.key}: ${s.value}`)
+          .join('; ')
+      : '';
+  const descBrief = stripHtmlBrief(p?.shortDescription || p?.description || '', 180);
+  const catName = p?.category?.name || '';
+  const metaParts = [
+    catName ? `Category: ${catName}` : '',
+    attrsText ? `Attributes: ${attrsText}` : '',
+    specsText ? `Specs: ${specsText}` : '',
+    Number(p?.soldCount) > 0 ? `Sold: ${p.soldCount}` : '',
+    Number(p?.ratingsAvg) > 0 ? `Rating: ${Number(p.ratingsAvg).toFixed(1)}/5` : '',
+    descBrief ? `Details: ${descBrief}` : '',
+  ]
+    .filter(Boolean)
+    .join(' | ');
   return `- ${p.title}${p.sku ? ` [SKU: ${p.sku}]` : ''} (slug: ${p.slug || 'n/a'}): ৳${salePrice}${
     regularPrice > salePrice ? ` (was ৳${regularPrice})` : ''
-  } | ${stockLabel}${variantBits ? ` | Variants: ${variantBits}` : ''}`;
+  } | ${stockLabel}${variantBits ? ` | Variants: ${variantBits}` : ''}${
+    metaParts ? ` | ${metaParts}` : ''
+  }`;
 }
 
 function escapeRegex(str = '') {
@@ -176,7 +213,7 @@ function isMultiProductRequest(text = '') {
 
 async function lookupLiveProducts(message, history = [], browsingContext = null) {
   const selectFields =
-    'title slug sku brand basePrice discountPrice totalStock allowBackorder isPreOrder images variants.size variants.color variants.material variants.sku variants.priceOverride variants.stock';
+    'title slug sku brand category shortDescription description specifications productAttributes ratingsAvg soldCount basePrice discountPrice totalStock allowBackorder isPreOrder images variants.size variants.color variants.material variants.sku variants.priceOverride variants.stock';
 
   const queries = [];
   const seenIds = new Set();
@@ -199,6 +236,7 @@ async function lookupLiveProducts(message, history = [], browsingContext = null)
     queries.push(
       Product.find({ slug, isActive: { $ne: false } })
         .limit(2)
+        .populate('category', 'name')
         .select(selectFields)
         .lean()
     );
@@ -210,6 +248,7 @@ async function lookupLiveProducts(message, history = [], browsingContext = null)
     queries.push(
       Product.find({ title: rx, isActive: { $ne: false } })
         .limit(2)
+        .populate('category', 'name')
         .select(selectFields)
         .lean()
     );
@@ -247,10 +286,14 @@ async function lookupLiveProducts(message, history = [], browsingContext = null)
           ...tokenRegexes.map((r) => ({ slug: r })),
           ...tokenRegexes.map((r) => ({ tags: r })),
           ...tokenRegexes.map((r) => ({ brand: r })),
+          ...tokenRegexes.map((r) => ({ shortDescription: r })),
+          ...tokenRegexes.map((r) => ({ description: r })),
+          ...tokenRegexes.map((r) => ({ 'productAttributes.values': r })),
         ],
       })
         .sort({ totalStock: -1, isFeatured: -1, soldCount: -1 })
         .limit(12)
+        .populate('category', 'name')
         .select(selectFields)
         .lean()
     );
@@ -267,6 +310,7 @@ async function lookupLiveProducts(message, history = [], browsingContext = null)
     })
       .sort({ isFeatured: -1, soldCount: -1, createdAt: -1 })
       .limit(12)
+      .populate('category', 'name')
       .select(selectFields)
       .lean();
     pushUnique(inStockSample);
@@ -573,7 +617,8 @@ function buildSystemPrompt(
 1. Never invent product prices, discounts, or order statuses that are not listed above. Always trust the "LIVE PRODUCT STOCK CHECK" section for exact real-time stock and prices.
 2. NEVER mention or share the phone number, hotline, WhatsApp number, email, or social media in your reply unless the customer explicitly asks for them.
 3. If a product shows IN STOCK in the live stock check, confirm clearly that it is available in stock (and share price/variant stock if helpful). Only say out of stock if the live stock check explicitly shows OUT OF STOCK.
-4. PRODUCT CARDS & LINK BUTTONS:
+4. HUMAN-LIKE RECOMMENDATIONS: Read each product's title, Category, Attributes (e.g. Gold/Diamond/Silver), Specs, Details, Sold count, and Rating carefully. Give thoughtful, human-like advice explaining briefly *why* a product suits what the customer wants (gift, daily wear, budget, best-seller, material, etc.).
+5. PRODUCT CARDS & LINK BUTTONS:
    - SPECIFIC single product question → append EXACTLY 1 tag at the end: [PRODUCT: exact-slug-here]
    - GROUP / CATEGORY / SUGGESTION / MULTIPLE product request → append EXACTLY 5 relevant product tags (or all available if fewer than 5): [PRODUCT: slug-1] [PRODUCT: slug-2] [PRODUCT: slug-3] [PRODUCT: slug-4] [PRODUCT: slug-5] AND also append [BTN: আরো দেখুন | /shop] (or a filtered /shop URL if relevant)
    - Whenever the customer asks for a link or a helpful page (shop, track order, cart, checkout), append clickable link button tag(s) at the END: [BTN: Button Label | /url-path]
