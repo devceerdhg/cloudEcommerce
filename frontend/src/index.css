@@ -1933,11 +1933,249 @@ html[data-site-theme="velvetmart"] nav.fixed.bottom-0 {
   backdrop-filter: blur(14px);
 }
 
+/* ── Comprehensive Glass Optimization: Portals, Switches, Buttons, Pills & Inputs ── */
+
+/* A. React Portal Popovers (DateTimeRangePicker, ToolbarIconSelect) */
+.admin-portal-popover[data-admin-glass="on"][data-admin-mode="light"],
+.admin-portal-popover[data-admin-glass="on"][data-admin-mode="semi-dark"] {
+  background-color: rgba(255, 255, 255, 0.78) !important;
+  -webkit-backdrop-filter: blur(32px) saturate(195%) !important;
+  backdrop-filter: blur(32px) saturate(195%) !important;
+  border-color: rgba(255, 255, 255, 0.90) !important;
+  box-shadow:
+    0 20px 46px rgba(15, 23, 42, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95) !important;
+}
+
+.admin-portal-popover[data-admin-mode="dark"] {
+  color-scheme: dark;
+  background-color: rgba(22, 29, 44, 0.96) !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+  color: #E5E7EB !important;
+  box-shadow: 0 22px 48px rgba(0, 0, 0, 0.50) !important;
+}
+
+.admin-portal-popover[data-admin-glass="on"][data-admin-mode="dark"] {
+  background-color: rgba(15, 23, 42, 0.80) !important;
+  -webkit-backdrop-filter: blur(32px) saturate(195%) !important;
+  backdrop-filter: blur(32px) saturate(195%) !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+  box-shadow:
+    0 22px 48px rgba(0, 0, 0, 0.52),
+    inset 0 1px 0 rgba(255, 255, 255, 0.10) !important;
+}
+
+.admin-portal-popover[data-admin-mode="dark"] :where(.border-slate-100, .border-slate-200, .border-slate-300) {
+  border-color: rgba(255, 255, 255, 0.10) !important;
+}
+
+.admin-portal-popover[data-admin-mode="dark"] :where(.text-slate-900, .text-slate-800, .text-slate-700) {
+  color: #E5E7EB !important;
+}
+
+.admin-portal-popover[data-admin-mode="dark"] :where(.text-slate-600, .text-slate-500, .text-slate-400) {
+  color: #94A3B8 !important;
+}
+
+.admin-portal-popover[data-admin-mode="dark"] :where(.bg-slate-50, .bg-slate-100, .bg-white) {
+  background-color: rgba(255, 255, 255, 0.06) !important;
+}
+
+.admin-portal-popover[data-admin-mode="dark"] :where(button.hover\:bg-slate-50:hover, button.hover\:bg-slate-100:hover) {
+  background-color: rgba(255, 255, 255, 0.12) !important;
+}
+
+.admin-portal-popover[data-admin-mode="dark"] :where(input, select) {
+  background-color: rgba(15, 23, 42, 0.65) !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+  color: #E5E7EB !important;
+}
+
+.admin-portal-popover[data-admin-glass="on"] :where(button.bg-slate-50, button.bg-slate-100, button.bg-white) {
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+
+/* B. Toggle Switches ([role="switch"]) — Frosted OFF track, glossy ON track */
+.admin-shell[data-admin-glass="on"] button[role="switch"][aria-checked="false"]:not(.inline-flex.items-center.gap-2) {
+  background-color: rgba(148, 163, 184, 0.36) !important;
+  border: 1px solid rgba(255, 255, 255, 0.55) !important;
+  box-shadow: inset 0 1px 3px rgba(15, 23, 42, 0.14);
+}
+
+.admin-shell[data-admin-glass="on"][data-admin-mode="dark"] button[role="switch"][aria-checked="false"]:not(.inline-flex.items-center.gap-2) {
+  background-color: rgba(255, 255, 255, 0.14) !important;
+  border: 1px solid rgba(255, 255, 255, 0.18) !important;
+  box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.35);
+}
+
+.admin-shell[data-admin-glass="on"] button[role="switch"][aria-checked="true"]:not(.inline-flex.items-center.gap-2) {
+  border: 1px solid rgba(255, 255, 255, 0.30) !important;
+  box-shadow:
+    0 2px 10px rgba(99, 102, 241, 0.30),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+
+.admin-shell[data-admin-glass="on"] button[role="switch"] > span.bg-white {
+  background-color: rgba(255, 255, 255, 0.96) !important;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.20), 0 0 0 1px rgba(255, 255, 255, 0.5);
+}
+
+/* C. Uncovered Neutral Surfaces & Tracks (bg-slate-200/300, bg-white/60, bg-slate-50/40) */
+.admin-shell[data-admin-glass="on"]:not([data-admin-mode="dark"]) :where(
+  .bg-white\/60, .bg-slate-50\/40, .bg-slate-50\/45
+):not(.funnel-preview-canvas *):not(button):not(input):not(select):not(textarea) {
+  background-color: rgba(255, 255, 255, 0.42) !important;
+  border-color: rgba(255, 255, 255, 0.65) !important;
+}
+
+.admin-shell[data-admin-glass="on"]:not([data-admin-mode="dark"]) :where(
+  .bg-slate-200, .bg-slate-200\/70, .bg-slate-200\/80, .bg-zinc-200
+):not(.funnel-preview-canvas *):not([role="switch"]) {
+  background-color: rgba(203, 213, 225, 0.52) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+
+.admin-shell[data-admin-glass="on"][data-admin-mode="dark"] :where(
+  .bg-white\/60, .bg-slate-50\/40, .bg-slate-50\/45,
+  .bg-slate-200, .bg-slate-200\/70, .bg-slate-200\/80, .bg-slate-300, .bg-zinc-200
+):not(.funnel-preview-canvas *):not([role="switch"]) {
+  background-color: rgba(255, 255, 255, 0.08) !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+}
+
+/* D. Tinted Buttons & Action Pills (Light & Semi-Dark frosted translucency) */
+.admin-shell[data-admin-glass="on"]:not([data-admin-mode="dark"]) :where(
+  button.bg-indigo-50, button.bg-indigo-100, a.bg-indigo-50,
+  button.bg-blue-50, button.bg-sky-50, button.bg-violet-50
+):not(.funnel-preview-canvas *) {
+  background-color: rgba(99, 102, 241, 0.12) !important;
+  border-color: rgba(99, 102, 241, 0.24) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65);
+}
+
+.admin-shell[data-admin-glass="on"]:not([data-admin-mode="dark"]) :where(
+  button.bg-emerald-50, button.bg-emerald-100, a.bg-emerald-50, button.bg-teal-50
+):not(.funnel-preview-canvas *) {
+  background-color: rgba(16, 185, 129, 0.13) !important;
+  border-color: rgba(16, 185, 129, 0.26) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65);
+}
+
+.admin-shell[data-admin-glass="on"]:not([data-admin-mode="dark"]) :where(
+  button.bg-amber-50, button.bg-amber-100, a.bg-amber-50, button.bg-orange-50
+):not(.funnel-preview-canvas *) {
+  background-color: rgba(245, 158, 11, 0.14) !important;
+  border-color: rgba(245, 158, 11, 0.28) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65);
+}
+
+.admin-shell[data-admin-glass="on"]:not([data-admin-mode="dark"]) :where(
+  button.bg-rose-50, button.bg-rose-100, a.bg-rose-50, button.bg-pink-50
+):not(.funnel-preview-canvas *) {
+  background-color: rgba(244, 63, 94, 0.12) !important;
+  border-color: rgba(244, 63, 94, 0.24) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65);
+}
+
+/* E. Primary Solid Action Buttons — Glossy Specular Highlight */
+.admin-shell[data-admin-glass="on"] :where(
+  button.bg-indigo-600, button.bg-slate-900, button.bg-emerald-600,
+  button.bg-rose-600, button.bg-blue-600, button.bg-violet-600,
+  a.bg-indigo-600, a.bg-slate-900
+):not(.funnel-preview-canvas *) {
+  box-shadow:
+    0 4px 14px -2px rgba(15, 23, 42, 0.20),
+    inset 0 1px 0 rgba(255, 255, 255, 0.26);
+}
+
+/* F. Inputs, Selects, File Inputs & Focus Glow (Crisp Borders on Frosted Cards) */
+.admin-shell[data-admin-glass="on"]:not([data-admin-mode="dark"]) :where(
+  input, select, textarea
+):not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]):not([data-bare-input]):not(.funnel-preview-canvas *) {
+  background-color: rgba(255, 255, 255, 0.72) !important;
+  border-color: rgba(100, 116, 139, 0.26) !important;
+  box-shadow:
+    inset 0 1px 2px rgba(15, 23, 42, 0.045),
+    0 1px 0 rgba(255, 255, 255, 0.75);
+}
+
+.admin-shell[data-admin-glass="on"]:not([data-admin-mode="dark"]) :where(
+  input, select, textarea
+):not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]):not([data-bare-input]):not(.funnel-preview-canvas *):focus {
+  background-color: rgba(255, 255, 255, 0.90) !important;
+  border-color: var(--adm-primary, #3B5BDB) !important;
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--adm-primary, #3B5BDB) 18%, transparent),
+    0 4px 14px rgba(15, 23, 42, 0.06) !important;
+}
+
+.admin-shell[data-admin-glass="on"][data-admin-mode="dark"] :where(
+  input, select, textarea
+):not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]):not([data-bare-input]):not(.funnel-preview-canvas *) {
+  background-color: rgba(15, 23, 42, 0.56) !important;
+  border-color: rgba(255, 255, 255, 0.16) !important;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.28);
+}
+
+.admin-shell[data-admin-glass="on"][data-admin-mode="dark"] :where(
+  input, select, textarea
+):not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]):not([data-bare-input]):not(.funnel-preview-canvas *):focus {
+  background-color: rgba(15, 23, 42, 0.78) !important;
+  border-color: var(--adm-primary, #60A5FA) !important;
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--adm-primary, #60A5FA) 22%, transparent),
+    0 4px 16px rgba(0, 0, 0, 0.28) !important;
+}
+
+.admin-shell[data-admin-glass="on"] input[type="file"]::file-selector-button {
+  border: 1px solid rgba(148, 163, 184, 0.32);
+  border-radius: 8px;
+  padding: 0.25rem 0.65rem;
+  margin-right: 0.6rem;
+  background: rgba(255, 255, 255, 0.65);
+  color: inherit;
+  cursor: pointer;
+}
+
+.admin-shell[data-admin-glass="on"][data-admin-mode="dark"] input[type="file"]::file-selector-button {
+  background: rgba(255, 255, 255, 0.10);
+  border-color: rgba(255, 255, 255, 0.16);
+}
+
+.admin-shell[data-admin-glass="on"] :where(input[type="checkbox"], input[type="radio"]):not(.funnel-preview-canvas *) {
+  border-color: rgba(100, 116, 139, 0.42);
+}
+
+.admin-shell[data-admin-glass="on"] input[type="range"]:not(.funnel-preview-canvas *) {
+  accent-color: var(--adm-primary, #3B5BDB);
+}
+
+/* G. Subtle Frosted Scrollbar inside Admin Glass Mode */
+.admin-shell[data-admin-glass="on"] ::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+.admin-shell[data-admin-glass="on"] ::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.admin-shell[data-admin-glass="on"] ::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.28);
+  border-radius: 9999px;
+}
+
+.admin-shell[data-admin-glass="on"][data-admin-mode="dark"] ::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.18);
+}
+
 @media (prefers-reduced-transparency: reduce) {
   .admin-shell[data-admin-glass="on"] .admin-sidebar,
   .admin-shell[data-admin-glass="on"] .admin-sidebar-surface,
   .admin-shell[data-admin-glass="on"] .admin-header,
-  .admin-shell[data-admin-glass="on"] .admin-main :where(.bg-white) {
+  .admin-shell[data-admin-glass="on"] .admin-main :where(.bg-white),
+  .admin-portal-popover[data-admin-glass="on"] {
     -webkit-backdrop-filter: none !important;
     backdrop-filter: none !important;
   }

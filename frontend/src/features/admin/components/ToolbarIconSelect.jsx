@@ -78,7 +78,9 @@ export function ToolbarIconSelect({
           <div
             ref={menuRef}
             style={pos}
-            className="animate-dropdown-down overflow-hidden rounded-xl border border-slate-200 bg-white p-1 shadow-[0_14px_34px_rgba(15,23,42,0.14)]"
+            data-admin-mode={document.querySelector('.admin-shell')?.getAttribute('data-admin-mode') || 'light'}
+            data-admin-glass={document.querySelector('.admin-shell')?.getAttribute('data-admin-glass') || 'on'}
+            className="admin-portal-popover animate-dropdown-down overflow-hidden rounded-xl border border-slate-200 bg-white p-1 shadow-[0_14px_34px_rgba(15,23,42,0.14)]"
           >
             <p className="px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
               {title}

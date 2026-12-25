@@ -271,7 +271,9 @@ export function DateTimeRangePicker({ dateFrom = '', dateTo = '', onChange, clas
           <div
             ref={popoverRef}
             style={pos}
-            className="animate-dropdown-down rounded-2xl border border-slate-200 bg-white p-3.5 shadow-[0_16px_40px_rgba(15,23,42,0.16)]"
+            data-admin-mode={document.querySelector('.admin-shell')?.getAttribute('data-admin-mode') || 'light'}
+            data-admin-glass={document.querySelector('.admin-shell')?.getAttribute('data-admin-glass') || 'on'}
+            className="admin-portal-popover animate-dropdown-down rounded-2xl border border-slate-200 bg-white p-3.5 shadow-[0_16px_40px_rgba(15,23,42,0.16)]"
           >
             {/* Quick Presets inside picker */}
             <div className="mb-3 flex flex-wrap items-center gap-1 border-b border-slate-100 pb-2.5">
