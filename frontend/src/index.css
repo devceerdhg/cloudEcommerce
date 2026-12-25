@@ -2218,11 +2218,31 @@ html[data-site-theme="velvetmart"] nav.fixed.bottom-0 {
   border-color: rgba(129, 140, 248, 0.55) !important;
 }
 
-/* Light Sidebar Search Input soft frosted glass instead of solid stark white */
+/* Light Sidebar Search Input & Compact Button — airy translucent tint (no stark white stacking!) */
 .admin-shell[data-admin-glass="on"][data-admin-mode="light"] .admin-sidebar :where(input, select, textarea):not([type="checkbox"]):not([type="radio"]):not([data-bare-input]) {
-  background-color: rgba(255, 255, 255, 0.52) !important;
-  border-color: rgba(100, 116, 139, 0.22) !important;
+  background-color: rgba(255, 255, 255, 0.28) !important;
+  border-color: rgba(255, 255, 255, 0.62) !important;
   color: #1E293B !important;
+  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.05) !important;
+}
+
+.admin-shell[data-admin-glass="on"][data-admin-mode="light"] .admin-sidebar :where(input, select, textarea):not([type="checkbox"]):not([type="radio"]):not([data-bare-input]):focus {
+  background-color: rgba(255, 255, 255, 0.48) !important;
+  border-color: rgba(99, 102, 241, 0.45) !important;
+}
+
+.admin-shell[data-admin-glass="on"][data-admin-mode="light"] .admin-sidebar :where(
+  button.bg-slate-50, button.bg-slate-50\/80, button.bg-slate-50\/70, button.bg-slate-100, a.bg-slate-50\/70, a.bg-slate-50
+) {
+  background-color: rgba(255, 255, 255, 0.28) !important;
+  border-color: rgba(255, 255, 255, 0.62) !important;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.65) !important;
+}
+
+.admin-shell[data-admin-glass="on"][data-admin-mode="light"] .admin-sidebar :where(
+  button.bg-slate-50, button.bg-slate-50\/80, button.bg-slate-50\/70, button.bg-slate-100, a.bg-slate-50\/70, a.bg-slate-50
+):hover {
+  background-color: rgba(255, 255, 255, 0.46) !important;
 }
 
 /* Command Palette Modal — clean cohesive frost + subtle badges (no stark white pills!) */
