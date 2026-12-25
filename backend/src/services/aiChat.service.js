@@ -56,7 +56,7 @@ function isSafeChatUrl(raw = '') {
   return /^https?:\/\//i.test(s);
 }
 
-function extractChatRichData(rawReply = '', liveDocs = []) {
+function extractChatRichData(rawReply = '', liveDocs = [], wantMultiple = false) {
   const productSlugs = [];
   const actionButtons = [];
 
@@ -87,10 +87,27 @@ function extractChatRichData(rawReply = '', liveDocs = []) {
   );
 
   const suggestedProducts = [];
+  const seenSlugs = new Set();
   for (const slug of productSlugs.slice(0, 5)) {
     const doc = docsBySlug.get(slug);
-    if (doc) {
+    if (doc && !seenSlugs.has(slug)) {
+      seenSlugs.add(slug);
       suggestedProducts.push(toSuggestedProductCard(doc));
+    }
+  }
+
+  // When customer asks for multiple products/suggestions, ensure up to 5 real in-stock cards
+  if (wantMultiple && suggestedProducts.length < 5 && Array.isArray(liveDocs) && liveDocs.length > 0) {
+    for (const doc of liveDocs) {
+      if (suggestedProducts.length >= 5) break;
+      const slug = String(doc?.slug || '').toLowerCase();
+      if (!slug || seenSlugs.has(slug)) continue;
+      if (computeProductStock(doc) <= 0 && !doc?.isPreOrder) continue;
+      seenSlugs.add(slug);
+      suggestedProducts.push(toSuggestedProductCard(doc));
+    }
+    if (suggestedProducts.length >= 2 && !actionButtons.some((b) => /\/shop|\/category/i.test(b.url))) {
+      actionButtons.push({ label: 'আরো দেখুন', url: '/shop' });
     }
   }
 
@@ -141,10 +158,21 @@ const STOP_WORDS = new Set([
   'the', 'and', 'for', 'with', 'this', 'that', 'are', 'you', 'have', 'price', 'cost',
   'stock', 'available', 'availability', 'ache', 'ase', 'ki', 'koto', 'dam',
   'daam', 'ta', 'ti', 'eta', 'oita', 'konta', 'ami', 'apnar', 'apnader', 'product',
-  'item', 'nibo', 'chai', 'want', 'need', 'order', 'details', 'info', 'about',
+  'products', 'item', 'items', 'nibo', 'chai', 'want', 'need', 'order', 'details',
+  'info', 'about', 'show', 'some', 'suggest', 'suggestion', 'suggestions', 'give',
+  'list', 'more', 'best', 'top', 'all', 'good', 'nice', 'popular', 'trending',
+  'dekhao', 'dekhaw', 'dekhan', 'kichu', 'valo', 'aro', 'sob', 'dao', 'daw', 'den',
   'নাই', 'আছে', 'কত', 'দাম', 'স্টক', 'স্টকে', 'এটা', 'ওটা', 'আমি', 'এই', 'প্রোডাক্ট',
-  'চাই', 'নিবো', 'নিব', 'জানতে', 'বিস্তারিত', 'কি', 'কী',
+  'প্রোডাক্টগুলো', 'পণ্য', 'চাই', 'নিবো', 'নিব', 'জানতে', 'বিস্তারিত', 'কি', 'কী',
+  'কিছু', 'দেখাও', 'দেখান', 'সাজেশন', 'সাজেস্ট', 'দাও', 'দিন', 'ভালো', 'অন্য', 'আরো',
+  'আরও', 'সব', 'জনপ্রিয়', 'বেস্ট', 'কালেকশন', 'কয়েকটা', 'কয়েকটি', 'গুলো', 'গুলা',
 ]);
+
+function isMultiProductRequest(text = '') {
+  return /(?:কিছু|সব|কয়েকটা|কয়েকটি|আরো|আরও|সাজেশন|সাজেস্ট|দেখাও|দেখান|তালিকা|লিস্ট|কালেকশন|মাল্টিপল|multiple|suggest|suggestion|recommend|list|show\s+me|some|all|more|popular|best|top|collection|products|items|options|kichu|dekhao|dekhaw|dekhan|aro|sob)/i.test(
+    String(text || '')
+  );
+}
 
 async function lookupLiveProducts(message, history = [], browsingContext = null) {
   const selectFields =
@@ -232,22 +260,20 @@ async function lookupLiveProducts(message, history = [], browsingContext = null)
   const results = await Promise.all(queries);
   results.forEach(pushUnique);
 
-  if (matched.length === 0) {
+  if (matched.length < 6) {
     const inStockSample = await Product.find({
       isActive: { $ne: false },
       totalStock: { $gt: 0 },
     })
       .sort({ isFeatured: -1, soldCount: -1, createdAt: -1 })
-      .limit(15)
+      .limit(12)
       .select(selectFields)
       .lean();
-    if (!inStockSample.length) return { note: '', docs: [] };
-    return {
-      note: `Live In-Stock Products (no exact keyword match — ask customer for exact product name/code if needed):\n${inStockSample
-        .map(formatProductStockLine)
-        .join('\n')}`,
-      docs: inStockSample,
-    };
+    pushUnique(inStockSample);
+  }
+
+  if (matched.length === 0) {
+    return { note: '', docs: [] };
   }
 
   const scored = matched
@@ -549,7 +575,7 @@ function buildSystemPrompt(
 3. If a product shows IN STOCK in the live stock check, confirm clearly that it is available in stock (and share price/variant stock if helpful). Only say out of stock if the live stock check explicitly shows OUT OF STOCK.
 4. PRODUCT CARDS & LINK BUTTONS:
    - SPECIFIC single product question → append EXACTLY 1 tag at the end: [PRODUCT: exact-slug-here]
-   - GROUP / CATEGORY / SUGGESTION / MULTIPLE product request → append 2 to 5 relevant product tags (maximum 5): [PRODUCT: slug-1] [PRODUCT: slug-2] ... AND also append [BTN: আরো দেখুন | /shop] (or a filtered /shop URL if relevant)
+   - GROUP / CATEGORY / SUGGESTION / MULTIPLE product request → append EXACTLY 5 relevant product tags (or all available if fewer than 5): [PRODUCT: slug-1] [PRODUCT: slug-2] [PRODUCT: slug-3] [PRODUCT: slug-4] [PRODUCT: slug-5] AND also append [BTN: আরো দেখুন | /shop] (or a filtered /shop URL if relevant)
    - Whenever the customer asks for a link or a helpful page (shop, track order, cart, checkout), append clickable link button tag(s) at the END: [BTN: Button Label | /url-path]
    - Examples: [BTN: আরো দেখুন | /shop], [BTN: অর্ডার ট্র্যাক করুন | /track-order], [BTN: কার্ট দেখুন | /cart], [BTN: চেকআউট করুন | /checkout]
    - Never write raw markdown URLs when a [BTN: ...] or [PRODUCT: ...] tag works better.
@@ -799,7 +825,8 @@ export async function generateAiSupportReply({
   });
   const rawReply = res.reply || '';
   const needsHandoff = /\[HANDOFF\]/i.test(rawReply);
-  const extracted = extractChatRichData(rawReply, liveDocs);
+  const wantMultiple = isMultiProductRequest(message);
+  const extracted = extractChatRichData(rawReply, liveDocs, wantMultiple);
   let cleanReply = extracted.cleanReply;
   if (alreadyIntroduced && !customerAskedIdentity && cleanReply) {
     cleanReply = cleanReply
