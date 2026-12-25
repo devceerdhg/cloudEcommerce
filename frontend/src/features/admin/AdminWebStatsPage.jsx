@@ -691,16 +691,14 @@ export function AdminWebStatsPage() {
           </div>
 
           {/* Date Range Picker */}
-          <div className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white pl-2.5 pr-1">
-            <Calendar className="h-3.5 w-3.5 text-slate-500" />
-            <div className="w-32">
-              <CustomSelect
-                size="sm"
-                value={range}
-                onChange={setRange}
-                options={RANGE_OPTIONS}
-              />
-            </div>
+          <div className="w-[146px]">
+            <CustomSelect
+              size="sm"
+              value={range}
+              onChange={setRange}
+              options={RANGE_OPTIONS}
+              className="w-full"
+            />
           </div>
 
           {/* Refresh / Auto-Refresh */}
