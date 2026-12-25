@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useDebouncedValue } from '../../hooks/useDebouncedValue';
@@ -29,8 +29,10 @@ import {
   StickyNote,
   LayoutGrid,
   BadgeCheck,
+  CreditCard,
   Eye,
   Minus,
+  Wallet,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { adminApi } from '../../api/admin.api';
@@ -38,6 +40,7 @@ import { CallActionButton } from './components/CallActionButton';
 import { OrderStatusBadge, PaymentStatusBadge } from '../../components/admin/StatusBadge';
 import { CustomSelect } from '../../components/common/FormControls';
 import { DateTimeRangePicker } from './components/DateTimeRangePicker';
+import { ToolbarIconSelect } from './components/ToolbarIconSelect';
 import { OrderInspectorDrawer } from './components/OrderInspectorDrawer';
 import { EditOrderModal } from './components/EditOrderModal';
 import { CourierDispatchModal } from './components/CourierDispatchModal';
@@ -113,6 +116,8 @@ export function AdminOrdersPage() {
   const [sortField, setSortField] = useState('createdAt');
   const [sortDir, setSortDir] = useState('desc');
   const [search, setSearch] = useState('');
+  const [searchOpen, setSearchOpen] = useState(false);
+  const searchInputRef = useRef(null);
   const debouncedSearch = useDebouncedValue(search, 300);
   const [page, setPage] = useState(1);
   const [perPage, setPerPage] = useState(15);
@@ -574,10 +579,10 @@ export function AdminOrdersPage() {
         </button>
       </div>
 
-      {/* Compact Filters, Tabs & Pagination Toolbar */}
-      <div className="space-y-2 rounded-2xl border border-slate-200 bg-white p-2.5 sm:p-3">
+      {/* Single-Line Compact Filters, Tabs & Pagination Toolbar */}
+      <div className="rounded-2xl border border-slate-200 bg-white px-2.5 py-2 sm:px-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="no-scrollbar flex max-w-full gap-1 overflow-x-auto">
+          <div className="no-scrollbar flex min-w-0 max-w-full gap-1 overflow-x-auto">
             {statusTabs.map((tab) => {
               const meta = tab
                 ? getOrderStatusMeta(tab, rawOrderStatuses)
@@ -605,8 +610,102 @@ export function AdminOrdersPage() {
             })}
           </div>
 
-          {/* Right group: Date & Time icon picker + Inline compact pagination */}
+          {/* Right group: Expandable Search + Icon Filters + DateTime Picker + Pagination */}
           <div className="ml-auto flex shrink-0 items-center gap-1.5 text-[11px]">
+            {/* Expandable Search */}
+            {searchOpen || search ? (
+              <div className="relative flex h-8 items-center">
+                <Search className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-slate-400" />
+                <input
+                  ref={searchInputRef}
+                  type="search"
+                  value={search}
+                  autoFocus
+                  onChange={(e) => {
+                    setSearch(e.target.value);
+                    setPage(1);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Escape') {
+                      if (!search) setSearchOpen(false);
+                      else {
+                        setSearch('');
+                        setPage(1);
+                      }
+                    }
+                  }}
+                  onBlur={() => {
+                    if (!search) setSearchOpen(false);
+                  }}
+                  placeholder="Order #, phone, city..."
+                  className="h-8 w-44 rounded-lg border border-indigo-300 bg-white pl-8 pr-7 text-[11px] text-slate-900 outline-none ring-2 ring-indigo-500/15 transition-all sm:w-52"
+                />
+                <button
+                  type="button"
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => {
+                    setSearch('');
+                    setSearchOpen(false);
+                    setPage(1);
+                  }}
+                  title="Close search"
+                  aria-label="Close search"
+                  className="absolute right-1.5 rounded p-0.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchOpen(true);
+                  setTimeout(() => searchInputRef.current?.focus(), 0);
+                }}
+                title="Search order #, phone, city..."
+                aria-label="Search orders"
+                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-600 transition hover:border-slate-300 hover:bg-white"
+              >
+                <Search className="h-3.5 w-3.5" />
+              </button>
+            )}
+
+            <ToolbarIconSelect
+              icon={Wallet}
+              title="Payment Status"
+              value={paymentStatusFilter}
+              options={PAYMENT_STATUS_OPTIONS}
+              onChange={(val) => {
+                setPaymentStatusFilter(val);
+                setPage(1);
+              }}
+            />
+
+            <ToolbarIconSelect
+              icon={CreditCard}
+              title="Payment Method"
+              value={paymentMethodFilter}
+              options={PAYMENT_METHOD_OPTIONS}
+              onChange={(val) => {
+                setPaymentMethodFilter(val);
+                setPage(1);
+              }}
+            />
+
+            <ToolbarIconSelect
+              icon={ArrowUpDown}
+              title="Sort Orders"
+              value={activePresetSort}
+              defaultValue="newest"
+              options={[
+                ...SORT_OPTIONS,
+                ...(activePresetSort === 'custom'
+                  ? [{ value: 'custom', label: `Sorted: ${sortField} (${sortDir.toUpperCase()})` }]
+                  : []),
+              ]}
+              onChange={handlePresetSortChange}
+            />
+
             <DateTimeRangePicker
               dateFrom={dateFrom}
               dateTo={dateTo}
@@ -616,6 +715,9 @@ export function AdminOrdersPage() {
                 setPage(1);
               }}
             />
+
+            <span className="mx-0.5 hidden h-5 w-px bg-slate-200 sm:inline-block" />
+
             <div title="Items per page">
               <CustomSelect
                 value={perPage}
@@ -623,7 +725,7 @@ export function AdminOrdersPage() {
                   setPerPage(Number(val));
                   setPage(1);
                 }}
-                className="w-[72px]"
+                className="w-[68px]"
                 triggerClassName="h-8 rounded-lg px-2.5 gap-1"
                 options={[15, 25, 50, 100, 200].map((c) => ({ value: c, label: String(c) }))}
               />
@@ -654,58 +756,6 @@ export function AdminOrdersPage() {
             >
               <ChevronRight className="h-3.5 w-3.5" />
             </button>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-12 sm:gap-2">
-          <div className="relative col-span-2 sm:col-span-5">
-            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
-            <input
-              type="search"
-              value={search}
-              onChange={(e) => {
-                setSearch(e.target.value);
-                setPage(1);
-              }}
-              placeholder="Search order #, phone, city..."
-              className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 pl-8 pr-3 text-xs text-slate-900 outline-none focus:border-indigo-500 focus:bg-white"
-            />
-          </div>
-
-          <div className="col-span-1 sm:col-span-2">
-            <CustomSelect
-              value={paymentStatusFilter}
-              onChange={(val) => {
-                setPaymentStatusFilter(val);
-                setPage(1);
-              }}
-              options={PAYMENT_STATUS_OPTIONS}
-            />
-          </div>
-
-          <div className="col-span-1 sm:col-span-3">
-            <CustomSelect
-              value={paymentMethodFilter}
-              onChange={(val) => {
-                setPaymentMethodFilter(val);
-                setPage(1);
-              }}
-              options={PAYMENT_METHOD_OPTIONS}
-            />
-          </div>
-
-          <div className="col-span-2 sm:col-span-2">
-            <CustomSelect
-              value={activePresetSort}
-              align="right"
-              onChange={handlePresetSortChange}
-              options={[
-                ...SORT_OPTIONS,
-                ...(activePresetSort === 'custom'
-                  ? [{ value: 'custom', label: `Sorted: ${sortField} (${sortDir.toUpperCase()})` }]
-                  : []),
-              ]}
-            />
           </div>
         </div>
       </div>
