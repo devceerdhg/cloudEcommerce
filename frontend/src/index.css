@@ -1598,17 +1598,18 @@ html[data-site-theme="velvetmart"] nav.fixed.bottom-0 {
   background-size: cover;
 }
 
-/* 1. LIGHT MODE — Luminous Pastel Mesh + Whisper Dot Pattern */
+/* 1. LIGHT MODE — Vivid Colorful Large Geometric Pattern + Aurora Mesh */
 .admin-shell[data-admin-glass="on"][data-admin-mode="light"] {
-  background-color: #EEF2F8;
+  background-color: #E8EEFB;
   background-image:
-    radial-gradient(circle at 12% 18%, rgba(99, 102, 241, 0.22) 0%, transparent 42%),
-    radial-gradient(circle at 88% 12%, rgba(236, 72, 153, 0.16) 0%, transparent 38%),
-    radial-gradient(circle at 76% 86%, rgba(14, 165, 233, 0.18) 0%, transparent 44%),
-    radial-gradient(circle at 20% 88%, rgba(16, 185, 129, 0.14) 0%, transparent 40%),
-    radial-gradient(rgba(100, 116, 139, 0.14) 1px, transparent 1px),
-    linear-gradient(135deg, #F3F6FD 0%, #EEF2F8 50%, #F5F1FA 100%);
-  background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%, 24px 24px, 100% 100%;
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='640' viewBox='0 0 640 640'%3E%3Cg fill='none'%3E%3Ccircle cx='120' cy='140' r='160' fill='%236366f1' fill-opacity='0.22'/%3E%3Ccircle cx='520' cy='110' r='145' fill='%23ec4899' fill-opacity='0.18'/%3E%3Ccircle cx='490' cy='500' r='175' fill='%2306b6d4' fill-opacity='0.20'/%3E%3Ccircle cx='150' cy='520' r='135' fill='%23f59e0b' fill-opacity='0.16'/%3E%3Cpath d='M-40 340 C 120 220, 260 440, 420 310 S 600 180, 680 300' stroke='%238b5cf6' stroke-opacity='0.22' stroke-width='44' stroke-linecap='round'/%3E%3Cpath d='M-20 120 C 160 260, 320 40, 500 210 S 640 340, 690 260' stroke='%2310b981' stroke-opacity='0.16' stroke-width='28' stroke-linecap='round'/%3E%3Crect x='255' y='210' width='140' height='140' rx='36' transform='rotate(28 325 280)' fill='%23ffffff' fill-opacity='0.26' stroke='%236366f1' stroke-opacity='0.16' stroke-width='3'/%3E%3C/g%3E%3C/svg%3E"),
+    radial-gradient(circle at 8% 12%, rgba(99, 102, 241, 0.36) 0%, transparent 44%),
+    radial-gradient(circle at 92% 8%, rgba(236, 72, 153, 0.30) 0%, transparent 40%),
+    radial-gradient(circle at 82% 90%, rgba(6, 182, 212, 0.32) 0%, transparent 46%),
+    radial-gradient(circle at 14% 88%, rgba(245, 158, 11, 0.24) 0%, transparent 40%),
+    linear-gradient(135deg, #EEF2FF 0%, #FDF2F8 48%, #ECFEFF 100%);
+  background-size: 640px 640px, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%;
+  background-repeat: repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat;
   background-attachment: fixed, fixed, fixed, fixed, fixed, fixed;
 }
 
@@ -1631,21 +1632,21 @@ html[data-site-theme="velvetmart"] nav.fixed.bottom-0 {
 .admin-shell[data-admin-glass="on"][data-admin-mode="light"] .admin-main :where(
   .bg-white, .bg-white\/95, .bg-white\/90, .bg-white\/85
 ):not(.funnel-preview-canvas *):not(button):not(input):not(select):not(textarea) {
-  background-color: rgba(255, 255, 255, 0.62) !important;
+  background-color: rgba(255, 255, 255, 0.58) !important;
   -webkit-backdrop-filter: blur(var(--adm-glass-blur)) saturate(var(--adm-glass-sat));
   backdrop-filter: blur(var(--adm-glass-blur)) saturate(var(--adm-glass-sat));
-  border-color: rgba(255, 255, 255, 0.78) !important;
+  border-color: rgba(255, 255, 255, 0.80) !important;
   box-shadow:
-    0 8px 30px rgba(31, 41, 55, 0.055),
-    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    0 8px 30px rgba(31, 41, 55, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.92);
 }
 
 .admin-shell[data-admin-glass="on"][data-admin-mode="light"] .admin-main :where(thead, thead tr):not(.funnel-preview-canvas *) {
-  background-color: rgba(241, 245, 252, 0.58) !important;
+  background-color: rgba(241, 245, 252, 0.55) !important;
 }
 
 .admin-shell[data-admin-glass="on"][data-admin-mode="light"] .admin-main :where(tbody tr):not(.funnel-preview-canvas *):hover {
-  background-color: rgba(99, 102, 241, 0.075);
+  background-color: rgba(99, 102, 241, 0.09);
 }
 
 .admin-shell[data-admin-glass="on"][data-admin-mode="light"] :where(input, select, textarea):not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]):not(.funnel-preview-canvas *) {
@@ -1653,17 +1654,18 @@ html[data-site-theme="velvetmart"] nav.fixed.bottom-0 {
   border-color: rgba(148, 163, 184, 0.34) !important;
 }
 
-/* 2. SEMI-DARK MODE — Smoked Dark Glass Sidebar + Frosted Light Mist Main */
+/* 2. SEMI-DARK MODE — Vivid Large Geometric Pattern + Smoked Dark Glass Sidebar */
 .admin-shell[data-admin-glass="on"][data-admin-mode="semi-dark"] {
-  background-color: #E7EDF6;
+  background-color: #E3EAF6;
   background-image:
-    radial-gradient(circle at 18% 12%, rgba(59, 91, 219, 0.20) 0%, transparent 40%),
-    radial-gradient(circle at 86% 22%, rgba(14, 165, 233, 0.16) 0%, transparent 36%),
-    radial-gradient(circle at 65% 88%, rgba(139, 92, 246, 0.16) 0%, transparent 42%),
-    linear-gradient(rgba(71, 85, 105, 0.05) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(71, 85, 105, 0.05) 1px, transparent 1px),
-    linear-gradient(145deg, #EEF2F9 0%, #E2E8F4 55%, #EBEFF8 100%);
-  background-size: 100% 100%, 100% 100%, 100% 100%, 28px 28px, 28px 28px, 100% 100%;
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='640' viewBox='0 0 640 640'%3E%3Cg fill='none'%3E%3Ccircle cx='140' cy='160' r='165' fill='%233b5bdb' fill-opacity='0.22'/%3E%3Ccircle cx='520' cy='140' r='150' fill='%238b5cf6' fill-opacity='0.20'/%3E%3Ccircle cx='480' cy='510' r='180' fill='%230ea5e9' fill-opacity='0.22'/%3E%3Ccircle cx='140' cy='500' r='130' fill='%2310b981' fill-opacity='0.18'/%3E%3Cpath d='M-40 360 C 120 230, 290 470, 460 310 S 620 200, 680 320' stroke='%236366f1' stroke-opacity='0.24' stroke-width='46' stroke-linecap='round'/%3E%3Crect x='260' y='190' width='150' height='150' rx='38' transform='rotate(32 335 265)' fill='%23ffffff' fill-opacity='0.22' stroke='%233b5bdb' stroke-opacity='0.18' stroke-width='3'/%3E%3C/g%3E%3C/svg%3E"),
+    radial-gradient(circle at 12% 10%, rgba(59, 91, 219, 0.34) 0%, transparent 42%),
+    radial-gradient(circle at 88% 18%, rgba(139, 92, 246, 0.28) 0%, transparent 40%),
+    radial-gradient(circle at 72% 88%, rgba(14, 165, 233, 0.30) 0%, transparent 44%),
+    radial-gradient(circle at 18% 84%, rgba(16, 185, 129, 0.22) 0%, transparent 38%),
+    linear-gradient(145deg, #EAEFFA 0%, #E0E7F6 52%, #EDF3FC 100%);
+  background-size: 640px 640px, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%;
+  background-repeat: repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat;
   background-attachment: fixed, fixed, fixed, fixed, fixed, fixed;
 }
 
@@ -1676,7 +1678,7 @@ html[data-site-theme="velvetmart"] nav.fixed.bottom-0 {
 }
 
 .admin-shell[data-admin-glass="on"][data-admin-mode="semi-dark"] .admin-header {
-  background-color: rgba(255, 255, 255, 0.60) !important;
+  background-color: rgba(255, 255, 255, 0.58) !important;
   -webkit-backdrop-filter: blur(20px) saturate(170%);
   backdrop-filter: blur(20px) saturate(170%);
   border-bottom-color: rgba(255, 255, 255, 0.80) !important;
@@ -1686,12 +1688,12 @@ html[data-site-theme="velvetmart"] nav.fixed.bottom-0 {
 .admin-shell[data-admin-glass="on"][data-admin-mode="semi-dark"] .admin-main :where(
   .bg-white, .bg-white\/95, .bg-white\/90, .bg-white\/85
 ):not(.funnel-preview-canvas *):not(button):not(input):not(select):not(textarea) {
-  background-color: rgba(255, 255, 255, 0.64) !important;
+  background-color: rgba(255, 255, 255, 0.58) !important;
   -webkit-backdrop-filter: blur(var(--adm-glass-blur)) saturate(var(--adm-glass-sat));
   backdrop-filter: blur(var(--adm-glass-blur)) saturate(var(--adm-glass-sat));
-  border-color: rgba(255, 255, 255, 0.76) !important;
+  border-color: rgba(255, 255, 255, 0.78) !important;
   box-shadow:
-    0 8px 30px rgba(15, 23, 42, 0.07),
+    0 8px 30px rgba(15, 23, 42, 0.075),
     inset 0 1px 0 rgba(255, 255, 255, 0.88);
 }
 
@@ -1700,20 +1702,21 @@ html[data-site-theme="velvetmart"] nav.fixed.bottom-0 {
 }
 
 .admin-shell[data-admin-glass="on"][data-admin-mode="semi-dark"] .admin-main :where(tbody tr):not(.funnel-preview-canvas *):hover {
-  background-color: rgba(59, 91, 219, 0.075);
+  background-color: rgba(59, 91, 219, 0.09);
 }
 
-/* 3. DARK MODE — Deep Cosmos Aurora Mesh + Obsidian Frosted Glass */
+/* 3. DARK MODE — Vivid Cosmos Aurora + Large Colorful Geometric SVG Pattern */
 .admin-shell[data-admin-glass="on"][data-admin-mode="dark"] {
-  background-color: #090E1A;
+  background-color: #080C18;
   background-image:
-    radial-gradient(circle at 14% 16%, rgba(99, 102, 241, 0.28) 0%, transparent 42%),
-    radial-gradient(circle at 86% 18%, rgba(14, 165, 233, 0.22) 0%, transparent 38%),
-    radial-gradient(circle at 72% 84%, rgba(168, 85, 247, 0.20) 0%, transparent 44%),
-    radial-gradient(circle at 22% 86%, rgba(16, 185, 129, 0.14) 0%, transparent 36%),
-    radial-gradient(rgba(148, 163, 184, 0.12) 1px, transparent 1px),
-    linear-gradient(145deg, #090E1A 0%, #0F172A 52%, #0B1222 100%);
-  background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%, 26px 26px, 100% 100%;
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='640' viewBox='0 0 640 640'%3E%3Cg fill='none'%3E%3Ccircle cx='130' cy='150' r='170' fill='%236366f1' fill-opacity='0.26'/%3E%3Ccircle cx='520' cy='120' r='155' fill='%23d946ef' fill-opacity='0.20'/%3E%3Ccircle cx='490' cy='510' r='180' fill='%2306b6d4' fill-opacity='0.22'/%3E%3Ccircle cx='140' cy='520' r='140' fill='%2310b981' fill-opacity='0.18'/%3E%3Cpath d='M-40 350 C 120 220, 280 460, 440 310 S 620 180, 680 300' stroke='%23818cf8' stroke-opacity='0.22' stroke-width='46' stroke-linecap='round'/%3E%3Crect x='255' y='200' width='150' height='150' rx='38' transform='rotate(28 330 275)' fill='%23ffffff' fill-opacity='0.05' stroke='%2338bdf8' stroke-opacity='0.22' stroke-width='3'/%3E%3C/g%3E%3C/svg%3E"),
+    radial-gradient(circle at 12% 14%, rgba(99, 102, 241, 0.42) 0%, transparent 44%),
+    radial-gradient(circle at 88% 12%, rgba(217, 70, 239, 0.30) 0%, transparent 40%),
+    radial-gradient(circle at 76% 86%, rgba(6, 182, 212, 0.34) 0%, transparent 44%),
+    radial-gradient(circle at 20% 88%, rgba(16, 185, 129, 0.24) 0%, transparent 38%),
+    linear-gradient(145deg, #080C18 0%, #0F172A 52%, #131229 100%);
+  background-size: 640px 640px, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%;
+  background-repeat: repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat;
   background-attachment: fixed, fixed, fixed, fixed, fixed, fixed;
 }
 

@@ -82,7 +82,7 @@ import {
   ArrowUpCircle,
   PanelLeftClose,
   PanelLeftOpen,
-  Sparkles,
+  Layers,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import {
@@ -1540,19 +1540,34 @@ export function AdminLayout() {
             {/* Glassmorphism Effect On/Off Switch */}
             <button
               type="button"
+              role="switch"
               onClick={toggleGlassmorphism}
               title={`Glassmorphism: ${adminTheme.glassmorphism !== false ? 'ON' : 'OFF'} (click to toggle)`}
               aria-label={`Toggle Glassmorphism (${adminTheme.glassmorphism !== false ? 'ON' : 'OFF'})`}
-              aria-pressed={adminTheme.glassmorphism !== false}
-              className={`inline-flex h-9 items-center gap-1.5 rounded-xl border px-2.5 text-xs font-medium transition ${
+              aria-checked={adminTheme.glassmorphism !== false}
+              className={`inline-flex h-9 shrink-0 items-center gap-2 rounded-xl border px-2.5 text-xs font-semibold transition ${
                 adminTheme.glassmorphism !== false
-                  ? 'border-indigo-400/50 bg-indigo-500/15 text-indigo-600 shadow-xs hover:bg-indigo-500/20'
+                  ? 'border-indigo-400/40 bg-white/70 text-slate-800 shadow-xs hover:bg-white'
                   : 'border-slate-200 bg-white text-slate-500 hover:bg-slate-50 hover:text-slate-700'
               }`}
             >
-              <Sparkles className="h-3.5 w-3.5 shrink-0" />
-              <span className="hidden md:inline">
-                Glass {adminTheme.glassmorphism !== false ? 'On' : 'Off'}
+              <Layers
+                className={`h-3.5 w-3.5 shrink-0 transition ${
+                  adminTheme.glassmorphism !== false ? 'text-indigo-600' : 'text-slate-400'
+                }`}
+              />
+              <span
+                className={`relative inline-flex h-4.5 w-8 shrink-0 items-center rounded-full p-0.5 transition-colors duration-200 ${
+                  adminTheme.glassmorphism !== false
+                    ? 'bg-gradient-to-r from-indigo-500 via-violet-500 to-fuchsia-500 shadow-inner'
+                    : 'bg-slate-300'
+                }`}
+              >
+                <span
+                  className={`h-3.5 w-3.5 rounded-full bg-white shadow-sm transition-transform duration-200 ${
+                    adminTheme.glassmorphism !== false ? 'translate-x-3.5' : 'translate-x-0'
+                  }`}
+                />
               </span>
             </button>
 
