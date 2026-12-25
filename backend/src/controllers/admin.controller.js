@@ -121,6 +121,199 @@ export const bulkUpdateProducts = asyncHandler(async (req, res) => {
       await cleanupUnusedUploadedImages(candidateUrls);
       break;
     }
+    case 'bulk_edit': {
+      const {
+        statusMode = 'no_change', // no_change | active | draft
+        featuredMode = 'no_change', // no_change | yes | no
+        brand = '',
+        categoryMode = 'no_change', // no_change | add | replace | remove
+        categoryIds = [],
+        attributeMode = 'no_change', // no_change | add | replace | remove
+        productAttributes = [],
+        priceMode = 'no_change', // no_change | set | inc_fixed | dec_fixed | inc_pct | dec_pct
+        priceValue = null,
+        salePriceMode = 'no_change', // no_change | set | clear | pct_off
+        salePriceValue = null,
+        stockMode = 'no_change', // no_change | set | inc | dec
+        stockValue = null,
+        tagsMode = 'no_change', // no_change | add | replace | clear
+        tagsText = '',
+      } = req.body.changes || {};
+
+      const docs = await Product.find({ _id: { $in: ids } });
+      const parsedTags = String(tagsText || '')
+        .split(',')
+        .map((t) => t.trim())
+        .filter(Boolean);
+      const validCatIds = Array.isArray(categoryIds)
+        ? categoryIds.filter((c) => c && String(c).trim()).map(String)
+        : [];
+      const validAttrs = Array.isArray(productAttributes)
+        ? productAttributes.filter(
+            (a) => a && a.attribute && a.slug && Array.isArray(a.values) && a.values.length > 0
+          )
+        : [];
+
+      let modified = 0;
+      for (const doc of docs) {
+        let dirty = false;
+
+        if (statusMode === 'active') {
+          doc.isActive = true;
+          dirty = true;
+        } else if (statusMode === 'draft') {
+          doc.isActive = false;
+          dirty = true;
+        }
+
+        if (featuredMode === 'yes') {
+          doc.isFeatured = true;
+          dirty = true;
+        } else if (featuredMode === 'no') {
+          doc.isFeatured = false;
+          dirty = true;
+        }
+
+        if (typeof brand === 'string' && brand.trim()) {
+          doc.brand = brand.trim();
+          dirty = true;
+        }
+
+        if (categoryMode !== 'no_change' && validCatIds.length > 0) {
+          const existing = Array.isArray(doc.categories)
+            ? doc.categories.map((c) => String(c))
+            : doc.category
+              ? [String(doc.category)]
+              : [];
+          if (categoryMode === 'add') {
+            const merged = [...new Set([...existing, ...validCatIds])];
+            doc.categories = merged;
+            if (!doc.category && merged.length > 0) doc.category = merged[0];
+            dirty = true;
+          } else if (categoryMode === 'replace') {
+            doc.categories = [...new Set(validCatIds)];
+            doc.category = validCatIds[0];
+            dirty = true;
+          } else if (categoryMode === 'remove') {
+            const remaining = existing.filter((c) => !validCatIds.includes(c));
+            if (remaining.length > 0) {
+              doc.categories = remaining;
+              if (!remaining.includes(String(doc.category))) {
+                doc.category = remaining[0];
+              }
+              dirty = true;
+            }
+          }
+        }
+
+        if (attributeMode !== 'no_change') {
+          const existing = Array.isArray(doc.productAttributes)
+            ? doc.productAttributes.map((a) => ({
+                attribute: a.attribute,
+                slug: a.slug,
+                name: a.name,
+                values: Array.isArray(a.values) ? [...a.values] : [],
+              }))
+            : [];
+
+          if (attributeMode === 'replace') {
+            doc.productAttributes = validAttrs.map((a) => ({
+              attribute: a.attribute,
+              slug: a.slug,
+              name: a.name,
+              values: [...new Set(a.values.map((v) => String(v).toLowerCase()))],
+            }));
+            dirty = true;
+          } else if (attributeMode === 'add' && validAttrs.length > 0) {
+            for (const incoming of validAttrs) {
+              const idx = existing.findIndex((e) => e.slug === incoming.slug);
+              if (idx >= 0) {
+                existing[idx].values = [
+                  ...new Set([...existing[idx].values, ...incoming.values.map((v) => String(v).toLowerCase())]),
+                ];
+              } else {
+                existing.push({
+                  attribute: incoming.attribute,
+                  slug: incoming.slug,
+                  name: incoming.name,
+                  values: [...new Set(incoming.values.map((v) => String(v).toLowerCase()))],
+                });
+              }
+            }
+            doc.productAttributes = existing;
+            dirty = true;
+          } else if (attributeMode === 'remove' && validAttrs.length > 0) {
+            const next = [];
+            for (const ex of existing) {
+              const match = validAttrs.find((a) => a.slug === ex.slug);
+              if (!match) {
+                next.push(ex);
+              } else {
+                const rmSet = new Set(match.values.map((v) => String(v).toLowerCase()));
+                const left = ex.values.filter((v) => !rmSet.has(String(v).toLowerCase()));
+                if (left.length > 0) next.push({ ...ex, values: left });
+              }
+            }
+            doc.productAttributes = next;
+            dirty = true;
+          }
+        }
+
+        const pVal = Number(priceValue);
+        if (priceMode !== 'no_change' && Number.isFinite(pVal) && pVal >= 0) {
+          const cur = Number(doc.basePrice || 0);
+          let nextPrice = cur;
+          if (priceMode === 'set') nextPrice = pVal;
+          else if (priceMode === 'inc_fixed') nextPrice = cur + pVal;
+          else if (priceMode === 'dec_fixed') nextPrice = Math.max(0, cur - pVal);
+          else if (priceMode === 'inc_pct') nextPrice = cur * (1 + pVal / 100);
+          else if (priceMode === 'dec_pct') nextPrice = Math.max(0, cur * (1 - pVal / 100));
+          doc.basePrice = Math.round(nextPrice * 100) / 100;
+          dirty = true;
+        }
+
+        const sVal = Number(salePriceValue);
+        if (salePriceMode === 'clear') {
+          doc.discountPrice = null;
+          dirty = true;
+        } else if (salePriceMode === 'set' && Number.isFinite(sVal) && sVal >= 0) {
+          doc.discountPrice = Math.round(sVal * 100) / 100;
+          dirty = true;
+        } else if (salePriceMode === 'pct_off' && Number.isFinite(sVal) && sVal > 0 && sVal < 100) {
+          doc.discountPrice = Math.round(Number(doc.basePrice || 0) * (1 - sVal / 100));
+          dirty = true;
+        }
+
+        const stVal = Number(stockValue);
+        if (stockMode !== 'no_change' && Number.isFinite(stVal) && stVal >= 0) {
+          const curStock = Number(doc.totalStock || 0);
+          let nextStock = curStock;
+          if (stockMode === 'set') nextStock = Math.round(stVal);
+          else if (stockMode === 'inc') nextStock = curStock + Math.round(stVal);
+          else if (stockMode === 'dec') nextStock = Math.max(0, curStock - Math.round(stVal));
+          doc.totalStock = nextStock;
+          dirty = true;
+        }
+
+        if (tagsMode === 'clear') {
+          doc.tags = [];
+          dirty = true;
+        } else if (tagsMode === 'add' && parsedTags.length > 0) {
+          doc.tags = [...new Set([...(doc.tags || []), ...parsedTags])];
+          dirty = true;
+        } else if (tagsMode === 'replace') {
+          doc.tags = [...new Set(parsedTags)];
+          dirty = true;
+        }
+
+        if (dirty) {
+          await doc.save();
+          modified += 1;
+        }
+      }
+      result = { modifiedCount: modified };
+      break;
+    }
     default:
       throw new ApiError(400, 'Invalid bulk action');
   }

@@ -28,6 +28,7 @@ import { CustomSelect } from '../../components/common/FormControls';
 import { CategoryTreePicker } from '../../components/common/CategoryTreePicker';
 import { useConfirm } from '../../components/common/ConfirmDialog';
 import { ProductStudioDrawer } from './components/ProductStudioDrawer';
+import { ProductBulkEditPanel } from './components/ProductBulkEditPanel';
 import {
   INITIAL_PRODUCT_FORM,
   mapProductToForm,
@@ -82,6 +83,7 @@ export function AdminProductsPage() {
   const [selectedIds, setSelectedIds] = useState([]);
   const [bulkCategoryId, setBulkCategoryId] = useState('');
   const [bulkBusy, setBulkBusy] = useState(false);
+  const [bulkEditOpen, setBulkEditOpen] = useState(false);
 
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
@@ -658,6 +660,18 @@ export function AdminProductsPage() {
             <button
               type="button"
               disabled={bulkBusy}
+              onClick={() => setBulkEditOpen((o) => !o)}
+              className={`min-h-[36px] rounded-lg px-3.5 py-1.5 text-xs font-bold shadow-sm transition ${
+                bulkEditOpen
+                  ? 'bg-indigo-700 text-white'
+                  : 'bg-indigo-600 text-white hover:bg-indigo-700'
+              }`}
+            >
+              {bulkEditOpen ? 'Hide Bulk Edit' : 'Bulk Edit'}
+            </button>
+            <button
+              type="button"
+              disabled={bulkBusy}
               onClick={() => handleBulkAction('activate')}
               className="min-h-[36px] rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-emerald-700 shadow-sm hover:bg-emerald-50"
             >
@@ -709,6 +723,22 @@ export function AdminProductsPage() {
             </button>
           </div>
         </div>
+      )}
+
+      {/* WooCommerce-Style Bulk Edit Panel */}
+      {selectedIds.length > 0 && bulkEditOpen && (
+        <ProductBulkEditPanel
+          selectedProducts={products.filter((p) => selectedIds.includes(p._id))}
+          selectedIds={selectedIds}
+          categories={categories}
+          onRemoveId={(id) => setSelectedIds((prev) => prev.filter((x) => x !== id))}
+          onClose={() => setBulkEditOpen(false)}
+          onSuccess={() => {
+            setBulkEditOpen(false);
+            setSelectedIds([]);
+            queryClient.invalidateQueries({ queryKey: ['admin', 'products'] });
+          }}
+        />
       )}
 
       {/* Top Pagination & Per Page Bar */}
