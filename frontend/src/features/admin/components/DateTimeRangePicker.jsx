@@ -12,6 +12,9 @@ const PRESETS = [
   { id: 'today', label: 'Today' },
   { id: 'yesterday', label: 'Yesterday' },
   { id: '7d', label: '7d' },
+  { id: '30d', label: '30d' },
+  { id: '90d', label: '90d' },
+  { id: '1y', label: '1Y' },
   { id: 'month', label: 'This Month' },
 ];
 
@@ -46,7 +49,7 @@ function formatShort(val) {
   });
 }
 
-function computePresetRange(presetId) {
+export function computePresetRange(presetId) {
   const now = new Date();
   const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0);
   const endOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59);
@@ -63,6 +66,21 @@ function computePresetRange(presetId) {
   if (presetId === '7d') {
     const s = new Date(startOfToday);
     s.setDate(s.getDate() - 6);
+    return { from: toDateTimeStr(s), to: toDateTimeStr(endOfToday) };
+  }
+  if (presetId === '30d') {
+    const s = new Date(startOfToday);
+    s.setDate(s.getDate() - 29);
+    return { from: toDateTimeStr(s), to: toDateTimeStr(endOfToday) };
+  }
+  if (presetId === '90d') {
+    const s = new Date(startOfToday);
+    s.setDate(s.getDate() - 89);
+    return { from: toDateTimeStr(s), to: toDateTimeStr(endOfToday) };
+  }
+  if (presetId === '1y') {
+    const s = new Date(startOfToday);
+    s.setDate(s.getDate() - 364);
     return { from: toDateTimeStr(s), to: toDateTimeStr(endOfToday) };
   }
   if (presetId === 'month') {
