@@ -16,6 +16,12 @@ import {
   UserPlus,
   Lock,
   ChevronDown,
+  ChevronLeft,
+  Check,
+  MapPin,
+  Pencil,
+  Plus,
+  Minus,
   Tag,
   X,
 } from 'lucide-react';
@@ -105,8 +111,38 @@ export function CheckoutPage() {
 
   const rawDeliveryMethods = useAdminMockStore((s) => s.deliveryMethods);
   const activeTheme = useAdminMockStore((s) => s.siteThemeConfig?.activeTheme || 'default');
+  const roseCfg = useAdminMockStore((s) => s.siteThemeConfig?.default) || {};
   const meta = getThemePageMeta(activeTheme);
   const isDefaultTheme = activeTheme === 'default';
+  const checkoutLayout = isDefaultTheme ? roseCfg.checkoutLayoutStyle || 'editorial' : 'editorial';
+  const isSteppedLayout = checkoutLayout === 'stepped';
+  const isExpressLayout = checkoutLayout === 'express';
+  const showStepper = isDefaultTheme ? roseCfg.checkoutShowStepper !== false : true;
+  const showGuestBanner = isDefaultTheme ? roseCfg.checkoutShowGuestBanner !== false : true;
+  const collapseOptionals = isDefaultTheme
+    ? roseCfg.checkoutCollapseOptionals !== undefined
+      ? Boolean(roseCfg.checkoutCollapseOptionals)
+      : isExpressLayout
+    : false;
+  const showCheckoutCoupon = isDefaultTheme ? roseCfg.checkoutShowCoupon !== false : true;
+  const showStickyMobileCta = isDefaultTheme
+    ? roseCfg.checkoutShowStickyMobileCta !== undefined
+      ? Boolean(roseCfg.checkoutShowStickyMobileCta)
+      : isExpressLayout
+    : false;
+  const showTrustNote = isDefaultTheme ? roseCfg.checkoutShowTrustNote !== false : true;
+  const checkoutEyebrowText = isDefaultTheme
+    ? roseCfg.checkoutEyebrow || `${meta.brandLabel} · Final Step`
+    : `${meta.brandLabel} · Final Step`;
+  const checkoutTitleText = (quickOrderItem
+    ? 'Quick Order Checkout'
+    : (isDefaultTheme && roseCfg.checkoutTitle) || 'Checkout');
+  const checkoutSubtitleText = isDefaultTheme ? roseCfg.checkoutSubtitle || '' : '';
+  const checkoutSummaryTitleText = (isDefaultTheme && roseCfg.checkoutSummaryTitle) || 'Order Summary';
+  const checkoutPlaceOrderLabel = (isDefaultTheme && roseCfg.checkoutPlaceOrderLabel) || 'Place Order';
+  const checkoutTrustNoteText =
+    (isDefaultTheme && roseCfg.checkoutTrustNoteText) ||
+    'Encrypted checkout · Atomic stock reservation';
   const isFashion = activeTheme === 'fashion';
   const isMarketplace = activeTheme === 'marketplace';
   const isCitrus = activeTheme === 'citrus';
@@ -210,6 +246,8 @@ export function CheckoutPage() {
     () => enabledPayments[0]?.code || 'COD'
   );
   const [mobileSummaryOpen, setMobileSummaryOpen] = useState(false);
+  const [activeStep, setActiveStep] = useState(1);
+  const [optionalsOpen, setOptionalsOpen] = useState(false);
   const [customValues, setCustomValues] = useState({});
   const [customErrors, setCustomErrors] = useState({});
   const [addingBumpId, setAddingBumpId] = useState(null);
@@ -291,6 +329,7 @@ export function CheckoutPage() {
     watch,
     setValue,
     setError,
+    trigger,
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm({
@@ -687,50 +726,217 @@ export function CheckoutPage() {
     }
   };
 
+  const hasAnyOptionalField = isEmailEnabled || isPostalEnabled || isNotesEnabled;
+  const showInlineOptionals = !collapseOptionals || optionalsOpen;
+
+  const handleAdvanceFromShipping = async () => {
+    const fieldsToCheck = ['fullName', 'phone', 'street'];
+    if (isEmailEnabled) fieldsToCheck.push('email');
+    if (isCityEnabled) fieldsToCheck.push('city');
+    const ok = await trigger(fieldsToCheck);
+    if (!ok) return;
+
+    if (isEmailEnabled && isEmailRequired && (!watchedEmail || !watchedEmail.trim())) {
+      setError('email', {
+        type: 'manual',
+        message: `${shippingFields.email?.label || 'Email'} is required`,
+      });
+      return;
+    }
+    if (isCityEnabled && isCityRequired && (!watchedCity || watchedCity.trim().length < 2)) {
+      setError('city', { type: 'manual', message: 'District is required' });
+      return;
+    }
+
+    const nextCustomErrors = {};
+    customShippingFields.forEach((cf) => {
+      const val = String(customValues[cf.key] || '').trim();
+      if (cf.required && !val) {
+        nextCustomErrors[cf.key] = `${cf.label} is required`;
+      }
+    });
+    if (Object.keys(nextCustomErrors).length > 0) {
+      setCustomErrors(nextCustomErrors);
+      return;
+    }
+    setCustomErrors({});
+    setActiveStep(2);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const submitBtnText = isSubmitting
+    ? 'Processing...'
+    : paymentMethod === 'SSLCOMMERZ'
+      ? `Pay ${formatPrice(grandTotal)} via SSLCommerz`
+      : paymentMethod === 'BKASH'
+        ? `Pay ${formatPrice(grandTotal)} via bKash`
+        : paymentMethod === 'NAGAD'
+          ? `Pay ${formatPrice(grandTotal)} via Nagad`
+          : `${checkoutPlaceOrderLabel} (${formatPrice(grandTotal)})`;
+
   return (
-    <div className="min-w-0 space-y-5 pb-4 sm:space-y-8 md:pb-6">
-      <div
-        className={`flex flex-wrap items-end justify-between gap-4 ${
-          isDefaultTheme || isFashion ? 'border-b border-line pb-4 sm:pb-5' : meta.heroHeaderClass
-        }`}
-      >
-        <div>
-          <p className={isDefaultTheme || isFashion ? meta.eyebrowClass : meta.heroEyebrowClass}>
-            {meta.brandLabel} · Final Step
-          </p>
-          <h1
-            className={`mt-1 ${
-              isDefaultTheme || isFashion
-                ? `text-2xl sm:text-3xl ${meta.headingClass}`
-                : meta.heroTitleClass
-            }`}
-          >
-            {quickOrderItem ? 'Quick Order Checkout' : 'Checkout'}
-          </h1>
-          <div className="mt-2.5 flex flex-wrap items-center gap-2 text-[10px] font-bold uppercase tracking-[0.14em]">
-            <span className={`px-2.5 py-1 ${isFashion ? 'rounded-none' : 'rounded-full'} ${stepDoneBg}`}>
-              1. Shipping
-            </span>
-            <span className={`opacity-60 ${isDefaultTheme || isFashion ? 'text-ink-muted' : 'text-white'}`}>→</span>
-            <span className={`px-2.5 py-1 ${isFashion ? 'rounded-none' : 'rounded-full'} ${isDefaultTheme || isFashion ? 'bg-rose-tint text-ink' : 'bg-white/20 text-white'}`}>
-              2. Payment
-            </span>
-            <span className={`opacity-60 ${isDefaultTheme || isFashion ? 'text-ink-muted' : 'text-white'}`}>→</span>
-            <span className={`px-2.5 py-1 ${isFashion ? 'rounded-none' : 'rounded-full'} ${isDefaultTheme || isFashion ? 'bg-rose-tint text-ink-muted' : 'bg-white/15 text-white/90'}`}>
-              3. Confirm
-            </span>
+    <div
+      className={`min-w-0 space-y-5 sm:space-y-7 ${
+        showStickyMobileCta ? 'pb-24 md:pb-6' : 'pb-4 md:pb-6'
+      }`}
+    >
+      {/* ==================== PAGE HEADER ==================== */}
+      {isSteppedLayout ? (
+        <div className="space-y-5 text-center">
+          <div>
+            <p className={meta.eyebrowClass}>{checkoutEyebrowText}</p>
+            <h1 className={`mt-1.5 text-3xl sm:text-4xl ${meta.headingClass}`}>
+              {checkoutTitleText}
+            </h1>
+            {checkoutSubtitleText && (
+              <p className="mx-auto mt-1.5 max-w-lg text-xs text-ink-muted sm:text-sm">
+                {checkoutSubtitleText}
+              </p>
+            )}
+          </div>
+          {showStepper && (
+            <div className="mx-auto flex max-w-xl items-center justify-between gap-2 px-1">
+              {[
+                { num: 1, label: 'Shipping' },
+                { num: 2, label: 'Payment' },
+                { num: 3, label: 'Confirm' },
+              ].map((st, idx) => {
+                const done = activeStep > st.num;
+                const current = activeStep === st.num;
+                return (
+                  <div key={st.num} className="flex flex-1 items-center gap-2 last:flex-none">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (st.num < activeStep) setActiveStep(st.num);
+                      }}
+                      disabled={st.num > activeStep}
+                      className={`flex shrink-0 items-center gap-2 rounded-full border px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider transition sm:px-4 ${
+                        current
+                          ? 'border-rose-brand bg-rose-brand text-white shadow-sm'
+                          : done
+                            ? 'cursor-pointer border-ink bg-ink text-canvas hover:bg-rose-brand hover:border-rose-brand'
+                            : 'cursor-not-allowed border-line bg-white text-ink-muted'
+                      }`}
+                    >
+                      <span
+                        className={`flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-bold ${
+                          current
+                            ? 'bg-white/25 text-white'
+                            : done
+                              ? 'bg-white/20 text-white'
+                              : 'bg-rose-tint text-ink-muted'
+                        }`}
+                      >
+                        {done ? <Check className="h-3 w-3" /> : st.num}
+                      </span>
+                      <span className="hidden sm:inline">{st.label}</span>
+                    </button>
+                    {idx < 2 && (
+                      <div
+                        className={`h-[2px] flex-1 rounded-full transition-colors ${
+                          activeStep > st.num ? 'bg-ink' : 'bg-line'
+                        }`}
+                      />
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      ) : isExpressLayout ? (
+        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-ink via-ink to-rose-deep px-5 py-5 text-white shadow-sm sm:px-8 sm:py-6">
+          <div className="pointer-events-none absolute -right-10 -top-12 h-40 w-40 rounded-full bg-white/10 blur-2xl" />
+          <div className="relative flex flex-wrap items-center justify-between gap-4">
+            <div className="min-w-0">
+              <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/75">
+                {checkoutEyebrowText}
+              </p>
+              <h1 className="mt-1 font-serif text-2xl font-semibold sm:text-3xl">
+                {checkoutTitleText}
+              </h1>
+              {checkoutSubtitleText ? (
+                <p className="mt-1 text-xs text-white/80">{checkoutSubtitleText}</p>
+              ) : (
+                <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-white/80">
+                  <span className="inline-flex items-center gap-1">
+                    <Zap className="h-3.5 w-3.5 text-rose-tint" /> Fast 1-Page Checkout
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    <ShieldCheck className="h-3.5 w-3.5 text-rose-tint" /> Secure Order
+                  </span>
+                </p>
+              )}
+            </div>
+            <div className="flex items-center gap-3 rounded-2xl border border-white/15 bg-white/10 px-4 py-2.5 backdrop-blur-xs">
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-wider text-white/70">
+                  {items.reduce((sum, i) => sum + i.quantity, 0)} Items · Payable
+                </p>
+                <p className="text-xl font-bold tracking-tight text-white">
+                  {formatPrice(grandTotal)}
+                </p>
+              </div>
+              {quickOrderItem && (
+                <span className="rounded-full bg-white px-2.5 py-1 text-[10px] font-bold text-ink">
+                  Quick
+                </span>
+              )}
+            </div>
           </div>
         </div>
-        {quickOrderItem && (
-          <span
-            className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-bold ${
-              isDefaultTheme || isFashion ? meta.badgeClass : 'rounded-full bg-white text-ink shadow-xs'
-            }`}
-          >
-            <Zap className="h-3.5 w-3.5 shrink-0 text-rose-brand" /> Direct Single-Item Order
-          </span>
-        )}
-      </div>
+      ) : (
+        <div
+          className={`flex flex-wrap items-end justify-between gap-4 ${
+            isDefaultTheme || isFashion ? 'border-b border-line pb-4 sm:pb-5' : meta.heroHeaderClass
+          }`}
+        >
+          <div>
+            <p className={isDefaultTheme || isFashion ? meta.eyebrowClass : meta.heroEyebrowClass}>
+              {checkoutEyebrowText}
+            </p>
+            <h1
+              className={`mt-1 ${
+                isDefaultTheme || isFashion
+                  ? `text-2xl sm:text-3xl ${meta.headingClass}`
+                  : meta.heroTitleClass
+              }`}
+            >
+              {checkoutTitleText}
+            </h1>
+            {checkoutSubtitleText && (
+              <p className={`mt-1 text-xs ${isDefaultTheme || isFashion ? 'text-ink-muted' : 'text-white/80'}`}>
+                {checkoutSubtitleText}
+              </p>
+            )}
+            {showStepper && (
+              <div className="mt-2.5 flex flex-wrap items-center gap-2 text-[10px] font-bold uppercase tracking-[0.14em]">
+                <span className={`px-2.5 py-1 ${isFashion ? 'rounded-none' : 'rounded-full'} ${stepDoneBg}`}>
+                  1. Shipping
+                </span>
+                <span className={`opacity-60 ${isDefaultTheme || isFashion ? 'text-ink-muted' : 'text-white'}`}>→</span>
+                <span className={`px-2.5 py-1 ${isFashion ? 'rounded-none' : 'rounded-full'} ${isDefaultTheme || isFashion ? 'bg-rose-tint text-ink' : 'bg-white/20 text-white'}`}>
+                  2. Payment
+                </span>
+                <span className={`opacity-60 ${isDefaultTheme || isFashion ? 'text-ink-muted' : 'text-white'}`}>→</span>
+                <span className={`px-2.5 py-1 ${isFashion ? 'rounded-none' : 'rounded-full'} ${isDefaultTheme || isFashion ? 'bg-rose-tint text-ink-muted' : 'bg-white/15 text-white/90'}`}>
+                  3. Confirm
+                </span>
+              </div>
+            )}
+          </div>
+          {quickOrderItem && (
+            <span
+              className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-bold ${
+                isDefaultTheme || isFashion ? meta.badgeClass : 'rounded-full bg-white text-ink shadow-xs'
+              }`}
+            >
+              <Zap className="h-3.5 w-3.5 shrink-0 text-rose-brand" /> Direct Single-Item Order
+            </span>
+          )}
+        </div>
+      )}
 
       {/* Mobile Collapsible Order Summary */}
       <div className={`overflow-hidden lg:hidden ${meta.panelClass}`}>
@@ -790,7 +996,7 @@ export function CheckoutPage() {
       </div>
 
       {/* Guest Auth Option Banner (Sign In / Sign Up links) */}
-      {!isAuthenticated && (
+      {!isAuthenticated && showGuestBanner && (
         <div className={`flex flex-col justify-between gap-3 p-4 text-xs sm:flex-row sm:items-center sm:px-5 sm:py-3.5 ${meta.softCardClass}`}>
           <div>
             <p className="font-semibold text-ink">Checking out as a Guest</p>
@@ -817,11 +1023,66 @@ export function CheckoutPage() {
         </div>
       )}
 
-      <form onSubmit={handleSubmit(onSubmit)} className="grid gap-6 lg:grid-cols-12 lg:gap-8">
+      <form onSubmit={handleSubmit(onSubmit)} className={`grid gap-6 lg:grid-cols-12 ${isExpressLayout ? 'lg:gap-6' : 'lg:gap-8'}`}>
         {/* Left Form */}
         <div className="min-w-0 space-y-5 sm:space-y-6 lg:col-span-7">
+          {/* Stepped Mode: Compact Review Chips for Completed Steps */}
+          {isSteppedLayout && activeStep >= 2 && (
+            <div className="flex items-start justify-between gap-3 rounded-2xl border border-line bg-white px-4 py-3 text-xs">
+              <div className="flex min-w-0 items-start gap-2.5">
+                <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-rose-tint text-rose-brand">
+                  <MapPin className="h-3.5 w-3.5" />
+                </span>
+                <div className="min-w-0">
+                  <p className="font-bold text-ink">
+                    {watchedFullName || 'Recipient'} · +88{watchedPhone}
+                  </p>
+                  <p className="mt-0.5 truncate text-ink-muted">
+                    {watchedStreet}
+                    {watchedCity ? `, ${watchedCity}` : ''} ·{' '}
+                    {deliveryArea === 'DHAKA_CITY' ? 'Dhaka City' : 'Outside Dhaka City'}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveStep(1)}
+                className="inline-flex shrink-0 items-center gap-1 rounded-full border border-line px-2.5 py-1 text-[11px] font-semibold text-ink transition hover:border-rose-brand hover:text-rose-brand"
+              >
+                <Pencil className="h-3 w-3" /> Edit
+              </button>
+            </div>
+          )}
+
+          {isSteppedLayout && activeStep === 3 && (
+            <div className="flex items-start justify-between gap-3 rounded-2xl border border-line bg-white px-4 py-3 text-xs">
+              <div className="flex min-w-0 items-start gap-2.5">
+                <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-rose-tint text-rose-brand">
+                  {paymentMethod === 'COD' ? <Banknote className="h-3.5 w-3.5" /> : <CreditCard className="h-3.5 w-3.5" />}
+                </span>
+                <div className="min-w-0">
+                  <p className="font-bold text-ink">
+                    {enabledPayments.find((p) => p.code === paymentMethod)?.name || paymentMethod}
+                  </p>
+                  <p className="mt-0.5 text-ink-muted">
+                    {activeDelivery?.title || 'Standard Delivery'} ·{' '}
+                    {shippingFee === 0 ? 'Free Shipping' : formatPrice(shippingFee)}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveStep(2)}
+                className="inline-flex shrink-0 items-center gap-1 rounded-full border border-line px-2.5 py-1 text-[11px] font-semibold text-ink transition hover:border-rose-brand hover:text-rose-brand"
+              >
+                <Pencil className="h-3 w-3" /> Edit
+              </button>
+            </div>
+          )}
+
           {/* Shipping Address */}
-          <section className={`p-4 sm:p-8 ${meta.cardClass}`}>
+          {(!isSteppedLayout || activeStep === 1) && (
+          <section className={`${isExpressLayout ? 'p-4 sm:p-6' : 'p-4 sm:p-8'} ${meta.cardClass}`}>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className={`text-lg sm:text-xl ${meta.headingClass}`}>
                 Shipping Details
@@ -918,7 +1179,22 @@ export function CheckoutPage() {
                 })()}
               </div>
 
-              {isEmailEnabled && (
+              {collapseOptionals && hasAnyOptionalField && (
+                <div className="sm:col-span-2">
+                  <button
+                    type="button"
+                    onClick={() => setOptionalsOpen((o) => !o)}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-dashed border-line bg-canvas px-3.5 py-1.5 text-[11px] font-semibold text-ink-muted transition hover:border-rose-brand hover:text-rose-brand"
+                  >
+                    {optionalsOpen ? <Minus className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
+                    {optionalsOpen
+                      ? 'Hide optional fields'
+                      : 'Add email, postal code or order note (optional)'}
+                  </button>
+                </div>
+              )}
+
+              {isEmailEnabled && showInlineOptionals && (
                 <div className="sm:col-span-2">
                   <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-ink">
                     {shippingFields.email?.label || 'Email Address'}{' '}
@@ -1032,7 +1308,7 @@ export function CheckoutPage() {
                 </div>
               </div>
 
-              {isPostalEnabled && (
+              {isPostalEnabled && showInlineOptionals && (
                 <div>
                   <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-ink">
                     {shippingFields.postalCode?.label || 'Postal Code'} (Optional)
@@ -1080,7 +1356,7 @@ export function CheckoutPage() {
                 </div>
               ))}
 
-              {isNotesEnabled && (
+              {isNotesEnabled && showInlineOptionals && (
                 <div className="sm:col-span-2">
                   <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-ink">
                     {shippingFields.notes?.label || 'Order Notes'} (Optional)
@@ -1094,11 +1370,24 @@ export function CheckoutPage() {
                 </div>
               )}
             </div>
+
+            {isSteppedLayout && (
+              <div className="mt-6 flex justify-end border-t border-line pt-4">
+                <button
+                  type="button"
+                  onClick={handleAdvanceFromShipping}
+                  className={`inline-flex h-11 items-center justify-center gap-2 px-7 text-xs font-semibold uppercase tracking-[0.14em] transition ${meta.buttonPrimary}`}
+                >
+                  Continue to Payment <ArrowRight className="h-4 w-4" />
+                </button>
+              </div>
+            )}
           </section>
+          )}
 
           {/* Delivery Method (Optional UI — Shipping Fee still applies when hidden) */}
-          {showDeliverySection && (
-            <section className={`p-4 sm:p-8 ${meta.cardClass}`}>
+          {showDeliverySection && (!isSteppedLayout || activeStep === 2) && (
+            <section className={`${isExpressLayout ? 'p-4 sm:p-6' : 'p-4 sm:p-8'} ${meta.cardClass}`}>
               <h2 className={`text-lg sm:text-xl ${meta.headingClass}`}>
                 Delivery Method
               </h2>
@@ -1139,7 +1428,8 @@ export function CheckoutPage() {
           )}
 
           {/* Payment Method */}
-          <section className={`p-4 sm:p-8 ${meta.cardClass}`}>
+          {(!isSteppedLayout || activeStep === 2) && (
+          <section className={`${isExpressLayout ? 'p-4 sm:p-6' : 'p-4 sm:p-8'} ${meta.cardClass}`}>
             <h2 className={`text-lg sm:text-xl ${meta.headingClass}`}>Payment Method</h2>
             {enabledPayments.length > 0 ? (
               <div className="mt-3.5 grid gap-3 sm:mt-4 sm:grid-cols-2">
@@ -1175,13 +1465,67 @@ export function CheckoutPage() {
                 No payment method is currently active. Please contact support.
               </p>
             )}
+
+            {isSteppedLayout && (
+              <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
+                <button
+                  type="button"
+                  onClick={() => setActiveStep(1)}
+                  className="inline-flex h-11 items-center gap-1.5 rounded-full border border-line px-5 text-xs font-semibold uppercase tracking-wider text-ink transition hover:border-ink"
+                >
+                  <ChevronLeft className="h-4 w-4" /> Back
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveStep(3);
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
+                  className={`inline-flex h-11 items-center justify-center gap-2 px-7 text-xs font-semibold uppercase tracking-[0.14em] transition ${meta.buttonPrimary}`}
+                >
+                  Review Order <ArrowRight className="h-4 w-4" />
+                </button>
+              </div>
+            )}
           </section>
+          )}
+
+          {/* Stepped Mode Step 3: Dedicated Confirm Card on Left */}
+          {isSteppedLayout && activeStep === 3 && (
+            <section className={`p-4 sm:p-8 ${meta.cardClass}`}>
+              <div className="flex items-center justify-between gap-2">
+                <h2 className={`text-lg sm:text-xl ${meta.headingClass}`}>Review &amp; Confirm</h2>
+                <span className="rounded-full bg-rose-tint px-3 py-1 text-[11px] font-bold text-rose-deep">
+                  Final Step
+                </span>
+              </div>
+              <p className="mt-2 text-xs text-ink-muted">
+                Double-check your items, delivery area, and total payable amount before confirming your order.
+              </p>
+              <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
+                <button
+                  type="button"
+                  onClick={() => setActiveStep(2)}
+                  className="inline-flex h-11 items-center gap-1.5 rounded-full border border-line px-5 text-xs font-semibold uppercase tracking-wider text-ink transition hover:border-ink"
+                >
+                  <ChevronLeft className="h-4 w-4" /> Back
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSubmitting || enabledPayments.length === 0 || hasCampaignBlockers}
+                  className={`inline-flex h-12 flex-1 items-center justify-center gap-2 px-7 text-xs font-semibold uppercase tracking-[0.14em] transition disabled:opacity-60 sm:flex-none ${meta.buttonPrimary}`}
+                >
+                  {submitBtnText}
+                </button>
+              </div>
+            </section>
+          )}
         </div>
 
         {/* Right Summary */}
         <div className="min-w-0 lg:col-span-5">
-          <div className={`space-y-5 p-4 sm:p-8 lg:sticky lg:top-24 ${meta.cardClass}`}>
-            <h2 className={`text-lg sm:text-xl ${meta.headingClass}`}>Order Summary</h2>
+          <div className={`space-y-5 lg:sticky lg:top-24 ${isExpressLayout ? 'p-4 sm:p-6 ring-1 ring-rose-brand/15' : 'p-4 sm:p-8'} ${meta.cardClass}`}>
+            <h2 className={`text-lg sm:text-xl ${meta.headingClass}`}>{checkoutSummaryTitleText}</h2>
 
             <CheckoutBlockersBanner blockers={campaignEval?.checkoutBlockers} />
 
@@ -1219,7 +1563,7 @@ export function CheckoutPage() {
               ))}
             </div>
 
-            {!quickOrderItem && (
+            {!quickOrderItem && showCheckoutCoupon && (
               <div className="space-y-2 border-t border-line pt-3">
                 {appliedCoupon ? (
                   <div className="flex items-center justify-between rounded-xl border border-rose-brand/30 bg-rose-tint px-3 py-2 text-xs">
@@ -1307,34 +1651,77 @@ export function CheckoutPage() {
                 <span>Shipping</span>
                 <span>{shippingFee === 0 ? 'Free' : formatPrice(shippingFee)}</span>
               </div>
-              <div className="flex justify-between border-t border-line pt-3 text-lg font-bold text-ink">
+              <div
+                className={`flex items-center justify-between pt-3 text-lg font-bold text-ink ${
+                  isExpressLayout
+                    ? 'rounded-2xl bg-rose-tint/60 px-4 py-3 text-rose-deep'
+                    : 'border-t border-line'
+                }`}
+              >
                 <span>Total Payable</span>
                 <span>{formatPrice(grandTotal)}</span>
               </div>
             </div>
 
-            <button
-              type="submit"
-              disabled={isSubmitting || enabledPayments.length === 0 || hasCampaignBlockers}
-              className={`flex h-12 w-full items-center justify-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] transition disabled:opacity-60 ${meta.buttonPrimary}`}
-            >
-              {isSubmitting
-                ? 'Processing...'
-                : paymentMethod === 'SSLCOMMERZ'
-                  ? `Pay ${formatPrice(grandTotal)} via SSLCommerz`
-                  : paymentMethod === 'BKASH'
-                    ? `Pay ${formatPrice(grandTotal)} via bKash`
-                    : paymentMethod === 'NAGAD'
-                      ? `Pay ${formatPrice(grandTotal)} via Nagad`
-                      : `Place Order (${formatPrice(grandTotal)})`}
-            </button>
+            {(!isSteppedLayout || activeStep === 3) ? (
+              <button
+                type="submit"
+                disabled={isSubmitting || enabledPayments.length === 0 || hasCampaignBlockers}
+                className={`flex h-12 w-full items-center justify-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] transition disabled:opacity-60 ${meta.buttonPrimary}`}
+              >
+                {submitBtnText}
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={activeStep === 1 ? handleAdvanceFromShipping : () => { setActiveStep(3); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
+                className={`flex h-12 w-full items-center justify-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] transition ${meta.buttonPrimary}`}
+              >
+                {activeStep === 1 ? 'Continue to Payment' : 'Review Order'}
+                <ArrowRight className="h-4 w-4" />
+              </button>
+            )}
 
-            <div className="flex items-center justify-center gap-2 text-xs text-ink-muted">
-              <ShieldCheck className="h-4 w-4 text-rose-brand" />
-              <span>Encrypted checkout · Atomic stock reservation</span>
-            </div>
+            {showTrustNote && (
+              <div className="flex items-center justify-center gap-2 text-xs text-ink-muted">
+                <ShieldCheck className="h-4 w-4 text-rose-brand" />
+                <span>{checkoutTrustNoteText}</span>
+              </div>
+            )}
           </div>
         </div>
+
+        {/* Sticky Mobile CTA Bar */}
+        {showStickyMobileCta && (
+          <div className="fixed inset-x-0 bottom-[62px] z-30 flex items-center justify-between gap-3 border-t border-line bg-white/95 px-4 py-2.5 shadow-[0_-6px_24px_rgba(31,23,26,0.08)] backdrop-blur-md md:hidden">
+            <div className="min-w-0">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-ink-muted">
+                Total Payable
+              </p>
+              <p className="truncate text-lg font-bold leading-tight text-ink">
+                {formatPrice(grandTotal)}
+              </p>
+            </div>
+            {(!isSteppedLayout || activeStep === 3) ? (
+              <button
+                type="submit"
+                disabled={isSubmitting || enabledPayments.length === 0 || hasCampaignBlockers}
+                className={`inline-flex h-11 shrink-0 items-center justify-center gap-1.5 px-5 text-[11px] font-bold uppercase tracking-wider transition disabled:opacity-60 ${meta.buttonPrimary}`}
+              >
+                {isSubmitting ? 'Processing...' : checkoutPlaceOrderLabel}
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={activeStep === 1 ? handleAdvanceFromShipping : () => { setActiveStep(3); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
+                className={`inline-flex h-11 shrink-0 items-center justify-center gap-1.5 px-5 text-[11px] font-bold uppercase tracking-wider transition ${meta.buttonPrimary}`}
+              >
+                {activeStep === 1 ? 'Next Step' : 'Review'}
+                <ArrowRight className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </div>
+        )}
       </form>
 
       {otpOrder && (

@@ -37,6 +37,7 @@ const TABS = [
   { id: 'archive', label: 'Archive' },
   { id: 'product', label: 'Product' },
   { id: 'cart', label: 'Cart' },
+  { id: 'checkout', label: 'Checkout' },
   { id: 'auth', label: 'Auth' },
 ];
 
@@ -1624,6 +1625,107 @@ export default function RoseEditorialCustomizer() {
             <TextField label="Empty Title" value={cfg.cartEmptyTitle} placeholder="Your bag is empty" onChange={(v) => upd({ cartEmptyTitle: v })} />
             <TextField label="Empty Subtitle" value={cfg.cartEmptySubtitle} placeholder="Curated editorial essentials..." onChange={(v) => upd({ cartEmptySubtitle: v })} />
             <TextField label="Button Label" value={cfg.cartEmptyBtnLabel} placeholder="Explore Collection" onChange={(v) => upd({ cartEmptyBtnLabel: v })} />
+          </SectionCard>
+        </div>
+      )}
+
+      {/* ==================== CHECKOUT ==================== */}
+      {tab === 'checkout' && (
+        <div className="space-y-3.5">
+          <SectionCard title="Checkout Design & Behavior">
+            <div className="space-y-1.5">
+              {[
+                {
+                  id: 'editorial',
+                  name: '1. Editorial Classic',
+                  desc: 'Single-page split layout with sticky summary & full visible cards',
+                },
+                {
+                  id: 'stepped',
+                  name: '2. Guided 3-Step Flow',
+                  desc: 'Interactive Shipping → Payment → Review steps with field validation',
+                },
+                {
+                  id: 'express',
+                  name: '3. Express One-Page',
+                  desc: 'Compact hero strip, collapsible optional fields & sticky mobile CTA',
+                },
+              ].map((opt) => {
+                const active = (cfg.checkoutLayoutStyle || 'editorial') === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => upd({ checkoutLayoutStyle: opt.id })}
+                    className={`w-full rounded-xl border px-3 py-2.5 text-left transition ${
+                      active
+                        ? 'border-slate-900 bg-slate-900 text-white shadow-xs'
+                        : 'border-slate-200 bg-white text-slate-800 hover:border-slate-300 hover:bg-slate-50'
+                    }`}
+                  >
+                    <p className="text-[11.5px] font-bold">{opt.name}</p>
+                    <p className={`mt-0.5 text-[10px] ${active ? 'text-white/80' : 'text-slate-500'}`}>
+                      {opt.desc}
+                    </p>
+                  </button>
+                );
+              })}
+            </div>
+          </SectionCard>
+
+          <SectionCard title="Checkout Behavior & Sections">
+            <ToggleRow
+              label="Show Step Progress Indicator"
+              hint="Displays 1. Shipping → 2. Payment → 3. Confirm"
+              checked={cfg.checkoutShowStepper !== false}
+              onChange={(v) => upd({ checkoutShowStepper: v })}
+            />
+            <ToggleRow
+              label="Show Guest Sign-In / Sign-Up Banner"
+              checked={cfg.checkoutShowGuestBanner !== false}
+              onChange={(v) => upd({ checkoutShowGuestBanner: v })}
+            />
+            <ToggleRow
+              label="Collapse Optional Fields"
+              hint="Tucks email, postal code & order notes behind an expand toggle"
+              checked={
+                cfg.checkoutCollapseOptionals !== undefined
+                  ? Boolean(cfg.checkoutCollapseOptionals)
+                  : (cfg.checkoutLayoutStyle || 'editorial') === 'express'
+              }
+              onChange={(v) => upd({ checkoutCollapseOptionals: v })}
+            />
+            <ToggleRow
+              label="Show Promo / Coupon Box"
+              checked={cfg.checkoutShowCoupon !== false}
+              onChange={(v) => upd({ checkoutShowCoupon: v })}
+            />
+            <ToggleRow
+              label="Show Sticky Mobile Place Order Bar"
+              hint="Keeps total & Place Order button pinned above mobile bottom nav"
+              checked={
+                cfg.checkoutShowStickyMobileCta !== undefined
+                  ? Boolean(cfg.checkoutShowStickyMobileCta)
+                  : (cfg.checkoutLayoutStyle || 'editorial') === 'express'
+              }
+              onChange={(v) => upd({ checkoutShowStickyMobileCta: v })}
+            />
+            <ToggleRow
+              label="Show Security Trust Note"
+              checked={cfg.checkoutShowTrustNote !== false}
+              onChange={(v) => upd({ checkoutShowTrustNote: v })}
+            />
+          </SectionCard>
+
+          <SectionCard title="Checkout Text & Labels">
+            <TextField label="Eyebrow" value={cfg.checkoutEyebrow} placeholder="Uses Store Name" onChange={(v) => upd({ checkoutEyebrow: v })} />
+            <TextField label="Page Title" value={cfg.checkoutTitle} placeholder="Checkout" onChange={(v) => upd({ checkoutTitle: v })} />
+            <TextField label="Subtitle (Optional)" value={cfg.checkoutSubtitle} placeholder="Complete your order in seconds" onChange={(v) => upd({ checkoutSubtitle: v })} />
+            <TextField label="Summary Heading" value={cfg.checkoutSummaryTitle} placeholder="Order Summary" onChange={(v) => upd({ checkoutSummaryTitle: v })} />
+            <TextField label="Place Order Button Label" value={cfg.checkoutPlaceOrderLabel} placeholder="Place Order" onChange={(v) => upd({ checkoutPlaceOrderLabel: v })} />
+            {cfg.checkoutShowTrustNote !== false && (
+              <TextField label="Trust Note Text" value={cfg.checkoutTrustNoteText} placeholder="Encrypted checkout · Atomic stock reservation" onChange={(v) => upd({ checkoutTrustNoteText: v })} />
+            )}
           </SectionCard>
         </div>
       )}
