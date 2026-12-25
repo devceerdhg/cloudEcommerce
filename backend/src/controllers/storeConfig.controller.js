@@ -29,14 +29,64 @@ function safeJsonForScript(obj) {
     .replace(/\u2029/g, '\\u2029');
 }
 
+const PUBLIC_SAFE_KEYS = [
+  'shippingZones',
+  'paymentGateways',
+  'deliveryMethods',
+  'checkoutConfig',
+  'storefrontCms',
+  'siteThemeConfig',
+  'generalSettings',
+  'orderStatuses',
+  'flashSales',
+  'rmaConfig',
+];
+
+const ADMIN_ONLY_KEYS = [
+  'adminThemeConfig',
+  'invoiceConfig',
+  'warehouses',
+  'rmaRequests',
+  'fraudAlerts',
+  'automationRules',
+  'auditLogs',
+  'fraudConfig',
+];
+
+const ALLOWED_KEYS = [...PUBLIC_SAFE_KEYS, ...ADMIN_ONLY_KEYS];
+
+const SECRET_PAYMENT_FIELDS = new Set([
+  'apiKey',
+  'secret',
+  'secretKey',
+  'password',
+  'storePasswd',
+  'appSecret',
+  'privateKey',
+  'token',
+  'credentials',
+]);
+
+function sanitizePublicPaymentGateways(list) {
+  if (!Array.isArray(list)) return list;
+  return list.map((item) => {
+    if (!item || typeof item !== 'object') return item;
+    const clean = { ...item };
+    for (const key of Object.keys(clean)) {
+      if (SECRET_PAYMENT_FIELDS.has(key)) delete clean[key];
+    }
+    return clean;
+  });
+}
+
 async function loadPublicConfig() {
   return cached('config:default', 30 * 1000, async () => {
     const doc = await StoreConfig.findOne({ key: 'default' }).lean();
     const result = {};
     if (doc) {
-      for (const k of ALLOWED_KEYS) {
+      for (const k of PUBLIC_SAFE_KEYS) {
         if (doc[k] !== undefined) {
-          result[k] = doc[k];
+          result[k] = k === 'paymentGateways' ? sanitizePublicPaymentGateways(doc[k]) : doc[k];
         }
       }
     }
@@ -55,30 +105,22 @@ function readFrontendIndexTemplate() {
   return cachedTemplate.html;
 }
 
-const ALLOWED_KEYS = [
-  'shippingZones',
-  'paymentGateways',
-  'deliveryMethods',
-  'checkoutConfig',
-  'storefrontCms',
-  'siteThemeConfig',
-  'adminThemeConfig',
-  'invoiceConfig',
-  'generalSettings',
-  'orderStatuses',
-  'warehouses',
-  'rmaRequests',
-  'fraudAlerts',
-  'flashSales',
-  'automationRules',
-  'auditLogs',
-  'fraudConfig',
-  'rmaConfig',
-];
-
 export const getStoreConfig = asyncHandler(async (_req, res) => {
   const config = await loadPublicConfig();
   return res.status(200).json(new ApiResponse(200, { config }, 'Store config fetched'));
+});
+
+export const getAdminStoreConfig = asyncHandler(async (_req, res) => {
+  const doc = await StoreConfig.findOne({ key: 'default' }).lean();
+  const config = {};
+  if (doc) {
+    for (const k of ALLOWED_KEYS) {
+      if (doc[k] !== undefined) {
+        config[k] = doc[k];
+      }
+    }
+  }
+  return res.status(200).json(new ApiResponse(200, { config }, 'Admin store config fetched'));
 });
 
 export const getInjectedIndexHtml = asyncHandler(async (_req, res) => {

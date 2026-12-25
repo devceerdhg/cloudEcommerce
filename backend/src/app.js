@@ -161,7 +161,14 @@ const apiLimiter = rateLimit({
 app.use('/api', apiLimiter);
 
 const largeJsonParser = express.json({ limit: '8mb' });
-const defaultJsonParser = express.json({ limit: '512kb' });
+const defaultJsonParser = express.json({
+  limit: '512kb',
+  verify: (req, _res, buf) => {
+    if (req.originalUrl && req.originalUrl.startsWith('/api/v1/inbox/webhooks/meta')) {
+      req.rawBody = buf;
+    }
+  },
+});
 const LARGE_BODY_PREFIXES = [
   '/api/v1/cms',
   '/api/v1/funnels',

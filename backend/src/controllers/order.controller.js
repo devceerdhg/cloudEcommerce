@@ -16,6 +16,13 @@ import {
   maskOrderForUser,
   requiredPermissionForOrderStatus,
 } from '../utils/rbacPolicy.js';
+import {
+  extractOrderToken,
+  sanitizeOrderForCustomer,
+  sanitizePaymentForCustomer,
+  signOrderAccessToken,
+  verifyOrderAccessToken,
+} from '../utils/orderAccessToken.js';
 import { diffFields, logActivity } from '../services/audit.service.js';
 import {
   computeOrderStockDiff,
@@ -405,6 +412,7 @@ export const createOrder = asyncHandler(async (req, res) => {
       201,
       {
         order: safeOrder,
+        orderToken: signOrderAccessToken(order.orderNumber),
         requiresPayment: !fraudEval.otpRequired && isOnlinePaymentMethod(paymentMethod),
         otpRequired: Boolean(fraudEval.otpRequired),
       },
@@ -554,13 +562,13 @@ export const getMyOrders = asyncHandler(async (req, res) => {
     Order.countDocuments({ user: req.user._id }),
   ]);
 
-  const maskedOrders = orders.map((o) => maskOrderForUser(o, req.user));
+  const safeOrders = orders.map((o) => sanitizeOrderForCustomer(o));
 
   return res.status(200).json(
     new ApiResponse(
       200,
       {
-        orders: maskedOrders,
+        orders: safeOrders,
         pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
       },
       'Orders fetched'
@@ -574,14 +582,24 @@ export const getOrderByNumber = asyncHandler(async (req, res) => {
     throw new ApiError(404, 'Order not found');
   }
 
-  const isGuestOrder = !order.user;
+  const isStaff = Boolean(req.user && hasPermission(req.user, 'orders.view'));
   const isOwner = Boolean(req.user && order.user && String(order.user) === String(req.user._id));
-  if (!isGuestOrder && !isOwner && !hasPermission(req.user, 'orders.view')) {
+  const hasValidToken = verifyOrderAccessToken(order.orderNumber, extractOrderToken(req));
+  if (!isStaff && !isOwner && !hasValidToken) {
     throw new ApiError(403, 'You are not authorized to view this order');
   }
 
   const payment = await Payment.findOne({ order: order._id }).sort({ createdAt: -1 }).lean();
-  return res.status(200).json(new ApiResponse(200, { order, payment }, 'Order fetched'));
+  if (isStaff) {
+    return res.status(200).json(new ApiResponse(200, { order: maskOrderForUser(order, req.user), payment }, 'Order fetched'));
+  }
+  return res.status(200).json(
+    new ApiResponse(
+      200,
+      { order: sanitizeOrderForCustomer(order), payment: sanitizePaymentForCustomer(payment) },
+      'Order fetched'
+    )
+  );
 });
 
 export const cancelMyOrder = asyncHandler(async (req, res) => {

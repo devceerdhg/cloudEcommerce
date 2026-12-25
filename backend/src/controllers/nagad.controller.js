@@ -9,6 +9,7 @@ import { dispatchOrderPurchaseTracking } from '../services/tracking.service.js';
 import { ApiError } from '../utils/ApiError.js';
 import { ApiResponse } from '../utils/ApiResponse.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
+import { signOrderAccessToken } from '../utils/orderAccessToken.js';
 
 export const initNagadPayment = asyncHandler(async (req, res) => {
   const { orderNumber } = req.body;
@@ -76,7 +77,7 @@ export const nagadCallback = asyncHandler(async (req, res) => {
   }
 
   if (order.paymentStatus === 'PAID') {
-    return res.redirect(`${env.clientUrl}/order-success/${order.orderNumber}?payment=paid`);
+    return res.redirect(`${env.clientUrl}/order-success/${order.orderNumber}?payment=paid&token=${signOrderAccessToken(order.orderNumber)}`);
   }
 
   if (String(status || '').toLowerCase() !== 'success') {
@@ -165,5 +166,5 @@ export const nagadCallback = asyncHandler(async (req, res) => {
     });
   }
 
-  return res.redirect(`${env.clientUrl}/order-success/${order.orderNumber}?payment=paid`);
+  return res.redirect(`${env.clientUrl}/order-success/${order.orderNumber}?payment=paid&token=${signOrderAccessToken(order.orderNumber)}`);
 });

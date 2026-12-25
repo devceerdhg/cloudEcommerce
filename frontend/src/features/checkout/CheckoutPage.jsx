@@ -651,7 +651,7 @@ export function CheckoutPage() {
         })),
       });
 
-      const { order, requiresPayment, otpRequired } = await orderApi.createOrder({
+      const { order, orderToken, requiresPayment, otpRequired } = await orderApi.createOrder({
         attribution,
         fraudSignals: collectFraudSignals(checkoutStartedAtRef.current),
         checkoutSessionId: getCheckoutSessionId(),
@@ -691,6 +691,14 @@ export function CheckoutPage() {
             : {}),
       });
 
+      if (orderToken && order?.orderNumber) {
+        try {
+          sessionStorage.setItem(`order_token_${order.orderNumber}`, orderToken);
+        } catch {
+          // ignore storage errors
+        }
+      }
+
       if (otpRequired) {
         setOtpCode('');
         setOtpOrder({
@@ -717,7 +725,8 @@ export function CheckoutPage() {
       }
 
       toast.success('Order placed successfully!');
-      navigate(`/order-success/${order.orderNumber}`, { replace: true });
+      const qTok = orderToken ? `?token=${encodeURIComponent(orderToken)}` : '';
+      navigate(`/order-success/${order.orderNumber}${qTok}`, { replace: true });
     } catch (err) {
       const msg =
         err.code === 'ECONNABORTED'
@@ -1882,7 +1891,14 @@ export function CheckoutPage() {
                       return;
                     }
                     toast.success('OTP verified! Order confirmed.');
-                    navigate(`/order-success/${otpOrder.orderNumber}`, { replace: true });
+                    let storedTok = '';
+                    try {
+                      storedTok = sessionStorage.getItem(`order_token_${otpOrder.orderNumber}`) || '';
+                    } catch {
+                      storedTok = '';
+                    }
+                    const qTok = storedTok ? `?token=${encodeURIComponent(storedTok)}` : '';
+                    navigate(`/order-success/${otpOrder.orderNumber}${qTok}`, { replace: true });
                   } catch (err) {
                     toast.error(err.response?.data?.message || err.message || 'Invalid OTP');
                   } finally {

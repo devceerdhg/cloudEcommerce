@@ -601,6 +601,19 @@ export const useAdminMockStore = create((set, get) => ({
     }
   },
 
+  hydrateAdminConfig: async () => {
+    try {
+      const remote = await storeConfigApi.getAdminConfig();
+      if (!remote || typeof remote !== 'object') return;
+      set((s) => ({
+        ...s,
+        ...mergeRemoteConfig(INITIAL_STATE, remote),
+      }));
+    } catch {
+      // non-fatal for limited-scope sessions
+    }
+  },
+
   resetStoreConfigOnServer: async () => {
     await storeConfigApi.resetConfig();
     try {

@@ -2,30 +2,36 @@ import { apiClient } from './axios';
 
 export const upsellApi = {
   // Public storefront
-  getOrderUpsells: async (orderNumber) => {
-    const { data } = await apiClient.get(`/upsells/order/${encodeURIComponent(orderNumber)}`);
+  getOrderUpsells: async (orderNumber, token = '') => {
+    const { data } = await apiClient.get(`/upsells/order/${encodeURIComponent(orderNumber)}`, {
+      headers: token ? { 'x-order-token': token } : undefined,
+    });
     return data.data;
   },
 
-  recordImpressions: async (orderNumber, upsellIds = []) => {
+  recordImpressions: async (orderNumber, upsellIds = [], token = '') => {
     const { data } = await apiClient.post(
       `/upsells/order/${encodeURIComponent(orderNumber)}/impressions`,
-      { upsellIds }
+      { upsellIds },
+      { headers: token ? { 'x-order-token': token } : undefined }
     );
     return data.data;
   },
 
-  acceptUpsell: async (orderNumber, upsellId, { quantity = 1, variantId = null } = {}) => {
+  acceptUpsell: async (orderNumber, upsellId, { quantity = 1, variantId = null, token = '' } = {}) => {
     const { data } = await apiClient.post(
       `/upsells/order/${encodeURIComponent(orderNumber)}/accept/${encodeURIComponent(upsellId)}`,
-      { quantity, variantId }
+      { quantity, variantId },
+      { headers: token ? { 'x-order-token': token } : undefined }
     );
     return data.data;
   },
 
-  declineUpsell: async (orderNumber, upsellId) => {
+  declineUpsell: async (orderNumber, upsellId, token = '') => {
     const { data } = await apiClient.post(
-      `/upsells/order/${encodeURIComponent(orderNumber)}/decline/${encodeURIComponent(upsellId)}`
+      `/upsells/order/${encodeURIComponent(orderNumber)}/decline/${encodeURIComponent(upsellId)}`,
+      {},
+      { headers: token ? { 'x-order-token': token } : undefined }
     );
     return data.data;
   },

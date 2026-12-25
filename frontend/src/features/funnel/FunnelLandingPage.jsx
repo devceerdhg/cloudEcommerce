@@ -164,6 +164,13 @@ export function FunnelLandingPage() {
         recoveryToken: searchParams.get('recover') || getStoredRecoveryToken(),
       });
 
+      if (res.orderToken && res.order?.orderNumber) {
+        try {
+          sessionStorage.setItem(`order_token_${res.order.orderNumber}`, res.orderToken);
+        } catch {
+          // ignore storage errors
+        }
+      }
       clearStoredRecoveryToken();
       if (res.requiresPayment) {
         navigatedAway = true;
@@ -174,11 +181,12 @@ export function FunnelLandingPage() {
 
       toast.success('Order confirmed successfully!');
       if (funnel.checkout?.thankYouMode === 'INLINE_THANK_YOU') {
-        setCompletedOrder(res.order);
+        setCompletedOrder({ ...res.order, _orderToken: res.orderToken || '' });
         window.scrollTo({ top: 0, behavior: 'smooth' });
       } else {
         navigatedAway = true;
-        navigate(`/order-success/${res.order.orderNumber}`, { replace: true });
+        const qToken = res.orderToken ? `?token=${encodeURIComponent(res.orderToken)}` : '';
+        navigate(`/order-success/${res.order.orderNumber}${qToken}`, { replace: true });
       }
     } catch (err) {
       const msg =
@@ -353,7 +361,9 @@ export function FunnelLandingPage() {
 
             <div className="mt-6 flex flex-wrap items-center justify-center gap-2.5">
               <Link
-                to={`/order-success/${completedOrder.orderNumber}`}
+                to={`/order-success/${completedOrder.orderNumber}${
+                  completedOrder._orderToken ? `?token=${encodeURIComponent(completedOrder._orderToken)}` : ''
+                }`}
                 className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#1F171A] px-6 py-2.5 text-xs font-semibold text-white hover:bg-[#C25972]"
               >
                 View Order Invoice

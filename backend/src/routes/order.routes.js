@@ -40,6 +40,15 @@ const trackLimiter = rateLimit({
   message: { success: false, message: 'Too many tracking requests. Please try again shortly.' },
 });
 
+const orderLookupLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 40,
+  standardHeaders: true,
+  legacyHeaders: false,
+  store: createRateLimitStore('rl:order-lookup:'),
+  message: { success: false, message: 'Too many order lookup requests. Please wait and try again.' },
+});
+
 router.post('/track', trackLimiter, trackOrderPublic);
 router.post('/', optionalProtect, validate(createOrderSchema), createOrder);
 router.post('/:orderNumber/verify-fraud-otp', optionalProtect, validate(verifyFraudOtpSchema), verifyOrderFraudOtp);
@@ -49,7 +58,7 @@ router.get('/admin/stream', protect, requireAnyPermission('orders.view'), stream
 router.get('/admin/unread', protect, requireAnyPermission('orders.view'), getUnreadOrders);
 router.patch('/admin/read-all', protect, requireAnyPermission('orders.view'), markAllOrdersAsRead);
 router.get('/admin/all', protect, requireAnyPermission('orders.view'), getAllOrders);
-router.get('/:orderNumber', optionalProtect, getOrderByNumber);
+router.get('/:orderNumber', orderLookupLimiter, optionalProtect, getOrderByNumber);
 router.patch('/:id/read', protect, requireAnyPermission('orders.view'), markOrderAsRead);
 router.patch('/:id/cancel', protect, cancelMyOrder);
 router.patch('/:id/status', protect, requireAnyPermission('orders.status_confirm', 'orders.status_dispatch', 'orders.status_complete', 'orders.status_cancel', 'orders.status'), validate(updateOrderStatusSchema), updateOrderStatus);

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
   CheckCircle2,
@@ -26,6 +26,23 @@ import { PostPurchaseUpsellWidget } from './PostPurchaseUpsellWidget';
 
 export function OrderSuccessPage() {
   const { orderNumber } = useParams();
+  const [searchParams] = useSearchParams();
+  const urlToken = searchParams.get('token') || '';
+  const orderToken = (() => {
+    if (urlToken) {
+      try {
+        sessionStorage.setItem(`order_token_${orderNumber}`, urlToken);
+      } catch {
+        // ignore storage errors
+      }
+      return urlToken;
+    }
+    try {
+      return sessionStorage.getItem(`order_token_${orderNumber}`) || '';
+    } catch {
+      return '';
+    }
+  })();
   const [copied, setCopied] = useState(false);
   const resetLocalCart = useCartStore((s) => s.resetLocalCart);
   const activeTheme = useAdminMockStore((s) => s.siteThemeConfig?.activeTheme || 'default');
@@ -74,8 +91,8 @@ export function OrderSuccessPage() {
   }, [resetLocalCart]);
 
   const { data, isLoading, refetch } = useQuery({
-    queryKey: ['order', orderNumber],
-    queryFn: () => orderApi.getOrderByNumber(orderNumber),
+    queryKey: ['order', orderNumber, orderToken],
+    queryFn: () => orderApi.getOrderByNumber(orderNumber, orderToken),
   });
 
   const order = data?.order;
@@ -193,7 +210,7 @@ export function OrderSuccessPage() {
     return (
       <div className="mx-auto max-w-2xl space-y-6">
         {showUpsell && (
-          <PostPurchaseUpsellWidget orderNumber={orderNumber} onOrderUpdated={() => refetch()} />
+          <PostPurchaseUpsellWidget orderNumber={orderNumber} orderToken={orderToken} onOrderUpdated={() => refetch()} />
         )}
 
         <div className="overflow-hidden rounded-3xl border border-line bg-white shadow-sm">
@@ -346,7 +363,7 @@ export function OrderSuccessPage() {
     return (
       <div className="mx-auto max-w-4xl space-y-6">
         {showUpsell && (
-          <PostPurchaseUpsellWidget orderNumber={orderNumber} onOrderUpdated={() => refetch()} />
+          <PostPurchaseUpsellWidget orderNumber={orderNumber} orderToken={orderToken} onOrderUpdated={() => refetch()} />
         )}
 
         {/* Celebration Gradient Hero Banner */}
@@ -510,7 +527,7 @@ export function OrderSuccessPage() {
     <div className="mx-auto max-w-2xl space-y-6">
       {/* After-Confirm Post-Purchase Upsell Offer */}
       {showUpsell && (
-        <PostPurchaseUpsellWidget orderNumber={orderNumber} onOrderUpdated={() => refetch()} />
+        <PostPurchaseUpsellWidget orderNumber={orderNumber} orderToken={orderToken} onOrderUpdated={() => refetch()} />
       )}
 
       <div className={`p-8 sm:p-10 ${meta.cardClass}`}>

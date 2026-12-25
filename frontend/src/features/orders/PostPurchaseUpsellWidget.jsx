@@ -13,7 +13,15 @@ function formatCountdown(totalSeconds) {
   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 }
 
-export function PostPurchaseUpsellWidget({ orderNumber, onOrderUpdated }) {
+export function PostPurchaseUpsellWidget({ orderNumber, orderToken = '', onOrderUpdated }) {
+  const resolvedToken = (() => {
+    if (orderToken) return orderToken;
+    try {
+      return sessionStorage.getItem(`order_token_${orderNumber}`) || '';
+    } catch {
+      return '';
+    }
+  })();
   const trackedRef = useRef(false);
   const [remaining, setRemaining] = useState(0);
   const [variantByOffer, setVariantByOffer] = useState({});
@@ -21,8 +29,8 @@ export function PostPurchaseUpsellWidget({ orderNumber, onOrderUpdated }) {
   const [activeOfferId, setActiveOfferId] = useState(null);
 
   const { data, refetch } = useQuery({
-    queryKey: ['post-purchase-upsells', orderNumber],
-    queryFn: () => upsellApi.getOrderUpsells(orderNumber),
+    queryKey: ['post-purchase-upsells', orderNumber, resolvedToken],
+    queryFn: () => upsellApi.getOrderUpsells(orderNumber, resolvedToken),
     enabled: Boolean(orderNumber),
   });
 
@@ -49,12 +57,12 @@ export function PostPurchaseUpsellWidget({ orderNumber, onOrderUpdated }) {
   useEffect(() => {
     if (!orderNumber || offers.length === 0 || trackedRef.current) return;
     trackedRef.current = true;
-    upsellApi.recordImpressions(orderNumber, offers.map((o) => o._id)).catch(() => {});
-  }, [orderNumber, offers]);
+    upsellApi.recordImpressions(orderNumber, offers.map((o) => o._id), resolvedToken).catch(() => {});
+  }, [orderNumber, offers, resolvedToken]);
 
   const acceptMutation = useMutation({
     mutationFn: ({ upsellId, quantity, variantId }) =>
-      upsellApi.acceptUpsell(orderNumber, upsellId, { quantity, variantId }),
+      upsellApi.acceptUpsell(orderNumber, upsellId, { quantity, variantId, token: resolvedToken }),
     onMutate: ({ upsellId }) => setActiveOfferId(upsellId),
     onSuccess: (res) => {
       toast.success(res?.message || 'Added to your order!');
@@ -76,7 +84,7 @@ export function PostPurchaseUpsellWidget({ orderNumber, onOrderUpdated }) {
   });
 
   const declineMutation = useMutation({
-    mutationFn: (upsellId) => upsellApi.declineUpsell(orderNumber, upsellId),
+    mutationFn: (upsellId) => upsellApi.declineUpsell(orderNumber, upsellId, resolvedToken),
     onMutate: (upsellId) => setActiveOfferId(upsellId),
     onSuccess: () => refetch(),
     onError: (err) => toast.error(err?.response?.data?.message || 'Action failed'),

@@ -834,6 +834,7 @@ export function AdminLayout() {
     try {
       await clearAppCache(queryClient);
       await useAdminMockStore.getState().hydrateFromServer();
+      await useAdminMockStore.getState().hydrateAdminConfig();
       toast.success('Cache cleared & data refreshed');
     } finally {
       setClearingCache(false);

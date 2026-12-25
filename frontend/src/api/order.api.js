@@ -11,8 +11,11 @@ export const orderApi = {
     });
     return data.data;
   },
-  getOrderByNumber: async (orderNumber) => {
-    const { data } = await apiClient.get(`/orders/${orderNumber}`);
+  getOrderByNumber: async (orderNumber, token = '') => {
+    const { data } = await apiClient.get(`/orders/${orderNumber}`, {
+      params: token ? { token } : undefined,
+      headers: token ? { 'x-order-token': token } : undefined,
+    });
     return data.data;
   },
   cancelOrder: async (orderId) => {

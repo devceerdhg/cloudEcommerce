@@ -1,3 +1,21 @@
+import { decryptCourierCredentials } from '../utils/courierSecrets.js';
+
+function withDecryptedCredentials(provider) {
+  if (!provider) return provider;
+  const decCreds = decryptCourierCredentials(provider.credentials || {});
+  return new Proxy(provider, {
+    get(target, prop, receiver) {
+      if (prop === 'credentials') return decCreds;
+      const value = Reflect.get(target, prop, receiver);
+      return typeof value === 'function' ? value.bind(target) : value;
+    },
+    set(target, prop, value, receiver) {
+      if (prop === 'credentials') return true;
+      return Reflect.set(target, prop, value, receiver);
+    },
+  });
+}
+
 export function normalizeBdPhone(raw = '') {
   let digits = String(raw || '').replace(/\D/g, '');
   if (digits.startsWith('880')) digits = digits.slice(2);
@@ -399,7 +417,8 @@ function hasApiCredentials(provider) {
   return false;
 }
 
-export async function bookWithProvider(provider, order, options = {}) {
+export async function bookWithProvider(rawProvider, order, options = {}) {
+  const provider = withDecryptedCredentials(rawProvider);
   const charges = calculateCourierCharges(provider, order, options.deliveryChargeOverride);
   const useApi = options.mode !== 'MANUAL' && provider.supportsApi && hasApiCredentials(provider);
 
@@ -442,7 +461,8 @@ export async function bookWithProvider(provider, order, options = {}) {
   };
 }
 
-export async function testProviderConnection(provider) {
+export async function testProviderConnection(rawProvider) {
+  const provider = withDecryptedCredentials(rawProvider);
   const c = provider.credentials || {};
   if (provider.type === 'PATHAO') {
     if (!c.clientId || !c.clientSecret || !c.username || !c.password) {
@@ -557,7 +577,8 @@ export async function testProviderConnection(provider) {
   throw new Error('Connection test is only available for API couriers.');
 }
 
-export async function fetchProviderBalance(provider) {
+export async function fetchProviderBalance(rawProvider) {
+  const provider = withDecryptedCredentials(rawProvider);
   if (provider.type === 'STEADFAST' && hasApiCredentials(provider)) {
     const { apiKey, secretKey } = provider.credentials || {};
     const res = await fetch('https://portal.packzy.com/api/v1/get_balance', {
@@ -610,7 +631,8 @@ function normalizeRemoteCourierStatus(raw = '') {
   return { courierStatus: s.toUpperCase(), orderState: null };
 }
 
-export async function syncOrderCourierStatus(provider, order) {
+export async function syncOrderCourierStatus(rawProvider, order) {
+  const provider = withDecryptedCredentials(rawProvider);
   if (!provider || !hasApiCredentials(provider) || !order.tracking?.trackingNumber) {
     return { synced: false, reason: 'Missing API credentials or tracking number' };
   }

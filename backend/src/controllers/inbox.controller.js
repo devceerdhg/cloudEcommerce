@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import { CrmCallLog } from '../models/crmCallLog.model.js';
@@ -39,6 +40,22 @@ export const verifyMetaWebhook = asyncHandler(async (req, res) => {
 });
 
 export const receiveMetaWebhook = asyncHandler(async (req, res) => {
+  const cfg = await getOmnichannelConfig({ includeSecrets: true });
+  const appSecret = String(cfg.metaAppSecret || process.env.META_APP_SECRET || '').trim();
+  if (!appSecret) {
+    return res
+      .status(403)
+      .json({ success: false, message: 'Meta App Secret is not configured for webhook verification' });
+  }
+  const sigHeader = String(req.headers['x-hub-signature-256'] || '').trim();
+  const rawPayload = req.rawBody || Buffer.from(JSON.stringify(req.body || {}));
+  const expectedSig = `sha256=${crypto.createHmac('sha256', appSecret).update(rawPayload).digest('hex')}`;
+  const sigBuf = Buffer.from(sigHeader, 'utf8');
+  const expBuf = Buffer.from(expectedSig, 'utf8');
+  if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) {
+    return res.status(401).json({ success: false, message: 'Invalid webhook signature' });
+  }
+
   const body = req.body || {};
 
   // WhatsApp Business Cloud API payload

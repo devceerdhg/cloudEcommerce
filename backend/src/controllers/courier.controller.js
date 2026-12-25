@@ -12,13 +12,22 @@ import {
 } from '../services/courier.service.js';
 import { logActivity } from '../services/audit.service.js';
 import { recordCashbookMovement } from '../services/finance.service.js';
+import { hasPermission } from '../config/permissions.js';
+import { maskCourierCredentials, mergeCourierCredentials } from '../utils/courierSecrets.js';
 
-export const listCouriers = asyncHandler(async (_req, res) => {
+export const listCouriers = asyncHandler(async (req, res) => {
   await ensureDefaultCouriers();
+  const canConfigApi =
+    req.user?.role === 'ADMIN' || hasPermission(req.user, 'couriers.api_config');
   const couriers = await CourierConfig.find({})
     .sort({ isDefault: -1, name: 1 })
     .lean();
-  return res.status(200).json(new ApiResponse(200, { couriers }, 'Couriers fetched'));
+  const safeCouriers = couriers.map((c) => ({
+    ...c,
+    hasCredentials: Object.values(c.credentials || {}).some((v) => Boolean(v)),
+    credentials: canConfigApi ? maskCourierCredentials(c.credentials) : {},
+  }));
+  return res.status(200).json(new ApiResponse(200, { couriers: safeCouriers }, 'Couriers fetched'));
 });
 
 export const createCourier = asyncHandler(async (req, res) => {
@@ -88,10 +97,7 @@ export const updateCourier = asyncHandler(async (req, res) => {
   allowed.forEach((field) => {
     if (req.body[field] !== undefined) {
       if (field === 'credentials' && typeof req.body.credentials === 'object') {
-        courier.credentials = {
-          ...(courier.credentials || {}),
-          ...req.body.credentials,
-        };
+        courier.credentials = mergeCourierCredentials(courier.credentials, req.body.credentials);
       } else {
         courier[field] = req.body[field];
       }
@@ -105,6 +111,8 @@ export const updateCourier = asyncHandler(async (req, res) => {
   await courier.save();
   const safeCourier = courier.toObject();
   delete safeCourier.tokenCache;
+  safeCourier.hasCredentials = Object.values(safeCourier.credentials || {}).some((v) => Boolean(v));
+  safeCourier.credentials = maskCourierCredentials(safeCourier.credentials);
   return res.status(200).json(new ApiResponse(200, { courier: safeCourier }, 'Courier settings updated'));
 });
 

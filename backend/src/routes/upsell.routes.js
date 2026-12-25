@@ -1,4 +1,6 @@
 import { Router } from 'express';
+import rateLimit from 'express-rate-limit';
+import { createRateLimitStore } from '../config/redis.js';
 import {
   acceptOrderUpsell,
   adminCreateUpsell,
@@ -13,6 +15,7 @@ import {
   recordUpsellImpressions,
 } from '../controllers/upsell.controller.js';
 import {
+  optionalProtect,
   protect,
   requireAnyPermission,
   requireStaff,
@@ -20,11 +23,20 @@ import {
 
 const router = Router();
 
-// Public storefront endpoints (Thank You page)
-router.get('/order/:orderNumber', getOrderUpsells);
-router.post('/order/:orderNumber/impressions', recordUpsellImpressions);
-router.post('/order/:orderNumber/accept/:upsellId', acceptOrderUpsell);
-router.post('/order/:orderNumber/decline/:upsellId', declineOrderUpsell);
+const upsellPublicLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 40,
+  standardHeaders: true,
+  legacyHeaders: false,
+  store: createRateLimitStore('rl:upsell:'),
+  message: { success: false, message: 'Too many offer requests. Please wait a moment and try again.' },
+});
+
+// Public storefront endpoints (Thank You page — requires valid orderToken or order owner/staff)
+router.get('/order/:orderNumber', upsellPublicLimiter, optionalProtect, getOrderUpsells);
+router.post('/order/:orderNumber/impressions', upsellPublicLimiter, optionalProtect, recordUpsellImpressions);
+router.post('/order/:orderNumber/accept/:upsellId', upsellPublicLimiter, optionalProtect, acceptOrderUpsell);
+router.post('/order/:orderNumber/decline/:upsellId', upsellPublicLimiter, optionalProtect, declineOrderUpsell);
 
 // Admin / Staff management endpoints
 router.use(protect, requireStaff);

@@ -7,6 +7,7 @@ import { LoyaltyTransaction } from '../models/loyaltyTransaction.model.js';
 import { User } from '../models/user.model.js';
 import { protect, requireAnyPermission } from '../middlewares/auth.middleware.js';
 import { validate } from '../middlewares/validate.middleware.js';
+import { logActivity } from '../services/audit.service.js';
 import {
   addStoreCredit,
   BDT_PER_POINT,
@@ -89,7 +90,7 @@ const createCardSchema = z.object({
 router.get(
   '/admin/gift-cards',
   protect,
-  requireAnyPermission('coupons.manage', 'finance.view', 'settings.manage'),
+  requireAnyPermission('coupons.manage', 'customers.wallet_adjust', 'loyalty_feeds.manage'),
   asyncHandler(async (_req, res) => {
     const cards = await GiftCard.find({}).sort({ createdAt: -1 }).limit(200).lean();
     return res.status(200).json(new ApiResponse(200, { giftCards: cards }));
@@ -99,13 +100,21 @@ router.get(
 router.post(
   '/admin/gift-cards',
   protect,
-  requireAnyPermission('coupons.manage', 'finance.view', 'settings.manage'),
+  requireAnyPermission('coupons.manage', 'customers.wallet_adjust'),
   validate(createCardSchema),
   asyncHandler(async (req, res) => {
     const card = await issueGiftCard({
       ...req.body,
       expiresAt: req.body.expiresAt ? new Date(req.body.expiresAt) : null,
       createdBy: req.user._id,
+    });
+    logActivity(req, {
+      action: 'gift_card.created',
+      category: 'finance',
+      entityType: 'gift_card',
+      entityId: card._id,
+      entityLabel: card.code,
+      summary: `Issued gift card ${card.code} for ৳${card.initialBalance}`,
     });
     return res.status(201).json(new ApiResponse(201, { giftCard: card }, 'Gift card created'));
   })
@@ -124,10 +133,13 @@ const adjustSchema = z.object({
 router.post(
   '/admin/adjust',
   protect,
-  requireAnyPermission('finance.view', 'orders.edit', 'settings.manage'),
+  requireAnyPermission('customers.wallet_adjust'),
   validate(adjustSchema),
   asyncHandler(async (req, res) => {
     const { userId, kind, amount, reason, orderNumber = '' } = req.body;
+    if (String(userId) === String(req.user._id) && req.user.role !== 'ADMIN') {
+      throw new ApiError(403, 'You cannot adjust your own loyalty points or store credit');
+    }
     if (kind === 'CREDIT' && amount > 0) {
       const result = await addStoreCredit({
         userId,
@@ -136,6 +148,14 @@ router.post(
         orderNumber,
         reason,
         createdBy: req.user._id,
+      });
+      logActivity(req, {
+        action: 'loyalty.adjusted',
+        category: 'finance',
+        entityType: 'user',
+        entityId: userId,
+        entityLabel: `Store Credit +৳${amount}`,
+        summary: `Added ৳${amount} store credit (${reason})`,
       });
       return res.status(200).json(new ApiResponse(200, result, 'Store credit updated'));
     }
@@ -156,6 +176,15 @@ router.post(
       orderNumber,
       reason,
       createdBy: req.user._id,
+    });
+
+    logActivity(req, {
+      action: 'loyalty.adjusted',
+      category: 'finance',
+      entityType: 'user',
+      entityId: userId,
+      entityLabel: `${kind} ${delta > 0 ? `+${delta}` : delta}`,
+      summary: `Adjusted ${kind} by ${delta} (${reason})`,
     });
 
     return res.status(200).json(new ApiResponse(200, { balanceAfter: updated[field], tx }, 'Balance adjusted'));

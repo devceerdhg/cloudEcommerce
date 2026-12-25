@@ -114,6 +114,7 @@ export function InboxSettingsForm({
   const [testingEmail, setTestingEmail] = useState(false);
   const [form, setForm] = useState(() => ({
     webhookVerifyToken: initialConfig?.webhookVerifyToken || '',
+    metaAppSecret: initialConfig?.metaAppSecret || '',
     whatsappEnabled: Boolean(initialConfig?.whatsappEnabled),
     whatsappPhoneNumberId: initialConfig?.whatsappPhoneNumberId || '',
     whatsappWabaId: initialConfig?.whatsappWabaId || '',
@@ -470,6 +471,20 @@ export function InboxSettingsForm({
                       <Copy className="h-3.5 w-3.5" />
                     </button>
                   </div>
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="mb-1 block font-semibold text-slate-700">
+                    Meta App Secret (HMAC-SHA256 Webhook Verification)
+                  </label>
+                  <input
+                    type="password"
+                    value={form.metaAppSecret}
+                    onChange={(e) =>
+                      setForm((p) => ({ ...p, metaAppSecret: e.target.value }))
+                    }
+                    placeholder="Enter Meta App Secret to verify X-Hub-Signature-256"
+                    className="min-h-[36px] w-full rounded-xl border border-indigo-200 bg-white px-3 font-mono text-[11px]"
+                  />
                 </div>
               </div>
             </div>

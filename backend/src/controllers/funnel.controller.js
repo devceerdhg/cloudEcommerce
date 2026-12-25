@@ -28,6 +28,7 @@ import { detectShippingZoneFromAddress } from '../utils/bdAddressZone.js';
 import { sanitizeRawHtmlDocument } from '../utils/htmlSanitizer.js';
 import { ApiResponse } from '../utils/ApiResponse.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
+import { signOrderAccessToken } from '../utils/orderAccessToken.js';
 
 const PRODUCT_POPULATE_FIELDS =
   'title slug sku basePrice discountPrice totalStock images variants isActive brand';
@@ -477,6 +478,7 @@ export const placeFunnelOrder = asyncHandler(async (req, res) => {
       201,
       {
         order,
+        orderToken: signOrderAccessToken(order.orderNumber),
         requiresPayment: paymentMethod === 'SSLCOMMERZ',
       },
       'Order placed successfully'

@@ -102,6 +102,7 @@ const DEFAULT_AUTOMATED_TEMPLATES = {
 
 const DEFAULT_OMNICHANNEL_CONFIG = {
   webhookVerifyToken: `mr_verify_${crypto.randomBytes(8).toString('hex')}`,
+  metaAppSecret: '',
   whatsappEnabled: false,
   whatsappPhoneNumberId: '',
   whatsappWabaId: '',
@@ -207,6 +208,8 @@ export async function getOmnichannelConfig({ includeSecrets = false } = {}) {
 
   return {
     ...merged,
+    metaHasAppSecret: Boolean(merged.metaAppSecret),
+    metaAppSecret: maskSecret(merged.metaAppSecret),
     whatsappHasToken: Boolean(merged.whatsappAccessToken),
     messengerHasToken: Boolean(merged.messengerAccessToken),
     smsHasApiKey: Boolean(merged.smsApiKey),
@@ -314,6 +317,9 @@ export async function saveOmnichannelConfig(patch = {}) {
     next.automatedTemplates = updatedTemplates;
   }
 
+  if (patch.metaAppSecret && !String(patch.metaAppSecret).includes('••••')) {
+    next.metaAppSecret = String(patch.metaAppSecret).trim();
+  }
   if (patch.whatsappAccessToken && !String(patch.whatsappAccessToken).includes('••••')) {
     next.whatsappAccessToken = String(patch.whatsappAccessToken).trim();
   }

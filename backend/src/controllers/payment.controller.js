@@ -6,6 +6,7 @@ import { restoreStock } from '../services/order.service.js';
 import { dispatchOrderPurchaseTracking } from '../services/tracking.service.js';
 import { logSystemActivity } from '../services/audit.service.js';
 import { recordCashbookMovement } from '../services/finance.service.js';
+import { signOrderAccessToken } from '../utils/orderAccessToken.js';
 import {
   confirmSslcommerzNotPaid,
   isMockGatewayAllowed,
@@ -219,7 +220,7 @@ export const sslcommerzSuccess = asyncHandler(async (req, res) => {
   }
 
   if (order.paymentStatus === 'PAID') {
-    return res.redirect(`${env.clientUrl}/order-success/${order.orderNumber}?payment=paid`);
+    return res.redirect(`${env.clientUrl}/order-success/${order.orderNumber}?payment=paid&token=${signOrderAccessToken(order.orderNumber)}`);
   }
 
   const verification = await verifySslcommerzCallback({ payment, body: req.body });
@@ -231,7 +232,7 @@ export const sslcommerzSuccess = asyncHandler(async (req, res) => {
   }
 
   await markPaymentPaid({ payment, gatewayData: verification.data, actorName: 'SSLCommerz Gateway' });
-  return res.redirect(`${env.clientUrl}/order-success/${order.orderNumber}?payment=paid`);
+  return res.redirect(`${env.clientUrl}/order-success/${order.orderNumber}?payment=paid&token=${signOrderAccessToken(order.orderNumber)}`);
 });
 
 const handleUnsuccessfulPayment = async (req, res, { kind }) => {

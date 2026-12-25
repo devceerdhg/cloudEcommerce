@@ -1,5 +1,9 @@
 import { asyncHandler } from '../utils/asyncHandler.js';
+import { ApiError } from '../utils/ApiError.js';
 import { ApiResponse } from '../utils/ApiResponse.js';
+import { hasPermission } from '../config/permissions.js';
+import { Order } from '../models/order.model.js';
+import { extractOrderToken, verifyOrderAccessToken } from '../utils/orderAccessToken.js';
 import {
   acceptUpsellForOrder,
   createUpsell,
@@ -14,14 +18,27 @@ import {
   updateUpsell,
 } from '../services/upsell.service.js';
 
+async function assertUpsellOrderAccess(req, orderNumber) {
+  const isStaff = Boolean(req.user && hasPermission(req.user, 'orders.view'));
+  if (isStaff) return;
+  if (verifyOrderAccessToken(orderNumber, extractOrderToken(req))) return;
+  if (req.user) {
+    const order = await Order.findOne({ orderNumber }).select('user').lean();
+    if (order?.user && String(order.user) === String(req.user._id)) return;
+  }
+  throw new ApiError(403, 'Valid order session token is required');
+}
+
 // ─── Public Storefront ──────────────────────────────────────────────────────
 
 export const getOrderUpsells = asyncHandler(async (req, res) => {
+  await assertUpsellOrderAccess(req, req.params.orderNumber);
   const data = await getEligibleUpsellsForOrder(req.params.orderNumber);
   return res.status(200).json(new ApiResponse(200, data, 'Eligible post-purchase upsells loaded'));
 });
 
 export const acceptOrderUpsell = asyncHandler(async (req, res) => {
+  await assertUpsellOrderAccess(req, req.params.orderNumber);
   const { orderNumber, upsellId } = req.params;
   const { quantity, variantId } = req.body || {};
   const data = await acceptUpsellForOrder(orderNumber, upsellId, { quantity, variantId });
@@ -31,12 +48,14 @@ export const acceptOrderUpsell = asyncHandler(async (req, res) => {
 });
 
 export const declineOrderUpsell = asyncHandler(async (req, res) => {
+  await assertUpsellOrderAccess(req, req.params.orderNumber);
   const { orderNumber, upsellId } = req.params;
   const data = await declineUpsellForOrder(orderNumber, upsellId);
   return res.status(200).json(new ApiResponse(200, data, 'Offer skipped'));
 });
 
 export const recordUpsellImpressions = asyncHandler(async (req, res) => {
+  await assertUpsellOrderAccess(req, req.params.orderNumber);
   const { orderNumber } = req.params;
   const { upsellIds } = req.body || {};
   const data = await trackUpsellImpressions(orderNumber, upsellIds);
