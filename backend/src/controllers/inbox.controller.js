@@ -317,32 +317,86 @@ export const trainAiChat = asyncHandler(async (req, res) => {
   return res.status(200).json(new ApiResponse(200, result, 'AI training response generated'));
 });
 
+const HIMU_NAME = 'হিমু';
+const ALLOWED_HIMU_AVATARS = new Set(['himu-1', 'himu-2', 'himu-3', 'himu-4']);
+const safeHimuAvatarId = (id) => (ALLOWED_HIMU_AVATARS.has(id) ? id : 'himu-1');
+
+function sanitizeBrowsingContext(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const recentProducts = Array.isArray(raw.recentProducts)
+    ? raw.recentProducts
+        .slice(0, 5)
+        .map((item) => String(item || '').trim().slice(0, 80))
+        .filter(Boolean)
+    : [];
+  return {
+    currentPath: String(raw.currentPath || '').trim().slice(0, 120),
+    currentProductTitle: String(raw.currentProductTitle || '').trim().slice(0, 120),
+    recentProducts,
+    cartCount: Math.max(0, Math.min(99, Number(raw.cartCount) || 0)),
+    cartTotal: Math.max(0, Number(raw.cartTotal) || 0),
+  };
+}
+
 export const getWebchatHistory = asyncHandler(async (req, res) => {
   const sessionId = String(req.query.sessionId || '').trim();
+  const cfg = await getOmnichannelConfig({ includeSecrets: false });
+  const himuAvatarId = safeHimuAvatarId(cfg.himuAvatarId);
+
   if (!sessionId) {
-    return res.status(200).json(new ApiResponse(200, { messages: [], aiEnabled: false }, 'Empty session'));
-  }
-  const [conv, cfg] = await Promise.all([
-    CrmConversation.findOne({ channel: 'WEBCHAT', externalId: sessionId }).lean(),
-    getOmnichannelConfig({ includeSecrets: false }),
-  ]);
-  if (!conv) {
     return res.status(200).json(
-      new ApiResponse(200, { messages: [], aiEnabled: Boolean(cfg.aiChatEnabled) }, 'No chat history yet')
+      new ApiResponse(
+        200,
+        { messages: [], himuAvatarId, agentName: HIMU_NAME },
+        'Empty session'
+      )
     );
   }
-  const messages = await CrmMessage.find({ conversationId: conv._id })
+  const conv = await CrmConversation.findOne({ channel: 'WEBCHAT', externalId: sessionId }).lean();
+  if (!conv) {
+    return res.status(200).json(
+      new ApiResponse(
+        200,
+        { messages: [], himuAvatarId, agentName: HIMU_NAME },
+        'No chat history yet'
+      )
+    );
+  }
+  const rawMessages = await CrmMessage.find({ conversationId: conv._id })
     .sort({ createdAt: 1 })
     .limit(50)
-    .select('direction text mediaUrl senderName createdAt')
+    .populate('senderId', 'name avatar')
+    .select('direction text mediaUrl senderName senderId createdAt')
     .lean();
+
+  const messages = rawMessages.map((m) => {
+    const isInbound = m.direction === 'INBOUND';
+    const isHumanAgent = !isInbound && Boolean(m.senderId && m.senderId._id);
+    const resolvedName = isInbound
+      ? m.senderName || ''
+      : isHumanAgent
+        ? m.senderId?.name || m.senderName || 'Support Team'
+        : HIMU_NAME;
+    const resolvedAvatar = isHumanAgent ? m.senderId?.avatar || '' : '';
+    return {
+      _id: m._id,
+      direction: m.direction,
+      text: m.text,
+      mediaUrl: m.mediaUrl || '',
+      senderName: resolvedName,
+      senderAvatar: resolvedAvatar,
+      isHumanAgent,
+      createdAt: m.createdAt,
+    };
+  });
 
   return res.status(200).json(
     new ApiResponse(
       200,
       {
         conversationId: conv._id,
-        aiEnabled: Boolean(cfg.aiChatEnabled),
+        himuAvatarId,
+        agentName: HIMU_NAME,
         messages,
       },
       'Webchat history fetched'
@@ -455,10 +509,13 @@ export const sendWebchatMessage = asyncHandler(async (req, res) => {
 
   const convId = inbound.conversation._id;
   const cfg = await getOmnichannelConfig({ includeSecrets: true });
+  const himuAvatarId = safeHimuAvatarId(cfg.himuAvatarId);
+  const browsingContext = sanitizeBrowsingContext(req.body?.browsingContext);
 
   let replyText =
-    'Your message has been forwarded to our live support team. One of our agents will review your chat history and reply shortly.';
-  let aiMeta = { provider: null, model: null, usedAi: false, needsHandoff: false };
+    'আপনার মেসেজটি পেয়েছি। আমাদের সাপোর্ট টিমের একজন প্রতিনিধি খুব শিগগিরই এখানে রিপ্লাই দেবেন।';
+  let usedAi = false;
+  let needsHandoff = false;
 
   if (cfg.aiChatEnabled) {
     try {
@@ -476,34 +533,31 @@ export const sendWebchatMessage = asyncHandler(async (req, res) => {
         history,
         cfg,
         visitorAuth,
+        browsingContext,
       });
       replyText = aiRes.reply;
-      aiMeta = {
-        provider: aiRes.provider,
-        model: aiRes.model,
-        usedAi: true,
-        needsHandoff: Boolean(aiRes.needsHandoff),
-      };
+      usedAi = true;
+      needsHandoff = Boolean(aiRes.needsHandoff);
     } catch {
-      aiMeta.needsHandoff = true;
+      needsHandoff = true;
     }
   } else {
-    aiMeta.needsHandoff = true;
+    needsHandoff = true;
   }
 
-  if (aiMeta.usedAi) {
+  if (usedAi) {
     await sendOutboundMessage({
       conversationId: convId,
       text: replyText,
       sender: {
         _id: null,
-        name: `AI Assistant (${String(aiMeta.provider || 'AI').toUpperCase()})`,
-        role: 'AI',
+        name: HIMU_NAME,
+        role: 'SUPPORT',
       },
     });
   }
 
-  if (aiMeta.needsHandoff) {
+  if (needsHandoff) {
     await CrmConversation.findByIdAndUpdate(convId, {
       $set: {
         status: 'OPEN',
@@ -519,7 +573,10 @@ export const sendWebchatMessage = asyncHandler(async (req, res) => {
       {
         conversationId: convId,
         reply: replyText,
-        ...aiMeta,
+        senderName: HIMU_NAME,
+        senderAvatar: '',
+        himuAvatarId,
+        isHumanAgent: false,
       },
       'Message processed'
     )

@@ -2,7 +2,9 @@ import { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Bot,
+  Check,
   Copy,
+  Lock,
   Mail,
   MessageCircle,
   MessageSquare,
@@ -23,6 +25,7 @@ import toast from 'react-hot-toast';
 import { adminApi } from '../../../api/admin.api';
 import { CustomSelect } from '../../../components/common/FormControls';
 import { useSoftphoneStore } from '../../../store/softphoneStore';
+import { HIMU_AVATARS, HIMU_NAME } from '../../../utils/himuAvatars';
 import { AiTrainingStudio } from './AiTrainingStudio';
 
 const TEMPLATE_VARIABLES = [
@@ -155,6 +158,7 @@ export function InboxSettingsForm({
     pbxTurnUsername: initialConfig?.pbxTurnUsername || '',
     pbxTurnPassword: initialConfig?.pbxTurnPassword || '',
     aiChatEnabled: Boolean(initialConfig?.aiChatEnabled),
+    himuAvatarId: initialConfig?.himuAvatarId || 'himu-1',
     aiStrictBoundaryMode: Boolean(initialConfig?.aiStrictBoundaryMode),
     aiPrimaryProvider: initialConfig?.aiPrimaryProvider || 'gemini',
     aiGeminiModel:
@@ -1404,6 +1408,55 @@ export function InboxSettingsForm({
 
         {tab === 'ai' && (
           <div className="space-y-5">
+            {/* Himu Persona & Avatar Picker */}
+            <div className="space-y-3 rounded-2xl border border-rose-200 bg-rose-50/40 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 className="flex items-center gap-2 text-sm font-bold text-slate-900">
+                    <span>{HIMU_NAME} — লাইভ চ্যাট প্রতিনিধি</span>
+                    <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-[10px] font-semibold text-slate-600">
+                      <Lock className="h-2.5 w-2.5" /> নাম ফিক্সড
+                    </span>
+                  </h3>
+                  <p className="mt-0.5 text-[11px] text-slate-600">
+                    কাস্টমারদের সাথে সিস্টেম প্রতিনিধি <strong>{HIMU_NAME}</strong> হিসেবে কথা বলবে এবং কোনোভাবেই AI পরিচয় প্রকাশ করবে না। হিউম্যান সাপোর্ট এজেন্ট রিপ্লাই দিলে সেই এজেন্টের নিজের নাম ও ছবি দেখাবে।
+                  </p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                {HIMU_AVATARS.map((avatar) => {
+                  const selected = (form.himuAvatarId || 'himu-1') === avatar.id;
+                  return (
+                    <button
+                      key={avatar.id}
+                      type="button"
+                      onClick={() => setForm((p) => ({ ...p, himuAvatarId: avatar.id }))}
+                      className={`group relative flex flex-col items-center gap-2 rounded-2xl border bg-white p-3 text-center transition ${
+                        selected
+                          ? 'border-indigo-600 ring-2 ring-indigo-500/20 shadow-sm'
+                          : 'border-slate-200 hover:border-slate-300'
+                      }`}
+                    >
+                      {selected && (
+                        <span className="absolute top-2 right-2 flex h-5 w-5 items-center justify-center rounded-full bg-indigo-600 text-white shadow-sm">
+                          <Check className="h-3 w-3" />
+                        </span>
+                      )}
+                      <img
+                        src={avatar.url}
+                        alt={avatar.label}
+                        className="h-16 w-16 rounded-full border border-slate-200 object-cover"
+                      />
+                      <span className="text-[11px] font-semibold text-slate-700">
+                        {avatar.label}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
             {/* Enable & Routing Card */}
             <div className="space-y-4 rounded-2xl border border-indigo-200 bg-indigo-50/40 p-4">
               <div className="flex flex-wrap items-center justify-between gap-3">

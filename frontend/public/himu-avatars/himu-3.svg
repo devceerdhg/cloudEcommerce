@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" role="img" aria-label="Himu Avatar 3">
+  <defs>
+    <linearGradient id="bg3" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#EEF4F0"/>
+      <stop offset="100%" stop-color="#D5E5DB"/>
+    </linearGradient>
+    <linearGradient id="skin3" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#E1B28D"/>
+      <stop offset="100%" stop-color="#CC966F"/>
+    </linearGradient>
+  </defs>
+  <rect width="200" height="200" rx="100" fill="url(#bg3)"/>
+  <circle cx="100" cy="100" r="88" fill="none" stroke="#FFFFFF" stroke-opacity="0.7" stroke-width="2"/>
+  <!-- Shoulders / Charcoal Polo -->
+  <path d="M35 202c6-38 30-56 65-56s59 18 65 56H35z" fill="#32373E"/>
+  <path d="M82 146l18 22 18-22" fill="#25292E"/>
+  <path d="M98 164h4v20h-4z" fill="#464D56"/>
+  <circle cx="100" cy="171" r="1.8" fill="#E2E8F0"/>
+  <!-- Neck -->
+  <rect x="86" y="116" width="28" height="34" rx="14" fill="url(#skin3)"/>
+  <!-- Ears -->
+  <circle cx="62" cy="92" r="10" fill="#CE9872"/>
+  <circle cx="138" cy="92" r="10" fill="#CE9872"/>
+  <!-- Face -->
+  <ellipse cx="100" cy="90" rx="37" ry="43" fill="url(#skin3)"/>
+  <!-- Hair (Modern Textured) -->
+  <path d="M62 82c0-29 18-46 40-46 24 0 38 17 37 46-5-14-14-21-28-23-13-2-30 2-41 15-3 3-6 6-8 8z" fill="#242124"/>
+  <circle cx="88" cy="44" r="10" fill="#242124"/>
+  <circle cx="106" cy="42" r="11" fill="#242124"/>
+  <circle cx="122" cy="48" r="9" fill="#242124"/>
+  <!-- Eyebrows -->
+  <path d="M77 74c5-3 11-3 15-1" fill="none" stroke="#242124" stroke-width="2.8" stroke-linecap="round"/>
+  <path d="M108 73c4-2 10-2 15 1" fill="none" stroke="#242124" stroke-width="2.8" stroke-linecap="round"/>
+  <!-- Eyes -->
+  <circle cx="85" cy="88" r="3.8" fill="#1F1B1D"/>
+  <circle cx="115" cy="88" r="3.8" fill="#1F1B1D"/>
+  <circle cx="86.2" cy="86.8" r="1.2" fill="#FFFFFF"/>
+  <circle cx="116.2" cy="86.8" r="1.2" fill="#FFFFFF"/>
+  <!-- Modern Round Glasses -->
+  <circle cx="85" cy="88" r="12" fill="none" stroke="#2B303A" stroke-width="2.6"/>
+  <circle cx="115" cy="88" r="12" fill="none" stroke="#2B303A" stroke-width="2.6"/>
+  <path d="M97 87h6" stroke="#2B303A" stroke-width="2.6" stroke-linecap="round"/>
+  <path d="M62 86h11M127 86h11" stroke="#2B303A" stroke-width="2.2"/>
+  <!-- Nose -->
+  <path d="M100 90c-1.5 6-2.5 10 0 12 2 1 3.5 0 4.5-1.5" fill="none" stroke="#B6805B" stroke-width="2.1" stroke-linecap="round"/>
+  <!-- Gentle Smile -->
+  <path d="M87 109c4.5 5 9.5 7 13 7s8.5-2 13-7" fill="none" stroke="#7A423A" stroke-width="2.8" stroke-linecap="round"/>
+</svg>

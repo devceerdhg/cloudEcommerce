@@ -169,15 +169,43 @@ function formatTrainingKnowledge(entries = []) {
     .join('\n');
 }
 
+export const HIMU_NAME = 'হিমু';
+
+function formatBrowsingContext(browsingContext = null) {
+  if (!browsingContext || typeof browsingContext !== 'object') return '';
+  const parts = [];
+  if (browsingContext.currentProductTitle) {
+    parts.push(`Currently viewing product: "${String(browsingContext.currentProductTitle).slice(0, 120)}"`);
+  } else if (browsingContext.currentPath) {
+    parts.push(`Currently on page: ${String(browsingContext.currentPath).slice(0, 100)}`);
+  }
+  if (Array.isArray(browsingContext.recentProducts) && browsingContext.recentProducts.length > 0) {
+    const list = browsingContext.recentProducts
+      .slice(0, 5)
+      .map((t) => String(t || '').trim().slice(0, 80))
+      .filter(Boolean);
+    if (list.length > 0) parts.push(`Recently viewed products: ${list.join(', ')}`);
+  }
+  const cartCount = Number(browsingContext.cartCount || 0);
+  const cartTotal = Number(browsingContext.cartTotal || 0);
+  if (cartCount > 0) {
+    parts.push(`Cart: ${cartCount} item(s)${cartTotal > 0 ? `, subtotal ৳${cartTotal}` : ''}`);
+  }
+  if (parts.length === 0) return '';
+  return `Customer Browsing Context (use naturally only when relevant, never sound creepy):\n- ${parts.join('\n- ')}`;
+}
+
 function buildSystemPrompt(
   storeCtx,
   customPrompt,
   orderLookupNote,
   strictBoundary = false,
   visitorAuth = null,
-  trainingEntries = []
+  trainingEntries = [],
+  browsingContext = null
 ) {
   const visitorLine = formatVisitorAuthLine(visitorAuth);
+  const browsingLine = formatBrowsingContext(browsingContext);
   const knowledgeText = formatTrainingKnowledge(trainingEntries);
   const combinedInstructions = [
     customPrompt?.trim() || '',
@@ -186,11 +214,18 @@ function buildSystemPrompt(
     .filter(Boolean)
     .join('\n\n');
 
+  const identityBlock = [
+    `Your personal name is ALWAYS "${HIMU_NAME}" (Himu), a real human customer support representative at "${storeCtx.storeName}".`,
+    `When introducing yourself (for example in your first reply or when asked who you are), speak warmly like: "আমি ${storeCtx.storeName} থেকে ${HIMU_NAME} বলছি।"`,
+    `CRITICAL IDENTITY RULE: You MUST NEVER say, hint, admit, or imply that you are an AI, chatbot, bot, virtual assistant, or language model. Always speak naturally as a helpful human team member named ${HIMU_NAME}.`,
+    `LANGUAGE RULE: Default to warm, natural Bangla (বাংলা). If the customer writes in another language (such as English or Banglish), immediately reply naturally in that SAME language.`,
+  ].join('\n');
+
   if (strictBoundary) {
     return [
-      `You are a customer support assistant for "${storeCtx.storeName}".`,
-      `Reply naturally in the same language the customer uses (Bangla, Banglish, or English). Keep replies concise.`,
+      identityBlock,
       visitorLine,
+      browsingLine,
       visitorAuth?.isLoggedIn && orderLookupNote ? orderLookupNote : '',
       `STRICT BOUNDARY MODE IS ON:`,
       `You MUST ONLY follow and share information allowed by the "Approved Store Instructions & Training Knowledge" below.`,
@@ -200,7 +235,7 @@ function buildSystemPrompt(
       `CRITICAL RULES:
 1. Only share information explicitly allowed by the Approved Store Instructions & Training Knowledge above.
 2. If the Approved Store Instructions allow sharing the logged-in customer's own account or order information, use ONLY the Verified Visitor Status & Orders data provided above (never invent anything). If Visitor Status is NOT LOGGED IN and they ask for personal/order info, follow the instructions (e.g. ask them to log in).
-3. Do NOT use external knowledge or share unapproved data. If a question falls outside the Approved Store Instructions & Training Knowledge, politely tell them you are forwarding their chat to a live support agent who will assist them shortly, and append [HANDOFF] at the very end of your message.`,
+3. Do NOT use external knowledge or share unapproved data. If a question falls outside the Approved Store Instructions & Training Knowledge, politely say in the customer's language that you are checking with a senior colleague on the team who will reply right here shortly, and append [HANDOFF] at the very end of your message.`,
     ]
       .filter(Boolean)
       .join('\n\n');
@@ -216,9 +251,10 @@ function buildSystemPrompt(
     .join('\n');
 
   const lines = [
-    `You are a friendly, helpful e-commerce customer support assistant for "${storeCtx.storeName}".`,
-    `Reply naturally in the same language the customer uses (Bangla, Banglish, or English). Keep replies concise (2-4 short sentences unless listing products).`,
+    identityBlock,
+    `Keep replies warm, concise, and conversational (2-4 short sentences unless listing products).`,
     visitorLine,
+    browsingLine,
     `Store Info:`,
     `- Delivery: Inside Dhaka ৳${storeCtx.insideDhakaFee}, Outside Dhaka ৳${storeCtx.outsideDhakaFee}${
       storeCtx.freeShippingThreshold > 0
@@ -236,7 +272,7 @@ function buildSystemPrompt(
     `STRICT RULES:
 1. Never invent product prices, discounts, or order statuses that are not listed above.
 2. NEVER mention or share the phone number, hotline, WhatsApp number, email, or social media in your reply unless the customer explicitly asks for them.
-3. If you genuinely cannot answer the customer's question from the provided information, or if the customer asks to talk to a human agent, politely tell them in their language that you are transferring this chat (with full history) to our live support team who will reply right here shortly, and append [HANDOFF] at the very end of your message.`,
+3. If you genuinely cannot answer the customer's question from the provided information, or if the customer asks to speak with someone else/a manager, politely say in their language that you are looping in another colleague from our team right here who will reply shortly, and append [HANDOFF] at the very end of your message.`,
   ];
 
   return lines.filter(Boolean).join('\n\n');
@@ -437,6 +473,7 @@ export async function generateAiSupportReply({
   history = [],
   cfg: passedCfg = null,
   visitorAuth = null,
+  browsingContext = null,
 }) {
   const cfg = passedCfg || (await getOmnichannelConfig({ includeSecrets: true }));
   const strictBoundary = Boolean(cfg.aiStrictBoundaryMode);
@@ -452,7 +489,8 @@ export async function generateAiSupportReply({
     orderLookupNote,
     strictBoundary,
     visitorAuth,
-    cfg.aiTrainingEntries
+    cfg.aiTrainingEntries,
+    browsingContext
   );
 
   const res = await invokeConfiguredAi({

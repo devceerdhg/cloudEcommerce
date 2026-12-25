@@ -10,25 +10,103 @@ import {
   Paperclip,
   Phone,
   Send,
-  Award,
   X,
 } from 'lucide-react';
 import { apiClient } from '../../api/axios';
 import { useAdminMockStore } from '../../store/adminMockStore';
 import { useAuthStore } from '../../store/authStore';
 import { useCartStore } from '../../store/cartStore';
+import { HIMU_NAME, getHimuAvatarUrl } from '../../utils/himuAvatars';
 
 const QUICK_TOPICS = [
-  'Order tracking & delivery time',
-  'Cash on Delivery availability',
-  '7-day return & exchange',
+  'ডেলিভারি চার্জ ও সময় কত?',
+  'ক্যাশ অন ডেলিভারি আছে কি?',
+  'রিটার্ন ও এক্সচেঞ্জ পলিসি',
 ];
 
 const SESSION_KEY = 'shopbd_webchat_session_v1';
+const BEHAVIOR_KEY = 'shopbd_himu_behavior_v1';
+const NUDGE_KEY = 'shopbd_himu_nudge_v1';
+const MAX_NUDGES_PER_SESSION = 3;
 const BASE_WIDTH = 340;
 const MAX_WIDTH = 440;
 const BASE_MSG_HEIGHT = 256;
 const MAX_MSG_HEIGHT = 384; // 1.5x of 256px (+1/2 height)
+
+function readJsonStorage(key, fallback) {
+  if (typeof window === 'undefined') return fallback;
+  try {
+    const raw = sessionStorage.getItem(key);
+    return raw ? JSON.parse(raw) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function writeJsonStorage(key, value) {
+  if (typeof window === 'undefined') return;
+  try {
+    sessionStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+function getCleanProductTitle() {
+  if (typeof document === 'undefined') return '';
+  const h1 = document.querySelector('h1')?.textContent?.trim();
+  if (h1 && h1.length > 2 && h1.length < 140) return h1;
+  return String(document.title || '')
+    .split('|')[0]
+    .split('—')[0]
+    .split('-')[0]
+    .trim()
+    .slice(0, 120);
+}
+
+function getInitials(name = '') {
+  const parts = String(name || '')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  if (parts.length === 0) return 'S';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+}
+
+function buildProactiveNudge({ pathname, storeName, productTitle, cartCount }) {
+  if (pathname.startsWith('/product/')) {
+    return {
+      key: `product:${pathname}`,
+      delayMs: 25000,
+      text: productTitle
+        ? `আসসালামু আলাইকুম! আমি ${storeName} থেকে ${HIMU_NAME} বলছি। "${productTitle.slice(0, 42)}" নিয়ে কোনো প্রশ্ন বা সাইজ/স্টক সম্পর্কে জানতে চান?`
+        : `আসসালামু আলাইকুম! আমি ${storeName} থেকে ${HIMU_NAME} বলছি। এই প্রোডাক্টটি নিয়ে কোনো প্রশ্ন আছে কি?`,
+    };
+  }
+  if (pathname.startsWith('/cart') || pathname.startsWith('/checkout')) {
+    return {
+      key: 'cart-checkout',
+      delayMs: 35000,
+      text:
+        cartCount > 0
+          ? `আপনার কার্টে ${cartCount}টি পণ্য রয়েছে। অর্ডার কনফার্ম করতে বা ডেলিভারি চার্জ সম্পর্কে জানতে আমাকে লিখতে পারেন!`
+          : `অর্ডার করতে কোনো সাহায্য লাগলে আমাকে জানান, আমি এখানে আছি।`,
+    };
+  }
+  if (pathname.startsWith('/shop') || pathname.startsWith('/category')) {
+    return {
+      key: `browse:${pathname}`,
+      delayMs: 35000,
+      text: `আমি ${storeName} থেকে ${HIMU_NAME} বলছি। পছন্দের ডিজাইন বা বাজেট অনুযায়ী কিছু খুঁজে পেতে সাহায্য করব?`,
+    };
+  }
+  return {
+    key: 'home-welcome',
+    delayMs: 45000,
+    text: `আসসালামু আলাইকুম! আমি ${storeName} থেকে ${HIMU_NAME} বলছি। আপনাকে কীভাবে সাহায্য করতে পারি?`,
+  };
+}
 
 function getOrCreateChatSessionId() {
   if (typeof window === 'undefined') return 'ssr';
@@ -122,14 +200,29 @@ export function FloatingSupportWidget() {
   const storeName = useAdminMockStore((s) => s.generalSettings?.storeName || 'Maison Rose');
   const user = useAuthStore((s) => s.user);
   const isCartDrawerOpen = useCartStore((s) => s.isDrawerOpen);
+  const cartItems = useCartStore((s) => s.items);
   const location = useLocation();
+
+  const cartCount = Array.isArray(cartItems)
+    ? cartItems.reduce((sum, item) => sum + (Number(item?.quantity) || 1), 0)
+    : 0;
+  const cartTotal = Array.isArray(cartItems)
+    ? cartItems.reduce(
+        (sum, item) =>
+          sum + (Number(item?.price ?? item?.product?.price) || 0) * (Number(item?.quantity) || 1),
+        0
+      )
+    : 0;
+
+  const welcomeMessage = `আসসালামু আলাইকুম! আমি ${storeName} থেকে ${HIMU_NAME} বলছি। আপনাকে কীভাবে সাহায্য করতে পারি?`;
 
   const [chatOpen, setChatOpen] = useState(false);
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [attachment, setAttachment] = useState(null);
-  const [aiEnabled, setAiEnabled] = useState(false);
+  const [himuAvatarId, setHimuAvatarId] = useState('himu-1');
+  const [proactiveNudge, setProactiveNudge] = useState(null);
   const [sessionId] = useState(() => getOrCreateChatSessionId());
   const [boxSize, setBoxSize] = useState({ width: BASE_WIDTH, msgHeight: BASE_MSG_HEIGHT });
   const [mobileFullscreen, setMobileFullscreen] = useState(false);
@@ -141,13 +234,86 @@ export function FloatingSupportWidget() {
     {
       id: 'welcome',
       sender: 'bot',
-      text: `Hi! Welcome to ${storeName}. How can we help you today?`,
+      senderName: HIMU_NAME,
+      senderAvatar: '',
+      isHumanAgent: false,
+      text: welcomeMessage,
     },
   ]);
 
   const listRef = useRef(null);
   const fileInputRef = useRef(null);
   const lastBotCountRef = useRef(0);
+  const behaviorRef = useRef(readJsonStorage(BEHAVIOR_KEY, { recentProducts: [], visitedPaths: [] }));
+  const himuAvatarUrl = getHimuAvatarUrl(himuAvatarId);
+
+  // Preload Himu's selected avatar quietly even before chat opens
+  useEffect(() => {
+    let active = true;
+    apiClient
+      .get('/inbox/webchat/history', { params: { sessionId } })
+      .then(({ data }) => {
+        if (!active) return;
+        const payload = data?.data;
+        if (payload?.himuAvatarId) {
+          setHimuAvatarId(payload.himuAvatarId);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [sessionId]);
+
+  // Track browsing behavior in sessionStorage + schedule polite Bangla proactive nudges
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    const pathname = location.pathname || '/';
+    const isProductPage = pathname.startsWith('/product/');
+    const state = readJsonStorage(BEHAVIOR_KEY, { recentProducts: [], visitedPaths: [] });
+    const visitedPaths = Array.from(new Set([pathname, ...(state.visitedPaths || [])])).slice(0, 12);
+
+    let showTimer = null;
+    const captureTimer = setTimeout(() => {
+      const productTitle = isProductPage ? getCleanProductTitle() : '';
+      const recentProducts = productTitle
+        ? Array.from(new Set([productTitle, ...(state.recentProducts || [])])).slice(0, 5)
+        : state.recentProducts || [];
+
+      const nextBehavior = {
+        currentPath: pathname,
+        currentProductTitle: productTitle,
+        recentProducts,
+        visitedPaths,
+      };
+      behaviorRef.current = nextBehavior;
+      writeJsonStorage(BEHAVIOR_KEY, nextBehavior);
+
+      if (chatOpen) return;
+      const nudgeState = readJsonStorage(NUDGE_KEY, { count: 0, shownKeys: [], dismissed: false });
+      if (nudgeState.dismissed || nudgeState.count >= MAX_NUDGES_PER_SESSION) return;
+
+      const candidate = buildProactiveNudge({ pathname, storeName, productTitle, cartCount });
+      if (nudgeState.shownKeys?.includes(candidate.key)) return;
+
+      showTimer = setTimeout(() => {
+        const latest = readJsonStorage(NUDGE_KEY, { count: 0, shownKeys: [], dismissed: false });
+        if (latest.dismissed || latest.count >= MAX_NUDGES_PER_SESSION) return;
+        if (latest.shownKeys?.includes(candidate.key)) return;
+        setProactiveNudge(candidate.text);
+        writeJsonStorage(NUDGE_KEY, {
+          count: (latest.count || 0) + 1,
+          shownKeys: [...(latest.shownKeys || []), candidate.key],
+          dismissed: false,
+        });
+      }, candidate.delayMs);
+    }, 900);
+
+    return () => {
+      clearTimeout(captureTimer);
+      if (showTimer) clearTimeout(showTimer);
+    };
+  }, [location.pathname, storeName, cartCount, chatOpen]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return undefined;
@@ -194,7 +360,9 @@ export function FloatingSupportWidget() {
         });
         if (!active) return;
         const payload = data?.data;
-        setAiEnabled(Boolean(payload?.aiEnabled));
+        if (payload?.himuAvatarId) {
+          setHimuAvatarId(payload.himuAvatarId);
+        }
         if (Array.isArray(payload?.messages) && payload.messages.length > 0) {
           const outboundCount = payload.messages.filter((m) => m.direction !== 'INBOUND').length;
           if (lastBotCountRef.current > 0 && outboundCount > lastBotCountRef.current) {
@@ -205,14 +373,19 @@ export function FloatingSupportWidget() {
             {
               id: 'welcome',
               sender: 'bot',
-              text: `Hi! Welcome to ${storeName}. How can we help you today?`,
+              senderName: HIMU_NAME,
+              senderAvatar: '',
+              isHumanAgent: false,
+              text: welcomeMessage,
             },
             ...payload.messages.map((m, idx) => ({
               id: m._id || `h-${idx}`,
               sender: m.direction === 'INBOUND' ? 'user' : 'bot',
               text: m.text,
               mediaUrl: m.mediaUrl || '',
-              senderName: m.senderName || '',
+              senderName: m.senderName || HIMU_NAME,
+              senderAvatar: m.senderAvatar || '',
+              isHumanAgent: Boolean(m.isHumanAgent),
             })),
           ]);
         }
@@ -337,8 +510,18 @@ export function FloatingSupportWidget() {
         mediaUrl,
         customerName: user?.name || 'Website Visitor',
         customerPhone: user?.phone || '',
+        browsingContext: {
+          currentPath: location.pathname || '/',
+          currentProductTitle: behaviorRef.current?.currentProductTitle || '',
+          recentProducts: behaviorRef.current?.recentProducts || [],
+          cartCount,
+          cartTotal,
+        },
       });
       const resPayload = data?.data || {};
+      if (resPayload.himuAvatarId) {
+        setHimuAvatarId(resPayload.himuAvatarId);
+      }
       lastBotCountRef.current += 1;
       playChatReplySound();
       setMessages((prev) => [
@@ -346,10 +529,12 @@ export function FloatingSupportWidget() {
         {
           id: `b-${Date.now()}`,
           sender: 'bot',
+          senderName: resPayload.senderName || HIMU_NAME,
+          senderAvatar: resPayload.senderAvatar || '',
+          isHumanAgent: Boolean(resPayload.isHumanAgent),
           text:
             resPayload.reply ||
-            'Thanks for reaching out! Our support team has received your message and will reply right here shortly.',
-          usedAi: Boolean(resPayload.usedAi),
+            'আপনার মেসেজটি পেয়েছি। আমাদের সাপোর্ট টিম খুব শিগগিরই এখানে রিপ্লাই দেবেন।',
         },
       ]);
     } catch {
@@ -358,7 +543,10 @@ export function FloatingSupportWidget() {
         {
           id: `b-${Date.now()}`,
           sender: 'bot',
-          text: 'Thanks for reaching out! Our support team has received your message and will reply right here shortly.',
+          senderName: HIMU_NAME,
+          senderAvatar: '',
+          isHumanAgent: false,
+          text: 'আপনার মেসেজটি পেয়েছি। আমাদের সাপোর্ট টিম খুব শিগগিরই এখানে রিপ্লাই দেবেন।',
         },
       ]);
     } finally {
@@ -430,20 +618,22 @@ export function FloatingSupportWidget() {
           )}
 
           {/* Header */}
-          <div className="flex shrink-0 items-center justify-between gap-2 bg-gradient-to-r from-rose-brand to-rose-deep px-4 py-3 text-white">
-            <div className="min-w-0 flex-1">
-              <p className="flex items-center gap-1.5 font-serif text-sm font-semibold">
-                <span className="truncate">{storeName} Support</span>
-                {aiEnabled && (
-                  <span className="inline-flex items-center gap-0.5 rounded-full bg-white/20 px-1.5 py-0.5 font-sans text-[9px] font-bold uppercase tracking-wider">
-                    <Award className="h-2.5 w-2.5" /> AI
-                  </span>
-                )}
-              </p>
-              <p className="flex items-center gap-1.5 text-[11px] text-white/85">
-                <span className="h-2 w-2 rounded-full bg-emerald-300" />
-                {aiEnabled ? 'Instant AI + Live Support' : 'Typically replies in a few minutes'}
-              </p>
+          <div className="flex shrink-0 items-center justify-between gap-2.5 bg-gradient-to-r from-rose-brand to-rose-deep px-4 py-3 text-white">
+            <div className="flex min-w-0 flex-1 items-center gap-2.5">
+              <div className="relative shrink-0">
+                <img
+                  src={himuAvatarUrl}
+                  alt={HIMU_NAME}
+                  className="h-9 w-9 rounded-full border-2 border-white/70 bg-white object-cover"
+                />
+                <span className="absolute right-0 bottom-0 h-2.5 w-2.5 rounded-full border-2 border-rose-deep bg-emerald-400" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="truncate font-serif text-sm font-semibold">{HIMU_NAME}</p>
+                <p className="truncate text-[11px] text-white/85">
+                  {storeName} · অনলাইনে আছেন
+                </p>
+              </div>
             </div>
             <div className="flex items-center gap-1.5">
               {cleanPhone && (
@@ -490,41 +680,77 @@ export function FloatingSupportWidget() {
             style={isMobile ? undefined : { height: `${boxSize.msgHeight}px` }}
             className="min-h-0 flex-1 space-y-2.5 overflow-y-auto overscroll-contain bg-canvas/60 p-3.5 text-xs md:flex-none"
           >
-            {messages.map((msg) => (
-              <div
-                key={msg.id}
-                className={`flex ${msg.sender === 'user' ? 'justify-end' : 'justify-start'}`}
-              >
+            {messages.map((msg, idx) => {
+              const isUser = msg.sender === 'user';
+              const prevMsg = idx > 0 ? messages[idx - 1] : null;
+              const agentName = msg.senderName || HIMU_NAME;
+              const showSenderMeta =
+                !isUser &&
+                (!prevMsg ||
+                  prevMsg.sender === 'user' ||
+                  (prevMsg.senderName || HIMU_NAME) !== agentName ||
+                  Boolean(prevMsg.isHumanAgent) !== Boolean(msg.isHumanAgent));
+              const avatarSrc = msg.isHumanAgent ? msg.senderAvatar || '' : himuAvatarUrl;
+
+              return (
                 <div
-                  className={`max-w-[85%] space-y-1.5 whitespace-pre-line rounded-2xl px-3.5 py-2 leading-relaxed ${
-                    msg.sender === 'user'
-                      ? 'rounded-br-sm bg-ink text-canvas'
-                      : 'rounded-bl-sm border border-line bg-white text-ink'
-                  }`}
+                  key={msg.id}
+                  className={`flex items-end gap-2 ${isUser ? 'justify-end' : 'justify-start'}`}
                 >
-                  {msg.mediaUrl &&
-                    (msg.mediaUrl.toLowerCase().endsWith('.pdf') ? (
-                      <a
-                        href={msg.mediaUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center gap-1.5 rounded-lg bg-white/15 px-2 py-1 text-[11px] underline"
-                      >
-                        <FileText className="h-3.5 w-3.5" /> View PDF Attachment
-                      </a>
-                    ) : (
-                      <a href={msg.mediaUrl} target="_blank" rel="noreferrer" className="block">
-                        <img
-                          src={msg.mediaUrl}
-                          alt="Chat attachment"
-                          className="max-h-40 w-full rounded-xl object-cover"
-                        />
-                      </a>
-                    ))}
-                  {msg.text && msg.text !== '[Attachment]' && <p>{msg.text}</p>}
+                  {!isUser && (
+                    <div className="w-6 shrink-0">
+                      {showSenderMeta &&
+                        (avatarSrc ? (
+                          <img
+                            src={avatarSrc}
+                            alt={agentName}
+                            className="h-6 w-6 rounded-full border border-line bg-white object-cover"
+                          />
+                        ) : (
+                          <span className="flex h-6 w-6 items-center justify-center rounded-full bg-rose-tint text-[9px] font-bold text-rose-deep">
+                            {getInitials(agentName)}
+                          </span>
+                        ))}
+                    </div>
+                  )}
+                  <div className={`max-w-[82%] ${isUser ? 'items-end' : 'items-start'} flex flex-col`}>
+                    {showSenderMeta && (
+                      <span className="mb-1 ml-1 text-[10px] font-semibold text-ink/60">
+                        {agentName}
+                      </span>
+                    )}
+                    <div
+                      className={`w-full space-y-1.5 whitespace-pre-line rounded-2xl px-3.5 py-2 leading-relaxed ${
+                        isUser
+                          ? 'rounded-br-sm bg-ink text-canvas'
+                          : 'rounded-bl-sm border border-line bg-white text-ink'
+                      }`}
+                    >
+                      {msg.mediaUrl &&
+                        (msg.mediaUrl.toLowerCase().endsWith('.pdf') ? (
+                          <a
+                            href={msg.mediaUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1.5 rounded-lg bg-white/15 px-2 py-1 text-[11px] underline"
+                          >
+                            <FileText className="h-3.5 w-3.5" /> View PDF Attachment
+                          </a>
+                        ) : (
+                          <a href={msg.mediaUrl} target="_blank" rel="noreferrer" className="block">
+                            <img
+                              src={msg.mediaUrl}
+                              alt="Chat attachment"
+                              className="max-h-40 w-full rounded-xl object-cover"
+                            />
+                          </a>
+                        ))}
+                      {msg.text && msg.text !== '[Attachment]' && <p>{msg.text}</p>}
+                    </div>
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
 
             {sending && (
               <div className="flex justify-start">
@@ -635,13 +861,52 @@ export function FloatingSupportWidget() {
       {/* Single Global Floating Help Trigger (visible on all storefront pages, hidden only when cart drawer is open) */}
       {!isCartDrawerOpen && (
           <div
-            className={`fixed right-3.5 z-40 md:bottom-6 md:right-6 ${
+            className={`fixed right-3.5 z-40 flex flex-col items-end gap-2 md:bottom-6 md:right-6 ${
               location.pathname.startsWith('/product/') ? 'bottom-[138px]' : 'bottom-[82px]'
             }`}
           >
+            {proactiveNudge && !chatOpen && (
+              <div className="animate-modal-pop relative max-w-[260px] rounded-2xl rounded-br-sm border border-[#E5C7D0] bg-white p-3 pr-7 text-left shadow-[0_12px_28px_rgba(31,23,26,0.16)]">
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setProactiveNudge(null);
+                    const latest = readJsonStorage(NUDGE_KEY, { count: 0, shownKeys: [], dismissed: false });
+                    writeJsonStorage(NUDGE_KEY, { ...latest, dismissed: true });
+                  }}
+                  aria-label="Dismiss message"
+                  className="absolute top-2 right-2 flex h-5 w-5 items-center justify-center rounded-full text-ink/45 transition hover:bg-canvas hover:text-ink"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setProactiveNudge(null);
+                    setChatOpen(true);
+                  }}
+                  className="flex items-start gap-2.5 text-left"
+                >
+                  <img
+                    src={himuAvatarUrl}
+                    alt={HIMU_NAME}
+                    className="h-8 w-8 shrink-0 rounded-full border border-line bg-white object-cover"
+                  />
+                  <div className="min-w-0">
+                    <p className="text-[11px] font-bold text-ink">{HIMU_NAME}</p>
+                    <p className="mt-0.5 text-[11px] leading-snug text-ink/80">
+                      {proactiveNudge}
+                    </p>
+                  </div>
+                </button>
+              </div>
+            )}
+
             <button
               type="button"
               onClick={() => {
+                setProactiveNudge(null);
                 setChatOpen((o) => {
                   if (o) setMobileFullscreen(false);
                   return !o;
