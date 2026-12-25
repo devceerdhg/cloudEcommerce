@@ -271,7 +271,7 @@ export function DateTimeRangePicker({
               ? 'h-7 bg-indigo-600 px-2.5 text-white hover:bg-indigo-700'
               : 'h-7 w-7 text-slate-600 hover:bg-slate-100 hover:text-slate-900'
             : hasValue
-              ? 'h-8 border border-indigo-300 bg-indigo-50 px-2.5 text-indigo-700 hover:bg-indigo-100'
+              ? 'admin-date-trigger h-8 border border-indigo-300 bg-indigo-50 px-2.5 text-indigo-700 hover:bg-indigo-100'
               : 'h-8 w-8 border border-slate-200 bg-slate-50 text-slate-600 hover:border-slate-300 hover:bg-white'
         }`}
       >
