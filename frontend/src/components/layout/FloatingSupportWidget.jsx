@@ -250,7 +250,7 @@ export function FloatingSupportWidget() {
 
   const cleanPhone = supportPhone.replace(/[^\d+]/g, '');
 
-  const startCornerResize = (e) => {
+  const startResize = (mode) => (e) => {
     e.preventDefault();
     const startX = e.clientX;
     const startY = e.clientY;
@@ -258,11 +258,14 @@ export function FloatingSupportWidget() {
     const startMsgHeight = boxSize.msgHeight;
 
     const onMove = (ev) => {
-      const dx = startX - ev.clientX;
-      const dy = startY - ev.clientY;
+      const dx = mode === 'top' ? 0 : startX - ev.clientX;
+      const dy = mode === 'left' ? 0 : startY - ev.clientY;
       setBoxSize({
-        width: Math.min(MAX_WIDTH, Math.max(320, startWidth + dx)),
-        msgHeight: Math.min(MAX_MSG_HEIGHT, Math.max(220, startMsgHeight + dy)),
+        width: mode === 'top' ? startWidth : Math.min(MAX_WIDTH, Math.max(320, startWidth + dx)),
+        msgHeight:
+          mode === 'left'
+            ? startMsgHeight
+            : Math.min(MAX_MSG_HEIGHT, Math.max(220, startMsgHeight + dy)),
       });
     };
 
@@ -405,13 +408,25 @@ export function FloatingSupportWidget() {
                 : 'animate-modal-pop fixed bottom-24 right-6 z-50 flex flex-col overflow-hidden overscroll-contain rounded-3xl border border-[#E5C7D0] bg-white shadow-[0_18px_40px_rgba(31,23,26,0.18)]'
           }
         >
-          {/* Invisible Top-Left Corner Resize Zone (Desktop — zero visual clutter) */}
+          {/* Invisible Resize Zones: Top-Left Corner, Left Border & Top Border (Desktop) */}
           {!isMobile && (
-            <div
-              onPointerDown={startCornerResize}
-              aria-label="Drag to resize chat window"
-              className="absolute top-0 left-0 z-20 h-6 w-6 cursor-nwse-resize"
-            />
+            <>
+              <div
+                onPointerDown={startResize('corner')}
+                aria-label="Drag corner to resize chat window"
+                className="absolute top-0 left-0 z-30 h-5 w-5 cursor-nwse-resize"
+              />
+              <div
+                onPointerDown={startResize('left')}
+                aria-label="Drag left edge to resize chat width"
+                className="absolute top-5 bottom-0 left-0 z-20 w-2 cursor-ew-resize"
+              />
+              <div
+                onPointerDown={startResize('top')}
+                aria-label="Drag top edge to resize chat height"
+                className="absolute top-0 right-0 left-5 z-20 h-2 cursor-ns-resize"
+              />
+            </>
           )}
 
           {/* Header */}
