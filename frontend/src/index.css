@@ -2198,9 +2198,13 @@ html[data-site-theme="velvetmart"] nav.fixed.bottom-0 {
   box-shadow: 0 1px 4px rgba(15, 23, 42, 0.32) !important;
 }
 
-/* Semi-Dark & Dark Sidebar Inputs MUST stay dark frosted glass (never turn white in semi-dark!) */
-.admin-shell[data-admin-glass="on"][data-admin-mode="semi-dark"] .admin-sidebar :where(input, select, textarea):not([type="checkbox"]):not([type="radio"]):not([data-bare-input]),
-.admin-shell[data-admin-glass="on"][data-admin-mode="dark"] .admin-sidebar :where(input, select, textarea):not([type="checkbox"]):not([type="radio"]):not([data-bare-input]) {
+/* Semi-Dark & Dark Sidebar Inputs MUST stay dark frosted glass (matches/beats section F specificity!) */
+.admin-shell[data-admin-glass="on"][data-admin-mode="semi-dark"] .admin-sidebar :where(
+  input, select, textarea
+):not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]):not([data-bare-input]):not(.funnel-preview-canvas *),
+.admin-shell[data-admin-glass="on"][data-admin-mode="dark"] .admin-sidebar :where(
+  input, select, textarea
+):not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]):not([data-bare-input]):not(.funnel-preview-canvas *) {
   background-color: rgba(255, 255, 255, 0.09) !important;
   border-color: rgba(255, 255, 255, 0.15) !important;
   color: #F1F5F9 !important;
@@ -2212,21 +2216,29 @@ html[data-site-theme="velvetmart"] nav.fixed.bottom-0 {
   color: rgba(203, 213, 225, 0.65) !important;
 }
 
-.admin-shell[data-admin-glass="on"][data-admin-mode="semi-dark"] .admin-sidebar :where(input, select, textarea):not([data-bare-input]):focus,
-.admin-shell[data-admin-glass="on"][data-admin-mode="dark"] .admin-sidebar :where(input, select, textarea):not([data-bare-input]):focus {
+.admin-shell[data-admin-glass="on"][data-admin-mode="semi-dark"] .admin-sidebar :where(
+  input, select, textarea
+):not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]):not([data-bare-input]):not(.funnel-preview-canvas *):focus,
+.admin-shell[data-admin-glass="on"][data-admin-mode="dark"] .admin-sidebar :where(
+  input, select, textarea
+):not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]):not([data-bare-input]):not(.funnel-preview-canvas *):focus {
   background-color: rgba(255, 255, 255, 0.14) !important;
   border-color: rgba(129, 140, 248, 0.55) !important;
 }
 
-/* Light Sidebar Search Input & Compact Button — airy translucent tint (no stark white stacking!) */
-.admin-shell[data-admin-glass="on"][data-admin-mode="light"] .admin-sidebar :where(input, select, textarea):not([type="checkbox"]):not([type="radio"]):not([data-bare-input]) {
+/* Light Sidebar Search Input & Compact Button — airy translucent tint (matches/beats section F specificity!) */
+.admin-shell[data-admin-glass="on"][data-admin-mode="light"] .admin-sidebar :where(
+  input, select, textarea
+):not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]):not([data-bare-input]):not(.funnel-preview-canvas *) {
   background-color: rgba(255, 255, 255, 0.28) !important;
   border-color: rgba(255, 255, 255, 0.62) !important;
   color: #1E293B !important;
   box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.05) !important;
 }
 
-.admin-shell[data-admin-glass="on"][data-admin-mode="light"] .admin-sidebar :where(input, select, textarea):not([type="checkbox"]):not([type="radio"]):not([data-bare-input]):focus {
+.admin-shell[data-admin-glass="on"][data-admin-mode="light"] .admin-sidebar :where(
+  input, select, textarea
+):not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]):not([data-bare-input]):not(.funnel-preview-canvas *):focus {
   background-color: rgba(255, 255, 255, 0.48) !important;
   border-color: rgba(99, 102, 241, 0.45) !important;
 }
@@ -2243,6 +2255,32 @@ html[data-site-theme="velvetmart"] nav.fixed.bottom-0 {
   button.bg-slate-50, button.bg-slate-50\/80, button.bg-slate-50\/70, button.bg-slate-100, a.bg-slate-50\/70, a.bg-slate-50
 ):hover {
   background-color: rgba(255, 255, 255, 0.46) !important;
+}
+
+/* Header Search Button, Collapse Toggle, Ctrl+K & Controls (Light & Semi-Dark) — airy translucent glass */
+.admin-shell[data-admin-glass="on"]:not([data-admin-mode="dark"]) .admin-header :where(
+  button.bg-white, button.bg-white\/90, button.bg-white\/85, button.bg-white\/80, button.bg-white\/70,
+  button.bg-slate-50, button.bg-slate-100,
+  button.admin-glass-switch
+) {
+  background-color: rgba(255, 255, 255, 0.28) !important;
+  border-color: rgba(255, 255, 255, 0.62) !important;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.68) !important;
+}
+
+.admin-shell[data-admin-glass="on"]:not([data-admin-mode="dark"]) .admin-header :where(
+  button.bg-white, button.bg-white\/90, button.bg-white\/85, button.bg-white\/80, button.bg-white\/70,
+  button.bg-slate-50, button.bg-slate-100,
+  button.admin-glass-switch
+):hover {
+  background-color: rgba(255, 255, 255, 0.48) !important;
+}
+
+.admin-shell[data-admin-glass="on"]:not([data-admin-mode="dark"]) .admin-header kbd {
+  background-color: rgba(255, 255, 255, 0.42) !important;
+  border-color: rgba(15, 23, 42, 0.10) !important;
+  color: #475569 !important;
+  box-shadow: none !important;
 }
 
 /* Command Palette Modal — clean cohesive frost + subtle badges (no stark white pills!) */
