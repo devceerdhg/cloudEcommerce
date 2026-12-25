@@ -483,6 +483,82 @@ export default function RoseEditorialCustomizer() {
               <ColorField label="Badge Tint Bg" value={cfg.globalBadgeBg} fallback={cfg.tintColor} onChange={(v) => upd({ globalBadgeBg: v })} />
             </div>
           </SectionCard>
+          <SectionCard title="Status / Success Pill (Toast)">
+            <div className="grid grid-cols-2 gap-1.5">
+              {[
+                { id: 'dark-pill', name: '1. Classic Dark Pill', desc: 'Espresso pill, clean glow' },
+                { id: 'ivory-card', name: '2. Ivory Accent Card', desc: 'White card, left accent bar' },
+                { id: 'glass-blur', name: '3. Frosted Glass Pill', desc: 'Soft blur, rose border' },
+                { id: 'rose-gradient', name: '4. Rosewood Gradient', desc: 'Bold editorial gradient' },
+              ].map((opt) => {
+                const active = (cfg.toastStyle || 'dark-pill') === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => upd({ toastStyle: opt.id })}
+                    className={`rounded-xl border px-2.5 py-2 text-left transition ${
+                      active
+                        ? 'border-slate-900 bg-slate-900 text-white shadow-xs'
+                        : 'border-slate-200 bg-white text-slate-800 hover:border-slate-300 hover:bg-slate-50'
+                    }`}
+                  >
+                    <p className="text-[10.5px] font-bold leading-tight">{opt.name}</p>
+                    <p className={`mt-0.5 text-[9px] ${active ? 'text-white/75' : 'text-slate-500'}`}>
+                      {opt.desc}
+                    </p>
+                  </button>
+                );
+              })}
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <StyledSelect
+                label="Screen Position"
+                value={cfg.toastPosition || 'top-right'}
+                onChange={(v) => upd({ toastPosition: v })}
+                options={[
+                  { value: 'top-right', label: 'Top Right' },
+                  { value: 'top-center', label: 'Top Center' },
+                  { value: 'top-left', label: 'Top Left' },
+                  { value: 'bottom-right', label: 'Bottom Right' },
+                  { value: 'bottom-center', label: 'Bottom Center' },
+                  { value: 'bottom-left', label: 'Bottom Left' },
+                ]}
+              />
+              <StyledSelect
+                label="Auto-Close Duration"
+                value={String(cfg.toastDurationMs || 3000)}
+                onChange={(v) => upd({ toastDurationMs: Number(v) })}
+                options={[
+                  { value: '1800', label: '1.8s (Fast)' },
+                  { value: '3000', label: '3s (Normal)' },
+                  { value: '4500', label: '4.5s (Relaxed)' },
+                  { value: '6000', label: '6s (Long)' },
+                ]}
+              />
+            </div>
+            <ToggleRow
+              label="Show Dismiss (×) Close Button"
+              checked={Boolean(cfg.toastShowClose)}
+              onChange={(v) => upd({ toastShowClose: v })}
+            />
+            <div className="grid grid-cols-2 gap-1.5">
+              <button
+                type="button"
+                onClick={() => toast.success('Added to cart successfully!')}
+                className="rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-[10.5px] font-bold text-emerald-700 transition hover:bg-emerald-100"
+              >
+                Preview Success
+              </button>
+              <button
+                type="button"
+                onClick={() => toast.error('Removed from cart')}
+                className="rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-[10.5px] font-bold text-rose-700 transition hover:bg-rose-100"
+              >
+                Preview Error
+              </button>
+            </div>
+          </SectionCard>
         </div>
       )}
 
