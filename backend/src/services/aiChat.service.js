@@ -317,7 +317,7 @@ async function lookupLiveProducts(message, history = [], browsingContext = null)
     new Set(
       combinedText
         .toLowerCase()
-        .replace(/[^\p{L}\p{N}\s-]/gu, ' ')
+        .replace(/[^\p{L}\p{M}\p{N}\s-]/gu, ' ')
         .split(/\s+/)
         .map((t) => t.trim())
         .filter((t) => t.length >= 2 && !STOP_WORDS.has(t))
