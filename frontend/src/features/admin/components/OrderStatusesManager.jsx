@@ -1,16 +1,77 @@
-import { useState } from 'react';
-import { Plus, RotateCcw, Save, Trash2, Lock, Tag } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Plus, RotateCcw, Save, Trash2, Lock } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAdminMockStore } from '../../../store/adminMockStore';
 import {
-  CORE_STATUS_ICONS,
   DEFAULT_ORDER_STATUSES,
   STATUS_COLOR_OPTIONS,
+  STATUS_ICON_OPTIONS,
   getStatusColorMeta,
+  getStatusIconComponent,
   normalizeOrderStatuses,
   slugifyStatusKey,
 } from '../../../utils/orderStatuses';
 import { useConfirm } from '../../../components/common/ConfirmDialog';
+
+function StatusIconPicker({ value, statusKey, onChange }) {
+  const [open, setOpen] = useState(false);
+  const wrapRef = useRef(null);
+  const ActiveIcon = getStatusIconComponent(value, statusKey);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const onDocClick = (e) => {
+      if (wrapRef.current && !wrapRef.current.contains(e.target)) {
+        setOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onDocClick);
+    return () => document.removeEventListener('mousedown', onDocClick);
+  }, [open]);
+
+  return (
+    <div ref={wrapRef} className="relative shrink-0">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        title="Change status icon"
+        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 transition hover:border-indigo-400 hover:text-indigo-600"
+      >
+        <ActiveIcon className="h-4 w-4" />
+      </button>
+      {open && (
+        <div className="absolute left-0 top-full z-40 mt-1.5 w-60 rounded-xl border border-slate-200 bg-white p-2 shadow-xl">
+          <p className="mb-1.5 px-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+            Select Icon
+          </p>
+          <div className="grid grid-cols-6 gap-1">
+            {STATUS_ICON_OPTIONS.map(({ id, label, Icon }) => {
+              const selected = value === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  title={label}
+                  onClick={() => {
+                    onChange(id);
+                    setOpen(false);
+                  }}
+                  className={`flex h-8 w-8 items-center justify-center rounded-lg border transition ${
+                    selected
+                      ? 'border-indigo-500 bg-indigo-50 text-indigo-700'
+                      : 'border-transparent text-slate-600 hover:border-slate-200 hover:bg-slate-50'
+                  }`}
+                >
+                  <Icon className="h-4 w-4" />
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
 
 const BEHAVIOR_FLAGS = [
   { key: 'markCodPaid', label: 'Mark COD Paid' },
@@ -28,6 +89,7 @@ export function OrderStatusesManager() {
   const [newLabel, setNewLabel] = useState('');
   const [newKey, setNewKey] = useState('');
   const [newColor, setNewColor] = useState('teal');
+  const [newIcon, setNewIcon] = useState('Tag');
   const [newBehavior, setNewBehavior] = useState({
     markCodPaid: false,
     awardPoints: false,
@@ -76,6 +138,7 @@ export function OrderStatusesManager() {
         key,
         label,
         color: newColor,
+        icon: newIcon,
         isCore: false,
         behavior: { ...newBehavior },
       },
@@ -83,6 +146,7 @@ export function OrderStatusesManager() {
     setNewLabel('');
     setNewKey('');
     setNewColor('teal');
+    setNewIcon('Tag');
     setNewBehavior({
       markCodPaid: false,
       awardPoints: false,
@@ -159,7 +223,7 @@ export function OrderStatusesManager() {
       <div className="space-y-2.5">
         {items.map((item) => {
           const colorMeta = getStatusColorMeta(item.color);
-          const Icon = CORE_STATUS_ICONS[item.key] || Tag;
+          const Icon = getStatusIconComponent(item.icon, item.key);
           return (
             <div
               key={item.key}
@@ -173,6 +237,13 @@ export function OrderStatusesManager() {
                   <Icon className="h-3.5 w-3.5 shrink-0" />
                   <span className="truncate">{item.label || item.key}</span>
                 </span>
+
+                {/* Icon Picker */}
+                <StatusIconPicker
+                  value={item.icon}
+                  statusKey={item.key}
+                  onChange={(icon) => patchItem(item.key, { icon })}
+                />
 
                 {/* Rename input */}
                 <div className="min-w-[160px] flex-1">
@@ -253,8 +324,8 @@ export function OrderStatusesManager() {
       {/* Add new custom status */}
       <div className="space-y-3 rounded-xl border border-dashed border-slate-300 bg-slate-50/40 p-4">
         <p className="text-xs font-bold text-slate-900">Add New Custom Order Status</p>
-        <div className="grid gap-3 sm:grid-cols-3">
-          <div>
+        <div className="grid gap-3 sm:grid-cols-12">
+          <div className="sm:col-span-4">
             <label className="mb-1 block text-[11px] font-semibold text-slate-600">
               Status Name *
             </label>
@@ -266,7 +337,7 @@ export function OrderStatusesManager() {
               className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs outline-none focus:border-indigo-500"
             />
           </div>
-          <div>
+          <div className="sm:col-span-3">
             <label className="mb-1 block text-[11px] font-semibold text-slate-600">
               Status Key (optional)
             </label>
@@ -278,7 +349,13 @@ export function OrderStatusesManager() {
               className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 font-mono text-xs uppercase outline-none focus:border-indigo-500"
             />
           </div>
-          <div>
+          <div className="sm:col-span-1">
+            <label className="mb-1 block text-[11px] font-semibold text-slate-600">
+              Icon
+            </label>
+            <StatusIconPicker value={newIcon} onChange={setNewIcon} />
+          </div>
+          <div className="sm:col-span-4">
             <label className="mb-1 block text-[11px] font-semibold text-slate-600">
               Badge Color
             </label>

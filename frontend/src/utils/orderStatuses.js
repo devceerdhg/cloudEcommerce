@@ -6,6 +6,23 @@ import {
   PackageCheck,
   XCircle,
   Tag,
+  CheckCircle2,
+  PauseCircle,
+  RotateCcw,
+  RefreshCw,
+  AlertCircle,
+  ShieldCheck,
+  Box,
+  ShoppingBag,
+  CreditCard,
+  Wallet,
+  PhoneCall,
+  MapPin,
+  Star,
+  Flag,
+  Send,
+  Archive,
+  Ban,
 } from 'lucide-react';
 
 export const STATUS_COLOR_OPTIONS = [
@@ -91,6 +108,38 @@ export const STATUS_COLOR_OPTIONS = [
   },
 ];
 
+export const STATUS_ICON_OPTIONS = [
+  { id: 'Clock', label: 'Clock', Icon: Clock },
+  { id: 'BadgeCheck', label: 'Badge Check', Icon: BadgeCheck },
+  { id: 'CheckCircle2', label: 'Check Circle', Icon: CheckCircle2 },
+  { id: 'Package', label: 'Package', Icon: Package },
+  { id: 'Box', label: 'Box', Icon: Box },
+  { id: 'PackageCheck', label: 'Package Check', Icon: PackageCheck },
+  { id: 'Truck', label: 'Truck', Icon: Truck },
+  { id: 'Send', label: 'Send', Icon: Send },
+  { id: 'MapPin', label: 'Map Pin', Icon: MapPin },
+  { id: 'ShoppingBag', label: 'Shopping Bag', Icon: ShoppingBag },
+  { id: 'CreditCard', label: 'Card', Icon: CreditCard },
+  { id: 'Wallet', label: 'Wallet', Icon: Wallet },
+  { id: 'PhoneCall', label: 'Phone Call', Icon: PhoneCall },
+  { id: 'PauseCircle', label: 'On Hold', Icon: PauseCircle },
+  { id: 'RefreshCw', label: 'Processing / Sync', Icon: RefreshCw },
+  { id: 'RotateCcw', label: 'Returned', Icon: RotateCcw },
+  { id: 'AlertCircle', label: 'Alert', Icon: AlertCircle },
+  { id: 'ShieldCheck', label: 'Verified', Icon: ShieldCheck },
+  { id: 'Star', label: 'Star', Icon: Star },
+  { id: 'Flag', label: 'Flag', Icon: Flag },
+  { id: 'Tag', label: 'Tag', Icon: Tag },
+  { id: 'Archive', label: 'Archive', Icon: Archive },
+  { id: 'XCircle', label: 'Cancel', Icon: XCircle },
+  { id: 'Ban', label: 'Blocked', Icon: Ban },
+];
+
+export const STATUS_ICON_MAP = STATUS_ICON_OPTIONS.reduce((acc, item) => {
+  acc[item.id] = item.Icon;
+  return acc;
+}, {});
+
 export const CORE_STATUS_ICONS = {
   PENDING: Clock,
   CONFIRMED: BadgeCheck,
@@ -99,6 +148,20 @@ export const CORE_STATUS_ICONS = {
   DELIVERED: PackageCheck,
   CANCELLED: XCircle,
 };
+
+export const CORE_STATUS_DEFAULT_ICON_IDS = {
+  PENDING: 'Clock',
+  CONFIRMED: 'BadgeCheck',
+  PROCESSING: 'Package',
+  SHIPPED: 'Truck',
+  DELIVERED: 'PackageCheck',
+  CANCELLED: 'XCircle',
+};
+
+export function getStatusIconComponent(iconId, statusKey) {
+  if (iconId && STATUS_ICON_MAP[iconId]) return STATUS_ICON_MAP[iconId];
+  return CORE_STATUS_ICONS[String(statusKey || '').toUpperCase()] || Tag;
+}
 
 export const DEFAULT_ORDER_STATUSES = [
   {
@@ -166,6 +229,7 @@ export function normalizeOrderStatuses(configured) {
       key: core.key,
       label: String(saved.label || core.label).trim() || core.label,
       color: saved.color || core.color,
+      icon: saved.icon || CORE_STATUS_DEFAULT_ICON_IDS[core.key] || 'Tag',
       isCore: true,
       behavior: {
         ...core.behavior,
@@ -180,6 +244,7 @@ export function normalizeOrderStatuses(configured) {
       key,
       label: String(custom.label || key).trim() || key,
       color: custom.color || 'slate',
+      icon: custom.icon || 'Tag',
       isCore: false,
       behavior: {
         markCodPaid: Boolean(custom?.behavior?.markCodPaid),
@@ -198,11 +263,12 @@ export function getOrderStatusMeta(statusKey, configuredStatuses) {
   const list = normalizeOrderStatuses(configuredStatuses);
   const found = list.find((s) => s.key === key);
   const colorMeta = getStatusColorMeta(found?.color || 'slate');
-  const Icon = CORE_STATUS_ICONS[key] || Tag;
+  const Icon = getStatusIconComponent(found?.icon, key);
   return {
     key,
     label: found?.label || key,
     color: found?.color || 'slate',
+    icon: found?.icon || CORE_STATUS_DEFAULT_ICON_IDS[key] || 'Tag',
     badgeCls: colorMeta.badgeCls,
     activeCls: colorMeta.activeCls,
     dotCls: colorMeta.dotCls,
