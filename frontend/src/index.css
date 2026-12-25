@@ -1588,3 +1588,187 @@ html[data-site-theme="velvetmart"] nav.fixed.bottom-0 {
   border-top-left-radius: 16px;
   pointer-events: none;
 }
+
+/* ── Admin Glassmorphism System (Optimized for Light / Semi-Dark / Dark) ── */
+.admin-shell[data-admin-glass="on"] {
+  --adm-glass-blur: 18px;
+  --adm-glass-sat: 165%;
+  background-attachment: fixed;
+  background-repeat: no-repeat;
+  background-size: cover;
+}
+
+/* 1. LIGHT MODE — Luminous Pastel Mesh + Whisper Dot Pattern */
+.admin-shell[data-admin-glass="on"][data-admin-mode="light"] {
+  background-color: #EEF2F8;
+  background-image:
+    radial-gradient(circle at 12% 18%, rgba(99, 102, 241, 0.22) 0%, transparent 42%),
+    radial-gradient(circle at 88% 12%, rgba(236, 72, 153, 0.16) 0%, transparent 38%),
+    radial-gradient(circle at 76% 86%, rgba(14, 165, 233, 0.18) 0%, transparent 44%),
+    radial-gradient(circle at 20% 88%, rgba(16, 185, 129, 0.14) 0%, transparent 40%),
+    radial-gradient(rgba(100, 116, 139, 0.14) 1px, transparent 1px),
+    linear-gradient(135deg, #F3F6FD 0%, #EEF2F8 50%, #F5F1FA 100%);
+  background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%, 24px 24px, 100% 100%;
+  background-attachment: fixed, fixed, fixed, fixed, fixed, fixed;
+}
+
+.admin-shell[data-admin-glass="on"][data-admin-mode="light"] .admin-sidebar {
+  background-color: rgba(255, 255, 255, 0.56) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(175%);
+  backdrop-filter: blur(22px) saturate(175%);
+  border-right-color: rgba(255, 255, 255, 0.78) !important;
+  box-shadow: 4px 0 28px rgba(15, 23, 42, 0.05);
+}
+
+.admin-shell[data-admin-glass="on"][data-admin-mode="light"] .admin-header {
+  background-color: rgba(255, 255, 255, 0.58) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(170%);
+  backdrop-filter: blur(20px) saturate(170%);
+  border-bottom-color: rgba(255, 255, 255, 0.82) !important;
+  box-shadow: 0 4px 24px rgba(15, 23, 42, 0.045);
+}
+
+.admin-shell[data-admin-glass="on"][data-admin-mode="light"] .admin-main :where(
+  .bg-white, .bg-white\/95, .bg-white\/90, .bg-white\/85
+):not(.funnel-preview-canvas *):not(button):not(input):not(select):not(textarea) {
+  background-color: rgba(255, 255, 255, 0.62) !important;
+  -webkit-backdrop-filter: blur(var(--adm-glass-blur)) saturate(var(--adm-glass-sat));
+  backdrop-filter: blur(var(--adm-glass-blur)) saturate(var(--adm-glass-sat));
+  border-color: rgba(255, 255, 255, 0.78) !important;
+  box-shadow:
+    0 8px 30px rgba(31, 41, 55, 0.055),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+.admin-shell[data-admin-glass="on"][data-admin-mode="light"] .admin-main :where(thead, thead tr):not(.funnel-preview-canvas *) {
+  background-color: rgba(241, 245, 252, 0.58) !important;
+}
+
+.admin-shell[data-admin-glass="on"][data-admin-mode="light"] .admin-main :where(tbody tr):not(.funnel-preview-canvas *):hover {
+  background-color: rgba(99, 102, 241, 0.075);
+}
+
+.admin-shell[data-admin-glass="on"][data-admin-mode="light"] :where(input, select, textarea):not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]):not(.funnel-preview-canvas *) {
+  background-color: rgba(255, 255, 255, 0.72) !important;
+  border-color: rgba(148, 163, 184, 0.34) !important;
+}
+
+/* 2. SEMI-DARK MODE — Smoked Dark Glass Sidebar + Frosted Light Mist Main */
+.admin-shell[data-admin-glass="on"][data-admin-mode="semi-dark"] {
+  background-color: #E7EDF6;
+  background-image:
+    radial-gradient(circle at 18% 12%, rgba(59, 91, 219, 0.20) 0%, transparent 40%),
+    radial-gradient(circle at 86% 22%, rgba(14, 165, 233, 0.16) 0%, transparent 36%),
+    radial-gradient(circle at 65% 88%, rgba(139, 92, 246, 0.16) 0%, transparent 42%),
+    linear-gradient(rgba(71, 85, 105, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(71, 85, 105, 0.05) 1px, transparent 1px),
+    linear-gradient(145deg, #EEF2F9 0%, #E2E8F4 55%, #EBEFF8 100%);
+  background-size: 100% 100%, 100% 100%, 100% 100%, 28px 28px, 28px 28px, 100% 100%;
+  background-attachment: fixed, fixed, fixed, fixed, fixed, fixed;
+}
+
+.admin-shell[data-admin-glass="on"][data-admin-mode="semi-dark"] .admin-sidebar {
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.78) 0%, rgba(17, 24, 39, 0.72) 100%) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+  border-right-color: rgba(255, 255, 255, 0.10) !important;
+  box-shadow: 6px 0 32px rgba(15, 23, 42, 0.22);
+}
+
+.admin-shell[data-admin-glass="on"][data-admin-mode="semi-dark"] .admin-header {
+  background-color: rgba(255, 255, 255, 0.60) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(170%);
+  backdrop-filter: blur(20px) saturate(170%);
+  border-bottom-color: rgba(255, 255, 255, 0.80) !important;
+  box-shadow: 0 4px 24px rgba(15, 23, 42, 0.06);
+}
+
+.admin-shell[data-admin-glass="on"][data-admin-mode="semi-dark"] .admin-main :where(
+  .bg-white, .bg-white\/95, .bg-white\/90, .bg-white\/85
+):not(.funnel-preview-canvas *):not(button):not(input):not(select):not(textarea) {
+  background-color: rgba(255, 255, 255, 0.64) !important;
+  -webkit-backdrop-filter: blur(var(--adm-glass-blur)) saturate(var(--adm-glass-sat));
+  backdrop-filter: blur(var(--adm-glass-blur)) saturate(var(--adm-glass-sat));
+  border-color: rgba(255, 255, 255, 0.76) !important;
+  box-shadow:
+    0 8px 30px rgba(15, 23, 42, 0.07),
+    inset 0 1px 0 rgba(255, 255, 255, 0.88);
+}
+
+.admin-shell[data-admin-glass="on"][data-admin-mode="semi-dark"] .admin-main :where(thead, thead tr):not(.funnel-preview-canvas *) {
+  background-color: rgba(226, 232, 240, 0.52) !important;
+}
+
+.admin-shell[data-admin-glass="on"][data-admin-mode="semi-dark"] .admin-main :where(tbody tr):not(.funnel-preview-canvas *):hover {
+  background-color: rgba(59, 91, 219, 0.075);
+}
+
+/* 3. DARK MODE — Deep Cosmos Aurora Mesh + Obsidian Frosted Glass */
+.admin-shell[data-admin-glass="on"][data-admin-mode="dark"] {
+  background-color: #090E1A;
+  background-image:
+    radial-gradient(circle at 14% 16%, rgba(99, 102, 241, 0.28) 0%, transparent 42%),
+    radial-gradient(circle at 86% 18%, rgba(14, 165, 233, 0.22) 0%, transparent 38%),
+    radial-gradient(circle at 72% 84%, rgba(168, 85, 247, 0.20) 0%, transparent 44%),
+    radial-gradient(circle at 22% 86%, rgba(16, 185, 129, 0.14) 0%, transparent 36%),
+    radial-gradient(rgba(148, 163, 184, 0.12) 1px, transparent 1px),
+    linear-gradient(145deg, #090E1A 0%, #0F172A 52%, #0B1222 100%);
+  background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%, 26px 26px, 100% 100%;
+  background-attachment: fixed, fixed, fixed, fixed, fixed, fixed;
+}
+
+.admin-shell[data-admin-glass="on"][data-admin-mode="dark"] .admin-sidebar {
+  background-color: rgba(13, 20, 36, 0.62) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  backdrop-filter: blur(22px) saturate(180%);
+  border-right-color: rgba(255, 255, 255, 0.09) !important;
+  box-shadow: 6px 0 32px rgba(0, 0, 0, 0.38);
+}
+
+.admin-shell[data-admin-glass="on"][data-admin-mode="dark"] .admin-header {
+  background-color: rgba(15, 23, 42, 0.56) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(175%);
+  backdrop-filter: blur(20px) saturate(175%);
+  border-bottom-color: rgba(255, 255, 255, 0.09) !important;
+  box-shadow: 0 4px 28px rgba(0, 0, 0, 0.32);
+}
+
+.admin-shell[data-admin-glass="on"][data-admin-mode="dark"] .admin-main :where(
+  .bg-white, .bg-white\/95, .bg-white\/90, .bg-white\/85
+):not(.funnel-preview-canvas *):not(button):not(input):not(select):not(textarea) {
+  background-color: rgba(18, 27, 46, 0.56) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(175%);
+  backdrop-filter: blur(20px) saturate(175%);
+  border-color: rgba(255, 255, 255, 0.11) !important;
+  box-shadow:
+    0 10px 34px rgba(0, 0, 0, 0.34),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.admin-shell[data-admin-glass="on"][data-admin-mode="dark"] .admin-main :where(thead, thead tr):not(.funnel-preview-canvas *) {
+  background-color: rgba(30, 41, 59, 0.52) !important;
+}
+
+.admin-shell[data-admin-glass="on"][data-admin-mode="dark"] .admin-main :where(tbody tr):not(.funnel-preview-canvas *):hover {
+  background-color: rgba(129, 140, 248, 0.10);
+}
+
+.admin-shell[data-admin-glass="on"][data-admin-mode="dark"] :where(input, select, textarea):not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]):not(.funnel-preview-canvas *) {
+  background-color: rgba(15, 23, 42, 0.52) !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+}
+
+/* Smooth glass transition for buttons & header controls */
+.admin-shell[data-admin-glass="on"] .admin-header button:not(.animate-new-order-pill) {
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .admin-shell[data-admin-glass="on"] .admin-sidebar,
+  .admin-shell[data-admin-glass="on"] .admin-header,
+  .admin-shell[data-admin-glass="on"] .admin-main :where(.bg-white) {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+}

@@ -82,6 +82,7 @@ import {
   ArrowUpCircle,
   PanelLeftClose,
   PanelLeftOpen,
+  Sparkles,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import {
@@ -712,6 +713,12 @@ export function AdminLayout() {
     });
   };
 
+  const toggleGlassmorphism = () => {
+    updateAdminThemeConfig({
+      glassmorphism: adminTheme.glassmorphism === false ? true : false,
+    });
+  };
+
   const canViewOrders = hasPermission(user, 'orders.view');
   const toggleSoftphone = useSoftphoneStore((s) => s.toggleOpen);
   const softphoneCallState = useSoftphoneStore((s) => s.callState);
@@ -1287,6 +1294,7 @@ export function AdminLayout() {
   return (
     <div
       data-admin-mode={adminTheme.mode}
+      data-admin-glass={adminTheme.glassmorphism !== false ? 'on' : 'off'}
       className="admin-shell flex min-h-screen"
       style={{
         '--adm-bg': admColors.bgColor,
@@ -1528,6 +1536,25 @@ export function AdminLayout() {
                 {soundEnabled ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
               </button>
             )}
+
+            {/* Glassmorphism Effect On/Off Switch */}
+            <button
+              type="button"
+              onClick={toggleGlassmorphism}
+              title={`Glassmorphism: ${adminTheme.glassmorphism !== false ? 'ON' : 'OFF'} (click to toggle)`}
+              aria-label={`Toggle Glassmorphism (${adminTheme.glassmorphism !== false ? 'ON' : 'OFF'})`}
+              aria-pressed={adminTheme.glassmorphism !== false}
+              className={`inline-flex h-9 items-center gap-1.5 rounded-xl border px-2.5 text-xs font-medium transition ${
+                adminTheme.glassmorphism !== false
+                  ? 'border-indigo-400/50 bg-indigo-500/15 text-indigo-600 shadow-xs hover:bg-indigo-500/20'
+                  : 'border-slate-200 bg-white text-slate-500 hover:bg-slate-50 hover:text-slate-700'
+              }`}
+            >
+              <Sparkles className="h-3.5 w-3.5 shrink-0" />
+              <span className="hidden md:inline">
+                Glass {adminTheme.glassmorphism !== false ? 'On' : 'Off'}
+              </span>
+            </button>
 
             {/* Quick Light / Semi-Dark / Dark Mode Switch (sm+) */}
             <button

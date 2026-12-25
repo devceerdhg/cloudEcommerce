@@ -183,6 +183,7 @@ export const ADMIN_PREMADE_THEMES = [
 export const DEFAULT_ADMIN_THEME_CONFIG = {
   presetId: 'light-studio',
   mode: 'light',
+  glassmorphism: true,
   colors: { ...ADMIN_PREMADE_THEMES[0].colors },
   fontId: 'dm-sans',
   radiusId: 'modern',
