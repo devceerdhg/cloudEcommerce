@@ -23,13 +23,20 @@ function DeviceIcon({ name }) {
   return <Globe className="h-4 w-4 text-slate-400" />;
 }
 
-export function GeoDeviceAnalyticsSection({ range = '30d' }) {
+export function GeoDeviceAnalyticsSection({ range = '30d', dateFrom = '', dateTo = '' }) {
   const [subTab, setSubTab] = useState('districts'); // 'districts' | 'devices' | 'lowstock'
 
   const { data, isLoading } = useQuery({
-    queryKey: ['admin', 'analytics-geo-device', range],
+    queryKey: ['admin', 'analytics-geo-device', range, dateFrom, dateTo],
     queryFn: async () => {
-      const { data: res } = await apiClient.get(`/admin/analytics/geo-device?range=${range}`);
+      const params = {};
+      if (dateFrom || dateTo) {
+        if (dateFrom) params.dateFrom = dateFrom;
+        if (dateTo) params.dateTo = dateTo;
+      } else {
+        params.range = range;
+      }
+      const { data: res } = await apiClient.get('/admin/analytics/geo-device', { params });
       return res.data;
     },
   });

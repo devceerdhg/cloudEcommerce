@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { adminApi } from '../../api/admin.api';
 import { GeoDeviceAnalyticsSection } from './components/GeoDeviceAnalyticsSection';
+import { DateTimeRangePicker } from './components/DateTimeRangePicker';
 import { RevenueChart } from '../../components/admin/RevenueChart';
 import { OrderDonutChart } from '../../components/admin/OrderDonutChart';
 import {
@@ -47,10 +48,27 @@ function Stat({ icon: Icon, label, value, sub, delta, invert }) {
 
 export function AdminAnalyticsPage() {
   const [range, setRange] = useState('30d');
+  const [dateFrom, setDateFrom] = useState('');
+  const [dateTo, setDateTo] = useState('');
+
+  const toIsoBound = (val, isEnd) => {
+    if (!val) return '';
+    const d = new Date(val);
+    if (Number.isNaN(d.getTime())) return '';
+    if (isEnd && String(val).length === 16) d.setSeconds(59, 999);
+    return d.toISOString();
+  };
+
+  const fromIso = toIsoBound(dateFrom, false);
+  const toIso = toIsoBound(dateTo, true);
+  const hasCustomRange = Boolean(fromIso || toIso);
 
   const { data, isLoading } = useQuery({
-    queryKey: ['admin', 'analytics', range],
-    queryFn: () => adminApi.getAnalytics(range),
+    queryKey: ['admin', 'analytics', range, fromIso, toIso],
+    queryFn: () =>
+      adminApi.getAnalytics(
+        hasCustomRange ? { range, dateFrom: fromIso, dateTo: toIso } : range
+      ),
   });
 
   const period = data?.period || { change: {} };
@@ -66,7 +84,21 @@ export function AdminAnalyticsPage() {
   const topProducts = data?.topProductsInRange || [];
   const coupons = data?.coupons || [];
   const weekday = data?.weekday || [];
-  const rangeText = RANGE_LABEL[range];
+  const fmtShort = (val) => {
+    if (!val) return '';
+    const d = new Date(val);
+    if (Number.isNaN(d.getTime())) return '';
+    return d.toLocaleString('en-US', {
+      month: 'short',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: true,
+    });
+  };
+  const rangeText = hasCustomRange
+    ? `${fmtShort(dateFrom) || 'Start'} – ${fmtShort(dateTo) || 'Now'}`
+    : RANGE_LABEL[range];
 
   const paymentTotal = paymentMix.reduce((a, b) => a + b.revenue, 0);
   const maxWeekday = Math.max(...weekday.map((d) => d.revenue), 1);
@@ -134,12 +166,27 @@ export function AdminAnalyticsPage() {
             Revenue, profitability, customers and operations · {rangeText}
           </p>
         </div>
-        <div className="flex items-center gap-2.5">
-          <RangeTabs value={range} onChange={setRange} />
+        <div className="flex flex-wrap items-center gap-2">
+          <RangeTabs
+            value={hasCustomRange ? '' : range}
+            onChange={(next) => {
+              setRange(next);
+              setDateFrom('');
+              setDateTo('');
+            }}
+          />
+          <DateTimeRangePicker
+            dateFrom={dateFrom}
+            dateTo={dateTo}
+            onChange={({ dateFrom: nextFrom, dateTo: nextTo }) => {
+              setDateFrom(nextFrom || '');
+              setDateTo(nextTo || '');
+            }}
+          />
           <button
             type="button"
             onClick={exportReport}
-            className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50"
           >
             <Download className="h-3.5 w-3.5" /> Export
           </button>
@@ -416,7 +463,7 @@ export function AdminAnalyticsPage() {
       </div>
 
       {/* District, Device & Stock Reports */}
-      <GeoDeviceAnalyticsSection range={range} />
+      <GeoDeviceAnalyticsSection range={range} dateFrom={fromIso} dateTo={toIso} />
     </div>
   );
 }

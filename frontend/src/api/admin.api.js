@@ -1,8 +1,14 @@
 import { apiClient } from './axios';
 
 export const adminApi = {
-  getAnalytics: async (range = '7d') => {
-    const { data } = await apiClient.get('/admin/analytics', { params: { range } });
+  getAnalytics: async (rangeOrParams = '7d') => {
+    const params =
+      typeof rangeOrParams === 'object' && rangeOrParams !== null
+        ? Object.fromEntries(
+            Object.entries(rangeOrParams).filter(([, v]) => v !== '' && v !== undefined && v !== null)
+          )
+        : { range: rangeOrParams };
+    const { data } = await apiClient.get('/admin/analytics', { params });
     return data.data;
   },
   getWebStats: async (params = {}) => {

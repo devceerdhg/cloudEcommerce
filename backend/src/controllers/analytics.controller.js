@@ -6,7 +6,7 @@ import { ApiResponse } from '../utils/ApiResponse.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { cached } from '../utils/memoryCache.js';
 
-const RANGE_DAYS = { '7d': 7, '30d': 30, '90d': 90, '365d': 365 };
+const RANGE_DAYS = { '1d': 1, '7d': 7, '30d': 30, '90d': 90, '365d': 365 };
 const DAY_MS = 24 * 60 * 60 * 1000;
 const TZ = 'Asia/Dhaka';
 // Cost assumptions used where the store has no real data yet.
@@ -14,6 +14,58 @@ const GATEWAY_FEE_RATE = 0.018;
 const COURIER_COST_PER_ORDER = 85;
 
 const NOT_CANCELLED = { orderStatus: { $ne: 'CANCELLED' } };
+
+function resolveAnalyticsWindow(query = {}, fallbackKey = '7d') {
+  const rawFrom = String(query.dateFrom || '').trim();
+  const rawTo = String(query.dateTo || '').trim();
+
+  if (rawFrom || rawTo) {
+    const parsedFrom = rawFrom ? new Date(rawFrom) : null;
+    const parsedTo = rawTo ? new Date(rawTo) : null;
+    const validFrom = parsedFrom && !Number.isNaN(parsedFrom.getTime()) ? parsedFrom : null;
+    const validTo = parsedTo && !Number.isNaN(parsedTo.getTime()) ? parsedTo : null;
+
+    if (validFrom || validTo) {
+      let endDate = validTo || new Date();
+      let startDate = validFrom || new Date(endDate.getTime() - 29 * DAY_MS);
+      if (startDate.getTime() >= endDate.getTime()) {
+        endDate = new Date(startDate.getTime() + 60 * 1000);
+      }
+      // Make endDate inclusive of the chosen minute/millisecond for $lt queries
+      const endExclusive = new Date(endDate.getTime() + 1);
+      const spanMs = Math.max(DAY_MS, endExclusive.getTime() - startDate.getTime());
+      const days = Math.min(366, Math.max(1, Math.ceil(spanMs / DAY_MS)));
+      const prevStart = new Date(startDate.getTime() - (endExclusive.getTime() - startDate.getTime()));
+      const cacheKey = `custom:${startDate.toISOString()}:${endExclusive.toISOString()}`;
+      return {
+        rangeKey: 'custom',
+        cacheKey,
+        startDate,
+        endDate: endExclusive,
+        prevStart,
+        days,
+        isCustom: true,
+      };
+    }
+  }
+
+  const rangeKey = RANGE_DAYS[query.range] ? query.range : fallbackKey;
+  const days = RANGE_DAYS[rangeKey];
+  const todayStart = new Date();
+  todayStart.setUTCHours(0, 0, 0, 0);
+  const startDate = new Date(todayStart.getTime() - (days - 1) * DAY_MS);
+  const endDate = new Date(todayStart.getTime() + DAY_MS);
+  const prevStart = new Date(startDate.getTime() - days * DAY_MS);
+  return {
+    rangeKey,
+    cacheKey: rangeKey,
+    startDate,
+    endDate,
+    prevStart,
+    days,
+    isCustom: false,
+  };
+}
 
 const pctChange = (current, previous) => {
   if (!previous) return current > 0 ? 100 : 0;
@@ -49,16 +101,11 @@ async function periodSummary(from, to) {
 }
 
 export const getAdminAnalytics = asyncHandler(async (req, res) => {
-  const rangeKey = RANGE_DAYS[req.query.range] ? req.query.range : '7d';
-  const payload = await cached(`analytics:${rangeKey}`, 30 * 1000, async () => {
-  const days = RANGE_DAYS[rangeKey];
-
+  const { cacheKey, startDate, endDate, prevStart, days } = resolveAnalyticsWindow(req.query, '7d');
+  const payload = await cached(`analytics:${cacheKey}`, 30 * 1000, async () => {
   const now = new Date();
   const todayStart = new Date();
   todayStart.setUTCHours(0, 0, 0, 0);
-  const startDate = new Date(todayStart.getTime() - (days - 1) * DAY_MS);
-  const endDate = new Date(todayStart.getTime() + DAY_MS);
-  const prevStart = new Date(startDate.getTime() - days * DAY_MS);
 
   const rangeMatch = { createdAt: { $gte: startDate, $lt: endDate } };
   const staleCartBefore = new Date(now.getTime() - 60 * 60 * 1000);
@@ -544,13 +591,8 @@ function normalizeCityName(raw = '') {
 }
 
 export const getGeoDeviceAnalytics = asyncHandler(async (req, res) => {
-  const rangeKey = RANGE_DAYS[req.query.range] ? req.query.range : '30d';
-  const payload = await cached(`analytics:geo-device:${rangeKey}`, 30 * 1000, async () => {
-    const days = RANGE_DAYS[rangeKey];
-    const todayStart = new Date();
-    todayStart.setUTCHours(0, 0, 0, 0);
-    const startDate = new Date(todayStart.getTime() - (days - 1) * DAY_MS);
-    const endDate = new Date(todayStart.getTime() + DAY_MS);
+  const { cacheKey, startDate, endDate } = resolveAnalyticsWindow(req.query, '30d');
+  const payload = await cached(`analytics:geo-device:${cacheKey}`, 30 * 1000, async () => {
 
     const [orders, lowStockProducts] = await Promise.all([
       Order.find({ createdAt: { $gte: startDate, $lt: endDate } })
