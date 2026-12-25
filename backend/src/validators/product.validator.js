@@ -61,6 +61,16 @@ export const createProductSchema = z.object({
       .optional(),
     variants: z.array(variantSchema).optional(),
     specifications: z.array(specificationSchema).optional(),
+    productAttributes: z
+      .array(
+        z.object({
+          attribute: z.string().min(1),
+          slug: z.string().trim().min(1),
+          name: z.string().trim().min(1),
+          values: z.array(z.string().trim().min(1)),
+        })
+      )
+      .optional(),
     shipping: z
       .object({
         weightGrams: z.number().min(0).nullable().optional(),

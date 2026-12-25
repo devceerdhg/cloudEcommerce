@@ -204,6 +204,13 @@ const NAV_GROUPS = [
         anyPerm: ['products.view', 'categories.manage'],
       },
       {
+        to: '/admin/attributes',
+        label: 'Attributes',
+        keywords: 'material color filter taxonomy gold silver diamond',
+        icon: Tag,
+        anyPerm: ['products.view', 'categories.manage'],
+      },
+      {
         to: '/admin/size-charts',
         label: 'Size Guides',
         keywords: 'measurements chart apparel fitting',

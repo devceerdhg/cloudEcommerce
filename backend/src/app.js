@@ -13,6 +13,7 @@ import { createRateLimitStore, getRedis } from './config/redis.js';
 import authRoutes from './routes/auth.routes.js';
 import userRoutes from './routes/user.routes.js';
 import categoryRoutes from './routes/category.routes.js';
+import attributeRoutes from './routes/attribute.routes.js';
 import productRoutes from './routes/product.routes.js';
 import uploadRoutes from './routes/upload.routes.js';
 import cartRoutes from './routes/cart.routes.js';
@@ -230,6 +231,7 @@ app.get('/api/v1/health', async (_req, res) => {
 app.use('/api/v1/auth', authRoutes);
 app.use('/api/v1/users', userRoutes);
 app.use('/api/v1/categories', categoryRoutes);
+app.use('/api/v1/attributes', attributeRoutes);
 app.use('/api/v1/products', productRoutes);
 app.use('/api/v1/upload', uploadRoutes);
 app.use('/api/v1/cart', cartRoutes);

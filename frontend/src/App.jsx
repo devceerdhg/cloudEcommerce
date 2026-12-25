@@ -116,6 +116,9 @@ const AdminProductsPage = lazyWithRetry(() =>
 const AdminCategoriesPage = lazyWithRetry(() =>
   import('./features/admin/AdminCategoriesPage').then((m) => ({ default: m.AdminCategoriesPage }))
 );
+const AdminAttributesPage = lazyWithRetry(() =>
+  import('./features/admin/AdminAttributesPage').then((m) => ({ default: m.AdminAttributesPage }))
+);
 const AdminCouponsPage = lazyWithRetry(() =>
   import('./features/admin/AdminCouponsPage').then((m) => ({ default: m.AdminCouponsPage }))
 );
@@ -480,6 +483,7 @@ export default function App() {
               <Route path="print-templates" element={permRoute(<AdminPrintStudioPage />, 'orders.view')} />
               <Route path="products" element={permRoute(<AdminProductsPage />, 'products.view')} />
               <Route path="categories" element={permRoute(<AdminCategoriesPage />, null, ['products.view', 'categories.manage'])} />
+              <Route path="attributes" element={permRoute(<AdminAttributesPage />, null, ['products.view', 'categories.manage'])} />
               <Route path="coupons" element={permRoute(<AdminCouponsPage />, 'coupons.manage')} />
               <Route path="media" element={permRoute(<AdminMediaPage />, null, ['media.manage', 'products.edit'])} />
               <Route path="wp-sync" element={permRoute(<AdminWpSyncPage />, 'products.edit')} />

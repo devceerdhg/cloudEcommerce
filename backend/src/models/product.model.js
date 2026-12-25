@@ -172,6 +172,19 @@ const productSchema = new mongoose.Schema(
     ],
     variants: [productVariantSchema],
     specifications: [specificationSchema],
+    productAttributes: [
+      {
+        _id: false,
+        attribute: {
+          type: mongoose.Schema.Types.ObjectId,
+          ref: 'Attribute',
+          required: true,
+        },
+        slug: { type: String, required: true, trim: true, lowercase: true },
+        name: { type: String, required: true, trim: true },
+        values: [{ type: String, trim: true, lowercase: true }],
+      },
+    ],
     ratingsAvg: {
       type: Number,
       default: 0,
@@ -212,6 +225,7 @@ productSchema.index({ isActive: 1, soldCount: -1, createdAt: -1 });
 productSchema.index({ isActive: 1, ratingsAvg: -1, ratingsCount: -1 });
 productSchema.index({ isActive: 1, isFeatured: 1, createdAt: -1 });
 productSchema.index({ isActive: 1, brand: 1 });
+productSchema.index({ isActive: 1, 'productAttributes.slug': 1, 'productAttributes.values': 1 });
 
 productSchema.pre('validate', function () {
   if (this.title && !this.slug) {

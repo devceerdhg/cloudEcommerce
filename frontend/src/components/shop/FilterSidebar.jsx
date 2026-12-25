@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { ChevronDown, ChevronRight, RotateCcw } from 'lucide-react';
+import { attributeApi } from '../../api/attribute.api';
 import { useAdminMockStore } from '../../store/adminMockStore';
 import { getThemePageMeta } from '../../utils/themePageStyles';
 
@@ -16,6 +18,21 @@ export function FilterSidebar({
   const [minInput, setMinInput] = useState(filters.minPrice || '');
   const [maxInput, setMaxInput] = useState(filters.maxPrice || '');
   const [expandedCatIds, setExpandedCatIds] = useState(() => new Set());
+
+  const { data: filterableAttributes = [] } = useQuery({
+    queryKey: ['attributes', 'filterable'],
+    queryFn: () => attributeApi.getPublicAttributes({ filterable: 'true' }),
+    staleTime: 60000,
+  });
+
+  const toggleAttributeTerm = (attrSlug, termSlug) => {
+    const raw = filters[attrSlug] || '';
+    const selected = raw ? String(raw).split(',').filter(Boolean) : [];
+    const next = selected.includes(termSlug)
+      ? selected.filter((s) => s !== termSlug)
+      : [...selected, termSlug];
+    onChange({ [attrSlug]: next.join(','), page: 1 });
+  };
 
   // Build recursive category tree (supports unlimited nesting depth)
   const categoryTree = useMemo(() => {
@@ -198,6 +215,59 @@ export function FilterSidebar({
           {categoryTree.map((cat) => renderCategoryNode(cat, 0))}
         </ul>
       </div>
+
+      {/* Global Filterable Attributes (e.g. Material, Stone Type) */}
+      {filterableAttributes.map((attr) => {
+        const terms = Array.isArray(attr.terms) ? attr.terms : [];
+        if (terms.length === 0) return null;
+        const rawVal = filters[attr.slug] || '';
+        const selected = rawVal ? String(rawVal).split(',').filter(Boolean) : [];
+        return (
+          <div key={attr._id || attr.slug}>
+            <div className="mb-2.5 flex items-center justify-between">
+              <h4 className="text-[11px] font-bold uppercase tracking-[0.14em] text-ink-muted">
+                {attr.name}
+              </h4>
+              {selected.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => onChange({ [attr.slug]: '', page: 1 })}
+                  className="text-[10px] font-semibold text-rose-brand hover:underline"
+                >
+                  Clear
+                </button>
+              )}
+            </div>
+            <div className="max-h-48 space-y-2 overflow-y-auto pr-1 text-sm">
+              {terms.map((term) => {
+                const checked = selected.includes(term.slug);
+                return (
+                  <label
+                    key={term.slug}
+                    className="flex cursor-pointer items-center gap-2.5 text-ink hover:text-rose-brand"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={() => toggleAttributeTerm(attr.slug, term.slug)}
+                      className="h-4 w-4 rounded accent-rose-brand"
+                    />
+                    {term.colorHex && (
+                      <span
+                        className="h-3 w-3 shrink-0 rounded-full border border-black/15"
+                        style={{ backgroundColor: term.colorHex }}
+                      />
+                    )}
+                    <span className={checked ? 'font-semibold text-rose-deep' : ''}>
+                      {term.label}
+                    </span>
+                  </label>
+                );
+              })}
+            </div>
+          </div>
+        );
+      })}
 
       {/* Price Range */}
       <div>

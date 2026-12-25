@@ -19,6 +19,7 @@ import { CustomSelect } from '../../../components/common/FormControls';
 import { CategoryTreePicker } from '../../../components/common/CategoryTreePicker';
 import { useConfirm } from '../../../components/common/ConfirmDialog';
 import { ProductVariantsBuilder } from './ProductVariantsBuilder';
+import { GlobalAttributesPicker } from './GlobalAttributesPicker';
 import { formatPrice } from '../../../utils/formatPrice';
 
 const STUDIO_TABS = [
@@ -672,6 +673,14 @@ export function ProductStudioDrawer({
             {/* TAB 4: SPECIFICATIONS & SHIPPING */}
             {effectiveTab === 'specs' && (
               <div className="space-y-5">
+                {/* Global Filterable Attributes */}
+                <GlobalAttributesPicker
+                  value={form.productAttributes || []}
+                  onChange={(nextAttrs) =>
+                    setForm((prev) => ({ ...prev, productAttributes: nextAttrs }))
+                  }
+                />
+
                 {/* Specifications */}
                 <div className="rounded-2xl border border-slate-200 p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">

@@ -4,6 +4,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { SlidersHorizontal, X, Search, LayoutGrid, List, ArrowUpNarrowWide, ArrowDownWideNarrow } from 'lucide-react';
 import { categoryApi } from '../../api/category.api';
+import { attributeApi } from '../../api/attribute.api';
 import { productApi } from '../../api/product.api';
 import { ProductCard } from '../../components/shop/ProductCard';
 import {
@@ -69,6 +70,18 @@ export function ShopPage() {
 
   const catalogEyebrow = storeName || 'Our Store';
 
+  const { data: filterableAttrs = [] } = useQuery({
+    queryKey: ['attributes', 'filterable'],
+    queryFn: () => attributeApi.getPublicAttributes({ filterable: 'true' }),
+    staleTime: 60000,
+  });
+
+  const attrFilterParams = {};
+  filterableAttrs.forEach((attr) => {
+    const val = searchParams.get(attr.slug);
+    if (val) attrFilterParams[attr.slug] = val;
+  });
+
   const filters = {
     q: searchParams.get('q') || '',
     category: routeCategorySlug || searchParams.get('category') || '',
@@ -87,6 +100,7 @@ export function ShopPage() {
     sort: searchParams.get('sort') || (isCitrus ? ctr.archiveDefaultSort || 'newest' : isRose ? def.archiveDefaultSort || 'newest' : 'newest'),
     order: searchParams.get('order') || (isCitrus ? ctr.archiveDefaultOrder || 'desc' : isRose ? def.archiveDefaultSortDir || 'desc' : undefined),
     limit: isCitrus ? Math.max(4, Math.min(48, Number(ctr.archiveProductsPerPage) || 12)) : 12,
+    ...attrFilterParams,
   };
 
   const updateFilters = (patch) => {

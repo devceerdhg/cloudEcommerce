@@ -25,6 +25,7 @@ export const INITIAL_PRODUCT_FORM = {
   variationAttributes: [],
   variants: [],
   specifications: [],
+  productAttributes: [],
   shipping: {
     weightGrams: '',
     lengthCm: '',
@@ -89,6 +90,12 @@ export function mapProductToForm(product) {
       stock: v.stock ?? 0,
     })),
     specifications: product.specifications || [],
+    productAttributes: (product.productAttributes || []).map((a) => ({
+      attribute: String(a.attribute?._id || a.attribute || ''),
+      slug: a.slug || '',
+      name: a.name || '',
+      values: Array.isArray(a.values) ? a.values : [],
+    })).filter((a) => a.attribute && a.slug && a.values.length > 0),
     shipping: {
       weightGrams: product.shipping?.weightGrams ?? '',
       lengthCm: product.shipping?.lengthCm ?? '',

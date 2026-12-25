@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 import slugify from 'slugify';
 import { Category } from '../models/category.model.js';
+import { Attribute } from '../models/attribute.model.js';
 import { Product } from '../models/product.model.js';
 import { StoreConfig } from '../models/storeConfig.model.js';
 import { cleanupUnusedUploadedImages } from '../utils/imageOptimizer.js';
@@ -145,6 +146,36 @@ export const getProducts = asyncHandler(async (req, res) => {
 
   if (featured === 'true') {
     filter.isFeatured = true;
+  }
+
+  // Global filterable attributes (e.g., ?material=gold,silver&stone-type=ad-stone)
+  const filterableAttrs = await cached('attr:filterable-slugs', 60 * 1000, () =>
+    Attribute.find({ isActive: true, isFilterable: true }).select('slug').lean()
+  );
+  if (Array.isArray(filterableAttrs) && filterableAttrs.length > 0) {
+    const attrConditions = [];
+    for (const attr of filterableAttrs) {
+      const rawVal = req.query[attr.slug] ?? req.query[`attr_${attr.slug}`];
+      if (typeof rawVal === 'string' && rawVal.trim()) {
+        const termSlugs = rawVal
+          .split(',')
+          .map((s) => s.trim().toLowerCase())
+          .filter(Boolean);
+        if (termSlugs.length > 0) {
+          attrConditions.push({
+            productAttributes: {
+              $elemMatch: {
+                slug: attr.slug,
+                values: { $in: termSlugs },
+              },
+            },
+          });
+        }
+      }
+    }
+    if (attrConditions.length > 0) {
+      filter.$and = [...(filter.$and || []), ...attrConditions];
+    }
   }
 
   const sortMap = {

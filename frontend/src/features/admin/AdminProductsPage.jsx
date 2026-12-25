@@ -326,6 +326,9 @@ export function AdminProductsPage() {
         specifications: (form.specifications || []).filter(
           (s) => s.key?.trim() && s.value?.trim()
         ),
+        productAttributes: (form.productAttributes || []).filter(
+          (a) => a.attribute && a.slug && Array.isArray(a.values) && a.values.length > 0
+        ),
         shipping: {
           weightGrams:
             form.shipping?.weightGrams === '' || form.shipping?.weightGrams === null
