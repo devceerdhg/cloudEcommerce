@@ -38,6 +38,7 @@ const TABS = [
   { id: 'product', label: 'Product' },
   { id: 'cart', label: 'Cart' },
   { id: 'checkout', label: 'Checkout' },
+  { id: 'thankyou', label: 'Thank You' },
   { id: 'auth', label: 'Auth' },
 ];
 
@@ -1725,6 +1726,91 @@ export default function RoseEditorialCustomizer() {
             <TextField label="Place Order Button Label" value={cfg.checkoutPlaceOrderLabel} placeholder="Place Order" onChange={(v) => upd({ checkoutPlaceOrderLabel: v })} />
             {cfg.checkoutShowTrustNote !== false && (
               <TextField label="Trust Note Text" value={cfg.checkoutTrustNoteText} placeholder="Encrypted checkout · Atomic stock reservation" onChange={(v) => upd({ checkoutTrustNoteText: v })} />
+            )}
+          </SectionCard>
+        </div>
+      )}
+
+      {/* ==================== THANK YOU ==================== */}
+      {tab === 'thankyou' && (
+        <div className="space-y-3.5">
+          <SectionCard title="Thank You Page Design">
+            <div className="space-y-1.5">
+              {[
+                {
+                  id: 'editorial',
+                  name: '1. Editorial Classic',
+                  desc: 'Centered boutique card with timeline strip & clean summary box',
+                },
+                {
+                  id: 'receipt',
+                  name: '2. Luxury Boutique Receipt',
+                  desc: 'Perforated dashed receipt with itemized invoice table & totals',
+                },
+                {
+                  id: 'celebration',
+                  name: '3. Celebration Hero Split',
+                  desc: 'Gradient hero banner with 2-column order journey & summary split',
+                },
+              ].map((opt) => {
+                const active = (cfg.thankYouLayoutStyle || 'editorial') === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => upd({ thankYouLayoutStyle: opt.id })}
+                    className={`w-full rounded-xl border px-3 py-2.5 text-left transition ${
+                      active
+                        ? 'border-slate-900 bg-slate-900 text-white shadow-xs'
+                        : 'border-slate-200 bg-white text-slate-800 hover:border-slate-300 hover:bg-slate-50'
+                    }`}
+                  >
+                    <p className="text-[11.5px] font-bold">{opt.name}</p>
+                    <p className={`mt-0.5 text-[10px] ${active ? 'text-white/80' : 'text-slate-500'}`}>
+                      {opt.desc}
+                    </p>
+                  </button>
+                );
+              })}
+            </div>
+          </SectionCard>
+
+          <SectionCard title="Sections & Options">
+            <ToggleRow
+              label="Show Ordered Items List"
+              checked={cfg.thankYouShowItems !== false}
+              onChange={(v) => upd({ thankYouShowItems: v })}
+            />
+            <ToggleRow
+              label="Show Delivery Journey Timeline"
+              checked={cfg.thankYouShowTimeline !== false}
+              onChange={(v) => upd({ thankYouShowTimeline: v })}
+            />
+            <ToggleRow
+              label="Show Copy Order Number Button"
+              checked={cfg.thankYouShowCopyOrder !== false}
+              onChange={(v) => upd({ thankYouShowCopyOrder: v })}
+            />
+            <ToggleRow
+              label="Show Post-Purchase Upsell Offer"
+              checked={cfg.thankYouShowUpsell !== false}
+              onChange={(v) => upd({ thankYouShowUpsell: v })}
+            />
+            <ToggleRow
+              label="Show Support Note"
+              checked={cfg.thankYouShowSupportNote !== false}
+              onChange={(v) => upd({ thankYouShowSupportNote: v })}
+            />
+          </SectionCard>
+
+          <SectionCard title="Thank You Page Text">
+            <TextField label="Eyebrow" value={cfg.thankYouEyebrow} placeholder="Uses Store Name · Thank You" onChange={(v) => upd({ thankYouEyebrow: v })} />
+            <TextField label="Headline" value={cfg.thankYouTitle} placeholder="Order Confirmed" onChange={(v) => upd({ thankYouTitle: v })} />
+            <TextField label="Subtitle Message" value={cfg.thankYouSubtitle} placeholder="Thank you for shopping with us..." onChange={(v) => upd({ thankYouSubtitle: v })} />
+            <TextField label="Track Order Button Label" value={cfg.thankYouTrackBtnLabel} placeholder="Track Order" onChange={(v) => upd({ thankYouTrackBtnLabel: v })} />
+            <TextField label="Continue Button Label" value={cfg.thankYouContinueBtnLabel} placeholder="Continue Shopping" onChange={(v) => upd({ thankYouContinueBtnLabel: v })} />
+            {cfg.thankYouShowSupportNote !== false && (
+              <TextField label="Support Note" value={cfg.thankYouSupportNote} placeholder="Questions about your order?..." onChange={(v) => upd({ thankYouSupportNote: v })} />
             )}
           </SectionCard>
         </div>
