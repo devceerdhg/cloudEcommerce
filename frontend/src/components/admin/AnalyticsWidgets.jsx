@@ -1,21 +1,27 @@
 import { ArrowDownRight, ArrowUpRight, Minus } from 'lucide-react';
 import { RANGE_OPTIONS } from './analyticsConstants';
 
-export function RangeTabs({ value, onChange }) {
+export function RangeTabs({ value, onChange, children }) {
   return (
-    <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1 text-xs font-semibold shadow-2xs">
+    <div className="inline-flex items-center gap-0.5 rounded-xl border border-slate-200 bg-white p-1 text-xs font-semibold shadow-2xs">
       {RANGE_OPTIONS.map((opt) => (
         <button
           key={opt.value}
           type="button"
           onClick={() => onChange(opt.value)}
-          className={`rounded-lg px-3 py-1.5 transition ${
+          className={`h-7 rounded-lg px-2.5 transition ${
             value === opt.value ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:text-slate-900'
           }`}
         >
           {opt.label}
         </button>
       ))}
+      {children && (
+        <>
+          <span className="mx-0.5 h-4 w-px bg-slate-200/80" aria-hidden="true" />
+          {children}
+        </>
+      )}
     </div>
   );
 }

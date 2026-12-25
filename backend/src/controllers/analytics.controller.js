@@ -101,7 +101,7 @@ async function periodSummary(from, to) {
 }
 
 export const getAdminAnalytics = asyncHandler(async (req, res) => {
-  const { cacheKey, startDate, endDate, prevStart, days } = resolveAnalyticsWindow(req.query, '7d');
+  const { rangeKey, cacheKey, startDate, endDate, prevStart, days } = resolveAnalyticsWindow(req.query, '7d');
   const payload = await cached(`analytics:${cacheKey}`, 30 * 1000, async () => {
   const now = new Date();
   const todayStart = new Date();
@@ -591,7 +591,7 @@ function normalizeCityName(raw = '') {
 }
 
 export const getGeoDeviceAnalytics = asyncHandler(async (req, res) => {
-  const { cacheKey, startDate, endDate } = resolveAnalyticsWindow(req.query, '30d');
+  const { rangeKey, cacheKey, startDate, endDate } = resolveAnalyticsWindow(req.query, '30d');
   const payload = await cached(`analytics:geo-device:${cacheKey}`, 30 * 1000, async () => {
 
     const [orders, lowStockProducts] = await Promise.all([

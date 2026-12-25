@@ -174,19 +174,21 @@ export function AdminAnalyticsPage() {
               setDateFrom('');
               setDateTo('');
             }}
-          />
-          <DateTimeRangePicker
-            dateFrom={dateFrom}
-            dateTo={dateTo}
-            onChange={({ dateFrom: nextFrom, dateTo: nextTo }) => {
-              setDateFrom(nextFrom || '');
-              setDateTo(nextTo || '');
-            }}
-          />
+          >
+            <DateTimeRangePicker
+              embedded
+              dateFrom={dateFrom}
+              dateTo={dateTo}
+              onChange={({ dateFrom: nextFrom, dateTo: nextTo }) => {
+                setDateFrom(nextFrom || '');
+                setDateTo(nextTo || '');
+              }}
+            />
+          </RangeTabs>
           <button
             type="button"
             onClick={exportReport}
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50"
           >
             <Download className="h-3.5 w-3.5" /> Export
           </button>
