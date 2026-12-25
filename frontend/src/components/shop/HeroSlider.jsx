@@ -29,9 +29,37 @@ function SlideLinkWrapper({ linkUrl, children, className }) {
   );
 }
 
-export function HeroSlider({ slides = [], variant = 'default' }) {
+const DESKTOP_RATIO_CLASS = {
+  '16/5.5': 'sm:aspect-[16/7] lg:aspect-[16/5.5]',
+  '16/6': 'sm:aspect-[16/7] lg:aspect-[16/6]',
+  '16/7': 'sm:aspect-[16/7]',
+  '21/9': 'sm:aspect-[21/9]',
+  '16/9': 'sm:aspect-[16/9]',
+  auto: 'sm:aspect-auto',
+};
+
+const MOBILE_RATIO_CLASS = {
+  '4/3': 'aspect-[4/3]',
+  '1/1': 'aspect-square',
+  '16/9': 'aspect-[16/9]',
+  '3/4': 'aspect-[3/4]',
+  auto: 'aspect-auto',
+};
+
+export function HeroSlider({ slides = [], variant = 'default', settings = null }) {
   const isMarketplace = variant === 'marketplace';
   const activeSlides = slides.filter((s) => s.active !== false);
+  const autoplay = settings?.autoplay !== false;
+  const intervalMs = Math.max(2000, Math.min(12000, (Number(settings?.intervalSec) || 5) * 1000));
+  const pauseOnHover = settings?.pauseOnHover !== false;
+  const showArrows = settings?.showArrows !== false;
+  const showDots = settings?.showDots !== false;
+  const desktopRatioCls = DESKTOP_RATIO_CLASS[settings?.desktopRatio || '16/5.5'] || DESKTOP_RATIO_CLASS['16/5.5'];
+  const mobileRatioCls = MOBILE_RATIO_CLASS[settings?.mobileRatio || '4/3'] || MOBILE_RATIO_CLASS['4/3'];
+  const isAutoDesktop = settings?.desktopRatio === 'auto';
+  const isAutoMobile = settings?.mobileRatio === 'auto';
+  const borderRadius = settings?.borderRadius !== undefined ? Number(settings.borderRadius) : null;
+
   const [currentIdx, setCurrentIdx] = useState(0);
   const [paused, setPaused] = useState(false);
   const touchStartX = useRef(null);
@@ -39,12 +67,12 @@ export function HeroSlider({ slides = [], variant = 'default' }) {
   const safeIdx = currentIdx >= activeSlides.length ? 0 : currentIdx;
 
   useEffect(() => {
-    if (activeSlides.length <= 1 || paused) return;
+    if (!autoplay || activeSlides.length <= 1 || (pauseOnHover && paused)) return;
     const timer = setInterval(() => {
       setCurrentIdx((prev) => (prev + 1) % activeSlides.length);
-    }, 5000);
+    }, intervalMs);
     return () => clearInterval(timer);
-  }, [activeSlides.length, paused]);
+  }, [autoplay, intervalMs, pauseOnHover, activeSlides.length, paused]);
 
   if (activeSlides.length === 0) return null;
 
@@ -87,7 +115,10 @@ export function HeroSlider({ slides = [], variant = 'default' }) {
       onMouseLeave={() => setPaused(false)}
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
-      style={{ backgroundColor: slide.bgColor || undefined }}
+      style={{
+        backgroundColor: slide.bgColor || undefined,
+        borderRadius: borderRadius !== null ? `${borderRadius}px` : undefined,
+      }}
       className={`group relative overflow-hidden rounded-2xl border border-line bg-ink sm:rounded-3xl ${
         isMarketplace ? 'lg:h-full' : ''
       }`}
@@ -97,7 +128,7 @@ export function HeroSlider({ slides = [], variant = 'default' }) {
         className={
           isMarketplace
             ? 'relative block aspect-[4/3] w-full sm:aspect-[16/8] lg:aspect-auto lg:h-full lg:min-h-[370px]'
-            : 'relative block aspect-[4/3] w-full sm:aspect-[16/7] lg:aspect-[16/5.5]'
+            : `relative block w-full ${mobileRatioCls} ${desktopRatioCls}`
         }
       >
         <div key={slide.id} className={`h-full w-full ${animClass}`}>
@@ -112,7 +143,9 @@ export function HeroSlider({ slides = [], variant = 'default' }) {
                 objectFit: slide.imageFit || 'cover',
                 objectPosition: slide.imagePosition || 'center',
               }}
-              className="h-full w-full"
+              className={`w-full ${
+                isAutoMobile ? 'h-auto' : 'h-full'
+              } ${isAutoDesktop ? 'sm:h-auto' : 'sm:h-full'}`}
             />
           </picture>
 
@@ -166,7 +199,7 @@ export function HeroSlider({ slides = [], variant = 'default' }) {
       </SlideLinkWrapper>
 
       {/* Desktop Prev / Next Arrows (hidden on mobile so text is never covered; mobile uses touch swipe + dots) */}
-      {activeSlides.length > 1 && (
+      {showArrows && activeSlides.length > 1 && (
         <>
           <button
             type="button"
@@ -188,7 +221,7 @@ export function HeroSlider({ slides = [], variant = 'default' }) {
       )}
 
       {/* Pill Indicator Dots */}
-      {activeSlides.length > 1 && (
+      {showDots && activeSlides.length > 1 && (
         <div className="absolute bottom-3 left-1/2 flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-ink/30 px-2.5 py-1.5 backdrop-blur-xs sm:bottom-4">
           {activeSlides.map((sl, idx) => (
             <button

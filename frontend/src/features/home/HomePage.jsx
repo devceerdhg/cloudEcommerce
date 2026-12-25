@@ -362,7 +362,10 @@ function DefaultBoutiqueHomePage() {
       {def.homeHeroMode === 'editorial' ? (
         renderEditorialHero()
       ) : (
-        <HeroSlider slides={sliderSlides} />
+        <HeroSlider
+          slides={sliderSlides}
+          settings={selectedSlider?.settings || heroSliders[0]?.settings}
+        />
       )}
 
       {/* 2. Featured Active Campaigns */}

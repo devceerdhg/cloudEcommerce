@@ -150,6 +150,7 @@ export function MarketplaceHomePage() {
             slides={
               storefrontCms.heroSlides?.length ? storefrontCms.heroSlides : DEFAULT_HERO_SLIDES
             }
+            settings={storefrontCms.heroSliders?.[0]?.settings}
           />
         </div>
 

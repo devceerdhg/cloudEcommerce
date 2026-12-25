@@ -228,14 +228,21 @@ export function CitrusHomePage() {
     setSlideIdx(0);
   }, [ctr.heroSliderId, activeSlides.length]);
 
+  const sliderSettings = selectedSlider?.settings || {};
+  const sliderAutoplay = sliderSettings.autoplay !== false;
+  const sliderShowArrows = sliderSettings.showArrows !== false;
+
   useEffect(() => {
-    if (ctr.heroMode !== 'slider' || activeSlides.length <= 1) return;
-    const sec = Math.max(2, Math.min(15, Number(ctr.heroSliderAutoplaySec) || 5));
+    if (ctr.heroMode !== 'slider' || !sliderAutoplay || activeSlides.length <= 1) return;
+    const sec = Math.max(
+      2,
+      Math.min(15, Number(sliderSettings.intervalSec) || Number(ctr.heroSliderAutoplaySec) || 5)
+    );
     const timer = setInterval(() => {
       setSlideIdx((prev) => (prev + 1) % activeSlides.length);
     }, sec * 1000);
     return () => clearInterval(timer);
-  }, [ctr.heroMode, activeSlides.length, ctr.heroSliderAutoplaySec]);
+  }, [ctr.heroMode, sliderAutoplay, sliderSettings.intervalSec, activeSlides.length, ctr.heroSliderAutoplaySec]);
 
   const heroMode = ctr.heroMode === 'slider' ? 'slider' : 'theme-default';
   const heroVariant = ctr.heroVariant || 'split';
@@ -306,7 +313,7 @@ export function CitrusHomePage() {
                     </>
                   )}
 
-                  {activeSlides.length > 1 && (
+                  {sliderShowArrows && activeSlides.length > 1 && (
                     <>
                       <button
                         type="button"
