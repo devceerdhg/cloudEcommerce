@@ -405,6 +405,15 @@ export function FloatingSupportWidget() {
                 : 'animate-modal-pop fixed bottom-24 right-6 z-50 flex flex-col overflow-hidden overscroll-contain rounded-3xl border border-[#E5C7D0] bg-white shadow-[0_18px_40px_rgba(31,23,26,0.18)]'
           }
         >
+          {/* Invisible Top-Left Corner Resize Zone (Desktop — zero visual clutter) */}
+          {!isMobile && (
+            <div
+              onPointerDown={startCornerResize}
+              aria-label="Drag to resize chat window"
+              className="absolute top-0 left-0 z-20 h-6 w-6 cursor-nwse-resize"
+            />
+          )}
+
           {/* Header */}
           <div className="flex shrink-0 items-center justify-between gap-2 bg-gradient-to-r from-rose-brand to-rose-deep px-4 py-3 text-white">
             <div className="min-w-0 flex-1">
