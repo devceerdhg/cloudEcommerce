@@ -115,13 +115,9 @@ export function DateTimeRangePicker({
   const [draftTo, setDraftTo] = useState(dateTo);
   const [pickingEnd, setPickingEnd] = useState(false);
 
-  const baseDate = dateFrom ? new Date(dateFrom) : new Date();
-  const [viewYear, setViewYear] = useState(
-    Number.isNaN(baseDate.getTime()) ? new Date().getFullYear() : baseDate.getFullYear()
-  );
-  const [viewMonth, setViewMonth] = useState(
-    Number.isNaN(baseDate.getTime()) ? new Date().getMonth() : baseDate.getMonth()
-  );
+  const nowDate = new Date();
+  const [viewYear, setViewYear] = useState(nowDate.getFullYear());
+  const [viewMonth, setViewMonth] = useState(nowDate.getMonth());
 
   const activePreset = detectActivePreset(dateFrom, dateTo);
   const hasValue = Boolean(dateFrom || dateTo);
@@ -130,11 +126,9 @@ export function DateTimeRangePicker({
     setDraftFrom(dateFrom);
     setDraftTo(dateTo);
     setPickingEnd(false);
-    const b = dateFrom ? new Date(dateFrom) : new Date();
-    if (!Number.isNaN(b.getTime())) {
-      setViewYear(b.getFullYear());
-      setViewMonth(b.getMonth());
-    }
+    const now = new Date();
+    setViewYear(now.getFullYear());
+    setViewMonth(now.getMonth());
     if (triggerRef.current) {
       const rect = triggerRef.current.getBoundingClientRect();
       const width = Math.min(320, window.innerWidth - 24);
