@@ -269,6 +269,7 @@ app.use('/api/v1/coupons', couponRoutes);
 app.use('/api/v1/reviews', reviewRoutes);
 app.use('/api/v1/orders', orderRoutes);
 app.use('/api/v1/payments', paymentRoutes);
+app.use('/api/v1/admin/modules', moduleManagerRoutes);
 app.use('/api/v1/admin', adminRoutes);
 app.use('/api/v1/admin', staffRoutes);
 app.use('/api/v1/store-config', storeConfigRoutes);
@@ -296,7 +297,6 @@ app.use('/api/v1/stock-alerts', stockAlertRoutes);
 app.use('/api/v1/loyalty', loyaltyRoutes);
 app.use('/api/v1/updates', appUpdateRoutes);
 app.use('/api/v1/themes', themeManagerRoutes);
-app.use('/api/v1/admin/modules', moduleManagerRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);
