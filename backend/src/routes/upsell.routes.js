@@ -20,6 +20,8 @@ import {
   requireAnyPermission,
   requireStaff,
 } from '../middlewares/auth.middleware.js';
+import { requireModule, softModuleGate } from '../middlewares/moduleGate.middleware.js';
+import { ApiResponse } from '../utils/ApiResponse.js';
 
 const router = Router();
 
@@ -32,14 +34,40 @@ const upsellPublicLimiter = rateLimit({
   message: { success: false, message: 'Too many offer requests. Please wait a moment and try again.' },
 });
 
-// Public storefront endpoints (Thank You page — requires valid orderToken or order owner/staff)
-router.get('/order/:orderNumber', upsellPublicLimiter, optionalProtect, getOrderUpsells);
-router.post('/order/:orderNumber/impressions', upsellPublicLimiter, optionalProtect, recordUpsellImpressions);
-router.post('/order/:orderNumber/accept/:upsellId', upsellPublicLimiter, optionalProtect, acceptOrderUpsell);
-router.post('/order/:orderNumber/decline/:upsellId', upsellPublicLimiter, optionalProtect, declineOrderUpsell);
+// Public storefront endpoints (soft-gated so Thank You page stays error-free when upsells disabled)
+router.get(
+  '/order/:orderNumber',
+  softModuleGate('upsells', (_req, res) =>
+    res.status(200).json(new ApiResponse(200, { enabled: false, offers: [], upsells: [] }, 'OK'))
+  ),
+  upsellPublicLimiter,
+  optionalProtect,
+  getOrderUpsells
+);
+router.post(
+  '/order/:orderNumber/impressions',
+  softModuleGate('upsells', (_req, res) => res.status(200).json(new ApiResponse(200, { ok: true }, 'OK'))),
+  upsellPublicLimiter,
+  optionalProtect,
+  recordUpsellImpressions
+);
+router.post(
+  '/order/:orderNumber/accept/:upsellId',
+  requireModule('upsells'),
+  upsellPublicLimiter,
+  optionalProtect,
+  acceptOrderUpsell
+);
+router.post(
+  '/order/:orderNumber/decline/:upsellId',
+  softModuleGate('upsells', (_req, res) => res.status(200).json(new ApiResponse(200, { ok: true }, 'OK'))),
+  upsellPublicLimiter,
+  optionalProtect,
+  declineOrderUpsell
+);
 
 // Admin / Staff management endpoints
-router.use(protect, requireStaff);
+router.use(protect, requireStaff, requireModule('upsells'));
 
 router.get('/', requireAnyPermission('campaigns.manage', 'orders.view', 'settings.manage'), adminListUpsells);
 router.get('/config', requireAnyPermission('campaigns.manage', 'orders.view', 'settings.manage'), adminGetConfig);

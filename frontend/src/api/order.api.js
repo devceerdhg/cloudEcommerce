@@ -1,5 +1,14 @@
 import { apiClient } from './axios';
 
+function resolveOrderToken(orderNumber, token = '') {
+  if (token) return token;
+  try {
+    return sessionStorage.getItem(`order_token_${orderNumber}`) || '';
+  } catch {
+    return '';
+  }
+}
+
 export const orderApi = {
   createOrder: async (payload) => {
     const { data } = await apiClient.post('/orders', payload);
@@ -12,9 +21,10 @@ export const orderApi = {
     return data.data;
   },
   getOrderByNumber: async (orderNumber, token = '') => {
+    const resolvedToken = resolveOrderToken(orderNumber, token);
     const { data } = await apiClient.get(`/orders/${orderNumber}`, {
-      params: token ? { token } : undefined,
-      headers: token ? { 'x-order-token': token } : undefined,
+      params: resolvedToken ? { token: resolvedToken } : undefined,
+      headers: resolvedToken ? { 'x-order-token': resolvedToken } : undefined,
     });
     return data.data;
   },
@@ -22,12 +32,22 @@ export const orderApi = {
     const { data } = await apiClient.patch(`/orders/${orderId}/cancel`);
     return data.data;
   },
-  verifyFraudOtp: async (orderNumber, otp) => {
-    const { data } = await apiClient.post(`/orders/${orderNumber}/verify-fraud-otp`, { otp });
+  verifyFraudOtp: async (orderNumber, otp, token = '') => {
+    const resolvedToken = resolveOrderToken(orderNumber, token);
+    const { data } = await apiClient.post(
+      `/orders/${orderNumber}/verify-fraud-otp`,
+      { otp },
+      resolvedToken ? { headers: { 'x-order-token': resolvedToken } } : undefined
+    );
     return data.data;
   },
-  resendFraudOtp: async (orderNumber) => {
-    const { data } = await apiClient.post(`/orders/${orderNumber}/resend-fraud-otp`);
+  resendFraudOtp: async (orderNumber, token = '') => {
+    const resolvedToken = resolveOrderToken(orderNumber, token);
+    const { data } = await apiClient.post(
+      `/orders/${orderNumber}/resend-fraud-otp`,
+      {},
+      resolvedToken ? { headers: { 'x-order-token': resolvedToken } } : undefined
+    );
     return data.data;
   },
 };

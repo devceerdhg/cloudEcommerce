@@ -9,6 +9,7 @@ import {
   updateCrmCustomer,
 } from '../controllers/crm.controller.js';
 import { protect, requirePermission, requireStaff } from '../middlewares/auth.middleware.js';
+import { requireModule } from '../middlewares/moduleGate.middleware.js';
 
 const router = Router();
 
@@ -20,6 +21,6 @@ router.get('/customers/:key', requirePermission('customers.view'), getCrmCustome
 router.patch('/customers/:key', requirePermission('customers.edit'), updateCrmCustomer);
 router.post('/customers/:key/notes', requirePermission('customers.edit'), addCrmCustomerNote);
 router.delete('/customers/:key/notes/:noteId', requirePermission('customers.edit'), deleteCrmCustomerNote);
-router.post('/customers/:key/vip-coupon', requirePermission('coupons.manage'), createCustomerVipCoupon);
+router.post('/customers/:key/vip-coupon', requireModule('campaigns_coupons'), requirePermission('coupons.manage'), createCustomerVipCoupon);
 
 export default router;

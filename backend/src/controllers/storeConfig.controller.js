@@ -5,7 +5,10 @@ import { StoreConfig } from '../models/storeConfig.model.js';
 import { ApiResponse } from '../utils/ApiResponse.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { cached, invalidate } from '../utils/memoryCache.js';
+import { ApiError } from '../utils/ApiError.js';
+import { hasAnyPermission } from '../config/permissions.js';
 import { logActivity } from '../services/audit.service.js';
+import { getEffectiveModuleState, invalidateModuleCache, isModuleEnabled } from '../services/hubLicense.service.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -80,7 +83,7 @@ function sanitizePublicPaymentGateways(list) {
 }
 
 async function loadPublicConfig() {
-  return cached('config:default', 30 * 1000, async () => {
+  const base = await cached('config:default', 30 * 1000, async () => {
     const doc = await StoreConfig.findOne({ key: 'default' }).lean();
     const result = {};
     if (doc) {
@@ -92,6 +95,11 @@ async function loadPublicConfig() {
     }
     return result;
   });
+  const modState = await getEffectiveModuleState().catch(() => null);
+  return {
+    ...base,
+    ...(modState ? { enabledModules: modState.enabledModules } : {}),
+  };
 }
 
 function readFrontendIndexTemplate() {
@@ -110,14 +118,44 @@ export const getStoreConfig = asyncHandler(async (_req, res) => {
   return res.status(200).json(new ApiResponse(200, { config }, 'Store config fetched'));
 });
 
-export const getAdminStoreConfig = asyncHandler(async (_req, res) => {
+const ADMIN_KEY_PERMISSIONS = {
+  invoiceConfig: ['orders.print_invoice', 'orders.view', 'settings.manage'],
+  warehouses: ['inventory.view', 'products.view', 'settings.manage'],
+  rmaRequests: ['returns.view', 'returns.process', 'orders.view', 'settings.manage'],
+  fraudAlerts: ['fraud.rules_config', 'fraud.check_score', 'settings.manage'],
+  fraudConfig: ['fraud.rules_config', 'fraud.check_score', 'settings.manage'],
+  automationRules: ['settings.sms_email', 'inbox.channels_config', 'settings.manage'],
+  auditLogs: ['activity.view', 'settings.manage'],
+};
+
+const MODULE_OWNED_CONFIG_KEYS = {
+  warehouses: 'warehouses_po',
+  invoiceConfig: 'print_studio',
+  fraudConfig: 'fraud_shield',
+  fraudAlerts: 'fraud_shield',
+  rmaConfig: 'rma_returns',
+  rmaRequests: 'rma_returns',
+};
+
+function canReadAdminConfigKey(user, key) {
+  if (key === 'adminThemeConfig' || PUBLIC_SAFE_KEYS.includes(key)) return true;
+  const perms = ADMIN_KEY_PERMISSIONS[key];
+  if (!perms) return hasAnyPermission(user, ['settings.manage']);
+  return hasAnyPermission(user, perms);
+}
+
+export const getAdminStoreConfig = asyncHandler(async (req, res) => {
   const doc = await StoreConfig.findOne({ key: 'default' }).lean();
+  const canReadPaymentSecrets = hasAnyPermission(req.user, ['settings.payment', 'settings.manage']);
   const config = {};
   if (doc) {
     for (const k of ALLOWED_KEYS) {
-      if (doc[k] !== undefined) {
-        config[k] = doc[k];
-      }
+      if (doc[k] === undefined) continue;
+      if (!canReadAdminConfigKey(req.user, k)) continue;
+      config[k] =
+        k === 'paymentGateways' && !canReadPaymentSecrets
+          ? sanitizePublicPaymentGateways(doc[k])
+          : doc[k];
     }
   }
   return res.status(200).json(new ApiResponse(200, { config }, 'Admin store config fetched'));
@@ -127,7 +165,7 @@ export const getInjectedIndexHtml = asyncHandler(async (_req, res) => {
   const rawHtml = readFrontendIndexTemplate();
   const config = await loadPublicConfig().catch(() => ({}));
   const bootConfig = {};
-  for (const key of ['siteThemeConfig', 'generalSettings', 'storefrontCms', 'checkoutConfig']) {
+  for (const key of ['siteThemeConfig', 'generalSettings', 'storefrontCms', 'checkoutConfig', 'enabledModules']) {
     if (config?.[key] !== undefined) bootConfig[key] = config[key];
   }
   const activeTheme = String(bootConfig.siteThemeConfig?.activeTheme || 'default').replace(
@@ -174,6 +212,13 @@ export const updateStoreConfig = asyncHandler(async (req, res) => {
   const patch = {};
   for (const k of ALLOWED_KEYS) {
     if (req.body[k] !== undefined) {
+      const ownerMod = MODULE_OWNED_CONFIG_KEYS[k];
+      if (ownerMod && !(await isModuleEnabled(ownerMod))) {
+        throw new ApiError(
+          403,
+          `Cannot modify "${k}" while module "${ownerMod}" is disabled.`
+        );
+      }
       patch[k] = req.body[k];
     }
   }
@@ -206,15 +251,18 @@ export const updateStoreConfig = asyncHandler(async (req, res) => {
 });
 
 export const resetStoreConfig = asyncHandler(async (req, res) => {
-  await StoreConfig.deleteOne({ key: 'default' });
+  // Preserve hubLicense and themePortalUrl when resetting store configuration
+  const unsetFields = Object.fromEntries(ALLOWED_KEYS.map((k) => [k, '']));
+  await StoreConfig.updateOne({ key: 'default' }, { $unset: unsetFields });
   invalidate('config:');
+  invalidateModuleCache();
   await logActivity(req, {
     action: 'settings.reset',
     category: 'settings',
     entityType: 'settings',
     entityId: 'default',
     entityLabel: 'StoreConfig',
-    summary: 'Reset store configuration to defaults',
+    summary: 'Reset store configuration to defaults (license preserved)',
   });
   return res.status(200).json(new ApiResponse(200, { config: {} }, 'Store config reset to default'));
 });

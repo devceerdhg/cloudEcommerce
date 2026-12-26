@@ -14,7 +14,10 @@ import { dispatchOrderPurchaseTracking } from '../services/tracking.service.js';
 import { ApiError } from '../utils/ApiError.js';
 import { ApiResponse } from '../utils/ApiResponse.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
-import { signOrderAccessToken } from '../utils/orderAccessToken.js';
+import { hasPermission } from '../config/permissions.js';
+import { recordCashbookMovement } from '../services/finance.service.js';
+import { getBkashCreds } from '../services/paymentConfig.service.js';
+import { extractOrderToken, signOrderAccessToken, verifyOrderAccessToken } from '../utils/orderAccessToken.js';
 
 export const initBkashPayment = asyncHandler(async (req, res) => {
   const { orderNumber } = req.body;
@@ -24,9 +27,19 @@ export const initBkashPayment = asyncHandler(async (req, res) => {
     throw new ApiError(503, 'bKash direct payment is not configured yet');
   }
 
-  const query = req.user ? { orderNumber, user: req.user._id } : { orderNumber, user: null };
-  const order = await Order.findOne(query);
+  const order = await Order.findOne({ orderNumber });
   if (!order) throw new ApiError(404, 'Order not found');
+  const isStaff = Boolean(
+    req.user && (hasPermission(req.user, 'orders.payment_status') || hasPermission(req.user, 'orders.edit'))
+  );
+  const isOwner = Boolean(req.user && order.user && String(order.user) === String(req.user._id));
+  const hasToken = verifyOrderAccessToken(order.orderNumber, extractOrderToken(req));
+  if (!isStaff && !isOwner && !hasToken) {
+    throw new ApiError(403, 'Not authorized to initialize payment for this order');
+  }
+  if (order.fraudCheck?.otpRequired && !order.fraudCheck?.otpVerified) {
+    throw new ApiError(400, 'Please verify the mobile OTP before proceeding to payment');
+  }
   if (order.paymentStatus === 'PAID') throw new ApiError(400, 'This order is already paid');
   if (order.orderStatus === 'CANCELLED') throw new ApiError(400, 'This order has been cancelled');
 
@@ -53,13 +66,14 @@ export const initBkashPayment = asyncHandler(async (req, res) => {
     rawResponse: created,
   });
 
+  const bkashCreds = await getBkashCreds();
   return res.status(200).json(
     new ApiResponse(
       200,
       {
         gatewayUrl: created.bkashURL,
         paymentID: created.paymentID,
-        mode: env.bkashIsLive ? 'LIVE' : 'SANDBOX',
+        mode: bkashCreds.isLive ? 'LIVE' : 'SANDBOX',
       },
       'bKash payment session initialized'
     )
@@ -209,6 +223,15 @@ export const bkashCallback = asyncHandler(async (req, res) => {
       }
     );
     dispatchOrderPurchaseTracking(updated, { baseClientUrl: env.clientUrl }).catch(() => {});
+    recordCashbookMovement({
+      preferType: 'WALLET',
+      direction: 'IN',
+      amount: Number(updated.totalAmount || 0),
+      category: 'Online Gateway Collection',
+      description: `bKash (${txData.trxID || paymentID}) for ${updated.orderNumber}`,
+      referenceType: 'GATEWAY_COLLECTION',
+      referenceId: updated._id,
+    }).catch(() => {});
     logSystemActivity({
       actorName: 'bKash Gateway',
       action: 'order.payment_paid',

@@ -99,6 +99,7 @@ import { useLiveOrdersStream } from '../../hooks/useLiveOrdersStream';
 import { useAdminMockStore } from '../../store/adminMockStore';
 import { adminApi } from '../../api/admin.api';
 import { metaAdsApi } from '../../api/metaAds.api';
+import { moduleManagerApi } from '../../api/moduleManager.api';
 import { formatPrice } from '../../utils/formatPrice';
 import { playNewOrderSound } from '../../utils/orderSound';
 import {
@@ -159,6 +160,7 @@ const NAV_GROUPS = [
         keywords: 'steadfast pathao redx parcel tracking shipment',
         icon: Truck,
         anyPerm: ['couriers.view', 'couriers.book', 'couriers.cod_overview'],
+        moduleKey: 'couriers',
         isDefaultTab: true,
         matchTabs: ['shipments', 'accounts'],
       },
@@ -168,6 +170,7 @@ const NAV_GROUPS = [
         keywords: 'steadfast pathao redx api key webhook courier config',
         icon: PlugZap,
         anyPerm: ['couriers.api_config', 'couriers.accounts_manage'],
+        moduleKey: 'couriers',
         matchTabs: ['providers'],
       },
       {
@@ -176,6 +179,7 @@ const NAV_GROUPS = [
         keywords: 'rma refund exchange fake order otp blocklist',
         icon: RotateCcw,
         anyPerm: ['returns.view', 'fraud.check_score', 'fraud.blocklist_manage'],
+        moduleKey: 'rma_returns',
       },
       {
         to: '/admin/print-templates',
@@ -183,6 +187,7 @@ const NAV_GROUPS = [
         keywords: 'print thermal label picklist invoice studio',
         icon: Printer,
         anyPerm: ['print.invoices_labels', 'print.templates_manage'],
+        moduleKey: 'print_studio',
       },
     ],
   },
@@ -224,6 +229,7 @@ const NAV_GROUPS = [
         keywords: 'depot fulfillment hub inventory transfer',
         icon: Warehouse,
         anyPerm: ['inventory.view', 'warehouses.manage'],
+        moduleKey: 'warehouses_po',
       },
       {
         to: '/admin/finance?tab=suppliers',
@@ -231,6 +237,7 @@ const NAV_GROUPS = [
         keywords: 'vendor restock purchase order wholesale procurement',
         icon: PackagePlus,
         anyPerm: ['suppliers.view', 'suppliers.manage', 'purchase_orders.create', 'purchase_orders.receive'],
+        moduleKey: 'warehouses_po',
         matchTabs: ['suppliers'],
       },
       {
@@ -246,6 +253,7 @@ const NAV_GROUPS = [
         keywords: 'wordpress migration product sync import',
         icon: CloudDownload,
         anyPerm: ['products.bulk_import_export', 'products.edit'],
+        moduleKey: 'wp_sync',
       },
     ],
   },
@@ -265,6 +273,7 @@ const NAV_GROUPS = [
         keywords: 'whatsapp messenger live chat messages support',
         icon: MessageCircle,
         anyPerm: ['inbox.view', 'inbox.reply'],
+        moduleKey: 'omnichannel_inbox',
       },
       {
         to: '/admin/inbox/settings?tab=ai',
@@ -272,6 +281,7 @@ const NAV_GROUPS = [
         keywords: 'gemini groq ai training whatsapp messenger webhook quick replies',
         icon: Bot,
         anyPerm: ['ai.training_manage', 'ai.provider_config', 'inbox.channels_config', 'inbox.quick_replies_manage'],
+        moduleKey: 'ai_support_bot',
         isDefaultTab: true,
         matchTabs: ['channels', 'ai', 'ai-training', 'templates', 'quick'],
       },
@@ -281,6 +291,7 @@ const NAV_GROUPS = [
         keywords: 'softphone sip voip freepbx phone call',
         icon: PhoneCall,
         anyPerm: ['pbx.config', 'pbx.recordings_listen', 'pbx.use_softphone'],
+        moduleKey: 'pbx_softphone',
         matchTabs: ['pbx'],
       },
       {
@@ -301,6 +312,7 @@ const NAV_GROUPS = [
         keywords: 'single product lp cloner sales funnel',
         icon: LayoutTemplate,
         anyPerm: ['funnels.view', 'funnels.create_edit', 'campaigns.manage'],
+        moduleKey: 'funnels',
       },
       {
         to: '/admin/campaigns',
@@ -308,6 +320,7 @@ const NAV_GROUPS = [
         keywords: 'promo bogo bundle cart discount',
         icon: Tag,
         perm: 'campaigns.manage',
+        moduleKey: 'campaigns_coupons',
       },
       {
         to: '/admin/coupons',
@@ -315,6 +328,7 @@ const NAV_GROUPS = [
         keywords: 'voucher discount code',
         icon: Ticket,
         perm: 'coupons.manage',
+        moduleKey: 'campaigns_coupons',
       },
       {
         to: '/admin/upsells',
@@ -322,6 +336,7 @@ const NAV_GROUPS = [
         keywords: 'one click thank you page offer cross sell',
         icon: BadgePercent,
         anyPerm: ['upsells.manage', 'campaigns.manage'],
+        moduleKey: 'upsells',
       },
       {
         to: '/admin/marketing',
@@ -329,6 +344,7 @@ const NAV_GROUPS = [
         keywords: 'flash sale points store credit back in stock alert google facebook catalog feed sitemap',
         icon: Zap,
         anyPerm: ['loyalty_feeds.manage', 'campaigns.manage', 'coupons.manage'],
+        moduleKey: 'campaigns_coupons',
       },
       {
         to: '/admin/meta-ads',
@@ -336,6 +352,7 @@ const NAV_GROUPS = [
         keywords: 'facebook instagram ads roas spend adsets',
         icon: Megaphone,
         anyPerm: ['meta_ads.view', 'meta_ads.config'],
+        moduleKey: 'meta_ads_tracking',
       },
       {
         to: '/admin/tracking',
@@ -343,6 +360,7 @@ const NAV_GROUPS = [
         keywords: 'facebook pixel capi ga4 tiktok gtm events',
         icon: Radio,
         anyPerm: ['tracking.view', 'tracking.manage'],
+        moduleKey: 'meta_ads_tracking',
       },
       {
         to: '/admin/sms-automation',
@@ -402,6 +420,7 @@ const NAV_GROUPS = [
         keywords: 'net profit margin revenue cogs statement',
         icon: TrendingUp,
         anyPerm: ['finance.pnl_view', 'finance.view'],
+        moduleKey: 'finance_pro',
         isDefaultTab: true,
         matchTabs: ['pnl'],
       },
@@ -411,6 +430,7 @@ const NAV_GROUPS = [
         keywords: 'bank mfs bkash nagad balance ledger transfer',
         icon: BookOpen,
         anyPerm: ['finance.cashbook_view', 'finance.accounts_manage', 'finance.view'],
+        moduleKey: 'finance_pro',
         matchTabs: ['cashbook', 'accounts'],
       },
       {
@@ -419,6 +439,7 @@ const NAV_GROUPS = [
         keywords: 'bills cost spending entry voucher',
         icon: Wallet,
         anyPerm: ['finance.expenses_create', 'finance.expenses_approve', 'finance.cashbook_view', 'finance.view'],
+        moduleKey: 'finance_pro',
         matchTabs: ['expenses'],
       },
       {
@@ -427,6 +448,7 @@ const NAV_GROUPS = [
         keywords: 'payable due statement vendor payment',
         icon: Receipt,
         anyPerm: ['finance.due_bills_manage', 'finance.view'],
+        moduleKey: 'finance_pro',
         isDefaultTab: true,
         matchTabs: ['bills'],
       },
@@ -436,6 +458,7 @@ const NAV_GROUPS = [
         keywords: 'courier payout sslcommerz settlement reconciliation',
         icon: Landmark,
         anyPerm: ['finance.settlements_view', 'finance.settlements_reconcile', 'finance.view'],
+        moduleKey: 'finance_pro',
         matchTabs: ['reconciliation'],
       },
     ],
@@ -473,6 +496,7 @@ const NAV_GROUPS = [
         keywords: 'hr check in holiday time off leave request',
         icon: CalendarCheck,
         anyPerm: ['hr.attendance_own', 'hr.attendance_manage', 'users.manage'],
+        moduleKey: 'hr_payroll',
         matchTabs: ['attendance', 'leaves'],
       },
       {
@@ -481,6 +505,7 @@ const NAV_GROUPS = [
         keywords: 'hr salary slip advance bonus payout',
         icon: Banknote,
         anyPerm: ['hr.payroll_view_own', 'hr.payroll_manage', 'users.manage'],
+        moduleKey: 'hr_payroll',
         matchTabs: ['payroll'],
       },
       {
@@ -566,6 +591,13 @@ const NAV_GROUPS = [
         perm: 'activity.view',
       },
       {
+        to: '/admin/modules',
+        label: 'Modules',
+        keywords: 'marketplace plugins addons license cloud e hub install',
+        icon: Blocks,
+        adminOnly: true,
+      },
+      {
         to: '/admin/updates',
         label: 'Updates',
         keywords: 'update version release upgrade',
@@ -609,7 +641,10 @@ const isNavItemActive = (item, location) => {
   return new URLSearchParams(itemQuery).get('tab') === currentTab;
 };
 
-const canSeeItem = (user, item) => {
+const canSeeItem = (user, item, enabledModulesSet = null) => {
+  if (item.moduleKey && enabledModulesSet && !enabledModulesSet.has(item.moduleKey)) {
+    return false;
+  }
   if (item.adminOnly) return user?.role === 'ADMIN';
   if (item.perm) return hasPermission(user, item.perm);
   if (item.anyPerm) return hasAnyPermission(user, item.anyPerm);
@@ -849,11 +884,21 @@ export function AdminLayout() {
     staleTime: 2 * 60_000,
   });
 
+  const { data: moduleStatusData } = useQuery({
+    queryKey: ['admin-modules-status'],
+    queryFn: moduleManagerApi.getStatus,
+    staleTime: 60 * 1000,
+    retry: false,
+  });
+  const enabledModulesSet = Array.isArray(moduleStatusData?.enabledModules)
+    ? new Set(moduleStatusData.enabledModules)
+    : null;
+
   const canManageCampaigns = hasPermission(user, 'campaigns.manage');
   const { data: metaActiveStatus } = useQuery({
     queryKey: ['admin', 'meta-ads', 'active-status'],
     queryFn: metaAdsApi.getActiveStatus,
-    enabled: canManageCampaigns,
+    enabled: Boolean(canManageCampaigns && (!enabledModulesSet || enabledModulesSet.has('meta_ads_tracking'))),
     staleTime: 5 * 60_000,
     refetchInterval: 5 * 60_000,
     refetchIntervalInBackground: false,
@@ -936,7 +981,7 @@ export function AdminLayout() {
   const visibleGroups = NAV_GROUPS.map((g) => ({
     ...g,
     items: g.items
-      .filter((item) => canSeeItem(user, item))
+      .filter((item) => canSeeItem(user, item, enabledModulesSet))
       .map((item) => ({ ...item, group: g.group })),
   })).filter((g) => g.items.length > 0);
 
@@ -988,7 +1033,8 @@ export function AdminLayout() {
       to: '/admin/inbox',
       label: 'Inbox',
       icon: MessageCircle,
-      perm: 'customers.view',
+      anyPerm: ['inbox.view', 'customers.view'],
+      moduleKey: 'omnichannel_inbox',
     },
     {
       to: '/admin/products',
@@ -997,7 +1043,7 @@ export function AdminLayout() {
       dot: lowStockCount > 0,
       perm: 'products.view',
     },
-  ].filter((tab) => canSeeItem(user, tab));
+  ].filter((tab) => canSeeItem(user, tab, enabledModulesSet));
 
   const filteredCommands = visibleNavItems.filter((item) =>
     matchesSearch(item, item.group, commandQuery.trim())
@@ -1911,6 +1957,22 @@ export function AdminLayout() {
 
         <main className={`admin-main mx-auto w-full flex-1 px-4 pt-4 pb-24 sm:px-6 sm:pt-5 lg:px-8 lg:pb-8 ${admWidthClass}`}>
           <div key={location.pathname} className="animate-page-enter">
+            {moduleStatusData?.connected &&
+              (!moduleStatusData?.tokenValid || moduleStatusData?.status === 'SUSPENDED') && (
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-medium text-rose-800 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-200">
+                  <span>
+                    {moduleStatusData.status === 'SUSPENDED'
+                      ? 'Your Cloud E Store license is suspended. Licensed modules are currently locked.'
+                      : 'Your Cloud E Store license has expired or needs syncing with Cloud E Hub.'}
+                  </span>
+                  <Link
+                    to="/admin/modules"
+                    className="rounded-lg bg-rose-600 px-3 py-1 text-[11px] font-semibold text-white hover:bg-rose-700"
+                  >
+                    Manage License
+                  </Link>
+                </div>
+              )}
             <Outlet />
           </div>
         </main>
@@ -2023,7 +2085,7 @@ export function AdminLayout() {
       )}
 
       {/* Global Call Center Softphone Dock */}
-      <SoftphoneWidget />
+      {(!enabledModulesSet || enabledModulesSet.has('pbx_softphone')) && <SoftphoneWidget />}
       <WpSyncFloatingStatus />
       <GlobalIncomingCustomer360 />
     </div>

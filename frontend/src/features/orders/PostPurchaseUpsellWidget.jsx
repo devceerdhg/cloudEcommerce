@@ -4,6 +4,7 @@ import { Clock, CheckCircle2, Plus, Gift, Package } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { upsellApi } from '../../api/upsell.api';
 import { formatPrice } from '../../utils/formatPrice';
+import { isStorefrontModuleEnabled } from '../../utils/storefrontModules';
 import { trackEvent } from '../../utils/tracker';
 
 function formatCountdown(totalSeconds) {
@@ -14,6 +15,7 @@ function formatCountdown(totalSeconds) {
 }
 
 export function PostPurchaseUpsellWidget({ orderNumber, orderToken = '', onOrderUpdated }) {
+  const upsellsEnabled = isStorefrontModuleEnabled('upsells');
   const resolvedToken = (() => {
     if (orderToken) return orderToken;
     try {
@@ -31,7 +33,7 @@ export function PostPurchaseUpsellWidget({ orderNumber, orderToken = '', onOrder
   const { data, refetch } = useQuery({
     queryKey: ['post-purchase-upsells', orderNumber, resolvedToken],
     queryFn: () => upsellApi.getOrderUpsells(orderNumber, resolvedToken),
-    enabled: Boolean(orderNumber),
+    enabled: Boolean(orderNumber) && upsellsEnabled,
   });
 
   const config = data?.config || {};
@@ -91,7 +93,7 @@ export function PostPurchaseUpsellWidget({ orderNumber, orderToken = '', onOrder
     onSettled: () => setActiveOfferId(null),
   });
 
-  if (!data?.enabled || offers.length === 0 || remaining <= 0) {
+  if (!upsellsEnabled || !data?.enabled || offers.length === 0 || remaining <= 0) {
     return null;
   }
 

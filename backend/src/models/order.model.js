@@ -209,6 +209,7 @@ const orderSchema = new mongoose.Schema(
       otpCodeHash: { type: String, default: '', select: false },
       otpExpiresAt: { type: Date, default: null },
       otpAttempts: { type: Number, default: 0 },
+      otpResendCount: { type: Number, default: 0 },
       otpSentAt: { type: Date, default: null },
       otpVerifiedAt: { type: Date, default: null },
       otpDeliveryStatus: { type: String, trim: true, default: '' },

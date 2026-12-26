@@ -12,6 +12,7 @@ import {
   testAiChatSetup,
 } from '../services/aiChat.service.js';
 import { getAiUsageSummary, resetAiUsageSummary } from '../services/aiUsage.service.js';
+import { isModuleEnabled } from '../services/hubLicense.service.js';
 import { optimizeBufferToWebp } from '../utils/imageOptimizer.js';
 import {
   getOmnichannelConfig,
@@ -761,7 +762,7 @@ export const sendWebchatMessage = asyncHandler(async (req, res) => {
   let usedAi = false;
   let needsHandoff = false;
 
-  if (cfg.aiChatEnabled) {
+  if (cfg.aiChatEnabled && (await isModuleEnabled('ai_support_bot'))) {
     try {
       const recent = await CrmMessage.find({ conversationId: convId })
         .sort({ createdAt: -1 })

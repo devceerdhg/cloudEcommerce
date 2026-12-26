@@ -49,8 +49,10 @@ import stockAlertRoutes from './routes/stockAlert.routes.js';
 import loyaltyRoutes from './routes/loyalty.routes.js';
 import appUpdateRoutes from './routes/appUpdate.routes.js';
 import themeManagerRoutes from './routes/themeManager.routes.js';
+import moduleManagerRoutes from './routes/moduleManager.routes.js';
 import { auditTrail } from './middlewares/auditTrail.middleware.js';
 import { csrfOriginGuard } from './middlewares/csrfOrigin.middleware.js';
+import { requireModule } from './middlewares/moduleGate.middleware.js';
 import { nosqlSanitize } from './middlewares/nosqlSanitize.middleware.js';
 import { errorHandler, notFoundHandler } from './middlewares/error.middleware.js';
 import { recordCacheEvent, recordRequestStat } from './services/webStats.service.js';
@@ -186,7 +188,10 @@ const LARGE_BODY_PREFIXES = [
   '/api/v1/admin',
 ];
 app.use((req, res, next) => {
-  if (LARGE_BODY_PREFIXES.some((prefix) => req.path.startsWith(prefix))) {
+  if (
+    !req.path.startsWith('/api/v1/cms/public/forms/submit') &&
+    LARGE_BODY_PREFIXES.some((prefix) => req.path.startsWith(prefix))
+  ) {
     return largeJsonParser(req, res, next);
   }
   return defaultJsonParser(req, res, next);
@@ -270,15 +275,15 @@ app.use('/api/v1/store-config', storeConfigRoutes);
 app.use('/api/v1/tracking', trackingRoutes);
 app.use('/api/v1/campaigns', campaignRoutes);
 app.use('/api/v1/funnels', funnelRoutes);
-app.use('/api/v1/couriers', courierRoutes);
+app.use('/api/v1/couriers', requireModule('couriers'), courierRoutes);
 app.use('/api/v1/crm', crmRoutes);
 app.use('/api/v1/inbox', inboxRoutes);
-app.use('/api/v1/finance', financeRoutes);
-app.use('/api/v1/hr', hrRoutes);
-app.use('/api/v1/purchases', purchaseRoutes);
-app.use('/api/v1/warehouses', warehouseRoutes);
+app.use('/api/v1/finance', requireModule('finance_pro'), financeRoutes);
+app.use('/api/v1/hr', requireModule('hr_payroll'), hrRoutes);
+app.use('/api/v1/purchases', requireModule('warehouses_po'), purchaseRoutes);
+app.use('/api/v1/warehouses', requireModule('warehouses_po'), warehouseRoutes);
 app.use('/api/v1/cms', cmsRoutes);
-app.use('/api/v1/meta-ads', metaAdsRoutes);
+app.use('/api/v1/meta-ads', requireModule('meta_ads_tracking'), metaAdsRoutes);
 app.use('/api/v1/rma', rmaRoutes);
 app.use('/api/v1/abandoned-carts', abandonedCartRoutes);
 app.use('/api/v1/upsells', upsellRoutes);
@@ -291,6 +296,7 @@ app.use('/api/v1/stock-alerts', stockAlertRoutes);
 app.use('/api/v1/loyalty', loyaltyRoutes);
 app.use('/api/v1/updates', appUpdateRoutes);
 app.use('/api/v1/themes', themeManagerRoutes);
+app.use('/api/v1/admin/modules', moduleManagerRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

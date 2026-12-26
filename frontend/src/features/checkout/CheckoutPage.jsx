@@ -706,6 +706,7 @@ export function CheckoutPage() {
           phone: values.phone,
           paymentMethod,
           deliveryStatus: order.fraudCheck?.otpDeliveryStatus || '',
+          token: orderToken || '',
         });
         toast('Please verify the OTP sent to your mobile number to confirm your order.');
         return;
@@ -1879,7 +1880,7 @@ export function CheckoutPage() {
                 onClick={async () => {
                   try {
                     setOtpVerifying(true);
-                    const res = await orderApi.verifyFraudOtp(otpOrder.orderNumber, otpCode);
+                    const res = await orderApi.verifyFraudOtp(otpOrder.orderNumber, otpCode, otpOrder.token);
                     if (quickOrderItem) {
                       sessionStorage.removeItem('maison-rose-quick-order');
                     } else {
@@ -1917,7 +1918,7 @@ export function CheckoutPage() {
                   onClick={async () => {
                     try {
                       setOtpResending(true);
-                      const res = await orderApi.resendFraudOtp(otpOrder.orderNumber);
+                      const res = await orderApi.resendFraudOtp(otpOrder.orderNumber, otpOrder.token);
                       setOtpOrder((prev) =>
                         prev ? { ...prev, deliveryStatus: res.otpDeliveryStatus || '' } : prev
                       );

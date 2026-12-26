@@ -6,6 +6,7 @@ import {
   ExternalLink,
   Globe,
   Loader2,
+  Lock,
   Package,
   RefreshCw,
   Search,
@@ -605,6 +606,14 @@ export function ThemeManagerPanel() {
                           <span className="ml-auto inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800">
                             <Check className="h-3 w-3" /> Active
                           </span>
+                        ) : theme.entitled === false && !theme.installed ? (
+                          <span className="ml-auto inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-700 ring-1 ring-amber-200">
+                            <Lock className="h-3 w-3" /> Upgrade
+                          </span>
+                        ) : theme.installed && theme.updateAvailable ? (
+                          <span className="ml-auto rounded-full bg-sky-50 px-2 py-0.5 text-[10px] font-bold text-sky-700 ring-1 ring-sky-200">
+                            Update v{theme.version}
+                          </span>
                         ) : theme.installed ? (
                           <span className="ml-auto rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-bold text-indigo-700">
                             Installed
@@ -630,7 +639,7 @@ export function ThemeManagerPanel() {
                         </div>
                       )}
 
-                      <div className="mt-auto flex items-center gap-2 pt-4">
+                      <div className="mt-auto flex flex-wrap items-center gap-2 pt-4">
                         {theme.installed ? (
                           <>
                             {!theme.active && (
@@ -648,6 +657,21 @@ export function ThemeManagerPanel() {
                                 Activate
                               </button>
                             )}
+                            {theme.updateAvailable && theme.entitled !== false && (
+                              <button
+                                type="button"
+                                disabled={anyBusy}
+                                onClick={() => handleInstall(theme)}
+                                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-indigo-600 px-3 py-2 text-xs font-bold text-white hover:bg-indigo-700 disabled:opacity-50"
+                              >
+                                {isBusy && busyAction === 'install' ? (
+                                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                ) : (
+                                  <RefreshCw className="h-3.5 w-3.5" />
+                                )}
+                                Update v{theme.version}
+                              </button>
+                            )}
                             <button
                               type="button"
                               disabled={anyBusy}
@@ -658,6 +682,15 @@ export function ThemeManagerPanel() {
                               Customize
                             </button>
                           </>
+                        ) : theme.entitled === false ? (
+                          <button
+                            type="button"
+                            disabled
+                            className="inline-flex flex-1 cursor-not-allowed items-center justify-center gap-1.5 rounded-xl bg-slate-100 px-3 py-2 text-xs font-bold text-slate-400"
+                          >
+                            <Lock className="h-3.5 w-3.5" />
+                            Upgrade Plan on Hub
+                          </button>
                         ) : (
                           <button
                             type="button"

@@ -13,6 +13,7 @@ import {
   requireAnyPermission,
   requireStaff,
 } from '../middlewares/auth.middleware.js';
+import { requireModule } from '../middlewares/moduleGate.middleware.js';
 
 const router = Router();
 router.use(protect, requireStaff);
@@ -30,6 +31,7 @@ function computeBillStatus(totalAmount, paidAmount, dueDate) {
 
 router.get(
   '/suppliers',
+  requireModule('finance_pro'),
   requireAnyPermission('finance.view', 'settings.manage', 'orders.view'),
   asyncHandler(async (_req, res) => {
     const suppliers = await Supplier.find({ isActive: { $ne: false } })
@@ -42,6 +44,7 @@ router.get(
 
 router.get(
   '/bills',
+  requireModule('finance_pro'),
   requireAnyPermission('finance.view', 'settings.manage', 'orders.view'),
   asyncHandler(async (req, res) => {
     const { status = '', partyType = '', q = '' } = req.query;
@@ -90,6 +93,7 @@ router.get(
 
 router.post(
   '/bills',
+  requireModule('finance_pro'),
   requireAnyPermission('finance.manage', 'finance.view', 'settings.manage'),
   asyncHandler(async (req, res) => {
     const body = req.body || {};
@@ -181,6 +185,7 @@ router.post(
 
 router.post(
   '/bills/:id/pay',
+  requireModule('finance_pro'),
   requireAnyPermission('finance.manage', 'finance.view', 'settings.manage'),
   asyncHandler(async (req, res) => {
     const bill = await BillStatement.findById(req.params.id);
@@ -249,6 +254,7 @@ router.post(
 
 router.delete(
   '/bills/:id',
+  requireModule('finance_pro'),
   requireAnyPermission('finance.manage', 'settings.manage'),
   asyncHandler(async (req, res) => {
     const deleted = await BillStatement.findByIdAndDelete(req.params.id);

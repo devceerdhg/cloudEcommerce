@@ -8,20 +8,42 @@ import {
   sendAdminTestEvent,
   updateAdminTrackingConfig,
 } from '../controllers/tracking.controller.js';
-import { requirePermission, requireStaff, optionalProtect, protect } from '../middlewares/auth.middleware.js';
+import { requirePermission, optionalProtect, protect } from '../middlewares/auth.middleware.js';
+import { requireModule, softModuleGate } from '../middlewares/moduleGate.middleware.js';
+import { ApiResponse } from '../utils/ApiResponse.js';
 import { publicCache } from '../utils/memoryCache.js';
 
 const router = Router();
 
-// Public storefront endpoints
-router.get('/public-config', publicCache(30), getPublicConfig);
-router.post('/event', optionalProtect, relayBrowserEvent);
+// Public storefront endpoints (soft-gated cleanly when meta_ads_tracking module is disabled)
+router.get(
+  '/public-config',
+  softModuleGate('meta_ads_tracking', (_req, res) =>
+    res.status(200).json(
+      new ApiResponse(
+        200,
+        { config: { enabled: false, pixelId: '', ga4MeasurementId: '', tiktokPixelId: '' } },
+        'OK'
+      )
+    )
+  ),
+  publicCache(30),
+  getPublicConfig
+);
+router.post(
+  '/event',
+  softModuleGate('meta_ads_tracking', (_req, res) =>
+    res.status(200).json(new ApiResponse(200, { relayed: false }, 'OK'))
+  ),
+  optionalProtect,
+  relayBrowserEvent
+);
 
 // Admin configuration, diagnostics & attribution endpoints
-router.get('/admin/config', protect, requirePermission('tracking.manage'), getAdminTrackingConfig);
-router.put('/admin/config', protect, requirePermission('tracking.manage'), updateAdminTrackingConfig);
-router.post('/admin/test-event', protect, requirePermission('tracking.manage'), sendAdminTestEvent);
-router.get('/admin/analytics', protect, requirePermission('tracking.manage'), getAdminTrackingAnalytics);
-router.delete('/admin/logs', protect, requirePermission('tracking.manage'), clearAdminTrackingLogs);
+router.get('/admin/config', protect, requireModule('meta_ads_tracking'), requirePermission('tracking.manage'), getAdminTrackingConfig);
+router.put('/admin/config', protect, requireModule('meta_ads_tracking'), requirePermission('tracking.manage'), updateAdminTrackingConfig);
+router.post('/admin/test-event', protect, requireModule('meta_ads_tracking'), requirePermission('tracking.manage'), sendAdminTestEvent);
+router.get('/admin/analytics', protect, requireModule('meta_ads_tracking'), requirePermission('tracking.manage'), getAdminTrackingAnalytics);
+router.delete('/admin/logs', protect, requireModule('meta_ads_tracking'), requirePermission('tracking.manage'), clearAdminTrackingLogs);
 
 export default router;

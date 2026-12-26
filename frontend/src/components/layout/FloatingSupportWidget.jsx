@@ -22,6 +22,7 @@ import { useAdminMockStore } from '../../store/adminMockStore';
 import { useAuthStore } from '../../store/authStore';
 import { useCartStore } from '../../store/cartStore';
 import { HIMU_NAME, getHimuAvatarUrl } from '../../utils/himuAvatars';
+import { isStorefrontModuleEnabled } from '../../utils/storefrontModules';
 
 const QUICK_TOPICS = [
   'ডেলিভারি চার্জ ও সময় কত?',
@@ -390,6 +391,7 @@ async function compressImageBeforeUpload(file) {
 }
 
 export function FloatingSupportWidget() {
+  const inboxEnabled = isStorefrontModuleEnabled('omnichannel_inbox');
   const supportPhone = useAdminMockStore(
     (s) => s.generalSettings?.supportPhone || '+880 1700-000000'
   );
@@ -556,6 +558,7 @@ export function FloatingSupportWidget() {
 
   // Poll history continuously (both open and closed) so admin replies trigger sound, badge & popup
   useEffect(() => {
+    if (!inboxEnabled) return undefined;
     let active = true;
 
     const loadHistory = async () => {
@@ -875,6 +878,8 @@ export function FloatingSupportWidget() {
     e.preventDefault();
     e.stopPropagation();
   };
+
+  if (!inboxEnabled) return null;
 
   return createPortal(
     <>

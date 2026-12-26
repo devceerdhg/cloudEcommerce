@@ -6,7 +6,8 @@ import { restoreStock } from '../services/order.service.js';
 import { dispatchOrderPurchaseTracking } from '../services/tracking.service.js';
 import { logSystemActivity } from '../services/audit.service.js';
 import { recordCashbookMovement } from '../services/finance.service.js';
-import { signOrderAccessToken } from '../utils/orderAccessToken.js';
+import { hasPermission } from '../config/permissions.js';
+import { extractOrderToken, signOrderAccessToken, verifyOrderAccessToken } from '../utils/orderAccessToken.js';
 import {
   confirmSslcommerzNotPaid,
   isMockGatewayAllowed,
@@ -23,10 +24,20 @@ export const initSSLCommerzPayment = asyncHandler(async (req, res) => {
     throw new ApiError(400, 'Order number is required');
   }
 
-  const query = req.user ? { orderNumber, user: req.user._id } : { orderNumber, user: null };
-  const order = await Order.findOne(query);
+  const order = await Order.findOne({ orderNumber });
   if (!order) {
     throw new ApiError(404, 'Order not found');
+  }
+  const isStaff = Boolean(
+    req.user && (hasPermission(req.user, 'orders.payment_status') || hasPermission(req.user, 'orders.edit'))
+  );
+  const isOwner = Boolean(req.user && order.user && String(order.user) === String(req.user._id));
+  const hasToken = verifyOrderAccessToken(order.orderNumber, extractOrderToken(req));
+  if (!isStaff && !isOwner && !hasToken) {
+    throw new ApiError(403, 'Not authorized to initialize payment for this order');
+  }
+  if (order.fraudCheck?.otpRequired && !order.fraudCheck?.otpVerified) {
+    throw new ApiError(400, 'Please verify the mobile OTP before proceeding to payment');
   }
 
   if (order.paymentStatus === 'PAID') {

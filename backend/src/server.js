@@ -25,6 +25,7 @@ const startServer = async () => {
     { disconnectInboxEvents },
     { startAbandonedCartScheduler, stopAbandonedCartScheduler },
     { startWebStatsCollector, stopWebStatsCollector },
+    { startHubLicenseHeartbeat, stopHubLicenseHeartbeat },
     { seedDatabase },
   ] = await Promise.all([
     import('mongoose'),
@@ -38,6 +39,7 @@ const startServer = async () => {
     import('./services/inboxEvents.service.js'),
     import('./services/abandonedCart.service.js'),
     import('./services/webStats.service.js'),
+    import('./services/hubLicense.service.js'),
     import('./utils/seed.js'),
   ]);
 
@@ -51,6 +53,7 @@ const startServer = async () => {
     logger.info({ port: env.port, env: env.nodeEnv, storage: env.storageDriver }, 'Server running');
     startAbandonedCartScheduler();
     startWebStatsCollector();
+    startHubLicenseHeartbeat();
   });
 
   const shutdown = async (signal) => {
@@ -58,6 +61,7 @@ const startServer = async () => {
     await Promise.allSettled([
       stopAbandonedCartScheduler(),
       stopWebStatsCollector(),
+      Promise.resolve(stopHubLicenseHeartbeat()),
     ]);
     server.close(async () => {
       await Promise.allSettled([

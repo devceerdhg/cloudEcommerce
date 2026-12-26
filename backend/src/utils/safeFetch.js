@@ -103,16 +103,24 @@ export async function assertPublicHttpUrl(rawUrl) {
   return parsed.toString();
 }
 
-function stripAuthHeader(headers) {
+const SENSITIVE_REDIRECT_HEADERS = new Set([
+  'authorization',
+  'x-license-key',
+  'x-site-domain',
+  'cookie',
+  'x-api-key',
+]);
+
+export function stripAuthHeader(headers) {
   if (!headers) return undefined;
   if (headers instanceof Headers) {
     const cloned = new Headers(headers);
-    cloned.delete('authorization');
+    for (const h of SENSITIVE_REDIRECT_HEADERS) cloned.delete(h);
     return cloned;
   }
   const cloned = { ...headers };
   for (const key of Object.keys(cloned)) {
-    if (key.toLowerCase() === 'authorization') {
+    if (SENSITIVE_REDIRECT_HEADERS.has(key.toLowerCase())) {
       delete cloned[key];
     }
   }

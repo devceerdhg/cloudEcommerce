@@ -31,6 +31,7 @@ const storeConfigSchema = new mongoose.Schema(
     staffAssignmentConfig: { type: mongoose.Schema.Types.Mixed, default: undefined },
     cmsGlobalKit: { type: mongoose.Schema.Types.Mixed, default: undefined },
     themePortalUrl: { type: String, default: undefined },
+    hubLicense: { type: mongoose.Schema.Types.Mixed, default: undefined },
   },
   { timestamps: true, minimize: false }
 );

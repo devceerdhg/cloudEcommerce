@@ -9,6 +9,7 @@ import { StoreConfig } from '../models/storeConfig.model.js';
 import { evaluateCartAgainstCampaigns } from '../services/campaign.service.js';
 import { dispatchOrderPurchaseTracking } from '../services/tracking.service.js';
 import { evaluateCoupon } from '../services/coupon.service.js';
+import { isModuleEnabled } from '../services/hubLicense.service.js';
 import { hasPermission } from '../config/permissions.js';
 import { getClientIp } from '../utils/clientIp.js';
 import {
@@ -163,12 +164,25 @@ export const createOrder = asyncHandler(async (req, res) => {
     unitPrice: orderItems[idx].unitPrice,
   }));
 
-  const campaignEval = await evaluateCartAgainstCampaigns(evalItems, {
-    user: req.user || null,
-    paymentMethod,
-    campaignSlug,
-    checkFirstOrder: Boolean(req.user),
-  });
+  const [campaignsEnabled, fraudEnabled] = await Promise.all([
+    isModuleEnabled('campaigns_coupons'),
+    isModuleEnabled('fraud_shield'),
+  ]);
+
+  const campaignEval = campaignsEnabled
+    ? await evaluateCartAgainstCampaigns(evalItems, {
+        user: req.user || null,
+        paymentMethod,
+        campaignSlug,
+        checkFirstOrder: Boolean(req.user),
+      })
+    : {
+        appliedCampaigns: [],
+        campaignDiscountAmount: 0,
+        freeShippingUnlocked: false,
+        allowCouponStacking: true,
+        checkoutBlockers: [],
+      };
 
   if (campaignEval.checkoutBlockers.length > 0) {
     throw new ApiError(
@@ -182,7 +196,7 @@ export const createOrder = asyncHandler(async (req, res) => {
   let couponCode = null;
   let couponFreeShipping = false;
   const activeCoupon = cart?.couponCode || bodyCouponCode;
-  if (!directItem && activeCoupon) {
+  if (campaignsEnabled && !directItem && activeCoupon) {
     if (campaignEval.campaignDiscountAmount > 0 && campaignEval.allowCouponStacking === false) {
       throw new ApiError(
         400,
@@ -220,11 +234,6 @@ export const createOrder = asyncHandler(async (req, res) => {
     campaignEval.freeShippingUnlocked || couponFreeShipping ? 0 : baseShippingFee;
   const totalAmount = Math.max(0, subtotal - discountAmount + shippingFee);
 
-  // Atomically deduct stock (rolls back automatically if any item lacks stock)
-  await deductStockAtomically(orderItems);
-
-  let order;
-  const orderNumber = generateOrderNumber();
   const clientIp = getClientIp(req);
   const userAgent = String(req.headers['user-agent'] || '').slice(0, 400);
   const fbpCookie = req.cookies?._fbp || '';
@@ -232,20 +241,38 @@ export const createOrder = asyncHandler(async (req, res) => {
   const ttpCookie = req.cookies?._ttp || '';
   const rawAttribution = bodyAttribution && typeof bodyAttribution === 'object' ? bodyAttribution : {};
 
-  const fraudEval = await evaluateOrderFraud({
-    shippingAddress,
-    paymentMethod,
-    totalAmount,
-    clientIp,
-    userAgent,
-    headers: req.headers,
-    cookieId: req.cookies?.sb_cid || fraudSignals?.cookieId || '',
-    fraudSignals: fraudSignals && typeof fraudSignals === 'object' ? fraudSignals : {},
-  });
+  // Evaluate fraud rules BEFORE deducting inventory to prevent hard-blocked stock drainage DoS
+  const fraudEval = fraudEnabled
+    ? await evaluateOrderFraud({
+        shippingAddress,
+        paymentMethod,
+        totalAmount,
+        clientIp,
+        userAgent,
+        headers: req.headers,
+        cookieId: req.cookies?.sb_cid || fraudSignals?.cookieId || '',
+        fraudSignals: fraudSignals && typeof fraudSignals === 'object' ? fraudSignals : {},
+      })
+    : {
+        score: 0,
+        level: 'LOW',
+        status: 'CLEARED',
+        reasons: [],
+        signals: {},
+        hardBlock: false,
+        otpRequired: false,
+        config: { otpExpiryMinutes: 10 },
+      };
 
   if (fraudEval.hardBlock) {
     throw new ApiError(403, fraudEval.blockMessage || 'Your order could not be processed due to security restrictions.');
   }
+
+  // Atomically deduct stock (rolls back automatically if any item lacks stock)
+  await deductStockAtomically(orderItems);
+
+  let order;
+  const orderNumber = generateOrderNumber();
 
   const otpCode = fraudEval.otpRequired ? generateOtpCode() : '';
   const otpNow = new Date();
@@ -421,6 +448,17 @@ export const createOrder = asyncHandler(async (req, res) => {
   );
 });
 
+function assertFraudOtpOrderAccess(req, order) {
+  const isStaff = Boolean(
+    req.user && (hasPermission(req.user, 'orders.view') || hasPermission(req.user, 'orders.edit'))
+  );
+  const isOwner = Boolean(order.user && req.user && String(order.user) === String(req.user._id));
+  const hasValidToken = verifyOrderAccessToken(order.orderNumber, extractOrderToken(req));
+  if (!isStaff && !isOwner && !hasValidToken) {
+    throw new ApiError(403, 'Not authorized to verify this order');
+  }
+}
+
 export const verifyOrderFraudOtp = asyncHandler(async (req, res) => {
   const { orderNumber } = req.params;
   const { otp } = req.body;
@@ -429,10 +467,15 @@ export const verifyOrderFraudOtp = asyncHandler(async (req, res) => {
   if (!order) {
     throw new ApiError(404, 'Order not found');
   }
+  assertFraudOtpOrderAccess(req, order);
 
   if (!order.fraudCheck?.otpRequired) {
     return res.status(200).json(
-      new ApiResponse(200, { order, verified: true, requiresPayment: isOnlinePaymentMethod(order.paymentMethod) }, 'Order already cleared')
+      new ApiResponse(
+        200,
+        { order: sanitizeOrderForCustomer(order), verified: true, requiresPayment: isOnlinePaymentMethod(order.paymentMethod) },
+        'Order already cleared'
+      )
     );
   }
 
@@ -441,15 +484,17 @@ export const verifyOrderFraudOtp = asyncHandler(async (req, res) => {
   }
 
   if (order.fraudCheck.otpVerified) {
-    const safeOrder = order.toObject();
-    delete safeOrder.fraudCheck?.otpCodeHash;
     return res.status(200).json(
-      new ApiResponse(200, { order: safeOrder, verified: true, requiresPayment: isOnlinePaymentMethod(order.paymentMethod) }, 'OTP already verified')
+      new ApiResponse(
+        200,
+        { order: sanitizeOrderForCustomer(order), verified: true, requiresPayment: isOnlinePaymentMethod(order.paymentMethod) },
+        'OTP already verified'
+      )
     );
   }
 
   if ((order.fraudCheck.otpAttempts || 0) >= 5) {
-    throw new ApiError(429, 'Too many failed OTP attempts. Please request a new OTP.');
+    throw new ApiError(429, 'Too many failed OTP attempts. Our team will verify your order manually.');
   }
 
   if (!order.fraudCheck.otpExpiresAt || new Date(order.fraudCheck.otpExpiresAt) < new Date()) {
@@ -487,14 +532,11 @@ export const verifyOrderFraudOtp = asyncHandler(async (req, res) => {
     summary: `Customer verified Fraud OTP for ${order.orderNumber} (Score ${order.fraudCheck.score})`,
   });
 
-  const safeOrder = order.toObject();
-  delete safeOrder.fraudCheck?.otpCodeHash;
-
   return res.status(200).json(
     new ApiResponse(
       200,
       {
-        order: safeOrder,
+        order: sanitizeOrderForCustomer(order),
         verified: true,
         requiresPayment: isOnlinePaymentMethod(order.paymentMethod),
       },
@@ -509,11 +551,21 @@ export const resendOrderFraudOtp = asyncHandler(async (req, res) => {
   if (!order) {
     throw new ApiError(404, 'Order not found');
   }
+  assertFraudOtpOrderAccess(req, order);
+
   if (!order.fraudCheck?.otpRequired || order.fraudCheck.otpVerified) {
     throw new ApiError(400, 'OTP verification is not pending for this order');
   }
   if (order.fraudCheck.status === 'BLOCKED') {
     throw new ApiError(403, 'This order has been blocked');
+  }
+  if ((order.fraudCheck.otpAttempts || 0) >= 5) {
+    throw new ApiError(429, 'Too many incorrect OTP attempts. Our team will verify your order manually.');
+  }
+
+  const resendCount = Number(order.fraudCheck.otpResendCount || 0);
+  if (resendCount >= 3) {
+    throw new ApiError(429, 'Maximum OTP resend limit (3) reached for this order. Please contact support.');
   }
 
   const lastSent = order.fraudCheck.otpSentAt ? new Date(order.fraudCheck.otpSentAt).getTime() : 0;
@@ -528,7 +580,7 @@ export const resendOrderFraudOtp = asyncHandler(async (req, res) => {
   const now = new Date();
   order.fraudCheck.otpCodeHash = hashOtpCode(otpCode);
   order.fraudCheck.otpExpiresAt = new Date(now.getTime() + config.otpExpiryMinutes * 60 * 1000);
-  order.fraudCheck.otpAttempts = 0;
+  order.fraudCheck.otpResendCount = resendCount + 1;
   order.fraudCheck.otpSentAt = now;
 
   const smsResult = await sendFraudOtpSms(order, otpCode, config.otpExpiryMinutes).catch((e) => ({
@@ -613,6 +665,13 @@ export const cancelMyOrder = asyncHandler(async (req, res) => {
     throw new ApiError(403, 'Not authorized to cancel this order');
   }
 
+  if (!hasPermission(req.user, 'orders.status') && order.paymentStatus === 'PAID') {
+    throw new ApiError(
+      400,
+      'Paid orders cannot be self-cancelled online. Please contact our support team for cancellation and refund.'
+    );
+  }
+
   if (!['PENDING', 'CONFIRMED'].includes(order.orderStatus)) {
     throw new ApiError(400, `Order cannot be cancelled once it is ${order.orderStatus}`);
   }
@@ -641,7 +700,10 @@ export const cancelMyOrder = asyncHandler(async (req, res) => {
     changes: [{ field: 'orderStatus', label: 'Order Status', from: prevStatus, to: 'CANCELLED' }],
   });
 
-  return res.status(200).json(new ApiResponse(200, { order }, 'Order cancelled'));
+  const safeOrder = hasPermission(req.user, 'orders.view')
+    ? maskOrderForUser(order, req.user)
+    : sanitizeOrderForCustomer(order);
+  return res.status(200).json(new ApiResponse(200, { order: safeOrder }, 'Order cancelled'));
 });
 
 export const getAllOrders = asyncHandler(async (req, res) => {

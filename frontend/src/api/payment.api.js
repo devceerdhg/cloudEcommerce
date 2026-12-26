@@ -1,5 +1,19 @@
 import { apiClient } from './axios';
 
+function resolveOrderToken(orderNumber, token = '') {
+  if (token) return token;
+  try {
+    return sessionStorage.getItem(`order_token_${orderNumber}`) || '';
+  } catch {
+    return '';
+  }
+}
+
+function tokenHeaders(orderNumber, token = '') {
+  const t = resolveOrderToken(orderNumber, token);
+  return t ? { headers: { 'x-order-token': t } } : undefined;
+}
+
 export const paymentApi = {
   getAvailableMethods: async () => {
     const { data } = await apiClient.get('/payments/methods');
@@ -17,16 +31,28 @@ export const paymentApi = {
     const { data } = await apiClient.post(`/payments/admin/config/${gateway}/test`);
     return data;
   },
-  initSSLCommerz: async (orderNumber) => {
-    const { data } = await apiClient.post('/payments/sslcommerz/init', { orderNumber });
+  initSSLCommerz: async (orderNumber, token = '') => {
+    const { data } = await apiClient.post(
+      '/payments/sslcommerz/init',
+      { orderNumber },
+      tokenHeaders(orderNumber, token)
+    );
     return data.data;
   },
-  initBkash: async (orderNumber) => {
-    const { data } = await apiClient.post('/payments/bkash/init', { orderNumber });
+  initBkash: async (orderNumber, token = '') => {
+    const { data } = await apiClient.post(
+      '/payments/bkash/init',
+      { orderNumber },
+      tokenHeaders(orderNumber, token)
+    );
     return data.data;
   },
-  initNagad: async (orderNumber) => {
-    const { data } = await apiClient.post('/payments/nagad/init', { orderNumber });
+  initNagad: async (orderNumber, token = '') => {
+    const { data } = await apiClient.post(
+      '/payments/nagad/init',
+      { orderNumber },
+      tokenHeaders(orderNumber, token)
+    );
     return data.data;
   },
 };

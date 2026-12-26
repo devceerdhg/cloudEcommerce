@@ -49,10 +49,28 @@ const orderLookupLimiter = rateLimit({
   message: { success: false, message: 'Too many order lookup requests. Please wait and try again.' },
 });
 
+const fraudOtpVerifyLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 15,
+  standardHeaders: true,
+  legacyHeaders: false,
+  store: createRateLimitStore('rl:fraud-otp-verify:'),
+  message: { success: false, message: 'Too many OTP verification attempts. Please wait and try again.' },
+});
+
+const fraudOtpResendLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 5,
+  standardHeaders: true,
+  legacyHeaders: false,
+  store: createRateLimitStore('rl:fraud-otp-resend:'),
+  message: { success: false, message: 'Too many OTP resend requests. Please wait before trying again.' },
+});
+
 router.post('/track', trackLimiter, trackOrderPublic);
 router.post('/', optionalProtect, validate(createOrderSchema), createOrder);
-router.post('/:orderNumber/verify-fraud-otp', optionalProtect, validate(verifyFraudOtpSchema), verifyOrderFraudOtp);
-router.post('/:orderNumber/resend-fraud-otp', optionalProtect, resendOrderFraudOtp);
+router.post('/:orderNumber/verify-fraud-otp', fraudOtpVerifyLimiter, optionalProtect, validate(verifyFraudOtpSchema), verifyOrderFraudOtp);
+router.post('/:orderNumber/resend-fraud-otp', fraudOtpResendLimiter, optionalProtect, resendOrderFraudOtp);
 router.get('/my-orders', protect, getMyOrders);
 router.get('/admin/stream', protect, requireAnyPermission('orders.view'), streamAdminOrders);
 router.get('/admin/unread', protect, requireAnyPermission('orders.view'), getUnreadOrders);

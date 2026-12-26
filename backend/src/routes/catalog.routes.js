@@ -4,9 +4,12 @@ import { Category } from '../models/category.model.js';
 import { StoreConfig } from '../models/storeConfig.model.js';
 import { env } from '../config/env.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
+import { ApiError } from '../utils/ApiError.js';
 import { ApiResponse } from '../utils/ApiResponse.js';
+import { softModuleGate } from '../middlewares/moduleGate.middleware.js';
 
 const router = Router();
+router.use(softModuleGate('meta_ads_tracking', (_req, _res, next) => next(new ApiError(404, 'Catalog feed is not enabled'))));
 
 function escapeXml(value = '') {
   return String(value ?? '')

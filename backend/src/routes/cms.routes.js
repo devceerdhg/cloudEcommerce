@@ -1,4 +1,6 @@
 import { Router } from 'express';
+import rateLimit from 'express-rate-limit';
+import { createRateLimitStore } from '../config/redis.js';
 import {
   applyTemplateToPageHandler,
   createAdminPageHandler,
@@ -33,9 +35,19 @@ import {
   updateAdminTemplateHandler,
 } from '../controllers/cms.controller.js';
 import { protect, requireAnyPermission, requirePermission, requireStaff } from '../middlewares/auth.middleware.js';
+import { requireModule } from '../middlewares/moduleGate.middleware.js';
 import { publicCache } from '../utils/memoryCache.js';
 
 const router = Router();
+
+const publicFormSubmitLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 15,
+  standardHeaders: true,
+  legacyHeaders: false,
+  store: createRateLimitStore('rl:cms-form:'),
+  message: { success: false, message: 'Too many form submissions. Please try again later.' },
+});
 
 // Public Storefront CMS endpoints
 router.get('/public/bootstrap', publicCache(60), getPublicBootstrapHandler);
@@ -44,7 +56,7 @@ router.get('/public/global-kit', publicCache(60), getPublicGlobalKitHandler);
 router.get('/public/pages/:slug', publicCache(60), getPublicPageHandler);
 router.get('/public/posts', publicCache(60), listPublicPostsHandler);
 router.get('/public/posts/:slug', publicCache(60), getPublicPostHandler);
-router.post('/public/forms/submit', submitPublicFormHandler);
+router.post('/public/forms/submit', publicFormSubmitLimiter, submitPublicFormHandler);
 
 // Admin CMS endpoints
 router.use(protect, requireStaff);
@@ -77,7 +89,7 @@ router.get('/admin/menus', requirePermission('menus.manage'), listAdminMenusHand
 router.put('/admin/menus/:location', requirePermission('menus.manage'), saveAdminMenuHandler);
 router.delete('/admin/menus/:location', requirePermission('menus.manage'), deleteAdminMenuHandler);
 
-router.post('/admin/ai/generate-page', requireAnyPermission('pages.manage', 'themes.customize_builder'), generateBuilderPageAiHandler);
-router.post('/admin/ai/edit-element', requireAnyPermission('pages.manage', 'themes.customize_builder'), editBuilderElementAiHandler);
+router.post('/admin/ai/generate-page', requireModule('ai_cloner'), requireAnyPermission('pages.manage', 'themes.customize_builder'), generateBuilderPageAiHandler);
+router.post('/admin/ai/edit-element', requireModule('ai_cloner'), requireAnyPermission('pages.manage', 'themes.customize_builder'), editBuilderElementAiHandler);
 
 export default router;

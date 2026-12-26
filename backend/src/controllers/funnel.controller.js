@@ -17,6 +17,7 @@ import { publishOrderCreated } from '../services/orderEvents.service.js';
 import { dispatchAutomatedOrderNotifications } from '../services/omnichannel.service.js';
 import { markAbandonedAsRecovered } from '../services/abandonedCart.service.js';
 import { evaluateOrderFraud } from '../services/fraud.service.js';
+import { isModuleEnabled } from '../services/hubLicense.service.js';
 import {
   editRawHtmlWithAi,
   generateFunnelFromReference,
@@ -297,7 +298,12 @@ export const placeFunnelOrder = asyncHandler(async (req, res) => {
         ? 'Dhaka'
         : shippingAddress?.city?.trim() || 'Dhaka';
 
-  if (bodyCouponCode && funnel.checkout?.allowCoupon !== false) {
+  const [campaignsEnabled, fraudEnabled] = await Promise.all([
+    isModuleEnabled('campaigns_coupons'),
+    isModuleEnabled('fraud_shield'),
+  ]);
+
+  if (campaignsEnabled && bodyCouponCode && funnel.checkout?.allowCoupon !== false) {
     const evalItems = orderItems.map((oi) => ({
       product: productMap.get(String(oi.product)) || oi.product,
       quantity: oi.quantity,
@@ -346,16 +352,27 @@ export const placeFunnelOrder = asyncHandler(async (req, res) => {
     bodyAttribution && typeof bodyAttribution === 'object' ? bodyAttribution : {};
 
   // Enforce Fraud Detection & velocity rules (Phone / IP / Device / Cookie limits, blocklists, VPN/Incognito)
-  const fraudEval = await evaluateOrderFraud({
-    shippingAddress,
-    paymentMethod,
-    totalAmount,
-    clientIp,
-    userAgent,
-    fraudSignals: req.body?.fraudSignals || {},
-    cookieId: fraudCookieId,
-    headers: req.headers,
-  });
+  const fraudEval = fraudEnabled
+    ? await evaluateOrderFraud({
+        shippingAddress,
+        paymentMethod,
+        totalAmount,
+        clientIp,
+        userAgent,
+        fraudSignals: req.body?.fraudSignals || {},
+        cookieId: fraudCookieId,
+        headers: req.headers,
+      })
+    : {
+        score: 0,
+        level: 'LOW',
+        status: 'CLEARED',
+        reasons: [],
+        signals: {},
+        hardBlock: false,
+        otpRequired: false,
+        config: { otpExpiryMinutes: 10 },
+      };
 
   if (fraudEval?.hardBlock) {
     throw new ApiError(

@@ -24,6 +24,7 @@ import {
 import { getAdminAnalytics, getGeoDeviceAnalytics } from '../controllers/analytics.controller.js';
 import { getWebStats } from '../controllers/webStats.controller.js';
 import { protect, requireAnyPermission, requireStaff } from '../middlewares/auth.middleware.js';
+import { requireModule } from '../middlewares/moduleGate.middleware.js';
 
 const router = Router();
 
@@ -39,17 +40,17 @@ router.get('/categories', requireAnyPermission('products.view', 'categories.mana
 router.get('/users', requireAnyPermission('customers.view', 'customers.edit'), getAdminUsers);
 router.patch('/users/:id', requireAnyPermission('customers.status_manage', 'customers.edit', 'customers.manage'), updateAdminUser);
 router.get('/reviews', requireAnyPermission('reviews.view', 'reviews.moderate', 'reviews.manage'), getAdminReviews);
-router.post('/wp-sync/preview', requireAnyPermission('products.bulk_import_export', 'products.edit'), previewWpSync);
-router.post('/wp-sync/all-product-ids', requireAnyPermission('products.bulk_import_export', 'products.edit'), getAllWpProductIds);
-router.post('/wp-sync/import', requireAnyPermission('products.bulk_import_export', 'products.edit'), importWpSelected);
-router.post('/wp-sync/orders/preview', requireAnyPermission('orders.view', 'products.bulk_import_export'), previewWpOrders);
-router.post('/wp-sync/orders/all-ids', requireAnyPermission('orders.view', 'products.bulk_import_export'), getAllWpOrderIds);
-router.post('/wp-sync/orders/import', requireAnyPermission('orders.create_manual', 'orders.edit'), importWpOrders);
-router.post('/wp-sync/orders/import-page', requireAnyPermission('orders.create_manual', 'orders.edit'), importWpOrdersPage);
+router.post('/wp-sync/preview', requireModule('wp_sync'), requireAnyPermission('products.bulk_import_export', 'products.edit'), previewWpSync);
+router.post('/wp-sync/all-product-ids', requireModule('wp_sync'), requireAnyPermission('products.bulk_import_export', 'products.edit'), getAllWpProductIds);
+router.post('/wp-sync/import', requireModule('wp_sync'), requireAnyPermission('products.bulk_import_export', 'products.edit'), importWpSelected);
+router.post('/wp-sync/orders/preview', requireModule('wp_sync'), requireAnyPermission('orders.view', 'products.bulk_import_export'), previewWpOrders);
+router.post('/wp-sync/orders/all-ids', requireModule('wp_sync'), requireAnyPermission('orders.view', 'products.bulk_import_export'), getAllWpOrderIds);
+router.post('/wp-sync/orders/import', requireModule('wp_sync'), requireAnyPermission('orders.create_manual', 'orders.edit'), importWpOrders);
+router.post('/wp-sync/orders/import-page', requireModule('wp_sync'), requireAnyPermission('orders.create_manual', 'orders.edit'), importWpOrdersPage);
 
-router.get('/fraud/alerts', requireAnyPermission('fraud.check_score', 'returns.view', 'orders.view'), getFraudAlerts);
-router.patch('/fraud/alerts/:orderId', requireAnyPermission('fraud.blocklist_manage', 'orders.status_confirm', 'orders.status'), resolveFraudAlert);
-router.get('/fraud/config', requireAnyPermission('fraud.rules_config', 'fraud.check_score', 'orders.view'), getAdminFraudConfig);
-router.put('/fraud/config', requireAnyPermission('fraud.rules_config', 'settings.manage'), updateAdminFraudConfig);
+router.get('/fraud/alerts', requireModule('fraud_shield'), requireAnyPermission('fraud.check_score', 'returns.view', 'orders.view'), getFraudAlerts);
+router.patch('/fraud/alerts/:orderId', requireModule('fraud_shield'), requireAnyPermission('fraud.blocklist_manage', 'orders.status_confirm', 'orders.status'), resolveFraudAlert);
+router.get('/fraud/config', requireModule('fraud_shield'), requireAnyPermission('fraud.rules_config', 'fraud.check_score', 'orders.view'), getAdminFraudConfig);
+router.put('/fraud/config', requireModule('fraud_shield'), requireAnyPermission('fraud.rules_config', 'settings.manage'), updateAdminFraudConfig);
 
 export default router;

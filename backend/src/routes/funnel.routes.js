@@ -21,6 +21,8 @@ import {
   requirePermission,
   requireStaff,
 } from '../middlewares/auth.middleware.js';
+import { requireModule, softModuleGate } from '../middlewares/moduleGate.middleware.js';
+import { ApiError } from '../utils/ApiError.js';
 import { uploadMemory } from '../middlewares/upload.middleware.js';
 import { validate } from '../middlewares/validate.middleware.js';
 import {
@@ -37,14 +39,26 @@ const aiCloneUpload = uploadMemory.fields([
   { name: 'screenshots', maxCount: 4 },
 ]);
 
-// Public standalone funnel endpoints
-router.get('/slug/:slug', optionalProtect, getFunnelBySlug);
-router.post('/slug/:slug/order', optionalProtect, validate(createFunnelOrderSchema), placeFunnelOrder);
+// Public standalone funnel endpoints (clean 404 when funnels module disabled)
+router.get(
+  '/slug/:slug',
+  softModuleGate('funnels', (_req, _res, next) => next(new ApiError(404, 'Page not found'))),
+  optionalProtect,
+  getFunnelBySlug
+);
+router.post(
+  '/slug/:slug/order',
+  softModuleGate('funnels', (_req, _res, next) => next(new ApiError(404, 'Page not found'))),
+  optionalProtect,
+  validate(createFunnelOrderSchema),
+  placeFunnelOrder
+);
 
-// Shared AI Page & Funnel Cloner endpoints (accessible to both Funnel & CMS Page managers)
+// Shared AI Page & Funnel Cloner endpoints (gated by PRO ai_cloner module)
 router.post(
   '/admin/ai-clone/start',
   protect,
+  requireModule('ai_cloner'),
   requireAnyPermission('funnels.ai_cloner', 'pages.manage'),
   aiCloneUpload,
   startAiCloneFunnelJob
@@ -52,12 +66,14 @@ router.post(
 router.get(
   '/admin/ai-clone/jobs/:jobId',
   protect,
+  requireModule('ai_cloner'),
   requireAnyPermission('funnels.ai_cloner', 'pages.manage'),
   getAiCloneFunnelJobStatus
 );
 router.post(
   '/admin/ai-clone',
   protect,
+  requireModule('ai_cloner'),
   requireAnyPermission('funnels.ai_cloner', 'pages.manage'),
   aiCloneUpload,
   aiCloneFunnel
@@ -65,12 +81,13 @@ router.post(
 router.post(
   '/admin/ai-edit-html',
   protect,
+  requireModule('ai_cloner'),
   requireAnyPermission('funnels.ai_cloner', 'pages.manage'),
   aiEditRawHtml
 );
 
 // Admin funnel builder endpoints
-router.use(protect, requireStaff);
+router.use(protect, requireStaff, requireModule('funnels'));
 router.get('/admin', requirePermission('funnels.view'), getAdminFunnels);
 router.post('/admin', requirePermission('funnels.create_edit'), validate(createFunnelSchema), createFunnel);
 router.get('/admin/:id', requirePermission('funnels.view'), getAdminFunnelById);

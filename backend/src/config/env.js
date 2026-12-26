@@ -63,6 +63,14 @@ const envSchema = z.object({
   GITHUB_REPO: z.string().default(''),
   GITHUB_TOKEN: z.string().default(''),
   PM2_APP_NAME: z.string().default(''),
+
+  // Cloud E Hub License & Marketplace Bridge
+  DEPLOYMENT_MODE: z.enum(['SAAS_MANAGED', 'SELF_HOSTED']).default('SELF_HOSTED'),
+  SITE_ID: z.string().default(''),
+  LICENSE_KEY: z.string().default(''),
+  HUB_PORTAL_URL: z.string().default('https://ecom.cloudetech.org'),
+  HUB_PUBLIC_KEY: z.string().default(''),
+  THEME_PORTAL_URL: z.string().default(''),
 });
 
 const parsed = envSchema.safeParse(process.env);
@@ -133,4 +141,10 @@ export const env = {
   githubRepo: raw.GITHUB_REPO,
   githubToken: raw.GITHUB_TOKEN,
   pm2AppName: raw.PM2_APP_NAME,
+  deploymentMode: raw.DEPLOYMENT_MODE,
+  siteId: raw.SITE_ID,
+  licenseKey: raw.LICENSE_KEY,
+  hubPortalUrl: raw.HUB_PORTAL_URL.replace(/\/+$/, ''),
+  hubPublicKey: raw.HUB_PUBLIC_KEY,
+  themePortalUrl: raw.THEME_PORTAL_URL.replace(/\/+$/, ''),
 };

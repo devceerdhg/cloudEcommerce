@@ -6,6 +6,7 @@ import { GiftCard } from '../models/giftCard.model.js';
 import { LoyaltyTransaction } from '../models/loyaltyTransaction.model.js';
 import { User } from '../models/user.model.js';
 import { protect, requireAnyPermission } from '../middlewares/auth.middleware.js';
+import { requireModule, softModuleGate } from '../middlewares/moduleGate.middleware.js';
 import { validate } from '../middlewares/validate.middleware.js';
 import { logActivity } from '../services/audit.service.js';
 import {
@@ -32,6 +33,16 @@ const cardCheckLimiter = rateLimit({
 router.get(
   '/me',
   protect,
+  softModuleGate('campaigns_coupons', (_req, res) =>
+    res.status(200).json(
+      new ApiResponse(200, {
+        loyaltyPoints: 0,
+        storeCredit: 0,
+        rules: { pointsPer100Bdt: 0, bdtPerPoint: 0 },
+        transactions: [],
+      })
+    )
+  ),
   asyncHandler(async (req, res) => {
     const [user, transactions] = await Promise.all([
       User.findById(req.user._id).select('loyaltyPoints storeCredit').lean(),
@@ -48,6 +59,8 @@ router.get(
     );
   })
 );
+
+router.use(requireModule('campaigns_coupons'));
 
 router.post(
   '/gift-cards/check',
