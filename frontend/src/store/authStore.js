@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { authApi } from '../api/auth.api';
 
 const SESSION_HINT_KEY = 'maison_has_session';
+const SSO_HINT_COOKIE = 'maison_sso_hint=';
 
 const readSessionHint = () => {
   try {
@@ -19,13 +20,31 @@ const writeSessionHint = (val) => {
   }
 };
 
+const clearSsoHintCookie = () => {
+  try {
+    if (typeof document !== 'undefined' && document.cookie.includes(SSO_HINT_COOKIE)) {
+      document.cookie = 'maison_sso_hint=; Max-Age=0; path=/';
+    }
+  } catch {
+    // ignore cookie errors
+  }
+};
+
+const shouldForceSessionCheck = () => {
+  if (typeof window === 'undefined') return false;
+  if (window.location.pathname.startsWith('/admin')) return true;
+  if (typeof document !== 'undefined' && document.cookie.includes(SSO_HINT_COOKIE)) return true;
+  return false;
+};
+
 export const useAuthStore = create((set) => ({
   user: null,
   isAuthenticated: false,
-  isInitializing: readSessionHint() !== '0',
+  isInitializing: shouldForceSessionCheck() || readSessionHint() !== '0',
 
   setUser: (user) => {
     writeSessionHint(user ? '1' : '0');
+    clearSsoHintCookie();
     set({
       user,
       isAuthenticated: Boolean(user),
@@ -34,14 +53,16 @@ export const useAuthStore = create((set) => ({
   },
 
   fetchCurrentUser: async () => {
-    // Avoid firing 2 sequential 401 requests (/auth/me -> /auth/refresh-token) on repeat guest visits.
-    if (readSessionHint() === '0') {
+    // Avoid firing 2 sequential 401 requests (/auth/me -> /auth/refresh-token) on repeat guest visits,
+    // while always verifying HTTP-only session cookies on /admin or after Cloud E Hub SSO handoff.
+    if (readSessionHint() === '0' && !shouldForceSessionCheck()) {
       set({ user: null, isAuthenticated: false, isInitializing: false });
       return;
     }
     try {
       const data = await authApi.getMe();
       writeSessionHint('1');
+      clearSsoHintCookie();
       set({
         user: data.user,
         isAuthenticated: true,
@@ -49,6 +70,7 @@ export const useAuthStore = create((set) => ({
       });
     } catch {
       writeSessionHint('0');
+      clearSsoHintCookie();
       set({
         user: null,
         isAuthenticated: false,

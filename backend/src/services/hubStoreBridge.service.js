@@ -1,5 +1,6 @@
 import crypto from 'crypto';
 import { env } from '../config/env.js';
+import { getRedis } from '../config/redis.js';
 import { Order } from '../models/order.model.js';
 import { Product } from '../models/product.model.js';
 import { StoreConfig } from '../models/storeConfig.model.js';
@@ -9,9 +10,9 @@ import { getStoreDomain, verifyHubToken } from './hubLicense.service.js';
 import { isS3Enabled, listObjects } from './storage.service.js';
 import { ApiError } from '../utils/ApiError.js';
 
-// Single-use SSO nonce replay protection (auto-pruned after 5 minutes)
+// Single-use SSO nonce replay protection (atomic across PM2 cluster workers via Redis when available + memory map)
 const usedSsoNonces = new Map();
-function consumeSsoNonce(jti) {
+async function consumeSsoNonce(jti) {
   const now = Date.now();
   for (const [k, exp] of usedSsoNonces.entries()) {
     if (exp < now) usedSsoNonces.delete(k);
@@ -19,6 +20,17 @@ function consumeSsoNonce(jti) {
   const key = String(jti || '').trim();
   if (!key || key.length < 12) return false;
   if (usedSsoNonces.has(key)) return false;
+
+  const redis = getRedis();
+  if (redis) {
+    try {
+      const ok = await redis.set(`ces:sso:jti:${key}`, '1', 'EX', 300, 'NX');
+      if (!ok) return false;
+    } catch {
+      // fall back to in-memory map if Redis is transiently unreachable
+    }
+  }
+
   usedSsoNonces.set(key, now + 5 * 60 * 1000);
   return true;
 }
@@ -84,7 +96,7 @@ export async function verifyHubSsoAndFindAdmin(token) {
   if (!decoded.exp || Number(decoded.exp) * 1000 < Date.now()) {
     throw new ApiError(401, 'SSO link expired. Please click Admin Login again from Cloud E Hub.');
   }
-  if (!consumeSsoNonce(decoded.jti)) {
+  if (!(await consumeSsoNonce(decoded.jti))) {
     throw new ApiError(401, 'SSO link already used. Please click Admin Login again.');
   }
 

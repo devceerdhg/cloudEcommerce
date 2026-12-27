@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -20,6 +20,17 @@ export function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const setUser = useAuthStore((s) => s.setUser);
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const currentUser = useAuthStore((s) => s.user);
+
+  useEffect(() => {
+    if (isAuthenticated && currentUser) {
+      const dest =
+        location.state?.from?.pathname ||
+        (currentUser.role === 'ADMIN' || currentUser.role === 'STAFF' ? '/admin' : '/account');
+      navigate(dest, { replace: true });
+    }
+  }, [isAuthenticated, currentUser, location.state, navigate]);
   const activeTheme = useAdminMockStore((s) => s.siteThemeConfig?.activeTheme || 'default');
   const def = useAdminMockStore((s) => s.siteThemeConfig?.default) || DEFAULT_ROSE_CONFIG;
   const meta = getThemePageMeta(activeTheme);
