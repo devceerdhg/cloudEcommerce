@@ -46,11 +46,17 @@ router.post(
   })
 );
 
-// Zero-password Super Admin SSO login from Cloud E Hub (60s single-use Ed25519 signed token)
-router.get(
+// Zero-password Super Admin SSO login from Cloud E Hub (POST body only — zero token in URL, 45s single-use Ed25519 token)
+router.post(
   '/hub/sso',
+  hubWebhookLimiter,
   asyncHandler(async (req, res) => {
-    const { adminUser, decoded } = await verifyHubSsoAndFindAdmin(req.query.token);
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+    res.setHeader('Pragma', 'no-cache');
+    res.setHeader('Referrer-Policy', 'no-referrer');
+
+    const token = String(req.body?.token || '').trim();
+    const { adminUser, decoded } = await verifyHubSsoAndFindAdmin(token);
     await setSessionCookies(res, adminUser);
     adminUser.lastLoginAt = new Date();
     await adminUser.save({ validateBeforeSave: false });
@@ -63,8 +69,9 @@ router.get(
       entityLabel: adminUser.email,
       summary: `Super Admin SSO login via Cloud E Hub (${decoded.actorEmail || 'hub-admin'})`,
     });
-    const nextPath = String(req.query.next || '/admin').startsWith('/admin') ? String(req.query.next) : '/admin';
-    return res.redirect(302, nextPath);
+    const rawNext = String(req.body?.next || '/admin').trim();
+    const nextPath = rawNext.startsWith('/admin') ? rawNext : '/admin';
+    return res.redirect(303, nextPath);
   })
 );
 

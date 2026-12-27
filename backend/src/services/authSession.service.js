@@ -31,6 +31,7 @@ export const getCookieOptions = (maxAgeMs) => ({
   secure: env.nodeEnv === 'production',
   sameSite: env.cookieSameSite,
   maxAge: maxAgeMs,
+  path: '/',
 });
 
 export const clearAuthCookies = (res) => {
@@ -38,11 +39,12 @@ export const clearAuthCookies = (res) => {
     httpOnly: true,
     secure: env.nodeEnv === 'production',
     sameSite: env.cookieSameSite,
+    path: '/',
   };
   res.clearCookie('accessToken', opts);
   res.clearCookie('refreshToken', opts);
   if (env.nodeEnv === 'production' && env.cookieSameSite !== 'none') {
-    const legacyOpts = { httpOnly: true, secure: true, sameSite: 'none' };
+    const legacyOpts = { httpOnly: true, secure: true, sameSite: 'none', path: '/' };
     res.clearCookie('accessToken', legacyOpts);
     res.clearCookie('refreshToken', legacyOpts);
   }

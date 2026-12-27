@@ -10,6 +10,7 @@ const EXEMPT_PREFIXES = [
   '/api/v1/inbox/webhooks/',
   '/api/v1/couriers/webhook',
   '/api/v1/admin/modules/hub/webhook',
+  '/api/v1/admin/modules/hub/sso',
 ];
 
 function extractOrigin(rawUrl) {
