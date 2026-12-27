@@ -130,14 +130,32 @@ export async function verifyHubDataRequest({ licenseKeyHeader, hubToken }) {
   return decoded;
 }
 
+const DHAKA_TZ = 'Asia/Dhaka';
+const DHAKA_OFFSET_MS = 6 * 3600 * 1000;
+
+function toDhakaDateKey(dateInput = new Date()) {
+  const d = new Date(dateInput);
+  if (Number.isNaN(d.getTime())) return '';
+  return new Date(d.getTime() + DHAKA_OFFSET_MS).toISOString().slice(0, 10);
+}
+
+function dhakaStartOfDayUtc(dateKey) {
+  return new Date(`${dateKey}T00:00:00.000+06:00`);
+}
+
+function dhakaEndOfDayUtc(dateKey) {
+  return new Date(`${dateKey}T23:59:59.999+06:00`);
+}
+
 function parseFilterWindow(query = {}) {
   const now = new Date();
-  const rawFrom = String(query.from || '').trim();
-  const rawTo = String(query.to || '').trim();
+  const todayKey = toDhakaDateKey(now);
+  const rawFrom = String(query.from || '').trim().slice(0, 10);
+  const rawTo = String(query.to || '').trim().slice(0, 10);
 
   if (rawFrom || rawTo) {
-    const start = rawFrom ? new Date(`${rawFrom}T00:00:00.000Z`) : null;
-    const end = rawTo ? new Date(`${rawTo}T23:59:59.999Z`) : now;
+    const start = /^\d{4}-\d{2}-\d{2}$/.test(rawFrom) ? dhakaStartOfDayUtc(rawFrom) : null;
+    const end = /^\d{4}-\d{2}-\d{2}$/.test(rawTo) ? dhakaEndOfDayUtc(rawTo) : now;
     if (start && !Number.isNaN(start.getTime()) && !Number.isNaN(end.getTime()) && end >= start) {
       const span = Math.max(86_400_000, end.getTime() - start.getTime());
       return {
@@ -155,22 +173,25 @@ function parseFilterWindow(query = {}) {
     return { start: null, end: now, prevStart: null, prevEnd: null, label: 'all' };
   }
   if (r === 'today') {
-    const s = new Date(now);
-    s.setHours(0, 0, 0, 0);
+    const s = dhakaStartOfDayUtc(todayKey);
+    const e = dhakaEndOfDayUtc(todayKey);
     const ps = new Date(s.getTime() - 86_400_000);
-    return { start: s, end: now, prevStart: ps, prevEnd: new Date(s.getTime() - 1), label: 'today' };
+    return { start: s, end: e, prevStart: ps, prevEnd: new Date(s.getTime() - 1), label: 'today' };
   }
   if (r === 'yesterday') {
-    const e = new Date(now);
-    e.setHours(0, 0, 0, 0);
-    const s = new Date(e.getTime() - 86_400_000);
+    const yKey = toDhakaDateKey(new Date(now.getTime() - 86_400_000));
+    const s = dhakaStartOfDayUtc(yKey);
+    const e = dhakaEndOfDayUtc(yKey);
     const ps = new Date(s.getTime() - 86_400_000);
-    return { start: s, end: new Date(e.getTime() - 1), prevStart: ps, prevEnd: new Date(s.getTime() - 1), label: 'yesterday' };
+    return { start: s, end: e, prevStart: ps, prevEnd: new Date(s.getTime() - 1), label: 'yesterday' };
   }
 
   const days = r === '7d' ? 7 : r === '90d' ? 90 : r === '24h' ? 1 : 30;
   const span = days * 86_400_000;
-  const start = new Date(now.getTime() - span);
+  const start =
+    days === 1
+      ? new Date(now.getTime() - span)
+      : dhakaStartOfDayUtc(toDhakaDateKey(new Date(now.getTime() - (days - 1) * 86_400_000)));
   return {
     start,
     end: now,
@@ -330,7 +351,7 @@ export async function fetchHubStoreData(section, query = {}) {
         ...(Object.keys(validOrderMatch).length ? [{ $match: validOrderMatch }] : []),
         {
           $group: {
-            _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt' } },
+            _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt', timezone: DHAKA_TZ } },
             orders: { $sum: 1 },
             revenue: { $sum: '$totalAmount' },
           },
@@ -443,10 +464,10 @@ export async function fetchHubStoreData(section, query = {}) {
     const filter = {};
     const status = String(query.status || '').trim().toUpperCase();
     const paymentStatus = String(query.paymentStatus || '').trim().toUpperCase();
-    const start = rangeStartDate(query.range || 'all');
+    const win = parseFilterWindow({ ...query, range: query.range || 'all' });
     if (status) filter.orderStatus = status;
     if (paymentStatus) filter.paymentStatus = paymentStatus;
-    if (start) filter.createdAt = { $gte: start };
+    if (win.start) filter.createdAt = { $gte: win.start, $lte: win.end };
     if (search) {
       const rx = { $regex: escapeRegex(search), $options: 'i' };
       filter.$or = [
@@ -613,7 +634,7 @@ export async function fetchHubStoreData(section, query = {}) {
       cacheHits += b.cacheHits || 0;
       cacheMisses += b.cacheMisses || 0;
 
-      const day = new Date(b.bucket).toISOString().slice(0, 10);
+      const day = toDhakaDateKey(b.bucket);
       const prev = dailyMap.get(day) || { date: day, visits: 0, requests: 0 };
       prev.visits += b.visits || 0;
       prev.requests += b.requests || 0;
