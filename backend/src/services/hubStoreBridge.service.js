@@ -130,6 +130,61 @@ export async function verifyHubDataRequest({ licenseKeyHeader, hubToken }) {
   return decoded;
 }
 
+function parseFilterWindow(query = {}) {
+  const now = new Date();
+  const rawFrom = String(query.from || '').trim();
+  const rawTo = String(query.to || '').trim();
+
+  if (rawFrom || rawTo) {
+    const start = rawFrom ? new Date(`${rawFrom}T00:00:00.000Z`) : null;
+    const end = rawTo ? new Date(`${rawTo}T23:59:59.999Z`) : now;
+    if (start && !Number.isNaN(start.getTime()) && !Number.isNaN(end.getTime()) && end >= start) {
+      const span = Math.max(86_400_000, end.getTime() - start.getTime());
+      return {
+        start,
+        end,
+        prevStart: new Date(start.getTime() - span),
+        prevEnd: new Date(start.getTime() - 1),
+        label: 'custom',
+      };
+    }
+  }
+
+  const r = String(query.range || '30d').toLowerCase();
+  if (r === 'all') {
+    return { start: null, end: now, prevStart: null, prevEnd: null, label: 'all' };
+  }
+  if (r === 'today') {
+    const s = new Date(now);
+    s.setHours(0, 0, 0, 0);
+    const ps = new Date(s.getTime() - 86_400_000);
+    return { start: s, end: now, prevStart: ps, prevEnd: new Date(s.getTime() - 1), label: 'today' };
+  }
+  if (r === 'yesterday') {
+    const e = new Date(now);
+    e.setHours(0, 0, 0, 0);
+    const s = new Date(e.getTime() - 86_400_000);
+    const ps = new Date(s.getTime() - 86_400_000);
+    return { start: s, end: new Date(e.getTime() - 1), prevStart: ps, prevEnd: new Date(s.getTime() - 1), label: 'yesterday' };
+  }
+
+  const days = r === '7d' ? 7 : r === '90d' ? 90 : r === '24h' ? 1 : 30;
+  const span = days * 86_400_000;
+  const start = new Date(now.getTime() - span);
+  return {
+    start,
+    end: now,
+    prevStart: new Date(start.getTime() - span),
+    prevEnd: new Date(start.getTime() - 1),
+    label: r,
+  };
+}
+
+function pctChange(curr = 0, prev = 0) {
+  if (!prev) return curr > 0 ? 100 : 0;
+  return Math.round(((curr - prev) / prev) * 100);
+}
+
 /**
  * Serves read-only live store database insights for Cloud E Hub.
  */
@@ -141,50 +196,138 @@ export async function fetchHubStoreData(section, query = {}) {
   const search = String(query.search || '').trim().slice(0, 80);
 
   if (sec === 'summary') {
-    const now = new Date();
-    const start30d = new Date(now.getTime() - 30 * 86_400_000);
-    const start7d = new Date(now.getTime() - 7 * 86_400_000);
+    const win = parseFilterWindow(query);
+    const statusFilter = String(query.status || '').trim().toUpperCase();
+    const orderMatch = {};
+    if (win.start) orderMatch.createdAt = { $gte: win.start, $lte: win.end };
+    if (statusFilter) orderMatch.orderStatus = statusFilter;
+
+    const validOrderMatch = statusFilter
+      ? { ...orderMatch }
+      : { ...orderMatch, orderStatus: { $ne: 'CANCELLED' } };
+
+    const prevMatch = win.prevStart
+      ? {
+          createdAt: { $gte: win.prevStart, $lte: win.prevEnd },
+          ...(statusFilter ? { orderStatus: statusFilter } : { orderStatus: { $ne: 'CANCELLED' } }),
+        }
+      : null;
+
+    const visitMatch = win.start ? { bucket: { $gte: win.start, $lte: win.end } } : {};
+    const newUsersMatch = win.start ? { role: 'CUSTOMER', createdAt: { $gte: win.start, $lte: win.end } } : { role: 'CUSTOMER' };
 
     const [
       totalOrders,
       orderStatusAgg,
       salesAgg,
-      sales30dAgg,
+      prevSalesAgg,
+      paymentMethodAgg,
+      paymentStatusAgg,
+      topProductsAgg,
+      topCitiesAgg,
+      repeatAgg,
       totalProducts,
       activeProducts,
+      lowStockProducts,
       outOfStockProducts,
       totalCustomers,
-      guestCustomerPhones,
-      visits7dAgg,
-      visits30dAgg,
+      newCustomersInPeriod,
+      visitsAgg,
       dailySalesAgg,
       mediaFiles,
     ] = await Promise.all([
-      Order.countDocuments(),
-      Order.aggregate([{ $group: { _id: '$orderStatus', count: { $sum: 1 } } }]),
+      Order.countDocuments(orderMatch),
       Order.aggregate([
-        { $match: { orderStatus: { $ne: 'CANCELLED' } } },
-        { $group: { _id: null, revenue: { $sum: '$totalAmount' }, count: { $sum: 1 } } },
+        ...(Object.keys(orderMatch).length ? [{ $match: orderMatch }] : []),
+        { $group: { _id: '$orderStatus', count: { $sum: 1 }, revenue: { $sum: '$totalAmount' } } },
       ]),
       Order.aggregate([
-        { $match: { createdAt: { $gte: start30d }, orderStatus: { $ne: 'CANCELLED' } } },
-        { $group: { _id: null, revenue: { $sum: '$totalAmount' }, count: { $sum: 1 } } },
+        ...(Object.keys(validOrderMatch).length ? [{ $match: validOrderMatch }] : []),
+        {
+          $group: {
+            _id: null,
+            revenue: { $sum: '$totalAmount' },
+            subtotal: { $sum: '$subtotal' },
+            shipping: { $sum: '$shippingFee' },
+            discount: { $sum: { $ifNull: ['$discountAmount', 0] } },
+            count: { $sum: 1 },
+            units: { $sum: { $sum: '$items.quantity' } },
+          },
+        },
+      ]),
+      prevMatch
+        ? Order.aggregate([
+            { $match: prevMatch },
+            { $group: { _id: null, revenue: { $sum: '$totalAmount' }, count: { $sum: 1 } } },
+          ])
+        : Promise.resolve([]),
+      Order.aggregate([
+        ...(Object.keys(validOrderMatch).length ? [{ $match: validOrderMatch }] : []),
+        { $group: { _id: '$paymentMethod', count: { $sum: 1 }, revenue: { $sum: '$totalAmount' } } },
+        { $sort: { revenue: -1 } },
+      ]),
+      Order.aggregate([
+        ...(Object.keys(validOrderMatch).length ? [{ $match: validOrderMatch }] : []),
+        { $group: { _id: '$paymentStatus', count: { $sum: 1 }, revenue: { $sum: '$totalAmount' } } },
+      ]),
+      Order.aggregate([
+        ...(Object.keys(validOrderMatch).length ? [{ $match: validOrderMatch }] : []),
+        { $unwind: '$items' },
+        {
+          $group: {
+            _id: '$items.titleSnapshot',
+            qty: { $sum: '$items.quantity' },
+            revenue: { $sum: '$items.lineTotal' },
+            image: { $first: '$items.imageSnapshot' },
+          },
+        },
+        { $sort: { revenue: -1 } },
+        { $limit: 5 },
+      ]),
+      Order.aggregate([
+        ...(Object.keys(validOrderMatch).length ? [{ $match: validOrderMatch }] : []),
+        {
+          $group: {
+            _id: { $cond: [{ $gt: [{ $strLenCP: { $ifNull: ['$shippingAddress.city', ''] } }, 0] }, '$shippingAddress.city', 'Unspecified'] },
+            orders: { $sum: 1 },
+            revenue: { $sum: '$totalAmount' },
+          },
+        },
+        { $sort: { orders: -1 } },
+        { $limit: 5 },
+      ]),
+      Order.aggregate([
+        ...(Object.keys(validOrderMatch).length ? [{ $match: validOrderMatch }] : []),
+        { $group: { _id: '$shippingAddress.phone', cnt: { $sum: 1 } } },
+        {
+          $group: {
+            _id: null,
+            uniqueBuyers: { $sum: 1 },
+            repeatBuyers: { $sum: { $cond: [{ $gt: ['$cnt', 1] }, 1, 0] } },
+          },
+        },
       ]),
       Product.countDocuments(),
       Product.countDocuments({ isActive: true }),
+      Product.countDocuments({ totalStock: { $gt: 0, $lte: 5 } }),
       Product.countDocuments({ totalStock: { $lte: 0 } }),
       User.countDocuments({ role: 'CUSTOMER' }),
-      Order.distinct('shippingAddress.phone'),
+      User.countDocuments(newUsersMatch),
       WebStatBucket.aggregate([
-        { $match: { bucket: { $gte: start7d } } },
-        { $group: { _id: null, visits: { $sum: '$visits' }, requests: { $sum: '$requests' } } },
-      ]),
-      WebStatBucket.aggregate([
-        { $match: { bucket: { $gte: start30d } } },
-        { $group: { _id: null, visits: { $sum: '$visits' }, requests: { $sum: '$requests' } } },
+        ...(Object.keys(visitMatch).length ? [{ $match: visitMatch }] : []),
+        {
+          $group: {
+            _id: null,
+            visits: { $sum: '$visits' },
+            requests: { $sum: '$requests' },
+            bytes: { $sum: '$bytes' },
+            latencySum: { $sum: '$latencySum' },
+            latencyCount: { $sum: '$latencyCount' },
+          },
+        },
       ]),
       Order.aggregate([
-        { $match: { createdAt: { $gte: start7d }, orderStatus: { $ne: 'CANCELLED' } } },
+        ...(Object.keys(validOrderMatch).length ? [{ $match: validOrderMatch }] : []),
         {
           $group: {
             _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt' } },
@@ -193,6 +336,7 @@ export async function fetchHubStoreData(section, query = {}) {
           },
         },
         { $sort: { _id: 1 } },
+        { $limit: 60 },
       ]),
       listObjects().catch(() => []),
     ]);
@@ -201,30 +345,84 @@ export async function fetchHubStoreData(section, query = {}) {
       acc[r._id || 'UNKNOWN'] = r.count;
       return acc;
     }, {});
+    const totalRevenue = Math.round(salesAgg[0]?.revenue || 0);
+    const validOrders = salesAgg[0]?.count || 0;
+    const prevRevenue = Math.round(prevSalesAgg[0]?.revenue || 0);
+    const prevOrders = prevSalesAgg[0]?.count || 0;
+    const cancelledCount = statusCounts.CANCELLED || 0;
+    const cancelRate = totalOrders > 0 ? Math.round((cancelledCount / totalOrders) * 100) : 0;
+
+    const uniqueBuyers = repeatAgg[0]?.uniqueBuyers || 0;
+    const repeatBuyers = repeatAgg[0]?.repeatBuyers || 0;
+    const repeatRate = uniqueBuyers > 0 ? Math.round((repeatBuyers / uniqueBuyers) * 100) : 0;
+
+    const visits = visitsAgg[0]?.visits || 0;
+    const conversionRate = visits > 0 ? Number(((validOrders / visits) * 100).toFixed(2)) : 0;
+
+    const paidRow = paymentStatusAgg.find((r) => r._id === 'PAID');
+    const pendingPayRow = paymentStatusAgg.find((r) => r._id === 'PENDING');
     const totalMediaBytes = (mediaFiles || []).reduce((s, f) => s + (Number(f.size) || 0), 0);
 
     return {
       section: 'summary',
+      filter: {
+        range: win.label,
+        status: statusFilter,
+        from: query.from || '',
+        to: query.to || '',
+      },
       sales: {
-        totalRevenue: Math.round(salesAgg[0]?.revenue || 0),
-        validOrders: salesAgg[0]?.count || 0,
-        last30dRevenue: Math.round(sales30dAgg[0]?.revenue || 0),
-        last30dOrders: sales30dAgg[0]?.count || 0,
-        avgOrderValue: salesAgg[0]?.count ? Math.round((salesAgg[0]?.revenue || 0) / salesAgg[0].count) : 0,
-        daily7d: dailySalesAgg,
+        totalRevenue,
+        prevRevenue,
+        revenueDeltaPct: win.prevStart ? pctChange(totalRevenue, prevRevenue) : null,
+        validOrders,
+        prevOrders,
+        ordersDeltaPct: win.prevStart ? pctChange(validOrders, prevOrders) : null,
+        unitsSold: salesAgg[0]?.units || 0,
+        subtotal: Math.round(salesAgg[0]?.subtotal || 0),
+        shippingCollected: Math.round(salesAgg[0]?.shipping || 0),
+        discountGiven: Math.round(salesAgg[0]?.discount || 0),
+        paidRevenue: Math.round(paidRow?.revenue || 0),
+        pendingRevenue: Math.round(pendingPayRow?.revenue || 0),
+        avgOrderValue: validOrders ? Math.round(totalRevenue / validOrders) : 0,
+        cancelRate,
+        dailyTrend: dailySalesAgg,
       },
       orders: {
         total: totalOrders,
         statusCounts,
+        statusBreakdown: orderStatusAgg
+          .map((r) => ({ status: r._id || 'UNKNOWN', count: r.count, revenue: Math.round(r.revenue || 0) }))
+          .sort((a, b) => b.count - a.count),
       },
+      payments: paymentMethodAgg.map((r) => ({
+        method: r._id || 'OTHER',
+        count: r.count,
+        revenue: Math.round(r.revenue || 0),
+      })),
+      topProducts: topProductsAgg.map((p) => ({
+        title: p._id || 'Product',
+        qty: p.qty || 0,
+        revenue: Math.round(p.revenue || 0),
+        image: p.image || '',
+      })),
+      topCities: topCitiesAgg.map((c) => ({
+        city: c._id || 'Unspecified',
+        orders: c.orders || 0,
+        revenue: Math.round(c.revenue || 0),
+      })),
       products: {
         total: totalProducts,
         active: activeProducts,
+        lowStock: lowStockProducts,
         outOfStock: outOfStockProducts,
       },
       customers: {
         registered: totalCustomers,
-        uniqueBuyers: Array.isArray(guestCustomerPhones) ? guestCustomerPhones.filter(Boolean).length : 0,
+        newInPeriod: newCustomersInPeriod,
+        uniqueBuyers,
+        repeatBuyers,
+        repeatRate,
       },
       media: {
         count: (mediaFiles || []).length,
@@ -232,10 +430,11 @@ export async function fetchHubStoreData(section, query = {}) {
         driver: isS3Enabled() ? 's3' : 'local',
       },
       visitors: {
-        visits7d: visits7dAgg[0]?.visits || 0,
-        requests7d: visits7dAgg[0]?.requests || 0,
-        visits30d: visits30dAgg[0]?.visits || 0,
-        requests30d: visits30dAgg[0]?.requests || 0,
+        visits,
+        requests: visitsAgg[0]?.requests || 0,
+        bytes: visitsAgg[0]?.bytes || 0,
+        avgLatencyMs: visitsAgg[0]?.latencyCount ? Math.round(visitsAgg[0].latencySum / visitsAgg[0].latencyCount) : 0,
+        conversionRate,
       },
     };
   }
