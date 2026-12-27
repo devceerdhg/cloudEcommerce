@@ -394,7 +394,7 @@ export async function fetchHubStoreData(section, query = {}) {
 
     const paidRow = paymentStatusAgg.find((r) => r._id === 'PAID');
     const pendingPayRow = paymentStatusAgg.find((r) => r._id === 'PENDING');
-    const totalMediaBytes = (mediaFiles || []).reduce((s, f) => s + (Number(f.size) || 0), 0);
+    const totalMediaBytes = (mediaFiles || []).reduce((s, f) => s + (Number(f.sizeBytes ?? f.size) || 0), 0);
 
     return {
       section: 'summary',
@@ -490,7 +490,7 @@ export async function fetchHubStoreData(section, query = {}) {
       ];
     }
 
-    const [orders, total] = await Promise.all([
+    const [orders, total, statsAgg] = await Promise.all([
       Order.find(filter)
         .sort({ createdAt: -1 })
         .skip(skip)
@@ -498,10 +498,42 @@ export async function fetchHubStoreData(section, query = {}) {
         .select('orderNumber shippingAddress.fullName shippingAddress.phone shippingAddress.city items totalAmount subtotal shippingFee paymentMethod paymentStatus orderStatus createdAt')
         .lean(),
       Order.countDocuments(filter),
+      Order.aggregate([
+        ...(Object.keys(filter).length ? [{ $match: filter }] : []),
+        {
+          $group: {
+            _id: null,
+            totalValue: {
+              $sum: status
+                ? '$totalAmount'
+                : { $cond: [{ $ne: ['$orderStatus', 'CANCELLED'] }, '$totalAmount', 0] },
+            },
+            grossValue: { $sum: '$totalAmount' },
+            pendingCount: { $sum: { $cond: [{ $eq: ['$orderStatus', 'PENDING'] }, 1, 0] } },
+            confirmedCount: { $sum: { $cond: [{ $eq: ['$orderStatus', 'CONFIRMED'] }, 1, 0] } },
+            shippedCount: { $sum: { $cond: [{ $eq: ['$orderStatus', 'SHIPPED'] }, 1, 0] } },
+            deliveredCount: {
+              $sum: { $cond: [{ $in: ['$orderStatus', ['DELIVERED', 'COMPLETED']] }, 1, 0] },
+            },
+            cancelledCount: { $sum: { $cond: [{ $eq: ['$orderStatus', 'CANCELLED'] }, 1, 0] } },
+          },
+        },
+      ]),
     ]);
 
+    const os = statsAgg[0] || {};
     return {
       section: 'orders',
+      stats: {
+        totalOrders: total,
+        totalValue: Math.round(os.totalValue || 0),
+        grossValue: Math.round(os.grossValue || 0),
+        pendingCount: os.pendingCount || 0,
+        confirmedCount: os.confirmedCount || 0,
+        shippedCount: os.shippedCount || 0,
+        deliveredCount: os.deliveredCount || 0,
+        cancelledCount: os.cancelledCount || 0,
+      },
       items: orders.map((o) => ({
         _id: o._id,
         orderNumber: o.orderNumber,
@@ -533,7 +565,7 @@ export async function fetchHubStoreData(section, query = {}) {
       filter.$or = [{ title: rx }, { sku: rx }, { brand: rx }, { slug: rx }];
     }
 
-    const [products, total] = await Promise.all([
+    const [products, total, prodStatsAgg] = await Promise.all([
       Product.find(filter)
         .sort({ createdAt: -1 })
         .skip(skip)
@@ -542,10 +574,38 @@ export async function fetchHubStoreData(section, query = {}) {
         .select('title slug sku brand basePrice discountPrice totalStock soldCount isActive isFeatured images category createdAt')
         .lean(),
       Product.countDocuments(filter),
+      Product.aggregate([
+        ...(Object.keys(filter).length ? [{ $match: filter }] : []),
+        {
+          $group: {
+            _id: null,
+            activeCount: { $sum: { $cond: [{ $ne: ['$isActive', false] }, 1, 0] } },
+            lowStockCount: {
+              $sum: {
+                $cond: [
+                  { $and: [{ $gt: ['$totalStock', 0] }, { $lte: ['$totalStock', 5] }] },
+                  1,
+                  0,
+                ],
+              },
+            },
+            outOfStockCount: { $sum: { $cond: [{ $lte: ['$totalStock', 0] }, 1, 0] } },
+            totalUnits: { $sum: { $ifNull: ['$totalStock', 0] } },
+          },
+        },
+      ]),
     ]);
 
+    const ps = prodStatsAgg[0] || {};
     return {
       section: 'products',
+      stats: {
+        totalProducts: total,
+        activeCount: ps.activeCount || 0,
+        lowStockCount: ps.lowStockCount || 0,
+        outOfStockCount: ps.outOfStockCount || 0,
+        totalUnits: ps.totalUnits || 0,
+      },
       items: products.map((p) => ({
         _id: p._id,
         title: p.title,
@@ -590,14 +650,33 @@ export async function fetchHubStoreData(section, query = {}) {
       {
         $facet: {
           items: [{ $skip: skip }, { $limit: limit }],
-          meta: [{ $count: 'total' }],
+          meta: [
+            {
+              $group: {
+                _id: null,
+                total: { $sum: 1 },
+                totalOrders: { $sum: '$ordersCount' },
+                totalSpent: { $sum: '$totalSpent' },
+                repeatBuyers: { $sum: { $cond: [{ $gt: ['$ordersCount', 1] }, 1, 0] } },
+              },
+            },
+          ],
         },
       },
     ]);
 
-    const total = agg[0]?.meta?.[0]?.total || 0;
+    const meta = agg[0]?.meta?.[0] || {};
+    const total = meta.total || 0;
+    const totalSpent = Math.round(meta.totalSpent || 0);
     return {
       section: 'customers',
+      stats: {
+        uniqueBuyers: total,
+        totalOrders: meta.totalOrders || 0,
+        totalSpent,
+        avgSpend: total > 0 ? Math.round(totalSpent / total) : 0,
+        repeatBuyers: meta.repeatBuyers || 0,
+      },
       items: agg[0]?.items || [],
       pagination: { page, limit, total, totalPages: Math.max(1, Math.ceil(total / limit)) },
     };
@@ -610,10 +689,19 @@ export async function fetchHubStoreData(section, query = {}) {
       ? allFiles.filter((f) => String(f.filename || f.name || f.url || '').toLowerCase().includes(lowSearch))
       : allFiles;
     const total = filtered.length;
-    const paged = filtered.slice(skip, skip + limit);
+    const totalBytes = filtered.reduce((s, f) => s + (Number(f.sizeBytes ?? f.size) || 0), 0);
+    const paged = filtered.slice(skip, skip + limit).map((f) => ({
+      ...f,
+      size: Number(f.sizeBytes ?? f.size) || 0,
+    }));
     return {
       section: 'media',
       driver: isS3Enabled() ? 's3' : 'local',
+      stats: {
+        totalFiles: total,
+        totalBytes,
+        avgFileBytes: total > 0 ? Math.round(totalBytes / total) : 0,
+      },
       items: paged,
       pagination: { page, limit, total, totalPages: Math.max(1, Math.ceil(total / limit)) },
     };
