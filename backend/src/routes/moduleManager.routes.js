@@ -3,6 +3,7 @@ import rateLimit from 'express-rate-limit';
 import { createRateLimitStore } from '../config/redis.js';
 import { authorize, protect, requireStaff } from '../middlewares/auth.middleware.js';
 import { logActivity } from '../services/audit.service.js';
+import { setSessionCookies } from '../services/authSession.service.js';
 import {
   connectHubLicense,
   disconnectHubLicense,
@@ -13,6 +14,11 @@ import {
   syncHubLicense,
   uninstallMarketplaceModule,
 } from '../services/hubLicense.service.js';
+import {
+  fetchHubStoreData,
+  verifyHubDataRequest,
+  verifyHubSsoAndFindAdmin,
+} from '../services/hubStoreBridge.service.js';
 import { ApiResponse } from '../utils/ApiResponse.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 
@@ -37,6 +43,41 @@ router.post(
       licenseKeyHeader: req.headers['x-license-key'],
     });
     return res.status(200).json(new ApiResponse(200, { status: state.status, tokenValid: state.tokenValid }, 'Entitlement updated'));
+  })
+);
+
+// Zero-password Super Admin SSO login from Cloud E Hub (60s single-use Ed25519 signed token)
+router.get(
+  '/hub/sso',
+  asyncHandler(async (req, res) => {
+    const { adminUser, decoded } = await verifyHubSsoAndFindAdmin(req.query.token);
+    await setSessionCookies(res, adminUser);
+    adminUser.lastLoginAt = new Date();
+    await adminUser.save({ validateBeforeSave: false });
+    logActivity(req, {
+      actor: { id: adminUser._id, name: adminUser.name, email: adminUser.email, role: adminUser.role },
+      action: 'hub.sso_login',
+      category: 'auth',
+      entityType: 'staff',
+      entityId: adminUser._id,
+      entityLabel: adminUser.email,
+      summary: `Super Admin SSO login via Cloud E Hub (${decoded.actorEmail || 'hub-admin'})`,
+    });
+    const nextPath = String(req.query.next || '/admin').startsWith('/admin') ? String(req.query.next) : '/admin';
+    return res.redirect(302, nextPath);
+  })
+);
+
+// Read-only live store data bridge for Cloud E Hub (authenticated via X-License-Key + Ed25519 x-hub-token)
+router.get(
+  '/hub/data/:section',
+  asyncHandler(async (req, res) => {
+    await verifyHubDataRequest({
+      licenseKeyHeader: req.headers['x-license-key'],
+      hubToken: req.headers['x-hub-token'],
+    });
+    const data = await fetchHubStoreData(req.params.section, req.query || {});
+    return res.status(200).json(new ApiResponse(200, data, 'Store data fetched'));
   })
 );
 
