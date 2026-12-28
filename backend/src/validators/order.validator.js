@@ -159,6 +159,54 @@ export const editOrderSchema = z.object({
   }),
 });
 
+export const createAdminOrderSchema = z.object({
+  body: z.object({
+    shippingAddress: z.object({
+      fullName: z.string().trim().min(2, 'Customer name is required'),
+      phone: z
+        .string()
+        .trim()
+        .min(6, 'Phone number is required')
+        .max(25, 'Phone number is too long'),
+      additionalPhone: z.string().trim().max(40).optional().default(''),
+      email: z.string().trim().email('Valid email is required').optional().or(z.literal('')),
+      street: z.string().trim().min(2, 'Street address is required'),
+      city: z.string().trim().max(80).optional().default(''),
+      postalCode: z.string().trim().max(30).optional().default(''),
+      country: z.string().trim().max(80).optional().default('Bangladesh'),
+    }),
+    items: z
+      .array(
+        z.object({
+          productId: z.string().min(1),
+          variantId: z.string().nullable().optional(),
+          quantity: z.coerce.number().int().min(1).max(999),
+          unitPrice: z.coerce.number().min(0).optional(),
+        })
+      )
+      .min(1, 'Please add at least one product'),
+    deliveryMethod: z.enum(['STANDARD', 'EXPRESS']).default('STANDARD'),
+    deliveryArea: z.enum(['DHAKA_CITY', 'OUTSIDE_DHAKA']).optional(),
+    shippingFee: z.coerce.number().min(0).optional(),
+    discountAmount: z.coerce.number().min(0).optional().default(0),
+    paymentMethod: z.enum(['COD', 'SSLCOMMERZ', 'BKASH', 'NAGAD']).default('COD'),
+    paymentStatus: z.enum(['PENDING', 'PAID', 'FAILED', 'CANCELLED', 'REFUNDED']).default('PENDING'),
+    orderStatus: z
+      .string()
+      .trim()
+      .min(2)
+      .max(40)
+      .regex(/^[A-Za-z0-9_]+$/)
+      .transform((val) => val.toUpperCase())
+      .optional()
+      .default('CONFIRMED'),
+    notes: z.string().trim().max(500).optional().default(''),
+    adminNotes: z.string().trim().max(1000).optional().default(''),
+    deductStock: z.boolean().optional().default(true),
+    notifyCustomer: z.boolean().optional().default(false),
+  }),
+});
+
 export const verifyFraudOtpSchema = z.object({
   body: z.object({
     otp: z

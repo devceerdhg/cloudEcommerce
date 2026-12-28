@@ -39,6 +39,10 @@ export const adminApi = {
     const { data } = await apiClient.patch('/orders/admin/read-all');
     return data.data;
   },
+  createOrder: async (payload) => {
+    const { data } = await apiClient.post('/orders/admin/create', payload);
+    return data.data;
+  },
   updateOrderStatus: async (orderId, payload) => {
     const { data } = await apiClient.patch(`/orders/${orderId}/status`, payload);
     return data.data;

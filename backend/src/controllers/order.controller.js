@@ -459,6 +459,232 @@ function assertFraudOtpOrderAccess(req, order) {
   }
 }
 
+export const createAdminOrder = asyncHandler(async (req, res) => {
+  const {
+    shippingAddress,
+    items = [],
+    deliveryMethod = 'STANDARD',
+    deliveryArea = null,
+    shippingFee: manualShippingFee,
+    discountAmount = 0,
+    paymentMethod = 'COD',
+    paymentStatus = 'PENDING',
+    orderStatus = 'CONFIRMED',
+    notes = '',
+    adminNotes = '',
+    deductStock = true,
+    notifyCustomer = false,
+  } = req.body;
+
+  const mergedEntries = new Map();
+  for (const rawItem of items) {
+    const normalizedVariantId = rawItem.variantId ? String(rawItem.variantId) : null;
+    const key = `${String(rawItem.productId)}::${normalizedVariantId || 'SIMPLE'}`;
+    const existing = mergedEntries.get(key);
+    if (existing) {
+      existing.quantity += Number(rawItem.quantity || 1);
+      if (rawItem.unitPrice !== undefined) {
+        existing.unitPrice = Number(rawItem.unitPrice);
+      }
+    } else {
+      mergedEntries.set(key, {
+        productId: String(rawItem.productId),
+        variantId: normalizedVariantId,
+        quantity: Math.max(1, Number(rawItem.quantity || 1)),
+        unitPrice: rawItem.unitPrice !== undefined ? Number(rawItem.unitPrice) : undefined,
+      });
+    }
+  }
+
+  const productIds = [...new Set([...mergedEntries.values()].map((e) => e.productId))];
+  const products = await Product.find({ _id: { $in: productIds } }).lean();
+  const prodMap = new Map(products.map((p) => [String(p._id), p]));
+
+  const orderItems = [];
+  const stockItems = [];
+  let subtotal = 0;
+
+  for (const entry of mergedEntries.values()) {
+    const product = prodMap.get(entry.productId);
+    if (!product) {
+      throw new ApiError(404, 'One of the selected products was not found');
+    }
+
+    let variant = null;
+    if (entry.variantId) {
+      variant = (product.variants || []).find((v) => String(v._id) === entry.variantId) || null;
+      if (!variant) {
+        throw new ApiError(400, `Selected variant not found for ${product.title}`);
+      }
+    }
+
+    const basePrice = Number(product.basePrice ?? 0);
+    const defaultPrice =
+      variant?.priceOverride !== null && variant?.priceOverride !== undefined
+        ? Number(variant.priceOverride)
+        : product.discountPrice && Number(product.discountPrice) > 0 && Number(product.discountPrice) < basePrice
+          ? Number(product.discountPrice)
+          : basePrice;
+
+    const unitPrice = Math.max(
+      0,
+      entry.unitPrice !== undefined ? Number(entry.unitPrice) : defaultPrice
+    );
+    const quantity = Math.max(1, Number(entry.quantity || 1));
+    const lineTotal = unitPrice * quantity;
+    subtotal += lineTotal;
+
+    const primaryImg =
+      variant?.imageUrl ||
+      (Array.isArray(product.images)
+        ? (product.images.find((img) => img?.isPrimary && img?.url) || product.images.find((img) => img?.url))?.url || ''
+        : '');
+
+    const variantLabel = variant
+      ? variant.attributes?.length > 0
+        ? variant.attributes.map((a) => `${a.name}: ${a.value}`).join(' · ')
+        : [variant.color, variant.size, variant.material].filter(Boolean).join(' · ') || variant.sku || ''
+      : '';
+
+    orderItems.push({
+      product: product._id,
+      variantId: variant ? variant._id : null,
+      titleSnapshot: product.title,
+      skuSnapshot: variant?.sku || product.sku || '',
+      imageSnapshot: primaryImg,
+      variantLabel,
+      unitPrice,
+      unitCostSnapshot: product.costPrice !== undefined && product.costPrice !== null ? Number(product.costPrice) : null,
+      quantity,
+      lineTotal,
+    });
+
+    if (deductStock) {
+      stockItems.push({
+        product: product._id,
+        variantId: variant ? variant._id : null,
+        quantity,
+        allowBackorder: true,
+      });
+    }
+  }
+
+  const storeConfig = await StoreConfig.findOne({ key: 'default' }).select('shippingSettings').lean();
+  const computedShipping = computeShippingFee(
+    subtotal,
+    deliveryMethod,
+    storeConfig?.shippingSettings || {},
+    deliveryArea,
+    shippingAddress?.city || ''
+  );
+  const shippingFee =
+    manualShippingFee !== undefined && manualShippingFee !== null
+      ? Math.max(0, Number(manualShippingFee))
+      : computedShipping;
+
+  const cleanDiscount = Math.max(0, Number(discountAmount || 0));
+  if (cleanDiscount > 0) {
+    assertManualDiscountWithinLimit(req.user, {
+      discountAmount: cleanDiscount,
+      subtotal,
+      shippingOverriddenToFree: manualShippingFee !== undefined && Number(manualShippingFee) === 0 && computedShipping > 0,
+    });
+  }
+
+  const totalAmount = Math.max(0, Math.round((subtotal + shippingFee - cleanDiscount) * 100) / 100);
+
+  let stockDeducted = false;
+  if (deductStock && stockItems.length > 0) {
+    try {
+      await deductStockAtomically(stockItems);
+      stockDeducted = true;
+    } catch {
+      // Allow manual admin order even if stock is low/zero when explicitly creating from admin
+      stockDeducted = false;
+    }
+  }
+
+  const orderNumber = generateOrderNumber();
+  const initialStatus = String(orderStatus || 'CONFIRMED').toUpperCase();
+  const now = new Date();
+
+  let order;
+  try {
+    order = await Order.create({
+      orderNumber,
+      user: null,
+      items: orderItems,
+      shippingAddress: {
+        fullName: shippingAddress.fullName,
+        phone: shippingAddress.phone,
+        additionalPhone: shippingAddress.additionalPhone || '',
+        email: shippingAddress.email || '',
+        street: shippingAddress.street,
+        city: shippingAddress.city || '',
+        postalCode: shippingAddress.postalCode || '',
+        country: shippingAddress.country || 'Bangladesh',
+      },
+      deliveryMethod,
+      subtotal,
+      shippingFee,
+      discountAmount: cleanDiscount,
+      totalAmount,
+      paymentMethod,
+      paymentStatus,
+      orderStatus: initialStatus,
+      deliveredAt: initialStatus === 'DELIVERED' ? now : null,
+      notes: notes || '',
+      adminNotes: adminNotes || '',
+      isReadByAdmin: true,
+      readAt: now,
+      readBy: req.user?._id || null,
+      assignedTo: req.user?._id || null,
+      statusHistory: [
+        {
+          status: initialStatus,
+          note: 'Manual order created from Admin panel',
+          by: actorSnapshot(req),
+          updatedAt: now,
+        },
+      ],
+      source: 'ADMIN_MANUAL',
+    });
+  } catch (err) {
+    if (stockDeducted) {
+      await restoreStock(stockItems).catch(() => {});
+    }
+    throw err;
+  }
+
+  const payment = await Payment.create({
+    order: order._id,
+    user: null,
+    method: paymentMethod,
+    amount: totalAmount,
+    status: paymentStatus,
+    transactionId: `MANUAL-${order.orderNumber}`,
+    paidAt: paymentStatus === 'PAID' ? now : null,
+  });
+
+  publishOrderCreated(order.toObject());
+
+  if (notifyCustomer) {
+    dispatchAutomatedOrderNotifications(order.toObject(), 'ORDER_PLACED').catch(() => {});
+  }
+
+  await logActivity(req, {
+    action: 'ORDER_CREATE_MANUAL',
+    entityType: 'ORDER',
+    entityId: order._id,
+    entityLabel: order.orderNumber,
+    summary: `Manual order ${order.orderNumber} created by ${req.user?.name || 'Admin'} (${paymentMethod}, ৳${totalAmount})`,
+  }).catch(() => {});
+
+  return res.status(201).json(
+    new ApiResponse(201, { order, payment }, 'Manual order created successfully')
+  );
+});
+
 export const verifyOrderFraudOtp = asyncHandler(async (req, res) => {
   const { orderNumber } = req.params;
   const { otp } = req.body;

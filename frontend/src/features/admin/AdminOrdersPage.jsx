@@ -32,6 +32,7 @@ import {
   CreditCard,
   Eye,
   Minus,
+  Plus,
   Wallet,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -43,6 +44,7 @@ import { DateTimeRangePicker } from './components/DateTimeRangePicker';
 import { ToolbarIconSelect } from './components/ToolbarIconSelect';
 import { OrderInspectorDrawer } from './components/OrderInspectorDrawer';
 import { EditOrderModal } from './components/EditOrderModal';
+import { CreateAdminOrderModal } from './components/CreateAdminOrderModal';
 import { CourierDispatchModal } from './components/CourierDispatchModal';
 import { OrdersColumnsModal } from './components/OrdersColumnsModal';
 import {
@@ -129,6 +131,7 @@ export function AdminOrdersPage() {
 
   const [selectedOrder, setSelectedOrder] = useState(null);
   const [editingOrder, setEditingOrder] = useState(null);
+  const [createModalOpen, setCreateModalOpen] = useState(false);
   const [selectedIds, setSelectedIds] = useState([]);
   const [bulkStatus, setBulkStatus] = useState('PROCESSING');
   const [bulkApplying, setBulkApplying] = useState(false);
@@ -516,6 +519,16 @@ export function AdminOrdersPage() {
         </div>
 
         <div className="flex shrink-0 items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setCreateModalOpen(true)}
+            title="Create Direct Order"
+            aria-label="Create Direct Order"
+            className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-indigo-600 px-3 text-xs font-bold text-white shadow-xs transition hover:bg-indigo-700"
+          >
+            <Plus className="h-4 w-4" />
+            <span className="hidden sm:inline">New Order</span>
+          </button>
           <button
             type="button"
             onClick={() => setColumnsModalOpen(true)}
@@ -1510,6 +1523,16 @@ export function AdminOrdersPage() {
             markOrderRead(deletedId);
           }
           invalidateOrders();
+        }}
+      />
+
+      <CreateAdminOrderModal
+        open={createModalOpen}
+        onClose={() => setCreateModalOpen(false)}
+        statusOptions={configuredStatuses}
+        onCreated={(created) => {
+          invalidateOrders();
+          if (created) setSelectedOrder(created);
         }}
       />
 
