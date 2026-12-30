@@ -34,20 +34,20 @@ const router = Router();
 router.use(protect, requireStaff);
 
 // Staff accounts & permissions
-router.get('/staff/meta', requireAnyPermission('staff.view', 'roles.view', 'users.manage'), getStaffMeta);
-router.get('/staff', requireAnyPermission('staff.view', 'users.manage'), listStaff);
-router.post('/staff', requireAnyPermission('staff.create_edit', 'users.manage'), createStaff);
-router.patch('/staff/:id', requireAnyPermission('staff.create_edit', 'users.manage'), updateStaff);
-router.post('/staff/:id/reset-password', requireAnyPermission('staff.suspend_security', 'users.manage'), resetStaffPassword);
-router.post('/staff/:id/revoke-sessions', requireAnyPermission('staff.suspend_security', 'users.manage'), revokeStaffSessions);
-router.delete('/staff/:id', requireAnyPermission('staff.delete', 'users.manage'), removeStaffAccess);
+router.get('/staff/meta', requireAnyPermission('staff.view', 'roles.view'), getStaffMeta);
+router.get('/staff', requirePermission('staff.view'), listStaff);
+router.post('/staff', requirePermission('staff.create_edit'), createStaff);
+router.patch('/staff/:id', requirePermission('staff.create_edit'), updateStaff);
+router.post('/staff/:id/reset-password', requirePermission('staff.suspend_security'), resetStaffPassword);
+router.post('/staff/:id/revoke-sessions', requirePermission('staff.suspend_security'), revokeStaffSessions);
+router.delete('/staff/:id', requirePermission('staff.delete'), removeStaffAccess);
 
 // User Roles & Permissions CRUD
-router.get('/roles', requireAnyPermission('roles.view', 'roles.manage', 'users.manage'), listRoles);
-router.post('/roles', requireAnyPermission('roles.manage', 'users.manage'), createRole);
-router.post('/roles/:id/duplicate', requireAnyPermission('roles.manage', 'users.manage'), duplicateRole);
-router.patch('/roles/:id', requireAnyPermission('roles.manage', 'users.manage'), updateRole);
-router.delete('/roles/:id', requireAnyPermission('roles.manage', 'users.manage'), deleteRole);
+router.get('/roles', requireAnyPermission('roles.view', 'roles.manage'), listRoles);
+router.post('/roles', requirePermission('roles.manage'), createRole);
+router.post('/roles/:id/duplicate', requirePermission('roles.manage'), duplicateRole);
+router.patch('/roles/:id', requirePermission('roles.manage'), updateRole);
+router.delete('/roles/:id', requirePermission('roles.manage'), deleteRole);
 
 // Activity log
 router.get('/activity', requirePermission('activity.view'), listActivity);
@@ -56,6 +56,6 @@ router.get('/activity/export', requireAnyPermission('activity.export', 'activity
 router.get('/activity/entity/:entityType/:entityId', getEntityActivity);
 
 // WordPress-style order notes
-router.post('/orders/:id/notes', requireAnyPermission('orders.notes_manage', 'orders.edit'), addOrderNote);
+router.post('/orders/:id/notes', requirePermission('orders.notes_manage'), addOrderNote);
 
 export default router;

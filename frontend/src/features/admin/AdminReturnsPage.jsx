@@ -22,6 +22,8 @@ import toast from 'react-hot-toast';
 import { StatusBadge } from '../../components/admin/StatusBadge';
 import { formatPrice } from '../../utils/formatPrice';
 import { adminApi } from '../../api/admin.api';
+import { useAuthStore } from '../../store/authStore';
+import { hasAnyPermission, hasPermission } from '../../utils/permissions';
 
 const RMA_STATUS_TABS = [
   'ALL',
@@ -55,6 +57,21 @@ function mapRmaBadgeStatus(status) {
 }
 
 export function AdminReturnsPage() {
+  const currentUser = useAuthStore((s) => s.user);
+  const canViewFraud = hasAnyPermission(currentUser, [
+    'fraud.check_score',
+    'fraud.blocklist_manage',
+    'fraud.rules_config',
+  ]);
+  const canManageBlocklist = hasPermission(currentUser, 'fraud.blocklist_manage');
+  const canConfigFraudRules = hasPermission(currentUser, 'fraud.rules_config');
+  const canViewRma = hasAnyPermission(currentUser, [
+    'returns.view',
+    'returns.process',
+    'returns.refund_approve',
+  ]);
+  const canProcessRma = hasPermission(currentUser, 'returns.process');
+  const canApproveRefund = hasPermission(currentUser, 'returns.refund_approve');
   const queryClient = useQueryClient();
 
   // Fraud state
@@ -73,6 +90,7 @@ export function AdminReturnsPage() {
   const { data: fraudData, isLoading: loadingFraud } = useQuery({
     queryKey: ['admin', 'fraud', 'alerts', fraudFilter],
     queryFn: () => adminApi.getFraudAlerts({ status: fraudFilter }),
+    enabled: canViewFraud,
   });
 
   const { data: rmaData, isLoading: loadingRma } = useQuery({
@@ -83,6 +101,7 @@ export function AdminReturnsPage() {
         type: rmaTypeFilter,
         q: rmaSearch.trim() || undefined,
       }),
+    enabled: canViewRma,
   });
 
   const alerts = fraudData?.alerts || [];
@@ -320,27 +339,31 @@ export function AdminReturnsPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setShowRmaSettings((v) => !v)}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-          >
-            <Settings2 className="h-3.5 w-3.5" />
-            {showRmaSettings ? 'Hide RMA Policy' : 'RMA Policy & Reasons'}
-          </button>
-          <button
-            type="button"
-            onClick={() => setShowFraudRules((v) => !v)}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-          >
-            <SlidersHorizontal className="h-3.5 w-3.5" />
-            {showFraudRules ? 'Hide Fraud Rules' : 'Fraud Rules & Blocklist'}
-          </button>
+          {canProcessRma && (
+            <button
+              type="button"
+              onClick={() => setShowRmaSettings((v) => !v)}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            >
+              <Settings2 className="h-3.5 w-3.5" />
+              {showRmaSettings ? 'Hide RMA Policy' : 'RMA Policy & Reasons'}
+            </button>
+          )}
+          {canConfigFraudRules && (
+            <button
+              type="button"
+              onClick={() => setShowFraudRules((v) => !v)}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            >
+              <SlidersHorizontal className="h-3.5 w-3.5" />
+              {showFraudRules ? 'Hide Fraud Rules' : 'Fraud Rules & Blocklist'}
+            </button>
+          )}
         </div>
       </div>
 
       {/* Customizable RMA Policy & Reasons */}
-      {showRmaSettings && (
+      {canProcessRma && showRmaSettings && (
         <div className="rounded-2xl border border-indigo-200 bg-white p-6">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <div>
@@ -776,6 +799,7 @@ export function AdminReturnsPage() {
       )}
 
       {/* RMA Workflow Section */}
+      {canViewRma && (
       <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-6 py-4">
           <div className="flex flex-wrap items-center gap-2">
@@ -795,13 +819,15 @@ export function AdminReturnsPage() {
             </span>
           </div>
 
-          <button
-            type="button"
-            onClick={() => setShowCreateRma(true)}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700"
-          >
-            <Plus className="h-3.5 w-3.5" /> New RMA Request
-          </button>
+          {canProcessRma && (
+            <button
+              type="button"
+              onClick={() => setShowCreateRma(true)}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700"
+            >
+              <Plus className="h-3.5 w-3.5" /> New RMA Request
+            </button>
+          )}
         </div>
 
         {/* Search & Filter Bar */}
@@ -894,7 +920,7 @@ export function AdminReturnsPage() {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
-                  {rma.status === 'PENDING' && (
+                  {canProcessRma && rma.status === 'PENDING' && (
                     <>
                       <button
                         type="button"
@@ -924,21 +950,25 @@ export function AdminReturnsPage() {
                       </button>
                     </>
                   )}
-                  <button
-                    type="button"
-                    onClick={() => setActiveRma(rma)}
-                    className="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50/60 px-3 py-1.5 font-semibold text-indigo-700 hover:bg-indigo-100"
-                  >
-                    <ClipboardCheck className="h-3.5 w-3.5" /> Manage / QC
-                  </button>
+                  {(canProcessRma || canApproveRefund) && (
+                    <button
+                      type="button"
+                      onClick={() => setActiveRma(rma)}
+                      className="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50/60 px-3 py-1.5 font-semibold text-indigo-700 hover:bg-indigo-100"
+                    >
+                      <ClipboardCheck className="h-3.5 w-3.5" /> Manage / QC
+                    </button>
+                  )}
                 </div>
               </div>
             ))
           )}
         </div>
       </div>
+      )}
 
       {/* Real-time Fraud & Risk Scoring Alerts */}
+      {canViewFraud && (
       <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-4 py-4 sm:px-6">
           <div className="flex flex-wrap items-center gap-2">
@@ -1071,42 +1101,45 @@ export function AdminReturnsPage() {
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2">
-                  {alert.status !== 'CLEARED' && (
-                    <button
-                      type="button"
-                      disabled={resolveFraudMutation.isPending}
-                      onClick={() => resolveFraudMutation.mutate({ orderId: alert.id, action: 'CLEARED' })}
-                      className="rounded-lg border border-slate-200 px-3 py-1.5 font-semibold text-slate-700 hover:bg-slate-50"
-                    >
-                      Mark Safe
-                    </button>
-                  )}
-                  {alert.status !== 'BLOCKED' && (
-                    <button
-                      type="button"
-                      disabled={resolveFraudMutation.isPending}
-                      onClick={() =>
-                        resolveFraudMutation.mutate({
-                          orderId: alert.id,
-                          action: 'BLOCKED',
-                          addToBlacklist: true,
-                        })
-                      }
-                      className="inline-flex items-center gap-1 rounded-lg bg-rose-600 px-3 py-1.5 font-semibold text-white hover:bg-rose-700"
-                    >
-                      <ShieldBan className="h-3.5 w-3.5" /> Block &amp; Blacklist
-                    </button>
-                  )}
-                </div>
+                {canManageBlocklist && (
+                  <div className="flex flex-wrap items-center gap-2">
+                    {alert.status !== 'CLEARED' && (
+                      <button
+                        type="button"
+                        disabled={resolveFraudMutation.isPending}
+                        onClick={() => resolveFraudMutation.mutate({ orderId: alert.id, action: 'CLEARED' })}
+                        className="rounded-lg border border-slate-200 px-3 py-1.5 font-semibold text-slate-700 hover:bg-slate-50"
+                      >
+                        Mark Safe
+                      </button>
+                    )}
+                    {alert.status !== 'BLOCKED' && (
+                      <button
+                        type="button"
+                        disabled={resolveFraudMutation.isPending}
+                        onClick={() =>
+                          resolveFraudMutation.mutate({
+                            orderId: alert.id,
+                            action: 'BLOCKED',
+                            addToBlacklist: true,
+                          })
+                        }
+                        className="inline-flex items-center gap-1 rounded-lg bg-rose-600 px-3 py-1.5 font-semibold text-white hover:bg-rose-700"
+                      >
+                        <ShieldBan className="h-3.5 w-3.5" /> Block &amp; Blacklist
+                      </button>
+                    )}
+                  </div>
+                )}
               </div>
             ))
           )}
         </div>
       </div>
+      )}
 
       {/* Create RMA Modal */}
-      {showCreateRma && (
+      {canProcessRma && showCreateRma && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
           <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 shadow-xl sm:p-6">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
@@ -1272,9 +1305,10 @@ export function AdminReturnsPage() {
               <div>
                 <label className="mb-1 block font-semibold text-slate-700">Workflow Status</label>
                 <select
+                  disabled={!canProcessRma}
                   value={manageRmaForm.status}
                   onChange={(e) => setManageRmaForm((f) => ({ ...f, status: e.target.value }))}
-                  className="w-full rounded-lg border border-slate-200 px-3 py-2"
+                  className="w-full rounded-lg border border-slate-200 px-3 py-2 disabled:bg-slate-50 disabled:text-slate-500"
                 >
                   {RMA_WORKFLOW_STATUSES.map((s) => (
                     <option key={s} value={s}>
@@ -1287,9 +1321,10 @@ export function AdminReturnsPage() {
               <div>
                 <label className="mb-1 block font-semibold text-slate-700">QC Inspection</label>
                 <select
+                  disabled={!canProcessRma}
                   value={manageRmaForm.qcStatus}
                   onChange={(e) => setManageRmaForm((f) => ({ ...f, qcStatus: e.target.value }))}
-                  className="w-full rounded-lg border border-slate-200 px-3 py-2"
+                  className="w-full rounded-lg border border-slate-200 px-3 py-2 disabled:bg-slate-50 disabled:text-slate-500"
                 >
                   {QC_STATUSES.map((q) => (
                     <option key={q} value={q}>
@@ -1302,9 +1337,10 @@ export function AdminReturnsPage() {
               <div>
                 <label className="mb-1 block font-semibold text-slate-700">Resolution</label>
                 <select
+                  disabled={!canProcessRma}
                   value={manageRmaForm.resolution}
                   onChange={(e) => setManageRmaForm((f) => ({ ...f, resolution: e.target.value }))}
-                  className="w-full rounded-lg border border-slate-200 px-3 py-2"
+                  className="w-full rounded-lg border border-slate-200 px-3 py-2 disabled:bg-slate-50 disabled:text-slate-500"
                 >
                   {RESOLUTIONS.map((r) => (
                     <option key={r} value={r}>
@@ -1318,18 +1354,20 @@ export function AdminReturnsPage() {
                 <label className="mb-1 block font-semibold text-slate-700">Refund Amount (৳)</label>
                 <input
                   type="number"
+                  disabled={!canApproveRefund}
                   value={manageRmaForm.refundAmount}
                   onChange={(e) => setManageRmaForm((f) => ({ ...f, refundAmount: Number(e.target.value) }))}
-                  className="w-full rounded-lg border border-slate-200 px-3 py-2"
+                  className="w-full rounded-lg border border-slate-200 px-3 py-2 disabled:bg-slate-50 disabled:text-slate-500"
                 />
               </div>
 
               <div>
                 <label className="mb-1 block font-semibold text-slate-700">Refund Method</label>
                 <select
+                  disabled={!canApproveRefund}
                   value={manageRmaForm.refundMethod}
                   onChange={(e) => setManageRmaForm((f) => ({ ...f, refundMethod: e.target.value }))}
-                  className="w-full rounded-lg border border-slate-200 px-3 py-2"
+                  className="w-full rounded-lg border border-slate-200 px-3 py-2 disabled:bg-slate-50 disabled:text-slate-500"
                 >
                   {REFUND_METHODS.map((m) => (
                     <option key={m} value={m}>
@@ -1343,10 +1381,11 @@ export function AdminReturnsPage() {
                 <label className="mb-1 block font-semibold text-slate-700">Exchange Variant / Tracking</label>
                 <input
                   type="text"
+                  disabled={!canProcessRma}
                   value={manageRmaForm.newVariantLabel}
                   onChange={(e) => setManageRmaForm((f) => ({ ...f, newVariantLabel: e.target.value }))}
                   placeholder="Variant or Tracking #"
-                  className="w-full rounded-lg border border-slate-200 px-3 py-2"
+                  className="w-full rounded-lg border border-slate-200 px-3 py-2 disabled:bg-slate-50 disabled:text-slate-500"
                 />
               </div>
             </div>
@@ -1355,7 +1394,7 @@ export function AdminReturnsPage() {
               <label className="inline-flex items-center gap-2 font-semibold text-slate-700">
                 <input
                   type="checkbox"
-                  disabled={activeRma.restocked}
+                  disabled={!canProcessRma || activeRma.restocked}
                   checked={manageRmaForm.restockItems}
                   onChange={(e) => setManageRmaForm((f) => ({ ...f, restockItems: e.target.checked }))}
                   className="h-4 w-4 rounded"

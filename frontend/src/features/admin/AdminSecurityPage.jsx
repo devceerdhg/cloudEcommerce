@@ -3,6 +3,8 @@ import toast from 'react-hot-toast';
 import { useAdminMockStore } from '../../store/adminMockStore';
 import { StatusBadge } from '../../components/admin/StatusBadge';
 import { TwoFactorSetupCard } from '../auth/TwoFactorSetupCard';
+import { useAuthStore } from '../../store/authStore';
+import { hasPermission } from '../../utils/permissions';
 
 const ROLES_MATRIX = [
   { role: 'Admin', perms: 'Full System Access, Finance, RBAC, Settings' },
@@ -12,6 +14,8 @@ const ROLES_MATRIX = [
 ];
 
 export function AdminSecurityPage() {
+  const currentUser = useAuthStore((s) => s.user);
+  const canManageSecurity = hasPermission(currentUser, 'security.manage');
   const { automationRules, auditLogs, toggleAutomationRule } = useAdminMockStore();
 
   return (
@@ -25,7 +29,7 @@ export function AdminSecurityPage() {
         </p>
       </div>
 
-      <TwoFactorSetupCard />
+      {canManageSecurity && <TwoFactorSetupCard />}
 
       <div className="grid gap-6 lg:grid-cols-12">
         {/* Automation Rules */}
@@ -50,16 +54,18 @@ export function AdminSecurityPage() {
                     When <strong>{rule.trigger}</strong> &rarr; {rule.action}
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    toggleAutomationRule(rule.id);
-                    toast.success(`Rule "${rule.name}" updated`);
-                  }}
-                  className="shrink-0 rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-semibold text-slate-700 hover:bg-slate-100"
-                >
-                  {rule.enabled ? 'Disable' : 'Enable'}
-                </button>
+                {canManageSecurity && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      toggleAutomationRule(rule.id);
+                      toast.success(`Rule "${rule.name}" updated`);
+                    }}
+                    className="shrink-0 rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-semibold text-slate-700 hover:bg-slate-100"
+                  >
+                    {rule.enabled ? 'Disable' : 'Enable'}
+                  </button>
+                )}
               </div>
             ))}
           </div>

@@ -12,25 +12,25 @@ import {
   updateAccountHandler,
   updateExpenseStatusHandler,
 } from '../controllers/finance.controller.js';
-import { protect, requireAnyPermission, requireStaff } from '../middlewares/auth.middleware.js';
+import { protect, requireAnyPermission, requirePermission, requireStaff } from '../middlewares/auth.middleware.js';
 
 const router = Router();
 
 router.use(protect, requireStaff);
 
-router.get('/accounts', requireAnyPermission('finance.cashbook_view', 'finance.accounts_manage', 'finance.view'), getAccountsHandler);
-router.post('/accounts', requireAnyPermission('finance.accounts_manage', 'finance.manage'), createAccountHandler);
-router.patch('/accounts/:id', requireAnyPermission('finance.accounts_manage', 'finance.manage'), updateAccountHandler);
+router.get('/accounts', requireAnyPermission('finance.cashbook_view', 'finance.accounts_manage'), getAccountsHandler);
+router.post('/accounts', requirePermission('finance.accounts_manage'), createAccountHandler);
+router.patch('/accounts/:id', requirePermission('finance.accounts_manage'), updateAccountHandler);
 
-router.post('/transfers', requireAnyPermission('finance.accounts_manage', 'finance.manage'), createTransferHandler);
-router.get('/transactions', requireAnyPermission('finance.cashbook_view', 'finance.pnl_view', 'finance.view'), getTransactionsHandler);
+router.post('/transfers', requirePermission('finance.accounts_manage'), createTransferHandler);
+router.get('/transactions', requireAnyPermission('finance.cashbook_view', 'finance.pnl_view'), getTransactionsHandler);
 
-router.get('/expenses', requireAnyPermission('finance.cashbook_view', 'finance.expenses_create', 'finance.expenses_approve', 'finance.view'), getExpensesHandler);
-router.post('/expenses', requireAnyPermission('finance.expenses_create', 'finance.expenses_approve', 'finance.manage'), createExpenseHandler);
-router.patch('/expenses/:id/status', requireAnyPermission('finance.expenses_approve', 'finance.manage'), updateExpenseStatusHandler);
-router.delete('/expenses/:id', requireAnyPermission('finance.expenses_approve', 'finance.manage'), deleteExpenseHandler);
+router.get('/expenses', requireAnyPermission('finance.cashbook_view', 'finance.expenses_create', 'finance.expenses_approve'), getExpensesHandler);
+router.post('/expenses', requireAnyPermission('finance.expenses_create', 'finance.expenses_approve'), createExpenseHandler);
+router.patch('/expenses/:id/status', requirePermission('finance.expenses_approve'), updateExpenseStatusHandler);
+router.delete('/expenses/:id', requirePermission('finance.expenses_approve'), deleteExpenseHandler);
 
-router.get('/pnl', requireAnyPermission('finance.pnl_view', 'finance.view'), getProfitAndLossHandler);
-router.get('/position', requireAnyPermission('finance.pnl_view', 'finance.cashbook_view', 'finance.view'), getFinancialPositionHandler);
+router.get('/pnl', requirePermission('finance.pnl_view'), getProfitAndLossHandler);
+router.get('/position', requireAnyPermission('finance.pnl_view', 'finance.cashbook_view'), getFinancialPositionHandler);
 
 export default router;

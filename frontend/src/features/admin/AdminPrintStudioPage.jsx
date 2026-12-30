@@ -24,7 +24,7 @@ import { CustomSelect } from '../../components/common/FormControls';
 import { useConfirm } from '../../components/common/ConfirmDialog';
 import { useAdminMockStore } from '../../store/adminMockStore';
 import { useAuthStore } from '../../store/authStore';
-import { hasAnyPermission } from '../../utils/permissions';
+import { hasPermission } from '../../utils/permissions';
 import { MediaPickerModal } from './components/MediaPickerModal';
 import {
   BORDER_STYLE_OPTIONS,
@@ -167,7 +167,8 @@ export function AdminPrintStudioPage() {
   const logoInputRef = useRef(null);
 
   const currentUser = useAuthStore((s) => s.user);
-  const canEdit = hasAnyPermission(currentUser, ['print.templates_manage', 'settings.manage']);
+  const canEdit = hasPermission(currentUser, 'print.templates_manage');
+  const canPrint = hasPermission(currentUser, 'print.invoices_labels');
 
   const rawConfig = useAdminMockStore((s) => s.invoiceConfig);
   const generalSettings = useAdminMockStore((s) => s.generalSettings);
@@ -445,13 +446,15 @@ export function AdminPrintStudioPage() {
             </button>
           )}
 
-          <button
-            type="button"
-            onClick={handleTestPrint}
-            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
-          >
-            <Printer className="h-3.5 w-3.5" /> Test Print
-          </button>
+          {canPrint && (
+            <button
+              type="button"
+              onClick={handleTestPrint}
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
+            >
+              <Printer className="h-3.5 w-3.5" /> Test Print
+            </button>
+          )}
 
           {canEdit && (
             <button

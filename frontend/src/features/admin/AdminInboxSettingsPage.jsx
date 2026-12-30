@@ -2,18 +2,55 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, Settings } from 'lucide-react';
 import { adminApi } from '../../api/admin.api';
+import { useAuthStore } from '../../store/authStore';
+import { hasAnyPermission, hasPermission } from '../../utils/permissions';
 import { InboxSettingsForm } from './components/InboxSettingsModal';
 
 export function AdminInboxSettingsPage() {
+  const currentUser = useAuthStore((s) => s.user);
+  const canChannels = hasPermission(currentUser, 'inbox.channels_config');
+  const canQuickReplies = hasPermission(currentUser, 'inbox.quick_replies_manage');
+  const canAiTraining = hasPermission(currentUser, 'ai.training_manage');
+  const canAiProvider = hasPermission(currentUser, 'ai.provider_config');
+  const canSmsEmail = hasPermission(currentUser, 'settings.sms_email');
+  const canPbxConfig = hasPermission(currentUser, 'pbx.config');
+  const canAccessSettings = hasAnyPermission(currentUser, [
+    'inbox.channels_config',
+    'inbox.quick_replies_manage',
+    'ai.training_manage',
+    'ai.provider_config',
+    'settings.sms_email',
+    'pbx.config',
+  ]);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
-  const initialTab = searchParams.get('tab') || 'channels';
+  const defaultAllowedTab = canChannels
+    ? 'channels'
+    : canQuickReplies
+      ? 'quick-replies'
+      : canAiTraining || canAiProvider
+        ? 'ai'
+        : canSmsEmail
+          ? 'sms-email'
+          : canPbxConfig
+            ? 'pbx'
+            : 'channels';
+  const initialTab = searchParams.get('tab') || defaultAllowedTab;
 
   const { data: config, isLoading } = useQuery({
     queryKey: ['inbox', 'settings'],
     queryFn: () => adminApi.getInboxSettings(),
+    enabled: canAccessSettings,
   });
+
+  if (!canAccessSettings) {
+    return (
+      <div className="mx-auto max-w-xl rounded-2xl border border-amber-200 bg-amber-50 p-6 text-sm text-amber-900">
+        You do not have permission to view or configure Inbox, AI, SMS/Email, or PBX settings.
+      </div>
+    );
+  }
 
   return (
     <div className="min-w-0 space-y-4">

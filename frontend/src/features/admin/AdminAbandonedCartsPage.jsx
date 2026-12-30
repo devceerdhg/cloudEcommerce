@@ -29,6 +29,8 @@ import { CustomSelect } from '../../components/common/FormControls';
 import { CallActionButton } from './components/CallActionButton';
 import { useDebouncedValue } from '../../hooks/useDebouncedValue';
 import { formatPrice } from '../../utils/formatPrice';
+import { useAuthStore } from '../../store/authStore';
+import { hasAnyPermission, hasPermission } from '../../utils/permissions';
 
 const STATUS_TABS = [
   { value: '', label: 'All' },
@@ -96,7 +98,7 @@ function buildWaDeepLink(item, couponCode = '') {
   return `https://wa.me/${waPhone}?text=${encodeURIComponent(text)}`;
 }
 
-function RecoverySettingsForm({ initialConfig, onSaved }) {
+function RecoverySettingsForm({ initialConfig, onSaved, canSaveConfig, canRunSweep }) {
   const [form, setForm] = useState({
     enabled: initialConfig?.enabled !== false,
     autoSmsEnabled: Boolean(initialConfig?.autoSmsEnabled),
@@ -161,18 +163,21 @@ function RecoverySettingsForm({ initialConfig, onSaved }) {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
-          <button
-            type="button"
-            disabled={sweeping}
-            onClick={handleRunSweep}
-            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-indigo-200 bg-white px-3.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-50 disabled:opacity-50"
-          >
-            <Play className="h-3.5 w-3.5" />
-            {sweeping ? 'Running...' : 'Run Sweep Now'}
-          </button>
+          {canRunSweep && (
+            <button
+              type="button"
+              disabled={sweeping}
+              onClick={handleRunSweep}
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-indigo-200 bg-white px-3.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-50 disabled:opacity-50"
+            >
+              <Play className="h-3.5 w-3.5" />
+              {sweeping ? 'Running...' : 'Run Sweep Now'}
+            </button>
+          )}
           <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-indigo-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-800">
             <input
               type="checkbox"
+              disabled={!canSaveConfig}
               checked={form.enabled}
               onChange={(e) => setForm((p) => ({ ...p, enabled: e.target.checked }))}
             />
@@ -354,21 +359,31 @@ function RecoverySettingsForm({ initialConfig, onSaved }) {
         </div>
       </div>
 
-      <div className="flex justify-end">
-        <button
-          type="submit"
-          disabled={saving}
-          className="inline-flex min-h-[40px] items-center gap-2 rounded-xl bg-indigo-600 px-5 text-xs font-semibold text-white transition hover:bg-indigo-700 disabled:opacity-50"
-        >
-          <Save className="h-4 w-4" />
-          {saving ? 'Saving...' : 'Save Recovery Settings'}
-        </button>
-      </div>
+      {canSaveConfig && (
+        <div className="flex justify-end">
+          <button
+            type="submit"
+            disabled={saving}
+            className="inline-flex min-h-[40px] items-center gap-2 rounded-xl bg-indigo-600 px-5 text-xs font-semibold text-white transition hover:bg-indigo-700 disabled:opacity-50"
+          >
+            <Save className="h-4 w-4" />
+            {saving ? 'Saving...' : 'Save Recovery Settings'}
+          </button>
+        </div>
+      )}
     </form>
   );
 }
 
 export function AdminAbandonedCartsPage() {
+  const currentUser = useAuthStore((s) => s.user);
+  const canContact = hasPermission(currentUser, 'abandoned_carts.contact');
+  const canConvert = hasPermission(currentUser, 'abandoned_carts.convert');
+  const canClaimAssign = hasPermission(currentUser, 'abandoned_carts.claim_assign');
+  const canDelete = hasPermission(currentUser, 'abandoned_carts.export_delete');
+  const canSaveRecoveryConfig = hasPermission(currentUser, 'settings.checkout');
+  const canRunSweep = hasAnyPermission(currentUser, ['abandoned_carts.contact', 'settings.checkout']);
+  const canOpenSettingsTab = canSaveRecoveryConfig || canRunSweep;
   const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState('list');
   const [statusFilter, setStatusFilter] = useState('');
@@ -399,6 +414,7 @@ export function AdminAbandonedCartsPage() {
   const { data: configData } = useQuery({
     queryKey: ['admin', 'abandoned-carts', 'config'],
     queryFn: adminApi.getAbandonedCartConfig,
+    enabled: canOpenSettingsTab,
   });
 
   const items = data?.items || [];
@@ -505,17 +521,19 @@ export function AdminAbandonedCartsPage() {
             >
               <ShoppingCart className="h-3.5 w-3.5" /> Abandoned List
             </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab('settings')}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                activeTab === 'settings'
-                  ? 'bg-indigo-600 text-white'
-                  : 'text-slate-600 hover:bg-slate-100'
-              }`}
-            >
-              <Settings2 className="h-3.5 w-3.5" /> Auto-Recovery
-            </button>
+            {canOpenSettingsTab && (
+              <button
+                type="button"
+                onClick={() => setActiveTab('settings')}
+                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                  activeTab === 'settings'
+                    ? 'bg-indigo-600 text-white'
+                    : 'text-slate-600 hover:bg-slate-100'
+                }`}
+              >
+                <Settings2 className="h-3.5 w-3.5" /> Auto-Recovery
+              </button>
+            )}
           </div>
 
           <button
@@ -585,10 +603,12 @@ export function AdminAbandonedCartsPage() {
         </div>
       </div>
 
-      {activeTab === 'settings' ? (
+      {activeTab === 'settings' && canOpenSettingsTab ? (
         <RecoverySettingsForm
           key={configData ? 'loaded' : 'loading'}
           initialConfig={configData}
+          canSaveConfig={canSaveRecoveryConfig}
+          canRunSweep={canRunSweep}
           onSaved={refreshAll}
         />
       ) : (
@@ -725,7 +745,7 @@ export function AdminAbandonedCartsPage() {
 
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex flex-wrap items-center gap-1.5">
-                          {waUrl && (
+                          {canContact && waUrl && (
                             <a
                               href={waUrl}
                               target="_blank"
@@ -735,7 +755,7 @@ export function AdminAbandonedCartsPage() {
                               <MessageCircle className="h-3.5 w-3.5" /> WhatsApp
                             </a>
                           )}
-                          {item.status !== 'RECOVERED' && (
+                          {canContact && item.status !== 'RECOVERED' && (
                             <button
                               type="button"
                               onClick={() =>
@@ -757,7 +777,7 @@ export function AdminAbandonedCartsPage() {
                         </div>
 
                         <div className="flex items-center gap-1">
-                          {item.status !== 'DISMISSED' && item.status !== 'RECOVERED' && (
+                          {(canConvert || canClaimAssign) && item.status !== 'DISMISSED' && item.status !== 'RECOVERED' && (
                             <button
                               type="button"
                               onClick={() => handleStatusChange(item, 'DISMISSED')}
@@ -766,14 +786,16 @@ export function AdminAbandonedCartsPage() {
                               Dismiss
                             </button>
                           )}
-                          <button
-                            type="button"
-                            onClick={() => handleDelete(item)}
-                            aria-label="Delete"
-                            className="inline-flex h-9 w-9 items-center justify-center rounded-xl text-slate-400 hover:bg-rose-50 hover:text-rose-600"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
+                          {canDelete && (
+                            <button
+                              type="button"
+                              onClick={() => handleDelete(item)}
+                              aria-label="Delete"
+                              className="inline-flex h-9 w-9 items-center justify-center rounded-xl text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          )}
                         </div>
                       </div>
                     </div>
@@ -920,7 +942,7 @@ export function AdminAbandonedCartsPage() {
 
                         <td className="px-4 py-3.5 text-right">
                           <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
-                            {waUrl && (
+                            {canContact && waUrl && (
                               <a
                                 href={waUrl}
                                 target="_blank"
@@ -931,7 +953,7 @@ export function AdminAbandonedCartsPage() {
                                 <MessageCircle className="h-3 w-3" /> WA
                               </a>
                             )}
-                            {item.status !== 'RECOVERED' && (
+                            {canContact && item.status !== 'RECOVERED' && (
                               <button
                                 type="button"
                                 onClick={() =>
@@ -951,7 +973,7 @@ export function AdminAbandonedCartsPage() {
                             >
                               <Copy className="h-3.5 w-3.5" />
                             </button>
-                            {item.status !== 'DISMISSED' && item.status !== 'RECOVERED' && (
+                            {(canConvert || canClaimAssign) && item.status !== 'DISMISSED' && item.status !== 'RECOVERED' && (
                               <button
                                 type="button"
                                 onClick={() => handleStatusChange(item, 'DISMISSED')}
@@ -961,14 +983,16 @@ export function AdminAbandonedCartsPage() {
                                 Dismiss
                               </button>
                             )}
-                            <button
-                              type="button"
-                              onClick={() => handleDelete(item)}
-                              title="Delete"
-                              className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600"
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                            </button>
+                            {canDelete && (
+                              <button
+                                type="button"
+                                onClick={() => handleDelete(item)}
+                                title="Delete"
+                                className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </button>
+                            )}
                           </div>
                         </td>
                       </tr>
@@ -1010,7 +1034,7 @@ export function AdminAbandonedCartsPage() {
       )}
 
       {/* Manual Recovery Modal */}
-      {sendModal && (
+      {canContact && sendModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div
             className="fixed inset-0 bg-slate-900/50 backdrop-blur-[2px]"

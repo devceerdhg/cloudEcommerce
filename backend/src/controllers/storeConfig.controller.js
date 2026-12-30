@@ -119,13 +119,34 @@ export const getStoreConfig = asyncHandler(async (_req, res) => {
 });
 
 const ADMIN_KEY_PERMISSIONS = {
-  invoiceConfig: ['print.invoices_labels', 'print.templates_manage', 'orders.view', 'settings.manage'],
-  warehouses: ['inventory.view', 'warehouses.manage', 'products.view', 'settings.manage'],
-  rmaRequests: ['returns.view', 'returns.process', 'orders.view', 'settings.manage'],
-  fraudAlerts: ['fraud.rules_config', 'fraud.check_score', 'fraud.blocklist_manage', 'settings.manage'],
-  fraudConfig: ['fraud.rules_config', 'fraud.check_score', 'fraud.blocklist_manage', 'settings.manage'],
-  automationRules: ['settings.sms_email', 'inbox.channels_config', 'sms_automation.templates', 'settings.manage'],
-  auditLogs: ['activity.view', 'settings.manage'],
+  invoiceConfig: ['print.invoices_labels', 'print.templates_manage', 'orders.view'],
+  warehouses: ['inventory.view', 'warehouses.manage', 'products.view'],
+  rmaRequests: ['returns.view', 'returns.process', 'orders.view'],
+  fraudAlerts: ['fraud.rules_config', 'fraud.check_score', 'fraud.blocklist_manage'],
+  fraudConfig: ['fraud.rules_config', 'fraud.check_score', 'fraud.blocklist_manage'],
+  automationRules: ['settings.sms_email', 'inbox.channels_config', 'sms_automation.templates'],
+  auditLogs: ['activity.view'],
+};
+
+const WRITE_KEY_PERMISSIONS = {
+  shippingZones: ['settings.shipping'],
+  deliveryMethods: ['settings.shipping'],
+  paymentGateways: ['settings.payments'],
+  checkoutConfig: ['settings.checkout'],
+  orderStatuses: ['settings.checkout'],
+  generalSettings: ['settings.general', 'settings.seo'],
+  storefrontCms: ['themes.customize_builder', 'themes.activate', 'pages.manage', 'posts.manage', 'menus.manage'],
+  siteThemeConfig: ['themes.customize_builder', 'themes.activate', 'pages.manage', 'posts.manage', 'menus.manage'],
+  flashSales: ['campaigns.manage', 'loyalty_feeds.manage'],
+  rmaConfig: ['returns.refund_approve', 'returns.process', 'settings.checkout'],
+  adminThemeConfig: ['settings.admin_theme'],
+  invoiceConfig: ['print.templates_manage'],
+  warehouses: ['warehouses.manage'],
+  rmaRequests: ['returns.process', 'returns.refund_approve'],
+  fraudAlerts: ['fraud.rules_config', 'fraud.blocklist_manage'],
+  fraudConfig: ['fraud.rules_config', 'fraud.blocklist_manage'],
+  automationRules: ['sms_automation.templates', 'inbox.channels_config', 'settings.sms_email'],
+  auditLogs: ['security.manage'],
 };
 
 const MODULE_OWNED_CONFIG_KEYS = {
@@ -140,13 +161,13 @@ const MODULE_OWNED_CONFIG_KEYS = {
 function canReadAdminConfigKey(user, key) {
   if (key === 'adminThemeConfig' || PUBLIC_SAFE_KEYS.includes(key)) return true;
   const perms = ADMIN_KEY_PERMISSIONS[key];
-  if (!perms) return hasAnyPermission(user, ['settings.manage']);
+  if (!perms) return false;
   return hasAnyPermission(user, perms);
 }
 
 export const getAdminStoreConfig = asyncHandler(async (req, res) => {
   const doc = await StoreConfig.findOne({ key: 'default' }).lean();
-  const canReadPaymentSecrets = hasAnyPermission(req.user, ['settings.payments', 'settings.manage']);
+  const canReadPaymentSecrets = hasAnyPermission(req.user, ['settings.payments']);
   const config = {};
   if (doc) {
     for (const k of ALLOWED_KEYS) {
@@ -212,6 +233,13 @@ export const updateStoreConfig = asyncHandler(async (req, res) => {
   const patch = {};
   for (const k of ALLOWED_KEYS) {
     if (req.body[k] !== undefined) {
+      const requiredPerms = WRITE_KEY_PERMISSIONS[k];
+      if (!requiredPerms || !hasAnyPermission(req.user, requiredPerms)) {
+        throw new ApiError(
+          403,
+          `Missing required permission to modify store configuration key "${k}".`
+        );
+      }
       const ownerMod = MODULE_OWNED_CONFIG_KEYS[k];
       if (ownerMod && !(await isModuleEnabled(ownerMod))) {
         throw new ApiError(
@@ -240,11 +268,15 @@ export const updateStoreConfig = asyncHandler(async (req, res) => {
       summary: `Updated store configuration (${changedKeys.join(', ')})`,
     });
   }
+  const canReadPaymentSecrets = hasAnyPermission(req.user, ['settings.payments']);
   const config = {};
   for (const k of ALLOWED_KEYS) {
-    if (doc[k] !== undefined) {
-      config[k] = doc[k];
-    }
+    if (doc[k] === undefined) continue;
+    if (!canReadAdminConfigKey(req.user, k)) continue;
+    config[k] =
+      k === 'paymentGateways' && !canReadPaymentSecrets
+        ? sanitizePublicPaymentGateways(doc[k])
+        : doc[k];
   }
 
   return res.status(200).json(new ApiResponse(200, { config }, 'Store config saved'));

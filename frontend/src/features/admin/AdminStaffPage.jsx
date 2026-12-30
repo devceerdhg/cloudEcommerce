@@ -35,7 +35,7 @@ import { useUrlTab } from '../../hooks/useUrlTab';
 import { useConfirm } from '../../components/common/ConfirmDialog';
 import { StatusBadge } from '../../components/admin/StatusBadge';
 import { CustomSelect } from '../../components/common/FormControls';
-import { ROLE_PRESET_LABELS, hasPermission } from '../../utils/permissions';
+import { ROLE_PRESET_LABELS, hasAnyPermission, hasPermission } from '../../utils/permissions';
 import { StaffHrPanel } from './components/StaffHrPanel';
 import { StaffProfile360Modal } from './components/StaffProfile360Modal';
 import { TeamTasksPanel } from './components/TeamTasksPanel';
@@ -95,12 +95,50 @@ export function AdminStaffPage() {
   const queryClient = useQueryClient();
   const { confirm } = useConfirm();
 
-  const [activeTab, setActiveTab] = useUrlTab(STAFF_TAB_IDS, 'members');
+  const canViewActivity = hasPermission(currentUser, 'activity.view');
+  const canViewStaff = hasAnyPermission(currentUser, [
+    'staff.view',
+    'staff.create_edit',
+    'staff.suspend_security',
+    'staff.delete',
+  ]);
+  const canCreateEditStaff = hasPermission(currentUser, 'staff.create_edit');
+  const canSuspendStaff = hasPermission(currentUser, 'staff.suspend_security');
+  const canDeleteStaff = hasPermission(currentUser, 'staff.delete');
+  const canViewRoles = hasAnyPermission(currentUser, ['roles.view', 'roles.manage']);
+  const canManageRoles = hasPermission(currentUser, 'roles.manage');
+  const canAttendance = hasAnyPermission(currentUser, [
+    'hr.attendance_own',
+    'hr.attendance_manage',
+  ]);
+  const canPayrollView = hasAnyPermission(currentUser, [
+    'hr.payroll_view_own',
+    'hr.payroll_manage',
+  ]);
+  const canManagePayroll = hasPermission(currentUser, 'hr.payroll_manage');
+  const canTasks = hasAnyPermission(currentUser, ['tasks.own', 'tasks.manage_all']);
+
+  const allowedTabIds = useMemo(() => {
+    const ids = [];
+    if (canViewStaff) ids.push('members');
+    if (canViewRoles) ids.push('roles');
+    if (canAttendance) {
+      ids.push('attendance');
+      ids.push('leaves');
+    }
+    if (canPayrollView) ids.push('payroll');
+    if (canTasks) ids.push('tasks');
+    return ids;
+  }, [canViewStaff, canViewRoles, canAttendance, canPayrollView, canTasks]);
+
+  const [urlTab, setActiveTab] = useUrlTab(STAFF_TAB_IDS, allowedTabIds[0] || 'members');
+  const activeTab = allowedTabIds.includes(urlTab) ? urlTab : allowedTabIds[0] || '';
   const [viewProfileStaffId, setViewProfileStaffId] = useState(null);
 
   const { data: hrProfilesList = [] } = useQuery({
     queryKey: ['hr', 'salary-profiles'],
     queryFn: () => adminApi.getHrSalaryProfiles(),
+    enabled: canManagePayroll,
   });
   const hrProfileMap = useMemo(
     () => new Map(hrProfilesList.map((s) => [String(s._id), s.salaryProfile || {}])),
@@ -166,11 +204,10 @@ export function AdminStaffPage() {
   const [newPassword, setNewPassword] = useState('');
   const [resettingPw, setResettingPw] = useState(false);
 
-  const canViewActivity = hasPermission(currentUser, 'activity.view');
-
   const { data: rolesMeta, isLoading: loadingRoles } = useQuery({
     queryKey: ['admin', 'roles'],
     queryFn: () => adminApi.getRoles(),
+    enabled: canViewRoles || canCreateEditStaff,
   });
 
   const { data: staffList = [], isLoading: loadingStaff } = useQuery({
@@ -182,6 +219,7 @@ export function AdminStaffPage() {
         status: statusFilter,
       }),
     placeholderData: keepPreviousData,
+    enabled: canViewStaff,
   });
 
   const roles = useMemo(() => rolesMeta?.roles || [], [rolesMeta]);
@@ -380,7 +418,7 @@ export function AdminStaffPage() {
         toast.success(`Added ${staffForm.name} to back-office team`);
       }
 
-      if (targetStaffId) {
+      if (targetStaffId && canManagePayroll) {
         await adminApi.upsertHrSalaryProfile(targetStaffId, {
           ...staffHrForm,
           phone: staffForm.phone,
@@ -630,23 +668,27 @@ export function AdminStaffPage() {
             </Link>
           )}
           {activeTab === 'roles' ? (
-            <button
-              type="button"
-              onClick={openCreateRoleDrawer}
-              className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-semibold text-white shadow-xs transition hover:bg-indigo-600"
-            >
-              <Plus className="h-4 w-4" />
-              Create New Role
-            </button>
+            canManageRoles && (
+              <button
+                type="button"
+                onClick={openCreateRoleDrawer}
+                className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-semibold text-white shadow-xs transition hover:bg-indigo-600"
+              >
+                <Plus className="h-4 w-4" />
+                Create New Role
+              </button>
+            )
           ) : (
-            <button
-              type="button"
-              onClick={openCreateStaffDrawer}
-              className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-semibold text-white shadow-xs transition hover:bg-indigo-600"
-            >
-              <Plus className="h-4 w-4" />
-              Add Team Member
-            </button>
+            canCreateEditStaff && (
+              <button
+                type="button"
+                onClick={openCreateStaffDrawer}
+                className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-semibold text-white shadow-xs transition hover:bg-indigo-600"
+              >
+                <Plus className="h-4 w-4" />
+                Add Team Member
+              </button>
+            )
           )}
         </div>
       </div>
@@ -683,37 +725,45 @@ export function AdminStaffPage() {
 
       {/* Sub-navigation Tabs */}
       <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 pb-3">
-        <button
-          type="button"
-          onClick={() => setActiveTab('members')}
-          className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition ${
-            activeTab === 'members'
-              ? 'bg-slate-900 text-white'
-              : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
-          }`}
-        >
-          <Users className="h-3.5 w-3.5" />
-          Team Members ({stats.total})
-        </button>
+        {canViewStaff && (
+          <button
+            type="button"
+            onClick={() => setActiveTab('members')}
+            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition ${
+              activeTab === 'members'
+                ? 'bg-slate-900 text-white'
+                : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+            }`}
+          >
+            <Users className="h-3.5 w-3.5" />
+            Team Members ({stats.total})
+          </button>
+        )}
 
-        <button
-          type="button"
-          onClick={() => setActiveTab('roles')}
-          className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition ${
-            activeTab === 'roles'
-              ? 'bg-slate-900 text-white'
-              : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
-          }`}
-        >
-          <Shield className="h-3.5 w-3.5" />
-          User Roles &amp; Permissions ({roles.length})
-        </button>
+        {canViewRoles && (
+          <button
+            type="button"
+            onClick={() => setActiveTab('roles')}
+            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition ${
+              activeTab === 'roles'
+                ? 'bg-slate-900 text-white'
+                : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+            }`}
+          >
+            <Shield className="h-3.5 w-3.5" />
+            User Roles &amp; Permissions ({roles.length})
+          </button>
+        )}
 
         {[
-          { id: 'attendance', label: 'Attendance & Shifts' },
-          { id: 'leaves', label: 'Leave Requests' },
-          { id: 'payroll', label: 'Payroll & Salary' },
-          { id: 'tasks', label: 'Team Tasks' },
+          ...(canAttendance
+            ? [
+                { id: 'attendance', label: 'Attendance & Shifts' },
+                { id: 'leaves', label: 'Leave Requests' },
+              ]
+            : []),
+          ...(canPayrollView ? [{ id: 'payroll', label: 'Payroll & Salary' }] : []),
+          ...(canTasks ? [{ id: 'tasks', label: 'Team Tasks' }] : []),
         ].map((hrTab) => (
           <button
             key={hrTab.id}
@@ -871,57 +921,65 @@ export function AdminStaffPage() {
                         >
                           <Eye className="h-3 w-3" /> Profile
                         </button>
-                        <button
-                          type="button"
-                          onClick={() => setActiveTab('payroll')}
-                          title="Salary & HR"
-                          className="rounded-lg border border-amber-200 bg-amber-50 p-1.5 text-amber-700"
-                        >
-                          <Wallet className="h-3.5 w-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          disabled={lockedTarget}
-                          onClick={() => openEditStaffDrawer(member)}
-                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 disabled:opacity-40"
-                        >
-                          <Pencil className="h-3 w-3" /> Edit
-                        </button>
-                        <button
-                          type="button"
-                          disabled={lockedTarget}
-                          onClick={() => {
-                            setPwModalMember(member);
-                            setNewPassword(generateStrongPassword());
-                          }}
-                          title="Reset password"
-                          className="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-600 disabled:opacity-40"
-                        >
-                          <KeyRound className="h-3.5 w-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          disabled={lockedTarget}
-                          onClick={() => handleRevokeSessions(member)}
-                          title="Force logout"
-                          className="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-600 disabled:opacity-40"
-                        >
-                          <LogOut className="h-3.5 w-3.5" />
-                        </button>
-                        {!isSelf && (
+                        {canPayrollView && (
+                          <button
+                            type="button"
+                            onClick={() => setActiveTab('payroll')}
+                            title="Salary & HR"
+                            className="rounded-lg border border-amber-200 bg-amber-50 p-1.5 text-amber-700"
+                          >
+                            <Wallet className="h-3.5 w-3.5" />
+                          </button>
+                        )}
+                        {canCreateEditStaff && (
                           <button
                             type="button"
                             disabled={lockedTarget}
-                            onClick={() => handleToggleActive(member)}
-                            title={member.isActive ? 'Suspend account' : 'Activate account'}
-                            className={`rounded-lg border px-2 py-1.5 text-[11px] font-semibold disabled:opacity-40 ${
-                              member.isActive
-                                ? 'border-amber-200 bg-amber-50 text-amber-800'
-                                : 'border-emerald-200 bg-emerald-50 text-emerald-700'
-                            }`}
+                            onClick={() => openEditStaffDrawer(member)}
+                            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 disabled:opacity-40"
                           >
-                            {member.isActive ? <UserX className="h-3.5 w-3.5" /> : <UserCheck className="h-3.5 w-3.5" />}
+                            <Pencil className="h-3 w-3" /> Edit
                           </button>
+                        )}
+                        {canSuspendStaff && (
+                          <>
+                            <button
+                              type="button"
+                              disabled={lockedTarget}
+                              onClick={() => {
+                                setPwModalMember(member);
+                                setNewPassword(generateStrongPassword());
+                              }}
+                              title="Reset password"
+                              className="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-600 disabled:opacity-40"
+                            >
+                              <KeyRound className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              disabled={lockedTarget}
+                              onClick={() => handleRevokeSessions(member)}
+                              title="Force logout"
+                              className="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-600 disabled:opacity-40"
+                            >
+                              <LogOut className="h-3.5 w-3.5" />
+                            </button>
+                            {!isSelf && (
+                              <button
+                                type="button"
+                                disabled={lockedTarget}
+                                onClick={() => handleToggleActive(member)}
+                                title={member.isActive ? 'Suspend account' : 'Activate account'}
+                                className={`rounded-lg border px-2 py-1.5 text-[11px] font-semibold disabled:opacity-40 ${
+                                  member.isActive
+                                    ? 'border-amber-200 bg-amber-50 text-amber-800'
+                                    : 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                                }`}
+                              >
+                                {member.isActive ? <UserX className="h-3.5 w-3.5" /> : <UserCheck className="h-3.5 w-3.5" />}
+                              </button>
+                            )}
+                          </>
                         )}
                       </div>
                     </div>
@@ -1091,77 +1149,89 @@ export function AdminStaffPage() {
                                 <Eye className="h-3 w-3" /> Profile
                               </button>
 
-                              <button
-                                type="button"
-                                onClick={() => setActiveTab('payroll')}
-                                title="Salary, HR profile & advance salary"
-                                className="rounded-lg border border-amber-200 bg-amber-50 p-1.5 text-amber-700 hover:bg-amber-100"
-                              >
-                                <Wallet className="h-3.5 w-3.5" />
-                              </button>
+                              {canPayrollView && (
+                                <button
+                                  type="button"
+                                  onClick={() => setActiveTab('payroll')}
+                                  title="Salary, HR profile & advance salary"
+                                  className="rounded-lg border border-amber-200 bg-amber-50 p-1.5 text-amber-700 hover:bg-amber-100"
+                                >
+                                  <Wallet className="h-3.5 w-3.5" />
+                                </button>
+                              )}
 
-                              <button
-                                type="button"
-                                disabled={lockedTarget}
-                                onClick={() => openEditStaffDrawer(member)}
-                                title="Edit profile & assigned role"
-                                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40"
-                              >
-                                <Pencil className="h-3 w-3" /> Edit
-                              </button>
+                              {canCreateEditStaff && (
+                                <button
+                                  type="button"
+                                  disabled={lockedTarget}
+                                  onClick={() => openEditStaffDrawer(member)}
+                                  title="Edit profile & assigned role"
+                                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+                                >
+                                  <Pencil className="h-3 w-3" /> Edit
+                                </button>
+                              )}
 
-                              <button
-                                type="button"
-                                disabled={lockedTarget}
-                                onClick={() => {
-                                  setPwModalMember(member);
-                                  setNewPassword(generateStrongPassword());
-                                }}
-                                title="Reset password"
-                                className="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-600 hover:bg-slate-50 disabled:opacity-40"
-                              >
-                                <KeyRound className="h-3.5 w-3.5" />
-                              </button>
-
-                              <button
-                                type="button"
-                                disabled={lockedTarget}
-                                onClick={() => handleRevokeSessions(member)}
-                                title="Force logout / revoke sessions"
-                                className="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-600 hover:bg-slate-50 disabled:opacity-40"
-                              >
-                                <LogOut className="h-3.5 w-3.5" />
-                              </button>
-
-                              {!isSelf && (
+                              {canSuspendStaff && (
                                 <>
                                   <button
                                     type="button"
                                     disabled={lockedTarget}
-                                    onClick={() => handleToggleActive(member)}
-                                    title={member.isActive ? 'Suspend account' : 'Activate account'}
-                                    className={`rounded-lg border px-2 py-1.5 text-[11px] font-semibold disabled:opacity-40 ${
-                                      member.isActive
-                                        ? 'border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100'
-                                        : 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
-                                    }`}
+                                    onClick={() => {
+                                      setPwModalMember(member);
+                                      setNewPassword(generateStrongPassword());
+                                    }}
+                                    title="Reset password"
+                                    className="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-600 hover:bg-slate-50 disabled:opacity-40"
                                   >
-                                    {member.isActive ? (
-                                      <UserX className="h-3.5 w-3.5" />
-                                    ) : (
-                                      <UserCheck className="h-3.5 w-3.5" />
-                                    )}
+                                    <KeyRound className="h-3.5 w-3.5" />
                                   </button>
 
                                   <button
                                     type="button"
                                     disabled={lockedTarget}
-                                    onClick={() => handleRemoveAccess(member)}
-                                    title="Remove back-office access"
-                                    className="rounded-lg border border-rose-200 bg-rose-50 p-1.5 text-rose-700 hover:bg-rose-100 disabled:opacity-40"
+                                    onClick={() => handleRevokeSessions(member)}
+                                    title="Force logout / revoke sessions"
+                                    className="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-600 hover:bg-slate-50 disabled:opacity-40"
                                   >
-                                    <UserMinus className="h-3.5 w-3.5" />
+                                    <LogOut className="h-3.5 w-3.5" />
                                   </button>
+                                </>
+                              )}
+
+                              {!isSelf && (
+                                <>
+                                  {canSuspendStaff && (
+                                    <button
+                                      type="button"
+                                      disabled={lockedTarget}
+                                      onClick={() => handleToggleActive(member)}
+                                      title={member.isActive ? 'Suspend account' : 'Activate account'}
+                                      className={`rounded-lg border px-2 py-1.5 text-[11px] font-semibold disabled:opacity-40 ${
+                                        member.isActive
+                                          ? 'border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100'
+                                          : 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                                      }`}
+                                    >
+                                      {member.isActive ? (
+                                        <UserX className="h-3.5 w-3.5" />
+                                      ) : (
+                                        <UserCheck className="h-3.5 w-3.5" />
+                                      )}
+                                    </button>
+                                  )}
+
+                                  {canDeleteStaff && (
+                                    <button
+                                      type="button"
+                                      disabled={lockedTarget}
+                                      onClick={() => handleRemoveAccess(member)}
+                                      title="Remove back-office access"
+                                      className="rounded-lg border border-rose-200 bg-rose-50 p-1.5 text-rose-700 hover:bg-rose-100 disabled:opacity-40"
+                                    >
+                                      <UserMinus className="h-3.5 w-3.5" />
+                                    </button>
+                                  )}
                                 </>
                               )}
                             </div>
@@ -1186,13 +1256,15 @@ export function AdminStaffPage() {
             <p>
               <strong>Centralized Role Control:</strong> Create, edit, or delete User Roles below. Updating a role&apos;s permissions automatically updates every assigned staff member immediately.
             </p>
-            <button
-              type="button"
-              onClick={openCreateRoleDrawer}
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
-            >
-              <Plus className="h-3.5 w-3.5" /> New Role
-            </button>
+            {canManageRoles && (
+              <button
+                type="button"
+                onClick={openCreateRoleDrawer}
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
+              >
+                <Plus className="h-3.5 w-3.5" /> New Role
+              </button>
+            )}
           </div>
 
           {loadingRoles ? (
@@ -1287,37 +1359,39 @@ export function AdminStaffPage() {
 
                     <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
                       <span className="font-mono text-[10px] text-slate-400">{role.slug}</span>
-                      <div className="flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          disabled={lockedRole}
-                          onClick={() => openEditRoleDrawer(role)}
-                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40"
-                        >
-                          <Pencil className="h-3 w-3" /> Edit Permissions
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => openDuplicateRoleDrawer(role)}
-                          title="Duplicate role"
-                          className="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-600 hover:bg-slate-50"
-                        >
-                          <Copy className="h-3.5 w-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          disabled={lockedRole || roles.length <= 1}
-                          onClick={() => openDeleteRoleModal(role)}
-                          title={
-                            roles.length <= 1
-                              ? 'At least one role must exist'
-                              : 'Delete role'
-                          }
-                          className="rounded-lg border border-rose-200 bg-rose-50 p-1.5 text-rose-700 hover:bg-rose-100 disabled:opacity-40"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-                      </div>
+                      {canManageRoles && (
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            disabled={lockedRole}
+                            onClick={() => openEditRoleDrawer(role)}
+                            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+                          >
+                            <Pencil className="h-3 w-3" /> Edit Permissions
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => openDuplicateRoleDrawer(role)}
+                            title="Duplicate role"
+                            className="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-600 hover:bg-slate-50"
+                          >
+                            <Copy className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            disabled={lockedRole || roles.length <= 1}
+                            onClick={() => openDeleteRoleModal(role)}
+                            title={
+                              roles.length <= 1
+                                ? 'At least one role must exist'
+                                : 'Delete role'
+                            }
+                            className="rounded-lg border border-rose-200 bg-rose-50 p-1.5 text-rose-700 hover:bg-rose-100 disabled:opacity-40"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      )}
                     </div>
                   </div>
                 );
@@ -1573,7 +1647,9 @@ export function AdminStaffPage() {
               )}
 
               {/* FULL HR PROFILE, PHOTO, SALARY & PAYOUT DETAILS */}
-              <div className="space-y-4 border-t border-slate-200 pt-5">
+              {canManagePayroll && (
+                <>
+                  <div className="space-y-4 border-t border-slate-200 pt-5">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-slate-600">
                   HR Profile, Photo &amp; Personal Details
                 </h3>
@@ -1727,6 +1803,8 @@ export function AdminStaffPage() {
                   </div>
                 </div>
               </div>
+                </>
+              )}
 
               <div className="flex items-center justify-end gap-2 border-t border-slate-200 pt-4">
                 <button

@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import slugify from 'slugify';
+import { hasPermission } from '../config/permissions.js';
 import { Category } from '../models/category.model.js';
 import { Attribute } from '../models/attribute.model.js';
 import { Product } from '../models/product.model.js';
@@ -370,6 +371,37 @@ export const updateProduct = asyncHandler(async (req, res) => {
 
   if (!product) {
     throw new ApiError(404, 'Product not found');
+  }
+
+  // Field-level RBAC 2.0 checks on product mutations
+  const costChanged =
+    (req.body.costPrice !== undefined && Number(req.body.costPrice) !== Number(product.costPrice)) ||
+    (req.body.buyingPrice !== undefined && Number(req.body.buyingPrice) !== Number(product.buyingPrice)) ||
+    (req.body.purchasePrice !== undefined && Number(req.body.purchasePrice) !== Number(product.purchasePrice));
+  if (costChanged && !hasPermission(req.user, 'products.edit_cost')) {
+    throw new ApiError(403, 'Missing required permission: products.edit_cost');
+  }
+
+  const priceChanged =
+    (req.body.basePrice !== undefined && Number(req.body.basePrice) !== Number(product.basePrice)) ||
+    (req.body.discountPrice !== undefined && Number(req.body.discountPrice ?? 0) !== Number(product.discountPrice ?? 0));
+  if (priceChanged && !hasPermission(req.user, 'products.edit_pricing')) {
+    throw new ApiError(403, 'Missing required permission: products.edit_pricing');
+  }
+
+  if (req.body.isActive !== undefined && Boolean(req.body.isActive) !== Boolean(product.isActive)) {
+    if (!hasPermission(req.user, 'products.publish_toggle')) {
+      throw new ApiError(403, 'Missing required permission: products.publish_toggle');
+    }
+  }
+
+  const SPECIAL_FIELDS = new Set(['costPrice', 'buyingPrice', 'purchasePrice', 'basePrice', 'discountPrice', 'isActive']);
+  const hasOtherContentMutation = Object.keys(req.body || {}).some((k) => {
+    if (SPECIAL_FIELDS.has(k)) return false;
+    return JSON.stringify(req.body[k]) !== JSON.stringify(product[k]);
+  });
+  if (hasOtherContentMutation && !hasPermission(req.user, 'products.edit_content')) {
+    throw new ApiError(403, 'Missing required permission: products.edit_content');
   }
 
   if (req.body.category) {

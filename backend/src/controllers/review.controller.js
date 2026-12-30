@@ -81,7 +81,7 @@ export const deleteReview = asyncHandler(async (req, res) => {
   }
 
   const isOwner = String(review.user) === String(req.user._id);
-  if (!isOwner && !hasPermission(req.user, 'reviews.manage')) {
+  if (!isOwner && !hasPermission(req.user, 'reviews.delete')) {
     throw new ApiError(403, 'You are not authorized to delete this review');
   }
 

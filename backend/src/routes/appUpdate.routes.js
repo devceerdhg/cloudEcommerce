@@ -4,12 +4,12 @@ import {
   getUpdateStatusHandler,
   startAppUpdateHandler,
 } from '../controllers/appUpdate.controller.js';
-import { authorize, protect } from '../middlewares/auth.middleware.js';
+import { protect, requirePermission } from '../middlewares/auth.middleware.js';
 
 const router = Router();
 
-// Strictly Super Admin only — zero public exposure
-router.use(protect, authorize('ADMIN'));
+// Restricted to Super Admin or staff with system.backup_updates — zero public exposure
+router.use(protect, requirePermission('system.backup_updates'));
 
 router.get('/status', getUpdateStatusHandler);
 router.get('/progress', getUpdateProgressHandler);

@@ -18,6 +18,7 @@ import {
   optionalProtect,
   protect,
   requireAnyPermission,
+  requirePermission,
   requireStaff,
 } from '../middlewares/auth.middleware.js';
 import { requireModule, softModuleGate } from '../middlewares/moduleGate.middleware.js';
@@ -69,12 +70,12 @@ router.post(
 // Admin / Staff management endpoints
 router.use(protect, requireStaff, requireModule('upsells'));
 
-router.get('/', requireAnyPermission('campaigns.manage', 'orders.view', 'settings.manage'), adminListUpsells);
-router.get('/config', requireAnyPermission('campaigns.manage', 'orders.view', 'settings.manage'), adminGetConfig);
-router.patch('/config', requireAnyPermission('campaigns.manage', 'settings.manage'), adminUpdateConfig);
-router.get('/analytics', requireAnyPermission('campaigns.manage', 'orders.view', 'analytics.view'), adminGetAnalytics);
-router.post('/', requireAnyPermission('campaigns.manage', 'settings.manage'), adminCreateUpsell);
-router.patch('/:id', requireAnyPermission('campaigns.manage', 'settings.manage'), adminUpdateUpsell);
-router.delete('/:id', requireAnyPermission('campaigns.manage', 'settings.manage'), adminDeleteUpsell);
+router.get('/', requirePermission('upsells.manage'), adminListUpsells);
+router.get('/config', requirePermission('upsells.manage'), adminGetConfig);
+router.patch('/config', requirePermission('upsells.manage'), adminUpdateConfig);
+router.get('/analytics', requireAnyPermission('upsells.manage', 'analytics.view'), adminGetAnalytics);
+router.post('/', requirePermission('upsells.manage'), adminCreateUpsell);
+router.patch('/:id', requirePermission('upsells.manage'), adminUpdateUpsell);
+router.delete('/:id', requirePermission('upsells.manage'), adminDeleteUpsell);
 
 export default router;

@@ -63,7 +63,7 @@ export const maskOrderForUser = (order, user) => {
 
   const shouldMaskPii =
     !hasPermission(user, 'customers.view_unmasked_pii') ||
-    (policies.masking?.maskCustomerPhoneAfterDispatch && DISPATCHED_OR_LATER.has(String(obj.status || '').toUpperCase()));
+    (policies.masking?.maskCustomerPhoneAfterDispatch && DISPATCHED_OR_LATER.has(String(obj.orderStatus || obj.status || '').toUpperCase()));
 
   if (shouldMaskPii) {
     if (obj.shippingAddress && typeof obj.shippingAddress === 'object') {

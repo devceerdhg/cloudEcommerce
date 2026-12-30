@@ -193,7 +193,7 @@ export function ProductReviews({ productId, ratingsAvg = 0, ratingsCount = 0 }) 
           ) : (
             reviews.map((rev) => {
               const canDelete =
-                user && (String(rev.user?._id) === String(user.id) || hasPermission(user, 'reviews.manage'));
+                user && (String(rev.user?._id) === String(user.id) || hasPermission(user, 'reviews.delete'));
               return (
                 <div key={rev._id} className="rounded-2xl border border-line bg-white p-5">
                   <div className="flex items-start justify-between gap-3">

@@ -11,6 +11,7 @@ import { ApiError } from '../utils/ApiError.js';
 import {
   protect,
   requireAnyPermission,
+  requirePermission,
   requireStaff,
 } from '../middlewares/auth.middleware.js';
 import { requireModule } from '../middlewares/moduleGate.middleware.js';
@@ -32,7 +33,7 @@ function computeBillStatus(totalAmount, paidAmount, dueDate) {
 router.get(
   '/suppliers',
   requireModule('finance_pro'),
-  requireAnyPermission('finance.view', 'settings.manage', 'orders.view'),
+  requireAnyPermission('suppliers.view', 'finance.due_bills_manage'),
   asyncHandler(async (_req, res) => {
     const suppliers = await Supplier.find({ isActive: { $ne: false } })
       .select('name companyName phone email totalPurchased totalPaid currentDue')
@@ -45,7 +46,7 @@ router.get(
 router.get(
   '/bills',
   requireModule('finance_pro'),
-  requireAnyPermission('finance.view', 'settings.manage', 'orders.view'),
+  requireAnyPermission('finance.due_bills_manage', 'finance.cashbook_view'),
   asyncHandler(async (req, res) => {
     const { status = '', partyType = '', q = '' } = req.query;
     const filter = {};
@@ -94,7 +95,7 @@ router.get(
 router.post(
   '/bills',
   requireModule('finance_pro'),
-  requireAnyPermission('finance.manage', 'finance.view', 'settings.manage'),
+  requirePermission('finance.due_bills_manage'),
   asyncHandler(async (req, res) => {
     const body = req.body || {};
     let supplierDoc = null;
@@ -186,7 +187,7 @@ router.post(
 router.post(
   '/bills/:id/pay',
   requireModule('finance_pro'),
-  requireAnyPermission('finance.manage', 'finance.view', 'settings.manage'),
+  requirePermission('finance.due_bills_manage'),
   asyncHandler(async (req, res) => {
     const bill = await BillStatement.findById(req.params.id);
     if (!bill) throw new ApiError(404, 'Bill statement not found');
@@ -255,7 +256,7 @@ router.post(
 router.delete(
   '/bills/:id',
   requireModule('finance_pro'),
-  requireAnyPermission('finance.manage', 'settings.manage'),
+  requirePermission('finance.due_bills_manage'),
   asyncHandler(async (req, res) => {
     const deleted = await BillStatement.findByIdAndDelete(req.params.id);
     if (!deleted) throw new ApiError(404, 'Bill statement not found');
@@ -267,12 +268,11 @@ router.delete(
 
 const canManageAllTasks = (user) =>
   user?.role === 'ADMIN' ||
-  hasPermission(user, 'tasks.manage_all') ||
-  hasPermission(user, 'users.manage');
+  hasPermission(user, 'tasks.manage_all');
 
 router.get(
   '/tasks',
-  requireAnyPermission('tasks.own', 'tasks.manage_all', 'users.manage'),
+  requireAnyPermission('tasks.own', 'tasks.manage_all'),
   asyncHandler(async (req, res) => {
     const { status = '', priority = '', assignedTo = '' } = req.query;
     const filter = {};
@@ -298,7 +298,7 @@ router.get(
 
 router.post(
   '/tasks',
-  requireAnyPermission('tasks.own', 'tasks.manage_all', 'users.manage'),
+  requireAnyPermission('tasks.own', 'tasks.manage_all'),
   asyncHandler(async (req, res) => {
     const body = req.body || {};
     if (!body.title?.trim()) throw new ApiError(400, 'Task title is required');
@@ -332,7 +332,7 @@ router.post(
 
 router.patch(
   '/tasks/:id',
-  requireAnyPermission('tasks.own', 'tasks.manage_all', 'users.manage'),
+  requireAnyPermission('tasks.own', 'tasks.manage_all'),
   asyncHandler(async (req, res) => {
     const task = await TeamTask.findById(req.params.id);
     if (!task) throw new ApiError(404, 'Task not found');
@@ -371,7 +371,7 @@ router.patch(
 
 router.delete(
   '/tasks/:id',
-  requireAnyPermission('tasks.own', 'tasks.manage_all', 'users.manage'),
+  requireAnyPermission('tasks.own', 'tasks.manage_all'),
   asyncHandler(async (req, res) => {
     const task = await TeamTask.findById(req.params.id);
     if (!task) throw new ApiError(404, 'Task not found');

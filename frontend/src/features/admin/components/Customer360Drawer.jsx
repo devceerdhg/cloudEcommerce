@@ -55,11 +55,29 @@ export function buildWhatsAppLink(phone, message = '') {
   return `https://wa.me/${intl}${qs}`;
 }
 
+function maskPhone(phone) {
+  const s = String(phone || '').trim();
+  if (!s) return '';
+  if (s.length <= 5) return '•••••';
+  return `${s.slice(0, 3)}${'•'.repeat(Math.max(3, s.length - 5))}${s.slice(-2)}`;
+}
+
+function maskEmail(email) {
+  const s = String(email || '').trim();
+  if (!s) return '';
+  const [local, domain] = s.split('@');
+  if (!domain) return '•••••';
+  return `${local.slice(0, Math.min(2, local.length))}•••@${domain}`;
+}
+
 export function Customer360Drawer({ customerKey, onClose }) {
   const currentUser = useAuthStore((s) => s.user);
   const { formatDate, formatDateTime } = useDateFormat();
   const queryClient = useQueryClient();
-  const canManage = hasPermission(currentUser, 'customers.manage');
+  const canEditCustomer = hasPermission(currentUser, 'customers.edit');
+  const canManageStatus = hasPermission(currentUser, 'customers.status_manage');
+  const canViewPii = hasPermission(currentUser, 'customers.view_unmasked_pii');
+  const canUseSoftphone = hasPermission(currentUser, 'pbx.use_softphone');
   const registerDrawer = useSoftphoneStore((s) => s.registerDrawer);
 
   useEffect(() => {
@@ -106,7 +124,9 @@ export function Customer360Drawer({ customerKey, onClose }) {
   };
 
   const handleUpdateProfile = async (patch) => {
-    if (!canManage) return;
+    const isStatusPatch = Object.prototype.hasOwnProperty.call(patch, 'isActive');
+    if (isStatusPatch && !canManageStatus) return;
+    if (!isStatusPatch && !canEditCustomer) return;
     try {
       await adminApi.updateCrmCustomer(customerKey, patch);
       toast.success('Customer CRM updated');
@@ -197,7 +217,7 @@ export function Customer360Drawer({ customerKey, onClose }) {
         className="animate-modal-pop relative flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl sm:rounded-3xl"
       >
         {/* Flat Embedded Softphone Bar (when in call / post-call) */}
-        <SoftphoneFlatBar />
+        {canUseSoftphone && <SoftphoneFlatBar />}
 
         {/* Header */}
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-slate-50/70 px-4 py-3.5 sm:px-6">
@@ -230,8 +250,8 @@ export function Customer360Drawer({ customerKey, onClose }) {
             </div>
             {customer && (
               <p className="mt-0.5 text-[11px] text-slate-500">
-                {customer.phone || 'No phone'}
-                {customer.email ? ` · ${customer.email}` : ''}
+                {customer.phone ? (canViewPii ? customer.phone : maskPhone(customer.phone)) : 'No phone'}
+                {customer.email ? ` · ${canViewPii ? customer.email : maskEmail(customer.email)}` : ''}
                 {customer.cities?.length > 0 ? ` · ${customer.cities.join(', ')}` : ''}
               </p>
             )}
@@ -240,23 +260,27 @@ export function Customer360Drawer({ customerKey, onClose }) {
           <div className="flex items-center gap-2">
             {customer?.phone && (
               <>
-                <CallActionButton
-                  phone={customer.phone}
-                  label="Call"
-                  variant="button"
-                  showDirectSoftphone
-                />
-                <a
-                  href={buildWhatsAppLink(
-                    customer.phone,
-                    `Assalamu Alaikum ${customer.name}, reaching out from Maison Rose regarding your order.`
-                  )}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-emerald-600 px-3 text-xs font-semibold text-white hover:bg-emerald-700"
-                >
-                  <MessageCircle className="h-3.5 w-3.5" /> WhatsApp
-                </a>
+                {canUseSoftphone && (
+                  <CallActionButton
+                    phone={customer.phone}
+                    label="Call"
+                    variant="button"
+                    showDirectSoftphone
+                  />
+                )}
+                {canViewPii && (
+                  <a
+                    href={buildWhatsAppLink(
+                      customer.phone,
+                      `Assalamu Alaikum ${customer.name}, reaching out from Maison Rose regarding your order.`
+                    )}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-emerald-600 px-3 text-xs font-semibold text-white hover:bg-emerald-700"
+                  >
+                    <MessageCircle className="h-3.5 w-3.5" /> WhatsApp
+                  </a>
+                )}
               </>
             )}
             <button
@@ -361,21 +385,24 @@ export function Customer360Drawer({ customerKey, onClose }) {
                       <div className="space-y-1.5 text-slate-700">
                         {customer.phone && (
                           <p className="flex items-center gap-2 font-mono">
-                            <Phone className="h-3.5 w-3.5 text-slate-400" /> {customer.phone}
+                            <Phone className="h-3.5 w-3.5 text-slate-400" />{' '}
+                            {canViewPii ? customer.phone : maskPhone(customer.phone)}
                           </p>
                         )}
                         {customer.altPhones?.map((ap) => (
                           <p key={ap} className="flex items-center gap-2 font-mono text-indigo-700">
-                            <Phone className="h-3.5 w-3.5" /> Alt: {ap}
+                            <Phone className="h-3.5 w-3.5" /> Alt:{' '}
+                            {canViewPii ? ap : maskPhone(ap)}
                           </p>
                         ))}
                         {customer.email && (
                           <p className="flex items-center gap-2">
-                            <Mail className="h-3.5 w-3.5 text-slate-400" /> {customer.email}
+                            <Mail className="h-3.5 w-3.5 text-slate-400" />{' '}
+                            {canViewPii ? customer.email : maskEmail(customer.email)}
                           </p>
                         )}
                       </div>
-                      {customer.isRegistered && canManage && (
+                      {customer.isRegistered && canManageStatus && (
                         <button
                           type="button"
                           onClick={() => handleUpdateProfile({ isActive: !customer.isActive })}
@@ -502,7 +529,7 @@ export function Customer360Drawer({ customerKey, onClose }) {
                               className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2.5 py-1 text-[11px] font-semibold text-indigo-700"
                             >
                               {t}
-                              {canManage && (
+                              {canEditCustomer && (
                                 <button type="button" onClick={() => handleRemoveTag(t)}>
                                   <X className="h-3 w-3" />
                                 </button>
@@ -511,7 +538,7 @@ export function Customer360Drawer({ customerKey, onClose }) {
                           ))
                         )}
                       </div>
-                      {canManage && (
+                      {canEditCustomer && (
                         <>
                           <div className="flex gap-2">
                             <input
@@ -558,7 +585,7 @@ export function Customer360Drawer({ customerKey, onClose }) {
                         <label className="mb-1 block font-medium text-slate-600">Risk Level</label>
                         <CustomSelect
                           value={customer.riskLevel}
-                          disabled={!canManage}
+                          disabled={!canEditCustomer}
                           onChange={(riskLevel) => handleUpdateProfile({ riskLevel })}
                           options={RISK_OPTIONS}
                         />
@@ -566,7 +593,7 @@ export function Customer360Drawer({ customerKey, onClose }) {
                       <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50 p-3">
                         <input
                           type="checkbox"
-                          disabled={!canManage}
+                          disabled={!canEditCustomer}
                           checked={Boolean(customer.codRestricted)}
                           onChange={(e) => handleUpdateProfile({ codRestricted: e.target.checked })}
                         />
@@ -583,7 +610,7 @@ export function Customer360Drawer({ customerKey, onClose }) {
                   </div>
 
                   {/* Follow-up & Interaction Logger */}
-                  {canManage && (
+                  {canEditCustomer && (
                     <form
                       onSubmit={handleAddNote}
                       className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50/70 p-4"
@@ -660,7 +687,7 @@ export function Customer360Drawer({ customerKey, onClose }) {
                                 </p>
                               )}
                             </div>
-                            {canManage && (
+                            {canEditCustomer && (
                               <button
                                 type="button"
                                 onClick={() => handleDeleteNote(n._id)}

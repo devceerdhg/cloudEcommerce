@@ -5,8 +5,12 @@ import { apiClient } from '../../api/axios';
 import { useAdminMockStore } from '../../store/adminMockStore';
 import { StatusBadge } from '../../components/admin/StatusBadge';
 import { formatPrice } from '../../utils/formatPrice';
+import { useAuthStore } from '../../store/authStore';
+import { hasPermission } from '../../utils/permissions';
 
 export function AdminMarketingPage() {
+  const currentUser = useAuthStore((s) => s.user);
+  const canManageLoyaltyFeeds = hasPermission(currentUser, 'loyalty_feeds.manage');
   const { flashSales, loyaltyConfig, toggleFlashSale, updateLoyaltyConfig } = useAdminMockStore();
 
   // Gift Cards state
@@ -49,9 +53,11 @@ export function AdminMarketingPage() {
   };
 
   useEffect(() => {
-    loadGiftCards();
-    loadStockAlerts();
-  }, []);
+    if (canManageLoyaltyFeeds) {
+      loadGiftCards();
+      loadStockAlerts();
+    }
+  }, [canManageLoyaltyFeeds]);
 
   const handleCreateGiftCard = async (e) => {
     e.preventDefault();
@@ -150,16 +156,18 @@ export function AdminMarketingPage() {
                     {fs.discountText} · Ends {fs.endsAt}
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    toggleFlashSale(fs.id);
-                    toast.success('Flash sale status updated');
-                  }}
-                  className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-semibold text-slate-700 hover:bg-slate-100"
-                >
-                  {fs.active ? 'Pause' : 'Activate'}
-                </button>
+                {canManageLoyaltyFeeds && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      toggleFlashSale(fs.id);
+                      toast.success('Flash sale status updated');
+                    }}
+                    className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-semibold text-slate-700 hover:bg-slate-100"
+                  >
+                    {fs.active ? 'Pause' : 'Activate'}
+                  </button>
+                )}
               </div>
             ))}
           </div>
@@ -212,13 +220,15 @@ export function AdminMarketingPage() {
               Auto-send Abandoned Cart Recovery Emails after 2 hours
             </label>
 
-            <button
-              type="button"
-              onClick={() => toast.success('Loyalty & automation preferences saved')}
-              className="rounded-xl bg-slate-900 px-5 py-2 font-semibold text-white hover:bg-indigo-600"
-            >
-              Save Rules
-            </button>
+            {canManageLoyaltyFeeds && (
+              <button
+                type="button"
+                onClick={() => toast.success('Loyalty & automation preferences saved')}
+                className="rounded-xl bg-slate-900 px-5 py-2 font-semibold text-white hover:bg-indigo-600"
+              >
+                Save Rules
+              </button>
+            )}
           </div>
         </div>
       </div>
@@ -230,37 +240,39 @@ export function AdminMarketingPage() {
           <h2 className="text-sm font-bold text-slate-900">Gift Cards (Redeemable to Store Credit)</h2>
         </div>
 
-        <form onSubmit={handleCreateGiftCard} className="mt-4 grid gap-3 text-xs sm:grid-cols-4">
-          <input
-            type="number"
-            min="1"
-            value={cardBalance}
-            onChange={(e) => setCardBalance(e.target.value)}
-            placeholder="Amount (BDT)"
-            className="rounded-xl border border-slate-200 px-3 py-2 outline-none focus:border-indigo-500"
-          />
-          <input
-            type="text"
-            value={cardRecipient}
-            onChange={(e) => setCardRecipient(e.target.value)}
-            placeholder="Recipient Name (optional)"
-            className="rounded-xl border border-slate-200 px-3 py-2 outline-none focus:border-indigo-500"
-          />
-          <input
-            type="email"
-            value={cardEmail}
-            onChange={(e) => setCardEmail(e.target.value)}
-            placeholder="Recipient Email (optional)"
-            className="rounded-xl border border-slate-200 px-3 py-2 outline-none focus:border-indigo-500"
-          />
-          <button
-            type="submit"
-            disabled={creatingCard}
-            className="rounded-xl bg-slate-900 px-4 py-2 font-semibold text-white hover:bg-indigo-600 disabled:opacity-60"
-          >
-            {creatingCard ? 'Issuing...' : 'Issue Gift Card'}
-          </button>
-        </form>
+        {canManageLoyaltyFeeds && (
+          <form onSubmit={handleCreateGiftCard} className="mt-4 grid gap-3 text-xs sm:grid-cols-4">
+            <input
+              type="number"
+              min="1"
+              value={cardBalance}
+              onChange={(e) => setCardBalance(e.target.value)}
+              placeholder="Amount (BDT)"
+              className="rounded-xl border border-slate-200 px-3 py-2 outline-none focus:border-indigo-500"
+            />
+            <input
+              type="text"
+              value={cardRecipient}
+              onChange={(e) => setCardRecipient(e.target.value)}
+              placeholder="Recipient Name (optional)"
+              className="rounded-xl border border-slate-200 px-3 py-2 outline-none focus:border-indigo-500"
+            />
+            <input
+              type="email"
+              value={cardEmail}
+              onChange={(e) => setCardEmail(e.target.value)}
+              placeholder="Recipient Email (optional)"
+              className="rounded-xl border border-slate-200 px-3 py-2 outline-none focus:border-indigo-500"
+            />
+            <button
+              type="submit"
+              disabled={creatingCard}
+              className="rounded-xl bg-slate-900 px-4 py-2 font-semibold text-white hover:bg-indigo-600 disabled:opacity-60"
+            >
+              {creatingCard ? 'Issuing...' : 'Issue Gift Card'}
+            </button>
+          </form>
+        )}
 
         <div className="mt-4 space-y-2 text-xs">
           {giftCards.length === 0 ? (
@@ -325,15 +337,17 @@ export function AdminMarketingPage() {
                       {group.count} waiting · Current stock: {group.stock}
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    disabled={notifyingProductId === group.productId}
-                    onClick={() => handleNotifyProduct(group.productId)}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
-                  >
-                    <Send className="h-3.5 w-3.5" />
-                    {notifyingProductId === group.productId ? 'Sending...' : 'Notify All'}
-                  </button>
+                  {canManageLoyaltyFeeds && (
+                    <button
+                      type="button"
+                      disabled={notifyingProductId === group.productId}
+                      onClick={() => handleNotifyProduct(group.productId)}
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
+                    >
+                      <Send className="h-3.5 w-3.5" />
+                      {notifyingProductId === group.productId ? 'Sending...' : 'Notify All'}
+                    </button>
+                  )}
                 </div>
               ))
             )}

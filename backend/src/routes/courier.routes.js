@@ -11,21 +11,21 @@ import {
   testCourierConnection,
   updateCourier,
 } from '../controllers/courier.controller.js';
-import { protect, requireAnyPermission, requireStaff } from '../middlewares/auth.middleware.js';
+import { protect, requireAnyPermission, requirePermission, requireStaff } from '../middlewares/auth.middleware.js';
 
 const router = Router();
 
 router.use(protect, requireStaff);
 
-router.get('/', requireAnyPermission('couriers.view', 'couriers.api_config', 'orders.view', 'orders.edit'), listCouriers);
-router.post('/', requireAnyPermission('couriers.api_config', 'couriers.accounts_manage', 'settings.manage'), createCourier);
+router.get('/', requireAnyPermission('couriers.view', 'couriers.api_config', 'orders.view'), listCouriers);
+router.post('/', requireAnyPermission('couriers.api_config', 'couriers.accounts_manage'), createCourier);
 router.get('/ledger', requireAnyPermission('couriers.cod_overview', 'finance.settlements_view', 'couriers.view', 'orders.view'), getCourierLedger);
-router.post('/dispatch', requireAnyPermission('couriers.book', 'couriers.bulk_book', 'orders.edit'), dispatchOrdersToCourier);
-router.post('/sync-status', requireAnyPermission('couriers.book', 'couriers.view', 'orders.edit'), syncCourierStatuses);
-router.post('/settlements/mark', requireAnyPermission('finance.settlements_reconcile', 'finance.manage'), markCourierSettlements);
-router.patch('/:providerId', requireAnyPermission('couriers.api_config', 'couriers.accounts_manage', 'settings.manage'), updateCourier);
-router.delete('/:providerId', requireAnyPermission('couriers.api_config', 'settings.manage'), deleteCourier);
+router.post('/dispatch', requireAnyPermission('couriers.book', 'couriers.bulk_book'), dispatchOrdersToCourier);
+router.post('/sync-status', requireAnyPermission('couriers.book', 'couriers.view', 'couriers.cancel_modify'), syncCourierStatuses);
+router.post('/settlements/mark', requirePermission('finance.settlements_reconcile'), markCourierSettlements);
+router.patch('/:providerId', requireAnyPermission('couriers.api_config', 'couriers.accounts_manage'), updateCourier);
+router.delete('/:providerId', requirePermission('couriers.api_config'), deleteCourier);
 router.post('/:providerId/balance', requireAnyPermission('couriers.cod_overview', 'couriers.api_config', 'finance.settlements_view'), checkCourierBalance);
-router.post('/:providerId/test', requireAnyPermission('couriers.api_config', 'settings.manage'), testCourierConnection);
+router.post('/:providerId/test', requirePermission('couriers.api_config'), testCourierConnection);
 
 export default router;

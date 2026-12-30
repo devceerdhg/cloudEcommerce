@@ -24,6 +24,8 @@ import { AiFunnelClonerModal } from './AiFunnelClonerModal';
 import { MenuGroupsManager } from './MenuGroupsManager';
 import { MediaPickerModal } from './MediaPickerModal';
 import { useAdminMockStore } from '../../../store/adminMockStore';
+import { useAuthStore } from '../../../store/authStore';
+import { hasPermission } from '../../../utils/permissions';
 import { buildThemeHomepageBuilderData, getThemeLabel } from '../../cms/builder/themeHomepageBuilder';
 
 const MENU_LOCATIONS = [
@@ -37,6 +39,12 @@ export function AdminCmsPanel({ mode = 'pages' }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { confirm } = useConfirm();
+  const currentUser = useAuthStore((s) => s.user);
+  const canManagePages = hasPermission(currentUser, 'pages.manage');
+  const canManagePosts = hasPermission(currentUser, 'posts.manage');
+  const canManageMenus = hasPermission(currentUser, 'menus.manage');
+  const canUploadMedia = hasPermission(currentUser, 'media.upload');
+
   const siteThemeConfig = useAdminMockStore((s) => s.siteThemeConfig);
   const activeTheme = siteThemeConfig?.activeTheme || 'default';
   const subTab = mode;
@@ -63,16 +71,19 @@ export function AdminCmsPanel({ mode = 'pages' }) {
   const { data: pages = [], isLoading: loadingPages } = useQuery({
     queryKey: ['cms', 'admin', 'pages'],
     queryFn: () => adminApi.getAdminCmsPages(),
+    enabled: subTab === 'pages' || (subTab === 'menus' && canManageMenus),
   });
 
   const { data: posts = [], isLoading: loadingPosts } = useQuery({
     queryKey: ['cms', 'admin', 'posts'],
     queryFn: () => adminApi.getAdminCmsPosts(),
+    enabled: subTab === 'posts' || (subTab === 'menus' && canManageMenus),
   });
 
   const { data: menus = [] } = useQuery({
     queryKey: ['cms', 'admin', 'menus'],
     queryFn: () => adminApi.getAdminCmsMenus(),
+    enabled: subTab === 'menus' && canManageMenus,
   });
 
   const invalidateCms = () => {
@@ -252,7 +263,7 @@ export function AdminCmsPanel({ mode = 'pages' }) {
               ? `Total Pages: ${pages.length}`
               : `Total Posts & Updates: ${posts.length}`}
           </p>
-          {subTab === 'pages' && (
+          {subTab === 'pages' && canManagePages && (
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
@@ -283,7 +294,7 @@ export function AdminCmsPanel({ mode = 'pages' }) {
               </button>
             </div>
           )}
-          {subTab === 'posts' && (
+          {subTab === 'posts' && canManagePosts && (
             <button
               type="button"
               onClick={() =>
@@ -371,39 +382,41 @@ export function AdminCmsPanel({ mode = 'pages' }) {
                         </span>
                       </td>
                       <td className="px-5 py-3 text-right">
-                        <div className="inline-flex items-center gap-1.5">
-                          {p.renderMode === 'raw_html' ? (
+                        {canManagePages && (
+                          <div className="inline-flex items-center gap-1.5">
+                            {p.renderMode === 'raw_html' ? (
+                              <button
+                                type="button"
+                                onClick={() => navigate(`/admin/pages/html-editor/${p._id}`)}
+                                className="inline-flex items-center gap-1 rounded-lg bg-[#1F171A] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#B76E79]"
+                              >
+                                <Code2 className="h-3 w-3" /> HTML Editor
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => navigate(`/admin/pages/builder/${p._id}`)}
+                                className="inline-flex items-center gap-1 rounded-lg bg-[#1F171A] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#B76E79]"
+                              >
+                                <LayoutTemplate className="h-3 w-3" /> Builder
+                              </button>
+                            )}
                             <button
                               type="button"
-                              onClick={() => navigate(`/admin/pages/html-editor/${p._id}`)}
-                              className="inline-flex items-center gap-1 rounded-lg bg-[#1F171A] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#B76E79]"
+                              onClick={() => setPageModal({ ...p })}
+                              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100"
                             >
-                              <Code2 className="h-3 w-3" /> HTML Editor
+                              <Pencil className="h-3 w-3" /> Settings
                             </button>
-                          ) : (
                             <button
                               type="button"
-                              onClick={() => navigate(`/admin/pages/builder/${p._id}`)}
-                              className="inline-flex items-center gap-1 rounded-lg bg-[#1F171A] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#B76E79]"
+                              onClick={() => handleDeletePage(p)}
+                              className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
                             >
-                              <LayoutTemplate className="h-3 w-3" /> Builder
+                              <Trash2 className="h-3.5 w-3.5" />
                             </button>
-                          )}
-                          <button
-                            type="button"
-                            onClick={() => setPageModal({ ...p })}
-                            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100"
-                          >
-                            <Pencil className="h-3 w-3" /> Settings
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleDeletePage(p)}
-                            className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
-                        </div>
+                          </div>
+                        )}
                       </td>
                     </tr>
                   ))
@@ -469,27 +482,29 @@ export function AdminCmsPanel({ mode = 'pages' }) {
                         </span>
                       </td>
                       <td className="px-5 py-3 text-right">
-                        <div className="inline-flex items-center gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setPostModal({
-                                ...post,
-                                tags: Array.isArray(post.tags) ? post.tags.join(', ') : post.tags || '',
-                              })
-                            }
-                            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100"
-                          >
-                            <Pencil className="h-3 w-3" /> Edit
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleDeletePost(post)}
-                            className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
-                        </div>
+                        {canManagePosts && (
+                          <div className="inline-flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setPostModal({
+                                  ...post,
+                                  tags: Array.isArray(post.tags) ? post.tags.join(', ') : post.tags || '',
+                                })
+                              }
+                              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100"
+                            >
+                              <Pencil className="h-3 w-3" /> Edit
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDeletePost(post)}
+                              className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        )}
                       </td>
                     </tr>
                   ))
@@ -501,10 +516,17 @@ export function AdminCmsPanel({ mode = 'pages' }) {
       )}
 
       {/* TAB 3: MENU GROUPS & DRAG-AND-DROP BUILDER */}
-      {subTab === 'menus' && <MenuGroupsManager pages={pages} posts={posts} />}
+      {subTab === 'menus' &&
+        (canManageMenus ? (
+          <MenuGroupsManager pages={pages} posts={posts} />
+        ) : (
+          <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-xs text-slate-500">
+            You do not have permission to manage navigation menus.
+          </div>
+        ))}
 
       {/* MODAL: PAGE EDITOR */}
-      {pageModal && (
+      {pageModal && canManagePages && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-3">
           <div className="fixed inset-0 bg-slate-900/50" onClick={() => setPageModal(null)} />
           <form onSubmit={handleSavePage} className="relative flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
@@ -650,7 +672,7 @@ export function AdminCmsPanel({ mode = 'pages' }) {
       )}
 
       {/* MODAL: POST / UPDATE EDITOR */}
-      {postModal && (
+      {postModal && canManagePosts && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-3">
           <div className="fixed inset-0 bg-slate-900/50" onClick={() => setPostModal(null)} />
           <form onSubmit={handleSavePost} className="relative flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
@@ -723,16 +745,18 @@ export function AdminCmsPanel({ mode = 'pages' }) {
                       <Images className="h-3.5 w-3.5" />
                       Gallery
                     </button>
-                    <label className="inline-flex cursor-pointer items-center gap-1 rounded-xl bg-slate-900 px-3 text-[11px] font-semibold text-white">
-                      <Upload className="h-3.5 w-3.5" />
-                      {uploadingImg ? '...' : 'Upload'}
-                      <input
-                        type="file"
-                        accept="image/*"
-                        className="hidden"
-                        onChange={(e) => handleImageUpload(setPostModal, 'coverImage', e)}
-                      />
-                    </label>
+                    {canUploadMedia && (
+                      <label className="inline-flex cursor-pointer items-center gap-1 rounded-xl bg-slate-900 px-3 text-[11px] font-semibold text-white">
+                        <Upload className="h-3.5 w-3.5" />
+                        {uploadingImg ? '...' : 'Upload'}
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          onChange={(e) => handleImageUpload(setPostModal, 'coverImage', e)}
+                        />
+                      </label>
+                    )}
                   </div>
                 </div>
               </div>

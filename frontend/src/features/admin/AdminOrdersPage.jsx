@@ -39,6 +39,13 @@ import toast from 'react-hot-toast';
 import { adminApi } from '../../api/admin.api';
 import { useAuthStore } from '../../store/authStore';
 import { hasAnyPermission, hasPermission } from '../../utils/permissions';
+
+function maskPhone(phone) {
+  const s = String(phone || '').trim();
+  if (!s) return '';
+  if (s.length <= 5) return '•••••';
+  return `${s.slice(0, 3)}${'•'.repeat(Math.max(3, s.length - 5))}${s.slice(-2)}`;
+}
 import { CallActionButton } from './components/CallActionButton';
 import { OrderStatusBadge, PaymentStatusBadge } from '../../components/admin/StatusBadge';
 import { CustomSelect } from '../../components/common/FormControls';
@@ -104,10 +111,14 @@ export function AdminOrdersPage() {
   const canCreateOrder = hasPermission(currentUser, 'orders.create_manual');
   const canExportOrders = hasPermission(currentUser, 'orders.export');
   const canCourierHub = hasAnyPermission(currentUser, ['couriers.view', 'couriers.book', 'couriers.bulk_book', 'couriers.cod_overview']);
-  const canBookCourier = hasAnyPermission(currentUser, ['couriers.book', 'couriers.bulk_book']);
-  const canPrintStudio = hasAnyPermission(currentUser, ['print.invoices_labels', 'print.templates_manage', 'orders.export']);
+  const canBookCourier = hasPermission(currentUser, 'couriers.book');
+  const canBulkBookCourier = hasPermission(currentUser, 'couriers.bulk_book');
+  const canPrintStudio = hasAnyPermission(currentUser, ['print.invoices_labels', 'print.templates_manage']);
+  const canPrintDocuments = hasPermission(currentUser, 'print.invoices_labels');
   const canBulkStatus = hasPermission(currentUser, 'orders.bulk_action');
-  const canEditOrderPerm = hasAnyPermission(currentUser, ['orders.edit_items', 'orders.edit_customer', 'orders.edit_pricing']);
+  const canEditLockedOrders = hasPermission(currentUser, 'orders.edit_locked');
+  const canEditOrderPerm = hasAnyPermission(currentUser, ['orders.edit_items', 'orders.edit_customer', 'orders.edit_pricing', 'orders.edit_locked']);
+  const canViewPii = hasPermission(currentUser, 'customers.view_unmasked_pii');
   const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
   const {
@@ -148,6 +159,7 @@ export function AdminOrdersPage() {
   const [dispatchOrders, setDispatchOrders] = useState([]);
 
   const isOrderEditable = (o) => {
+    if (canEditLockedOrders) return true;
     const meta = getOrderStatusMeta(o?.orderStatus, rawOrderStatuses);
     if (meta.behavior?.lockEditing !== undefined) {
       return !meta.behavior.lockEditing;
@@ -906,7 +918,7 @@ export function AdminOrdersPage() {
                 </button>
               </>
             )}
-            {canBookCourier && (
+            {canBulkBookCourier && (
               <button
                 type="button"
                 onClick={() => setDispatchOrders(orders.filter((o) => selectedIds.includes(o._id)))}
@@ -917,7 +929,7 @@ export function AdminOrdersPage() {
                 <Truck className="h-4 w-4" />
               </button>
             )}
-            {canPrintStudio && (
+            {canPrintDocuments && (
               <>
                 <button
                   type="button"
@@ -1054,19 +1066,27 @@ export function AdminOrdersPage() {
                     ) : null}
                   </p>
                   <div className="flex flex-wrap items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
-                    <CallActionButton
-                      phone={order.shippingAddress?.phone}
-                      orderId={order._id}
-                      variant="inline"
-                      showDirectSoftphone
-                    />
-                    {order.shippingAddress?.additionalPhone && (
-                      <CallActionButton
-                        phone={order.shippingAddress.additionalPhone}
-                        orderId={order._id}
-                        label={`Alt: ${order.shippingAddress.additionalPhone}`}
-                        variant="pill"
-                      />
+                    {canViewPii ? (
+                      <>
+                        <CallActionButton
+                          phone={order.shippingAddress?.phone}
+                          orderId={order._id}
+                          variant="inline"
+                          showDirectSoftphone
+                        />
+                        {order.shippingAddress?.additionalPhone && (
+                          <CallActionButton
+                            phone={order.shippingAddress.additionalPhone}
+                            orderId={order._id}
+                            label={`Alt: ${order.shippingAddress.additionalPhone}`}
+                            variant="pill"
+                          />
+                        )}
+                      </>
+                    ) : (
+                      <span className="font-mono text-slate-500">
+                        {maskPhone(order.shippingAddress?.phone) || '—'}
+                      </span>
                     )}
                   </div>
                 </div>
@@ -1103,7 +1123,8 @@ export function AdminOrdersPage() {
                     <OrderChannelBadge order={order} compact />
                   </div>
                   <div className="flex shrink-0 items-center gap-1">
-                    {!order.tracking?.trackingNumber &&
+                    {canBookCourier &&
+                      !order.tracking?.trackingNumber &&
                       !['CANCELLED', 'DELIVERED'].includes(order.orderStatus) && (
                         <button
                           type="button"
@@ -1317,19 +1338,27 @@ export function AdminOrdersPage() {
                               {order.shippingAddress?.fullName}
                             </p>
                             <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-slate-400">
-                              <CallActionButton
-                                phone={order.shippingAddress?.phone}
-                                orderId={order._id}
-                                variant="inline"
-                                showDirectSoftphone
-                              />
-                              {order.shippingAddress?.additionalPhone && (
-                                <CallActionButton
-                                  phone={order.shippingAddress.additionalPhone}
-                                  orderId={order._id}
-                                  label={`Alt: ${order.shippingAddress.additionalPhone}`}
-                                  variant="pill"
-                                />
+                              {canViewPii ? (
+                                <>
+                                  <CallActionButton
+                                    phone={order.shippingAddress?.phone}
+                                    orderId={order._id}
+                                    variant="inline"
+                                    showDirectSoftphone
+                                  />
+                                  {order.shippingAddress?.additionalPhone && (
+                                    <CallActionButton
+                                      phone={order.shippingAddress.additionalPhone}
+                                      orderId={order._id}
+                                      label={`Alt: ${order.shippingAddress.additionalPhone}`}
+                                      variant="pill"
+                                    />
+                                  )}
+                                </>
+                              ) : (
+                                <span className="font-mono text-slate-500">
+                                  {maskPhone(order.shippingAddress?.phone) || '—'}
+                                </span>
                               )}
                               <span>· {order.shippingAddress?.city}</span>
                             </div>
@@ -1346,21 +1375,27 @@ export function AdminOrdersPage() {
                       if (col.id === 'phone') {
                         return (
                           <td key={col.id} className="px-4 py-3.5 font-mono text-slate-700">
-                            <CallActionButton
-                              phone={order.shippingAddress?.phone}
-                              orderId={order._id}
-                              variant="inline"
-                              showDirectSoftphone
-                            />
-                            {order.shippingAddress?.additionalPhone && (
-                              <div className="mt-1">
+                            {canViewPii ? (
+                              <>
                                 <CallActionButton
-                                  phone={order.shippingAddress.additionalPhone}
+                                  phone={order.shippingAddress?.phone}
                                   orderId={order._id}
-                                  label={`Alt: ${order.shippingAddress.additionalPhone}`}
-                                  variant="pill"
+                                  variant="inline"
+                                  showDirectSoftphone
                                 />
-                              </div>
+                                {order.shippingAddress?.additionalPhone && (
+                                  <div className="mt-1">
+                                    <CallActionButton
+                                      phone={order.shippingAddress.additionalPhone}
+                                      orderId={order._id}
+                                      label={`Alt: ${order.shippingAddress.additionalPhone}`}
+                                      variant="pill"
+                                    />
+                                  </div>
+                                )}
+                              </>
+                            ) : (
+                              <span>{maskPhone(order.shippingAddress?.phone) || '—'}</span>
                             )}
                           </td>
                         );
@@ -1413,16 +1448,18 @@ export function AdminOrdersPage() {
                                     {order.tracking.trackingNumber}
                                   </p>
                                 </div>
-                                <button
-                                  type="button"
-                                  onClick={() => setDispatchOrders([order])}
-                                  title="Re-book or change courier"
-                                  className="rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-indigo-600"
-                                >
-                                  <Truck className="h-3 w-3" />
-                                </button>
+                                {canBookCourier && (
+                                  <button
+                                    type="button"
+                                    onClick={() => setDispatchOrders([order])}
+                                    title="Re-book or change courier"
+                                    className="rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-indigo-600"
+                                  >
+                                    <Truck className="h-3 w-3" />
+                                  </button>
+                                )}
                               </div>
-                            ) : !['CANCELLED', 'DELIVERED'].includes(order.orderStatus) ? (
+                            ) : canBookCourier && !['CANCELLED', 'DELIVERED'].includes(order.orderStatus) ? (
                               <button
                                 type="button"
                                 title="Book Courier"

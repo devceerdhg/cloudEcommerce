@@ -27,21 +27,21 @@ const router = Router();
 router.use(protect, requireStaff);
 
 // Self-service & Attendance
-router.get('/my-today', getMyTodayHandler);
-router.post('/attendance/check-in', checkInHandler);
-router.post('/attendance/check-out', checkOutHandler);
-router.get('/attendance', requirePermission('hr.attendance_manage'), listAttendanceHandler);
+router.get('/my-today', requireAnyPermission('hr.attendance_own', 'hr.attendance_manage'), getMyTodayHandler);
+router.post('/attendance/check-in', requireAnyPermission('hr.attendance_own', 'hr.attendance_manage'), checkInHandler);
+router.post('/attendance/check-out', requireAnyPermission('hr.attendance_own', 'hr.attendance_manage'), checkOutHandler);
+router.get('/attendance', requireAnyPermission('hr.attendance_own', 'hr.attendance_manage'), listAttendanceHandler);
 router.post('/attendance/mark', requirePermission('hr.attendance_manage'), markAttendanceHandler);
 
 // Leaves
-router.get('/leaves', listLeavesHandler);
-router.post('/leaves', createLeaveHandler);
+router.get('/leaves', requireAnyPermission('hr.attendance_own', 'hr.attendance_manage'), listLeavesHandler);
+router.post('/leaves', requireAnyPermission('hr.attendance_own', 'hr.attendance_manage'), createLeaveHandler);
 router.patch('/leaves/:id', requirePermission('hr.attendance_manage'), reviewLeaveHandler);
 
 // Salary Profiles & Payroll
 router.get('/salary-profiles', requirePermission('hr.payroll_manage'), listSalaryProfilesHandler);
 router.put('/salary-profiles/:staffId', requirePermission('hr.payroll_manage'), upsertSalaryProfileHandler);
-router.get('/payrolls', requirePermission('hr.payroll_manage'), listPayrollsHandler);
+router.get('/payrolls', requireAnyPermission('hr.payroll_view_own', 'hr.payroll_manage'), listPayrollsHandler);
 router.post('/payrolls/generate', requirePermission('hr.payroll_manage'), generatePayrollHandler);
 router.patch('/payrolls/:id', requirePermission('hr.payroll_manage'), updatePayrollHandler);
 router.post('/payrolls/:id/pay', requirePermission('hr.payroll_manage'), payPayrollHandler);

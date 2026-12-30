@@ -54,7 +54,7 @@ export const LEGACY_PERMISSION_MAP = {
     'abandoned_carts.contact',
     'abandoned_carts.convert',
   ],
-  'orders.delete': ['orders.delete'],
+  'orders.delete': ['orders.delete', 'orders.edit_locked'],
   'orders.export': ['orders.export', 'print.invoices_labels'],
   'products.view': ['products.view', 'inventory.view', 'size_charts.manage'],
   'products.edit': [
@@ -181,12 +181,6 @@ export const hasPermission = (user, permission) => {
   ]);
   if (granted.has('*') || granted.has(permission)) return true;
 
-  // Legacy flat check -> satisfied if ANY mapped granular v2 key is granted (and not denied)
-  const mappedV2 = LEGACY_PERMISSION_MAP[permission];
-  if (mappedV2 && mappedV2.some((k) => granted.has(k) && !denied.has(k))) {
-    return true;
-  }
-
   // Granular v2 check -> satisfied if parent legacy key is granted (and not denied)
   const parentLegacy = V2_TO_LEGACY_MAP[permission];
   if (parentLegacy && parentLegacy.some((k) => granted.has(k) && !denied.has(k))) {
@@ -207,7 +201,7 @@ export const getPolicy = (user, path, fallback = null) => {
   if (!user) return fallback;
   if (user.role === 'ADMIN') return fallback;
   const parts = String(path || '').split('.');
-  let cur = user.policies;
+  let cur = user.rolePolicies || user.policies;
   for (const part of parts) {
     if (cur && typeof cur === 'object' && part in cur) {
       cur = cur[part];
@@ -219,25 +213,52 @@ export const getPolicy = (user, path, fallback = null) => {
 };
 
 const ROUTE_PRIORITY = [
-  { path: '/admin/dashboard', any: ['dashboard.view', 'analytics.view'] },
+  { path: '/admin/dashboard', any: ['dashboard.view', 'dashboard.revenue_kpi', 'dashboard.profit_kpi'] },
+  { path: '/admin/analytics', any: ['analytics.view', 'analytics.geo_device', 'analytics.export'] },
+  { path: '/admin/web-stats', any: ['web_stats.view'] },
   { path: '/admin/orders', any: ['orders.view'] },
-  { path: '/admin/abandoned-carts', any: ['abandoned_carts.view'] },
-  { path: '/admin/couriers', any: ['couriers.view', 'couriers.book'] },
+  { path: '/admin/abandoned-carts', any: ['abandoned_carts.view', 'abandoned_carts.claim_assign', 'abandoned_carts.contact', 'abandoned_carts.convert', 'abandoned_carts.export_delete'] },
+  { path: '/admin/couriers', any: ['couriers.view', 'couriers.book', 'couriers.bulk_book', 'couriers.cancel_modify', 'couriers.cod_overview'] },
+  { path: '/admin/couriers?tab=providers', any: ['couriers.api_config', 'couriers.accounts_manage'] },
+  { path: '/admin/returns', any: ['returns.view', 'returns.process', 'returns.refund_approve', 'fraud.check_score', 'fraud.blocklist_manage', 'fraud.rules_config'] },
+  { path: '/admin/print-templates', any: ['print.invoices_labels', 'print.templates_manage'] },
   { path: '/admin/products', any: ['products.view', 'inventory.view'] },
   { path: '/admin/categories', any: ['categories.manage'] },
-  { path: '/admin/media', any: ['media.view', 'media.manage'] },
-  { path: '/admin/inbox', any: ['inbox.view'] },
-  { path: '/admin/funnels', any: ['funnels.view', 'campaigns.manage'] },
+  { path: '/admin/attributes', any: ['attributes.manage'] },
+  { path: '/admin/size-charts', any: ['size_charts.manage'] },
+  { path: '/admin/warehouses', any: ['warehouses.manage', 'inventory.adjust_stock', 'inventory.transfer'] },
+  { path: '/admin/finance?tab=suppliers', any: ['suppliers.view', 'suppliers.manage', 'purchase_orders.create', 'purchase_orders.approve', 'purchase_orders.receive'] },
+  { path: '/admin/media', any: ['media.view', 'media.upload', 'media.delete'] },
+  { path: '/admin/wp-sync', any: ['products.bulk_import_export'] },
+  { path: '/admin/users', any: ['customers.view'] },
+  { path: '/admin/inbox', any: ['inbox.view', 'inbox.reply', 'inbox.assign_transfer', 'ai.toggle_handover'] },
+  { path: '/admin/inbox/settings?tab=ai', any: ['ai.training_manage', 'ai.provider_config', 'inbox.channels_config', 'inbox.quick_replies_manage'] },
+  { path: '/admin/inbox/settings?tab=pbx', any: ['pbx.config', 'pbx.recordings_listen', 'pbx.use_softphone'] },
+  { path: '/admin/reviews', any: ['reviews.view', 'reviews.moderate', 'reviews.delete'] },
+  { path: '/admin/funnels', any: ['funnels.view', 'funnels.create_edit', 'funnels.ai_cloner', 'funnels.commerce_config', 'funnels.publish_delete'] },
   { path: '/admin/campaigns', any: ['campaigns.manage'] },
   { path: '/admin/coupons', any: ['coupons.manage'] },
+  { path: '/admin/upsells', any: ['upsells.manage'] },
+  { path: '/admin/marketing', any: ['loyalty_feeds.manage'] },
+  { path: '/admin/meta-ads', any: ['meta_ads.view', 'meta_ads.config'] },
   { path: '/admin/tracking', any: ['tracking.view', 'tracking.manage'] },
-  { path: '/admin/appearance', any: ['themes.view', 'themes.customize_builder'] },
-  { path: '/admin/users', any: ['customers.view'] },
-  { path: '/admin/reviews', any: ['reviews.view', 'reviews.moderate', 'reviews.manage'] },
-  { path: '/admin/finance', any: ['finance.pnl_view', 'finance.cashbook_view', 'finance.view'] },
-  { path: '/admin/staff', any: ['staff.view', 'roles.view', 'users.manage'] },
-  { path: '/admin/activity', any: ['activity.view'] },
-  { path: '/admin/settings', any: ['settings.general', 'settings.manage'] },
+  { path: '/admin/sms-automation', any: ['sms_automation.templates', 'sms_automation.broadcast'] },
+  { path: '/admin/appearance', any: ['themes.view', 'themes.activate', 'themes.customize_builder'] },
+  { path: '/admin/pages', any: ['pages.manage'] },
+  { path: '/admin/posts', any: ['posts.manage'] },
+  { path: '/admin/menus', any: ['menus.manage'] },
+  { path: '/admin/form-submissions', any: ['form_leads.view', 'form_leads.export_delete'] },
+  { path: '/admin/finance', any: ['finance.pnl_view', 'finance.cashbook_view', 'finance.accounts_manage', 'finance.expenses_create', 'finance.expenses_approve', 'finance.settlements_view', 'finance.settlements_reconcile', 'finance.export'] },
+  { path: '/admin/bills-tasks', any: ['finance.due_bills_manage', 'tasks.own', 'tasks.manage_all'] },
+  { path: '/admin/staff', any: ['staff.view', 'staff.create_edit', 'staff.suspend_security', 'staff.delete', 'roles.view', 'roles.manage', 'hr.attendance_own', 'hr.attendance_manage', 'hr.payroll_view_own', 'hr.payroll_manage'] },
+  { path: '/admin/staff-commissions', any: ['commissions.view_own', 'commissions.view_all', 'commissions.rules_manage'] },
+  { path: '/admin/settings', any: ['settings.general', 'settings.checkout', 'settings.seo', 'settings.admin_theme', 'system.cache_clear', 'system.backup_updates'] },
+  { path: '/admin/shipping', any: ['settings.shipping'] },
+  { path: '/admin/payments', any: ['settings.payments'] },
+  { path: '/admin/inbox/settings?tab=sms', any: ['settings.sms_email'] },
+  { path: '/admin/security', any: ['security.manage'] },
+  { path: '/admin/activity', any: ['activity.view', 'activity.export'] },
+  { path: '/admin/updates', any: ['system.backup_updates'] },
 ];
 
 export const firstAllowedAdminRoute = (user) => {

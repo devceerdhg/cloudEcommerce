@@ -11,6 +11,7 @@ import {
 import toast from 'react-hot-toast';
 import { adminApi } from '../../api/admin.api';
 import { useAuthStore } from '../../store/authStore';
+import { hasPermission } from '../../utils/permissions';
 import { useConfirm } from '../../components/common/ConfirmDialog';
 
 function formatDate(dateStr) {
@@ -28,7 +29,7 @@ export function AdminUpdatesPage() {
   const user = useAuthStore((s) => s.user);
   const queryClient = useQueryClient();
   const { confirm } = useConfirm();
-  const isAdmin = user?.role === 'ADMIN';
+  const canManageUpdates = hasPermission(user, 'system.backup_updates');
 
   const [checking, setChecking] = useState(false);
   const [starting, setStarting] = useState(false);
@@ -37,14 +38,14 @@ export function AdminUpdatesPage() {
   const { data, isLoading, refetch } = useQuery({
     queryKey: ['app', 'update-status'],
     queryFn: () => adminApi.getAppUpdateStatus({ force: false }),
-    enabled: isAdmin,
+    enabled: canManageUpdates,
     staleTime: 60_000,
   });
 
   const { data: liveState, refetch: refetchProgress } = useQuery({
     queryKey: ['app', 'update-progress'],
     queryFn: adminApi.getAppUpdateProgress,
-    enabled: isAdmin && polling,
+    enabled: canManageUpdates && polling,
     refetchInterval: polling ? 1500 : false,
   });
 
@@ -71,10 +72,10 @@ export function AdminUpdatesPage() {
     }
   }, [liveState, polling, refetch, queryClient]);
 
-  if (!isAdmin) {
+  if (!canManageUpdates) {
     return (
       <div className="mx-auto max-w-xl rounded-2xl border border-amber-200 bg-amber-50 p-6 text-sm text-amber-900">
-        Only administrators can manage software updates.
+        You do not have permission to manage software updates.
       </div>
     );
   }

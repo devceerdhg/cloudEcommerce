@@ -27,6 +27,8 @@ import { useConfirm } from '../../components/common/ConfirmDialog';
 import { useDebouncedValue } from '../../hooks/useDebouncedValue';
 import { useUrlTab } from '../../hooks/useUrlTab';
 import { formatPrice } from '../../utils/formatPrice';
+import { useAuthStore } from '../../store/authStore';
+import { hasAnyPermission, hasPermission } from '../../utils/permissions';
 import { SupplierPurchasePanel } from './components/SupplierPurchasePanel';
 
 const TABS = [
@@ -66,7 +68,49 @@ const FINANCE_TAB_IDS = ['pnl', 'position', 'expenses', 'accounts', 'cashbook', 
 export function AdminFinancePage() {
   const queryClient = useQueryClient();
   const { confirm } = useConfirm();
-  const [activeTab, setActiveTab] = useUrlTab(FINANCE_TAB_IDS, 'pnl');
+  const currentUser = useAuthStore((s) => s.user);
+
+  const canViewPnl = hasPermission(currentUser, 'finance.pnl_view');
+  const canExportFinance = hasPermission(currentUser, 'finance.export');
+  const canCreateExpense = hasPermission(currentUser, 'finance.expenses_create');
+  const canApproveExpense = hasPermission(currentUser, 'finance.expenses_approve');
+  const canManageAccounts = hasPermission(currentUser, 'finance.accounts_manage');
+  const canViewCashbook = hasPermission(currentUser, 'finance.cashbook_view');
+  const canViewSuppliers = hasAnyPermission(currentUser, ['suppliers.view', 'suppliers.manage']);
+  const canViewSettlements = hasAnyPermission(currentUser, [
+    'finance.settlements_view',
+    'finance.settlements_reconcile',
+  ]);
+  const canReconcileSettlements = hasPermission(currentUser, 'finance.settlements_reconcile');
+  const canViewExpensesTab =
+    canCreateExpense || canApproveExpense || canViewCashbook || canViewPnl;
+  const canViewAccountsTab = canManageAccounts || canViewCashbook;
+
+  const visibleTabs = useMemo(
+    () =>
+      TABS.filter((t) => {
+        if (t.id === 'pnl' || t.id === 'position') return canViewPnl;
+        if (t.id === 'expenses') return canViewExpensesTab;
+        if (t.id === 'accounts') return canViewAccountsTab;
+        if (t.id === 'cashbook') return canViewCashbook;
+        if (t.id === 'suppliers') return canViewSuppliers;
+        if (t.id === 'reconciliation') return canViewSettlements;
+        return false;
+      }),
+    [
+      canViewPnl,
+      canViewExpensesTab,
+      canViewAccountsTab,
+      canViewCashbook,
+      canViewSuppliers,
+      canViewSettlements,
+    ]
+  );
+
+  const [urlTab, setActiveTab] = useUrlTab(FINANCE_TAB_IDS, visibleTabs[0]?.id || 'pnl');
+  const activeTab = visibleTabs.some((t) => t.id === urlTab)
+    ? urlTab
+    : visibleTabs[0]?.id || '';
 
   // Date range & basis for P&L
   const defaultRange = useMemo(() => getMonthRange(), []);
@@ -126,17 +170,25 @@ export function AdminFinancePage() {
   const { data: accounts = [], isLoading: loadingAccounts } = useQuery({
     queryKey: ['finance', 'accounts'],
     queryFn: () => adminApi.getFinanceAccounts(),
+    enabled:
+      canManageAccounts ||
+      canViewCashbook ||
+      canCreateExpense ||
+      canApproveExpense ||
+      canViewSuppliers ||
+      canViewPnl,
   });
 
   const { data: pnl, isLoading: loadingPnl } = useQuery({
     queryKey: ['finance', 'pnl', pnlFrom, pnlTo, dateBasis],
     queryFn: () => adminApi.getFinancePnl({ from: pnlFrom, to: pnlTo, dateBasis }),
+    enabled: canViewPnl && activeTab === 'pnl',
   });
 
   const { data: position, isLoading: loadingPosition } = useQuery({
     queryKey: ['finance', 'position'],
     queryFn: () => adminApi.getFinancePosition(),
-    enabled: activeTab === 'position',
+    enabled: canViewPnl && activeTab === 'position',
   });
 
   const { data: expData, isLoading: loadingExpenses } = useQuery({
@@ -147,21 +199,25 @@ export function AdminFinancePage() {
         status: expStatus,
         q: debouncedExpSearch,
       }),
+    enabled: canViewExpensesTab && activeTab === 'expenses',
   });
 
   const { data: transactions = [], isLoading: loadingTx } = useQuery({
     queryKey: ['finance', 'transactions', txAccount, txType],
     queryFn: () => adminApi.getFinanceTransactions({ accountId: txAccount, type: txType }),
+    enabled: canViewCashbook && activeTab === 'cashbook',
   });
 
   const { data: ledger, isLoading: ledgerLoading } = useQuery({
     queryKey: ['admin', 'courier-ledger', 'finance-overview'],
     queryFn: () => courierApi.getLedger({ limit: 5 }),
+    enabled: canViewSettlements && activeTab === 'reconciliation',
   });
 
   const { data: analytics } = useQuery({
     queryKey: ['admin', 'analytics', '365d'],
     queryFn: () => adminApi.getAnalytics('365d'),
+    enabled: canViewSettlements && activeTab === 'reconciliation',
   });
 
   const expenses = expData?.expenses || [];
@@ -211,7 +267,7 @@ export function AdminFinancePage() {
       vendorOrParty: '',
       referenceNo: '',
       notes: '',
-      status: 'APPROVED',
+      status: canApproveExpense ? 'APPROVED' : 'PENDING',
     });
     setEntryModalOpen(true);
   };
@@ -387,42 +443,48 @@ export function AdminFinancePage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => openNewEntryModal('EXPENSE')}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-rose-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-rose-700"
-          >
-            <Plus className="h-3.5 w-3.5" /> Add Expense
-          </button>
-          <button
-            type="button"
-            onClick={() => openNewEntryModal('INCOME')}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-700"
-          >
-            <Plus className="h-3.5 w-3.5" /> Add Income
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setTransferForm({
-                fromAccountId: accounts[0]?._id || '',
-                toAccountId: accounts[1]?._id || '',
-                amount: '',
-                date: new Date().toISOString().slice(0, 10),
-                notes: '',
-              });
-              setTransferModalOpen(true);
-            }}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-          >
-            <ArrowLeftRight className="h-3.5 w-3.5" /> Transfer
-          </button>
+          {canCreateExpense && (
+            <>
+              <button
+                type="button"
+                onClick={() => openNewEntryModal('EXPENSE')}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-rose-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-rose-700"
+              >
+                <Plus className="h-3.5 w-3.5" /> Add Expense
+              </button>
+              <button
+                type="button"
+                onClick={() => openNewEntryModal('INCOME')}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-700"
+              >
+                <Plus className="h-3.5 w-3.5" /> Add Income
+              </button>
+            </>
+          )}
+          {canManageAccounts && (
+            <button
+              type="button"
+              onClick={() => {
+                setTransferForm({
+                  fromAccountId: accounts[0]?._id || '',
+                  toAccountId: accounts[1]?._id || '',
+                  amount: '',
+                  date: new Date().toISOString().slice(0, 10),
+                  notes: '',
+                });
+                setTransferModalOpen(true);
+              }}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            >
+              <ArrowLeftRight className="h-3.5 w-3.5" /> Transfer
+            </button>
+          )}
         </div>
       </div>
 
       {/* Tabs */}
       <div className="no-scrollbar flex gap-2 overflow-x-auto border-b border-slate-200 pb-2">
-        {TABS.map((t) => {
+        {visibleTabs.map((t) => {
           const Icon = t.icon;
           const active = activeTab === t.id;
           return (
@@ -506,14 +568,16 @@ export function AdminFinancePage() {
               </div>
             </div>
 
-            <button
-              type="button"
-              onClick={handleExportPnl}
-              disabled={!pnl}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40"
-            >
-              <Download className="h-3.5 w-3.5" /> Export P&amp;L CSV
-            </button>
+            {canExportFinance && (
+              <button
+                type="button"
+                onClick={handleExportPnl}
+                disabled={!pnl}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+              >
+                <Download className="h-3.5 w-3.5" /> Export P&amp;L CSV
+              </button>
+            )}
           </div>
 
           {/* KPI Cards */}
@@ -868,7 +932,7 @@ export function AdminFinancePage() {
                         >
                           {item.status}
                         </span>
-                        {item.status === 'PENDING' && (
+                        {canApproveExpense && item.status === 'PENDING' && (
                           <>
                             <button
                               type="button"
@@ -888,14 +952,16 @@ export function AdminFinancePage() {
                             </button>
                           </>
                         )}
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteEntry(item)}
-                          title="Delete"
-                          className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
+                        {canApproveExpense && (
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteEntry(item)}
+                            title="Delete"
+                            className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -970,7 +1036,7 @@ export function AdminFinancePage() {
                         </td>
                         <td className="px-5 py-3 text-right">
                           <div className="inline-flex items-center gap-1.5">
-                            {item.status === 'PENDING' && (
+                            {canApproveExpense && item.status === 'PENDING' && (
                               <>
                                 <button
                                   type="button"
@@ -990,14 +1056,16 @@ export function AdminFinancePage() {
                                 </button>
                               </>
                             )}
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteEntry(item)}
-                              title="Delete"
-                              className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                            </button>
+                            {canApproveExpense && (
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteEntry(item)}
+                                title="Delete"
+                                className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </button>
+                            )}
                           </div>
                         </td>
                       </tr>
@@ -1020,13 +1088,15 @@ export function AdminFinancePage() {
                 {formatPrice(totalAccountBalance)}
               </span>
             </div>
-            <button
-              type="button"
-              onClick={() => setAccountModalOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-600"
-            >
-              <Plus className="h-3.5 w-3.5" /> Add Cash / Bank / MFS Account
-            </button>
+            {canManageAccounts && (
+              <button
+                type="button"
+                onClick={() => setAccountModalOpen(true)}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-600"
+              >
+                <Plus className="h-3.5 w-3.5" /> Add Cash / Bank / MFS Account
+              </button>
+            )}
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -1240,14 +1310,16 @@ export function AdminFinancePage() {
       {/* TAB 6: COURIER & GATEWAY RECONCILIATION */}
       {activeTab === 'reconciliation' && (
         <div className="space-y-6">
-          <div className="flex justify-end">
-            <Link
-              to="/admin/couriers"
-              className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-600"
-            >
-              Manage Courier Settlements <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
-          </div>
+          {canReconcileSettlements && (
+            <div className="flex justify-end">
+              <Link
+                to="/admin/couriers"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-600"
+              >
+                Manage Courier Settlements <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+          )}
           <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
             <div className="flex items-center gap-2 border-b border-slate-100 px-4 py-4 sm:px-6">
               <Landmark className="h-4 w-4 text-indigo-600" />
@@ -1442,12 +1514,16 @@ export function AdminFinancePage() {
               <div>
                 <label className="mb-1 block font-semibold text-slate-700">Approval Status</label>
                 <CustomSelect
-                  value={entryForm.status}
+                  value={canApproveExpense ? entryForm.status : 'PENDING'}
                   onChange={(val) => setEntryForm((p) => ({ ...p, status: val }))}
-                  options={[
-                    { value: 'APPROVED', label: 'Approved (Post Now)' },
-                    { value: 'PENDING', label: 'Pending Review' },
-                  ]}
+                  options={
+                    canApproveExpense
+                      ? [
+                          { value: 'APPROVED', label: 'Approved (Post Now)' },
+                          { value: 'PENDING', label: 'Pending Review' },
+                        ]
+                      : [{ value: 'PENDING', label: 'Pending Review' }]
+                  }
                 />
               </div>
 

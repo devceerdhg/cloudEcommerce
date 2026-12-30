@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { Product } from '../models/product.model.js';
 import { StockAlert } from '../models/stockAlert.model.js';
-import { optionalProtect, protect, requirePermission } from '../middlewares/auth.middleware.js';
+import { optionalProtect, protect, requireAnyPermission } from '../middlewares/auth.middleware.js';
 import { validate } from '../middlewares/validate.middleware.js';
 import { isValidBdPhone, normalizePhone, sendAccountEmail, sendAccountSms } from '../services/notification.service.js';
 import { env } from '../config/env.js';
@@ -67,7 +67,7 @@ router.post(
 router.get(
   '/admin',
   protect,
-  requirePermission('products.view'),
+  requireAnyPermission('products.view', 'loyalty_feeds.manage', 'inventory.view'),
   asyncHandler(async (_req, res) => {
     const alerts = await StockAlert.find({})
       .populate('product', 'title slug totalStock sku images')
@@ -81,7 +81,7 @@ router.get(
 router.post(
   '/admin/notify/:productId',
   protect,
-  requirePermission('products.edit'),
+  requireAnyPermission('loyalty_feeds.manage', 'inventory.view'),
   asyncHandler(async (req, res) => {
     const product = await Product.findById(req.params.productId).select('title slug totalStock').lean();
     if (!product) throw new ApiError(404, 'Product not found');

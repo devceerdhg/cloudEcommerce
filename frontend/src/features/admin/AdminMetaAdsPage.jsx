@@ -28,6 +28,8 @@ import { CustomSelect } from '../../components/common/FormControls';
 import { StatusBadge } from '../../components/admin/StatusBadge';
 import { MetaAdsSetupGuide } from './components/MetaAdsSetupGuide';
 import { formatPrice } from '../../utils/formatPrice';
+import { useAuthStore } from '../../store/authStore';
+import { hasPermission } from '../../utils/permissions';
 
 const DATE_PRESET_OPTIONS = [
   { value: 'today', label: 'Today' },
@@ -106,6 +108,8 @@ function formatMoney(amount, currency = 'USD') {
 
 export function AdminMetaAdsPage() {
   const queryClient = useQueryClient();
+  const currentUser = useAuthStore((s) => s.user);
+  const canConfigMeta = hasPermission(currentUser, 'meta_ads.config');
 
   const [datePreset, setDatePreset] = useState('last_7d');
   const [activeTab, setActiveTab] = useState('campaigns');
@@ -631,7 +635,7 @@ export function AdminMetaAdsPage() {
         <div className="flex flex-wrap items-center gap-2">
           {isConfigured && (
             <>
-              {adAccounts.length > 0 && (
+              {canConfigMeta && adAccounts.length > 0 && (
                 <CustomSelect
                   value={config?.adAccountId || ''}
                   onChange={handleSwitchAdAccount}
@@ -660,28 +664,32 @@ export function AdminMetaAdsPage() {
                 />
                 {isRefreshing ? 'Refreshing...' : 'Refresh'}
               </button>
-              <button
-                type="button"
-                onClick={() => setCreateOpen(true)}
-                className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-indigo-600 px-4 text-xs font-semibold text-white transition hover:bg-indigo-700"
-              >
-                <Plus className="h-4 w-4" /> Launch Ad
-              </button>
+              {canConfigMeta && (
+                <button
+                  type="button"
+                  onClick={() => setCreateOpen(true)}
+                  className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-indigo-600 px-4 text-xs font-semibold text-white transition hover:bg-indigo-700"
+                >
+                  <Plus className="h-4 w-4" /> Launch Ad
+                </button>
+              )}
             </>
           )}
-          <button
-            type="button"
-            onClick={() => setShowSetup((v) => !v)}
-            className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
-          >
-            <Settings2 className="h-3.5 w-3.5" />
-            {setupVisible ? 'Hide Setup' : 'Connection'}
-          </button>
+          {canConfigMeta && (
+            <button
+              type="button"
+              onClick={() => setShowSetup((v) => !v)}
+              className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+            >
+              <Settings2 className="h-3.5 w-3.5" />
+              {setupVisible ? 'Hide Setup' : 'Connection'}
+            </button>
+          )}
         </div>
       </div>
 
       {/* Setup & Connection Panel */}
-      {setupVisible && (
+      {canConfigMeta && setupVisible && (
         <div className="rounded-2xl border border-slate-200 bg-white p-5">
           <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 pb-4">
             <div>
@@ -1218,18 +1226,27 @@ export function AdminMetaAdsPage() {
                           {activeTab !== 'ads' && (
                             <td className="px-4 py-3.5 text-right tabular-nums">
                               {budgetAmt !== null && budgetAmt !== undefined ? (
-                                <button
-                                  type="button"
-                                  onClick={() => openBudgetEditor(row)}
-                                  className="inline-flex items-center gap-1 rounded-lg px-2 py-1 font-semibold text-slate-800 hover:bg-slate-100"
-                                  title="Edit budget"
-                                >
-                                  {formatMoney(budgetAmt, accountCurrency)}
-                                  <span className="text-[10px] font-normal text-slate-400">
-                                    {budgetKind}
+                                canConfigMeta ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => openBudgetEditor(row)}
+                                    className="inline-flex items-center gap-1 rounded-lg px-2 py-1 font-semibold text-slate-800 hover:bg-slate-100"
+                                    title="Edit budget"
+                                  >
+                                    {formatMoney(budgetAmt, accountCurrency)}
+                                    <span className="text-[10px] font-normal text-slate-400">
+                                      {budgetKind}
+                                    </span>
+                                    <Pencil className="h-3 w-3 text-slate-400" />
+                                  </button>
+                                ) : (
+                                  <span className="font-semibold text-slate-800">
+                                    {formatMoney(budgetAmt, accountCurrency)}
+                                    <span className="ml-0.5 text-[10px] font-normal text-slate-400">
+                                      {budgetKind}
+                                    </span>
                                   </span>
-                                  <Pencil className="h-3 w-3 text-slate-400" />
-                                </button>
+                                )
                               ) : (
                                 <span className="text-slate-400">—</span>
                               )}
@@ -1266,39 +1283,43 @@ export function AdminMetaAdsPage() {
 
                           <td className="px-5 py-3.5 text-right">
                             <div className="flex items-center justify-end gap-1.5">
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  setInspectTarget({
-                                    id: row.id,
-                                    entityType: activeTab,
-                                    name: row.name,
-                                  })
-                                }
-                                title="View details & edit"
-                                className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
-                              >
-                                <Pencil className="h-3 w-3" />
-                                Details / Edit
-                              </button>
+                              {canConfigMeta && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setInspectTarget({
+                                      id: row.id,
+                                      entityType: activeTab,
+                                      name: row.name,
+                                    })
+                                  }
+                                  title="View details & edit"
+                                  className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+                                >
+                                  <Pencil className="h-3 w-3" />
+                                  Details / Edit
+                                </button>
+                              )}
 
-                              <button
-                                type="button"
-                                disabled={isBusy}
-                                onClick={() => handleToggleStatus(row)}
-                                className={`inline-flex h-8 items-center gap-1 rounded-lg border px-2.5 text-xs font-semibold transition disabled:opacity-50 ${
-                                  row.status === 'ACTIVE'
-                                    ? 'border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100'
-                                    : 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
-                                }`}
-                              >
-                                {row.status === 'ACTIVE' ? (
-                                  <Pause className="h-3.5 w-3.5" />
-                                ) : (
-                                  <Play className="h-3.5 w-3.5" />
-                                )}
-                                {row.status === 'ACTIVE' ? 'Pause' : 'Activate'}
-                              </button>
+                              {canConfigMeta && (
+                                <button
+                                  type="button"
+                                  disabled={isBusy}
+                                  onClick={() => handleToggleStatus(row)}
+                                  className={`inline-flex h-8 items-center gap-1 rounded-lg border px-2.5 text-xs font-semibold transition disabled:opacity-50 ${
+                                    row.status === 'ACTIVE'
+                                      ? 'border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100'
+                                      : 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
+                                  }`}
+                                >
+                                  {row.status === 'ACTIVE' ? (
+                                    <Pause className="h-3.5 w-3.5" />
+                                  ) : (
+                                    <Play className="h-3.5 w-3.5" />
+                                  )}
+                                  {row.status === 'ACTIVE' ? 'Pause' : 'Activate'}
+                                </button>
+                              )}
 
                               <a
                                 href={`https://adsmanager.facebook.com/adsmanager/manage/${activeTab}?act=${String(

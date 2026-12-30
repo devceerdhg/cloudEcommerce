@@ -15,6 +15,8 @@ import {
 import toast from 'react-hot-toast';
 import { apiClient } from '../../api/axios';
 import { formatPrice } from '../../utils/formatPrice';
+import { useAuthStore } from '../../store/authStore';
+import { hasPermission } from '../../utils/permissions';
 
 const RANGE_OPTIONS = [
   { id: '7d', label: '7 Days' },
@@ -25,7 +27,19 @@ const RANGE_OPTIONS = [
 
 export function AdminStaffCommissionPage() {
   const queryClient = useQueryClient();
-  const [activeTab, setActiveTab] = useState('report'); // 'report' | 'settings'
+  const currentUser = useAuthStore((s) => s.user);
+  const canViewOwn = hasPermission(currentUser, 'commissions.view_own');
+  const canViewAll = hasPermission(currentUser, 'commissions.view_all');
+  const canViewReport = canViewOwn || canViewAll;
+  const canManageRules = hasPermission(currentUser, 'commissions.rules_manage');
+
+  const [selectedTab, setActiveTab] = useState(canViewReport ? 'report' : 'settings'); // 'report' | 'settings'
+  const activeTab =
+    selectedTab === 'settings' && !canManageRules
+      ? 'report'
+      : selectedTab === 'report' && !canViewReport
+        ? 'settings'
+        : selectedTab;
   const [range, setRange] = useState('30d');
   const [draft, setDraft] = useState(null);
 
@@ -35,6 +49,7 @@ export function AdminStaffCommissionPage() {
       const { data } = await apiClient.get('/admin/staff-assignment/eligible-staff');
       return data.data.staff || [];
     },
+    enabled: canManageRules,
   });
 
   const { data: serverConfig } = useQuery({
@@ -43,6 +58,7 @@ export function AdminStaffCommissionPage() {
       const { data } = await apiClient.get('/admin/staff-assignment/config');
       return data.data.config;
     },
+    enabled: canManageRules,
   });
 
   const { data: report, isLoading: loadingReport } = useQuery({
@@ -51,6 +67,7 @@ export function AdminStaffCommissionPage() {
       const { data } = await apiClient.get(`/admin/staff-assignment/report?range=${range}`);
       return data.data;
     },
+    enabled: canViewReport,
   });
 
   const cfg = draft || serverConfig;
@@ -141,7 +158,12 @@ export function AdminStaffCommissionPage() {
     totalCommissionPayable: 0,
     eligiblePoolCount: 0,
   };
-  const rows = report?.rows || [];
+  const rawRows = report?.rows || [];
+  const myStaffId = String(currentUser?.id || currentUser?._id || '');
+  const rows =
+    canViewAll || !myStaffId
+      ? rawRows
+      : rawRows.filter((r) => String(r.staffId) === myStaffId);
 
   return (
     <div className="space-y-6 pb-20">
@@ -160,41 +182,43 @@ export function AdminStaffCommissionPage() {
             </p>
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2.5">
-          <button
-            type="button"
-            disabled={distributeMutation.isPending}
-            onClick={() => distributeMutation.mutate()}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-3.5 py-2 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 disabled:opacity-60"
-          >
-            <Shuffle className="h-3.5 w-3.5" />
-            {distributeMutation.isPending ? 'Distributing...' : 'Distribute Unassigned'}
-          </button>
-          <button
-            type="button"
-            onClick={() =>
-              saveMutation.mutate({
-                ...(cfg || {}),
-                autoAssignEnabled: !cfg?.autoAssignEnabled,
-              })
-            }
-            className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-semibold transition ${
-              cfg?.autoAssignEnabled
-                ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
-                : 'border-slate-200 bg-slate-50 text-slate-600'
-            }`}
-          >
-            {cfg?.autoAssignEnabled ? (
-              <>
-                <ToggleRight className="h-4 w-4 text-emerald-600" /> Auto-Assign ON
-              </>
-            ) : (
-              <>
-                <ToggleLeft className="h-4 w-4 text-slate-400" /> Auto-Assign OFF
-              </>
-            )}
-          </button>
-        </div>
+        {canManageRules && (
+          <div className="flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              disabled={distributeMutation.isPending}
+              onClick={() => distributeMutation.mutate()}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-3.5 py-2 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 disabled:opacity-60"
+            >
+              <Shuffle className="h-3.5 w-3.5" />
+              {distributeMutation.isPending ? 'Distributing...' : 'Distribute Unassigned'}
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                saveMutation.mutate({
+                  ...(cfg || {}),
+                  autoAssignEnabled: !cfg?.autoAssignEnabled,
+                })
+              }
+              className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-semibold transition ${
+                cfg?.autoAssignEnabled
+                  ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                  : 'border-slate-200 bg-slate-50 text-slate-600'
+              }`}
+            >
+              {cfg?.autoAssignEnabled ? (
+                <>
+                  <ToggleRight className="h-4 w-4 text-emerald-600" /> Auto-Assign ON
+                </>
+              ) : (
+                <>
+                  <ToggleLeft className="h-4 w-4 text-slate-400" /> Auto-Assign OFF
+                </>
+              )}
+            </button>
+          </div>
+        )}
       </div>
 
       {/* KPI Row */}
@@ -234,28 +258,32 @@ export function AdminStaffCommissionPage() {
       {/* Tabs + Range */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
         <div className="no-scrollbar flex max-w-full gap-2 overflow-x-auto pb-0.5">
-          <button
-            type="button"
-            onClick={() => setActiveTab('report')}
-            className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-4 py-2 text-xs font-semibold transition ${
-              activeTab === 'report'
-                ? 'bg-indigo-600 text-white shadow-sm'
-                : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
-            }`}
-          >
-            <Award className="h-3.5 w-3.5" /> Commission Report
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('settings')}
-            className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-4 py-2 text-xs font-semibold transition ${
-              activeTab === 'settings'
-                ? 'bg-indigo-600 text-white shadow-sm'
-                : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
-            }`}
-          >
-            <SlidersHorizontal className="h-3.5 w-3.5" /> Rules &amp; Staff Pool
-          </button>
+          {canViewReport && (
+            <button
+              type="button"
+              onClick={() => setActiveTab('report')}
+              className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-4 py-2 text-xs font-semibold transition ${
+                activeTab === 'report'
+                  ? 'bg-indigo-600 text-white shadow-sm'
+                  : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+              }`}
+            >
+              <Award className="h-3.5 w-3.5" /> Commission Report
+            </button>
+          )}
+          {canManageRules && (
+            <button
+              type="button"
+              onClick={() => setActiveTab('settings')}
+              className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-4 py-2 text-xs font-semibold transition ${
+                activeTab === 'settings'
+                  ? 'bg-indigo-600 text-white shadow-sm'
+                  : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+              }`}
+            >
+              <SlidersHorizontal className="h-3.5 w-3.5" /> Rules &amp; Staff Pool
+            </button>
+          )}
         </div>
 
         {activeTab === 'report' && (
@@ -279,7 +307,7 @@ export function AdminStaffCommissionPage() {
       </div>
 
       {/* Tab 1: Commission Report */}
-      {activeTab === 'report' && (
+      {activeTab === 'report' && canViewReport && (
         <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
           {/* Mobile card view */}
           <div className="divide-y divide-slate-100 md:hidden">
@@ -389,7 +417,7 @@ export function AdminStaffCommissionPage() {
       )}
 
       {/* Tab 2: Settings & Staff Pool */}
-      {activeTab === 'settings' && cfg && (
+      {activeTab === 'settings' && canManageRules && cfg && (
         <div className="space-y-5">
           <div className="grid gap-5 lg:grid-cols-2">
             {/* Auto-Assign Settings */}

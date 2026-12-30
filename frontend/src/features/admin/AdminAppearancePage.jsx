@@ -22,6 +22,8 @@ import { DEFAULT_CUSTOMER_REVIEW_IMAGES, useAdminMockStore } from '../../store/a
 import { StatusBadge } from '../../components/admin/StatusBadge';
 import { CustomSelect } from '../../components/common/FormControls';
 import { useConfirm } from '../../components/common/ConfirmDialog';
+import { useAuthStore } from '../../store/authStore';
+import { hasPermission } from '../../utils/permissions';
 import { ThemeManagerPanel } from './components/ThemeManagerPanel';
 import { MediaPickerModal } from './components/MediaPickerModal';
 import { ImageCropModal } from '../../components/common/ImageCropModal';
@@ -282,6 +284,9 @@ function CardDesignMiniPreview({ id }) {
 
 export function AdminAppearancePage() {
   const { prompt } = useConfirm();
+  const currentUser = useAuthStore((s) => s.user);
+  const canCustomize = hasPermission(currentUser, 'themes.customize_builder');
+  const canUploadMedia = hasPermission(currentUser, 'media.upload');
   const {
     storefrontCms,
     updateCms,
@@ -677,20 +682,22 @@ export function AdminAppearancePage() {
             </div>
           </div>
 
-          <form onSubmit={handleCreateSlider} className="flex items-center gap-2">
-            <input
-              value={newSliderName}
-              onChange={(e) => setNewSliderName(e.target.value)}
-              placeholder="New slider name..."
-              className="h-9 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs outline-none focus:border-indigo-500 focus:bg-white"
-            />
-            <button
-              type="submit"
-              className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-slate-900 px-3.5 text-xs font-semibold text-white hover:bg-indigo-600"
-            >
-              <Plus className="h-3.5 w-3.5" /> Create Slider
-            </button>
-          </form>
+          {canCustomize && (
+            <form onSubmit={handleCreateSlider} className="flex items-center gap-2">
+              <input
+                value={newSliderName}
+                onChange={(e) => setNewSliderName(e.target.value)}
+                placeholder="New slider name..."
+                className="h-9 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs outline-none focus:border-indigo-500 focus:bg-white"
+              />
+              <button
+                type="submit"
+                className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-slate-900 px-3.5 text-xs font-semibold text-white hover:bg-indigo-600"
+              >
+                <Plus className="h-3.5 w-3.5" /> Create Slider
+              </button>
+            </form>
+          )}
         </div>
 
         {/* Sliders List Pills */}
@@ -740,7 +747,7 @@ export function AdminAppearancePage() {
                   </button>
                 )}
 
-                {!isRenaming && (
+                {!isRenaming && canCustomize && (
                   <div className="ml-1 flex items-center gap-0.5 border-l border-slate-200 pl-1.5">
                     <button
                       type="button"
@@ -781,27 +788,29 @@ export function AdminAppearancePage() {
               <code className="rounded bg-slate-100 px-1 font-mono">{activeSlider?.id}</code>
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setShowSliderSettings((v) => !v)}
-              className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold transition ${
-                showSliderSettings
-                  ? 'border-indigo-500 bg-indigo-50 text-indigo-700'
-                  : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
-              }`}
-            >
-              <SlidersHorizontal className="h-3.5 w-3.5" />
-              Slider Settings
-            </button>
-            <button
-              type="button"
-              onClick={openAddSlide}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white transition hover:bg-indigo-600"
-            >
-              <Plus className="h-3.5 w-3.5" /> Add Slide
-            </button>
-          </div>
+          {canCustomize && (
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setShowSliderSettings((v) => !v)}
+                className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold transition ${
+                  showSliderSettings
+                    ? 'border-indigo-500 bg-indigo-50 text-indigo-700'
+                    : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                }`}
+              >
+                <SlidersHorizontal className="h-3.5 w-3.5" />
+                Slider Settings
+              </button>
+              <button
+                type="button"
+                onClick={openAddSlide}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white transition hover:bg-indigo-600"
+              >
+                <Plus className="h-3.5 w-3.5" /> Add Slide
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Per-Slider Settings Panel */}
@@ -983,7 +992,9 @@ export function AdminAppearancePage() {
                 <div className="flex items-center justify-between gap-2">
                   <button
                     type="button"
-                    onClick={() => handleToggleSlideActive(slide)}
+                    disabled={!canCustomize}
+                    onClick={() => canCustomize && handleToggleSlideActive(slide)}
+                    className="disabled:cursor-default"
                   >
                     <StatusBadge status={slide.active !== false ? 'ACTIVE' : 'INACTIVE'} />
                   </button>
@@ -996,22 +1007,24 @@ export function AdminAppearancePage() {
                   )}
                 </div>
 
-                <div className="flex items-center justify-end gap-2 border-t border-slate-200 pt-2.5">
-                  <button
-                    type="button"
-                    onClick={() => openEditSlide(slide)}
-                    className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-semibold text-slate-700 hover:bg-slate-100"
-                  >
-                    <Pencil className="h-3 w-3" /> Edit
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleDeleteSlide(slide.id)}
-                    className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-semibold text-rose-600 hover:bg-rose-50"
-                  >
-                    <Trash2 className="h-3 w-3" /> Delete
-                  </button>
-                </div>
+                {canCustomize && (
+                  <div className="flex items-center justify-end gap-2 border-t border-slate-200 pt-2.5">
+                    <button
+                      type="button"
+                      onClick={() => openEditSlide(slide)}
+                      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-semibold text-slate-700 hover:bg-slate-100"
+                    >
+                      <Pencil className="h-3 w-3" /> Edit
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteSlide(slide.id)}
+                      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-semibold text-rose-600 hover:bg-rose-50"
+                    >
+                      <Trash2 className="h-3 w-3" /> Delete
+                    </button>
+                  </div>
+                )}
               </div>
             </div>
           ))}
@@ -1038,11 +1051,13 @@ export function AdminAppearancePage() {
               <button
                 key={design.id}
                 type="button"
+                disabled={!canCustomize}
                 onClick={() => {
+                  if (!canCustomize) return;
                   updateCms({ productCardStyle: design.id });
                   toast.success(`Product card style switched to "${design.name}"`);
                 }}
-                className={`flex flex-col rounded-2xl border p-4 text-left transition ${
+                className={`flex flex-col rounded-2xl border p-4 text-left transition disabled:cursor-default ${
                   isSelected
                     ? 'border-indigo-600 bg-indigo-50/50 ring-1 ring-indigo-600'
                     : 'border-slate-200 bg-slate-50/60 hover:border-slate-300 hover:bg-white'
@@ -1085,11 +1100,13 @@ export function AdminAppearancePage() {
               <button
                 key={design.id}
                 type="button"
+                disabled={!canCustomize}
                 onClick={() => {
+                  if (!canCustomize) return;
                   updateCms({ productPageStyle: design.id });
                   toast.success(`Single product layout switched to "${design.name}"`);
                 }}
-                className={`flex flex-col rounded-2xl border p-4 text-left transition ${
+                className={`flex flex-col rounded-2xl border p-4 text-left transition disabled:cursor-default ${
                   isSelected
                     ? 'border-indigo-600 bg-indigo-50/50 ring-1 ring-indigo-600'
                     : 'border-slate-200 bg-slate-50/60 hover:border-slate-300 hover:bg-white'
@@ -1132,7 +1149,9 @@ export function AdminAppearancePage() {
             type="button"
             role="switch"
             aria-checked={hideOutOfStock}
+            disabled={!canCustomize}
             onClick={() => {
+              if (!canCustomize) return;
               const next = !hideOutOfStock;
               updateCms({ hideOutOfStock: next });
               toast.success(
@@ -1141,7 +1160,7 @@ export function AdminAppearancePage() {
                   : 'Out-of-stock products are now visible globally'
               );
             }}
-            className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors ${
+            className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
               hideOutOfStock ? 'bg-indigo-600' : 'bg-slate-300'
             }`}
           >
@@ -1172,56 +1191,59 @@ export function AdminAppearancePage() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5">
-            <button
-              type="button"
-              role="switch"
-              aria-checked={reviewCarouselEnabled}
-              onClick={() => {
-                const next = !reviewCarouselEnabled;
-                updateCms({ customerReviewCarouselEnabled: next });
-                toast.success(
-                  next
-                    ? 'Customer Review Showcase Carousel activated'
-                    : 'Customer Review Showcase Carousel deactivated'
-                );
-              }}
-              className={`inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold transition ${
-                reviewCarouselEnabled
-                  ? 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
-                  : 'border-slate-200 bg-slate-100 text-slate-600 hover:bg-slate-200'
-              }`}
-            >
-              <span
-                className={`relative inline-flex h-4 w-7 shrink-0 rounded-full transition-colors ${
-                  reviewCarouselEnabled ? 'bg-emerald-500' : 'bg-slate-400'
+          {canCustomize && (
+            <div className="flex items-center gap-2.5">
+              <button
+                type="button"
+                role="switch"
+                aria-checked={reviewCarouselEnabled}
+                onClick={() => {
+                  const next = !reviewCarouselEnabled;
+                  updateCms({ customerReviewCarouselEnabled: next });
+                  toast.success(
+                    next
+                      ? 'Customer Review Showcase Carousel activated'
+                      : 'Customer Review Showcase Carousel deactivated'
+                  );
+                }}
+                className={`inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold transition ${
+                  reviewCarouselEnabled
+                    ? 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                    : 'border-slate-200 bg-slate-100 text-slate-600 hover:bg-slate-200'
                 }`}
               >
                 <span
-                  className={`inline-block h-3 w-3 transform rounded-full bg-white shadow transition-transform mt-0.5 ${
-                    reviewCarouselEnabled ? 'translate-x-3.5' : 'translate-x-0.5'
+                  className={`relative inline-flex h-4 w-7 shrink-0 rounded-full transition-colors ${
+                    reviewCarouselEnabled ? 'bg-emerald-500' : 'bg-slate-400'
                   }`}
-                />
-              </span>
-              {reviewCarouselEnabled ? 'Active' : 'Inactive'}
-            </button>
+                >
+                  <span
+                    className={`inline-block h-3 w-3 transform rounded-full bg-white shadow transition-transform mt-0.5 ${
+                      reviewCarouselEnabled ? 'translate-x-3.5' : 'translate-x-0.5'
+                    }`}
+                  />
+                </span>
+                {reviewCarouselEnabled ? 'Active' : 'Inactive'}
+              </button>
 
-            <button
-              type="button"
-              onClick={() => {
-                resetCustomerReviewImages();
-                toast.success('Demo review images restored');
-              }}
-              className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-            >
-              Restore Demo
-            </button>
-          </div>
+              <button
+                type="button"
+                onClick={() => {
+                  resetCustomerReviewImages();
+                  toast.success('Demo review images restored');
+                }}
+                className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+              >
+                Restore Demo
+              </button>
+            </div>
+          )}
         </div>
 
         <div className={reviewCarouselEnabled ? '' : 'opacity-60 transition-opacity'}>
 
         {/* Add New Review Image Form */}
+        {canCustomize && (
         <form
           onSubmit={handleAddReviewImage}
           className="mt-4 grid gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-4 sm:grid-cols-12"
@@ -1248,17 +1270,19 @@ export function AdminAppearancePage() {
                 <Images className="h-3.5 w-3.5" />
                 Gallery
               </button>
-              <label className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-100">
-                <Upload className="h-3.5 w-3.5" />
-                {uploadingReview ? '...' : 'Upload'}
-                <input
-                  type="file"
-                  accept="image/*"
-                  multiple={!editingReviewId}
-                  onChange={handleReviewImageUpload}
-                  className="hidden"
-                />
-              </label>
+              {canUploadMedia && (
+                <label className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-100">
+                  <Upload className="h-3.5 w-3.5" />
+                  {uploadingReview ? '...' : 'Upload'}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    multiple={!editingReviewId}
+                    onChange={handleReviewImageUpload}
+                    className="hidden"
+                  />
+                </label>
+              )}
             </div>
           </div>
 
@@ -1313,6 +1337,7 @@ export function AdminAppearancePage() {
             )}
           </div>
         </form>
+        )}
 
         {/* Review Images Grid */}
         <div className="mt-4 grid gap-3 sm:grid-cols-2 md:grid-cols-4">
@@ -1346,32 +1371,37 @@ export function AdminAppearancePage() {
                 <div className="flex items-center justify-between gap-1 border-t border-slate-200 pt-2">
                   <button
                     type="button"
+                    disabled={!canCustomize}
                     onClick={() =>
+                      canCustomize &&
                       updateCustomerReviewImage(item.id, { active: item.active === false })
                     }
+                    className="disabled:cursor-default"
                   >
                     <StatusBadge status={item.active !== false ? 'ACTIVE' : 'INACTIVE'} />
                   </button>
-                  <div className="flex items-center gap-1">
-                    <button
-                      type="button"
-                      onClick={() => openEditReviewImage(item)}
-                      className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-200/70"
-                    >
-                      <Pencil className="h-3 w-3" /> Edit
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (editingReviewId === item.id) cancelEditReviewImage();
-                        deleteCustomerReviewImage(item.id);
-                        toast.success('Review image removed');
-                      }}
-                      className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold text-rose-600 hover:bg-rose-50"
-                    >
-                      <Trash2 className="h-3 w-3" /> Delete
-                    </button>
-                  </div>
+                  {canCustomize && (
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => openEditReviewImage(item)}
+                        className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-200/70"
+                      >
+                        <Pencil className="h-3 w-3" /> Edit
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (editingReviewId === item.id) cancelEditReviewImage();
+                          deleteCustomerReviewImage(item.id);
+                          toast.success('Review image removed');
+                        }}
+                        className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold text-rose-600 hover:bg-rose-50"
+                      >
+                        <Trash2 className="h-3 w-3" /> Delete
+                      </button>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
@@ -1384,7 +1414,7 @@ export function AdminAppearancePage() {
       )}
 
       {/* Add / Edit Slide Modal */}
-      {modalOpen && (
+      {modalOpen && canCustomize && (
         <div className="animate-backdrop-in fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 p-4">
           <div className="animate-modal-pop max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
@@ -1420,16 +1450,18 @@ export function AdminAppearancePage() {
                       <Images className="h-3.5 w-3.5" />
                       Gallery
                     </button>
-                    <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 font-semibold text-white hover:bg-indigo-600">
-                      <Upload className="h-3.5 w-3.5" />
-                      {uploading ? 'Uploading...' : 'Upload Desktop'}
-                      <input
-                        type="file"
-                        accept="image/*"
-                        onChange={(e) => handleImageUpload(e, 'imageUrl')}
-                        className="hidden"
-                      />
-                    </label>
+                    {canUploadMedia && (
+                      <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 font-semibold text-white hover:bg-indigo-600">
+                        <Upload className="h-3.5 w-3.5" />
+                        {uploading ? 'Uploading...' : 'Upload Desktop'}
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={(e) => handleImageUpload(e, 'imageUrl')}
+                          className="hidden"
+                        />
+                      </label>
+                    )}
                   </div>
                 </div>
 

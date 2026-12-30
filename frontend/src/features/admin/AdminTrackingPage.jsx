@@ -22,6 +22,8 @@ import { campaignApi } from '../../api/campaign.api';
 import { CustomSelect } from '../../components/common/FormControls';
 import { applyTrackingConfig } from '../../utils/tracker';
 import { formatPrice } from '../../utils/formatPrice';
+import { useAuthStore } from '../../store/authStore';
+import { hasPermission } from '../../utils/permissions';
 import { MetaCatalogFeedCard } from './components/MetaCatalogFeedCard';
 
 const EMPTY_CONFIG = {
@@ -115,7 +117,14 @@ const UTM_PRESETS = [
 
 export function AdminTrackingPage() {
   const queryClient = useQueryClient();
-  const [activeTab, setActiveTab] = useState('facebook');
+  const currentUser = useAuthStore((s) => s.user);
+  const canManageTracking = hasPermission(currentUser, 'tracking.manage');
+
+  const [selectedTab, setActiveTab] = useState(canManageTracking ? 'facebook' : 'logs');
+  const activeTab =
+    !canManageTracking && ['facebook', 'google', 'tiktok'].includes(selectedTab)
+      ? 'logs'
+      : selectedTab;
   const [form, setForm] = useState(EMPTY_CONFIG);
   const [saving, setSaving] = useState(false);
   const [testingPlatform, setTestingPlatform] = useState('');
@@ -137,6 +146,7 @@ export function AdminTrackingPage() {
   const { data: remoteConfig, isLoading } = useQuery({
     queryKey: ['admin', 'tracking', 'config'],
     queryFn: () => trackingApi.getAdminConfig(),
+    enabled: canManageTracking,
   });
 
   const { data: analytics, refetch: refetchAnalytics, isFetching: fetchingLogs } = useQuery({
@@ -263,15 +273,17 @@ export function AdminTrackingPage() {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={handleSave}
-          disabled={saving}
-          className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-5 py-2.5 text-xs font-semibold text-white shadow-xs transition hover:bg-rose-600 disabled:opacity-60"
-        >
-          <Save className="h-4 w-4" />
-          {saving ? 'Saving...' : 'Save Configuration'}
-        </button>
+        {canManageTracking && (
+          <button
+            type="button"
+            onClick={handleSave}
+            disabled={saving}
+            className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-5 py-2.5 text-xs font-semibold text-white shadow-xs transition hover:bg-rose-600 disabled:opacity-60"
+          >
+            <Save className="h-4 w-4" />
+            {saving ? 'Saving...' : 'Save Configuration'}
+          </button>
+        )}
       </div>
 
       {/* Live Status Strip */}
@@ -340,10 +352,14 @@ export function AdminTrackingPage() {
       {/* Tabs */}
       <div className="flex flex-wrap gap-2 border-b border-slate-200 pb-3">
         {[
-          { id: 'facebook', label: 'Meta (Facebook) CAPI' },
-          { id: 'google', label: 'Google (GA4 / Ads / GTM)' },
-          { id: 'tiktok', label: 'TikTok Pixel & API' },
-          { id: 'utm', label: 'Event Rules & UTM Builder' },
+          ...(canManageTracking
+            ? [
+                { id: 'facebook', label: 'Meta (Facebook) CAPI' },
+                { id: 'google', label: 'Google (GA4 / Ads / GTM)' },
+                { id: 'tiktok', label: 'TikTok Pixel & API' },
+              ]
+            : []),
+          { id: 'utm', label: canManageTracking ? 'Event Rules & UTM Builder' : 'UTM Builder' },
           { id: 'logs', label: 'Attribution & Live Logs' },
         ].map((tab) => (
           <button
@@ -362,7 +378,7 @@ export function AdminTrackingPage() {
       </div>
 
       {/* TAB 1: META / FACEBOOK */}
-      {activeTab === 'facebook' && (
+      {canManageTracking && activeTab === 'facebook' && (
         <div className="grid gap-6 lg:grid-cols-12">
           <div className="space-y-5 rounded-2xl border border-slate-200 bg-white p-6 lg:col-span-7">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
@@ -494,7 +510,7 @@ export function AdminTrackingPage() {
       )}
 
       {/* TAB 2: GOOGLE */}
-      {activeTab === 'google' && (
+      {canManageTracking && activeTab === 'google' && (
         <div className="grid gap-6 lg:grid-cols-12">
           <div className="space-y-5 rounded-2xl border border-slate-200 bg-white p-6 lg:col-span-7">
             {/* GA4 */}
@@ -660,7 +676,7 @@ export function AdminTrackingPage() {
       )}
 
       {/* TAB 3: TIKTOK */}
-      {activeTab === 'tiktok' && (
+      {canManageTracking && activeTab === 'tiktok' && (
         <div className="grid gap-6 lg:grid-cols-12">
           <div className="space-y-5 rounded-2xl border border-slate-200 bg-white p-6 lg:col-span-7">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
@@ -768,6 +784,7 @@ export function AdminTrackingPage() {
       {activeTab === 'utm' && (
         <div className="grid gap-6 lg:grid-cols-12">
           {/* Event Rules */}
+          {canManageTracking && (
           <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6 lg:col-span-6">
             <h2 className="text-sm font-bold text-slate-900">Conversion Rules &amp; Funnel Events</h2>
 
@@ -814,9 +831,10 @@ export function AdminTrackingPage() {
               ))}
             </div>
           </div>
+          )}
 
           {/* Campaign UTM Link Builder */}
-          <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6 lg:col-span-6">
+          <div className={`space-y-4 rounded-2xl border border-slate-200 bg-white p-6 ${canManageTracking ? 'lg:col-span-6' : 'lg:col-span-12'}`}>
             <div className="flex items-center gap-2">
               <Link2 className="h-4 w-4 text-rose-600" />
               <h2 className="text-sm font-bold text-slate-900">Campaign Ad Tracking URL Builder</h2>
@@ -971,13 +989,15 @@ export function AdminTrackingPage() {
                 <RefreshCw className={`h-3.5 w-3.5 ${fetchingLogs ? 'animate-spin' : ''}`} />
                 Refresh
               </button>
-              <button
-                type="button"
-                onClick={handleClearLogs}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-100"
-              >
-                <Trash2 className="h-3.5 w-3.5" /> Clear Logs
-              </button>
+              {canManageTracking && (
+                <button
+                  type="button"
+                  onClick={handleClearLogs}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-100"
+                >
+                  <Trash2 className="h-3.5 w-3.5" /> Clear Logs
+                </button>
+              )}
             </div>
           </div>
 

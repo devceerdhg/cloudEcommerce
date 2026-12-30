@@ -20,6 +20,8 @@ import { useAdminMockStore } from '../../store/adminMockStore';
 import { paymentApi } from '../../api/payment.api';
 import { StatusBadge } from '../../components/admin/StatusBadge';
 import { CustomSelect } from '../../components/common/FormControls';
+import { useAuthStore } from '../../store/authStore';
+import { hasPermission } from '../../utils/permissions';
 
 const ICON_MAP = {
   cod: Banknote,
@@ -56,6 +58,8 @@ const emptyFormFor = (gwId, cfg) => {
 };
 
 export function AdminPaymentsPage() {
+  const currentUser = useAuthStore((s) => s.user);
+  const canManagePayments = hasPermission(currentUser, 'settings.payments');
   const { paymentGateways, toggleGateway, updateGateway } = useAdminMockStore();
   const [editingId, setEditingId] = useState(null);
   const [editForm, setEditForm] = useState({ name: '', description: '' });
@@ -78,8 +82,10 @@ export function AdminPaymentsPage() {
   };
 
   useEffect(() => {
-    loadConfigs();
-  }, []);
+    if (canManagePayments) {
+      loadConfigs();
+    }
+  }, [canManagePayments]);
 
   const startEdit = (gw) => {
     setEditingId(gw.id);
@@ -253,49 +259,51 @@ export function AdminPaymentsPage() {
                     </div>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-2">
-                    {isOnline && (
+                  {canManagePayments && (
+                    <div className="flex flex-wrap items-center gap-2">
+                      {isOnline && (
+                        <button
+                          type="button"
+                          onClick={() => toggleSetup(gw.id)}
+                          className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold transition ${
+                            isSetupOpen
+                              ? 'border-indigo-300 bg-indigo-50 text-indigo-700'
+                              : 'border-slate-200 text-slate-700 hover:bg-slate-50'
+                          }`}
+                        >
+                          <KeyRound className="h-3.5 w-3.5" />
+                          {isSetupOpen ? 'Close Setup' : 'Configure API'}
+                        </button>
+                      )}
+                      {!isEditing && (
+                        <button
+                          type="button"
+                          onClick={() => startEdit(gw)}
+                          className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                        >
+                          <Pencil className="h-3.5 w-3.5" /> Edit
+                        </button>
+                      )}
                       <button
                         type="button"
-                        onClick={() => toggleSetup(gw.id)}
-                        className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold transition ${
-                          isSetupOpen
-                            ? 'border-indigo-300 bg-indigo-50 text-indigo-700'
-                            : 'border-slate-200 text-slate-700 hover:bg-slate-50'
+                        onClick={() => {
+                          toggleGateway(gw.id);
+                          toast.success(`${gw.name} ${gw.enabled ? 'disabled' : 'enabled'}`);
+                        }}
+                        className={`rounded-xl px-4 py-2 text-xs font-semibold transition ${
+                          gw.enabled
+                            ? 'border border-slate-200 text-slate-700 hover:bg-slate-50'
+                            : 'bg-slate-900 text-white hover:bg-indigo-600'
                         }`}
                       >
-                        <KeyRound className="h-3.5 w-3.5" />
-                        {isSetupOpen ? 'Close Setup' : 'Configure API'}
+                        {gw.enabled ? 'Disable' : 'Enable'}
                       </button>
-                    )}
-                    {!isEditing && (
-                      <button
-                        type="button"
-                        onClick={() => startEdit(gw)}
-                        className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-                      >
-                        <Pencil className="h-3.5 w-3.5" /> Edit
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        toggleGateway(gw.id);
-                        toast.success(`${gw.name} ${gw.enabled ? 'disabled' : 'enabled'}`);
-                      }}
-                      className={`rounded-xl px-4 py-2 text-xs font-semibold transition ${
-                        gw.enabled
-                          ? 'border border-slate-200 text-slate-700 hover:bg-slate-50'
-                          : 'bg-slate-900 text-white hover:bg-indigo-600'
-                      }`}
-                    >
-                      {gw.enabled ? 'Disable' : 'Enable'}
-                    </button>
-                  </div>
+                    </div>
+                  )}
                 </div>
               </div>
 
-              {isOnline && isSetupOpen && (
+              {canManagePayments && isOnline && isSetupOpen && (
                 <div className="border-t border-slate-200 bg-slate-50/70 p-6">
                   <div className="grid gap-6 lg:grid-cols-12">
                     {/* Credential Form */}

@@ -11,6 +11,8 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { apiClient } from '../../../api/axios';
+import { useAuthStore } from '../../../store/authStore';
+import { hasPermission } from '../../../utils/permissions';
 
 const PRIORITY_CLS = {
   URGENT: 'bg-rose-50 text-rose-700',
@@ -21,6 +23,11 @@ const PRIORITY_CLS = {
 
 export function TeamTasksPanel() {
   const queryClient = useQueryClient();
+  const currentUser = useAuthStore((s) => s.user);
+  const canTasksOwn = hasPermission(currentUser, 'tasks.own');
+  const canTasksManageAll = hasPermission(currentUser, 'tasks.manage_all');
+  const canViewTasks = canTasksOwn || canTasksManageAll;
+
   const [taskModalOpen, setTaskModalOpen] = useState(false);
   const [taskStatusFilter, setTaskStatusFilter] = useState('');
   const [taskForm, setTaskForm] = useState({
@@ -38,6 +45,7 @@ export function TeamTasksPanel() {
       const { data } = await apiClient.get(`/admin/operations/tasks${qs}`);
       return data.data;
     },
+    enabled: canViewTasks,
   });
 
   const { data: staffList = [] } = useQuery({
@@ -46,6 +54,7 @@ export function TeamTasksPanel() {
       const { data } = await apiClient.get('/admin/staff-assignment/eligible-staff');
       return data.data?.staff || [];
     },
+    enabled: canTasksManageAll,
   });
 
   const createTaskMutation = useMutation({
@@ -112,13 +121,15 @@ export function TeamTasksPanel() {
           )}
         </div>
 
-        <button
-          type="button"
-          onClick={() => setTaskModalOpen(true)}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
-        >
-          <Plus className="h-3.5 w-3.5" /> New Task
-        </button>
+        {canTasksManageAll && (
+          <button
+            type="button"
+            onClick={() => setTaskModalOpen(true)}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
+          >
+            <Plus className="h-3.5 w-3.5" /> New Task
+          </button>
+        )}
       </div>
 
       {/* Tasks Grid */}
@@ -178,14 +189,16 @@ export function TeamTasksPanel() {
                       <CheckCircle2 className="h-3.5 w-3.5" />
                     </button>
                   )}
-                  <button
-                    type="button"
-                    onClick={() => deleteTaskMutation.mutate(t._id)}
-                    className="rounded-lg p-1.5 text-rose-500 hover:bg-rose-50"
-                    title="Delete Task"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
+                  {canTasksManageAll && (
+                    <button
+                      type="button"
+                      onClick={() => deleteTaskMutation.mutate(t._id)}
+                      className="rounded-lg p-1.5 text-rose-500 hover:bg-rose-50"
+                      title="Delete Task"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  )}
                 </div>
               </div>
             </div>
@@ -194,7 +207,7 @@ export function TeamTasksPanel() {
       </div>
 
       {/* Create Task Modal */}
-      {taskModalOpen && (
+      {taskModalOpen && canTasksManageAll && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm"
           onClick={() => setTaskModalOpen(false)}

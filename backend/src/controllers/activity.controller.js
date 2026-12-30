@@ -164,7 +164,7 @@ const ENTITY_PERMISSION = {
   product: 'products.view',
   category: 'products.view',
   user: 'customers.view',
-  staff: 'users.manage',
+  staff: 'staff.view',
   coupon: 'coupons.manage',
   campaign: 'campaigns.manage',
 };

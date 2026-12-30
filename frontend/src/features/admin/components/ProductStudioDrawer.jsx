@@ -21,6 +21,8 @@ import { useConfirm } from '../../../components/common/ConfirmDialog';
 import { ProductVariantsBuilder } from './ProductVariantsBuilder';
 import { GlobalAttributesPicker } from './GlobalAttributesPicker';
 import { formatPrice } from '../../../utils/formatPrice';
+import { useAuthStore } from '../../../store/authStore';
+import { getPolicy, hasPermission } from '../../../utils/permissions';
 
 const STUDIO_TABS = [
   { id: 'basic', label: 'Basic & Pricing', icon: Tag },
@@ -56,6 +58,30 @@ export function ProductStudioDrawer({
 }) {
   const queryClient = useQueryClient();
   const { confirm } = useConfirm();
+  const currentUser = useAuthStore((s) => s.user);
+  const hideCostPolicy = Boolean(getPolicy(currentUser, 'masking.hideProductCostAndProfit', false));
+  const canCreate = hasPermission(currentUser, 'products.create');
+  const canEditContent = hasPermission(currentUser, 'products.edit_content');
+  const canEditPricing = hasPermission(currentUser, 'products.edit_pricing');
+  const canViewCost =
+    !hideCostPolicy &&
+    (hasPermission(currentUser, 'products.view_cost') ||
+      hasPermission(currentUser, 'products.edit_cost'));
+  const canEditCost = !hideCostPolicy && hasPermission(currentUser, 'products.edit_cost');
+  const canPublishToggle = hasPermission(currentUser, 'products.publish_toggle');
+  const canAdjustStock = hasPermission(currentUser, 'inventory.adjust_stock');
+  const canUploadMedia = hasPermission(currentUser, 'media.upload');
+  const canManageCategories = hasPermission(currentUser, 'categories.manage');
+
+  const isNew = !editingId;
+  const canModifyContent = isNew ? canCreate : canEditContent;
+  const canModifyPricing = isNew ? canCreate || canEditPricing : canEditPricing;
+  const canModifyCost = isNew ? (canCreate && !hideCostPolicy) || canEditCost : canEditCost;
+  const canModifyStock = isNew ? canCreate || canAdjustStock : canAdjustStock;
+  const canModifyPublish = isNew ? canCreate || canPublishToggle : canPublishToggle;
+  const canSave = isNew
+    ? canCreate
+    : canEditContent || canEditPricing || canEditCost || canPublishToggle || canAdjustStock;
   const [studioTab, setStudioTab] = useState('basic');
   const [imageUrlInput, setImageUrlInput] = useState('');
   const [uploadPreset, setUploadPreset] = useState('product');
@@ -290,10 +316,11 @@ export function ProductStudioDrawer({
                     <input
                       type="text"
                       required
+                      disabled={!canModifyContent}
                       value={form.sku}
                       onChange={(e) => setForm({ ...form, sku: e.target.value })}
                       placeholder="SKU-1001"
-                      className="min-h-[42px] w-full rounded-xl border border-slate-200 px-3.5 py-2 font-mono outline-none focus:border-indigo-500"
+                      className="min-h-[42px] w-full rounded-xl border border-slate-200 px-3.5 py-2 font-mono outline-none focus:border-indigo-500 disabled:bg-slate-100 disabled:text-slate-500"
                     />
                   </div>
 
@@ -313,21 +340,25 @@ export function ProductStudioDrawer({
                           category: nextIds[0] || '',
                         })
                       }
-                      onQuickCreate={async ({ name, parentId }) => {
-                        try {
-                          const res = await adminApi.createCategory({
-                            name,
-                            parentId,
-                            isActive: true,
-                          });
-                          await queryClient.invalidateQueries({ queryKey: ['admin', 'categories'] });
-                          toast.success(`Category "${name}" created`);
-                          return res.category;
-                        } catch (err) {
-                          toast.error(err.response?.data?.message || 'Unable to create category');
-                          return null;
-                        }
-                      }}
+                      onQuickCreate={
+                        canManageCategories
+                          ? async ({ name, parentId }) => {
+                              try {
+                                const res = await adminApi.createCategory({
+                                  name,
+                                  parentId,
+                                  isActive: true,
+                                });
+                                await queryClient.invalidateQueries({ queryKey: ['admin', 'categories'] });
+                                toast.success(`Category "${name}" created`);
+                                return res.category;
+                              } catch (err) {
+                                toast.error(err.response?.data?.message || 'Unable to create category');
+                                return null;
+                              }
+                            }
+                          : undefined
+                      }
                     />
                   </div>
 
@@ -338,10 +369,11 @@ export function ProductStudioDrawer({
                     <input
                       type="text"
                       required
+                      disabled={!canModifyContent}
                       value={form.title}
                       onChange={(e) => setForm({ ...form, title: e.target.value })}
                       placeholder="e.g. Handwoven Jamdani Rose Saree"
-                      className="min-h-[42px] w-full rounded-xl border border-slate-200 px-3.5 py-2 outline-none focus:border-indigo-500"
+                      className="min-h-[42px] w-full rounded-xl border border-slate-200 px-3.5 py-2 outline-none focus:border-indigo-500 disabled:bg-slate-100 disabled:text-slate-500"
                     />
                   </div>
 
@@ -385,8 +417,10 @@ export function ProductStudioDrawer({
 
                 {/* Pricing & Profit Margin Box */}
                 <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
-                  <h3 className="font-bold text-slate-900">Pricing &amp; Margin</h3>
-                  <div className="mt-3 grid gap-3 sm:grid-cols-4">
+                  <h3 className="font-bold text-slate-900">
+                    {canViewCost ? 'Pricing & Margin' : 'Pricing & Stock'}
+                  </h3>
+                  <div className={`mt-3 grid gap-3 ${canViewCost ? 'sm:grid-cols-4' : 'sm:grid-cols-3'}`}>
                     <div>
                       <label className="mb-1 block font-medium text-slate-600">
                         Regular Price (৳) *
@@ -395,9 +429,10 @@ export function ProductStudioDrawer({
                         type="number"
                         min="0"
                         required
+                        disabled={!canModifyPricing}
                         value={form.basePrice}
                         onChange={(e) => setForm({ ...form, basePrice: e.target.value })}
-                        className="min-h-[40px] w-full rounded-xl border border-slate-200 bg-white px-3 py-2 outline-none focus:border-indigo-500"
+                        className="min-h-[40px] w-full rounded-xl border border-slate-200 bg-white px-3 py-2 outline-none focus:border-indigo-500 disabled:bg-slate-100 disabled:text-slate-500"
                       />
                     </div>
                     <div>
@@ -407,23 +442,27 @@ export function ProductStudioDrawer({
                       <input
                         type="number"
                         min="0"
+                        disabled={!canModifyPricing}
                         value={form.discountPrice}
                         onChange={(e) => setForm({ ...form, discountPrice: e.target.value })}
-                        className="min-h-[40px] w-full rounded-xl border border-slate-200 bg-white px-3 py-2 outline-none focus:border-indigo-500"
+                        className="min-h-[40px] w-full rounded-xl border border-slate-200 bg-white px-3 py-2 outline-none focus:border-indigo-500 disabled:bg-slate-100 disabled:text-slate-500"
                       />
                     </div>
-                    <div>
-                      <label className="mb-1 block font-medium text-slate-600">
-                        Cost Price (৳)
-                      </label>
-                      <input
-                        type="number"
-                        min="0"
-                        value={form.costPrice}
-                        onChange={(e) => setForm({ ...form, costPrice: e.target.value })}
-                        className="min-h-[40px] w-full rounded-xl border border-slate-200 bg-white px-3 py-2 outline-none focus:border-indigo-500"
-                      />
-                    </div>
+                    {canViewCost && (
+                      <div>
+                        <label className="mb-1 block font-medium text-slate-600">
+                          Cost Price (৳)
+                        </label>
+                        <input
+                          type="number"
+                          min="0"
+                          disabled={!canModifyCost}
+                          value={form.costPrice}
+                          onChange={(e) => setForm({ ...form, costPrice: e.target.value })}
+                          className="min-h-[40px] w-full rounded-xl border border-slate-200 bg-white px-3 py-2 outline-none focus:border-indigo-500 disabled:bg-slate-100 disabled:text-slate-500"
+                        />
+                      </div>
+                    )}
                     <div>
                       <label className="mb-1 block font-medium text-slate-600">
                         Stock {form.variants.length > 0 && '(Auto)'}
@@ -431,7 +470,7 @@ export function ProductStudioDrawer({
                       <input
                         type="number"
                         min="0"
-                        disabled={form.variants.length > 0}
+                        disabled={form.variants.length > 0 || !canModifyStock}
                         value={
                           form.variants.length > 0
                             ? form.variants.reduce((s, v) => s + Number(v.stock || 0), 0)
@@ -443,7 +482,7 @@ export function ProductStudioDrawer({
                     </div>
                   </div>
 
-                  {hasMargin && (
+                  {canViewCost && hasMargin && (
                     <div className="mt-3 flex items-center gap-3 rounded-xl bg-white px-3 py-2 text-[11px]">
                       <span className="text-slate-500">Estimated Unit Profit:</span>
                       <span
@@ -479,10 +518,11 @@ export function ProductStudioDrawer({
                     <textarea
                       rows={4}
                       required
+                      disabled={!canModifyContent}
                       value={form.description}
                       onChange={(e) => setForm({ ...form, description: e.target.value })}
                       placeholder="Detailed product story, sizing, fabric, and care details..."
-                      className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 outline-none focus:border-indigo-500"
+                      className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 outline-none focus:border-indigo-500 disabled:bg-slate-100 disabled:text-slate-500"
                     />
                   </div>
                 </div>
@@ -492,18 +532,20 @@ export function ProductStudioDrawer({
                   <label className="flex min-h-[36px] cursor-pointer items-center gap-2 font-semibold text-slate-700">
                     <input
                       type="checkbox"
+                      disabled={!canModifyPublish}
                       checked={form.isActive}
                       onChange={(e) => setForm({ ...form, isActive: e.target.checked })}
-                      className="h-4 w-4 accent-indigo-600"
+                      className="h-4 w-4 accent-indigo-600 disabled:opacity-50"
                     />
                     Active (Published in Store)
                   </label>
                   <label className="flex min-h-[36px] cursor-pointer items-center gap-2 font-semibold text-slate-700">
                     <input
                       type="checkbox"
+                      disabled={!canModifyPublish}
                       checked={form.isFeatured}
                       onChange={(e) => setForm({ ...form, isFeatured: e.target.checked })}
-                      className="h-4 w-4 accent-indigo-600"
+                      className="h-4 w-4 accent-indigo-600 disabled:opacity-50"
                     />
                     Featured on Homepage
                   </label>
@@ -528,17 +570,19 @@ export function ProductStudioDrawer({
                           { value: 'original', label: 'Max 1600px (No Crop)' },
                         ]}
                       />
-                      <label className="inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-lg bg-slate-900 px-3.5 py-1.5 font-semibold text-white hover:bg-indigo-600">
-                        <Upload className="h-3.5 w-3.5" />
-                        {uploading ? 'Optimizing...' : 'Upload Files'}
-                        <input
-                          type="file"
-                          multiple
-                          accept="image/*"
-                          onChange={handleFileUpload}
-                          className="hidden"
-                        />
-                      </label>
+                      {canUploadMedia && (
+                        <label className="inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-lg bg-slate-900 px-3.5 py-1.5 font-semibold text-white hover:bg-indigo-600">
+                          <Upload className="h-3.5 w-3.5" />
+                          {uploading ? 'Optimizing...' : 'Upload Files'}
+                          <input
+                            type="file"
+                            multiple
+                            accept="image/*"
+                            onChange={handleFileUpload}
+                            className="hidden"
+                          />
+                        </label>
+                      )}
                       <button
                         type="button"
                         onClick={() => setShowMediaPicker((v) => !v)}
@@ -999,13 +1043,15 @@ export function ProductStudioDrawer({
               >
                 Cancel
               </button>
-              <button
-                type="submit"
-                disabled={saving}
-                className="min-h-[42px] rounded-xl bg-slate-900 px-5 py-2 text-xs font-semibold text-white hover:bg-indigo-600 disabled:opacity-50"
-              >
-                {saving ? 'Saving...' : editingId ? 'Save Changes' : 'Create Product'}
-              </button>
+              {canSave && (
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="min-h-[42px] rounded-xl bg-slate-900 px-5 py-2 text-xs font-semibold text-white hover:bg-indigo-600 disabled:opacity-50"
+                >
+                  {saving ? 'Saving...' : editingId ? 'Save Changes' : 'Create Product'}
+                </button>
+              )}
             </div>
           </div>
         </form>

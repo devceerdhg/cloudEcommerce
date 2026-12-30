@@ -8,7 +8,7 @@ import {
   sendAdminTestEvent,
   updateAdminTrackingConfig,
 } from '../controllers/tracking.controller.js';
-import { requirePermission, optionalProtect, protect } from '../middlewares/auth.middleware.js';
+import { requireAnyPermission, requirePermission, optionalProtect, protect } from '../middlewares/auth.middleware.js';
 import { requireModule, softModuleGate } from '../middlewares/moduleGate.middleware.js';
 import { ApiResponse } from '../utils/ApiResponse.js';
 import { publicCache } from '../utils/memoryCache.js';
@@ -40,10 +40,10 @@ router.post(
 );
 
 // Admin configuration, diagnostics & attribution endpoints
-router.get('/admin/config', protect, requireModule('meta_ads_tracking'), requirePermission('tracking.manage'), getAdminTrackingConfig);
+router.get('/admin/config', protect, requireModule('meta_ads_tracking'), requireAnyPermission('tracking.view', 'tracking.manage'), getAdminTrackingConfig);
 router.put('/admin/config', protect, requireModule('meta_ads_tracking'), requirePermission('tracking.manage'), updateAdminTrackingConfig);
 router.post('/admin/test-event', protect, requireModule('meta_ads_tracking'), requirePermission('tracking.manage'), sendAdminTestEvent);
-router.get('/admin/analytics', protect, requireModule('meta_ads_tracking'), requirePermission('tracking.manage'), getAdminTrackingAnalytics);
+router.get('/admin/analytics', protect, requireModule('meta_ads_tracking'), requireAnyPermission('tracking.view', 'tracking.manage'), getAdminTrackingAnalytics);
 router.delete('/admin/logs', protect, requireModule('meta_ads_tracking'), requirePermission('tracking.manage'), clearAdminTrackingLogs);
 
 export default router;

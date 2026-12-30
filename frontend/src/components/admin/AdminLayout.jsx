@@ -118,21 +118,21 @@ const NAV_GROUPS = [
         label: 'Dashboard',
         keywords: 'home kpi summary revenue overview',
         icon: LayoutDashboard,
-        anyPerm: ['dashboard.view', 'analytics.view'],
+        anyPerm: ['dashboard.view', 'dashboard.revenue_kpi', 'dashboard.profit_kpi'],
       },
       {
         to: '/admin/analytics',
         label: 'Analytics',
         keywords: 'reports revenue profit margin funnel conversion',
         icon: BarChart3,
-        perm: 'analytics.view',
+        anyPerm: ['analytics.view', 'analytics.geo_device', 'analytics.export'],
       },
       {
         to: '/admin/web-stats',
         label: 'Web Statistics',
         keywords: 'requests traffic bandwidth visitors cache origin dns latency security cloudflare',
         icon: Activity,
-        anyPerm: ['web_stats.view', 'analytics.view'],
+        perm: 'web_stats.view',
       },
     ],
   },
@@ -152,14 +152,14 @@ const NAV_GROUPS = [
         label: 'Abandoned Carts',
         keywords: 'incomplete checkout recovery reminder',
         icon: ShoppingBag,
-        anyPerm: ['abandoned_carts.view', 'campaigns.manage'],
+        anyPerm: ['abandoned_carts.view', 'abandoned_carts.claim_assign', 'abandoned_carts.contact', 'abandoned_carts.convert', 'abandoned_carts.export_delete'],
       },
       {
         to: '/admin/couriers',
         label: 'Couriers & COD',
         keywords: 'steadfast pathao redx parcel tracking shipment',
         icon: Truck,
-        anyPerm: ['couriers.view', 'couriers.book', 'couriers.cod_overview'],
+        anyPerm: ['couriers.view', 'couriers.book', 'couriers.bulk_book', 'couriers.cancel_modify', 'couriers.cod_overview'],
         moduleKey: 'couriers',
         isDefaultTab: true,
         matchTabs: ['shipments', 'accounts'],
@@ -178,7 +178,7 @@ const NAV_GROUPS = [
         label: 'Returns & Fraud',
         keywords: 'rma refund exchange fake order otp blocklist',
         icon: RotateCcw,
-        anyPerm: ['returns.view', 'fraud.check_score', 'fraud.blocklist_manage'],
+        anyPerm: ['returns.view', 'returns.process', 'returns.refund_approve', 'fraud.check_score', 'fraud.blocklist_manage', 'fraud.rules_config'],
         moduleKey: 'rma_returns',
       },
       {
@@ -207,28 +207,28 @@ const NAV_GROUPS = [
         label: 'Categories',
         keywords: 'collections department tree hierarchy',
         icon: FolderTree,
-        anyPerm: ['categories.manage', 'products.view'],
+        perm: 'categories.manage',
       },
       {
         to: '/admin/attributes',
         label: 'Attributes',
         keywords: 'material color filter taxonomy gold silver diamond',
         icon: Tag,
-        anyPerm: ['attributes.manage', 'categories.manage'],
+        perm: 'attributes.manage',
       },
       {
         to: '/admin/size-charts',
         label: 'Size Guides',
         keywords: 'measurements chart apparel fitting',
         icon: Ruler,
-        anyPerm: ['size_charts.manage', 'products.edit_content'],
+        perm: 'size_charts.manage',
       },
       {
         to: '/admin/warehouses',
         label: 'Warehouses',
         keywords: 'depot fulfillment hub inventory transfer',
         icon: Warehouse,
-        anyPerm: ['inventory.view', 'warehouses.manage'],
+        anyPerm: ['inventory.view', 'inventory.adjust_stock', 'inventory.transfer', 'warehouses.manage'],
         moduleKey: 'warehouses_po',
       },
       {
@@ -236,7 +236,7 @@ const NAV_GROUPS = [
         label: 'Suppliers & POs',
         keywords: 'vendor restock purchase order wholesale procurement',
         icon: PackagePlus,
-        anyPerm: ['suppliers.view', 'suppliers.manage', 'purchase_orders.create', 'purchase_orders.receive'],
+        anyPerm: ['suppliers.view', 'suppliers.manage', 'purchase_orders.create', 'purchase_orders.approve', 'purchase_orders.receive'],
         moduleKey: 'warehouses_po',
         matchTabs: ['suppliers'],
       },
@@ -245,14 +245,14 @@ const NAV_GROUPS = [
         label: 'Media Library',
         keywords: 'images upload webp s3 gallery assets',
         icon: ImageIcon,
-        anyPerm: ['media.view', 'media.upload', 'media.delete', 'media.manage'],
+        anyPerm: ['media.view', 'media.upload', 'media.delete'],
       },
       {
         to: '/admin/wp-sync',
         label: 'WC Import',
         keywords: 'wordpress migration product sync import',
         icon: CloudDownload,
-        anyPerm: ['products.bulk_import_export', 'products.edit'],
+        perm: 'products.bulk_import_export',
         moduleKey: 'wp_sync',
       },
     ],
@@ -272,7 +272,7 @@ const NAV_GROUPS = [
         label: 'Unified Inbox',
         keywords: 'whatsapp messenger live chat messages support',
         icon: MessageCircle,
-        anyPerm: ['inbox.view', 'inbox.reply'],
+        anyPerm: ['inbox.view', 'inbox.reply', 'inbox.assign_transfer', 'ai.toggle_handover'],
         moduleKey: 'omnichannel_inbox',
       },
       {
@@ -299,7 +299,7 @@ const NAV_GROUPS = [
         label: 'Reviews',
         keywords: 'ratings feedback moderation testimonials',
         icon: MessageSquare,
-        anyPerm: ['reviews.view', 'reviews.moderate', 'reviews.manage'],
+        anyPerm: ['reviews.view', 'reviews.moderate', 'reviews.delete'],
       },
     ],
   },
@@ -311,7 +311,7 @@ const NAV_GROUPS = [
         label: 'Funnels & Pages',
         keywords: 'single product lp cloner sales funnel',
         icon: LayoutTemplate,
-        anyPerm: ['funnels.view', 'funnels.create_edit', 'campaigns.manage'],
+        anyPerm: ['funnels.view', 'funnels.create_edit', 'funnels.ai_cloner', 'funnels.commerce_config', 'funnels.publish_delete'],
         moduleKey: 'funnels',
       },
       {
@@ -335,7 +335,7 @@ const NAV_GROUPS = [
         label: 'Upsells',
         keywords: 'one click thank you page offer cross sell',
         icon: BadgePercent,
-        anyPerm: ['upsells.manage', 'campaigns.manage'],
+        perm: 'upsells.manage',
         moduleKey: 'upsells',
       },
       {
@@ -343,7 +343,7 @@ const NAV_GROUPS = [
         label: 'Loyalty & Feeds',
         keywords: 'flash sale points store credit back in stock alert google facebook catalog feed sitemap',
         icon: Zap,
-        anyPerm: ['loyalty_feeds.manage', 'campaigns.manage', 'coupons.manage'],
+        perm: 'loyalty_feeds.manage',
         moduleKey: 'campaigns_coupons',
       },
       {
@@ -419,7 +419,7 @@ const NAV_GROUPS = [
         label: 'Profit & Loss',
         keywords: 'net profit margin revenue cogs statement',
         icon: TrendingUp,
-        anyPerm: ['finance.pnl_view', 'finance.view'],
+        perm: 'finance.pnl_view',
         moduleKey: 'finance_pro',
         isDefaultTab: true,
         matchTabs: ['pnl'],
@@ -429,7 +429,7 @@ const NAV_GROUPS = [
         label: 'Cashbook',
         keywords: 'bank mfs bkash nagad balance ledger transfer',
         icon: BookOpen,
-        anyPerm: ['finance.cashbook_view', 'finance.accounts_manage', 'finance.view'],
+        anyPerm: ['finance.cashbook_view', 'finance.accounts_manage'],
         moduleKey: 'finance_pro',
         matchTabs: ['cashbook', 'accounts'],
       },
@@ -438,7 +438,7 @@ const NAV_GROUPS = [
         label: 'Expenses',
         keywords: 'bills cost spending entry voucher',
         icon: Wallet,
-        anyPerm: ['finance.expenses_create', 'finance.expenses_approve', 'finance.cashbook_view', 'finance.view'],
+        anyPerm: ['finance.expenses_create', 'finance.expenses_approve'],
         moduleKey: 'finance_pro',
         matchTabs: ['expenses'],
       },
@@ -447,7 +447,7 @@ const NAV_GROUPS = [
         label: 'Due Bills',
         keywords: 'payable due statement vendor payment',
         icon: Receipt,
-        anyPerm: ['finance.due_bills_manage', 'finance.view'],
+        perm: 'finance.due_bills_manage',
         moduleKey: 'finance_pro',
         isDefaultTab: true,
         matchTabs: ['bills'],
@@ -457,7 +457,7 @@ const NAV_GROUPS = [
         label: 'Settlements',
         keywords: 'courier payout sslcommerz settlement reconciliation',
         icon: Landmark,
-        anyPerm: ['finance.settlements_view', 'finance.settlements_reconcile', 'finance.view'],
+        anyPerm: ['finance.settlements_view', 'finance.settlements_reconcile'],
         moduleKey: 'finance_pro',
         matchTabs: ['reconciliation'],
       },
@@ -471,7 +471,7 @@ const NAV_GROUPS = [
         label: 'Staff',
         keywords: 'employees team members backoffice users',
         icon: UserCog,
-        anyPerm: ['staff.view', 'staff.create_edit', 'users.manage'],
+        anyPerm: ['staff.view', 'staff.create_edit', 'staff.suspend_security', 'staff.delete'],
         isDefaultTab: true,
         matchTabs: ['members'],
       },
@@ -480,7 +480,7 @@ const NAV_GROUPS = [
         label: 'Roles & Access',
         keywords: 'rbac access control security matrix',
         icon: KeyRound,
-        anyPerm: ['roles.view', 'roles.manage', 'users.manage'],
+        anyPerm: ['roles.view', 'roles.manage'],
         matchTabs: ['roles'],
       },
       {
@@ -495,7 +495,7 @@ const NAV_GROUPS = [
         label: 'Attendance',
         keywords: 'hr check in holiday time off leave request',
         icon: CalendarCheck,
-        anyPerm: ['hr.attendance_own', 'hr.attendance_manage', 'users.manage'],
+        anyPerm: ['hr.attendance_own', 'hr.attendance_manage'],
         moduleKey: 'hr_payroll',
         matchTabs: ['attendance', 'leaves'],
       },
@@ -504,7 +504,7 @@ const NAV_GROUPS = [
         label: 'Payroll',
         keywords: 'hr salary slip advance bonus payout',
         icon: Banknote,
-        anyPerm: ['hr.payroll_view_own', 'hr.payroll_manage', 'users.manage'],
+        anyPerm: ['hr.payroll_view_own', 'hr.payroll_manage'],
         moduleKey: 'hr_payroll',
         matchTabs: ['payroll'],
       },
@@ -526,7 +526,7 @@ const NAV_GROUPS = [
         label: 'General',
         keywords: 'store name logo favicon phone contact cache reset',
         icon: Settings,
-        anyPerm: ['settings.general', 'system.cache_clear'],
+        anyPerm: ['settings.general', 'system.cache_clear', 'system.backup_updates'],
         isDefaultTab: true,
         matchTabs: ['general', 'cache'],
       },
@@ -588,7 +588,7 @@ const NAV_GROUPS = [
         label: 'Activity Log',
         keywords: 'history trail changes staff actions',
         icon: History,
-        perm: 'activity.view',
+        anyPerm: ['activity.view', 'activity.export'],
       },
       {
         to: '/admin/modules',
@@ -603,7 +603,7 @@ const NAV_GROUPS = [
         keywords: 'update version release upgrade',
         icon: ArrowUpCircle,
         badgeKey: 'appUpdates',
-        adminOnly: true,
+        perm: 'system.backup_updates',
       },
     ],
   },
@@ -876,7 +876,12 @@ export function AdminLayout() {
     }
   };
 
-  const canReadAnalytics = hasAnyPermission(user, ['dashboard.view', 'analytics.view']);
+  const canReadAnalytics = hasAnyPermission(user, ['dashboard.view', 'dashboard.revenue_kpi', 'dashboard.profit_kpi', 'analytics.view']);
+  const canViewInventory = hasAnyPermission(user, ['products.view', 'inventory.view']);
+  const canUseSoftphone = hasPermission(user, 'pbx.use_softphone');
+  const canEditAdminTheme = hasPermission(user, 'settings.admin_theme');
+  const canClearCache = hasPermission(user, 'system.cache_clear');
+  const canManageUpdates = hasPermission(user, 'system.backup_updates');
   const { data: analytics } = useQuery({
     queryKey: ['admin', 'analytics', '7d'],
     queryFn: () => adminApi.getAnalytics('7d'),
@@ -894,11 +899,11 @@ export function AdminLayout() {
     ? new Set(moduleStatusData.enabledModules)
     : null;
 
-  const canManageCampaigns = hasPermission(user, 'campaigns.manage');
+  const canViewMetaAds = hasAnyPermission(user, ['meta_ads.view', 'meta_ads.config']);
   const { data: metaActiveStatus } = useQuery({
     queryKey: ['admin', 'meta-ads', 'active-status'],
     queryFn: metaAdsApi.getActiveStatus,
-    enabled: Boolean(canManageCampaigns && (!enabledModulesSet || enabledModulesSet.has('meta_ads_tracking'))),
+    enabled: Boolean(canViewMetaAds && (!enabledModulesSet || enabledModulesSet.has('meta_ads_tracking'))),
     staleTime: 5 * 60_000,
     refetchInterval: 5 * 60_000,
     refetchIntervalInBackground: false,
@@ -911,19 +916,21 @@ export function AdminLayout() {
 
   const pendingOrders = analytics?.kpis?.pendingOrders || 0;
   const lowStockCount = analytics?.lowStockProducts?.length || 0;
-  const alertCount = (pendingOrders > 0 ? 1 : 0) + (lowStockCount > 0 ? 1 : 0);
+  const alertCount =
+    (canViewOrders && pendingOrders > 0 ? 1 : 0) +
+    (canViewInventory && lowStockCount > 0 ? 1 : 0);
 
   const isSuperAdmin = user?.role === 'ADMIN';
   const { data: headerUpdateStatus } = useQuery({
     queryKey: ['app', 'header-update-check'],
     queryFn: () => adminApi.getAppUpdateStatus({ force: false }),
-    enabled: isSuperAdmin,
+    enabled: canManageUpdates,
     staleTime: 10 * 60_000,
     refetchInterval: 10 * 60_000,
     refetchIntervalInBackground: false,
     retry: false,
   });
-  const hasAppUpdate = Boolean(isSuperAdmin && headerUpdateStatus?.hasUpdate);
+  const hasAppUpdate = Boolean(canManageUpdates && headerUpdateStatus?.hasUpdate);
 
   useEffect(() => {
     const onKeyDown = (e) => {
@@ -1020,7 +1027,7 @@ export function AdminLayout() {
       to: '/admin/dashboard',
       label: 'Home',
       icon: LayoutDashboard,
-      anyPerm: ['dashboard.view', 'analytics.view'],
+      anyPerm: ['dashboard.view', 'dashboard.revenue_kpi', 'dashboard.profit_kpi'],
     },
     {
       to: '/admin/orders',
@@ -1033,7 +1040,7 @@ export function AdminLayout() {
       to: '/admin/inbox',
       label: 'Inbox',
       icon: MessageCircle,
-      anyPerm: ['inbox.view', 'customers.view'],
+      anyPerm: ['inbox.view', 'inbox.reply', 'inbox.assign_transfer', 'ai.toggle_handover'],
       moduleKey: 'omnichannel_inbox',
     },
     {
@@ -1041,7 +1048,7 @@ export function AdminLayout() {
       label: 'Products',
       icon: Package,
       dot: lowStockCount > 0,
-      perm: 'products.view',
+      anyPerm: ['products.view', 'inventory.view'],
     },
   ].filter((tab) => canSeeItem(user, tab, enabledModulesSet));
 
@@ -1340,31 +1347,35 @@ export function AdminLayout() {
       </nav>
 
       <div className={`border-t border-slate-100 space-y-2 ${isCompact ? 'p-2' : 'p-3.5'}`}>
-        {!isCompact && (
-          <div className="grid grid-cols-2 gap-1.5 sm:hidden">
-            <button
-              type="button"
-              onClick={cycleAdminMode}
-              className="flex min-h-[36px] items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-semibold text-slate-700"
-            >
-              {adminTheme.mode === 'dark' ? (
-                <Moon className="h-3.5 w-3.5" />
-              ) : adminTheme.mode === 'semi-dark' ? (
-                <Contrast className="h-3.5 w-3.5" />
-              ) : (
-                <Sun className="h-3.5 w-3.5" />
-              )}
-              <span className="capitalize">{adminTheme.mode}</span>
-            </button>
-            <button
-              type="button"
-              disabled={clearingCache}
-              onClick={handleClearCache}
-              className="flex min-h-[36px] items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-semibold text-slate-700 disabled:opacity-50"
-            >
-              <RefreshCw className={`h-3.5 w-3.5 ${clearingCache ? 'animate-spin' : ''}`} />
-              <span>Refresh</span>
-            </button>
+        {!isCompact && (canEditAdminTheme || canClearCache) && (
+          <div className={`grid gap-1.5 sm:hidden ${canEditAdminTheme && canClearCache ? 'grid-cols-2' : 'grid-cols-1'}`}>
+            {canEditAdminTheme && (
+              <button
+                type="button"
+                onClick={cycleAdminMode}
+                className="flex min-h-[36px] items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-semibold text-slate-700"
+              >
+                {adminTheme.mode === 'dark' ? (
+                  <Moon className="h-3.5 w-3.5" />
+                ) : adminTheme.mode === 'semi-dark' ? (
+                  <Contrast className="h-3.5 w-3.5" />
+                ) : (
+                  <Sun className="h-3.5 w-3.5" />
+                )}
+                <span className="capitalize">{adminTheme.mode}</span>
+              </button>
+            )}
+            {canClearCache && (
+              <button
+                type="button"
+                disabled={clearingCache}
+                onClick={handleClearCache}
+                className="flex min-h-[36px] items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-semibold text-slate-700 disabled:opacity-50"
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${clearingCache ? 'animate-spin' : ''}`} />
+                <span>Refresh</span>
+              </button>
+            )}
           </div>
         )}
 
@@ -1720,18 +1731,20 @@ export function AdminLayout() {
             )}
 
             {/* Softphone Dialpad Toggle */}
-            <button
-              type="button"
-              onClick={toggleSoftphone}
-              title="Open Call Center Softphone"
-              className={`flex h-9 w-9 items-center justify-center rounded-xl border transition ${
-                softphoneCallState !== 'IDLE'
-                  ? 'animate-pulse border-emerald-300 bg-emerald-50 text-emerald-700'
-                  : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
-              }`}
-            >
-              <PhoneCall className="h-4 w-4" />
-            </button>
+            {canUseSoftphone && (!enabledModulesSet || enabledModulesSet.has('pbx_softphone')) && (
+              <button
+                type="button"
+                onClick={toggleSoftphone}
+                title="Open Call Center Softphone"
+                className={`flex h-9 w-9 items-center justify-center rounded-xl border transition ${
+                  softphoneCallState !== 'IDLE'
+                    ? 'animate-pulse border-emerald-300 bg-emerald-50 text-emerald-700'
+                    : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                }`}
+              >
+                <PhoneCall className="h-4 w-4" />
+              </button>
+            )}
 
             {/* Sound Mute / Unmute Toggle (sm+) */}
             {canViewOrders && (
@@ -1750,68 +1763,74 @@ export function AdminLayout() {
             )}
 
             {/* Glassmorphism Effect On/Off Switch */}
-            <button
-              type="button"
-              role="switch"
-              onClick={toggleGlassmorphism}
-              title={`Glassmorphism: ${adminTheme.glassmorphism !== false ? 'ON' : 'OFF'} (click to toggle)`}
-              aria-label={`Toggle Glassmorphism (${adminTheme.glassmorphism !== false ? 'ON' : 'OFF'})`}
-              aria-checked={adminTheme.glassmorphism !== false}
-              className={`admin-glass-switch inline-flex h-9 shrink-0 items-center gap-2 rounded-xl border px-2.5 text-xs font-semibold transition ${
-                adminTheme.glassmorphism !== false
-                  ? 'border-indigo-400/40 bg-white/70 text-slate-800 shadow-xs hover:bg-white'
-                  : 'border-slate-200 bg-white text-slate-500 hover:bg-slate-50 hover:text-slate-700'
-              }`}
-            >
-              <Layers
-                className={`h-3.5 w-3.5 shrink-0 transition ${
-                  adminTheme.glassmorphism !== false ? 'text-indigo-500' : 'text-slate-400'
-                }`}
-              />
-              <span
-                className={`relative inline-flex h-4.5 w-8 shrink-0 items-center rounded-full p-0.5 transition-colors duration-200 ${
+            {canEditAdminTheme && (
+              <button
+                type="button"
+                role="switch"
+                onClick={toggleGlassmorphism}
+                title={`Glassmorphism: ${adminTheme.glassmorphism !== false ? 'ON' : 'OFF'} (click to toggle)`}
+                aria-label={`Toggle Glassmorphism (${adminTheme.glassmorphism !== false ? 'ON' : 'OFF'})`}
+                aria-checked={adminTheme.glassmorphism !== false}
+                className={`admin-glass-switch inline-flex h-9 shrink-0 items-center gap-2 rounded-xl border px-2.5 text-xs font-semibold transition ${
                   adminTheme.glassmorphism !== false
-                    ? 'bg-gradient-to-r from-indigo-500 via-violet-500 to-fuchsia-500 shadow-inner'
-                    : 'bg-slate-300'
+                    ? 'border-indigo-400/40 bg-white/70 text-slate-800 shadow-xs hover:bg-white'
+                    : 'border-slate-200 bg-white text-slate-500 hover:bg-slate-50 hover:text-slate-700'
                 }`}
               >
-                <span
-                  data-switch-thumb="true"
-                  className={`admin-switch-thumb h-3.5 w-3.5 rounded-full bg-white shadow-sm transition-transform duration-200 ${
-                    adminTheme.glassmorphism !== false ? 'translate-x-3.5' : 'translate-x-0'
+                <Layers
+                  className={`h-3.5 w-3.5 shrink-0 transition ${
+                    adminTheme.glassmorphism !== false ? 'text-indigo-500' : 'text-slate-400'
                   }`}
                 />
-              </span>
-            </button>
+                <span
+                  className={`relative inline-flex h-4.5 w-8 shrink-0 items-center rounded-full p-0.5 transition-colors duration-200 ${
+                    adminTheme.glassmorphism !== false
+                      ? 'bg-gradient-to-r from-indigo-500 via-violet-500 to-fuchsia-500 shadow-inner'
+                      : 'bg-slate-300'
+                  }`}
+                >
+                  <span
+                    data-switch-thumb="true"
+                    className={`admin-switch-thumb h-3.5 w-3.5 rounded-full bg-white shadow-sm transition-transform duration-200 ${
+                      adminTheme.glassmorphism !== false ? 'translate-x-3.5' : 'translate-x-0'
+                    }`}
+                  />
+                </span>
+              </button>
+            )}
 
             {/* Quick Light / Semi-Dark / Dark Mode Switch (sm+) */}
-            <button
-              type="button"
-              onClick={cycleAdminMode}
-              title={`Mode: ${adminTheme.mode} (click to switch)`}
-              className="hidden h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50 sm:inline-flex"
-            >
-              {adminTheme.mode === 'dark' ? (
-                <Moon className="h-3.5 w-3.5" />
-              ) : adminTheme.mode === 'semi-dark' ? (
-                <Contrast className="h-3.5 w-3.5" />
-              ) : (
-                <Sun className="h-3.5 w-3.5" />
-              )}
-              <span className="hidden capitalize md:inline">{adminTheme.mode}</span>
-            </button>
+            {canEditAdminTheme && (
+              <button
+                type="button"
+                onClick={cycleAdminMode}
+                title={`Mode: ${adminTheme.mode} (click to switch)`}
+                className="hidden h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50 sm:inline-flex"
+              >
+                {adminTheme.mode === 'dark' ? (
+                  <Moon className="h-3.5 w-3.5" />
+                ) : adminTheme.mode === 'semi-dark' ? (
+                  <Contrast className="h-3.5 w-3.5" />
+                ) : (
+                  <Sun className="h-3.5 w-3.5" />
+                )}
+                <span className="hidden capitalize md:inline">{adminTheme.mode}</span>
+              </button>
+            )}
 
             {/* Quick Clear Cache (sm+) */}
-            <button
-              type="button"
-              disabled={clearingCache}
-              onClick={handleClearCache}
-              title="Clear API & browser cache"
-              className="hidden h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 transition hover:border-indigo-300 hover:bg-indigo-50/60 hover:text-indigo-700 disabled:opacity-50 sm:inline-flex sm:px-3"
-            >
-              <RefreshCw className={`h-3.5 w-3.5 ${clearingCache ? 'animate-spin' : ''}`} />
-              <span className="hidden md:inline">Clear Cache</span>
-            </button>
+            {canClearCache && (
+              <button
+                type="button"
+                disabled={clearingCache}
+                onClick={handleClearCache}
+                title="Clear API & browser cache"
+                className="hidden h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 transition hover:border-indigo-300 hover:bg-indigo-50/60 hover:text-indigo-700 disabled:opacity-50 sm:inline-flex sm:px-3"
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${clearingCache ? 'animate-spin' : ''}`} />
+                <span className="hidden md:inline">Clear Cache</span>
+              </button>
+            )}
 
             {/* Notification Bell */}
             <div ref={notifRef} className="relative">
@@ -1921,26 +1940,35 @@ export function AdminLayout() {
                   )}
 
                   <div className="space-y-1.5 text-xs">
-                    <Link
-                      to="/admin/orders"
-                      onClick={() => setNotifOpen(false)}
-                      className="block rounded-xl bg-slate-50 p-2.5 hover:bg-indigo-50"
-                    >
-                      <p className="font-semibold text-slate-900">
-                        {pendingOrders} pending order(s)
+                    {canViewOrders && (
+                      <Link
+                        to="/admin/orders"
+                        onClick={() => setNotifOpen(false)}
+                        className="block rounded-xl bg-slate-50 p-2.5 hover:bg-indigo-50"
+                      >
+                        <p className="font-semibold text-slate-900">
+                          {pendingOrders} pending order(s)
+                        </p>
+                        <p className="text-[11px] text-slate-500">Awaiting processing or dispatch</p>
+                      </Link>
+                    )}
+                    {canViewInventory && (
+                      <Link
+                        to="/admin/products"
+                        onClick={() => setNotifOpen(false)}
+                        className="block rounded-xl bg-slate-50 p-2.5 hover:bg-amber-50"
+                      >
+                        <p className="font-semibold text-slate-900">
+                          {lowStockCount} low stock item(s)
+                        </p>
+                        <p className="text-[11px] text-slate-500">Inventory at or below 8 units</p>
+                      </Link>
+                    )}
+                    {!canViewOrders && !canViewInventory && unreadOrders.length === 0 && (
+                      <p className="py-3 text-center text-[11px] text-slate-400">
+                        No notifications available.
                       </p>
-                      <p className="text-[11px] text-slate-500">Awaiting processing or dispatch</p>
-                    </Link>
-                    <Link
-                      to="/admin/products"
-                      onClick={() => setNotifOpen(false)}
-                      className="block rounded-xl bg-slate-50 p-2.5 hover:bg-amber-50"
-                    >
-                      <p className="font-semibold text-slate-900">
-                        {lowStockCount} low stock item(s)
-                      </p>
-                      <p className="text-[11px] text-slate-500">Inventory at or below 8 units</p>
-                    </Link>
+                    )}
                   </div>
                 </div>
               )}
@@ -1965,12 +1993,14 @@ export function AdminLayout() {
                       ? 'Your Cloud E Store license is suspended. Licensed modules are currently locked.'
                       : 'Your Cloud E Store license has expired or needs syncing with Cloud E Hub.'}
                   </span>
-                  <Link
-                    to="/admin/modules"
-                    className="rounded-lg bg-rose-600 px-3 py-1 text-[11px] font-semibold text-white hover:bg-rose-700"
-                  >
-                    Manage License
-                  </Link>
+                  {isSuperAdmin && (
+                    <Link
+                      to="/admin/modules"
+                      className="rounded-lg bg-rose-600 px-3 py-1 text-[11px] font-semibold text-white hover:bg-rose-700"
+                    >
+                      Manage License
+                    </Link>
+                  )}
                 </div>
               )}
             <Outlet />
@@ -2085,7 +2115,7 @@ export function AdminLayout() {
       )}
 
       {/* Global Call Center Softphone Dock */}
-      {(!enabledModulesSet || enabledModulesSet.has('pbx_softphone')) && <SoftphoneWidget />}
+      {canUseSoftphone && (!enabledModulesSet || enabledModulesSet.has('pbx_softphone')) && <SoftphoneWidget />}
       <WpSyncFloatingStatus />
       <GlobalIncomingCustomer360 />
     </div>

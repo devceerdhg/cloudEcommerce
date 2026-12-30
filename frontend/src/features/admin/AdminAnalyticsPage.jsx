@@ -23,6 +23,8 @@ import {
   HourlyBars,
 } from '../../components/admin/AnalyticsWidgets';
 import { formatPrice } from '../../utils/formatPrice';
+import { useAuthStore } from '../../store/authStore';
+import { getPolicy, hasPermission } from '../../utils/permissions';
 
 const METHOD_LABEL = { COD: 'Cash on Delivery', SSLCOMMERZ: 'Online (SSLCommerz)' };
 
@@ -81,6 +83,14 @@ function Stat({ icon: Icon, label, value, sub, delta, invert, tone = 'indigo' })
 }
 
 export function AdminAnalyticsPage() {
+  const currentUser = useAuthStore((s) => s.user);
+  const canExport = hasPermission(currentUser, 'analytics.export');
+  const canViewRevenue = hasPermission(currentUser, 'dashboard.revenue_kpi');
+  const canViewProfit =
+    hasPermission(currentUser, 'dashboard.profit_kpi') &&
+    !getPolicy(currentUser, 'masking.hideProductCostAndProfit', false);
+  const canViewGeoDevice = hasPermission(currentUser, 'analytics.geo_device');
+
   const [dateRange, setDateRange] = useState(() => computePresetRange('30d'));
   const dateFrom = dateRange.from;
   const dateTo = dateRange.to;
@@ -132,29 +142,52 @@ export function AdminAnalyticsPage() {
   const maxWeekday = Math.max(...weekday.map((d) => d.revenue), 1);
 
   const exportReport = () => {
+    if (!canExport) return;
     const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
     const lines = [
       ['Report', `Sales report - ${rangeText}`],
       [],
       ['Summary'],
-      ['Revenue (BDT)', period.revenue],
+      ...(canViewRevenue ? [['Revenue (BDT)', period.revenue]] : []),
       ['Orders', period.orders],
-      ['Average order value', period.aov],
+      ...(canViewRevenue ? [['Average order value', period.aov]] : []),
       ['Units sold', period.units],
       ['Discounts given', period.discount],
-      ['COGS', profit.cogs],
-      ['Gateway fees (est.)', profit.gatewayFees],
-      ['Courier cost (est.)', profit.courierCost],
-      ['Net profit (est.)', profit.netProfit],
+      ...(canViewProfit
+        ? [
+            ['COGS', profit.cogs],
+            ['Gateway fees (est.)', profit.gatewayFees],
+            ['Courier cost (est.)', profit.courierCost],
+            ['Net profit (est.)', profit.netProfit],
+          ]
+        : []),
       [],
-      ['Date', 'Revenue (BDT)', 'Orders'],
-      ...revenueSeries.map((r) => [r.date, r.revenue, r.orders]),
-      [],
-      ['Top products', 'Units', 'Revenue', 'Gross profit'],
-      ...topProducts.map((p) => [p.title, p.units, p.revenue, p.profit]),
-      [],
-      ['Category', 'Revenue', 'Share %'],
-      ...categoryRevenue.map((c) => [c.name, c.revenue, c.share]),
+      ...(canViewRevenue
+        ? [
+            ['Date', 'Revenue (BDT)', 'Orders'],
+            ...revenueSeries.map((r) => [r.date, r.revenue, r.orders]),
+            [],
+          ]
+        : []),
+      [
+        'Top products',
+        'Units',
+        ...(canViewRevenue ? ['Revenue'] : []),
+        ...(canViewProfit ? ['Gross profit'] : []),
+      ],
+      ...topProducts.map((p) => [
+        p.title,
+        p.units,
+        ...(canViewRevenue ? [p.revenue] : []),
+        ...(canViewProfit ? [p.profit] : []),
+      ]),
+      ...(canViewRevenue
+        ? [
+            [],
+            ['Category', 'Revenue', 'Share %'],
+            ...categoryRevenue.map((c) => [c.name, c.revenue, c.share]),
+          ]
+        : []),
     ];
     const csv = '\uFEFF' + lines.map((r) => r.map(esc).join(',')).join('\n');
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
@@ -206,74 +239,84 @@ export function AdminAnalyticsPage() {
               }
             }}
           />
-          <button
-            type="button"
-            onClick={exportReport}
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-          >
-            <Download className="h-3.5 w-3.5" /> Export
-          </button>
+          {canExport && (
+            <button
+              type="button"
+              onClick={exportReport}
+              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            >
+              <Download className="h-3.5 w-3.5" /> Export
+            </button>
+          )}
         </div>
       </div>
 
       {/* Summary strip */}
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-        <Stat tone="emerald" icon={Banknote} label="Revenue" value={formatPrice(period.revenue || 0)} delta={period.change?.revenue} sub="vs previous period" />
+        {canViewRevenue && (
+          <Stat tone="emerald" icon={Banknote} label="Revenue" value={formatPrice(period.revenue || 0)} delta={period.change?.revenue} sub="vs previous period" />
+        )}
         <Stat tone="indigo" icon={ShoppingBag} label="Orders" value={period.orders || 0} delta={period.change?.orders} sub={`${period.units || 0} units sold`} />
-        <Stat tone="amber" icon={Receipt} label="Avg. Order Value" value={formatPrice(period.aov || 0)} delta={period.change?.aov} sub="per completed order" />
-        <Stat tone="violet" icon={UsersRound} label="Repeat Customers" value={`${customers.repeatRate ?? 0}%`} sub={`LTV ${formatPrice(customers.lifetimeValue || 0)}`} />
+        {canViewRevenue && (
+          <Stat tone="amber" icon={Receipt} label="Avg. Order Value" value={formatPrice(period.aov || 0)} delta={period.change?.aov} sub="per completed order" />
+        )}
+        <Stat tone="violet" icon={UsersRound} label="Repeat Customers" value={`${customers.repeatRate ?? 0}%`} sub={canViewRevenue ? `LTV ${formatPrice(customers.lifetimeValue || 0)}` : 'repeat buyers'} />
       </div>
 
       {/* Sales chart + status */}
       <div className="grid gap-6 lg:grid-cols-12">
-        <Card title="Sales Over Time" subtitle={rangeText} className="lg:col-span-8">
-          <RevenueChart data={revenueSeries} />
-        </Card>
-        <Card title="Order Status Mix" subtitle="All time" className="lg:col-span-4">
+        {canViewRevenue && (
+          <Card title="Sales Over Time" subtitle={rangeText} className="lg:col-span-8">
+            <RevenueChart data={revenueSeries} />
+          </Card>
+        )}
+        <Card title="Order Status Mix" subtitle="All time" className={canViewRevenue ? 'lg:col-span-4' : 'lg:col-span-12'}>
           <OrderDonutChart statusBreakdown={statusBreakdown} />
         </Card>
       </div>
 
       {/* Profitability + abandoned carts */}
       <div className="grid gap-6 lg:grid-cols-12">
-        <Card
-          className="lg:col-span-7"
-          title="Profitability & Cost Breakdown"
-          subtitle="Gross revenue minus product cost, fees and delivery"
-          action={
-            <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-700 tabular-nums">
-              {profit.marginPct ?? 0}% margin
-            </span>
-          }
-        >
-          <div className="space-y-2.5 text-xs">
-            <div className="flex justify-between font-semibold text-slate-900">
-              <span>Gross revenue</span>
-              <span className="tabular-nums">{formatPrice(profit.grossRevenue || 0)}</span>
-            </div>
-            {costRows.map((r) => (
-              <div key={r.label} className="flex justify-between text-slate-500">
-                <span>{r.label}</span>
-                <span className="tabular-nums">-{formatPrice(r.value || 0)}</span>
+        {canViewProfit && (
+          <Card
+            className="lg:col-span-7"
+            title="Profitability & Cost Breakdown"
+            subtitle="Gross revenue minus product cost, fees and delivery"
+            action={
+              <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-700 tabular-nums">
+                {profit.marginPct ?? 0}% margin
+              </span>
+            }
+          >
+            <div className="space-y-2.5 text-xs">
+              <div className="flex justify-between font-semibold text-slate-900">
+                <span>Gross revenue</span>
+                <span className="tabular-nums">{formatPrice(profit.grossRevenue || 0)}</span>
               </div>
-            ))}
-            <div className="flex justify-between border-t border-slate-200 pt-2.5 text-sm font-bold text-emerald-700">
-              <span>Estimated net profit</span>
-              <span className="tabular-nums">{formatPrice(profit.netProfit || 0)}</span>
+              {costRows.map((r) => (
+                <div key={r.label} className="flex justify-between text-slate-500">
+                  <span>{r.label}</span>
+                  <span className="tabular-nums">-{formatPrice(r.value || 0)}</span>
+                </div>
+              ))}
+              <div className="flex justify-between border-t border-slate-200 pt-2.5 text-sm font-bold text-emerald-700">
+                <span>Estimated net profit</span>
+                <span className="tabular-nums">{formatPrice(profit.netProfit || 0)}</span>
+              </div>
             </div>
-          </div>
-          <div className="mt-4 flex gap-2 rounded-xl bg-slate-50 p-3 text-[11px] leading-relaxed text-slate-500">
-            <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400" />
-            <p>
-              COGS comes from each product&apos;s cost price ({profit.cogsCoveragePct ?? 0}% of sold items have one
-              set). Gateway fee assumes {((profit.assumptions?.gatewayFeeRate || 0) * 100).toFixed(1)}% on online
-              payments; courier cost assumes {formatPrice(profit.assumptions?.courierCostPerOrder || 0)} per order.
-              Ad spend is not tracked yet.
-            </p>
-          </div>
-        </Card>
+            <div className="mt-4 flex gap-2 rounded-xl bg-slate-50 p-3 text-[11px] leading-relaxed text-slate-500">
+              <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400" />
+              <p>
+                COGS comes from each product&apos;s cost price ({profit.cogsCoveragePct ?? 0}% of sold items have one
+                set). Gateway fee assumes {((profit.assumptions?.gatewayFeeRate || 0) * 100).toFixed(1)}% on online
+                payments; courier cost assumes {formatPrice(profit.assumptions?.courierCostPerOrder || 0)} per order.
+                Ad spend is not tracked yet.
+              </p>
+            </div>
+          </Card>
+        )}
 
-        <Card className="lg:col-span-5" title="Abandoned Carts" subtitle="Carts with items, idle for over 1 hour">
+        <Card className={canViewProfit ? 'lg:col-span-5' : 'lg:col-span-12'} title="Abandoned Carts" subtitle="Carts with items, idle for over 1 hour">
           <div className="grid grid-cols-2 gap-3">
             <div className="rounded-xl bg-slate-50 p-4">
               <p className="text-[11px] text-slate-500">Carts</p>
@@ -328,63 +371,71 @@ export function AdminAnalyticsPage() {
           </div>
         </Card>
 
-        <Card title="Revenue by Category" subtitle="Share of gross sales" className="lg:col-span-6">
-          <BarList
-            items={categoryRevenue.map((c) => ({
-              label: c.name,
-              value: c.revenue,
-              display: formatPrice(c.revenue),
-              sub: `${c.share}%`,
-            }))}
-          />
-        </Card>
+        {canViewRevenue && (
+          <Card title="Revenue by Category" subtitle="Share of gross sales" className="lg:col-span-6">
+            <BarList
+              items={categoryRevenue.map((c) => ({
+                label: c.name,
+                value: c.revenue,
+                display: formatPrice(c.revenue),
+                sub: `${c.share}%`,
+              }))}
+            />
+          </Card>
+        )}
       </div>
 
       {/* Time patterns */}
       <div className="grid gap-6 lg:grid-cols-12">
-        <Card title="Orders by Hour" subtitle="Bangladesh time (UTC+6)" className="lg:col-span-7">
+        <Card title="Orders by Hour" subtitle="Bangladesh time (UTC+6)" className={canViewRevenue ? 'lg:col-span-7' : 'lg:col-span-12'}>
           <HourlyBars data={data?.hourly || []} />
         </Card>
-        <Card title="Revenue by Weekday" subtitle={rangeText} className="lg:col-span-5">
-          <div className="flex h-36 items-end gap-2">
-            {weekday.map((d) => (
-              <div key={d.day} className="group relative flex h-full flex-1 flex-col items-center justify-end gap-1.5">
-                <div
-                  className="w-full rounded-t-md bg-gradient-to-t from-indigo-600 to-violet-400"
-                  style={{ height: `${d.revenue ? Math.max(6, (d.revenue / maxWeekday) * 100) : 3}%`, opacity: d.revenue ? 1 : 0.18 }}
-                />
-                <span className="text-[10px] font-medium text-slate-500">{d.day}</span>
-                <span className="pointer-events-none absolute -top-6 z-10 hidden whitespace-nowrap rounded bg-slate-900 px-1.5 py-0.5 text-[10px] font-semibold text-white group-hover:block">
-                  {formatPrice(d.revenue)} · {d.orders}
-                </span>
-              </div>
-            ))}
-          </div>
-        </Card>
+        {canViewRevenue && (
+          <Card title="Revenue by Weekday" subtitle={rangeText} className="lg:col-span-5">
+            <div className="flex h-36 items-end gap-2">
+              {weekday.map((d) => (
+                <div key={d.day} className="group relative flex h-full flex-1 flex-col items-center justify-end gap-1.5">
+                  <div
+                    className="w-full rounded-t-md bg-gradient-to-t from-indigo-600 to-violet-400"
+                    style={{ height: `${d.revenue ? Math.max(6, (d.revenue / maxWeekday) * 100) : 3}%`, opacity: d.revenue ? 1 : 0.18 }}
+                  />
+                  <span className="text-[10px] font-medium text-slate-500">{d.day}</span>
+                  <span className="pointer-events-none absolute -top-6 z-10 hidden whitespace-nowrap rounded bg-slate-900 px-1.5 py-0.5 text-[10px] font-semibold text-white group-hover:block">
+                    {formatPrice(d.revenue)} · {d.orders}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </Card>
+        )}
       </div>
 
       {/* Payment / cities / customers */}
       <div className="grid gap-6 lg:grid-cols-3">
-        <Card title="Payment Methods" subtitle="Revenue split">
-          <BarList
-            items={paymentMix.map((p) => ({
-              label: METHOD_LABEL[p.method] || p.method,
-              value: p.revenue,
-              display: formatPrice(p.revenue),
-              sub: paymentTotal ? `${Math.round((p.revenue / paymentTotal) * 100)}%` : '',
-            }))}
-          />
-        </Card>
-        <Card title="Top Cities" subtitle="By revenue">
-          <BarList
-            items={topCities.map((c) => ({
-              label: c.city,
-              value: c.revenue,
-              display: formatPrice(c.revenue),
-              sub: `${c.orders} orders`,
-            }))}
-          />
-        </Card>
+        {canViewRevenue && (
+          <Card title="Payment Methods" subtitle="Revenue split">
+            <BarList
+              items={paymentMix.map((p) => ({
+                label: METHOD_LABEL[p.method] || p.method,
+                value: p.revenue,
+                display: formatPrice(p.revenue),
+                sub: paymentTotal ? `${Math.round((p.revenue / paymentTotal) * 100)}%` : '',
+              }))}
+            />
+          </Card>
+        )}
+        {canViewRevenue && (
+          <Card title="Top Cities" subtitle="By revenue">
+            <BarList
+              items={topCities.map((c) => ({
+                label: c.city,
+                value: c.revenue,
+                display: formatPrice(c.revenue),
+                sub: `${c.orders} orders`,
+              }))}
+            />
+          </Card>
+        )}
         <Card title="Customers" subtitle="Lifetime behaviour">
           <div className="space-y-2.5 text-xs">
             {[
@@ -392,7 +443,9 @@ export function AdminAnalyticsPage() {
               ['Customers who ordered', customers.buyers ?? 0],
               ['Repeat customers', customers.repeatBuyers ?? 0],
               ['Repeat rate', `${customers.repeatRate ?? 0}%`],
-              ['Lifetime value (avg.)', formatPrice(customers.lifetimeValue || 0)],
+              ...(canViewRevenue
+                ? [['Lifetime value (avg.)', formatPrice(customers.lifetimeValue || 0)]]
+                : []),
             ].map(([label, value]) => (
               <div key={label} className="flex items-center justify-between rounded-xl bg-slate-50 px-3.5 py-2.5">
                 <span className="text-slate-500">{label}</span>
@@ -408,7 +461,13 @@ export function AdminAnalyticsPage() {
         <div className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-2xs lg:col-span-8">
           <div className="border-b border-slate-100 px-5 py-4 sm:px-6">
             <h2 className="text-sm font-bold text-slate-900">Top Products</h2>
-            <p className="text-[11px] text-slate-400">Revenue and gross profit · {rangeText}</p>
+            <p className="text-[11px] text-slate-400">
+              {canViewProfit
+                ? `Revenue and gross profit · ${rangeText}`
+                : canViewRevenue
+                  ? `Units and revenue · ${rangeText}`
+                  : `Units sold · ${rangeText}`}
+            </p>
           </div>
           {/* Mobile card view */}
           <div className="divide-y divide-slate-100 md:hidden">
@@ -420,8 +479,12 @@ export function AdminAnalyticsPage() {
                   <p className="font-semibold text-slate-900">{p.title}</p>
                   <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
                     <span>Units: <strong className="tabular-nums text-slate-800">{p.units}</strong></span>
-                    <span>Rev: <strong className="tabular-nums text-slate-800">{formatPrice(p.revenue)}</strong></span>
-                    <span>Profit: <strong className="tabular-nums text-emerald-700">{formatPrice(p.profit)}</strong></span>
+                    {canViewRevenue && (
+                      <span>Rev: <strong className="tabular-nums text-slate-800">{formatPrice(p.revenue)}</strong></span>
+                    )}
+                    {canViewProfit && (
+                      <span>Profit: <strong className="tabular-nums text-emerald-700">{formatPrice(p.profit)}</strong></span>
+                    )}
                   </div>
                 </div>
               ))
@@ -434,14 +497,14 @@ export function AdminAnalyticsPage() {
                 <tr>
                   <th className="px-5 py-3 sm:px-6">Product</th>
                   <th className="px-3 py-3 text-right">Units</th>
-                  <th className="px-3 py-3 text-right">Revenue</th>
-                  <th className="px-5 py-3 text-right sm:px-6">Gross profit</th>
+                  {canViewRevenue && <th className="px-3 py-3 text-right">Revenue</th>}
+                  {canViewProfit && <th className="px-5 py-3 text-right sm:px-6">Gross profit</th>}
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {topProducts.length === 0 && (
                   <tr>
-                    <td colSpan={4} className="py-10 text-center text-slate-400">
+                    <td colSpan={2 + (canViewRevenue ? 1 : 0) + (canViewProfit ? 1 : 0)} className="py-10 text-center text-slate-400">
                       No sales in this period.
                     </td>
                   </tr>
@@ -450,10 +513,14 @@ export function AdminAnalyticsPage() {
                   <tr key={p.productId || i} className="hover:bg-slate-50/80">
                     <td className="max-w-[260px] truncate px-5 py-3 font-semibold text-slate-900 sm:px-6">{p.title}</td>
                     <td className="px-3 py-3 text-right tabular-nums">{p.units}</td>
-                    <td className="px-3 py-3 text-right font-semibold tabular-nums">{formatPrice(p.revenue)}</td>
-                    <td className="px-5 py-3 text-right font-semibold text-emerald-700 tabular-nums sm:px-6">
-                      {formatPrice(p.profit)}
-                    </td>
+                    {canViewRevenue && (
+                      <td className="px-3 py-3 text-right font-semibold tabular-nums">{formatPrice(p.revenue)}</td>
+                    )}
+                    {canViewProfit && (
+                      <td className="px-5 py-3 text-right font-semibold text-emerald-700 tabular-nums sm:px-6">
+                        {formatPrice(p.profit)}
+                      </td>
+                    )}
                   </tr>
                 ))}
               </tbody>
@@ -486,7 +553,7 @@ export function AdminAnalyticsPage() {
       </div>
 
       {/* District, Device & Stock Reports */}
-      <GeoDeviceAnalyticsSection dateFrom={fromIso} dateTo={toIso} />
+      {canViewGeoDevice && <GeoDeviceAnalyticsSection dateFrom={fromIso} dateTo={toIso} />}
     </div>
   );
 }

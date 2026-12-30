@@ -19,6 +19,8 @@ import { apiClient } from '../../api/axios';
 import { useConfirm } from '../../components/common/ConfirmDialog';
 import { useUrlTab } from '../../hooks/useUrlTab';
 import { formatPrice } from '../../utils/formatPrice';
+import { useAuthStore } from '../../store/authStore';
+import { hasPermission } from '../../utils/permissions';
 
 const BILL_STATUS_CLS = {
   PAID: 'bg-emerald-50 text-emerald-700',
@@ -39,7 +41,23 @@ const BILLS_TAB_IDS = ['bills', 'tasks'];
 export function AdminBillsTasksPage() {
   const queryClient = useQueryClient();
   const { confirm } = useConfirm();
-  const [activeTab, setActiveTab] = useUrlTab(BILLS_TAB_IDS, 'bills');
+  const currentUser = useAuthStore((s) => s.user);
+  const canManageBills = hasPermission(currentUser, 'finance.due_bills_manage');
+  const canTasksOwn = hasPermission(currentUser, 'tasks.own');
+  const canTasksManageAll = hasPermission(currentUser, 'tasks.manage_all');
+  const canViewTasks = canTasksOwn || canTasksManageAll;
+
+  const [urlTab, setActiveTab] = useUrlTab(BILLS_TAB_IDS, canManageBills ? 'bills' : 'tasks');
+  const activeTab =
+    urlTab === 'bills' && !canManageBills
+      ? canViewTasks
+        ? 'tasks'
+        : ''
+      : urlTab === 'tasks' && !canViewTasks
+        ? canManageBills
+          ? 'bills'
+          : ''
+        : urlTab;
 
   // Bills state
   const [billModalOpen, setBillModalOpen] = useState(false);
@@ -82,6 +100,7 @@ export function AdminBillsTasksPage() {
       const { data } = await apiClient.get('/admin/operations/bills');
       return data.data;
     },
+    enabled: canManageBills,
   });
 
   const { data: tasksData, isLoading: loadingTasks } = useQuery({
@@ -91,6 +110,7 @@ export function AdminBillsTasksPage() {
       const { data } = await apiClient.get(`/admin/operations/tasks${qs}`);
       return data.data;
     },
+    enabled: canViewTasks,
   });
 
   const { data: staffList = [] } = useQuery({
@@ -99,6 +119,7 @@ export function AdminBillsTasksPage() {
       const { data } = await apiClient.get('/admin/staff-assignment/eligible-staff');
       return data.data?.staff || [];
     },
+    enabled: canTasksManageAll,
   });
 
   const { data: suppliers = [] } = useQuery({
@@ -107,6 +128,7 @@ export function AdminBillsTasksPage() {
       const { data } = await apiClient.get('/admin/operations/suppliers');
       return data.data?.suppliers || [];
     },
+    enabled: canManageBills,
   });
 
   const createBillMutation = useMutation({
@@ -203,7 +225,7 @@ export function AdminBillsTasksPage() {
           </div>
         </div>
         <div className="flex gap-2">
-          {activeTab === 'bills' ? (
+          {activeTab === 'bills' && canManageBills ? (
             <button
               type="button"
               onClick={() => setBillModalOpen(true)}
@@ -211,7 +233,7 @@ export function AdminBillsTasksPage() {
             >
               <Plus className="h-4 w-4" /> New Bill Statement
             </button>
-          ) : (
+          ) : activeTab === 'tasks' && canTasksManageAll ? (
             <button
               type="button"
               onClick={() => setTaskModalOpen(true)}
@@ -219,38 +241,42 @@ export function AdminBillsTasksPage() {
             >
               <Plus className="h-4 w-4" /> New Task
             </button>
-          )}
+          ) : null}
         </div>
       </div>
 
       {/* Tabs */}
       <div className="no-scrollbar flex max-w-full gap-2 overflow-x-auto border-b border-slate-200 pb-3">
-        <button
-          type="button"
-          onClick={() => setActiveTab('bills')}
-          className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-4 py-2 text-xs font-semibold transition ${
-            activeTab === 'bills'
-              ? 'bg-indigo-600 text-white shadow-sm'
-              : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
-          }`}
-        >
-          <Receipt className="h-3.5 w-3.5" /> Due Payments &amp; Bills ({bills.length})
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab('tasks')}
-          className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-4 py-2 text-xs font-semibold transition ${
-            activeTab === 'tasks'
-              ? 'bg-indigo-600 text-white shadow-sm'
-              : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
-          }`}
-        >
-          <CheckSquare className="h-3.5 w-3.5" /> Team Tasks ({taskSummary.todo + taskSummary.inProgress} open)
-        </button>
+        {canManageBills && (
+          <button
+            type="button"
+            onClick={() => setActiveTab('bills')}
+            className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-4 py-2 text-xs font-semibold transition ${
+              activeTab === 'bills'
+                ? 'bg-indigo-600 text-white shadow-sm'
+                : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+            }`}
+          >
+            <Receipt className="h-3.5 w-3.5" /> Due Payments &amp; Bills ({bills.length})
+          </button>
+        )}
+        {canViewTasks && (
+          <button
+            type="button"
+            onClick={() => setActiveTab('tasks')}
+            className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-4 py-2 text-xs font-semibold transition ${
+              activeTab === 'tasks'
+                ? 'bg-indigo-600 text-white shadow-sm'
+                : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+            }`}
+          >
+            <CheckSquare className="h-3.5 w-3.5" /> Team Tasks ({taskSummary.todo + taskSummary.inProgress} open)
+          </button>
+        )}
       </div>
 
       {/* Tab 1: Bills */}
-      {activeTab === 'bills' && (
+      {activeTab === 'bills' && canManageBills && (
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <div className="rounded-2xl border border-slate-200 bg-white p-4">
@@ -537,7 +563,7 @@ export function AdminBillsTasksPage() {
       )}
 
       {/* Tab 2: Team Tasks */}
-      {activeTab === 'tasks' && (
+      {activeTab === 'tasks' && canViewTasks && (
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap gap-1.5">
@@ -624,14 +650,16 @@ export function AdminBillsTasksPage() {
                           <CheckCircle2 className="h-3.5 w-3.5" />
                         </button>
                       )}
-                      <button
-                        type="button"
-                        onClick={() => deleteTaskMutation.mutate(t._id)}
-                        className="rounded-lg p-1.5 text-rose-500 hover:bg-rose-50"
-                        title="Delete Task"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
+                      {canTasksManageAll && (
+                        <button
+                          type="button"
+                          onClick={() => deleteTaskMutation.mutate(t._id)}
+                          className="rounded-lg p-1.5 text-rose-500 hover:bg-rose-50"
+                          title="Delete Task"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -768,7 +796,7 @@ export function AdminBillsTasksPage() {
       )}
 
       {/* New Task Modal */}
-      {taskModalOpen && (
+      {taskModalOpen && canTasksManageAll && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm" onClick={() => setTaskModalOpen(false)}>
           <form
             onClick={(e) => e.stopPropagation()}

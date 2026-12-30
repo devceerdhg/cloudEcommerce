@@ -420,7 +420,7 @@ export default function App() {
                   <ThemeCustomizerPage />
                 </Suspense>,
                 null,
-                ['themes.customize_builder', 'themes.activate', 'settings.manage']
+                ['themes.customize_builder', 'themes.activate']
               )}
             />
             <Route
@@ -429,8 +429,7 @@ export default function App() {
                 <Suspense fallback={<AdminFallback />}>
                   <AdminPageBuilderPage mode="PAGE" />
                 </Suspense>,
-                null,
-                ['pages.manage', 'settings.manage']
+                'pages.manage'
               )}
             />
             <Route
@@ -439,8 +438,7 @@ export default function App() {
                 <Suspense fallback={<AdminFallback />}>
                   <AdminPageBuilderPage mode="FUNNEL" />
                 </Suspense>,
-                null,
-                ['funnels.create_edit', 'campaigns.manage']
+                'funnels.create_edit'
               )}
             />
             <Route
@@ -449,8 +447,7 @@ export default function App() {
                 <Suspense fallback={<AdminFallback />}>
                   <AdminHtmlEditorPage mode="PAGE" />
                 </Suspense>,
-                null,
-                ['pages.manage', 'settings.manage']
+                'pages.manage'
               )}
             />
             <Route
@@ -459,8 +456,7 @@ export default function App() {
                 <Suspense fallback={<AdminFallback />}>
                   <AdminHtmlEditorPage mode="FUNNEL" />
                 </Suspense>,
-                null,
-                ['funnels.create_edit', 'campaigns.manage']
+                'funnels.create_edit'
               )}
             />
             <Route
@@ -472,71 +468,88 @@ export default function App() {
               }
             >
               <Route index element={<AdminIndexRedirect />} />
-              <Route path="dashboard" element={permRoute(<AdminDashboardPage />, null, ['dashboard.view', 'analytics.view'])} />
-              <Route path="analytics" element={permRoute(<AdminAnalyticsPage />, 'analytics.view')} />
-              <Route path="web-stats" element={permRoute(<AdminWebStatsPage />, null, ['web_stats.view', 'analytics.view', 'dashboard.view'])} />
+              <Route path="dashboard" element={permRoute(<AdminDashboardPage />, null, ['dashboard.view', 'dashboard.revenue_kpi', 'dashboard.profit_kpi'])} />
+              <Route path="analytics" element={permRoute(<AdminAnalyticsPage />, null, ['analytics.view', 'analytics.geo_device', 'analytics.export'])} />
+              <Route path="web-stats" element={permRoute(<AdminWebStatsPage />, 'web_stats.view')} />
               <Route path="orders" element={permRoute(<AdminOrdersPage />, 'orders.view')} />
               <Route
                 path="abandoned-carts"
-                element={permRoute(<AdminAbandonedCartsPage />, null, ['abandoned_carts.view', 'orders.view', 'campaigns.manage'])}
+                element={permRoute(<AdminAbandonedCartsPage />, null, ['abandoned_carts.view', 'abandoned_carts.claim_assign', 'abandoned_carts.contact', 'abandoned_carts.convert', 'abandoned_carts.export_delete'])}
               />
               <Route
                 path="upsells"
-                element={permRoute(<AdminUpsellsPage />, null, ['campaigns.manage', 'orders.view', 'settings.manage'])}
+                element={permRoute(<AdminUpsellsPage />, 'upsells.manage')}
               />
               <Route
                 path="sms-automation"
-                element={permRoute(<AdminSmsAutomationPage />, null, ['settings.manage', 'campaigns.manage', 'orders.view'])}
+                element={permRoute(<AdminSmsAutomationPage />, null, ['sms_automation.templates', 'sms_automation.broadcast'])}
               />
-              <Route path="couriers" element={permRoute(<AdminCouriersPage />, null, ['couriers.view', 'couriers.book', 'orders.view'])} />
-              <Route path="print-templates" element={permRoute(<AdminPrintStudioPage />, null, ['print.invoices_labels', 'print.templates_manage', 'orders.view', 'settings.manage'])} />
+              <Route path="couriers" element={permRoute(<AdminCouriersPage />, null, ['couriers.view', 'couriers.book', 'couriers.bulk_book', 'couriers.cancel_modify', 'couriers.cod_overview', 'couriers.api_config', 'couriers.accounts_manage'])} />
+              <Route path="print-templates" element={permRoute(<AdminPrintStudioPage />, null, ['print.invoices_labels', 'print.templates_manage'])} />
               <Route path="products" element={permRoute(<AdminProductsPage />, null, ['products.view', 'inventory.view'])} />
-              <Route path="categories" element={permRoute(<AdminCategoriesPage />, null, ['products.view', 'categories.manage'])} />
-              <Route path="attributes" element={permRoute(<AdminAttributesPage />, null, ['attributes.manage', 'categories.manage', 'products.view'])} />
+              <Route path="categories" element={permRoute(<AdminCategoriesPage />, 'categories.manage')} />
+              <Route path="attributes" element={permRoute(<AdminAttributesPage />, 'attributes.manage')} />
               <Route path="coupons" element={permRoute(<AdminCouponsPage />, 'coupons.manage')} />
-              <Route path="media" element={permRoute(<AdminMediaPage />, null, ['media.view', 'media.upload', 'media.delete', 'media.manage', 'products.edit'])} />
-              <Route path="wp-sync" element={permRoute(<AdminWpSyncPage />, null, ['products.bulk_import_export', 'products.edit'])} />
+              <Route path="media" element={permRoute(<AdminMediaPage />, null, ['media.view', 'media.upload', 'media.delete'])} />
+              <Route path="wp-sync" element={permRoute(<AdminWpSyncPage />, 'products.bulk_import_export')} />
               <Route path="users" element={permRoute(<AdminUsersPage />, 'customers.view')} />
-              <Route path="inbox" element={permRoute(<AdminInboxPage />, null, ['inbox.view', 'inbox.reply', 'customers.view'])} />
+              <Route path="inbox" element={permRoute(<AdminInboxPage />, null, ['inbox.view', 'inbox.reply', 'inbox.assign_transfer', 'ai.toggle_handover'])} />
               <Route
                 path="inbox/settings"
-                element={permRoute(<AdminInboxSettingsPage />, null, ['inbox.channels_config', 'settings.sms_email', 'ai.training_manage', 'pbx.config', 'settings.manage'])}
+                element={permRoute(<AdminInboxSettingsPage />, null, ['inbox.channels_config', 'inbox.quick_replies_manage', 'settings.sms_email', 'ai.training_manage', 'ai.provider_config', 'pbx.config', 'pbx.recordings_listen', 'pbx.use_softphone'])}
               />
-              <Route path="reviews" element={permRoute(<AdminReviewsPage />, null, ['reviews.view', 'reviews.moderate', 'reviews.manage'])} />
-              <Route path="shipping" element={permRoute(<AdminShippingPage />, null, ['settings.shipping', 'settings.manage'])} />
-              <Route path="payments" element={permRoute(<AdminPaymentsPage />, null, ['settings.payments', 'settings.manage'])} />
-              <Route path="pages" element={permRoute(<AdminCmsPage defaultTab="pages" />, null, ['pages.manage', 'settings.manage'])} />
-              <Route path="posts" element={permRoute(<AdminCmsPage defaultTab="posts" />, null, ['posts.manage', 'settings.manage'])} />
-              <Route path="menus" element={permRoute(<AdminCmsPage defaultTab="menus" />, null, ['menus.manage', 'settings.manage'])} />
-              <Route path="form-submissions" element={permRoute(<AdminFormSubmissionsPage />, null, ['form_leads.view', 'settings.manage'])} />
-              <Route path="appearance" element={permRoute(<AdminAppearancePage />, null, ['themes.view', 'themes.activate', 'settings.manage'])} />
-              <Route path="warehouses" element={permRoute(<AdminWarehousesPage />, null, ['inventory.view', 'warehouses.manage', 'products.view'])} />
-              <Route path="returns" element={permRoute(<AdminReturnsPage />, null, ['returns.view', 'fraud.check_score', 'fraud.blocklist_manage', 'orders.view'])} />
-              <Route path="funnels" element={permRoute(<AdminFunnelsPage />, null, ['funnels.view', 'campaigns.manage'])} />
+              <Route path="reviews" element={permRoute(<AdminReviewsPage />, null, ['reviews.view', 'reviews.moderate', 'reviews.delete'])} />
+              <Route path="shipping" element={permRoute(<AdminShippingPage />, 'settings.shipping')} />
+              <Route path="payments" element={permRoute(<AdminPaymentsPage />, 'settings.payments')} />
+              <Route path="pages" element={permRoute(<AdminCmsPage defaultTab="pages" />, 'pages.manage')} />
+              <Route path="posts" element={permRoute(<AdminCmsPage defaultTab="posts" />, 'posts.manage')} />
+              <Route path="menus" element={permRoute(<AdminCmsPage defaultTab="menus" />, 'menus.manage')} />
+              <Route path="form-submissions" element={permRoute(<AdminFormSubmissionsPage />, null, ['form_leads.view', 'form_leads.export_delete'])} />
+              <Route path="appearance" element={permRoute(<AdminAppearancePage />, null, ['themes.view', 'themes.activate', 'themes.customize_builder'])} />
+              <Route path="warehouses" element={permRoute(<AdminWarehousesPage />, null, ['inventory.view', 'inventory.adjust_stock', 'inventory.transfer', 'warehouses.manage'])} />
+              <Route path="returns" element={permRoute(<AdminReturnsPage />, null, ['returns.view', 'returns.process', 'returns.refund_approve', 'fraud.check_score', 'fraud.blocklist_manage', 'fraud.rules_config'])} />
+              <Route path="funnels" element={permRoute(<AdminFunnelsPage />, null, ['funnels.view', 'funnels.create_edit', 'funnels.ai_cloner', 'funnels.commerce_config', 'funnels.publish_delete'])} />
               <Route path="campaigns" element={permRoute(<AdminCampaignBuilderPage />, 'campaigns.manage')} />
               <Route path="tracking" element={permRoute(<AdminTrackingPage />, null, ['tracking.view', 'tracking.manage'])} />
-              <Route path="meta-ads" element={permRoute(<AdminMetaAdsPage />, null, ['meta_ads.view', 'meta_ads.config', 'campaigns.manage'])} />
-              <Route path="marketing" element={permRoute(<AdminMarketingPage />, null, ['loyalty_feeds.manage', 'campaigns.manage', 'coupons.manage'])} />
-              <Route path="finance" element={permRoute(<AdminFinancePage />, 'finance.view')} />
-              <Route path="staff" element={permRoute(<AdminStaffPage />, null, ['staff.view', 'staff.create_edit', 'roles.view', 'roles.manage', 'hr.attendance_own', 'hr.attendance_manage', 'hr.payroll_view_own', 'hr.payroll_manage', 'users.manage'])} />
+              <Route path="meta-ads" element={permRoute(<AdminMetaAdsPage />, null, ['meta_ads.view', 'meta_ads.config'])} />
+              <Route path="marketing" element={permRoute(<AdminMarketingPage />, 'loyalty_feeds.manage')} />
+              <Route
+                path="finance"
+                element={permRoute(<AdminFinancePage />, null, [
+                  'finance.pnl_view',
+                  'finance.cashbook_view',
+                  'finance.accounts_manage',
+                  'finance.expenses_create',
+                  'finance.expenses_approve',
+                  'finance.settlements_view',
+                  'finance.settlements_reconcile',
+                  'finance.export',
+                  'suppliers.view',
+                  'suppliers.manage',
+                  'purchase_orders.create',
+                  'purchase_orders.approve',
+                  'purchase_orders.receive',
+                ])}
+              />
+              <Route path="staff" element={permRoute(<AdminStaffPage />, null, ['staff.view', 'staff.create_edit', 'staff.suspend_security', 'staff.delete', 'roles.view', 'roles.manage', 'hr.attendance_own', 'hr.attendance_manage', 'hr.payroll_view_own', 'hr.payroll_manage'])} />
               <Route
                 path="staff-commissions"
-                element={permRoute(<AdminStaffCommissionPage />, null, ['commissions.view_own', 'commissions.view_all', 'commissions.rules_manage', 'users.manage', 'analytics.view', 'orders.view'])}
+                element={permRoute(<AdminStaffCommissionPage />, null, ['commissions.view_own', 'commissions.view_all', 'commissions.rules_manage'])}
               />
               <Route
                 path="size-charts"
-                element={permRoute(<AdminSizeChartsPage />, null, ['size_charts.manage', 'products.edit_content', 'products.view', 'products.edit', 'settings.manage'])}
+                element={permRoute(<AdminSizeChartsPage />, 'size_charts.manage')}
               />
               <Route
                 path="bills-tasks"
-                element={permRoute(<AdminBillsTasksPage />, null, ['tasks.own', 'tasks.manage_all', 'finance.view', 'users.manage', 'orders.view'])}
+                element={permRoute(<AdminBillsTasksPage />, null, ['tasks.own', 'tasks.manage_all', 'finance.due_bills_manage'])}
               />
-              <Route path="activity" element={permRoute(<AdminActivityLogPage />, 'activity.view')} />
-              <Route path="security" element={permRoute(<AdminSecurityPage />, null, ['security.manage', 'settings.manage'])} />
-              <Route path="settings" element={permRoute(<AdminSettingsPage />, null, ['settings.general', 'settings.checkout', 'settings.seo', 'settings.admin_theme', 'system.cache_clear', 'settings.manage'])} />
+              <Route path="activity" element={permRoute(<AdminActivityLogPage />, null, ['activity.view', 'activity.export'])} />
+              <Route path="security" element={permRoute(<AdminSecurityPage />, 'security.manage')} />
+              <Route path="settings" element={permRoute(<AdminSettingsPage />, null, ['settings.general', 'settings.checkout', 'settings.seo', 'settings.admin_theme', 'system.cache_clear', 'system.backup_updates'])} />
+              <Route path="updates" element={permRoute(<AdminUpdatesPage />, 'system.backup_updates')} />
               <Route element={<ProtectedRoute allowedRoles={['ADMIN']} />}>
                 <Route path="modules" element={<AdminModulesPage />} />
-                <Route path="updates" element={<AdminUpdatesPage />} />
               </Route>
             </Route>
           </Route>

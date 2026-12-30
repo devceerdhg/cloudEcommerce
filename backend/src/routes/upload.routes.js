@@ -1,6 +1,6 @@
 import path from 'path';
 import { Router } from 'express';
-import { requirePermission, requireStaff, protect } from '../middlewares/auth.middleware.js';
+import { requirePermission, protect } from '../middlewares/auth.middleware.js';
 import { uploadMemory } from '../middlewares/upload.middleware.js';
 import {
   downloadAndOptimizeToWebp,
@@ -17,7 +17,7 @@ const router = Router();
 router.post(
   '/images',
   protect,
-  requireStaff,
+  requirePermission('media.upload'),
   uploadMemory.array('images', 30),
   asyncHandler(async (req, res) => {
     if (!req.files || req.files.length === 0) {
@@ -53,7 +53,7 @@ router.post(
 router.get(
   '/media',
   protect,
-  requireStaff,
+  requirePermission('media.view'),
   asyncHandler(async (_req, res) => {
     const files = await listObjects();
     return res
@@ -65,7 +65,7 @@ router.get(
 router.delete(
   '/media/:filename',
   protect,
-  requirePermission('media.manage'),
+  requirePermission('media.delete'),
   asyncHandler(async (req, res) => {
     const safeName = path.basename(req.params.filename);
     const removed = await deleteObject(safeName);
@@ -79,7 +79,7 @@ router.delete(
 router.post(
   '/media/bulk-delete',
   protect,
-  requirePermission('media.manage'),
+  requirePermission('media.delete'),
   asyncHandler(async (req, res) => {
     const rawNames = Array.isArray(req.body?.filenames) ? req.body.filenames : [];
     if (rawNames.length === 0) {
@@ -116,7 +116,7 @@ router.post(
 router.post(
   '/external-helper',
   protect,
-  requireStaff,
+  requirePermission('media.upload'),
   asyncHandler(async (req, res) => {
     const { url, saveLocally = false, preset = 'product', quality = 78 } = req.body;
     if (!url || !String(url).trim()) {

@@ -5,8 +5,12 @@ import toast from 'react-hot-toast';
 import { adminApi } from '../../api/admin.api';
 import { useConfirm } from '../../components/common/ConfirmDialog';
 import { PaginationBar } from '../../components/common/PaginationBar';
+import { useAuthStore } from '../../store/authStore';
+import { hasPermission } from '../../utils/permissions';
 
 export function AdminReviewsPage() {
+  const currentUser = useAuthStore((s) => s.user);
+  const canDelete = hasPermission(currentUser, 'reviews.delete');
   const queryClient = useQueryClient();
   const { confirm } = useConfirm();
   const [page, setPage] = useState(1);
@@ -20,6 +24,7 @@ export function AdminReviewsPage() {
   const pagedReviews = reviews.slice((curPage - 1) * pageSize, curPage * pageSize);
 
   const handleDelete = async (id) => {
+    if (!canDelete) return;
     const ok = await confirm({
       title: 'Delete Review?',
       message: 'Are you sure you want to permanently delete this customer review?',
@@ -66,13 +71,15 @@ export function AdminReviewsPage() {
                   </p>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => handleDelete(rev._id)}
-                  className="rounded-md p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </button>
+                {canDelete && (
+                  <button
+                    type="button"
+                    onClick={() => handleDelete(rev._id)}
+                    className="rounded-md p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                )}
               </div>
             ))}
           </div>

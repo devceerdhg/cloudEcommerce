@@ -25,8 +25,11 @@ import { asyncHandler } from '../utils/asyncHandler.js';
 
 const canManageAttendance = (user) =>
   user?.role === 'ADMIN' ||
-  hasPermission(user, 'hr.attendance_manage') ||
-  hasPermission(user, 'users.manage');
+  hasPermission(user, 'hr.attendance_manage');
+
+const canManagePayroll = (user) =>
+  user?.role === 'ADMIN' ||
+  hasPermission(user, 'hr.payroll_manage');
 
 export const getMyTodayHandler = asyncHandler(async (req, res) => {
   const data = await getMyTodayAttendance(req.user._id);
@@ -103,7 +106,10 @@ export const generatePayrollHandler = asyncHandler(async (req, res) => {
 });
 
 export const listPayrollsHandler = asyncHandler(async (req, res) => {
-  const payrolls = await listPayrolls(req.query);
+  const query = canManagePayroll(req.user)
+    ? req.query
+    : { ...req.query, staffId: req.user._id };
+  const payrolls = await listPayrolls(query);
   return res.status(200).json(new ApiResponse(200, { payrolls }, 'Payrolls fetched'));
 });
 

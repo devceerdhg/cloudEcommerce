@@ -40,7 +40,7 @@ router.get(
 router.get(
   '/admin/config',
   protect,
-  requirePermission('settings.manage'),
+  requirePermission('settings.payments'),
   asyncHandler(async (_req, res) => {
     const configs = await getAdminPaymentConfigs();
     return res.status(200).json(new ApiResponse(200, configs, 'Payment gateway configurations loaded'));
@@ -50,7 +50,7 @@ router.get(
 router.put(
   '/admin/config/:gateway',
   protect,
-  requirePermission('settings.manage'),
+  requirePermission('settings.payments'),
   asyncHandler(async (req, res) => {
     const gateway = String(req.params.gateway || '').toLowerCase();
     if (!VALID_GATEWAYS.includes(gateway)) {
@@ -75,7 +75,7 @@ router.put(
 router.post(
   '/admin/config/:gateway/test',
   protect,
-  requirePermission('settings.manage'),
+  requirePermission('settings.payments'),
   asyncHandler(async (req, res) => {
     const gateway = String(req.params.gateway || '').toLowerCase();
     if (!VALID_GATEWAYS.includes(gateway)) {

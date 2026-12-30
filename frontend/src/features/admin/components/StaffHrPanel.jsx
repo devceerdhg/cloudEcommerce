@@ -21,6 +21,8 @@ import toast from 'react-hot-toast';
 import { adminApi } from '../../../api/admin.api';
 import { CustomDatePicker, CustomSelect } from '../../../components/common/FormControls';
 import { formatPrice } from '../../../utils/formatPrice';
+import { useAuthStore } from '../../../store/authStore';
+import { hasAnyPermission, hasPermission } from '../../../utils/permissions';
 import { StaffProfile360Modal } from './StaffProfile360Modal';
 import { HrAdvancesSection } from './HrAdvancesSection';
 
@@ -35,6 +37,18 @@ function formatTime(dt) {
 
 export function StaffHrPanel({ mode }) {
   const queryClient = useQueryClient();
+  const currentUser = useAuthStore((s) => s.user);
+  const canAttendanceOwn = hasAnyPermission(currentUser, [
+    'hr.attendance_own',
+    'hr.attendance_manage',
+  ]);
+  const canAttendanceManage = hasPermission(currentUser, 'hr.attendance_manage');
+  const canPayrollViewOwn = hasAnyPermission(currentUser, [
+    'hr.payroll_view_own',
+    'hr.payroll_manage',
+  ]);
+  const canPayrollManage = hasPermission(currentUser, 'hr.payroll_manage');
+
   const defaultMonth = useMemo(() => getCurrentMonth(), []);
   const [monthKey, setMonthKey] = useState(defaultMonth);
 
@@ -136,35 +150,37 @@ export function StaffHrPanel({ mode }) {
   const { data: myToday } = useQuery({
     queryKey: ['hr', 'my-today'],
     queryFn: () => adminApi.getMyTodayAttendance(),
+    enabled: canAttendanceOwn,
   });
 
   const { data: staffProfiles = [] } = useQuery({
     queryKey: ['hr', 'salary-profiles'],
     queryFn: () => adminApi.getHrSalaryProfiles(),
+    enabled: canPayrollManage || (mode === 'attendance' && canAttendanceManage),
   });
 
   const { data: attData, isLoading: loadingAtt } = useQuery({
     queryKey: ['hr', 'attendance', monthKey],
     queryFn: () => adminApi.getHrAttendance({ monthKey }),
-    enabled: mode === 'attendance',
+    enabled: mode === 'attendance' && canAttendanceOwn,
   });
 
   const { data: leaves = [], isLoading: loadingLeaves } = useQuery({
     queryKey: ['hr', 'leaves'],
     queryFn: () => adminApi.getHrLeaves(),
-    enabled: mode === 'leaves',
+    enabled: mode === 'leaves' && canAttendanceOwn,
   });
 
   const { data: payrolls = [], isLoading: loadingPayrolls } = useQuery({
     queryKey: ['hr', 'payrolls', monthKey],
     queryFn: () => adminApi.getHrPayrolls({ monthKey }),
-    enabled: mode === 'payroll',
+    enabled: mode === 'payroll' && canPayrollViewOwn,
   });
 
   const { data: financeAccounts = [] } = useQuery({
     queryKey: ['finance', 'accounts'],
     queryFn: () => adminApi.getFinanceAccounts(),
-    enabled: mode === 'payroll',
+    enabled: mode === 'payroll' && canPayrollManage,
   });
 
   const invalidateHr = () => {
@@ -410,47 +426,49 @@ export function StaffHrPanel({ mode }) {
   return (
     <div className="space-y-5">
       {/* Self-Service Daily Check-In / Check-Out Banner */}
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-4">
-        <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
-            <Clock className="h-5 w-5" />
+      {canAttendanceOwn && (
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-4">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+              <Clock className="h-5 w-5" />
+            </div>
+            <div>
+              <p className="text-xs font-bold text-slate-900">
+                My Today&apos;s Attendance ({myToday?.dateKey || new Date().toISOString().slice(0, 10)})
+              </p>
+              <p className="text-[11px] text-slate-500">
+                {todayRec?.checkInAt
+                  ? `In: ${formatTime(todayRec.checkInAt)} · Out: ${formatTime(todayRec.checkOutAt)} · Status: ${todayRec.status}`
+                  : 'Not checked in yet today'}
+              </p>
+            </div>
           </div>
-          <div>
-            <p className="text-xs font-bold text-slate-900">
-              My Today&apos;s Attendance ({myToday?.dateKey || new Date().toISOString().slice(0, 10)})
-            </p>
-            <p className="text-[11px] text-slate-500">
-              {todayRec?.checkInAt
-                ? `In: ${formatTime(todayRec.checkInAt)} · Out: ${formatTime(todayRec.checkOutAt)} · Status: ${todayRec.status}`
-                : 'Not checked in yet today'}
-            </p>
-          </div>
-        </div>
 
-        <div className="flex items-center gap-2">
-          {!todayRec?.checkInAt ? (
-            <button
-              type="button"
-              onClick={handleCheckIn}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700"
-            >
-              <LogIn className="h-3.5 w-3.5" /> Check In Now
-            </button>
-          ) : !todayRec?.checkOutAt ? (
-            <button
-              type="button"
-              onClick={handleCheckOut}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-rose-600 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-700"
-            >
-              <LogOut className="h-3.5 w-3.5" /> Check Out Now
-            </button>
-          ) : (
-            <span className="rounded-xl bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700">
-              Shift Completed ({todayRec.workedMinutes} mins)
-            </span>
-          )}
+          <div className="flex items-center gap-2">
+            {!todayRec?.checkInAt ? (
+              <button
+                type="button"
+                onClick={handleCheckIn}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700"
+              >
+                <LogIn className="h-3.5 w-3.5" /> Check In Now
+              </button>
+            ) : !todayRec?.checkOutAt ? (
+              <button
+                type="button"
+                onClick={handleCheckOut}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-rose-600 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-700"
+              >
+                <LogOut className="h-3.5 w-3.5" /> Check Out Now
+              </button>
+            ) : (
+              <span className="rounded-xl bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700">
+                Shift Completed ({todayRec.workedMinutes} mins)
+              </span>
+            )}
+          </div>
         </div>
-      </div>
+      )}
 
       {/* MODE: ATTENDANCE */}
       {mode === 'attendance' && (
@@ -465,21 +483,23 @@ export function StaffHrPanel({ mode }) {
                 className="min-h-[36px] rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold"
               />
             </div>
-            <button
-              type="button"
-              onClick={() => {
-                setMarkForm({
-                  staffId: staffProfiles[0]?._id || '',
-                  dateKey: new Date().toISOString().slice(0, 10),
-                  status: 'PRESENT',
-                  notes: '',
-                });
-                setMarkModalOpen(true);
-              }}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-600"
-            >
-              <Plus className="h-3.5 w-3.5" /> Mark Manual Attendance
-            </button>
+            {canAttendanceManage && (
+              <button
+                type="button"
+                onClick={() => {
+                  setMarkForm({
+                    staffId: staffProfiles[0]?._id || '',
+                    dateKey: new Date().toISOString().slice(0, 10),
+                    status: 'PRESENT',
+                    notes: '',
+                  });
+                  setMarkModalOpen(true);
+                }}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-600"
+              >
+                <Plus className="h-3.5 w-3.5" /> Mark Manual Attendance
+              </button>
+            )}
           </div>
 
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
@@ -568,15 +588,17 @@ export function StaffHrPanel({ mode }) {
       {/* MODE: LEAVES */}
       {mode === 'leaves' && (
         <div className="space-y-4">
-          <div className="flex justify-end">
-            <button
-              type="button"
-              onClick={() => setLeaveModalOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-600"
-            >
-              <Calendar className="h-3.5 w-3.5" /> Request Leave
-            </button>
-          </div>
+          {canAttendanceOwn && (
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={() => setLeaveModalOpen(true)}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-600"
+              >
+                <Calendar className="h-3.5 w-3.5" /> Request Leave
+              </button>
+            </div>
+          )}
 
           <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
             <div className="overflow-x-auto">
@@ -630,24 +652,28 @@ export function StaffHrPanel({ mode }) {
                         </td>
                         <td className="px-5 py-3 text-right">
                           {lv.status === 'PENDING' ? (
-                            <div className="inline-flex gap-1.5">
-                              <button
-                                type="button"
-                                onClick={() => handleReviewLeave(lv._id, 'APPROVED')}
-                                className="rounded-lg bg-emerald-50 p-1.5 text-emerald-700 hover:bg-emerald-100"
-                                title="Approve"
-                              >
-                                <CheckCircle2 className="h-3.5 w-3.5" />
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => handleReviewLeave(lv._id, 'REJECTED')}
-                                className="rounded-lg bg-rose-50 p-1.5 text-rose-700 hover:bg-rose-100"
-                                title="Reject"
-                              >
-                                <XCircle className="h-3.5 w-3.5" />
-                              </button>
-                            </div>
+                            canAttendanceManage ? (
+                              <div className="inline-flex gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => handleReviewLeave(lv._id, 'APPROVED')}
+                                  className="rounded-lg bg-emerald-50 p-1.5 text-emerald-700 hover:bg-emerald-100"
+                                  title="Approve"
+                                >
+                                  <CheckCircle2 className="h-3.5 w-3.5" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleReviewLeave(lv._id, 'REJECTED')}
+                                  className="rounded-lg bg-rose-50 p-1.5 text-rose-700 hover:bg-rose-100"
+                                  title="Reject"
+                                >
+                                  <XCircle className="h-3.5 w-3.5" />
+                                </button>
+                              </div>
+                            ) : (
+                              <span className="text-[10px] text-slate-400">Pending</span>
+                            )
                           ) : (
                             <span className="text-[10px] text-slate-400">
                               {lv.reviewedBy?.name || 'Reviewed'}
@@ -665,10 +691,11 @@ export function StaffHrPanel({ mode }) {
       )}
 
       {/* MODE: PAYROLL */}
-      {mode === 'payroll' && (
+      {mode === 'payroll' && canPayrollViewOwn && (
         <div className="space-y-6">
           {/* Salary Profiles */}
-          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+          {canPayrollManage && (
+            <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-5 py-3.5">
               <h3 className="text-sm font-bold text-slate-900">Staff Salary Profiles &amp; Shifts</h3>
               <div className="flex items-center gap-2">
@@ -779,14 +806,23 @@ export function StaffHrPanel({ mode }) {
               </table>
             </div>
           </div>
+          )}
 
           {/* Salary Advances & Loans */}
-          <HrAdvancesSection staffList={staffProfiles} />
+          {canPayrollManage && <HrAdvancesSection staffList={staffProfiles} />}
 
           {/* Monthly Payroll Sheets */}
           <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-            <div className="border-b border-slate-100 px-5 py-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-5 py-3.5">
               <h3 className="text-sm font-bold text-slate-900">Monthly Payroll &amp; Payslips ({monthKey})</h3>
+              {!canPayrollManage && (
+                <input
+                  type="month"
+                  value={monthKey}
+                  onChange={(e) => setMonthKey(e.target.value)}
+                  className="min-h-[34px] rounded-xl border border-slate-200 px-2.5 text-xs font-semibold"
+                />
+              )}
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
@@ -848,7 +884,7 @@ export function StaffHrPanel({ mode }) {
                         </td>
                         <td className="px-5 py-3 text-right">
                           <div className="inline-flex items-center gap-1.5">
-                            {p.status !== 'PAID' && (
+                            {canPayrollManage && p.status !== 'PAID' && (
                               <>
                                 <button
                                   type="button"

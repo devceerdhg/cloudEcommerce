@@ -28,7 +28,7 @@ import { CustomSelect } from '../../components/common/FormControls';
 import { useDebouncedValue } from '../../hooks/useDebouncedValue';
 import { formatPrice } from '../../utils/formatPrice';
 import { useAuthStore } from '../../store/authStore';
-import { hasAnyPermission } from '../../utils/permissions';
+import { hasAnyPermission, hasPermission } from '../../utils/permissions';
 import { playNewOrderSound } from '../../utils/orderSound';
 import { CallActionButton } from './components/CallActionButton';
 import { Customer360Drawer } from './components/Customer360Drawer';
@@ -111,13 +111,18 @@ function getReplyWindowInfo(conv) {
 export function AdminInboxPage() {
   const currentUser = useAuthStore((s) => s.user);
   const queryClient = useQueryClient();
-  const canManage = hasAnyPermission(currentUser, ['inbox.reply', 'customers.manage']);
+  const canViewInbox = hasAnyPermission(currentUser, ['inbox.view', 'inbox.reply']);
+  const canReply = hasPermission(currentUser, 'inbox.reply');
+  const canAssignTransfer = hasPermission(currentUser, 'inbox.assign_transfer');
+  const canToggleAiHandover = hasPermission(currentUser, 'ai.toggle_handover');
+  const canManageConversation = canReply || canAssignTransfer || canToggleAiHandover;
   const canSettings = hasAnyPermission(currentUser, [
     'inbox.channels_config',
-    'settings.sms_email',
+    'inbox.quick_replies_manage',
     'ai.training_manage',
+    'ai.provider_config',
+    'settings.sms_email',
     'pbx.config',
-    'settings.manage',
   ]);
 
   const [channelFilter, setChannelFilter] = useState('');
@@ -164,7 +169,7 @@ export function AdminInboxPage() {
   const { data: settingsConfig } = useQuery({
     queryKey: ['inbox', 'settings'],
     queryFn: () => adminApi.getInboxSettings(),
-    enabled: canSettings,
+    enabled: canSettings || canViewInbox,
   });
 
   const { data: linkCandidates } = useQuery({
@@ -590,7 +595,7 @@ export function AdminInboxPage() {
                   >
                     <User className="h-4 w-4" />
                   </button>
-                  {canManage && (
+                  {canManageConversation && (
                     <button
                       type="button"
                       onClick={handleToggleStatus}
@@ -721,7 +726,7 @@ export function AdminInboxPage() {
               </div>
 
               {/* Quick Replies + Composer */}
-              {canManage && (
+              {canReply && (
                 <div className="shrink-0 space-y-2 border-t border-slate-200 bg-white p-2.5 sm:p-3">
                   {quickReplies.length > 0 && (
                     <div className="no-scrollbar flex gap-1.5 overflow-x-auto pb-0.5">
@@ -1070,7 +1075,7 @@ export function AdminInboxPage() {
                   Link this {activeConv.channel} chat to an existing CRM customer to view order history.
                 </p>
               </div>
-              {canManage && (
+              {(canAssignTransfer || canReply) && (
                 <div className="space-y-2">
                   <div className="relative">
                     <Link2 className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />

@@ -18,8 +18,23 @@ import { CustomSelect } from '../../components/common/FormControls';
 import { useDebouncedValue } from '../../hooks/useDebouncedValue';
 import { useAuthStore } from '../../store/authStore';
 import { formatPrice } from '../../utils/formatPrice';
-import { hasPermission } from '../../utils/permissions';
+import { hasAnyPermission, hasPermission } from '../../utils/permissions';
 import { Customer360Drawer, buildWhatsAppLink } from './components/Customer360Drawer';
+
+function maskPhone(phone) {
+  const s = String(phone || '').trim();
+  if (!s) return '';
+  if (s.length <= 5) return '•••••';
+  return `${s.slice(0, 3)}${'•'.repeat(Math.max(3, s.length - 5))}${s.slice(-2)}`;
+}
+
+function maskEmail(email) {
+  const s = String(email || '').trim();
+  if (!s) return '';
+  const [local, domain] = s.split('@');
+  if (!domain) return '•••••';
+  return `${local.slice(0, Math.min(2, local.length))}•••@${domain}`;
+}
 
 const SEGMENT_TABS = [
   { id: 'ALL', label: 'All Customers' },
@@ -61,8 +76,10 @@ export function AdminUsersPage() {
   const [bulkTagInput, setBulkTagInput] = useState('');
   const [activeCustomerKey, setActiveCustomerKey] = useState(null);
 
-  const canManageCustomers = hasPermission(currentUser, 'customers.manage');
-  const canManageStaff = hasPermission(currentUser, 'users.manage');
+  const canEditCustomers = hasPermission(currentUser, 'customers.edit');
+  const canExportCustomers = hasPermission(currentUser, 'customers.export_delete');
+  const canViewPii = hasPermission(currentUser, 'customers.view_unmasked_pii');
+  const canManageStaff = hasAnyPermission(currentUser, ['staff.view', 'roles.view']);
 
   const { data, isLoading } = useQuery({
     queryKey: ['crm', 'customers', segment, sortBy, tagFilter, debouncedSearch, page],
@@ -123,7 +140,7 @@ export function AdminUsersPage() {
   };
 
   const handleExportCsv = () => {
-    if (customers.length === 0) return;
+    if (!canExportCustomers || customers.length === 0) return;
     const headers = [
       'Name',
       'Phone',
@@ -139,8 +156,8 @@ export function AdminUsersPage() {
     ];
     const rows = customers.map((c) => [
       `"${String(c.name || '').replace(/"/g, '""')}"`,
-      `"${c.phone || ''}"`,
-      `"${c.email || ''}"`,
+      `"${canViewPii ? (c.phone || '') : maskPhone(c.phone)}"`,
+      `"${canViewPii ? (c.email || '') : maskEmail(c.email)}"`,
       c.isRegistered ? 'Registered' : 'Guest',
       c.segment,
       c.riskLevel,
@@ -175,14 +192,16 @@ export function AdminUsersPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            disabled={customers.length === 0}
-            onClick={handleExportCsv}
-            className="inline-flex min-h-[40px] items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40"
-          >
-            <Download className="h-3.5 w-3.5" /> Export CSV
-          </button>
+          {canExportCustomers && (
+            <button
+              type="button"
+              disabled={customers.length === 0}
+              onClick={handleExportCsv}
+              className="inline-flex min-h-[40px] items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+            >
+              <Download className="h-3.5 w-3.5" /> Export CSV
+            </button>
+          )}
           {canManageStaff && (
             <Link
               to="/admin/staff"
@@ -316,7 +335,7 @@ export function AdminUsersPage() {
       </div>
 
       {/* Bulk Tag Bar */}
-      {canManageCustomers && selectedKeys.length > 0 && (
+      {canEditCustomers && selectedKeys.length > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-indigo-200 bg-indigo-50 px-4 py-2.5 text-xs">
           <span className="font-semibold text-indigo-900">
             {selectedKeys.length} customer(s) selected
@@ -360,7 +379,9 @@ export function AdminUsersPage() {
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   <p className="truncate font-bold text-slate-900">{c.name}</p>
-                  <p className="truncate font-mono text-[11px] text-slate-500">{c.phone || c.email}</p>
+                  <p className="truncate font-mono text-[11px] text-slate-500">
+                    {canViewPii ? (c.phone || c.email) : (maskPhone(c.phone) || maskEmail(c.email))}
+                  </p>
                 </div>
                 <span
                   className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-bold ${
@@ -443,7 +464,7 @@ export function AdminUsersPage() {
                         </span>
                       </div>
                       <p className="font-mono text-[11px] text-slate-500">
-                        {c.phone || '—'}
+                        {c.phone ? (canViewPii ? c.phone : maskPhone(c.phone)) : '—'}
                         {c.cities?.[0] ? ` · ${c.cities[0]}` : ''}
                       </p>
                     </td>
@@ -498,7 +519,7 @@ export function AdminUsersPage() {
                     </td>
                     <td className="px-4 py-3.5 text-right" onClick={(e) => e.stopPropagation()}>
                       <div className="inline-flex items-center gap-1.5">
-                        {c.phone && (
+                        {canViewPii && c.phone ? (
                           <>
                             <a
                               href={`tel:${c.phone}`}
@@ -517,6 +538,8 @@ export function AdminUsersPage() {
                               <MessageCircle className="h-3.5 w-3.5" />
                             </a>
                           </>
+                        ) : (
+                          <span className="text-[11px] text-slate-400">—</span>
                         )}
                       </div>
                     </td>

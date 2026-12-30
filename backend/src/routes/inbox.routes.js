@@ -116,7 +116,7 @@ router.get('/stream', requireModule('omnichannel_inbox'), requirePermission('inb
 router.get('/conversations', requireModule('omnichannel_inbox'), requirePermission('inbox.view'), listConversations);
 router.get('/conversations/:id/messages', requireModule('omnichannel_inbox'), requirePermission('inbox.view'), getConversationMessages);
 router.post('/conversations/:id/reply', requireModule('omnichannel_inbox'), requirePermission('inbox.reply'), replyToConversation);
-router.patch('/conversations/:id', requireModule('omnichannel_inbox'), requirePermission('inbox.reply'), updateConversation);
+router.patch('/conversations/:id', requireModule('omnichannel_inbox'), requireAnyPermission('inbox.reply', 'inbox.assign_transfer', 'ai.toggle_handover'), updateConversation);
 router.post('/simulate-inbound', requireModule('omnichannel_inbox'), requirePermission('inbox.reply'), simulateInbound);
 // Core SMS/Email notification settings remain accessible for transactional order alerts
 router.get('/settings', requireAnyPermission('inbox.channels_config', 'settings.sms_email'), getInboxSettings);

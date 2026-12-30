@@ -7,6 +7,7 @@ import { cached, invalidate, publicCache } from '../utils/memoryCache.js';
 import {
   protect,
   requireAnyPermission,
+  requirePermission,
   requireStaff,
 } from '../middlewares/auth.middleware.js';
 
@@ -57,7 +58,7 @@ router.use(protect, requireStaff);
 
 router.get(
   '/',
-  requireAnyPermission('products.view', 'products.edit', 'settings.manage'),
+  requireAnyPermission('size_charts.manage', 'products.view'),
   asyncHandler(async (_req, res) => {
     const charts = await SizeChart.find()
       .populate({ path: 'categories', select: 'name slug' })
@@ -70,7 +71,7 @@ router.get(
 
 router.post(
   '/',
-  requireAnyPermission('products.edit', 'categories.manage', 'settings.manage'),
+  requirePermission('size_charts.manage'),
   asyncHandler(async (req, res) => {
     const body = req.body || {};
     if (!body.title?.trim()) throw new ApiError(400, 'Size chart title is required');
@@ -94,7 +95,7 @@ router.post(
 
 router.patch(
   '/:id',
-  requireAnyPermission('products.edit', 'categories.manage', 'settings.manage'),
+  requirePermission('size_charts.manage'),
   asyncHandler(async (req, res) => {
     const chart = await SizeChart.findById(req.params.id);
     if (!chart) throw new ApiError(404, 'Size chart not found');
@@ -112,7 +113,7 @@ router.patch(
 
 router.delete(
   '/:id',
-  requireAnyPermission('products.edit', 'categories.manage', 'settings.manage'),
+  requirePermission('size_charts.manage'),
   asyncHandler(async (req, res) => {
     const deleted = await SizeChart.findByIdAndDelete(req.params.id);
     if (!deleted) throw new ApiError(404, 'Size chart not found');

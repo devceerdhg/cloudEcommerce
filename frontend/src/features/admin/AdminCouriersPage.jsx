@@ -30,6 +30,8 @@ import { useDebouncedValue } from '../../hooks/useDebouncedValue';
 import { useUrlTab } from '../../hooks/useUrlTab';
 import { formatPrice } from '../../utils/formatPrice';
 import { printCourierPackingSlips } from '../../utils/invoicePrinter';
+import { useAuthStore } from '../../store/authStore';
+import { hasAnyPermission, hasPermission } from '../../utils/permissions';
 
 const TABS = [
   { id: 'shipments', label: 'Shipments & Reconciliation', icon: Truck },
@@ -388,8 +390,36 @@ function ProviderConfigCard({ provider, onSaved, onDeleted, onBalanceChecked }) 
 const COURIER_TAB_IDS = ['shipments', 'accounts', 'providers'];
 
 export function AdminCouriersPage() {
+  const currentUser = useAuthStore((s) => s.user);
+  const canViewShipments = hasAnyPermission(currentUser, [
+    'couriers.view',
+    'couriers.book',
+    'couriers.bulk_book',
+    'couriers.cod_overview',
+  ]);
+  const canBookCourier = hasAnyPermission(currentUser, ['couriers.book', 'couriers.bulk_book']);
+  const canExportLedger = hasAnyPermission(currentUser, ['orders.export', 'finance.export']);
+  const canPrintSlips = hasPermission(currentUser, 'print.invoices_labels');
+  const canSettle = hasPermission(currentUser, 'finance.settlements_reconcile');
+  const canViewAccounts = hasAnyPermission(currentUser, [
+    'couriers.cod_overview',
+    'couriers.accounts_manage',
+  ]);
+  const canManageAccounts = hasPermission(currentUser, 'couriers.accounts_manage');
+  const canConfigApi = hasPermission(currentUser, 'couriers.api_config');
+
+  const visibleTabs = TABS.filter((t) => {
+    if (t.id === 'shipments') return canViewShipments;
+    if (t.id === 'accounts') return canViewAccounts;
+    if (t.id === 'providers') return canConfigApi;
+    return false;
+  });
+
   const queryClient = useQueryClient();
-  const [activeTab, setActiveTab] = useUrlTab(COURIER_TAB_IDS, 'shipments');
+  const [activeTab, setActiveTab] = useUrlTab(COURIER_TAB_IDS, visibleTabs[0]?.id || 'shipments');
+  const effectiveTab = visibleTabs.some((t) => t.id === activeTab)
+    ? activeTab
+    : visibleTabs[0]?.id || 'shipments';
 
   // Filters for Shipments & Reconciliation
   const [providerFilter, setProviderFilter] = useState('');
@@ -588,20 +618,24 @@ export function AdminCouriersPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <Link
-            to="/admin/orders"
-            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-600"
-          >
-            <PackageCheck className="h-3.5 w-3.5" /> Dispatch from Orders
-          </Link>
-          <button
-            type="button"
-            onClick={handleExportLedgerCsv}
-            disabled={shipments.length === 0}
-            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40"
-          >
-            <Download className="h-3.5 w-3.5" /> Export Ledger
-          </button>
+          {canBookCourier && (
+            <Link
+              to="/admin/orders"
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-600"
+            >
+              <PackageCheck className="h-3.5 w-3.5" /> Dispatch from Orders
+            </Link>
+          )}
+          {canExportLedger && (
+            <button
+              type="button"
+              onClick={handleExportLedgerCsv}
+              disabled={shipments.length === 0}
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+            >
+              <Download className="h-3.5 w-3.5" /> Export Ledger
+            </button>
+          )}
           <button
             type="button"
             onClick={refreshAll}
@@ -638,9 +672,9 @@ export function AdminCouriersPage() {
 
       {/* Tabs */}
       <div className="flex flex-wrap gap-1.5 rounded-2xl border border-slate-200 bg-white p-1.5">
-        {TABS.map((t) => {
+        {visibleTabs.map((t) => {
           const Icon = t.icon;
-          const active = activeTab === t.id;
+          const active = effectiveTab === t.id;
           return (
             <button
               key={t.id}
@@ -658,7 +692,7 @@ export function AdminCouriersPage() {
       </div>
 
       {/* TAB 1: SHIPMENTS & RECONCILIATION */}
-      {activeTab === 'shipments' && (
+      {effectiveTab === 'shipments' && canViewShipments && (
         <div className="space-y-4">
           {/* Filter Bar */}
           <div className="grid gap-2.5 rounded-2xl border border-slate-200 bg-white p-4 sm:grid-cols-12">
@@ -741,21 +775,25 @@ export function AdminCouriersPage() {
                 </button>
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                <input
-                  type="text"
-                  value={settlementRef}
-                  onChange={(e) => setSettlementRef(e.target.value)}
-                  placeholder="Payout Ref / Bank Tx ID (optional)"
-                  className="min-h-[38px] w-48 rounded-xl border border-indigo-200 bg-white px-3 py-1.5 text-xs outline-none"
-                />
-                <button
-                  type="button"
-                  disabled={bulkBusy}
-                  onClick={() => handleMarkSettled(selectedIds)}
-                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-1.5 font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
-                >
-                  <CheckCircle2 className="h-3.5 w-3.5" /> Mark Settled
-                </button>
+                {canSettle && (
+                  <>
+                    <input
+                      type="text"
+                      value={settlementRef}
+                      onChange={(e) => setSettlementRef(e.target.value)}
+                      placeholder="Payout Ref / Bank Tx ID (optional)"
+                      className="min-h-[38px] w-48 rounded-xl border border-indigo-200 bg-white px-3 py-1.5 text-xs outline-none"
+                    />
+                    <button
+                      type="button"
+                      disabled={bulkBusy}
+                      onClick={() => handleMarkSettled(selectedIds)}
+                      className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-1.5 font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
+                    >
+                      <CheckCircle2 className="h-3.5 w-3.5" /> Mark Settled
+                    </button>
+                  </>
+                )}
                 <button
                   type="button"
                   disabled={bulkBusy}
@@ -764,13 +802,15 @@ export function AdminCouriersPage() {
                 >
                   <RefreshCw className="h-3.5 w-3.5" /> Sync Live Status
                 </button>
-                <button
-                  type="button"
-                  onClick={handleBulkSlips}
-                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-1.5 font-semibold text-slate-800 hover:bg-slate-50"
-                >
-                  <Printer className="h-3.5 w-3.5" /> Courier Slips ({selectedIds.length})
-                </button>
+                {canPrintSlips && (
+                  <button
+                    type="button"
+                    onClick={handleBulkSlips}
+                    className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-1.5 font-semibold text-slate-800 hover:bg-slate-50"
+                  >
+                    <Printer className="h-3.5 w-3.5" /> Courier Slips ({selectedIds.length})
+                  </button>
+                )}
               </div>
             </div>
           )}
@@ -867,13 +907,15 @@ export function AdminCouriersPage() {
                             {t.settlementStatus || 'NA'}
                           </span>
                           <div className="flex items-center gap-1.5">
-                            <button
-                              type="button"
-                              onClick={() => printCourierPackingSlips([order])}
-                              className="inline-flex min-h-[36px] items-center gap-1 rounded-xl border border-slate-200 px-3 font-semibold text-slate-700 hover:bg-slate-50"
-                            >
-                              <Printer className="h-3.5 w-3.5" /> Slip
-                            </button>
+                            {canPrintSlips && (
+                              <button
+                                type="button"
+                                onClick={() => printCourierPackingSlips([order])}
+                                className="inline-flex min-h-[36px] items-center gap-1 rounded-xl border border-slate-200 px-3 font-semibold text-slate-700 hover:bg-slate-50"
+                              >
+                                <Printer className="h-3.5 w-3.5" /> Slip
+                              </button>
+                            )}
                             <button
                               type="button"
                               onClick={() => handleBulkSync([order._id])}
@@ -881,7 +923,7 @@ export function AdminCouriersPage() {
                             >
                               <RefreshCw className="h-3.5 w-3.5" /> Sync
                             </button>
-                            {t.settlementStatus === 'PENDING' && (
+                            {canSettle && t.settlementStatus === 'PENDING' && (
                               <button
                                 type="button"
                                 onClick={() => handleMarkSettled([order._id])}
@@ -1013,14 +1055,16 @@ export function AdminCouriersPage() {
                           </td>
                           <td className="px-4 py-3.5 text-right">
                             <div className="inline-flex items-center gap-1">
-                              <button
-                                type="button"
-                                onClick={() => printCourierPackingSlips([order])}
-                                title="Print Courier Slip"
-                                className="rounded-lg border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-100"
-                              >
-                                <Printer className="h-3.5 w-3.5" />
-                              </button>
+                              {canPrintSlips && (
+                                <button
+                                  type="button"
+                                  onClick={() => printCourierPackingSlips([order])}
+                                  title="Print Courier Slip"
+                                  className="rounded-lg border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-100"
+                                >
+                                  <Printer className="h-3.5 w-3.5" />
+                                </button>
+                              )}
                               <button
                                 type="button"
                                 onClick={() => handleBulkSync([order._id])}
@@ -1029,7 +1073,7 @@ export function AdminCouriersPage() {
                               >
                                 <RefreshCw className="h-3.5 w-3.5" />
                               </button>
-                              {t.settlementStatus === 'PENDING' && (
+                              {canSettle && t.settlementStatus === 'PENDING' && (
                                 <button
                                   type="button"
                                   onClick={() => handleMarkSettled([order._id])}
@@ -1080,7 +1124,7 @@ export function AdminCouriersPage() {
       )}
 
       {/* TAB 2: COURIER ACCOUNTS & BALANCES */}
-      {activeTab === 'accounts' && (
+      {effectiveTab === 'accounts' && canViewAccounts && (
         <div className="space-y-4">
           {byCourier.length === 0 ? (
             <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-xs text-slate-400">
@@ -1103,7 +1147,7 @@ export function AdminCouriersPage() {
                         {acct.parcels} Parcels · {acct.delivered} Delivered · {acct.returned} Returned
                       </p>
                     </div>
-                    {acct.supportsBalance && (
+                    {acct.supportsBalance && (canManageAccounts || canConfigApi) && (
                       <button
                         type="button"
                         onClick={async () => {
@@ -1180,7 +1224,7 @@ export function AdminCouriersPage() {
       )}
 
       {/* TAB 3: PROVIDERS & API SETUP */}
-      {activeTab === 'providers' && (
+      {effectiveTab === 'providers' && canConfigApi && (
         <div className="space-y-5">
           {/* Add Custom Courier */}
           <form

@@ -20,6 +20,8 @@ import { useConfirm } from '../../../components/common/ConfirmDialog';
 import { useDebouncedValue } from '../../../hooks/useDebouncedValue';
 import { DEFAULT_PRODUCT_IMAGE } from '../../../utils/defaultImages';
 import { formatPrice } from '../../../utils/formatPrice';
+import { useAuthStore } from '../../../store/authStore';
+import { hasPermission } from '../../../utils/permissions';
 
 const DELIVERY_METHODS = [
   { value: 'STANDARD', label: 'Standard Delivery' },
@@ -48,6 +50,12 @@ function getVariantDisplayLabel(variant) {
 }
 
 export function EditOrderModal({ order, onClose, onSaved }) {
+  const currentUser = useAuthStore((s) => s.user);
+  const canEditItems = hasPermission(currentUser, 'orders.edit_items');
+  const canEditPricing = hasPermission(currentUser, 'orders.edit_pricing');
+  const canEditCustomer = hasPermission(currentUser, 'orders.edit_customer');
+  const canEditPaymentStatus = hasPermission(currentUser, 'orders.payment_status');
+  const canManageNotes = hasPermission(currentUser, 'orders.notes_manage');
   const { confirm } = useConfirm();
   const [items, setItems] = useState([]);
   const [form, setForm] = useState({
@@ -364,32 +372,34 @@ export function EditOrderModal({ order, onClose, onSaved }) {
                 Items ({items.length})
               </p>
               <span className="hidden text-[10px] text-slate-400 sm:inline">
-                Stock syncs automatically
+                {canEditItems ? 'Stock syncs automatically' : 'Read-only (requires orders.edit_items)'}
               </span>
             </div>
 
             {/* Add Product Search */}
-            <div className="relative">
-              <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
-              <input
-                type="text"
-                value={productQuery}
-                onChange={(e) => setProductQuery(e.target.value)}
-                placeholder="Search product or SKU to add..."
-                className="h-9 w-full rounded-xl border border-slate-200/90 bg-slate-50/80 pr-8 pl-8.5 text-xs outline-none transition focus:border-slate-400 focus:bg-white"
-              />
-              {productQuery && (
-                <button
-                  type="button"
-                  onClick={() => setProductQuery('')}
-                  className="absolute top-1/2 right-2 -translate-y-1/2 rounded-lg p-1 text-slate-400 hover:bg-slate-200/70 hover:text-slate-700"
-                >
-                  <X className="h-3.5 w-3.5" />
-                </button>
-              )}
-            </div>
+            {canEditItems && (
+              <div className="relative">
+                <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                <input
+                  type="text"
+                  value={productQuery}
+                  onChange={(e) => setProductQuery(e.target.value)}
+                  placeholder="Search product or SKU to add..."
+                  className="h-9 w-full rounded-xl border border-slate-200/90 bg-slate-50/80 pr-8 pl-8.5 text-xs outline-none transition focus:border-slate-400 focus:bg-white"
+                />
+                {productQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setProductQuery('')}
+                    className="absolute top-1/2 right-2 -translate-y-1/2 rounded-lg p-1 text-slate-400 hover:bg-slate-200/70 hover:text-slate-700"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </div>
+            )}
 
-            {debouncedQuery.trim().length >= 1 && (
+            {canEditItems && debouncedQuery.trim().length >= 1 && (
               <div className="max-h-56 space-y-1.5 overflow-y-auto rounded-xl border border-slate-100 bg-slate-50/70 p-2">
                 {searchingProducts ? (
                   <p className="py-3 text-center text-[11px] text-slate-400">Searching...</p>
@@ -485,10 +495,11 @@ export function EditOrderModal({ order, onClose, onSaved }) {
                         type="number"
                         min={0}
                         step="1"
+                        disabled={!canEditPricing}
                         value={item.unitPrice}
                         onChange={(e) => handlePriceChange(idx, e.target.value)}
                         aria-label="Unit price"
-                        className="h-8 w-16 rounded-lg border border-slate-200/90 bg-slate-50/70 px-2 text-right font-semibold tabular-nums outline-none focus:border-slate-400 focus:bg-white sm:w-20"
+                        className="h-8 w-16 rounded-lg border border-slate-200/90 bg-slate-50/70 px-2 text-right font-semibold tabular-nums outline-none focus:border-slate-400 focus:bg-white disabled:cursor-not-allowed disabled:opacity-60 sm:w-20"
                       />
                     </div>
 
@@ -497,7 +508,7 @@ export function EditOrderModal({ order, onClose, onSaved }) {
                       <button
                         type="button"
                         onClick={() => handleQtyChange(idx, item.quantity - 1)}
-                        disabled={item.quantity <= 1}
+                        disabled={!canEditItems || item.quantity <= 1}
                         className="flex h-8 w-7 items-center justify-center text-slate-500 hover:bg-slate-50 disabled:opacity-35"
                       >
                         <Minus className="h-3 w-3" />
@@ -506,15 +517,17 @@ export function EditOrderModal({ order, onClose, onSaved }) {
                         type="number"
                         min={1}
                         max={999}
+                        disabled={!canEditItems}
                         value={item.quantity}
                         onChange={(e) => handleQtyChange(idx, e.target.value)}
                         aria-label="Quantity"
-                        className="h-8 w-9 border-x border-slate-100 bg-white text-center font-bold tabular-nums outline-none sm:w-10"
+                        className="h-8 w-9 border-x border-slate-100 bg-white text-center font-bold tabular-nums outline-none disabled:bg-slate-50 disabled:text-slate-500 sm:w-10"
                       />
                       <button
                         type="button"
+                        disabled={!canEditItems}
                         onClick={() => handleQtyChange(idx, item.quantity + 1)}
-                        className="flex h-8 w-7 items-center justify-center text-slate-500 hover:bg-slate-50"
+                        className="flex h-8 w-7 items-center justify-center text-slate-500 hover:bg-slate-50 disabled:opacity-35"
                       >
                         <Plus className="h-3 w-3" />
                       </button>
@@ -525,16 +538,18 @@ export function EditOrderModal({ order, onClose, onSaved }) {
                       {formatPrice(Number(item.unitPrice || 0) * Number(item.quantity || 1))}
                     </span>
 
-                    <button
-                      type="button"
-                      onClick={() => handleRemoveItem(idx)}
-                      disabled={items.length <= 1}
-                      title="Remove item"
-                      aria-label="Remove item"
-                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 disabled:opacity-30"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
+                    {canEditItems && (
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveItem(idx)}
+                        disabled={items.length <= 1}
+                        title="Remove item"
+                        aria-label="Remove item"
+                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 disabled:opacity-30"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    )}
                   </div>
                 </div>
               ))}
@@ -547,6 +562,7 @@ export function EditOrderModal({ order, onClose, onSaved }) {
               <div>
                 <label className="mb-1 block text-[11px] font-medium text-slate-500">Delivery</label>
                 <CustomSelect
+                  disabled={!canEditCustomer && !canEditPricing}
                   value={form.deliveryMethod}
                   onChange={(v) => updateFormField('deliveryMethod', v)}
                   options={DELIVERY_METHODS}
@@ -555,6 +571,7 @@ export function EditOrderModal({ order, onClose, onSaved }) {
               <div>
                 <label className="mb-1 block text-[11px] font-medium text-slate-500">Payment</label>
                 <CustomSelect
+                  disabled={!canEditPricing && !canEditPaymentStatus}
                   value={form.paymentMethod}
                   onChange={(v) => updateFormField('paymentMethod', v)}
                   options={PAYMENT_METHODS}
@@ -563,6 +580,7 @@ export function EditOrderModal({ order, onClose, onSaved }) {
               <div>
                 <label className="mb-1 block text-[11px] font-medium text-slate-500">Payment Status</label>
                 <CustomSelect
+                  disabled={!canEditPaymentStatus}
                   value={form.paymentStatus}
                   onChange={(v) => updateFormField('paymentStatus', v)}
                   options={PAYMENT_STATUSES}
@@ -574,9 +592,10 @@ export function EditOrderModal({ order, onClose, onSaved }) {
                   <input
                     type="number"
                     min={0}
+                    disabled={!canEditPricing}
                     value={form.shippingFee}
                     onChange={(e) => updateFormField('shippingFee', e.target.value)}
-                    className="h-10 w-full rounded-xl border border-slate-200/90 bg-slate-50/70 px-3 font-semibold tabular-nums outline-none focus:border-slate-400 focus:bg-white"
+                    className="h-10 w-full rounded-xl border border-slate-200/90 bg-slate-50/70 px-3 font-semibold tabular-nums outline-none focus:border-slate-400 focus:bg-white disabled:cursor-not-allowed disabled:opacity-60"
                   />
                 </div>
                 <div>
@@ -584,9 +603,10 @@ export function EditOrderModal({ order, onClose, onSaved }) {
                   <input
                     type="number"
                     min={0}
+                    disabled={!canEditPricing}
                     value={form.discountAmount}
                     onChange={(e) => updateFormField('discountAmount', e.target.value)}
-                    className="h-10 w-full rounded-xl border border-slate-200/90 bg-slate-50/70 px-3 font-semibold tabular-nums outline-none focus:border-slate-400 focus:bg-white"
+                    className="h-10 w-full rounded-xl border border-slate-200/90 bg-slate-50/70 px-3 font-semibold tabular-nums outline-none focus:border-slate-400 focus:bg-white disabled:cursor-not-allowed disabled:opacity-60"
                   />
                 </div>
               </div>
@@ -629,11 +649,19 @@ export function EditOrderModal({ order, onClose, onSaved }) {
           </div>
 
           {/* Section 3: Customer, Phones & Shipping Address */}
-          <div className="space-y-3 rounded-2xl border border-slate-100 bg-white p-3.5 sm:p-4">
-            <p className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500">
-              <Phone className="h-3.5 w-3.5 text-slate-400" />
-              Customer &amp; Delivery
-            </p>
+          <fieldset
+            disabled={!canEditCustomer}
+            className="space-y-3 rounded-2xl border border-slate-100 bg-white p-3.5 disabled:opacity-70 sm:p-4"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <p className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                <Phone className="h-3.5 w-3.5 text-slate-400" />
+                Customer &amp; Delivery
+              </p>
+              {!canEditCustomer && (
+                <span className="text-[10px] text-slate-400">Read-only (requires orders.edit_customer)</span>
+              )}
+            </div>
             <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
               <div>
                 <label className="mb-1 block text-[11px] font-medium text-slate-500">Full Name *</label>
@@ -741,7 +769,7 @@ export function EditOrderModal({ order, onClose, onSaved }) {
                 </div>
               )}
             </div>
-          </div>
+          </fieldset>
 
           {/* Section 4: Notes & Audit Trail */}
           <div className="space-y-2.5 rounded-2xl border border-slate-100 bg-white p-3.5 sm:p-4">
@@ -757,10 +785,11 @@ export function EditOrderModal({ order, onClose, onSaved }) {
                 <textarea
                   rows={2}
                   maxLength={500}
+                  disabled={!canManageNotes}
                   value={form.notes}
                   onChange={(e) => updateFormField('notes', e.target.value)}
                   placeholder="Visible to customer..."
-                  className="w-full rounded-xl border border-slate-200/90 bg-slate-50/60 px-3 py-2 outline-none focus:border-slate-400 focus:bg-white"
+                  className="w-full rounded-xl border border-slate-200/90 bg-slate-50/60 px-3 py-2 outline-none focus:border-slate-400 focus:bg-white disabled:cursor-not-allowed disabled:opacity-60"
                 />
               </div>
               <div>
@@ -770,10 +799,11 @@ export function EditOrderModal({ order, onClose, onSaved }) {
                 <textarea
                   rows={2}
                   maxLength={1000}
+                  disabled={!canManageNotes}
                   value={form.adminNotes}
                   onChange={(e) => updateFormField('adminNotes', e.target.value)}
                   placeholder="Staff only..."
-                  className="w-full rounded-xl border border-slate-200/90 bg-slate-50/60 px-3 py-2 outline-none focus:border-slate-400 focus:bg-white"
+                  className="w-full rounded-xl border border-slate-200/90 bg-slate-50/60 px-3 py-2 outline-none focus:border-slate-400 focus:bg-white disabled:cursor-not-allowed disabled:opacity-60"
                 />
               </div>
               <div className="sm:col-span-2">

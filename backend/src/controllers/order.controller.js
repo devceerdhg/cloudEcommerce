@@ -449,9 +449,7 @@ export const createOrder = asyncHandler(async (req, res) => {
 });
 
 function assertFraudOtpOrderAccess(req, order) {
-  const isStaff = Boolean(
-    req.user && (hasPermission(req.user, 'orders.view') || hasPermission(req.user, 'orders.edit'))
-  );
+  const isStaff = Boolean(req.user && hasPermission(req.user, 'orders.view'));
   const isOwner = Boolean(order.user && req.user && String(order.user) === String(req.user._id));
   const hasValidToken = verifyOrderAccessToken(order.orderNumber, extractOrderToken(req));
   if (!isStaff && !isOwner && !hasValidToken) {
@@ -887,11 +885,11 @@ export const cancelMyOrder = asyncHandler(async (req, res) => {
   }
 
   const isOwner = String(order.user) === String(req.user._id);
-  if (!isOwner && !hasPermission(req.user, 'orders.status')) {
+  if (!isOwner && !hasPermission(req.user, 'orders.status_cancel')) {
     throw new ApiError(403, 'Not authorized to cancel this order');
   }
 
-  if (!hasPermission(req.user, 'orders.status') && order.paymentStatus === 'PAID') {
+  if (!hasPermission(req.user, 'orders.status_cancel') && order.paymentStatus === 'PAID') {
     throw new ApiError(
       400,
       'Paid orders cannot be self-cancelled online. Please contact our support team for cancellation and refund.'
@@ -1070,7 +1068,7 @@ export const updateOrderStatus = asyncHandler(async (req, res) => {
   const orderStatus = String(req.body.orderStatus || '').trim().toUpperCase();
   const note = req.body.note || '';
   const neededStatusPerm = requiredPermissionForOrderStatus(orderStatus);
-  if (!hasPermission(req.user, neededStatusPerm) && !hasPermission(req.user, 'orders.status')) {
+  if (!hasPermission(req.user, neededStatusPerm)) {
     throw new ApiError(403, `You do not have permission to change order status to ${orderStatus}.`);
   }
   const order = await Order.findById(req.params.id);
@@ -1174,13 +1172,22 @@ export const updateOrderDetails = asyncHandler(async (req, res) => {
 
   const before = order.toObject();
 
-  if (paymentStatus !== undefined) {
+  if (paymentStatus !== undefined && paymentStatus !== order.paymentStatus) {
+    if (!hasPermission(req.user, 'orders.payment_status')) {
+      throw new ApiError(403, 'You do not have permission to update payment status.');
+    }
     order.paymentStatus = paymentStatus;
   }
-  if (notes !== undefined) {
+  if (notes !== undefined && notes !== order.notes) {
+    if (!hasPermission(req.user, 'orders.notes_manage')) {
+      throw new ApiError(403, 'You do not have permission to update order notes.');
+    }
     order.notes = notes;
   }
-  if (adminNotes !== undefined) {
+  if (adminNotes !== undefined && adminNotes !== order.adminNotes) {
+    if (!hasPermission(req.user, 'orders.notes_manage')) {
+      throw new ApiError(403, 'You do not have permission to update admin notes.');
+    }
     order.adminNotes = adminNotes;
   }
   if (tracking) {
@@ -1193,6 +1200,9 @@ export const updateOrderDetails = asyncHandler(async (req, res) => {
     };
   }
   if (shippingAddress) {
+    if (!hasPermission(req.user, 'orders.edit_customer')) {
+      throw new ApiError(403, 'You do not have permission to edit customer shipping address.');
+    }
     const existingAddr = order.shippingAddress?.toObject?.() || order.shippingAddress || {};
     order.shippingAddress = {
       ...existingAddr,
@@ -1271,7 +1281,7 @@ export const editOrder = asyncHandler(async (req, res) => {
   }
 
   if (discountAmount !== undefined || shippingFee !== undefined) {
-    if (!hasPermission(req.user, 'orders.edit_pricing') && !hasPermission(req.user, 'orders.edit')) {
+    if (!hasPermission(req.user, 'orders.edit_pricing')) {
       throw new ApiError(403, 'You do not have permission to edit pricing or discounts.');
     }
     const nextDisc = discountAmount !== undefined ? Number(discountAmount || 0) : Number(order.discountAmount || 0);

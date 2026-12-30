@@ -8,8 +8,12 @@ import {
 } from '../../store/adminMockStore';
 import { StatusBadge } from '../../components/admin/StatusBadge';
 import { formatPrice } from '../../utils/formatPrice';
+import { useAuthStore } from '../../store/authStore';
+import { hasPermission } from '../../utils/permissions';
 
 export function AdminShippingPage() {
+  const currentUser = useAuthStore((s) => s.user);
+  const canManageShipping = hasPermission(currentUser, 'settings.shipping');
   const {
     shippingZones,
     toggleShippingZone,
@@ -56,6 +60,7 @@ export function AdminShippingPage() {
 
   const handleSaveBaseRates = (e) => {
     e.preventDefault();
+    if (!canManageShipping) return;
     updateDeliveryMethod('STANDARD', {
       feeDhaka: Number(rateForm.feeDhaka || 0),
       feeOutside: Number(rateForm.feeOutside || 0),
@@ -69,6 +74,7 @@ export function AdminShippingPage() {
 
   const handleAddZone = (e) => {
     e.preventDefault();
+    if (!canManageShipping) return;
     addShippingZone({
       name: zoneForm.name,
       regions: zoneForm.regions,
@@ -159,12 +165,14 @@ export function AdminShippingPage() {
           </div>
 
           <div className="flex items-end">
-            <button
-              type="submit"
-              className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 text-xs font-semibold text-white transition hover:bg-indigo-600"
-            >
-              <Save className="h-3.5 w-3.5" /> Save Rates
-            </button>
+            {canManageShipping && (
+              <button
+                type="submit"
+                className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 text-xs font-semibold text-white transition hover:bg-indigo-600"
+              >
+                <Save className="h-3.5 w-3.5" /> Save Rates
+              </button>
+            )}
           </div>
         </div>
       </form>
@@ -179,32 +187,34 @@ export function AdminShippingPage() {
             </p>
           </div>
 
-          <button
-            type="button"
-            onClick={() => {
-              updateCheckoutConfig({ showDeliveryMethodSelector: !showDeliverySelector });
-              toast.success(
+          {canManageShipping && (
+            <button
+              type="button"
+              onClick={() => {
+                updateCheckoutConfig({ showDeliveryMethodSelector: !showDeliverySelector });
+                toast.success(
+                  showDeliverySelector
+                    ? 'Delivery Method selector hidden on Checkout (charges still apply)'
+                    : 'Delivery Method selector shown on Checkout'
+                );
+              }}
+              className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition ${
                 showDeliverySelector
-                  ? 'Delivery Method selector hidden on Checkout (charges still apply)'
-                  : 'Delivery Method selector shown on Checkout'
-              );
-            }}
-            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition ${
-              showDeliverySelector
-                ? 'border border-slate-200 bg-slate-50 text-slate-800 hover:bg-slate-100'
-                : 'bg-slate-900 text-white hover:bg-indigo-600'
-            }`}
-          >
-            {showDeliverySelector ? (
-              <>
-                <Eye className="h-3.5 w-3.5 text-emerald-600" /> Visible on Checkout (Hide)
-              </>
-            ) : (
-              <>
-                <EyeOff className="h-3.5 w-3.5" /> Hidden on Checkout (Show)
-              </>
-            )}
-          </button>
+                  ? 'border border-slate-200 bg-slate-50 text-slate-800 hover:bg-slate-100'
+                  : 'bg-slate-900 text-white hover:bg-indigo-600'
+              }`}
+            >
+              {showDeliverySelector ? (
+                <>
+                  <Eye className="h-3.5 w-3.5 text-emerald-600" /> Visible on Checkout (Hide)
+                </>
+              ) : (
+                <>
+                  <EyeOff className="h-3.5 w-3.5" /> Hidden on Checkout (Show)
+                </>
+              )}
+            </button>
+          )}
         </div>
 
         <div className="mt-4 grid gap-4 md:grid-cols-2">
@@ -334,40 +344,42 @@ export function AdminShippingPage() {
                       </div>
                     </div>
 
-                    <div className="mt-4 flex items-center justify-end gap-2 border-t border-slate-200 pt-3">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setEditingMethodId(method.id);
-                          setMethodForm({
-                            title: method.title,
-                            subtitle: method.subtitle,
-                            feeDhaka: String(method.feeDhaka ?? 0),
-                            feeOutside: String(method.feeOutside ?? 0),
-                            freeAbove: method.freeAbove ? String(method.freeAbove) : '',
-                          });
-                        }}
-                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
-                      >
-                        <Pencil className="h-3 w-3" /> Edit
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          toggleDeliveryMethod(method.id);
-                          toast.success(
-                            `${method.title} ${method.enabled ? 'disabled' : 'enabled'}`
-                          );
-                        }}
-                        className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                          method.enabled
-                            ? 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
-                            : 'bg-slate-900 text-white hover:bg-indigo-600'
-                        }`}
-                      >
-                        {method.enabled ? 'Disable' : 'Enable'}
-                      </button>
-                    </div>
+                    {canManageShipping && (
+                      <div className="mt-4 flex items-center justify-end gap-2 border-t border-slate-200 pt-3">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingMethodId(method.id);
+                            setMethodForm({
+                              title: method.title,
+                              subtitle: method.subtitle,
+                              feeDhaka: String(method.feeDhaka ?? 0),
+                              feeOutside: String(method.feeOutside ?? 0),
+                              freeAbove: method.freeAbove ? String(method.freeAbove) : '',
+                            });
+                          }}
+                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                        >
+                          <Pencil className="h-3 w-3" /> Edit
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            toggleDeliveryMethod(method.id);
+                            toast.success(
+                              `${method.title} ${method.enabled ? 'disabled' : 'enabled'}`
+                            );
+                          }}
+                          className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                            method.enabled
+                              ? 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
+                              : 'bg-slate-900 text-white hover:bg-indigo-600'
+                          }`}
+                        >
+                          {method.enabled ? 'Disable' : 'Enable'}
+                        </button>
+                      </div>
+                    )}
                   </>
                 )}
               </div>
@@ -385,13 +397,15 @@ export function AdminShippingPage() {
               Manage courier coverage areas and estimated delivery timelines
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => setModalOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-          >
-            <Plus className="h-3.5 w-3.5" /> Add Area
-          </button>
+          {canManageShipping && (
+            <button
+              type="button"
+              onClick={() => setModalOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            >
+              <Plus className="h-3.5 w-3.5" /> Add Area
+            </button>
+          )}
         </div>
 
         <div className="mt-4 divide-y divide-slate-100">
@@ -408,22 +422,24 @@ export function AdminShippingPage() {
                 </div>
                 <p className="mt-0.5 text-[11px] text-slate-500">{zone.regions}</p>
               </div>
-              <button
-                type="button"
-                onClick={() => {
-                  toggleShippingZone(zone.id);
-                  toast.success(`${zone.name} ${zone.enabled ? 'paused' : 'activated'}`);
-                }}
-                className="rounded-lg border border-slate-200 px-3 py-1.5 font-semibold text-slate-700 hover:bg-slate-50"
-              >
-                {zone.enabled ? 'Pause' : 'Activate'}
-              </button>
+              {canManageShipping && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    toggleShippingZone(zone.id);
+                    toast.success(`${zone.name} ${zone.enabled ? 'paused' : 'activated'}`);
+                  }}
+                  className="rounded-lg border border-slate-200 px-3 py-1.5 font-semibold text-slate-700 hover:bg-slate-50"
+                >
+                  {zone.enabled ? 'Pause' : 'Activate'}
+                </button>
+              )}
             </div>
           ))}
         </div>
       </div>
 
-      {modalOpen && (
+      {modalOpen && canManageShipping && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
           <div className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl sm:p-6">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">

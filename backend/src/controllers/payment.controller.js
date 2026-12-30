@@ -29,7 +29,7 @@ export const initSSLCommerzPayment = asyncHandler(async (req, res) => {
     throw new ApiError(404, 'Order not found');
   }
   const isStaff = Boolean(
-    req.user && (hasPermission(req.user, 'orders.payment_status') || hasPermission(req.user, 'orders.edit'))
+    req.user && (hasPermission(req.user, 'orders.payment_status') || hasPermission(req.user, 'orders.create_manual'))
   );
   const isOwner = Boolean(req.user && order.user && String(order.user) === String(req.user._id));
   const hasToken = verifyOrderAccessToken(order.orderNumber, extractOrderToken(req));

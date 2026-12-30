@@ -43,6 +43,21 @@ function canTransitionToStatus(user, statusKey) {
   }
   return hasPermission(user, 'orders.status_confirm');
 }
+
+function maskPhone(phone) {
+  const s = String(phone || '').trim();
+  if (!s) return '';
+  if (s.length <= 5) return '•••••';
+  return `${s.slice(0, 3)}${'•'.repeat(Math.max(3, s.length - 5))}${s.slice(-2)}`;
+}
+
+function maskEmail(email) {
+  const s = String(email || '').trim();
+  if (!s) return '';
+  const [local, domain] = s.split('@');
+  if (!domain) return '•••••';
+  return `${local.slice(0, Math.min(2, local.length))}•••@${domain}`;
+}
 import { OrderStatusBadge, PaymentStatusBadge } from '../../../components/admin/StatusBadge';
 import { CustomSelect } from '../../../components/common/FormControls';
 import { useConfirm } from '../../../components/common/ConfirmDialog';
@@ -89,11 +104,27 @@ export function OrderInspectorDrawer({
   const [addingNote, setAddingNote] = useState(false);
   const printMenuRef = useRef(null);
 
-  const canUpdateStatus = hasPermission(currentUser, 'orders.status');
-  const canEditDetails = hasPermission(currentUser, 'orders.edit');
-  const canEditOrderFields = hasAnyPermission(currentUser, ['orders.edit_items', 'orders.edit_customer', 'orders.edit_pricing']);
-  const canManageNotes = hasAnyPermission(currentUser, ['orders.notes_manage', 'orders.edit']);
+  const canBookCourier = hasPermission(currentUser, 'couriers.book');
+  const canViewCourier = hasAnyPermission(currentUser, ['couriers.view', 'couriers.book']);
+  const canSettleCourier = hasPermission(currentUser, 'finance.settlements_reconcile');
+  const canEditPaymentStatus = hasPermission(currentUser, 'orders.payment_status');
+  const canEditCustomer = hasPermission(currentUser, 'orders.edit_customer');
+  const canEditLockedOrders = hasPermission(currentUser, 'orders.edit_locked');
+  const canEditOrderFields = hasAnyPermission(currentUser, [
+    'orders.edit_items',
+    'orders.edit_customer',
+    'orders.edit_pricing',
+    'orders.edit_locked',
+  ]);
+  const canManageNotes = hasPermission(currentUser, 'orders.notes_manage');
+  const canPrintInvoices = hasPermission(currentUser, 'print.invoices_labels');
+  const canManagePrintTemplates = hasPermission(currentUser, 'print.templates_manage');
+  const canViewPii = hasPermission(currentUser, 'customers.view_unmasked_pii');
   const canDeletePerm = hasPermission(currentUser, 'orders.delete');
+  const canShowDetailsTab =
+    canBookCourier || canViewCourier || canEditPaymentStatus || canEditCustomer || canManageNotes;
+  const canSaveDetailsForm =
+    canBookCourier || canEditPaymentStatus || canEditCustomer || canManageNotes;
   const allowedStatusOptions = configuredStatuses.filter((st) =>
     canTransitionToStatus(currentUser, st.key)
   );
@@ -169,6 +200,7 @@ export function OrderInspectorDrawer({
   if (!order) return null;
 
   const canEditOrder = (() => {
+    if (canEditLockedOrders) return true;
     const meta = getOrderStatusMeta(order.orderStatus, rawOrderStatuses);
     if (meta.behavior?.lockEditing !== undefined) {
       return !meta.behavior.lockEditing;
@@ -198,18 +230,26 @@ export function OrderInspectorDrawer({
 
   const handleSaveDetails = async (e) => {
     e.preventDefault();
+    if (!canSaveDetailsForm) return;
     setSavingDetails(true);
     try {
-      const res = await adminApi.updateOrderDetails(order._id, {
-        paymentStatus: detailsForm.paymentStatus,
-        notes: detailsForm.notes,
-        adminNotes: detailsForm.adminNotes,
-        tracking: {
+      const payload = {};
+      if (canEditPaymentStatus) {
+        payload.paymentStatus = detailsForm.paymentStatus;
+      }
+      if (canManageNotes) {
+        payload.notes = detailsForm.notes;
+        payload.adminNotes = detailsForm.adminNotes;
+      }
+      if (canBookCourier) {
+        payload.tracking = {
           courierName: detailsForm.courierName,
           trackingNumber: detailsForm.trackingNumber,
           trackingUrl: detailsForm.trackingUrl,
-        },
-        shippingAddress: {
+        };
+      }
+      if (canEditCustomer) {
+        payload.shippingAddress = {
           fullName: detailsForm.fullName,
           phone: detailsForm.phone,
           additionalPhone: detailsForm.additionalPhone,
@@ -217,8 +257,9 @@ export function OrderInspectorDrawer({
           street: detailsForm.street,
           city: detailsForm.city,
           postalCode: detailsForm.postalCode,
-        },
-      });
+        };
+      }
+      const res = await adminApi.updateOrderDetails(order._id, payload);
       onOrderUpdated?.({ ...order, ...res.order });
       queryClient.invalidateQueries({ queryKey: ['admin', 'activity', 'order', order._id] });
       toast.success('Order details & tracking saved');
@@ -356,54 +397,64 @@ export function OrderInspectorDrawer({
                 <Pencil className="h-3.5 w-3.5" />
               </button>
             )}
-            <div ref={printMenuRef} className="relative">
-              <button
-                type="button"
-                onClick={() => setPrintMenuOpen((o) => !o)}
-                title="Print options"
-                aria-label="Print options"
-                className="inline-flex h-8 items-center gap-1 rounded-xl border border-slate-200/90 bg-white px-2 text-xs font-medium text-slate-700 transition hover:bg-slate-50 sm:h-9 sm:px-2.5"
-              >
-                <Printer className="h-3.5 w-3.5" />
-                <ChevronDown className="h-3 w-3 text-slate-400" />
-              </button>
-              {printMenuOpen && (
-                <div className="absolute left-0 z-30 mt-1.5 w-52 max-w-[calc(100vw-2rem)] rounded-2xl border border-slate-200 bg-white p-1.5 text-xs shadow-xl sm:left-auto sm:right-0">
-                  <button
-                    type="button"
-                    onClick={handlePrintInvoice}
-                    className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left font-semibold text-slate-700 hover:bg-slate-50"
-                  >
-                    <Printer className="h-3.5 w-3.5 text-indigo-600" /> Print Invoice
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handlePrintSlip}
-                    className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left font-semibold text-slate-700 hover:bg-slate-50"
-                  >
-                    <PackageCheck className="h-3.5 w-3.5 text-emerald-600" /> Courier Packing Slip
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handlePrintPicklist}
-                    className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left font-semibold text-slate-700 hover:bg-slate-50"
-                  >
-                    <ClipboardCheck className="h-3.5 w-3.5 text-amber-600" /> Order Picklist
-                  </button>
-                  <div className="my-1 border-t border-slate-100" />
-                  <Link
-                    to="/admin/print-templates"
-                    onClick={() => {
-                      setPrintMenuOpen(false);
-                      onClose();
-                    }}
-                    className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left font-semibold text-slate-500 hover:bg-slate-50 hover:text-slate-900"
-                  >
-                    <SlidersHorizontal className="h-3.5 w-3.5" /> Customize Templates
-                  </Link>
-                </div>
-              )}
-            </div>
+            {(canPrintInvoices || canManagePrintTemplates) && (
+              <div ref={printMenuRef} className="relative">
+                <button
+                  type="button"
+                  onClick={() => setPrintMenuOpen((o) => !o)}
+                  title="Print options"
+                  aria-label="Print options"
+                  className="inline-flex h-8 items-center gap-1 rounded-xl border border-slate-200/90 bg-white px-2 text-xs font-medium text-slate-700 transition hover:bg-slate-50 sm:h-9 sm:px-2.5"
+                >
+                  <Printer className="h-3.5 w-3.5" />
+                  <ChevronDown className="h-3 w-3 text-slate-400" />
+                </button>
+                {printMenuOpen && (
+                  <div className="absolute left-0 z-30 mt-1.5 w-52 max-w-[calc(100vw-2rem)] rounded-2xl border border-slate-200 bg-white p-1.5 text-xs shadow-xl sm:left-auto sm:right-0">
+                    {canPrintInvoices && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={handlePrintInvoice}
+                          className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left font-semibold text-slate-700 hover:bg-slate-50"
+                        >
+                          <Printer className="h-3.5 w-3.5 text-indigo-600" /> Print Invoice
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handlePrintSlip}
+                          className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left font-semibold text-slate-700 hover:bg-slate-50"
+                        >
+                          <PackageCheck className="h-3.5 w-3.5 text-emerald-600" /> Courier Packing Slip
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handlePrintPicklist}
+                          className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left font-semibold text-slate-700 hover:bg-slate-50"
+                        >
+                          <ClipboardCheck className="h-3.5 w-3.5 text-amber-600" /> Order Picklist
+                        </button>
+                      </>
+                    )}
+                    {canPrintInvoices && canManagePrintTemplates && (
+                      <div className="my-1 border-t border-slate-100" />
+                    )}
+                    {canManagePrintTemplates && (
+                      <Link
+                        to="/admin/print-templates"
+                        onClick={() => {
+                          setPrintMenuOpen(false);
+                          onClose();
+                        }}
+                        className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left font-semibold text-slate-500 hover:bg-slate-50 hover:text-slate-900"
+                      >
+                        <SlidersHorizontal className="h-3.5 w-3.5" /> Customize Templates
+                      </Link>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
             {canDeletePerm && ['PENDING', 'CANCELLED'].includes(order.orderStatus) && (
               <button
                 type="button"
@@ -421,7 +472,7 @@ export function OrderInspectorDrawer({
         <div className="no-scrollbar flex shrink-0 gap-5 overflow-x-auto border-b border-slate-100 bg-white px-4 sm:px-6">
           {[
             { id: 'fulfillment', label: 'Fulfillment', icon: Package },
-            ...(canEditDetails ? [{ id: 'customer', label: 'Courier & Details', icon: Truck }] : []),
+            ...(canShowDetailsTab ? [{ id: 'customer', label: 'Courier & Details', icon: Truck }] : []),
             { id: 'timeline', label: `Activity (${orderActivity.length || order.statusHistory?.length || 0})`, icon: Clock },
           ].map((item) => {
             const Icon = item.icon;
@@ -459,26 +510,42 @@ export function OrderInspectorDrawer({
                     {order.shippingAddress?.fullName}
                   </p>
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 pt-0.5">
-                    <CallActionButton
-                      phone={order.shippingAddress?.phone}
-                      orderId={order._id}
-                      variant="inline"
-                    />
-                    {order.shippingAddress?.additionalPhone && (
-                      <CallActionButton
-                        phone={order.shippingAddress.additionalPhone}
-                        orderId={order._id}
-                        label={`Alt: ${order.shippingAddress.additionalPhone}`}
-                        variant="pill"
-                      />
-                    )}
-                    {order.shippingAddress?.email && (
-                      <a
-                        href={`mailto:${order.shippingAddress.email}`}
-                        className="inline-flex items-center gap-1 text-slate-600 hover:underline"
-                      >
-                        <Mail className="h-3 w-3" /> {order.shippingAddress.email}
-                      </a>
+                    {canViewPii ? (
+                      <>
+                        <CallActionButton
+                          phone={order.shippingAddress?.phone}
+                          orderId={order._id}
+                          variant="inline"
+                        />
+                        {order.shippingAddress?.additionalPhone && (
+                          <CallActionButton
+                            phone={order.shippingAddress.additionalPhone}
+                            orderId={order._id}
+                            label={`Alt: ${order.shippingAddress.additionalPhone}`}
+                            variant="pill"
+                          />
+                        )}
+                        {order.shippingAddress?.email && (
+                          <a
+                            href={`mailto:${order.shippingAddress.email}`}
+                            className="inline-flex items-center gap-1 text-slate-600 hover:underline"
+                          >
+                            <Mail className="h-3 w-3" /> {order.shippingAddress.email}
+                          </a>
+                        )}
+                      </>
+                    ) : (
+                      <>
+                        <span className="inline-flex items-center gap-1 font-mono text-slate-600">
+                          <Phone className="h-3 w-3 text-slate-400" />
+                          {maskPhone(order.shippingAddress?.phone) || '—'}
+                        </span>
+                        {order.shippingAddress?.email && (
+                          <span className="inline-flex items-center gap-1 text-slate-500">
+                            <Mail className="h-3 w-3" /> {maskEmail(order.shippingAddress.email)}
+                          </span>
+                        )}
+                      </>
                     )}
                   </div>
                 </div>
@@ -591,7 +658,7 @@ export function OrderInspectorDrawer({
               </div>
 
               {/* Update Fulfillment Status */}
-              {canUpdateStatus && allowedStatusOptions.length > 0 && order.orderStatus !== 'CANCELLED' && (
+              {allowedStatusOptions.length > 0 && order.orderStatus !== 'CANCELLED' && (
                 <form
                   onSubmit={handleStatusUpdate}
                   className="space-y-3 rounded-2xl border border-slate-200/80 bg-white p-4"
@@ -675,265 +742,284 @@ export function OrderInspectorDrawer({
           )}
 
           {/* TAB 2: CUSTOMER, COURIER & EDIT */}
-          {tab === 'customer' && canEditDetails && (
+          {tab === 'customer' && canShowDetailsTab && (
             <form onSubmit={handleSaveDetails} className="space-y-4">
               {/* Courier & Tracking */}
-              <div className="space-y-3 rounded-2xl border border-slate-100 bg-white p-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-bold text-slate-900">Courier &amp; Shipment Tracking</span>
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => setDispatchOpen(true)}
-                      className="inline-flex items-center gap-1 rounded-lg bg-indigo-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-indigo-700"
-                    >
-                      <Truck className="h-3 w-3" /> Book Courier
-                    </button>
-                    {order.tracking?.trackingNumber && (
-                      <button
-                        type="button"
-                        disabled={syncingCourier}
-                        onClick={handleSyncCourierStatus}
-                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
-                      >
-                        <RefreshCw className={`h-3 w-3 ${syncingCourier ? 'animate-spin' : ''}`} />
-                        Sync
-                      </button>
-                    )}
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap gap-1">
-                  {courierNames.map((c) => (
-                    <button
-                      key={c}
-                      type="button"
-                      onClick={() => setDetailsForm((p) => ({ ...p, courierName: c }))}
-                      className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[10px] font-semibold text-slate-600 hover:bg-indigo-50 hover:text-indigo-700"
-                    >
-                      {c}
-                    </button>
-                  ))}
-                </div>
-
-                {(order.tracking?.bookedAt || order.tracking?.codAmount > 0) && (
-                  <div className="grid grid-cols-2 gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3 sm:grid-cols-5">
-                    <div>
-                      <p className="text-[10px] text-slate-400">COD</p>
-                      <p className="font-bold text-slate-900">
-                        {formatPrice(order.tracking?.codAmount || 0)}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-[10px] text-slate-400">Courier Fee</p>
-                      <p className="font-semibold text-rose-600">
-                        -{formatPrice(
-                          Number(order.tracking?.deliveryCharge || 0) +
-                            Number(order.tracking?.codFee || 0)
-                        )}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-[10px] text-slate-400">Net Payable</p>
-                      <p className="font-bold text-slate-900">
-                        {formatPrice(order.tracking?.netPayable || 0)}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-[10px] text-slate-400">Courier Status</p>
-                      <p className="font-semibold text-indigo-700">
-                        {order.tracking?.courierStatus || 'BOOKED'}
-                      </p>
-                    </div>
-                    <div className="flex items-center justify-between gap-1">
-                      <div>
-                        <p className="text-[10px] text-slate-400">Settlement</p>
-                        <p className="font-bold text-slate-900">
-                          {order.tracking?.settlementStatus || 'NA'}
-                        </p>
-                      </div>
-                      {order.tracking?.settlementStatus === 'PENDING' && (
+              {(canBookCourier || canViewCourier) && (
+                <div className="space-y-3 rounded-2xl border border-slate-100 bg-white p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-bold text-slate-900">Courier &amp; Shipment Tracking</span>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {canBookCourier && (
                         <button
                           type="button"
-                          disabled={settlingCourier}
-                          onClick={handleMarkCourierSettled}
-                          title="Mark Settled"
-                          className="rounded-lg bg-emerald-600 p-1.5 text-white hover:bg-emerald-700 disabled:opacity-50"
+                          onClick={() => setDispatchOpen(true)}
+                          className="inline-flex items-center gap-1 rounded-lg bg-indigo-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-indigo-700"
                         >
-                          <CheckCircle2 className="h-3.5 w-3.5" />
+                          <Truck className="h-3 w-3" /> Book Courier
+                        </button>
+                      )}
+                      {canViewCourier && order.tracking?.trackingNumber && (
+                        <button
+                          type="button"
+                          disabled={syncingCourier}
+                          onClick={handleSyncCourierStatus}
+                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                        >
+                          <RefreshCw className={`h-3 w-3 ${syncingCourier ? 'animate-spin' : ''}`} />
+                          Sync
                         </button>
                       )}
                     </div>
                   </div>
-                )}
 
-                <div className="grid gap-3 sm:grid-cols-3">
-                  <div>
-                    <label className="mb-1 block font-medium text-slate-600">Courier Name</label>
-                    <input
-                      value={detailsForm.courierName}
-                      onChange={(e) =>
-                        setDetailsForm((p) => ({ ...p, courierName: e.target.value }))
-                      }
-                      placeholder="Steadfast / Pathao"
-                      className="min-h-[38px] w-full rounded-xl border border-slate-200 px-3 py-1.5"
-                    />
-                  </div>
-                  <div>
-                    <label className="mb-1 block font-medium text-slate-600">Tracking Code</label>
-                    <input
-                      value={detailsForm.trackingNumber}
-                      onChange={(e) =>
-                        setDetailsForm((p) => ({ ...p, trackingNumber: e.target.value }))
-                      }
-                      placeholder="Consignment ID"
-                      className="min-h-[38px] w-full rounded-xl border border-slate-200 px-3 py-1.5 font-mono"
-                    />
-                  </div>
-                  <div>
-                    <label className="mb-1 block font-medium text-slate-600">Tracking URL</label>
-                    <div className="flex gap-1.5">
-                      <input
-                        type="url"
-                        value={detailsForm.trackingUrl}
-                        onChange={(e) =>
-                          setDetailsForm((p) => ({ ...p, trackingUrl: e.target.value }))
-                        }
-                        placeholder="https://..."
-                        className="min-h-[38px] w-full rounded-xl border border-slate-200 px-3 py-1.5"
-                      />
-                      {detailsForm.trackingUrl && (
-                        <a
-                          href={detailsForm.trackingUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 text-indigo-600"
+                  {canBookCourier && (
+                    <div className="flex flex-wrap gap-1">
+                      {courierNames.map((c) => (
+                        <button
+                          key={c}
+                          type="button"
+                          onClick={() => setDetailsForm((p) => ({ ...p, courierName: c }))}
+                          className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[10px] font-semibold text-slate-600 hover:bg-indigo-50 hover:text-indigo-700"
                         >
-                          <ExternalLink className="h-3.5 w-3.5" />
-                        </a>
-                      )}
+                          {c}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  {(order.tracking?.bookedAt || order.tracking?.codAmount > 0) && (
+                    <div className="grid grid-cols-2 gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3 sm:grid-cols-5">
+                      <div>
+                        <p className="text-[10px] text-slate-400">COD</p>
+                        <p className="font-bold text-slate-900">
+                          {formatPrice(order.tracking?.codAmount || 0)}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-[10px] text-slate-400">Courier Fee</p>
+                        <p className="font-semibold text-rose-600">
+                          -{formatPrice(
+                            Number(order.tracking?.deliveryCharge || 0) +
+                              Number(order.tracking?.codFee || 0)
+                          )}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-[10px] text-slate-400">Net Payable</p>
+                        <p className="font-bold text-slate-900">
+                          {formatPrice(order.tracking?.netPayable || 0)}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-[10px] text-slate-400">Courier Status</p>
+                        <p className="font-semibold text-indigo-700">
+                          {order.tracking?.courierStatus || 'BOOKED'}
+                        </p>
+                      </div>
+                      <div className="flex items-center justify-between gap-1">
+                        <div>
+                          <p className="text-[10px] text-slate-400">Settlement</p>
+                          <p className="font-bold text-slate-900">
+                            {order.tracking?.settlementStatus || 'NA'}
+                          </p>
+                        </div>
+                        {canSettleCourier && order.tracking?.settlementStatus === 'PENDING' && (
+                          <button
+                            type="button"
+                            disabled={settlingCourier}
+                            onClick={handleMarkCourierSettled}
+                            title="Mark Settled"
+                            className="rounded-lg bg-emerald-600 p-1.5 text-white hover:bg-emerald-700 disabled:opacity-50"
+                          >
+                            <CheckCircle2 className="h-3.5 w-3.5" />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="grid gap-3 sm:grid-cols-3">
+                    <div>
+                      <label className="mb-1 block font-medium text-slate-600">Courier Name</label>
+                      <input
+                        disabled={!canBookCourier}
+                        value={detailsForm.courierName}
+                        onChange={(e) =>
+                          setDetailsForm((p) => ({ ...p, courierName: e.target.value }))
+                        }
+                        placeholder="Steadfast / Pathao"
+                        className="min-h-[38px] w-full rounded-xl border border-slate-200 px-3 py-1.5 disabled:bg-slate-50 disabled:text-slate-500"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block font-medium text-slate-600">Tracking Code</label>
+                      <input
+                        disabled={!canBookCourier}
+                        value={detailsForm.trackingNumber}
+                        onChange={(e) =>
+                          setDetailsForm((p) => ({ ...p, trackingNumber: e.target.value }))
+                        }
+                        placeholder="Consignment ID"
+                        className="min-h-[38px] w-full rounded-xl border border-slate-200 px-3 py-1.5 font-mono disabled:bg-slate-50 disabled:text-slate-500"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block font-medium text-slate-600">Tracking URL</label>
+                      <div className="flex gap-1.5">
+                        <input
+                          type="url"
+                          disabled={!canBookCourier}
+                          value={detailsForm.trackingUrl}
+                          onChange={(e) =>
+                            setDetailsForm((p) => ({ ...p, trackingUrl: e.target.value }))
+                          }
+                          placeholder="https://..."
+                          className="min-h-[38px] w-full rounded-xl border border-slate-200 px-3 py-1.5 disabled:bg-slate-50 disabled:text-slate-500"
+                        />
+                        {detailsForm.trackingUrl && (
+                          <a
+                            href={detailsForm.trackingUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 text-indigo-600"
+                          >
+                            <ExternalLink className="h-3.5 w-3.5" />
+                          </a>
+                        )}
+                      </div>
                     </div>
                   </div>
                 </div>
-              </div>
+              )}
 
               {/* Payment Status & Notes */}
-              <div className="space-y-3 rounded-2xl border border-slate-100 bg-white p-4">
-                <div className="sm:w-1/2">
-                  <label className="mb-1 block font-bold text-slate-800">Payment Status</label>
-                  <CustomSelect
-                    value={detailsForm.paymentStatus}
-                    onChange={(paymentStatus) =>
-                      setDetailsForm((p) => ({ ...p, paymentStatus }))
-                    }
-                    options={PAYMENT_STATUSES.map((s) => ({ value: s, label: s }))}
-                  />
+              {(canEditPaymentStatus || canManageNotes) && (
+                <div className="space-y-3 rounded-2xl border border-slate-100 bg-white p-4">
+                  {canEditPaymentStatus && (
+                    <div className="sm:w-1/2">
+                      <label className="mb-1 block font-bold text-slate-800">Payment Status</label>
+                      <CustomSelect
+                        value={detailsForm.paymentStatus}
+                        onChange={(paymentStatus) =>
+                          setDetailsForm((p) => ({ ...p, paymentStatus }))
+                        }
+                        options={PAYMENT_STATUSES.map((s) => ({ value: s, label: s }))}
+                      />
+                    </div>
+                  )}
+                  {canManageNotes && (
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <div>
+                        <label className="mb-1 block font-bold text-slate-800">
+                          Customer / Delivery Note
+                        </label>
+                        <textarea
+                          rows={2}
+                          value={detailsForm.notes}
+                          onChange={(e) => setDetailsForm((p) => ({ ...p, notes: e.target.value }))}
+                          placeholder="Customer note (shown on invoice)..."
+                          className="w-full rounded-xl border border-slate-200 px-3 py-2"
+                        />
+                      </div>
+                      <div>
+                        <label className="mb-1 block font-bold text-indigo-800">
+                          Internal Admin Notes
+                        </label>
+                        <textarea
+                          rows={2}
+                          value={detailsForm.adminNotes}
+                          onChange={(e) => setDetailsForm((p) => ({ ...p, adminNotes: e.target.value }))}
+                          placeholder="Private staff notes (extra requests, verification)..."
+                          className="w-full rounded-xl border border-indigo-200 bg-indigo-50/20 px-3 py-2"
+                        />
+                      </div>
+                    </div>
+                  )}
                 </div>
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <div>
-                    <label className="mb-1 block font-bold text-slate-800">
-                      Customer / Delivery Note
-                    </label>
-                    <textarea
-                      rows={2}
-                      value={detailsForm.notes}
-                      onChange={(e) => setDetailsForm((p) => ({ ...p, notes: e.target.value }))}
-                      placeholder="Customer note (shown on invoice)..."
-                      className="w-full rounded-xl border border-slate-200 px-3 py-2"
-                    />
-                  </div>
-                  <div>
-                    <label className="mb-1 block font-bold text-indigo-800">
-                      Internal Admin Notes
-                    </label>
-                    <textarea
-                      rows={2}
-                      value={detailsForm.adminNotes}
-                      onChange={(e) => setDetailsForm((p) => ({ ...p, adminNotes: e.target.value }))}
-                      placeholder="Private staff notes (extra requests, verification)..."
-                      className="w-full rounded-xl border border-indigo-200 bg-indigo-50/20 px-3 py-2"
-                    />
-                  </div>
-                </div>
-              </div>
+              )}
 
               {/* Editable Shipping Address */}
-              <div className="space-y-3 rounded-2xl border border-slate-100 bg-white p-4">
-                <p className="font-bold text-slate-900">Edit Customer &amp; Shipping Address</p>
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <div>
-                    <label className="mb-1 block font-medium text-slate-600">Full Name</label>
-                    <input
-                      value={detailsForm.fullName}
-                      onChange={(e) => setDetailsForm((p) => ({ ...p, fullName: e.target.value }))}
-                      className="min-h-[38px] w-full rounded-xl border border-slate-200 px-3 py-1.5"
-                    />
-                  </div>
-                  <div>
-                    <label className="mb-1 block font-medium text-slate-600">Primary Phone</label>
-                    <input
-                      value={detailsForm.phone}
-                      onChange={(e) => setDetailsForm((p) => ({ ...p, phone: e.target.value }))}
-                      className="min-h-[38px] w-full rounded-xl border border-slate-200 px-3 py-1.5 font-mono"
-                    />
-                  </div>
-                  <div>
-                    <label className="mb-1 block font-medium text-indigo-700">
-                      Additional / Backup Phone
-                    </label>
-                    <input
-                      value={detailsForm.additionalPhone}
-                      onChange={(e) =>
-                        setDetailsForm((p) => ({ ...p, additionalPhone: e.target.value }))
-                      }
-                      placeholder="Optional extra number..."
-                      className="min-h-[38px] w-full rounded-xl border border-indigo-200 bg-indigo-50/20 px-3 py-1.5 font-mono"
-                    />
-                  </div>
-                  <div>
-                    <label className="mb-1 block font-medium text-slate-600">Email</label>
-                    <input
-                      type="email"
-                      value={detailsForm.email}
-                      onChange={(e) => setDetailsForm((p) => ({ ...p, email: e.target.value }))}
-                      className="min-h-[38px] w-full rounded-xl border border-slate-200 px-3 py-1.5"
-                    />
-                  </div>
-                  <div>
-                    <label className="mb-1 block font-medium text-slate-600">City</label>
-                    <input
-                      value={detailsForm.city}
-                      onChange={(e) => setDetailsForm((p) => ({ ...p, city: e.target.value }))}
-                      className="min-h-[38px] w-full rounded-xl border border-slate-200 px-3 py-1.5"
-                    />
-                  </div>
-                  <div>
-                    <label className="mb-1 block font-medium text-slate-600">Postal Code</label>
-                    <input
-                      value={detailsForm.postalCode}
-                      onChange={(e) => setDetailsForm((p) => ({ ...p, postalCode: e.target.value }))}
-                      className="min-h-[38px] w-full rounded-xl border border-slate-200 px-3 py-1.5"
-                    />
-                  </div>
-                  <div className="sm:col-span-2">
-                    <label className="mb-1 block font-medium text-slate-600">Street Address</label>
-                    <input
-                      value={detailsForm.street}
-                      onChange={(e) => setDetailsForm((p) => ({ ...p, street: e.target.value }))}
-                      className="min-h-[38px] w-full rounded-xl border border-slate-200 px-3 py-1.5"
-                    />
+              {canEditCustomer && (
+                <div className="space-y-3 rounded-2xl border border-slate-100 bg-white p-4">
+                  <p className="font-bold text-slate-900">Edit Customer &amp; Shipping Address</p>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <div>
+                      <label className="mb-1 block font-medium text-slate-600">Full Name</label>
+                      <input
+                        value={detailsForm.fullName}
+                        onChange={(e) => setDetailsForm((p) => ({ ...p, fullName: e.target.value }))}
+                        className="min-h-[38px] w-full rounded-xl border border-slate-200 px-3 py-1.5"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block font-medium text-slate-600">Primary Phone</label>
+                      <input
+                        value={detailsForm.phone}
+                        onChange={(e) => setDetailsForm((p) => ({ ...p, phone: e.target.value }))}
+                        className="min-h-[38px] w-full rounded-xl border border-slate-200 px-3 py-1.5 font-mono"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block font-medium text-indigo-700">
+                        Additional / Backup Phone
+                      </label>
+                      <input
+                        value={detailsForm.additionalPhone}
+                        onChange={(e) =>
+                          setDetailsForm((p) => ({ ...p, additionalPhone: e.target.value }))
+                        }
+                        placeholder="Optional extra number..."
+                        className="min-h-[38px] w-full rounded-xl border border-indigo-200 bg-indigo-50/20 px-3 py-1.5 font-mono"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block font-medium text-slate-600">Email</label>
+                      <input
+                        type="email"
+                        value={detailsForm.email}
+                        onChange={(e) => setDetailsForm((p) => ({ ...p, email: e.target.value }))}
+                        className="min-h-[38px] w-full rounded-xl border border-slate-200 px-3 py-1.5"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block font-medium text-slate-600">City</label>
+                      <input
+                        value={detailsForm.city}
+                        onChange={(e) => setDetailsForm((p) => ({ ...p, city: e.target.value }))}
+                        className="min-h-[38px] w-full rounded-xl border border-slate-200 px-3 py-1.5"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block font-medium text-slate-600">Postal Code</label>
+                      <input
+                        value={detailsForm.postalCode}
+                        onChange={(e) => setDetailsForm((p) => ({ ...p, postalCode: e.target.value }))}
+                        className="min-h-[38px] w-full rounded-xl border border-slate-200 px-3 py-1.5"
+                      />
+                    </div>
+                    <div className="sm:col-span-2">
+                      <label className="mb-1 block font-medium text-slate-600">Street Address</label>
+                      <input
+                        value={detailsForm.street}
+                        onChange={(e) => setDetailsForm((p) => ({ ...p, street: e.target.value }))}
+                        className="min-h-[38px] w-full rounded-xl border border-slate-200 px-3 py-1.5"
+                      />
+                    </div>
                   </div>
                 </div>
-              </div>
+              )}
 
-              <button
-                type="submit"
-                disabled={savingDetails}
-                className="inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-slate-900 px-5 py-2 font-semibold text-white hover:bg-indigo-600 disabled:opacity-50"
-              >
-                <Save className="h-3.5 w-3.5" />
-                {savingDetails ? 'Saving...' : 'Save Order Details'}
-              </button>
+              {canSaveDetailsForm && (
+                <button
+                  type="submit"
+                  disabled={savingDetails}
+                  className="inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-slate-900 px-5 py-2 font-semibold text-white hover:bg-indigo-600 disabled:opacity-50"
+                >
+                  <Save className="h-3.5 w-3.5" />
+                  {savingDetails ? 'Saving...' : 'Save Order Details'}
+                </button>
+              )}
             </form>
           )}
 

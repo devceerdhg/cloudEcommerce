@@ -16,6 +16,8 @@ import toast from 'react-hot-toast';
 import { adminApi } from '../../api/admin.api';
 import { useDebouncedValue } from '../../hooks/useDebouncedValue';
 import { CustomSelect } from '../../components/common/FormControls';
+import { useAuthStore } from '../../store/authStore';
+import { hasPermission } from '../../utils/permissions';
 
 const CATEGORY_COLORS = {
   order: 'bg-indigo-50 text-indigo-700 border-indigo-200',
@@ -39,6 +41,8 @@ const formatValue = (v) => {
 };
 
 export function AdminActivityLogPage() {
+  const currentUser = useAuthStore((s) => s.user);
+  const canExport = hasPermission(currentUser, 'activity.export');
   const [searchParams, setSearchParams] = useSearchParams();
   const [days, setDays] = useState(30);
   const [search, setSearch] = useState(searchParams.get('q') || '');
@@ -91,6 +95,7 @@ export function AdminActivityLogPage() {
   };
 
   const handleExportCsv = async () => {
+    if (!canExport) return;
     setExporting(true);
     try {
       const blob = await adminApi.exportActivityCsv({
@@ -156,15 +161,17 @@ export function AdminActivityLogPage() {
             Refresh
           </button>
 
-          <button
-            type="button"
-            disabled={exporting}
-            onClick={handleExportCsv}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-600 disabled:opacity-60"
-          >
-            <Download className="h-3.5 w-3.5" />
-            {exporting ? 'Exporting...' : 'Export CSV'}
-          </button>
+          {canExport && (
+            <button
+              type="button"
+              disabled={exporting}
+              onClick={handleExportCsv}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-600 disabled:opacity-60"
+            >
+              <Download className="h-3.5 w-3.5" />
+              {exporting ? 'Exporting...' : 'Export CSV'}
+            </button>
+          )}
         </div>
       </div>
 

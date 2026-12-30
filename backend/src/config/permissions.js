@@ -954,9 +954,9 @@ export const getEffectivePolicies = (user) => {
 };
 
 /**
- * Checks if a user holds a permission key (supports both v2 granular keys AND legacy keys).
- * - If checking a v2 key: passes if user holds it directly OR via an unmigrated legacy key.
- * - If checking a legacy key: passes if user holds the legacy key OR ANY of its mapped v2 keys.
+ * Checks if a user holds a permission key.
+ * - Passes if user holds the key directly (or via grant override) and it is not explicitly denied.
+ * - Also passes if the user still has an unmigrated legacy key that maps to this v2 key.
  */
 export const hasPermission = (user, permission) => {
   if (!user) return false;
@@ -979,12 +979,6 @@ export const hasPermission = (user, permission) => {
   // If caller asked for a v2 key, check if user still has an unmigrated legacy key that grants it
   const legacyParents = V2_TO_LEGACY_MAP.get(permission);
   if (legacyParents && legacyParents.some((lp) => rawPerms.includes(lp) && !denied.includes(lp))) {
-    return true;
-  }
-
-  // If caller asked for a legacy key, check if user holds any mapped v2 key
-  const mappedChildren = LEGACY_PERMISSION_MAP[permission];
-  if (mappedChildren && mappedChildren.some((c) => (rawPerms.includes(c) || granted.includes(c)) && !denied.includes(c))) {
     return true;
   }
 

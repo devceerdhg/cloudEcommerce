@@ -32,6 +32,8 @@ import { formatPrice } from '../../utils/formatPrice';
 import { StatusBadge } from '../../components/admin/StatusBadge';
 import { CustomSelect } from '../../components/common/FormControls';
 import { useConfirm } from '../../components/common/ConfirmDialog';
+import { useAuthStore } from '../../store/authStore';
+import { hasPermission } from '../../utils/permissions';
 import { FunnelCommerceModal } from './components/FunnelCommerceModal';
 import { AiFunnelClonerModal } from './components/AiFunnelClonerModal';
 
@@ -64,6 +66,11 @@ export function AdminFunnelsPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { confirm } = useConfirm();
+  const currentUser = useAuthStore((s) => s.user);
+  const canCreateEdit = hasPermission(currentUser, 'funnels.create_edit');
+  const canAiCloner = hasPermission(currentUser, 'funnels.ai_cloner');
+  const canCommerceConfig = hasPermission(currentUser, 'funnels.commerce_config');
+  const canPublishDelete = hasPermission(currentUser, 'funnels.publish_delete');
 
   const [commerceModalFunnel, setCommerceModalFunnel] = useState(null);
   const [showAiCloner, setShowAiCloner] = useState(false);
@@ -188,20 +195,24 @@ export function AdminFunnelsPage() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setShowAiCloner(true)}
-            className="inline-flex items-center gap-2 rounded-xl border border-[#E8CBD3] bg-[#F9EEF1] px-4 py-2.5 text-xs font-semibold text-[#1F171A] transition hover:border-[#C25972] hover:bg-[#F3E2E7] sm:text-sm"
-          >
-            <SlidersHorizontal className="h-4 w-4 text-[#C25972]" /> AI Clone (URL / Screenshot)
-          </button>
-          <button
-            type="button"
-            onClick={() => handleCreateFromTemplate('organic-honey-pure')}
-            className="inline-flex items-center gap-2 rounded-xl bg-[#1F171A] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[#C25972] sm:text-sm"
-          >
-            <Plus className="h-4 w-4" /> New Funnel
-          </button>
+          {canAiCloner && (
+            <button
+              type="button"
+              onClick={() => setShowAiCloner(true)}
+              className="inline-flex items-center gap-2 rounded-xl border border-[#E8CBD3] bg-[#F9EEF1] px-4 py-2.5 text-xs font-semibold text-[#1F171A] transition hover:border-[#C25972] hover:bg-[#F3E2E7] sm:text-sm"
+            >
+              <SlidersHorizontal className="h-4 w-4 text-[#C25972]" /> AI Clone (URL / Screenshot)
+            </button>
+          )}
+          {canCreateEdit && (
+            <button
+              type="button"
+              onClick={() => handleCreateFromTemplate('organic-honey-pure')}
+              className="inline-flex items-center gap-2 rounded-xl bg-[#1F171A] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[#C25972] sm:text-sm"
+            >
+              <Plus className="h-4 w-4" /> New Funnel
+            </button>
+          )}
         </div>
       </div>
 
@@ -251,6 +262,7 @@ export function AdminFunnelsPage() {
       </div>
 
       {/* Starter Templates */}
+      {canCreateEdit && (
       <div className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -332,6 +344,7 @@ export function AdminFunnelsPage() {
           </div>
         )}
       </div>
+      )}
 
       {/* Filters & Existing Funnels Table */}
       <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
@@ -417,22 +430,28 @@ export function AdminFunnelsPage() {
                           )}
                           <div className="min-w-0">
                             <div className="flex flex-wrap items-center gap-2">
-                              {f.renderMode === 'raw_html' ? (
-                                <button
-                                  type="button"
-                                  onClick={() => navigate(`/admin/funnels/html-editor/${f._id}`)}
-                                  className="truncate text-sm font-semibold text-slate-900 hover:text-[#C25972]"
-                                >
-                                  {f.title}
-                                </button>
+                              {canCreateEdit ? (
+                                f.renderMode === 'raw_html' ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => navigate(`/admin/funnels/html-editor/${f._id}`)}
+                                    className="truncate text-sm font-semibold text-slate-900 hover:text-[#C25972]"
+                                  >
+                                    {f.title}
+                                  </button>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    onClick={() => navigate(`/admin/funnels/builder/${f._id}`)}
+                                    className="truncate text-sm font-semibold text-slate-900 hover:text-[#C25972]"
+                                  >
+                                    {f.title}
+                                  </button>
+                                )
                               ) : (
-                                <button
-                                  type="button"
-                                  onClick={() => navigate(`/admin/funnels/builder/${f._id}`)}
-                                  className="truncate text-sm font-semibold text-slate-900 hover:text-[#C25972]"
-                                >
+                                <span className="truncate text-sm font-semibold text-slate-900">
                                   {f.title}
-                                </button>
+                                </span>
                               )}
                               <StatusBadge status={f.status} />
                               {f.renderMode === 'raw_html' && (
@@ -481,56 +500,62 @@ export function AdminFunnelsPage() {
 
                       <td className="px-5 py-3.5">
                         <div className="flex items-center justify-end gap-1.5">
-                          {f.renderMode === 'raw_html' ? (
+                          {canCreateEdit && (
+                            f.renderMode === 'raw_html' ? (
+                              <button
+                                type="button"
+                                onClick={() => navigate(`/admin/funnels/html-editor/${f._id}`)}
+                                title="Edit in HTML Page Studio"
+                                className="inline-flex h-8 items-center gap-1 rounded-lg bg-[#1F171A] px-3 text-xs font-semibold text-white transition hover:bg-[#C25972]"
+                              >
+                                <Code2 className="h-3.5 w-3.5" /> HTML Editor
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => navigate(`/admin/funnels/builder/${f._id}`)}
+                                title="Design in Visual Page Builder"
+                                className="inline-flex h-8 items-center gap-1 rounded-lg bg-[#1F171A] px-3 text-xs font-semibold text-white transition hover:bg-[#C25972]"
+                              >
+                                <LayoutTemplate className="h-3.5 w-3.5" /> Visual Builder
+                              </button>
+                            )
+                          )}
+
+                          {canCommerceConfig && (
                             <button
                               type="button"
-                              onClick={() => navigate(`/admin/funnels/html-editor/${f._id}`)}
-                              title="Edit in HTML Page Studio"
-                              className="inline-flex h-8 items-center gap-1 rounded-lg bg-[#1F171A] px-3 text-xs font-semibold text-white transition hover:bg-[#C25972]"
+                              onClick={() => setCommerceModalFunnel(f)}
+                              title="Configure Packages, Order Bumps & Shipping"
+                              className={`inline-flex h-8 items-center gap-1 rounded-lg border px-2.5 text-xs font-semibold transition ${
+                                pkgCount === 0
+                                  ? 'border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100'
+                                  : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                              }`}
                             >
-                              <Code2 className="h-3.5 w-3.5" /> HTML Editor
-                            </button>
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={() => navigate(`/admin/funnels/builder/${f._id}`)}
-                              title="Design in Visual Page Builder"
-                              className="inline-flex h-8 items-center gap-1 rounded-lg bg-[#1F171A] px-3 text-xs font-semibold text-white transition hover:bg-[#C25972]"
-                            >
-                              <LayoutTemplate className="h-3.5 w-3.5" /> Visual Builder
+                              <Package className="h-3.5 w-3.5" /> Packages ({pkgCount})
                             </button>
                           )}
 
-                          <button
-                            type="button"
-                            onClick={() => setCommerceModalFunnel(f)}
-                            title="Configure Packages, Order Bumps & Shipping"
-                            className={`inline-flex h-8 items-center gap-1 rounded-lg border px-2.5 text-xs font-semibold transition ${
-                              pkgCount === 0
-                                ? 'border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100'
-                                : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
-                            }`}
-                          >
-                            <Package className="h-3.5 w-3.5" /> Packages ({pkgCount})
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => handleToggleStatus(f)}
-                            title={f.status === 'ACTIVE' ? 'Pause Funnel' : 'Publish Funnel Live'}
-                            className={`inline-flex h-8 items-center gap-1 rounded-lg border px-2.5 text-xs font-semibold transition ${
-                              f.status === 'ACTIVE'
-                                ? 'border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100'
-                                : 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
-                            }`}
-                          >
-                            {f.status === 'ACTIVE' ? (
-                              <Pause className="h-3.5 w-3.5" />
-                            ) : (
-                              <Play className="h-3.5 w-3.5" />
-                            )}
-                            {f.status === 'ACTIVE' ? 'Pause' : 'Live'}
-                          </button>
+                          {canPublishDelete && (
+                            <button
+                              type="button"
+                              onClick={() => handleToggleStatus(f)}
+                              title={f.status === 'ACTIVE' ? 'Pause Funnel' : 'Publish Funnel Live'}
+                              className={`inline-flex h-8 items-center gap-1 rounded-lg border px-2.5 text-xs font-semibold transition ${
+                                f.status === 'ACTIVE'
+                                  ? 'border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100'
+                                  : 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
+                              }`}
+                            >
+                              {f.status === 'ACTIVE' ? (
+                                <Pause className="h-3.5 w-3.5" />
+                              ) : (
+                                <Play className="h-3.5 w-3.5" />
+                              )}
+                              {f.status === 'ACTIVE' ? 'Pause' : 'Live'}
+                            </button>
+                          )}
 
                           <button
                             type="button"
@@ -551,23 +576,27 @@ export function AdminFunnelsPage() {
                             <ExternalLink className="h-3.5 w-3.5" />
                           </a>
 
-                          <button
-                            type="button"
-                            onClick={() => handleDuplicate(f)}
-                            title="Duplicate Funnel & Open in Builder"
-                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-600 transition hover:bg-slate-50 hover:text-slate-900"
-                          >
-                            <CopyPlus className="h-3.5 w-3.5" />
-                          </button>
+                          {canCreateEdit && (
+                            <button
+                              type="button"
+                              onClick={() => handleDuplicate(f)}
+                              title="Duplicate Funnel & Open in Builder"
+                              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-600 transition hover:bg-slate-50 hover:text-slate-900"
+                            >
+                              <CopyPlus className="h-3.5 w-3.5" />
+                            </button>
+                          )}
 
-                          <button
-                            type="button"
-                            onClick={() => handleDelete(f)}
-                            title="Delete Funnel"
-                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-rose-200 text-rose-600 transition hover:bg-rose-50"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
+                          {canPublishDelete && (
+                            <button
+                              type="button"
+                              onClick={() => handleDelete(f)}
+                              title="Delete Funnel"
+                              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-rose-200 text-rose-600 transition hover:bg-rose-50"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -581,7 +610,7 @@ export function AdminFunnelsPage() {
 
       {/* Unified Packages, Order Bumps & Checkout Modal */}
       <FunnelCommerceModal
-        open={Boolean(commerceModalFunnel)}
+        open={Boolean(commerceModalFunnel) && (canCommerceConfig || canCreateEdit)}
         onClose={() => setCommerceModalFunnel(null)}
         initialFunnel={commerceModalFunnel}
         onSaved={() => {
@@ -589,13 +618,13 @@ export function AdminFunnelsPage() {
         }}
         onOpenBuilder={(saved) => {
           setCommerceModalFunnel(null);
-          if (saved?._id) {
+          if (saved?._id && canCreateEdit) {
             navigate(`/admin/funnels/builder/${saved._id}`);
           }
         }}
       />
       <AiFunnelClonerModal
-        open={showAiCloner}
+        open={showAiCloner && canAiCloner}
         onClose={() => setShowAiCloner(false)}
         onCreateFunnel={(created, warnings) => {
           setShowAiCloner(false);

@@ -17,6 +17,17 @@ import {
   formatDate,
   formatTime,
 } from '../../utils/formatDate';
+import { useAuthStore } from '../../store/authStore';
+import { hasAnyPermission, hasPermission } from '../../utils/permissions';
+
+const SETTINGS_TABS = [
+  { id: 'general', label: 'General & Brand', icon: Save, perm: 'settings.general' },
+  { id: 'statuses', label: 'Order Statuses', icon: Tag, perm: 'settings.checkout' },
+  { id: 'checkout', label: 'Checkout Fields', icon: ShieldCheck, perm: 'settings.checkout' },
+  { id: 'seo', label: 'Site SEO & Meta', icon: Globe, perm: 'settings.seo' },
+  { id: 'theme', label: 'Admin Theme', icon: Palette, perm: 'settings.admin_theme' },
+  { id: 'cache', label: 'Cache & Reset', icon: RefreshCw, anyPerm: ['system.cache_clear', 'system.backup_updates'] },
+];
 
 const CUSTOM_FIELD_TYPES = [
   { value: 'text', label: 'Text' },
@@ -27,6 +38,14 @@ const CUSTOM_FIELD_TYPES = [
 ];
 
 export function AdminSettingsPage() {
+  const user = useAuthStore((s) => s.user);
+  const canClearCache = hasPermission(user, 'system.cache_clear');
+  const canResetStoreDb = hasPermission(user, 'system.backup_updates');
+  const visibleTabs = SETTINGS_TABS.filter((tab) =>
+    tab.perm ? hasPermission(user, tab.perm) : hasAnyPermission(user, tab.anyPerm || [])
+  );
+  const visibleTabIds = visibleTabs.map((t) => t.id);
+
   const { confirm } = useConfirm();
   const {
     generalSettings,
@@ -55,7 +74,7 @@ export function AdminSettingsPage() {
     required: false,
   });
   const [form, setForm] = useState(generalSettings);
-  const [activeTab, setActiveTab] = useUrlTab(['general', 'statuses', 'checkout', 'seo', 'theme', 'cache'], 'general');
+  const [activeTab, setActiveTab] = useUrlTab(visibleTabIds, visibleTabIds[0] || 'general');
   const queryClient = useQueryClient();
   const [clearingCache, setClearingCache] = useState(false);
   const [uploadingField, setUploadingField] = useState('');
@@ -134,14 +153,7 @@ export function AdminSettingsPage() {
         </div>
 
         <div className="flex flex-wrap gap-1.5">
-          {[
-            { id: 'general', label: 'General & Brand', icon: Save },
-            { id: 'statuses', label: 'Order Statuses', icon: Tag },
-            { id: 'checkout', label: 'Checkout Fields', icon: ShieldCheck },
-            { id: 'seo', label: 'Site SEO & Meta', icon: Globe },
-            { id: 'theme', label: 'Admin Theme', icon: Palette },
-            { id: 'cache', label: 'Cache & Reset', icon: RefreshCw },
-          ].map((tab) => {
+          {visibleTabs.map((tab) => {
             const Icon = tab.icon;
             const active = activeTab === tab.id;
             return (
@@ -164,11 +176,11 @@ export function AdminSettingsPage() {
         </div>
       </div>
 
-      {activeTab === 'theme' && <AdminThemeCustomizer />}
+      {visibleTabIds.includes('theme') && activeTab === 'theme' && <AdminThemeCustomizer />}
 
-      {activeTab === 'statuses' && <OrderStatusesManager />}
+      {visibleTabIds.includes('statuses') && activeTab === 'statuses' && <OrderStatusesManager />}
 
-      {activeTab === 'general' && (
+      {visibleTabIds.includes('general') && activeTab === 'general' && (
       <form onSubmit={handleSave} className="space-y-6 rounded-2xl border border-slate-200 bg-white p-6 text-xs sm:p-8">
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
@@ -425,7 +437,7 @@ export function AdminSettingsPage() {
       </form>
       )}
 
-      {activeTab === 'seo' && (
+      {visibleTabIds.includes('seo') && activeTab === 'seo' && (
       <form onSubmit={handleSave} className="space-y-6 rounded-2xl border border-slate-200 bg-white p-6 text-xs sm:p-8">
         <div>
           <h2 className="text-base font-bold text-slate-900">Main Website SEO &amp; Social Meta</h2>
@@ -581,7 +593,7 @@ export function AdminSettingsPage() {
       )}
 
       {/* Checkout & Shipping Details Customization */}
-      {activeTab === 'checkout' && (
+      {visibleTabIds.includes('checkout') && activeTab === 'checkout' && (
       <div className="space-y-6 rounded-2xl border border-slate-200 bg-white p-6 text-xs">
         <div className="flex items-center gap-2.5 border-b border-slate-100 pb-4">
           <ShieldCheck className="h-5 w-5 text-indigo-600" />
@@ -881,7 +893,7 @@ export function AdminSettingsPage() {
       )}
 
       {/* Cache & Storage Management */}
-      {activeTab === 'cache' && (
+      {visibleTabIds.includes('cache') && activeTab === 'cache' && (
       <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6 text-xs">
         <div className="flex items-center gap-2.5 border-b border-slate-100 pb-4">
           <RefreshCw className="h-5 w-5 text-indigo-600" />
@@ -894,24 +906,28 @@ export function AdminSettingsPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          <button
-            type="button"
-            disabled={clearingCache}
-            onClick={handleClearApiCache}
-            className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-indigo-600 disabled:opacity-50"
-          >
-            <RefreshCw className={`h-3.5 w-3.5 ${clearingCache ? 'animate-spin' : ''}`} />
-            {clearingCache ? 'Clearing...' : 'Clear API & Browser Cache'}
-          </button>
+          {canClearCache && (
+            <button
+              type="button"
+              disabled={clearingCache}
+              onClick={handleClearApiCache}
+              className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-indigo-600 disabled:opacity-50"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${clearingCache ? 'animate-spin' : ''}`} />
+              {clearingCache ? 'Clearing...' : 'Clear API & Browser Cache'}
+            </button>
+          )}
 
-          <button
-            type="button"
-            onClick={handleResetLocalCache}
-            className="inline-flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-semibold text-rose-700 transition hover:bg-rose-100"
-          >
-            <Trash2 className="h-3.5 w-3.5" />
-            Reset DB Store Settings
-          </button>
+          {canResetStoreDb && (
+            <button
+              type="button"
+              onClick={handleResetLocalCache}
+              className="inline-flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-semibold text-rose-700 transition hover:bg-rose-100"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              Reset DB Store Settings
+            </button>
+          )}
         </div>
       </div>
       )}

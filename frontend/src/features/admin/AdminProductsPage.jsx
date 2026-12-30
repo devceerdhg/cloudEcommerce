@@ -27,6 +27,8 @@ import { DEFAULT_PRODUCT_IMAGE } from '../../utils/defaultImages';
 import { CustomSelect } from '../../components/common/FormControls';
 import { CategoryTreePicker } from '../../components/common/CategoryTreePicker';
 import { useConfirm } from '../../components/common/ConfirmDialog';
+import { useAuthStore } from '../../store/authStore';
+import { hasPermission } from '../../utils/permissions';
 import { ProductStudioDrawer } from './components/ProductStudioDrawer';
 import { ProductBulkEditPanel } from './components/ProductBulkEditPanel';
 import {
@@ -56,6 +58,19 @@ const SORT_OPTIONS = [
 export function AdminProductsPage() {
   const queryClient = useQueryClient();
   const { confirm } = useConfirm();
+  const currentUser = useAuthStore((s) => s.user);
+
+  const canCreate = hasPermission(currentUser, 'products.create');
+  const canEditContent = hasPermission(currentUser, 'products.edit_content');
+  const canEditPricing = hasPermission(currentUser, 'products.edit_pricing');
+  const canEditCost = hasPermission(currentUser, 'products.edit_cost');
+  const canPublishToggle = hasPermission(currentUser, 'products.publish_toggle');
+  const canDelete = hasPermission(currentUser, 'products.delete');
+  const canBulkImportExport = hasPermission(currentUser, 'products.bulk_import_export');
+  const canAdjustStock = hasPermission(currentUser, 'inventory.adjust_stock');
+  const canEditAny =
+    canEditContent || canEditPricing || canEditCost || canPublishToggle || canAdjustStock;
+  const canBulkAny = canEditContent || canEditPricing || canPublishToggle || canDelete;
   const [search, setSearch] = useState('');
   const debouncedSearch = useDebouncedValue(search, 300);
   const [stockFilter, setStockFilter] = useState('');
@@ -253,6 +268,8 @@ export function AdminProductsPage() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!editingId && !canCreate) return;
+    if (editingId && !canEditAny) return;
     const chosenCategories =
       Array.isArray(form.categories) && form.categories.length > 0
         ? form.categories
@@ -284,8 +301,12 @@ export function AdminProductsPage() {
           form.discountPrice === '' || form.discountPrice === null
             ? null
             : Number(form.discountPrice),
-        costPrice:
-          form.costPrice === '' || form.costPrice === null ? null : Number(form.costPrice),
+        ...((!editingId || canEditCost)
+          ? {
+              costPrice:
+                form.costPrice === '' || form.costPrice === null ? null : Number(form.costPrice),
+            }
+          : {}),
         totalStock: Number(form.totalStock || 0),
         lowStockThreshold: Number(form.lowStockThreshold ?? 5),
         allowBackorder: Boolean(form.allowBackorder),
@@ -458,26 +479,32 @@ export function AdminProductsPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={handleExportCsv}
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
-          >
-            <Download className="h-3.5 w-3.5" /> CSV
-          </button>
-          <Link
-            to="/admin/wp-sync"
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
-          >
-            <CloudDownload className="h-3.5 w-3.5 text-indigo-600" /> WP Sync
-          </Link>
-          <button
-            type="button"
-            onClick={openCreate}
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white transition hover:bg-indigo-600"
-          >
-            <Plus className="h-3.5 w-3.5" /> Add Product
-          </button>
+          {canBulkImportExport && (
+            <button
+              type="button"
+              onClick={handleExportCsv}
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+            >
+              <Download className="h-3.5 w-3.5" /> CSV
+            </button>
+          )}
+          {canBulkImportExport && (
+            <Link
+              to="/admin/wp-sync"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+            >
+              <CloudDownload className="h-3.5 w-3.5 text-indigo-600" /> WP Sync
+            </Link>
+          )}
+          {canCreate && (
+            <button
+              type="button"
+              onClick={openCreate}
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white transition hover:bg-indigo-600"
+            >
+              <Plus className="h-3.5 w-3.5" /> Add Product
+            </button>
+          )}
         </div>
       </div>
 
@@ -643,7 +670,7 @@ export function AdminProductsPage() {
       </div>
 
       {/* Bulk Action Bar */}
-      {selectedIds.length > 0 && (
+      {canBulkAny && selectedIds.length > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-indigo-200 bg-indigo-50 p-3.5">
           <div className="flex items-center gap-2 text-xs font-bold text-indigo-950">
             <span>{selectedIds.length} product(s) selected</span>
@@ -657,76 +684,86 @@ export function AdminProductsPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              disabled={bulkBusy}
-              onClick={() => setBulkEditOpen((o) => !o)}
-              className={`min-h-[36px] rounded-lg px-3.5 py-1.5 text-xs font-bold shadow-sm transition ${
-                bulkEditOpen
-                  ? 'bg-indigo-700 text-white'
-                  : 'bg-indigo-600 text-white hover:bg-indigo-700'
-              }`}
-            >
-              {bulkEditOpen ? 'Hide Bulk Edit' : 'Bulk Edit'}
-            </button>
-            <button
-              type="button"
-              disabled={bulkBusy}
-              onClick={() => handleBulkAction('activate')}
-              className="min-h-[36px] rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-emerald-700 shadow-sm hover:bg-emerald-50"
-            >
-              Publish
-            </button>
-            <button
-              type="button"
-              disabled={bulkBusy}
-              onClick={() => handleBulkAction('deactivate')}
-              className="min-h-[36px] rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-sm hover:bg-slate-100"
-            >
-              Draft
-            </button>
-            <button
-              type="button"
-              disabled={bulkBusy}
-              onClick={() => handleBulkAction('feature')}
-              className="min-h-[36px] rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-indigo-700 shadow-sm hover:bg-indigo-100"
-            >
-              Feature
-            </button>
-            <div className="flex items-center gap-1.5">
-              <CategoryTreePicker
-                categories={categories}
-                value={bulkCategoryId}
-                onChange={setBulkCategoryId}
-                multiple={false}
-                allowNoneOption
-                noneLabel="Move category..."
-                placeholder="Move category..."
-                className="min-w-[180px]"
-              />
+            {(canEditContent || canEditPricing) && (
               <button
                 type="button"
-                disabled={bulkBusy || !bulkCategoryId}
-                onClick={() => handleBulkAction('set_category')}
-                className="min-h-[36px] rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-40"
+                disabled={bulkBusy}
+                onClick={() => setBulkEditOpen((o) => !o)}
+                className={`min-h-[36px] rounded-lg px-3.5 py-1.5 text-xs font-bold shadow-sm transition ${
+                  bulkEditOpen
+                    ? 'bg-indigo-700 text-white'
+                    : 'bg-indigo-600 text-white hover:bg-indigo-700'
+                }`}
               >
-                Move
+                {bulkEditOpen ? 'Hide Bulk Edit' : 'Bulk Edit'}
               </button>
-            </div>
-            <button
-              type="button"
-              disabled={bulkBusy}
-              onClick={() => handleBulkAction('delete')}
-              className="min-h-[36px] rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-700"
-            >
-              Delete
-            </button>
+            )}
+            {canPublishToggle && (
+              <>
+                <button
+                  type="button"
+                  disabled={bulkBusy}
+                  onClick={() => handleBulkAction('activate')}
+                  className="min-h-[36px] rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-emerald-700 shadow-sm hover:bg-emerald-50"
+                >
+                  Publish
+                </button>
+                <button
+                  type="button"
+                  disabled={bulkBusy}
+                  onClick={() => handleBulkAction('deactivate')}
+                  className="min-h-[36px] rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-sm hover:bg-slate-100"
+                >
+                  Draft
+                </button>
+                <button
+                  type="button"
+                  disabled={bulkBusy}
+                  onClick={() => handleBulkAction('feature')}
+                  className="min-h-[36px] rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-indigo-700 shadow-sm hover:bg-indigo-100"
+                >
+                  Feature
+                </button>
+              </>
+            )}
+            {canEditContent && (
+              <div className="flex items-center gap-1.5">
+                <CategoryTreePicker
+                  categories={categories}
+                  value={bulkCategoryId}
+                  onChange={setBulkCategoryId}
+                  multiple={false}
+                  allowNoneOption
+                  noneLabel="Move category..."
+                  placeholder="Move category..."
+                  className="min-w-[180px]"
+                />
+                <button
+                  type="button"
+                  disabled={bulkBusy || !bulkCategoryId}
+                  onClick={() => handleBulkAction('set_category')}
+                  className="min-h-[36px] rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-40"
+                >
+                  Move
+                </button>
+              </div>
+            )}
+            {canDelete && (
+              <button
+                type="button"
+                disabled={bulkBusy}
+                onClick={() => handleBulkAction('delete')}
+                className="min-h-[36px] rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-700"
+              >
+                Delete
+              </button>
+            )}
           </div>
         </div>
       )}
 
       {/* WooCommerce-Style Bulk Edit Panel */}
-      {selectedIds.length > 0 && bulkEditOpen && (
+      {(canEditContent || canEditPricing) && selectedIds.length > 0 && bulkEditOpen && (
         <ProductBulkEditPanel
           selectedProducts={products.filter((p) => selectedIds.includes(p._id))}
           selectedIds={selectedIds}
@@ -800,23 +837,26 @@ export function AdminProductsPage() {
                         className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
                       />
 
-                      <button
-                        type="button"
-                        onClick={() => toggleSelect(prod._id)}
-                        aria-label={`Select ${prod.title}`}
-                        className="absolute left-2 top-2 flex h-7 w-7 items-center justify-center rounded-lg bg-white/90 shadow-sm backdrop-blur-sm transition hover:bg-white"
-                      >
-                        {isSelected ? (
-                          <CheckSquare className="h-4 w-4 text-indigo-600" />
-                        ) : (
-                          <Square className="h-4 w-4 text-slate-500" />
-                        )}
-                      </button>
+                      {canBulkAny && (
+                        <button
+                          type="button"
+                          onClick={() => toggleSelect(prod._id)}
+                          aria-label={`Select ${prod.title}`}
+                          className="absolute left-2 top-2 flex h-7 w-7 items-center justify-center rounded-lg bg-white/90 shadow-sm backdrop-blur-sm transition hover:bg-white"
+                        >
+                          {isSelected ? (
+                            <CheckSquare className="h-4 w-4 text-indigo-600" />
+                          ) : (
+                            <Square className="h-4 w-4 text-slate-500" />
+                          )}
+                        </button>
+                      )}
 
                       <button
                         type="button"
-                        onClick={() => handleQuickToggle(prod, 'isActive')}
-                        className={`absolute right-2 top-2 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase shadow-sm backdrop-blur-sm transition ${
+                        disabled={!canPublishToggle}
+                        onClick={() => canPublishToggle && handleQuickToggle(prod, 'isActive')}
+                        className={`absolute right-2 top-2 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase shadow-sm backdrop-blur-sm transition disabled:cursor-default ${
                           prod.isActive
                             ? 'bg-emerald-600/90 text-white hover:bg-emerald-700'
                             : 'bg-slate-900/75 text-white hover:bg-slate-900'
@@ -870,10 +910,11 @@ export function AdminProductsPage() {
                       <div className="mt-auto flex items-center justify-between gap-1 border-t border-slate-100 pt-2.5">
                         <button
                           type="button"
-                          onClick={() => handleQuickToggle(prod, 'isFeatured')}
+                          disabled={!canPublishToggle}
+                          onClick={() => canPublishToggle && handleQuickToggle(prod, 'isFeatured')}
                           title={prod.isFeatured ? 'Unfeature' : 'Mark Featured'}
                           aria-label={prod.isFeatured ? 'Unfeature' : 'Mark Featured'}
-                          className={`flex h-7 w-7 items-center justify-center rounded-lg transition sm:h-8 sm:w-8 ${
+                          className={`flex h-7 w-7 items-center justify-center rounded-lg transition disabled:cursor-default sm:h-8 sm:w-8 ${
                             prod.isFeatured
                               ? 'bg-amber-50 text-amber-500'
                               : 'text-slate-400 hover:bg-slate-100 hover:text-amber-500'
@@ -893,30 +934,36 @@ export function AdminProductsPage() {
                           >
                             <ExternalLink className="h-3.5 w-3.5" />
                           </Link>
-                          <button
-                            type="button"
-                            onClick={() => handleDuplicate(prod)}
-                            className="hidden h-7 w-7 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 sm:flex sm:h-8 sm:w-8"
-                            title="Duplicate as draft"
-                          >
-                            <Copy className="h-3.5 w-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => openEdit(prod)}
-                            className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 sm:h-8 sm:w-8"
-                            title="Edit product"
-                          >
-                            <Pencil className="h-3.5 w-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleDelete(prod)}
-                            className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-500 transition hover:bg-rose-50 hover:text-rose-600 sm:h-8 sm:w-8"
-                            title="Delete product"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
+                          {canCreate && (
+                            <button
+                              type="button"
+                              onClick={() => handleDuplicate(prod)}
+                              className="hidden h-7 w-7 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 sm:flex sm:h-8 sm:w-8"
+                              title="Duplicate as draft"
+                            >
+                              <Copy className="h-3.5 w-3.5" />
+                            </button>
+                          )}
+                          {canEditAny && (
+                            <button
+                              type="button"
+                              onClick={() => openEdit(prod)}
+                              className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 sm:h-8 sm:w-8"
+                              title="Edit product"
+                            >
+                              <Pencil className="h-3.5 w-3.5" />
+                            </button>
+                          )}
+                          {canDelete && (
+                            <button
+                              type="button"
+                              onClick={() => handleDelete(prod)}
+                              className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-500 transition hover:bg-rose-50 hover:text-rose-600 sm:h-8 sm:w-8"
+                              title="Delete product"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          )}
                         </div>
                       </div>
                     </div>
@@ -1022,8 +1069,9 @@ export function AdminProductsPage() {
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
-                      onClick={() => handleQuickToggle(prod, 'isActive')}
-                      className={`min-h-[38px] rounded-full px-3 py-1 text-[11px] font-bold uppercase ${
+                      disabled={!canPublishToggle}
+                      onClick={() => canPublishToggle && handleQuickToggle(prod, 'isActive')}
+                      className={`min-h-[38px] rounded-full px-3 py-1 text-[11px] font-bold uppercase disabled:cursor-default ${
                         prod.isActive
                           ? 'bg-emerald-100 text-emerald-800'
                           : 'bg-slate-100 text-slate-600'
@@ -1033,8 +1081,9 @@ export function AdminProductsPage() {
                     </button>
                     <button
                       type="button"
-                      onClick={() => handleQuickToggle(prod, 'isFeatured')}
-                      className={`inline-flex min-h-[38px] items-center gap-1 rounded-full px-3 py-1 text-[11px] font-semibold ${
+                      disabled={!canPublishToggle}
+                      onClick={() => canPublishToggle && handleQuickToggle(prod, 'isFeatured')}
+                      className={`inline-flex min-h-[38px] items-center gap-1 rounded-full px-3 py-1 text-[11px] font-semibold disabled:cursor-default ${
                         prod.isFeatured
                           ? 'bg-amber-100 text-amber-800'
                           : 'bg-slate-100 text-slate-500'
@@ -1056,30 +1105,36 @@ export function AdminProductsPage() {
                     >
                       <ExternalLink className="h-4 w-4" />
                     </Link>
-                    <button
-                      type="button"
-                      onClick={() => handleDuplicate(prod)}
-                      className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 text-slate-600"
-                      title="Duplicate product"
-                    >
-                      <Copy className="h-4 w-4" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => openEdit(prod)}
-                      className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 text-slate-700"
-                      title="Edit product"
-                    >
-                      <Pencil className="h-4 w-4" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleDelete(prod)}
-                      className="flex h-10 w-10 items-center justify-center rounded-xl border border-rose-200 text-rose-600"
-                      title="Delete product"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
+                    {canCreate && (
+                      <button
+                        type="button"
+                        onClick={() => handleDuplicate(prod)}
+                        className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 text-slate-600"
+                        title="Duplicate product"
+                      >
+                        <Copy className="h-4 w-4" />
+                      </button>
+                    )}
+                    {canEditAny && (
+                      <button
+                        type="button"
+                        onClick={() => openEdit(prod)}
+                        className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 text-slate-700"
+                        title="Edit product"
+                      >
+                        <Pencil className="h-4 w-4" />
+                      </button>
+                    )}
+                    {canDelete && (
+                      <button
+                        type="button"
+                        onClick={() => handleDelete(prod)}
+                        className="flex h-10 w-10 items-center justify-center rounded-xl border border-rose-200 text-rose-600"
+                        title="Delete product"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    )}
                   </div>
                 </div>
               </div>
@@ -1203,8 +1258,9 @@ export function AdminProductsPage() {
                         <div className="flex items-center gap-1.5">
                           <button
                             type="button"
-                            onClick={() => handleQuickToggle(prod, 'isActive')}
-                            className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase transition ${
+                            disabled={!canPublishToggle}
+                            onClick={() => canPublishToggle && handleQuickToggle(prod, 'isActive')}
+                            className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase transition disabled:cursor-default ${
                               prod.isActive
                                 ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200'
                                 : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
@@ -1214,9 +1270,10 @@ export function AdminProductsPage() {
                           </button>
                           <button
                             type="button"
-                            onClick={() => handleQuickToggle(prod, 'isFeatured')}
+                            disabled={!canPublishToggle}
+                            onClick={() => canPublishToggle && handleQuickToggle(prod, 'isFeatured')}
                             title={prod.isFeatured ? 'Unfeature' : 'Mark Featured'}
-                            className="rounded-md p-1 hover:bg-amber-50"
+                            className="rounded-md p-1 hover:bg-amber-50 disabled:cursor-default"
                           >
                             <Star
                               className={`h-3.5 w-3.5 ${
@@ -1238,30 +1295,36 @@ export function AdminProductsPage() {
                           >
                             <ExternalLink className="h-3.5 w-3.5" />
                           </Link>
-                          <button
-                            type="button"
-                            onClick={() => handleDuplicate(prod)}
-                            className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900"
-                            title="Duplicate as draft"
-                          >
-                            <Copy className="h-3.5 w-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => openEdit(prod)}
-                            className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900"
-                            title="Edit product"
-                          >
-                            <Pencil className="h-3.5 w-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleDelete(prod)}
-                            className="rounded-md p-1.5 text-slate-500 hover:bg-rose-50 hover:text-rose-600"
-                            title="Delete product"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
+                          {canCreate && (
+                            <button
+                              type="button"
+                              onClick={() => handleDuplicate(prod)}
+                              className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+                              title="Duplicate as draft"
+                            >
+                              <Copy className="h-3.5 w-3.5" />
+                            </button>
+                          )}
+                          {canEditAny && (
+                            <button
+                              type="button"
+                              onClick={() => openEdit(prod)}
+                              className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+                              title="Edit product"
+                            >
+                              <Pencil className="h-3.5 w-3.5" />
+                            </button>
+                          )}
+                          {canDelete && (
+                            <button
+                              type="button"
+                              onClick={() => handleDelete(prod)}
+                              className="rounded-md p-1.5 text-slate-500 hover:bg-rose-50 hover:text-rose-600"
+                              title="Delete product"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          )}
                         </div>
                       </td>
                     </tr>
