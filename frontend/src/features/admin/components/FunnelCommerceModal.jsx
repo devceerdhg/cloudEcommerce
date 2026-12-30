@@ -580,6 +580,29 @@ export function FunnelCommerceModal({
                 </div>
               </div>
 
+              {/* Multi-Select Mode Toggle */}
+              <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-[#E6DCDF] bg-white p-3.5 transition hover:border-[#C25972]/50">
+                <input
+                  type="checkbox"
+                  checked={form.checkout?.allowMultiSelect !== false}
+                  onChange={(e) =>
+                    setForm((p) => ({
+                      ...p,
+                      checkout: { ...p.checkout, allowMultiSelect: e.target.checked },
+                    }))
+                  }
+                  className="mt-0.5 h-4 w-4 accent-[#C25972]"
+                />
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs font-bold text-[#1F171A]">
+                    Allow customers to select multiple products/packages at once
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-[#6B5B61]">
+                    When enabled, customers can check multiple items and set quantities for each. Uncheck for single-choice radio selection.
+                  </p>
+                </div>
+              </label>
+
               {/* Packages List */}
               <div className="space-y-3">
                 <div className="flex items-center justify-between">

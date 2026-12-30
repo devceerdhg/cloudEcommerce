@@ -69,6 +69,7 @@ const checkoutSchema = z
     allowCod: z.boolean().optional(),
     allowSslcommerz: z.boolean().optional(),
     allowCoupon: z.boolean().optional(),
+    allowMultiSelect: z.boolean().optional(),
     showEmailField: z.boolean().optional(),
     showNotesField: z.boolean().optional(),
     whatsappNumber: z.string().trim().optional(),
@@ -155,10 +156,21 @@ export const updateFunnelStatusSchema = z.object({
 });
 
 export const createFunnelOrderSchema = z.object({
-  body: z.object({
-    packageId: z.string().trim().min(1, 'Please select a package'),
-    packageQuantity: z.coerce.number().int().min(1).max(20).optional().default(1),
-    bumpIds: z.array(z.string().trim()).optional().default([]),
+  body: z
+    .object({
+      packageId: z.string().trim().min(1).optional(),
+      packageQuantity: z.coerce.number().int().min(1).max(20).optional().default(1),
+      selectedPackages: z
+        .array(
+          z.object({
+            packageId: z.string().trim().min(1),
+            quantity: z.coerce.number().int().min(1).max(20).optional().default(1),
+          })
+        )
+        .min(1)
+        .max(30)
+        .optional(),
+      bumpIds: z.array(z.string().trim()).optional().default([]),
     shippingAddress: z.object({
       fullName: z.string().trim().min(2, 'Full name is required'),
       phone: z
@@ -218,5 +230,11 @@ export const createFunnelOrderSchema = z.object({
       .optional(),
     checkoutSessionId: z.string().trim().max(120).optional(),
     recoveryToken: z.string().trim().max(120).optional(),
-  }),
+  })
+    .refine(
+      (b) =>
+        Boolean(b.packageId) ||
+        (Array.isArray(b.selectedPackages) && b.selectedPackages.length > 0),
+      { message: 'Please select at least one package', path: ['packageId'] }
+    ),
 });

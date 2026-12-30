@@ -164,6 +164,7 @@ const funnelSchema = new mongoose.Schema(
       allowCod: { type: Boolean, default: true },
       allowSslcommerz: { type: Boolean, default: true },
       allowCoupon: { type: Boolean, default: true },
+      allowMultiSelect: { type: Boolean, default: true },
       showEmailField: { type: Boolean, default: false },
       showNotesField: { type: Boolean, default: true },
       whatsappNumber: { type: String, trim: true, default: '' },

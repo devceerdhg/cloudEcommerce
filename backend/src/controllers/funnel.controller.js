@@ -103,6 +103,7 @@ export const placeFunnelOrder = asyncHandler(async (req, res) => {
   const {
     packageId,
     packageQuantity = 1,
+    selectedPackages = null,
     bumpIds = [],
     shippingAddress,
     shippingZone: rawShippingZone,
@@ -117,9 +118,37 @@ export const placeFunnelOrder = asyncHandler(async (req, res) => {
     throw new ApiError(404, 'This offer page is no longer active');
   }
 
-  const selectedPackage = (funnel.packages || []).find((p) => p.id === packageId);
-  if (!selectedPackage || !Array.isArray(selectedPackage.items) || selectedPackage.items.length === 0) {
-    throw new ApiError(400, 'Selected package is invalid or has no products configured');
+  // Normalize single or multi-package selection (merge duplicate packageIds)
+  const rawSelections =
+    Array.isArray(selectedPackages) && selectedPackages.length > 0
+      ? selectedPackages
+      : [{ packageId, quantity: packageQuantity }];
+  const selectionMap = new Map();
+  for (const sel of rawSelections) {
+    const id = String(sel?.packageId || '').trim();
+    if (!id) continue;
+    const qty = Math.max(1, Math.min(20, Number(sel?.quantity || 1)));
+    selectionMap.set(id, Math.min(20, (selectionMap.get(id) || 0) + qty));
+  }
+  const normalizedSelections = Array.from(selectionMap.entries()).map(([id, quantity]) => ({
+    packageId: id,
+    quantity,
+  }));
+
+  if (normalizedSelections.length === 0) {
+    throw new ApiError(400, 'Please select at least one package');
+  }
+  if (funnel.checkout?.allowMultiSelect === false && normalizedSelections.length > 1) {
+    throw new ApiError(400, 'Only one package can be selected for this offer');
+  }
+
+  const resolvedPackages = [];
+  for (const sel of normalizedSelections) {
+    const pkg = (funnel.packages || []).find((p) => p.id === sel.packageId);
+    if (!pkg || !Array.isArray(pkg.items) || pkg.items.length === 0) {
+      throw new ApiError(400, 'Selected package is invalid or has no products configured');
+    }
+    resolvedPackages.push({ pkg, quantity: sel.quantity });
   }
 
   if (paymentMethod === 'COD' && funnel.checkout?.allowCod === false) {
@@ -136,7 +165,7 @@ export const placeFunnelOrder = asyncHandler(async (req, res) => {
 
   // Fetch all referenced products from database authoritatively
   const productIdsNeeded = [
-    ...selectedPackage.items.map((it) => String(it.productId)),
+    ...resolvedPackages.flatMap((rp) => rp.pkg.items.map((it) => String(it.productId))),
     ...selectedBumps.map((b) => String(b.productId)),
   ];
   const dbProducts = await Product.find({
@@ -145,80 +174,81 @@ export const placeFunnelOrder = asyncHandler(async (req, res) => {
   });
   const productMap = new Map(dbProducts.map((p) => [String(p._id), p]));
 
-  // Resolve package items & their catalog regular value
-  const resolvedPkgEntries = [];
-  let catalogPkgTotal = 0;
+  // Resolve each selected package and distribute its offer price proportionally across its items
+  const orderItems = [];
+  for (const { pkg, quantity: pkgQty } of resolvedPackages) {
+    const resolvedPkgEntries = [];
+    let catalogPkgTotal = 0;
 
-  for (const pkgItem of selectedPackage.items) {
-    const product = productMap.get(String(pkgItem.productId));
-    if (!product) {
-      throw new ApiError(400, 'One or more products in this package are no longer available');
+    for (const pkgItem of pkg.items) {
+      const product = productMap.get(String(pkgItem.productId));
+      if (!product) {
+        throw new ApiError(400, 'One or more products in this package are no longer available');
+      }
+      const variant = pkgItem.variantId
+        ? product.variants?.find((v) => String(v._id) === String(pkgItem.variantId))
+        : null;
+      if (pkgItem.variantId && !variant) {
+        throw new ApiError(400, `Selected variant for "${product.title}" is unavailable`);
+      }
+
+      const catalogUnitPrice = Math.max(
+        1,
+        Number(variant?.priceOverride ?? product.discountPrice ?? product.basePrice ?? 1)
+      );
+      const totalQty = Number(pkgItem.quantity || 1) * Number(pkgQty || 1);
+      const catalogLine = catalogUnitPrice * totalQty;
+      catalogPkgTotal += catalogLine;
+
+      resolvedPkgEntries.push({
+        product,
+        variant,
+        quantity: totalQty,
+        catalogUnitPrice,
+        catalogLine,
+      });
     }
-    const variant = pkgItem.variantId
-      ? product.variants?.find((v) => String(v._id) === String(pkgItem.variantId))
-      : null;
-    if (pkgItem.variantId && !variant) {
-      throw new ApiError(400, `Selected variant for "${product.title}" is unavailable`);
-    }
 
-    const catalogUnitPrice = Math.max(
-      1,
-      Number(variant?.priceOverride ?? product.discountPrice ?? product.basePrice ?? 1)
-    );
-    const totalQty = Number(pkgItem.quantity || 1) * Number(packageQuantity || 1);
-    const catalogLine = catalogUnitPrice * totalQty;
-    catalogPkgTotal += catalogLine;
+    // Authoritative package price per pack * pkgQty
+    const singlePackOffer =
+      Number(pkg.offerPrice) > 0
+        ? Number(pkg.offerPrice)
+        : catalogPkgTotal / Math.max(1, Number(pkgQty || 1));
+    const targetPackageTotal = Math.round(singlePackOffer * Number(pkgQty || 1));
 
-    resolvedPkgEntries.push({
-      product,
-      variant,
-      quantity: totalQty,
-      catalogUnitPrice,
-      catalogLine,
+    let allocatedPkgTotal = 0;
+    resolvedPkgEntries.forEach((entry, idx) => {
+      const isLast = idx === resolvedPkgEntries.length - 1;
+      let lineTotal;
+      if (isLast) {
+        lineTotal = Math.max(0, targetPackageTotal - allocatedPkgTotal);
+      } else {
+        const ratio =
+          catalogPkgTotal > 0 ? entry.catalogLine / catalogPkgTotal : 1 / resolvedPkgEntries.length;
+        lineTotal = Math.round(targetPackageTotal * ratio);
+        allocatedPkgTotal += lineTotal;
+      }
+
+      const effectiveUnitPrice = Math.round(lineTotal / Math.max(1, entry.quantity));
+      const attrLabel = getVariantLabel(entry.variant);
+      const packTag =
+        resolvedPkgEntries.length > 1 || Number(pkgQty) > 1
+          ? [attrLabel, pkg.name].filter(Boolean).join(' · ')
+          : attrLabel;
+
+      orderItems.push({
+        product: entry.product._id,
+        variantId: entry.variant?._id || null,
+        titleSnapshot: entry.product.title,
+        skuSnapshot: entry.variant?.sku || entry.product.sku,
+        imageSnapshot: getPrimaryImage(entry.product, entry.variant, pkg.imageUrl),
+        variantLabel: packTag,
+        unitPrice: effectiveUnitPrice,
+        quantity: entry.quantity,
+        lineTotal,
+      });
     });
   }
-
-  // Authoritative package price per pack * packageQuantity
-  const singlePackOffer =
-    Number(selectedPackage.offerPrice) > 0
-      ? Number(selectedPackage.offerPrice)
-      : catalogPkgTotal / Math.max(1, Number(packageQuantity || 1));
-  const targetPackageTotal = Math.round(singlePackOffer * Number(packageQuantity || 1));
-
-  // Distribute targetPackageTotal proportionally across package items so sum(lineTotal) === targetPackageTotal
-  const orderItems = [];
-  let allocatedPkgTotal = 0;
-
-  resolvedPkgEntries.forEach((entry, idx) => {
-    const isLast = idx === resolvedPkgEntries.length - 1;
-    let lineTotal;
-    if (isLast) {
-      lineTotal = Math.max(0, targetPackageTotal - allocatedPkgTotal);
-    } else {
-      const ratio = catalogPkgTotal > 0 ? entry.catalogLine / catalogPkgTotal : 1 / resolvedPkgEntries.length;
-      lineTotal = Math.round(targetPackageTotal * ratio);
-      allocatedPkgTotal += lineTotal;
-    }
-
-    const effectiveUnitPrice = Math.round(lineTotal / Math.max(1, entry.quantity));
-    const attrLabel = getVariantLabel(entry.variant);
-    const packTag =
-      resolvedPkgEntries.length > 1 || Number(packageQuantity) > 1
-        ? [attrLabel, selectedPackage.name].filter(Boolean).join(' · ')
-        : attrLabel;
-
-    orderItems.push({
-      product: entry.product._id,
-      variantId: entry.variant?._id || null,
-      titleSnapshot: entry.product.title,
-      skuSnapshot: entry.variant?.sku || entry.product.sku,
-      imageSnapshot: getPrimaryImage(entry.product, entry.variant, selectedPackage.imageUrl),
-      variantLabel: packTag,
-      unitPrice: effectiveUnitPrice,
-      quantity: entry.quantity,
-      lineTotal,
-    });
-  });
 
   // Resolve selected Order Bumps
   for (const bump of selectedBumps) {
@@ -330,7 +360,7 @@ export const placeFunnelOrder = asyncHandler(async (req, res) => {
   // Funnel shipping calculation
   const freeAbove = Number(funnel.checkout?.freeShippingAbove || 0);
   const qualifiesFree =
-    Boolean(selectedPackage.freeShipping) ||
+    resolvedPackages.some((rp) => Boolean(rp.pkg.freeShipping)) ||
     couponFreeShipping ||
     (freeAbove > 0 && subtotal >= freeAbove);
   const isDhaka = effectiveShippingZone === 'DHAKA';
@@ -422,7 +452,9 @@ export const placeFunnelOrder = asyncHandler(async (req, res) => {
         funnelId: funnel._id,
         slug: funnel.slug,
         title: funnel.title,
-        packageName: selectedPackage.name,
+        packageName: resolvedPackages
+          .map((rp) => (rp.quantity > 1 ? `${rp.pkg.name} ×${rp.quantity}` : rp.pkg.name))
+          .join(' + '),
         bumpCount: selectedBumps.length,
       },
       attribution: {

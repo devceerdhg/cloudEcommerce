@@ -53,8 +53,10 @@ export function FunnelCheckoutWidget({
   );
 
   const defaultPkg = packages.find((p) => p.isDefault) || packages[0] || null;
-  const [selectedPkgId, setSelectedPkgId] = useState(defaultPkg?.id || '');
-  const [packageQuantity, setPackageQuantity] = useState(1);
+  const allowMultiSelect = funnel?.checkout?.allowMultiSelect !== false;
+  const [selectedPkgMap, setSelectedPkgMap] = useState(() =>
+    defaultPkg ? { [defaultPkg.id]: 1 } : {}
+  );
   const [activeBumpIds, setActiveBumpIds] = useState(() =>
     enabledBumps.filter((b) => b.preChecked).map((b) => b.id)
   );
@@ -110,16 +112,29 @@ export function FunnelCheckoutWidget({
     setFormErrors((prev) => (prev.shippingZone ? { ...prev, shippingZone: undefined } : prev));
   }, [formValues.street]);
 
-  // Sync selected package & pre-checked bumps when funnel data loads or updates inside builder
+  // Sync selected packages & pre-checked bumps when funnel data loads or updates inside builder
   useEffect(() => {
     if (!packages.length) {
-      setSelectedPkgId('');
+      setSelectedPkgMap({});
       return;
     }
-    setSelectedPkgId((prev) =>
-      packages.some((p) => p.id === prev) ? prev : (defaultPkg?.id || packages[0].id)
-    );
-  }, [packages, defaultPkg?.id]);
+    const validIds = new Set(packages.map((p) => p.id));
+    setSelectedPkgMap((prev) => {
+      const next = {};
+      Object.entries(prev || {}).forEach(([id, qty]) => {
+        if (validIds.has(id)) next[id] = Math.max(1, Math.min(20, Number(qty) || 1));
+      });
+      const keys = Object.keys(next);
+      if (keys.length === 0) {
+        const fallbackId = defaultPkg?.id || packages[0].id;
+        return { [fallbackId]: 1 };
+      }
+      if (!allowMultiSelect && keys.length > 1) {
+        return { [keys[0]]: next[keys[0]] };
+      }
+      return next;
+    });
+  }, [packages, defaultPkg?.id, allowMultiSelect]);
 
   useEffect(() => {
     const validIds = new Set(enabledBumps.map((b) => b.id));
@@ -130,8 +145,56 @@ export function FunnelCheckoutWidget({
     });
   }, [enabledBumps]);
 
-  const effectiveSelectedPkg =
-    packages.find((p) => p.id === selectedPkgId) || defaultPkg || null;
+  const selectedPackageEntries = useMemo(() => {
+    const entries = [];
+    packages.forEach((pkg) => {
+      const qty = Number(selectedPkgMap[pkg.id] || 0);
+      if (qty > 0) {
+        const offer = Number(pkg.offerPrice || 0);
+        const regular = Number(pkg.regularPrice || offer);
+        entries.push({
+          pkg,
+          quantity: qty,
+          lineTotal: offer * qty,
+          regularTotal: regular * qty,
+        });
+      }
+    });
+    if (entries.length === 0 && defaultPkg) {
+      const offer = Number(defaultPkg.offerPrice || 0);
+      const regular = Number(defaultPkg.regularPrice || offer);
+      entries.push({ pkg: defaultPkg, quantity: 1, lineTotal: offer, regularTotal: regular });
+    }
+    return entries;
+  }, [packages, selectedPkgMap, defaultPkg]);
+
+  const effectiveSelectedPkg = selectedPackageEntries[0]?.pkg || null;
+  const packageQuantity = selectedPackageEntries[0]?.quantity || 1;
+
+  const handleTogglePackage = (pkgId) => {
+    setSelectedPkgMap((prev) => {
+      if (!allowMultiSelect) {
+        return { [pkgId]: 1 };
+      }
+      const next = { ...(prev || {}) };
+      if (next[pkgId]) {
+        if (Object.keys(next).length > 1) {
+          delete next[pkgId];
+        }
+        return next;
+      }
+      next[pkgId] = 1;
+      return next;
+    });
+  };
+
+  const handleChangePackageQuantity = (pkgId, nextQty) => {
+    const clamped = Math.max(1, Math.min(20, Number(nextQty) || 1));
+    setSelectedPkgMap((prev) => ({
+      ...(prev || {}),
+      [pkgId]: clamped,
+    }));
+  };
 
   const toggleBump = (id) => {
     setActiveBumpIds((prev) =>
@@ -175,6 +238,7 @@ export function FunnelCheckoutWidget({
       allowCod: base.allowCod !== false && storeCodEnabled,
       allowSslcommerz: base.allowSslcommerz !== false && storeOnlineEnabled,
       allowCoupon: base.allowCoupon !== false,
+      allowMultiSelect: base.allowMultiSelect !== false,
       showEmailField: Boolean(base.showEmailField),
       showNotesField: base.showNotesField !== false,
     };
@@ -190,14 +254,13 @@ export function FunnelCheckoutWidget({
     return paymentMethod;
   }, [paymentMethod, checkoutCfg.allowCod, checkoutCfg.allowSslcommerz]);
 
-  const pkgOffer = Number(effectiveSelectedPkg?.offerPrice || 0);
-  const pkgRegular = Number(effectiveSelectedPkg?.regularPrice || pkgOffer);
-  const pkgSubtotal = pkgOffer * packageQuantity;
+  const pkgSubtotal = selectedPackageEntries.reduce((sum, e) => sum + e.lineTotal, 0);
+  const pkgRegularTotal = selectedPackageEntries.reduce((sum, e) => sum + e.regularTotal, 0);
   const bumpsSubtotal = selectedBumpDocs.reduce((sum, b) => sum + Number(b.offerPrice || 0), 0);
   const orderSubtotal = pkgSubtotal + bumpsSubtotal;
   const totalSavings = Math.max(
     0,
-    (pkgRegular - pkgOffer) * packageQuantity +
+    (pkgRegularTotal - pkgSubtotal) +
       selectedBumpDocs.reduce(
         (sum, b) => sum + Math.max(0, Number(b.regularPrice || 0) - Number(b.offerPrice || 0)),
         0
@@ -205,7 +268,7 @@ export function FunnelCheckoutWidget({
   );
 
   const freeShippingUnlocked =
-    Boolean(effectiveSelectedPkg?.freeShipping) ||
+    selectedPackageEntries.some((e) => Boolean(e.pkg.freeShipping)) ||
     (checkoutCfg.freeShippingAbove > 0 && orderSubtotal >= checkoutCfg.freeShippingAbove);
 
   const shippingFee = freeShippingUnlocked || !shippingZone
@@ -227,11 +290,18 @@ export function FunnelCheckoutWidget({
     fetchRecoveryCheckout(token)
       .then((rec) => {
         if (cancelled || !rec) return;
-        if (rec.packageId && packages.some((p) => p.id === rec.packageId)) {
-          setSelectedPkgId(rec.packageId);
-        }
-        if (rec.packageQuantity) {
-          setPackageQuantity(Math.max(1, Number(rec.packageQuantity) || 1));
+        if (Array.isArray(rec.selectedPackages) && rec.selectedPackages.length > 0) {
+          const restored = {};
+          rec.selectedPackages.forEach((sp) => {
+            if (sp?.packageId && packages.some((p) => p.id === sp.packageId)) {
+              restored[sp.packageId] = Math.max(1, Math.min(20, Number(sp.quantity) || 1));
+            }
+          });
+          if (Object.keys(restored).length > 0) setSelectedPkgMap(restored);
+        } else if (rec.packageId && packages.some((p) => p.id === rec.packageId)) {
+          setSelectedPkgMap({
+            [rec.packageId]: Math.max(1, Math.min(20, Number(rec.packageQuantity) || 1)),
+          });
         }
         if (Array.isArray(rec.bumpIds) && rec.bumpIds.length > 0) {
           setActiveBumpIds(rec.bumpIds);
@@ -270,16 +340,16 @@ export function FunnelCheckoutWidget({
 
     const timer = setTimeout(() => {
       const items = [];
-      if (effectiveSelectedPkg) {
+      selectedPackageEntries.forEach((entry) => {
         items.push({
-          productId: effectiveSelectedPkg.items?.[0]?.productId?._id || effectiveSelectedPkg.id || '',
-          title: effectiveSelectedPkg.title || effectiveSelectedPkg.label || funnel.title,
-          image: getProductImageFromItem(effectiveSelectedPkg.items?.[0]),
-          unitPrice: Number(effectiveSelectedPkg.offerPrice || 0),
-          quantity: packageQuantity,
-          lineTotal: pkgSubtotal,
+          productId: entry.pkg.items?.[0]?.productId?._id || entry.pkg.id || '',
+          title: entry.pkg.name || entry.pkg.title || entry.pkg.label || funnel.title,
+          image: getProductImageFromItem(entry.pkg.items?.[0]),
+          unitPrice: Number(entry.pkg.offerPrice || 0),
+          quantity: entry.quantity,
+          lineTotal: entry.lineTotal,
         });
-      }
+      });
       selectedBumpDocs.forEach((b) => {
         items.push({
           productId: b.productId?._id || b.id || '',
@@ -421,8 +491,12 @@ export function FunnelCheckoutWidget({
       (resolvedZone === 'DHAKA' ? 'Dhaka' : 'Outside Dhaka');
 
     onSubmitOrder?.({
-      packageId: effectiveSelectedPkg.id,
-      packageQuantity,
+      packageId: selectedPackageEntries[0].pkg.id,
+      packageQuantity: selectedPackageEntries[0].quantity,
+      selectedPackages: selectedPackageEntries.map((e) => ({
+        packageId: e.pkg.id,
+        quantity: e.quantity,
+      })),
       bumpIds: activeBumpIds,
       shippingZone: resolvedZone,
       paymentMethod: effectivePaymentMethod,
@@ -484,10 +558,13 @@ export function FunnelCheckoutWidget({
           checkoutCfg={checkoutCfg}
           packages={packages}
           enabledBumps={enabledBumps}
+          allowMultiSelect={allowMultiSelect}
+          selectedPackagesMap={selectedPkgMap}
+          selectedPackageEntries={selectedPackageEntries}
+          onTogglePackage={handleTogglePackage}
+          onChangePackageQuantity={handleChangePackageQuantity}
           effectiveSelectedPkg={effectiveSelectedPkg}
-          setSelectedPkgId={setSelectedPkgId}
           packageQuantity={packageQuantity}
-          setPackageQuantity={setPackageQuantity}
           activeBumpIds={activeBumpIds}
           toggleBump={toggleBump}
           selectedBumpDocs={selectedBumpDocs}

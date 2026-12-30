@@ -139,6 +139,13 @@ export function FunnelLandingPage() {
     try {
       const attribution = getAttributionSnapshot({ checkoutUrl: window.location.href });
       const selectedPkg = (funnel.packages || []).find((p) => p.id === payload.packageId);
+      const pixelValue =
+        Array.isArray(payload.selectedPackages) && payload.selectedPackages.length > 0
+          ? payload.selectedPackages.reduce((sum, sel) => {
+              const matched = (funnel.packages || []).find((p) => p.id === sel.packageId);
+              return sum + Number(matched?.offerPrice || 0) * Number(sel.quantity || 1);
+            }, 0)
+          : Number(selectedPkg?.offerPrice || 0) * Number(payload.packageQuantity || 1);
       let fraudSignals = {};
       try {
         fraudSignals = collectFraudSignals() || {};
@@ -146,7 +153,7 @@ export function FunnelLandingPage() {
         fraudSignals = {};
       }
       trackEvent('AddPaymentInfo', {
-        value: Number(selectedPkg?.offerPrice || 0) * Number(payload.packageQuantity || 1),
+        value: pixelValue,
         paymentMethod: payload.paymentMethod,
         userHint: {
           fullName: payload.shippingAddress.fullName,

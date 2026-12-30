@@ -6,6 +6,7 @@ import {
   ShieldCheck,
   ShoppingBag,
   Truck,
+  X,
 } from 'lucide-react';
 import { formatPrice } from '../../utils/formatPrice';
 import { getBdPhoneError, isValidBdPhone, normalizeBdPhone } from '../../utils/bdPhone';
@@ -33,6 +34,11 @@ export function FunnelCheckoutSection({
   checkoutCfg,
   packages,
   enabledBumps,
+  allowMultiSelect = true,
+  selectedPackagesMap = null,
+  selectedPackageEntries = null,
+  onTogglePackage,
+  onChangePackageQuantity,
   effectiveSelectedPkg,
   setSelectedPkgId,
   packageQuantity,
@@ -59,6 +65,42 @@ export function FunnelCheckoutSection({
   getProductImageFromItem,
 }) {
   const variant = getCheckoutVariant(layoutEngine);
+  const isMultiMode = Boolean(allowMultiSelect && packages.length > 1);
+  const activePkgMap =
+    selectedPackagesMap && typeof selectedPackagesMap === 'object'
+      ? selectedPackagesMap
+      : effectiveSelectedPkg
+        ? { [effectiveSelectedPkg.id]: packageQuantity || 1 }
+        : {};
+  const resolvedSummaryEntries = Array.isArray(selectedPackageEntries)
+    ? selectedPackageEntries
+    : effectiveSelectedPkg
+      ? [
+          {
+            pkg: effectiveSelectedPkg,
+            quantity: packageQuantity || 1,
+            lineTotal: pkgSubtotal,
+          },
+        ]
+      : [];
+
+  const handleTogglePkg = (pkgId) => {
+    if (onTogglePackage) {
+      onTogglePackage(pkgId);
+    } else if (setSelectedPkgId) {
+      setSelectedPkgId(pkgId);
+    }
+    if (onFormInteract) onFormInteract();
+  };
+
+  const handleChangePkgQty = (pkgId, nextQty) => {
+    const clamped = Math.max(1, Math.min(20, Number(nextQty) || 1));
+    if (onChangePackageQuantity) {
+      onChangePackageQuantity(pkgId, clamped);
+    } else if (setPackageQuantity) {
+      setPackageQuantity(clamped);
+    }
+  };
 
   const renderQtyControl = () =>
     effectiveSelectedPkg ? (
@@ -435,21 +477,33 @@ export function FunnelCheckoutSection({
   const renderSummaryLines = () => (
     <>
       <div className="mt-4 space-y-2.5 text-sm">
-        {effectiveSelectedPkg && (
-          <div className="flex items-start justify-between gap-2">
-            <div>
-              <p className="font-medium">
-                {effectiveSelectedPkg.name} {packageQuantity > 1 ? `× ${packageQuantity}` : ''}
+        {resolvedSummaryEntries.map((entry) => (
+          <div key={entry.pkg.id} className="flex items-start justify-between gap-2">
+            <div className="min-w-0 flex-1">
+              <p className="font-medium leading-snug">
+                {entry.pkg.name} {entry.quantity > 1 ? `× ${entry.quantity}` : ''}
               </p>
-              {effectiveSelectedPkg.subtitle && (
+              {entry.pkg.subtitle && (
                 <p className="text-xs" style={{ color: palette.mutedText }}>
-                  {effectiveSelectedPkg.subtitle}
+                  {entry.pkg.subtitle}
                 </p>
               )}
             </div>
-            <span className="font-semibold">{formatPrice(pkgSubtotal)}</span>
+            <div className="flex shrink-0 items-center gap-1.5">
+              <span className="font-semibold tabular-nums">{formatPrice(entry.lineTotal)}</span>
+              {isMultiMode && resolvedSummaryEntries.length > 1 && (
+                <button
+                  type="button"
+                  onClick={() => handleTogglePkg(entry.pkg.id)}
+                  aria-label={`Remove ${entry.pkg.name}`}
+                  className="rounded-full p-0.5 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </div>
           </div>
-        )}
+        ))}
 
         {selectedBumpDocs.map((b) => (
           <div key={b.id} className="flex items-start justify-between gap-2 text-xs sm:text-sm">
@@ -528,130 +582,160 @@ export function FunnelCheckoutSection({
           ? 'grid grid-cols-1 gap-3 sm:grid-cols-2'
           : columnsClass;
 
-    return (
-      <div className={`mt-4 ${autoCols}`}>
-        {packages.map((pkg) => {
-          const isSelected = effectiveSelectedPkg?.id === pkg.id;
-          const pkgImg = pkg.imageUrl || getProductImageFromItem(pkg.items?.[0]);
-          const regular = Number(pkg.regularPrice || 0);
-          const offer = Number(pkg.offerPrice || 0);
-          const saveAmt = regular > offer ? regular - offer : 0;
+    const selectedCount = resolvedSummaryEntries.length;
 
-          return (
-            <button
-              key={pkg.id}
-              type="button"
-              onClick={() => {
-                setSelectedPkgId(pkg.id);
-                if (onFormInteract) onFormInteract();
-              }}
-              className="relative flex flex-col justify-between rounded-2xl border-2 p-4 text-left transition-all duration-200 hover:-translate-y-0.5"
+    return (
+      <div className="mt-3">
+        {isMultiMode && (
+          <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span style={{ color: palette.mutedText }}>
+              You can select one or multiple items
+            </span>
+            <span
+              className="rounded-full px-2.5 py-0.5 text-[11px] font-bold"
               style={{
-                borderColor: isSelected ? palette.primaryColor : palette.borderColor,
-                backgroundColor: isSelected ? palette.softTint : palette.surfaceColor,
-                boxShadow: isSelected ? `0 10px 24px -16px ${palette.primaryColor}` : 'none',
+                backgroundColor: palette.softTint,
+                color: palette.primaryColor,
+                border: `1px solid ${palette.borderColor}`,
               }}
             >
-              <div className="flex items-start gap-3">
-                <span
-                  className="mt-1 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border"
-                  style={{
-                    borderColor: isSelected ? palette.primaryColor : palette.borderColor,
-                    backgroundColor: isSelected ? palette.primaryColor : 'transparent',
-                    color: '#FFFFFF',
-                  }}
+              {selectedCount} selected
+            </span>
+          </div>
+        )}
+
+        <div className={autoCols}>
+          {packages.map((pkg) => {
+            const isSelected = Boolean(activePkgMap[pkg.id]);
+            const qty = Number(activePkgMap[pkg.id] || 1);
+            const pkgImg = pkg.imageUrl || getProductImageFromItem(pkg.items?.[0]);
+            const regular = Number(pkg.regularPrice || 0);
+            const offer = Number(pkg.offerPrice || 0);
+            const saveAmt = regular > offer ? regular - offer : 0;
+
+            return (
+              <div
+                key={pkg.id}
+                role={isMultiMode ? 'checkbox' : 'radio'}
+                aria-checked={isSelected}
+                tabIndex={0}
+                onClick={() => handleTogglePkg(pkg.id)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    handleTogglePkg(pkg.id);
+                  }
+                }}
+                className="relative flex cursor-pointer flex-col justify-between rounded-2xl border-2 p-4 text-left transition-all duration-200 hover:-translate-y-0.5"
+                style={{
+                  borderColor: isSelected ? palette.primaryColor : palette.borderColor,
+                  backgroundColor: isSelected ? palette.softTint : palette.surfaceColor,
+                  boxShadow: isSelected ? `0 10px 24px -16px ${palette.primaryColor}` : 'none',
+                }}
+              >
+                <div className="flex items-start gap-3">
+                  <span
+                    className={`mt-1 flex h-4.5 w-4.5 shrink-0 items-center justify-center transition ${
+                      isMultiMode ? 'rounded-md border-2' : 'rounded-full border'
+                    }`}
+                    style={{
+                      borderColor: isSelected ? palette.primaryColor : palette.borderColor,
+                      backgroundColor: isSelected ? palette.primaryColor : 'transparent',
+                      color: '#FFFFFF',
+                    }}
+                  >
+                    {isSelected && <Check className="h-3 w-3" />}
+                  </span>
+                  {pkgImg && (
+                    <img
+                      src={pkgImg}
+                      alt={pkg.name}
+                      className="h-12 w-12 shrink-0 rounded-lg border object-cover"
+                      style={{ borderColor: palette.borderColor }}
+                    />
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <p className="text-sm font-semibold leading-snug">{pkg.name}</p>
+                      {pkg.badgeText && (
+                        <span
+                          className="rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white"
+                          style={{ backgroundColor: palette.accentColor }}
+                        >
+                          {pkg.badgeText}
+                        </span>
+                      )}
+                    </div>
+                    {pkg.subtitle && (
+                      <p className="mt-0.5 text-xs" style={{ color: palette.mutedText }}>
+                        {pkg.subtitle}
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                <div
+                  className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t pt-2.5 text-xs"
+                  style={{ borderColor: palette.borderColor }}
                 >
-                  {isSelected && <Check className="h-2.5 w-2.5" />}
-                </span>
-                {pkgImg && (
-                  <img
-                    src={pkgImg}
-                    alt={pkg.name}
-                    className="h-12 w-12 shrink-0 rounded-lg border object-cover"
-                    style={{ borderColor: palette.borderColor }}
-                  />
-                )}
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <p className="text-sm font-semibold leading-snug">{pkg.name}</p>
-                    {pkg.badgeText && (
+                  <div className="flex items-center gap-2">
+                    {pkg.freeShipping ? (
+                      <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
+                        Free Delivery
+                      </span>
+                    ) : saveAmt > 0 ? (
+                      <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-800">
+                        Save {formatPrice(saveAmt)}
+                      </span>
+                    ) : null}
+
+                    {isSelected && (
                       <span
-                        className="rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white"
-                        style={{ backgroundColor: palette.accentColor }}
+                        onClick={(e) => e.stopPropagation()}
+                        className="inline-flex items-center gap-1 rounded-full border bg-white px-1.5 py-0.5 text-[11px] font-bold"
+                        style={{ borderColor: palette.borderColor }}
                       >
-                        {pkg.badgeText}
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleChangePkgQty(pkg.id, qty - 1);
+                          }}
+                          aria-label={`Decrease quantity for ${pkg.name}`}
+                          className="flex h-5 w-5 items-center justify-center rounded-full hover:bg-slate-100"
+                        >
+                          <Minus className="h-3 w-3" />
+                        </button>
+                        <span className="min-w-[16px] text-center tabular-nums">{qty}</span>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleChangePkgQty(pkg.id, qty + 1);
+                          }}
+                          aria-label={`Increase quantity for ${pkg.name}`}
+                          className="flex h-5 w-5 items-center justify-center rounded-full hover:bg-slate-100"
+                        >
+                          <Plus className="h-3 w-3" />
+                        </button>
                       </span>
                     )}
                   </div>
-                  {pkg.subtitle && (
-                    <p className="mt-0.5 text-xs" style={{ color: palette.mutedText }}>
-                      {pkg.subtitle}
-                    </p>
-                  )}
+                  <div>
+                    {regular > offer && (
+                      <span className="mr-1.5 line-through" style={{ color: palette.subtleText }}>
+                        {formatPrice(regular)}
+                      </span>
+                    )}
+                    <span className="text-sm font-bold tabular-nums" style={{ color: palette.textColor }}>
+                      {formatPrice(offer)}
+                    </span>
+                  </div>
                 </div>
               </div>
-
-              <div
-                className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t pt-2.5 text-xs"
-                style={{ borderColor: palette.borderColor }}
-              >
-                <div className="flex items-center gap-2">
-                  {pkg.freeShipping ? (
-                    <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
-                      Free Delivery
-                    </span>
-                  ) : saveAmt > 0 ? (
-                    <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-800">
-                      Save {formatPrice(saveAmt)}
-                    </span>
-                  ) : null}
-
-                  {isSelected && (
-                    <span
-                      onClick={(e) => e.stopPropagation()}
-                      className="inline-flex items-center gap-1 rounded-full border bg-white px-1.5 py-0.5 text-[11px] font-bold"
-                      style={{ borderColor: palette.borderColor }}
-                    >
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setPackageQuantity((q) => Math.max(1, q - 1));
-                        }}
-                        aria-label="Decrease quantity"
-                        className="flex h-5 w-5 items-center justify-center rounded-full hover:bg-slate-100"
-                      >
-                        <Minus className="h-3 w-3" />
-                      </button>
-                      <span className="min-w-[16px] text-center tabular-nums">{packageQuantity}</span>
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setPackageQuantity((q) => Math.min(20, q + 1));
-                        }}
-                        aria-label="Increase quantity"
-                        className="flex h-5 w-5 items-center justify-center rounded-full hover:bg-slate-100"
-                      >
-                        <Plus className="h-3 w-3" />
-                      </button>
-                    </span>
-                  )}
-                </div>
-                <div>
-                  {regular > offer && (
-                    <span className="mr-1.5 line-through" style={{ color: palette.subtleText }}>
-                      {formatPrice(regular)}
-                    </span>
-                  )}
-                  <span className="text-sm font-bold" style={{ color: palette.textColor }}>
-                    {formatPrice(offer)}
-                  </span>
-                </div>
-              </div>
-            </button>
-          );
-        })}
+            );
+          })}
+        </div>
       </div>
     );
   };
