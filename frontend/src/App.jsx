@@ -21,12 +21,6 @@ import { HomePage } from './features/home/HomePage';
 const ShopPage = lazyWithRetry(() =>
   import('./features/shop/ShopPage').then((m) => ({ default: m.ShopPage }))
 );
-const AllBrandsPage = lazyWithRetry(() =>
-  import('./features/shop/AllBrandsPage').then((m) => ({ default: m.AllBrandsPage }))
-);
-const BrandArchivePage = lazyWithRetry(() =>
-  import('./features/shop/BrandArchivePage').then((m) => ({ default: m.BrandArchivePage }))
-);
 const ProductDetailsPage = lazyWithRetry(() =>
   import('./features/product/ProductDetailsPage').then((m) => ({
     default: m.ProductDetailsPage,
@@ -82,12 +76,6 @@ const FunnelLandingPage = lazyWithRetry(() => import('./features/funnel/FunnelLa
 const NotFoundPage = lazyWithRetry(() => import('./features/common/NotFoundPage').then((m) => ({ default: m.NotFoundPage })));
 const CmsPageView = lazyWithRetry(() => import('./features/cms/CmsPageView').then((m) => ({ default: m.CmsPageView })));
 const CmsUpdatesPage = lazyWithRetry(() => import('./features/cms/CmsUpdatesPage').then((m) => ({ default: m.CmsUpdatesPage })));
-const ThemeLibraryPage = lazyWithRetry(() =>
-  import('./features/demo/ThemeLibraryPage').then((m) => ({ default: m.ThemeLibraryPage }))
-);
-const ThemeDemoShellPage = lazyWithRetry(() =>
-  import('./features/demo/ThemeDemoShellPage').then((m) => ({ default: m.ThemeDemoShellPage }))
-);
 const AdminFunnelsPage = lazyWithRetry(() => import('./features/admin/AdminFunnelsPage').then((m) => ({ default: m.AdminFunnelsPage })));
 // Use import.meta.glob so frontend builds succeed cleanly even after
 // setup purges frontend/src/features/install/ on installed production servers.
@@ -368,16 +356,10 @@ export default function App() {
     const onMessage = (event) => {
       if (event.origin !== window.location.origin) return;
       if (event.data?.type === 'THEME_CUSTOMIZER_PREVIEW' && event.data?.siteThemeConfig) {
-        window.__THEME_CUSTOMIZER_PREVIEW__ = event.data.siteThemeConfig;
         useAdminMockStore.setState({ siteThemeConfig: event.data.siteThemeConfig });
       }
     };
     window.addEventListener('message', onMessage);
-    try {
-      window.parent.postMessage({ type: 'THEME_CUSTOMIZER_PREVIEW_READY' }, window.location.origin);
-    } catch {
-      // Ignore cross-origin edge cases
-    }
     return () => window.removeEventListener('message', onMessage);
   }, []);
 
@@ -398,16 +380,12 @@ export default function App() {
         <RouteProgressBar />
         <Routes>
           <Route path="/install" element={<InstallRouteGuard />} />
-          <Route path="/themes" element={<PageSuspense><ThemeLibraryPage /></PageSuspense>} />
-          <Route path="/demo/:themeId" element={<PageSuspense><ThemeDemoShellPage /></PageSuspense>} />
           <Route path="/lp/:slug" element={<PageSuspense><FunnelLandingPage /></PageSuspense>} />
           <Route path="/page/:slug" element={<PageSuspense><CmsPageView /></PageSuspense>} />
           {/* Storefront */}
           <Route element={<MainLayout />}>
             <Route path="/" element={<HomePage />} />
             <Route path="/shop" element={<PageSuspense><ShopPage /></PageSuspense>} />
-            <Route path="/all-brands" element={<PageSuspense><AllBrandsPage /></PageSuspense>} />
-            <Route path="/brand/:slug" element={<PageSuspense><BrandArchivePage /></PageSuspense>} />
             <Route path="/category/:slug" element={<PageSuspense><ShopPage /></PageSuspense>} />
             <Route path="/product/:slug" element={<PageSuspense><ProductDetailsPage /></PageSuspense>} />
             <Route path="/campaigns" element={<PageSuspense><CampaignsListPage /></PageSuspense>} />

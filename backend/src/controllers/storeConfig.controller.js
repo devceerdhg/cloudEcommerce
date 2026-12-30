@@ -2,7 +2,6 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { StoreConfig } from '../models/storeConfig.model.js';
-import { env } from '../config/env.js';
 import { ApiResponse } from '../utils/ApiResponse.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { cached, invalidate } from '../utils/memoryCache.js';
@@ -100,7 +99,6 @@ async function loadPublicConfig() {
   return {
     ...base,
     ...(modState ? { enabledModules: modState.enabledModules } : {}),
-    demoMode: Boolean(env.demoMode),
   };
 }
 
@@ -167,7 +165,7 @@ export const getInjectedIndexHtml = asyncHandler(async (_req, res) => {
   const rawHtml = readFrontendIndexTemplate();
   const config = await loadPublicConfig().catch(() => ({}));
   const bootConfig = {};
-  for (const key of ['siteThemeConfig', 'generalSettings', 'storefrontCms', 'checkoutConfig', 'enabledModules', 'demoMode']) {
+  for (const key of ['siteThemeConfig', 'generalSettings', 'storefrontCms', 'checkoutConfig', 'enabledModules']) {
     if (config?.[key] !== undefined) bootConfig[key] = config[key];
   }
   const activeTheme = String(bootConfig.siteThemeConfig?.activeTheme || 'default').replace(
