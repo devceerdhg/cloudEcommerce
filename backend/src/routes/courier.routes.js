@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import {
   checkCourierBalance,
+  courierWebhook,
   createCourier,
   deleteCourier,
   dispatchOrdersToCourier,
@@ -14,6 +15,9 @@ import {
 import { protect, requireAnyPermission, requirePermission, requireStaff } from '../middlewares/auth.middleware.js';
 
 const router = Router();
+
+// Public webhook endpoint for courier push status updates (CarryBee, Steadfast, Pathao, RedX)
+router.post('/webhook/:providerId', courierWebhook);
 
 router.use(protect, requireStaff);
 

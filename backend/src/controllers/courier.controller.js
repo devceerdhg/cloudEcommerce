@@ -7,6 +7,8 @@ import { asyncHandler } from '../utils/asyncHandler.js';
 import {
   bookWithProvider,
   fetchProviderBalance,
+  handleCourierWebhook,
+  syncAllActiveCourierOrders,
   syncOrderCourierStatus,
   testProviderConnection,
 } from '../services/courier.service.js';
@@ -270,7 +272,27 @@ export const dispatchOrdersToCourier = asyncHandler(async (req, res) => {
   );
 });
 
+export const courierWebhook = asyncHandler(async (req, res) => {
+  try {
+    const result = await handleCourierWebhook(req.params.providerId, req.body || {});
+    return res
+      .status(200)
+      .json(new ApiResponse(200, result, result.matched ? 'Webhook processed' : 'Webhook ignored'));
+  } catch (err) {
+    return res
+      .status(200)
+      .json(new ApiResponse(200, { matched: false, error: err?.message || 'error' }, 'Webhook received'));
+  }
+});
+
 export const syncCourierStatuses = asyncHandler(async (req, res) => {
+  if (req.body?.syncAllActive === true) {
+    const summary = await syncAllActiveCourierOrders({ batchLimit: 60 });
+    return res
+      .status(200)
+      .json(new ApiResponse(200, summary, `Synced ${summary.updated} active shipment(s)`));
+  }
+
   const { orderIds = [] } = req.body;
   if (!Array.isArray(orderIds) || orderIds.length === 0) {
     throw new ApiError(400, 'Select at least one order to sync');

@@ -1,4 +1,8 @@
 import { decryptCourierCredentials } from '../utils/courierSecrets.js';
+import { CourierConfig, ensureDefaultCouriers } from '../models/courierConfig.model.js';
+import { Order } from '../models/order.model.js';
+import { registerRepeatableJob } from './jobQueue.service.js';
+import { logger } from '../config/logger.js';
 
 function withDecryptedCredentials(provider) {
   if (!provider) return provider;
@@ -607,28 +611,143 @@ export async function fetchProviderBalance(rawProvider) {
   };
 }
 
-function normalizeRemoteCourierStatus(raw = '') {
-  const s = String(raw || '').toLowerCase().trim();
-  if (!s) return { courierStatus: 'IN_TRANSIT', orderState: null };
+export function normalizeRemoteCourierStatus(raw = '') {
+  const rawClean = String(raw || '').trim();
+  if (!rawClean) return { courierStatus: 'IN_TRANSIT', orderState: null };
+
+  const norm = rawClean
+    .toLowerCase()
+    .replace(/[\s.-]+/g, '_')
+    .replace(/[^a-z0-9_]/g, '')
+    .replace(/^_+|_+$/g, '');
+
+  const courierStatus = norm ? norm.toUpperCase() : rawClean.toUpperCase();
+
+  // Check RETURNED and CANCELLED BEFORE DELIVERED so strings like "return delivered"
+  // or "delivery failed return" never falsely mark an order as DELIVERED.
   if (
-    s === 'delivered' ||
-    s === 'partial_delivered' ||
-    s === 'delivered_approval_pending' ||
-    s === 'order.delivered'
+    norm === 'return' ||
+    norm.includes('returned') ||
+    norm.includes('return_to_merchant') ||
+    norm.includes('returned_to_merchant') ||
+    norm.includes('return_completed') ||
+    norm.includes('return_delivered') ||
+    norm.includes('paid_return') ||
+    norm.includes('partial_return') ||
+    norm.includes('delivery_failed_return') ||
+    norm.includes('order_returned')
   ) {
-    return { courierStatus: s.toUpperCase(), orderState: 'DELIVERED' };
+    return { courierStatus, orderState: 'RETURNED' };
   }
+
+  if (norm.includes('cancel')) {
+    return { courierStatus, orderState: 'CANCELLED' };
+  }
+
   if (
-    s === 'cancelled' ||
-    s === 'cancelled_approval_pending' ||
-    s === 'returned' ||
-    s === 'return' ||
-    s === 'order.returned-to-merchant' ||
-    s === 'order.cancelled'
+    norm.includes('delivered') ||
+    norm.includes('partial_delivery') ||
+    norm.includes('partially_delivered')
   ) {
-    return { courierStatus: s.toUpperCase(), orderState: 'CANCELLED' };
+    return { courierStatus, orderState: 'DELIVERED' };
   }
-  return { courierStatus: s.toUpperCase(), orderState: null };
+
+  if (
+    norm.includes('picked') ||
+    norm.includes('in_transit') ||
+    norm.includes('at_sorting') ||
+    norm.includes('at_hub') ||
+    norm.includes('at_delivery_hub') ||
+    norm.includes('received_at_hub') ||
+    norm.includes('on_the_way') ||
+    norm.includes('out_for_delivery') ||
+    norm.includes('assigned_for_delivery') ||
+    norm.includes('shipped') ||
+    norm.includes('dispatched') ||
+    norm.includes('transit')
+  ) {
+    return { courierStatus, orderState: 'SHIPPED' };
+  }
+
+  return { courierStatus, orderState: null };
+}
+
+const PRE_DISPATCH_STATUSES = new Set([
+  'PENDING',
+  'CONFIRMED',
+  'PROCESSING',
+  'PACKED',
+  'READY_TO_SHIP',
+]);
+
+export async function applyCourierStatusToOrder(
+  order,
+  providerName,
+  rawStatus,
+  { collectedAmount = 0 } = {}
+) {
+  const { courierStatus, orderState } = normalizeRemoteCourierStatus(rawStatus);
+  const now = new Date();
+  const displayStatus = String(rawStatus || courierStatus).trim();
+
+  if (!order.tracking) order.tracking = {};
+  order.tracking.courierStatus = courierStatus;
+  order.tracking.lastSyncedAt = now;
+
+  let statusChanged = false;
+
+  if (orderState === 'DELIVERED' && order.orderStatus !== 'DELIVERED') {
+    order.orderStatus = 'DELIVERED';
+    if (order.paymentMethod === 'COD') {
+      order.paymentStatus = 'PAID';
+    }
+    order.statusHistory.push({
+      status: 'DELIVERED',
+      note: `Synced from ${providerName}: ${displayStatus}`,
+      updatedAt: now,
+    });
+    statusChanged = true;
+  } else if (orderState === 'RETURNED' && order.orderStatus !== 'RETURNED') {
+    order.orderStatus = 'RETURNED';
+    order.statusHistory.push({
+      status: 'RETURNED',
+      note: `Synced from ${providerName}: ${displayStatus}`,
+      updatedAt: now,
+    });
+    statusChanged = true;
+  } else if (
+    orderState === 'CANCELLED' &&
+    order.orderStatus !== 'CANCELLED' &&
+    order.orderStatus !== 'DELIVERED'
+  ) {
+    order.orderStatus = 'CANCELLED';
+    order.statusHistory.push({
+      status: 'CANCELLED',
+      note: `Synced from ${providerName}: ${displayStatus}`,
+      updatedAt: now,
+    });
+    statusChanged = true;
+  } else if (orderState === 'SHIPPED' && PRE_DISPATCH_STATUSES.has(order.orderStatus)) {
+    order.orderStatus = 'SHIPPED';
+    order.statusHistory.push({
+      status: 'SHIPPED',
+      note: `Synced from ${providerName}: ${displayStatus}`,
+      updatedAt: now,
+    });
+    statusChanged = true;
+  }
+
+  if (
+    Number(collectedAmount) > 0 &&
+    order.paymentMethod === 'COD' &&
+    order.orderStatus === 'DELIVERED' &&
+    order.paymentStatus !== 'PAID'
+  ) {
+    order.paymentStatus = 'PAID';
+  }
+
+  await order.save();
+  return { synced: true, statusChanged, courierStatus, orderStatus: order.orderStatus };
 }
 
 export async function syncOrderCourierStatus(rawProvider, order) {
@@ -638,6 +757,8 @@ export async function syncOrderCourierStatus(rawProvider, order) {
   }
 
   let rawStatus = '';
+  let collectedAmount = 0;
+
   if (provider.type === 'STEADFAST') {
     const { apiKey, secretKey } = provider.credentials;
     const endpoint = order.tracking.consignmentId
@@ -695,33 +816,176 @@ export async function syncOrderCourierStatus(rawProvider, order) {
       data.transfer_status ||
       data.order_status ||
       '';
+    collectedAmount = Number(data.data?.collected_amount || 0);
   } else {
     return { synced: false, reason: 'Provider does not support live status sync' };
   }
 
-  const { courierStatus, orderState } = normalizeRemoteCourierStatus(rawStatus);
-  order.tracking.courierStatus = courierStatus;
-  order.tracking.lastSyncedAt = new Date();
+  return applyCourierStatusToOrder(order, provider.name, rawStatus, { collectedAmount });
+}
 
-  if (orderState === 'DELIVERED' && order.orderStatus !== 'DELIVERED') {
-    order.orderStatus = 'DELIVERED';
-    if (order.paymentMethod === 'COD') {
-      order.paymentStatus = 'PAID';
-    }
-    order.statusHistory.push({
-      status: 'DELIVERED',
-      note: `Synced from ${provider.name}: ${courierStatus}`,
-      updatedAt: new Date(),
-    });
-  } else if (orderState === 'CANCELLED' && order.orderStatus !== 'CANCELLED') {
-    order.orderStatus = 'CANCELLED';
-    order.statusHistory.push({
-      status: 'CANCELLED',
-      note: `Synced from ${provider.name}: ${courierStatus}`,
-      updatedAt: new Date(),
-    });
+export async function handleCourierWebhook(providerId, payload = {}) {
+  await ensureDefaultCouriers();
+  const normalizedId = String(providerId || '').trim().toLowerCase();
+  const provider = await CourierConfig.findOne({ providerId: normalizedId }).lean();
+  const providerName = provider?.name || normalizedId.toUpperCase() || 'Courier';
+
+  const nested = payload?.data && typeof payload.data === 'object' ? payload.data : {};
+  const src = { ...nested, ...(payload && typeof payload === 'object' ? payload : {}) };
+
+  const trackingCandidates = [
+    src.consignment_id,
+    src.consignmentId,
+    src.tracking_code,
+    src.tracking_id,
+    src.trackingNumber,
+  ]
+    .map((v) => String(v || '').trim())
+    .filter(Boolean);
+
+  const orderNumberCandidates = [src.merchant_order_id, src.invoice, src.order_number]
+    .map((v) => String(v || '').trim())
+    .filter(Boolean);
+
+  const rawStatus =
+    src.transfer_status ||
+    src.order_status ||
+    src.delivery_status ||
+    src.status ||
+    src.event ||
+    '';
+  const collectedAmount = Number(src.collected_amount || 0);
+
+  if ((!trackingCandidates.length && !orderNumberCandidates.length) || !rawStatus) {
+    return { matched: false, reason: 'Missing identifier or status in webhook payload' };
   }
 
-  await order.save();
-  return { synced: true, courierStatus, orderStatus: order.orderStatus };
+  const orClauses = [];
+  if (trackingCandidates.length > 0) {
+    orClauses.push({ 'tracking.consignmentId': { $in: trackingCandidates } });
+    orClauses.push({ 'tracking.trackingNumber': { $in: trackingCandidates } });
+  }
+  if (orderNumberCandidates.length > 0) {
+    orClauses.push({ orderNumber: { $in: orderNumberCandidates } });
+  }
+
+  const order = await Order.findOne({ $or: orClauses });
+  if (!order) {
+    return { matched: false, reason: 'Order not found for webhook payload' };
+  }
+
+  const result = await applyCourierStatusToOrder(order, providerName, rawStatus, {
+    collectedAmount,
+  });
+
+  logger.info(
+    {
+      providerId: normalizedId,
+      orderNumber: order.orderNumber,
+      courierStatus: result.courierStatus,
+      orderStatus: result.orderStatus,
+      statusChanged: result.statusChanged,
+    },
+    'Courier webhook status applied'
+  );
+
+  return {
+    matched: true,
+    orderNumber: order.orderNumber,
+    ...result,
+  };
+}
+
+const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+export async function syncAllActiveCourierOrders({ batchLimit = 40 } = {}) {
+  await ensureDefaultCouriers();
+  const providers = await CourierConfig.find({ enabled: true }).select('+tokenCache');
+  const activeProviders = providers.filter((p) => hasApiCredentials(withDecryptedCredentials(p)));
+
+  if (activeProviders.length === 0) {
+    return { updated: 0, statusChanged: 0, skipped: 0, failed: 0 };
+  }
+
+  const providerMap = new Map(activeProviders.map((p) => [p.providerId, p]));
+  const nameMap = new Map(activeProviders.map((p) => [p.name.toLowerCase(), p]));
+  const cutoff = new Date(Date.now() - 45 * 24 * 60 * 60 * 1000);
+
+  const orders = await Order.find({
+    'tracking.trackingNumber': { $nin: [null, ''] },
+    orderStatus: { $nin: ['DELIVERED', 'CANCELLED', 'RETURNED'] },
+    createdAt: { $gte: cutoff },
+  })
+    .sort({ 'tracking.lastSyncedAt': 1, updatedAt: 1 })
+    .limit(Math.max(1, Math.min(100, Number(batchLimit) || 40)));
+
+  let updated = 0;
+  let statusChanged = 0;
+  let skipped = 0;
+  let failed = 0;
+
+  for (const order of orders) {
+    const provider =
+      providerMap.get(order.tracking?.courierId) ||
+      nameMap.get(String(order.tracking?.courierName || '').toLowerCase());
+    if (!provider) {
+      skipped += 1;
+      continue;
+    }
+
+    try {
+      const result = await syncOrderCourierStatus(provider, order);
+      if (result.synced) {
+        updated += 1;
+        if (result.statusChanged) statusChanged += 1;
+      } else {
+        skipped += 1;
+      }
+    } catch (err) {
+      failed += 1;
+      logger.warn(
+        { orderNumber: order.orderNumber, provider: provider.providerId, err: err?.message },
+        'Auto courier status sync failed for order'
+      );
+    }
+
+    await delay(150);
+  }
+
+  if (statusChanged > 0 || failed > 0) {
+    logger.info(
+      { checked: orders.length, updated, statusChanged, skipped, failed },
+      'Automatic courier status sync sweep finished'
+    );
+  }
+
+  return { updated, statusChanged, skipped, failed };
+}
+
+let initialSyncTimer = null;
+
+export function startCourierSyncScheduler() {
+  registerRepeatableJob({
+    name: 'courier-status-sync',
+    intervalMs: 5 * 60 * 1000,
+    handler: () => syncAllActiveCourierOrders({ batchLimit: 40 }),
+  });
+
+  if (initialSyncTimer) clearTimeout(initialSyncTimer);
+  initialSyncTimer = setTimeout(() => {
+    initialSyncTimer = null;
+    syncAllActiveCourierOrders({ batchLimit: 40 }).catch((err) => {
+      logger.warn({ err: err?.message }, 'Initial courier sync sweep failed');
+    });
+  }, 20 * 1000);
+  if (typeof initialSyncTimer.unref === 'function') {
+    initialSyncTimer.unref();
+  }
+}
+
+export function stopCourierSyncScheduler() {
+  if (initialSyncTimer) {
+    clearTimeout(initialSyncTimer);
+    initialSyncTimer = null;
+  }
 }

@@ -24,6 +24,7 @@ const startServer = async () => {
     { disconnectOrderEvents },
     { disconnectInboxEvents },
     { startAbandonedCartScheduler, stopAbandonedCartScheduler },
+    { startCourierSyncScheduler, stopCourierSyncScheduler },
     { startWebStatsCollector, stopWebStatsCollector },
     { startHubLicenseHeartbeat, stopHubLicenseHeartbeat },
     { seedDatabase },
@@ -38,6 +39,7 @@ const startServer = async () => {
     import('./services/orderEvents.service.js'),
     import('./services/inboxEvents.service.js'),
     import('./services/abandonedCart.service.js'),
+    import('./services/courier.service.js'),
     import('./services/webStats.service.js'),
     import('./services/hubLicense.service.js'),
     import('./utils/seed.js'),
@@ -52,6 +54,7 @@ const startServer = async () => {
   const server = app.listen(env.port, () => {
     logger.info({ port: env.port, env: env.nodeEnv, storage: env.storageDriver }, 'Server running');
     startAbandonedCartScheduler();
+    startCourierSyncScheduler();
     startWebStatsCollector();
     startHubLicenseHeartbeat();
   });
@@ -60,6 +63,7 @@ const startServer = async () => {
     logger.info({ signal }, 'Shutting down gracefully');
     await Promise.allSettled([
       stopAbandonedCartScheduler(),
+      Promise.resolve(stopCourierSyncScheduler()),
       stopWebStatsCollector(),
       Promise.resolve(stopHubLicenseHeartbeat()),
     ]);
