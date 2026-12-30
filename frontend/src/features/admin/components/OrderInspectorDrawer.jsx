@@ -32,7 +32,17 @@ import toast from 'react-hot-toast';
 import { adminApi } from '../../../api/admin.api';
 import { courierApi } from '../../../api/courier.api';
 import { useAuthStore } from '../../../store/authStore';
-import { hasPermission } from '../../../utils/permissions';
+import { hasAnyPermission, hasPermission } from '../../../utils/permissions';
+
+function canTransitionToStatus(user, statusKey) {
+  const key = String(statusKey || '').toUpperCase();
+  if (key === 'CANCELLED') return hasPermission(user, 'orders.status_cancel');
+  if (key === 'DELIVERED' || key === 'RETURNED') return hasPermission(user, 'orders.status_complete');
+  if (['PACKED', 'READY_TO_SHIP', 'SHIPPED', 'IN_TRANSIT'].includes(key)) {
+    return hasPermission(user, 'orders.status_dispatch');
+  }
+  return hasPermission(user, 'orders.status_confirm');
+}
 import { OrderStatusBadge, PaymentStatusBadge } from '../../../components/admin/StatusBadge';
 import { CustomSelect } from '../../../components/common/FormControls';
 import { useConfirm } from '../../../components/common/ConfirmDialog';
@@ -81,7 +91,12 @@ export function OrderInspectorDrawer({
 
   const canUpdateStatus = hasPermission(currentUser, 'orders.status');
   const canEditDetails = hasPermission(currentUser, 'orders.edit');
+  const canEditOrderFields = hasAnyPermission(currentUser, ['orders.edit_items', 'orders.edit_customer', 'orders.edit_pricing']);
+  const canManageNotes = hasAnyPermission(currentUser, ['orders.notes_manage', 'orders.edit']);
   const canDeletePerm = hasPermission(currentUser, 'orders.delete');
+  const allowedStatusOptions = configuredStatuses.filter((st) =>
+    canTransitionToStatus(currentUser, st.key)
+  );
 
   const { data: configuredCouriers = [] } = useQuery({
     queryKey: ['admin', 'couriers'],
@@ -330,7 +345,7 @@ export function OrderInspectorDrawer({
           </div>
 
           <div className="flex shrink-0 items-center gap-1.5 self-start sm:self-center">
-            {canEditOrder && onEditOrder && (
+            {canEditOrder && canEditOrderFields && onEditOrder && (
               <button
                 type="button"
                 onClick={() => onEditOrder(order)}
@@ -517,7 +532,7 @@ export function OrderInspectorDrawer({
                   <p className="font-bold text-slate-800">
                     Ordered Items ({order.items?.length || 0})
                   </p>
-                  {canEditOrder && canEditDetails && onEditOrder && (
+                  {canEditOrder && canEditOrderFields && onEditOrder && (
                     <button
                       type="button"
                       onClick={() => onEditOrder(order)}
@@ -576,7 +591,7 @@ export function OrderInspectorDrawer({
               </div>
 
               {/* Update Fulfillment Status */}
-              {canUpdateStatus && order.orderStatus !== 'CANCELLED' && (
+              {canUpdateStatus && allowedStatusOptions.length > 0 && order.orderStatus !== 'CANCELLED' && (
                 <form
                   onSubmit={handleStatusUpdate}
                   className="space-y-3 rounded-2xl border border-slate-200/80 bg-white p-4"
@@ -586,7 +601,7 @@ export function OrderInspectorDrawer({
                     <CustomSelect
                       value={nextStatus}
                       onChange={setNextStatus}
-                      options={configuredStatuses.map((st) => ({ value: st.key, label: st.label }))}
+                      options={allowedStatusOptions.map((st) => ({ value: st.key, label: st.label }))}
                     />
                     <input
                       type="text"
@@ -926,7 +941,7 @@ export function OrderInspectorDrawer({
           {tab === 'timeline' && (
             <div className="space-y-5">
               {/* Add Order Note Composer (Private Staff Note vs Customer Note) */}
-              {canEditDetails && (
+              {canManageNotes && (
                 <form
                   onSubmit={async (e) => {
                     e.preventDefault();

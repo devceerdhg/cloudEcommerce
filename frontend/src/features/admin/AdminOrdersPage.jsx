@@ -37,6 +37,8 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { adminApi } from '../../api/admin.api';
+import { useAuthStore } from '../../store/authStore';
+import { hasAnyPermission, hasPermission } from '../../utils/permissions';
 import { CallActionButton } from './components/CallActionButton';
 import { OrderStatusBadge, PaymentStatusBadge } from '../../components/admin/StatusBadge';
 import { CustomSelect } from '../../components/common/FormControls';
@@ -98,6 +100,14 @@ const SORT_OPTIONS = [
 ];
 
 export function AdminOrdersPage() {
+  const currentUser = useAuthStore((s) => s.user);
+  const canCreateOrder = hasPermission(currentUser, 'orders.create_manual');
+  const canExportOrders = hasPermission(currentUser, 'orders.export');
+  const canCourierHub = hasAnyPermission(currentUser, ['couriers.view', 'couriers.book', 'couriers.bulk_book', 'couriers.cod_overview']);
+  const canBookCourier = hasAnyPermission(currentUser, ['couriers.book', 'couriers.bulk_book']);
+  const canPrintStudio = hasAnyPermission(currentUser, ['print.invoices_labels', 'print.templates_manage', 'orders.export']);
+  const canBulkStatus = hasPermission(currentUser, 'orders.bulk_action');
+  const canEditOrderPerm = hasAnyPermission(currentUser, ['orders.edit_items', 'orders.edit_customer', 'orders.edit_pricing']);
   const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
   const {
@@ -519,16 +529,18 @@ export function AdminOrdersPage() {
         </div>
 
         <div className="flex shrink-0 items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => setCreateModalOpen(true)}
-            title="Create Direct Order"
-            aria-label="Create Direct Order"
-            className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-indigo-600 px-3 text-xs font-bold text-white shadow-xs transition hover:bg-indigo-700"
-          >
-            <Plus className="h-4 w-4" />
-            <span className="hidden sm:inline">New Order</span>
-          </button>
+          {canCreateOrder && (
+            <button
+              type="button"
+              onClick={() => setCreateModalOpen(true)}
+              title="Create Direct Order"
+              aria-label="Create Direct Order"
+              className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-indigo-600 px-3 text-xs font-bold text-white shadow-xs transition hover:bg-indigo-700"
+            >
+              <Plus className="h-4 w-4" />
+              <span className="hidden sm:inline">New Order</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={() => setColumnsModalOpen(true)}
@@ -538,32 +550,38 @@ export function AdminOrdersPage() {
           >
             <Columns3 className="h-4 w-4" />
           </button>
-          <Link
-            to="/admin/couriers"
-            title="Courier Hub"
-            aria-label="Courier Hub"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-slate-900 text-white transition hover:bg-indigo-600"
-          >
-            <Truck className="h-4 w-4" />
-          </Link>
-          <Link
-            to="/admin/print-templates"
-            title="Print Templates"
-            aria-label="Print Templates"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 transition hover:bg-slate-50"
-          >
-            <SlidersHorizontal className="h-4 w-4" />
-          </Link>
-          <button
-            type="button"
-            onClick={handleExportCsv}
-            disabled={orders.length === 0}
-            title="Export CSV"
-            aria-label="Export CSV"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 transition hover:bg-slate-50 disabled:opacity-40"
-          >
-            <Download className="h-4 w-4" />
-          </button>
+          {canCourierHub && (
+            <Link
+              to="/admin/couriers"
+              title="Courier Hub"
+              aria-label="Courier Hub"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-slate-900 text-white transition hover:bg-indigo-600"
+            >
+              <Truck className="h-4 w-4" />
+            </Link>
+          )}
+          {canPrintStudio && (
+            <Link
+              to="/admin/print-templates"
+              title="Print Templates"
+              aria-label="Print Templates"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 transition hover:bg-slate-50"
+            >
+              <SlidersHorizontal className="h-4 w-4" />
+            </Link>
+          )}
+          {canExportOrders && (
+            <button
+              type="button"
+              onClick={handleExportCsv}
+              disabled={orders.length === 0}
+              title="Export CSV"
+              aria-label="Export CSV"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 transition hover:bg-slate-50 disabled:opacity-40"
+            >
+              <Download className="h-4 w-4" />
+            </button>
+          )}
         </div>
       </div>
 
@@ -868,58 +886,68 @@ export function AdminOrdersPage() {
             </button>
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
-            <CustomSelect
-              value={bulkStatus}
-              onChange={(val) => setBulkStatus(val)}
-              className="w-36"
-              options={configuredStatuses.map((st) => ({ value: st.key, label: st.label }))}
-            />
-            <button
-              type="button"
-              disabled={bulkApplying}
-              onClick={handleBulkApply}
-              title="Apply bulk status"
-              aria-label="Apply bulk status"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-50"
-            >
-              <Check className="h-4 w-4" />
-            </button>
-            <button
-              type="button"
-              onClick={() => setDispatchOrders(orders.filter((o) => selectedIds.includes(o._id)))}
-              title={`Book Courier (${selectedIds.length})`}
-              aria-label={`Book Courier (${selectedIds.length})`}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-slate-900 text-white hover:bg-slate-800"
-            >
-              <Truck className="h-4 w-4" />
-            </button>
-            <button
-              type="button"
-              onClick={handleBulkPrintInvoices}
-              title={`Print Invoices (${selectedIds.length})`}
-              aria-label={`Print Invoices (${selectedIds.length})`}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-800 hover:bg-slate-50"
-            >
-              <Printer className="h-4 w-4" />
-            </button>
-            <button
-              type="button"
-              onClick={handleBulkPrintSlips}
-              title={`Print Courier Slips (${selectedIds.length})`}
-              aria-label={`Print Courier Slips (${selectedIds.length})`}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-800 hover:bg-slate-50"
-            >
-              <PackageCheck className="h-4 w-4" />
-            </button>
-            <button
-              type="button"
-              onClick={handleBulkPrintPicklist}
-              title={`Print Picklist (${selectedIds.length})`}
-              aria-label={`Print Picklist (${selectedIds.length})`}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-800 hover:bg-slate-50"
-            >
-              <ClipboardCheck className="h-4 w-4" />
-            </button>
+            {canBulkStatus && (
+              <>
+                <CustomSelect
+                  value={bulkStatus}
+                  onChange={(val) => setBulkStatus(val)}
+                  className="w-36"
+                  options={configuredStatuses.map((st) => ({ value: st.key, label: st.label }))}
+                />
+                <button
+                  type="button"
+                  disabled={bulkApplying}
+                  onClick={handleBulkApply}
+                  title="Apply bulk status"
+                  aria-label="Apply bulk status"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-50"
+                >
+                  <Check className="h-4 w-4" />
+                </button>
+              </>
+            )}
+            {canBookCourier && (
+              <button
+                type="button"
+                onClick={() => setDispatchOrders(orders.filter((o) => selectedIds.includes(o._id)))}
+                title={`Book Courier (${selectedIds.length})`}
+                aria-label={`Book Courier (${selectedIds.length})`}
+                className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-slate-900 text-white hover:bg-slate-800"
+              >
+                <Truck className="h-4 w-4" />
+              </button>
+            )}
+            {canPrintStudio && (
+              <>
+                <button
+                  type="button"
+                  onClick={handleBulkPrintInvoices}
+                  title={`Print Invoices (${selectedIds.length})`}
+                  aria-label={`Print Invoices (${selectedIds.length})`}
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-800 hover:bg-slate-50"
+                >
+                  <Printer className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={handleBulkPrintSlips}
+                  title={`Print Courier Slips (${selectedIds.length})`}
+                  aria-label={`Print Courier Slips (${selectedIds.length})`}
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-800 hover:bg-slate-50"
+                >
+                  <PackageCheck className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={handleBulkPrintPicklist}
+                  title={`Print Picklist (${selectedIds.length})`}
+                  aria-label={`Print Picklist (${selectedIds.length})`}
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-800 hover:bg-slate-50"
+                >
+                  <ClipboardCheck className="h-4 w-4" />
+                </button>
+              </>
+            )}
           </div>
         </div>
       )}
@@ -1092,7 +1120,7 @@ export function AdminOrdersPage() {
                           <Truck className="h-3 w-3" />
                         </button>
                       )}
-                    {isOrderEditable(order) && (
+                    {canEditOrderPerm && isOrderEditable(order) && (
                       <button
                         type="button"
                         title="Edit order"
@@ -1242,7 +1270,7 @@ export function AdminOrdersPage() {
                               <span title={`${order.items?.length || 0} item(s)`} className="inline-flex items-center gap-1 tabular-nums">
                                 <Package className="h-3 w-3" /> {order.items?.length || 0}
                               </span>
-                              {isOrderEditable(order) && (
+                              {canEditOrderPerm && isOrderEditable(order) && (
                                 <button
                                   type="button"
                                   title="Edit order"
@@ -1512,7 +1540,7 @@ export function AdminOrdersPage() {
       <OrderInspectorDrawer
         order={selectedOrder}
         onClose={() => setSelectedOrder(null)}
-        onEditOrder={(o) => setEditingOrder(o)}
+        onEditOrder={canEditOrderPerm ? (o) => setEditingOrder(o) : undefined}
         onOrderUpdated={(updated) => {
           setSelectedOrder(updated);
           invalidateOrders();
@@ -1526,15 +1554,17 @@ export function AdminOrdersPage() {
         }}
       />
 
-      <CreateAdminOrderModal
-        open={createModalOpen}
-        onClose={() => setCreateModalOpen(false)}
-        statusOptions={configuredStatuses}
-        onCreated={(created) => {
-          invalidateOrders();
-          if (created) setSelectedOrder(created);
-        }}
-      />
+      {canCreateOrder && (
+        <CreateAdminOrderModal
+          open={createModalOpen}
+          onClose={() => setCreateModalOpen(false)}
+          statusOptions={configuredStatuses}
+          onCreated={(created) => {
+            invalidateOrders();
+            if (created) setSelectedOrder(created);
+          }}
+        />
+      )}
 
       <EditOrderModal
         order={editingOrder}

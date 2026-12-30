@@ -2,6 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { StoreConfig } from '../models/storeConfig.model.js';
+import { env } from '../config/env.js';
 import { ApiResponse } from '../utils/ApiResponse.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { cached, invalidate } from '../utils/memoryCache.js';
@@ -99,6 +100,7 @@ async function loadPublicConfig() {
   return {
     ...base,
     ...(modState ? { enabledModules: modState.enabledModules } : {}),
+    demoMode: Boolean(env.demoMode),
   };
 }
 
@@ -119,12 +121,12 @@ export const getStoreConfig = asyncHandler(async (_req, res) => {
 });
 
 const ADMIN_KEY_PERMISSIONS = {
-  invoiceConfig: ['orders.print_invoice', 'orders.view', 'settings.manage'],
-  warehouses: ['inventory.view', 'products.view', 'settings.manage'],
+  invoiceConfig: ['print.invoices_labels', 'print.templates_manage', 'orders.view', 'settings.manage'],
+  warehouses: ['inventory.view', 'warehouses.manage', 'products.view', 'settings.manage'],
   rmaRequests: ['returns.view', 'returns.process', 'orders.view', 'settings.manage'],
-  fraudAlerts: ['fraud.rules_config', 'fraud.check_score', 'settings.manage'],
-  fraudConfig: ['fraud.rules_config', 'fraud.check_score', 'settings.manage'],
-  automationRules: ['settings.sms_email', 'inbox.channels_config', 'settings.manage'],
+  fraudAlerts: ['fraud.rules_config', 'fraud.check_score', 'fraud.blocklist_manage', 'settings.manage'],
+  fraudConfig: ['fraud.rules_config', 'fraud.check_score', 'fraud.blocklist_manage', 'settings.manage'],
+  automationRules: ['settings.sms_email', 'inbox.channels_config', 'sms_automation.templates', 'settings.manage'],
   auditLogs: ['activity.view', 'settings.manage'],
 };
 
@@ -146,7 +148,7 @@ function canReadAdminConfigKey(user, key) {
 
 export const getAdminStoreConfig = asyncHandler(async (req, res) => {
   const doc = await StoreConfig.findOne({ key: 'default' }).lean();
-  const canReadPaymentSecrets = hasAnyPermission(req.user, ['settings.payment', 'settings.manage']);
+  const canReadPaymentSecrets = hasAnyPermission(req.user, ['settings.payments', 'settings.manage']);
   const config = {};
   if (doc) {
     for (const k of ALLOWED_KEYS) {
@@ -165,7 +167,7 @@ export const getInjectedIndexHtml = asyncHandler(async (_req, res) => {
   const rawHtml = readFrontendIndexTemplate();
   const config = await loadPublicConfig().catch(() => ({}));
   const bootConfig = {};
-  for (const key of ['siteThemeConfig', 'generalSettings', 'storefrontCms', 'checkoutConfig', 'enabledModules']) {
+  for (const key of ['siteThemeConfig', 'generalSettings', 'storefrontCms', 'checkoutConfig', 'enabledModules', 'demoMode']) {
     if (config?.[key] !== undefined) bootConfig[key] = config[key];
   }
   const activeTheme = String(bootConfig.siteThemeConfig?.activeTheme || 'default').replace(

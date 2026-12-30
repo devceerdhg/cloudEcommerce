@@ -28,7 +28,7 @@ import { CustomSelect } from '../../components/common/FormControls';
 import { useDebouncedValue } from '../../hooks/useDebouncedValue';
 import { formatPrice } from '../../utils/formatPrice';
 import { useAuthStore } from '../../store/authStore';
-import { hasPermission } from '../../utils/permissions';
+import { hasAnyPermission } from '../../utils/permissions';
 import { playNewOrderSound } from '../../utils/orderSound';
 import { CallActionButton } from './components/CallActionButton';
 import { Customer360Drawer } from './components/Customer360Drawer';
@@ -111,8 +111,14 @@ function getReplyWindowInfo(conv) {
 export function AdminInboxPage() {
   const currentUser = useAuthStore((s) => s.user);
   const queryClient = useQueryClient();
-  const canManage = hasPermission(currentUser, 'customers.manage');
-  const canSettings = hasPermission(currentUser, 'settings.manage');
+  const canManage = hasAnyPermission(currentUser, ['inbox.reply', 'customers.manage']);
+  const canSettings = hasAnyPermission(currentUser, [
+    'inbox.channels_config',
+    'settings.sms_email',
+    'ai.training_manage',
+    'pbx.config',
+    'settings.manage',
+  ]);
 
   const [channelFilter, setChannelFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('OPEN');
