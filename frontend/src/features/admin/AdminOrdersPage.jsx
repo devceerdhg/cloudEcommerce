@@ -113,7 +113,7 @@ export function AdminOrdersPage() {
   const canCourierHub = hasAnyPermission(currentUser, ['couriers.view', 'couriers.book', 'couriers.bulk_book', 'couriers.cod_overview']);
   const canBookCourier = hasPermission(currentUser, 'couriers.book');
   const canBulkBookCourier = hasPermission(currentUser, 'couriers.bulk_book');
-  const canPrintStudio = hasAnyPermission(currentUser, ['print.invoices_labels', 'print.templates_manage']);
+  const canPrintStudio = hasPermission(currentUser, 'print.templates_manage');
   const canPrintDocuments = hasPermission(currentUser, 'print.invoices_labels');
   const canBulkStatus = hasPermission(currentUser, 'orders.bulk_action');
   const canEditLockedOrders = hasPermission(currentUser, 'orders.edit_locked');

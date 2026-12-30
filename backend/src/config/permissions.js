@@ -420,6 +420,9 @@ export const LEGACY_PERMISSION_MAP = {
 export const V2_TO_LEGACY_MAP = (() => {
   const map = new Map();
   for (const [legacyKey, v2Keys] of Object.entries(LEGACY_PERMISSION_MAP)) {
+    // Skip dual keys that are also valid v2 permissions, otherwise granting a v2
+    // permission like `orders.view` or `products.view` leaks all its siblings.
+    if (ALL_PERMISSIONS.includes(legacyKey)) continue;
     for (const k of v2Keys) {
       if (!map.has(k)) map.set(k, []);
       map.get(k).push(legacyKey);

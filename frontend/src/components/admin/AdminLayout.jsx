@@ -186,7 +186,7 @@ const NAV_GROUPS = [
         label: 'Invoices & Slips',
         keywords: 'print thermal label picklist invoice studio',
         icon: Printer,
-        anyPerm: ['print.invoices_labels', 'print.templates_manage'],
+        perm: 'print.templates_manage',
         moduleKey: 'print_studio',
       },
     ],

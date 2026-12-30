@@ -485,7 +485,7 @@ export default function App() {
                 element={permRoute(<AdminSmsAutomationPage />, null, ['sms_automation.templates', 'sms_automation.broadcast'])}
               />
               <Route path="couriers" element={permRoute(<AdminCouriersPage />, null, ['couriers.view', 'couriers.book', 'couriers.bulk_book', 'couriers.cancel_modify', 'couriers.cod_overview', 'couriers.api_config', 'couriers.accounts_manage'])} />
-              <Route path="print-templates" element={permRoute(<AdminPrintStudioPage />, null, ['print.invoices_labels', 'print.templates_manage'])} />
+              <Route path="print-templates" element={permRoute(<AdminPrintStudioPage />, 'print.templates_manage')} />
               <Route path="products" element={permRoute(<AdminProductsPage />, null, ['products.view', 'inventory.view'])} />
               <Route path="categories" element={permRoute(<AdminCategoriesPage />, 'categories.manage')} />
               <Route path="attributes" element={permRoute(<AdminAttributesPage />, 'attributes.manage')} />

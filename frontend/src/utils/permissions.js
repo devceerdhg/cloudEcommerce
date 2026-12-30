@@ -155,9 +155,23 @@ export const LEGACY_PERMISSION_MAP = {
   'activity.view': ['activity.view', 'activity.export'],
 };
 
+const LEGACY_ONLY_KEYS = new Set([
+  'orders.edit',
+  'orders.status',
+  'products.edit',
+  'customers.manage',
+  'reviews.manage',
+  'media.manage',
+  'finance.view',
+  'finance.manage',
+  'users.manage',
+  'settings.manage',
+]);
+
 const V2_TO_LEGACY_MAP = (() => {
   const rev = {};
   for (const [legacyKey, v2List] of Object.entries(LEGACY_PERMISSION_MAP)) {
+    if (!LEGACY_ONLY_KEYS.has(legacyKey)) continue;
     for (const v2Key of v2List) {
       if (!rev[v2Key]) rev[v2Key] = [];
       if (!rev[v2Key].includes(legacyKey)) rev[v2Key].push(legacyKey);
@@ -221,7 +235,7 @@ const ROUTE_PRIORITY = [
   { path: '/admin/couriers', any: ['couriers.view', 'couriers.book', 'couriers.bulk_book', 'couriers.cancel_modify', 'couriers.cod_overview'] },
   { path: '/admin/couriers?tab=providers', any: ['couriers.api_config', 'couriers.accounts_manage'] },
   { path: '/admin/returns', any: ['returns.view', 'returns.process', 'returns.refund_approve', 'fraud.check_score', 'fraud.blocklist_manage', 'fraud.rules_config'] },
-  { path: '/admin/print-templates', any: ['print.invoices_labels', 'print.templates_manage'] },
+  { path: '/admin/print-templates', any: ['print.templates_manage'] },
   { path: '/admin/products', any: ['products.view', 'inventory.view'] },
   { path: '/admin/categories', any: ['categories.manage'] },
   { path: '/admin/attributes', any: ['attributes.manage'] },
