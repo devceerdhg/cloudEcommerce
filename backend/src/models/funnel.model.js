@@ -187,6 +187,35 @@ const funnelSchema = new mongoose.Schema(
       },
     },
 
+    socialProof: {
+      visitorCounterEnabled: { type: Boolean, default: false },
+      visitorMin: { type: Number, min: 1, max: 50000, default: 12 },
+      visitorMax: { type: Number, min: 1, max: 50000, default: 48 },
+      visitorLabel: {
+        type: String,
+        trim: true,
+        maxlength: 120,
+        default: 'জন এখন এই পেজটি দেখছেন',
+      },
+      orderPopupEnabled: { type: Boolean, default: false },
+      orderPopupMode: {
+        type: String,
+        enum: ['REAL', 'FAKE'],
+        default: 'FAKE',
+      },
+      orderPopupIntervalSec: { type: Number, min: 3, max: 120, default: 10 },
+      orderPopupDurationSec: { type: Number, min: 2, max: 30, default: 5 },
+      orderPopupTemplate: {
+        type: String,
+        trim: true,
+        maxlength: 160,
+        default: '{name} {district} থেকে এখনই অর্ডার করলেন',
+      },
+      fakeNames: { type: [String], default: [] },
+      useAll64Districts: { type: Boolean, default: true },
+      fakeDistricts: { type: [String], default: [] },
+    },
+
     sections: { type: [sectionConfigSchema], default: [] },
 
     builderVersion: { type: Number, default: 2 },

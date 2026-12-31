@@ -93,7 +93,54 @@ export const getFunnelBySlug = asyncHandler(async (req, res) => {
     Funnel.updateOne({ _id: funnel._id }, { $inc: { 'analytics.views': 1 } }).catch(() => {});
   }
 
-  return res.status(200).json(new ApiResponse(200, { funnel }, 'Funnel loaded'));
+  let recentOrders = [];
+  if (funnel.socialProof?.orderPopupEnabled && funnel.socialProof?.orderPopupMode === 'REAL') {
+    const productIds = [];
+    for (const pkg of funnel.packages || []) {
+      for (const item of pkg.items || []) {
+        const id =
+          item?.productId && typeof item.productId === 'object'
+            ? item.productId._id
+            : item?.productId;
+        if (id) productIds.push(id);
+      }
+    }
+    const escapedSlug = rawSlug.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const matchClauses = [{ 'attribution.landingPage': new RegExp(escapedSlug, 'i') }];
+    if (productIds.length > 0) {
+      matchClauses.push({ 'items.product': { $in: productIds } });
+    }
+
+    let rawOrders = await Order.find({
+      orderStatus: { $ne: 'CANCELLED' },
+      $or: matchClauses,
+    })
+      .sort({ createdAt: -1 })
+      .limit(20)
+      .select('shippingAddress.fullName shippingAddress.city createdAt')
+      .lean();
+
+    if (rawOrders.length === 0) {
+      rawOrders = await Order.find({ orderStatus: { $ne: 'CANCELLED' } })
+        .sort({ createdAt: -1 })
+        .limit(20)
+        .select('shippingAddress.fullName shippingAddress.city createdAt')
+        .lean();
+    }
+
+    recentOrders = rawOrders.map((o) => {
+      const fullName = String(o.shippingAddress?.fullName || '').trim();
+      const firstName = fullName ? fullName.split(/\s+/)[0] : 'একজন ক্রেতা';
+      const district = String(o.shippingAddress?.city || '').trim() || 'ঢাকা';
+      return {
+        name: firstName,
+        district,
+        createdAt: o.createdAt,
+      };
+    });
+  }
+
+  return res.status(200).json(new ApiResponse(200, { funnel, recentOrders }, 'Funnel loaded'));
 });
 
 export const placeFunnelOrder = asyncHandler(async (req, res) => {

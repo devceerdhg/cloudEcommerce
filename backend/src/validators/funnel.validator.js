@@ -101,6 +101,23 @@ const seoSchema = z
   })
   .optional();
 
+const socialProofSchema = z
+  .object({
+    visitorCounterEnabled: z.boolean().optional(),
+    visitorMin: z.coerce.number().int().min(1).max(50000).optional(),
+    visitorMax: z.coerce.number().int().min(1).max(50000).optional(),
+    visitorLabel: z.string().trim().max(120).optional(),
+    orderPopupEnabled: z.boolean().optional(),
+    orderPopupMode: z.enum(['REAL', 'FAKE']).optional(),
+    orderPopupIntervalSec: z.coerce.number().int().min(3).max(120).optional(),
+    orderPopupDurationSec: z.coerce.number().int().min(2).max(30).optional(),
+    orderPopupTemplate: z.string().trim().max(160).optional(),
+    fakeNames: z.array(z.string().trim().max(60)).max(200).optional(),
+    useAll64Districts: z.boolean().optional(),
+    fakeDistricts: z.array(z.string().trim().max(60)).max(100).optional(),
+  })
+  .optional();
+
 const createFunnelBody = z.object({
   title: z.string().trim().min(2, 'Funnel title is required').max(160),
   slug: z.string().trim().optional(),
@@ -111,6 +128,7 @@ const createFunnelBody = z.object({
   packages: z.array(packageSchema).optional().default([]),
   orderBumps: z.array(orderBumpSchema).optional().default([]),
   checkout: checkoutSchema,
+  socialProof: socialProofSchema,
   sections: z.array(sectionSchema).optional().default([]),
   builderVersion: z.coerce.number().int().min(1).max(10).optional(),
   renderMode: z.enum(['builder', 'raw_html']).optional().default('builder'),
@@ -132,6 +150,7 @@ const updateFunnelBody = z.object({
   packages: z.array(packageSchema).optional(),
   orderBumps: z.array(orderBumpSchema).optional(),
   checkout: checkoutSchema,
+  socialProof: socialProofSchema,
   sections: z.array(sectionSchema).optional(),
   builderVersion: z.coerce.number().int().min(1).max(10).optional(),
   renderMode: z.enum(['builder', 'raw_html']).optional(),

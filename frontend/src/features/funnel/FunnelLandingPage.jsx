@@ -15,6 +15,7 @@ import toast from 'react-hot-toast';
 import { funnelApi } from '../../api/funnel.api';
 import { paymentApi } from '../../api/payment.api';
 import { FunnelRenderer } from '../../components/funnel/FunnelRenderer';
+import { FunnelSocialProofOverlay } from '../../components/funnel/FunnelSocialProofOverlay';
 import { PageBuilderRenderer } from '../cms/builder/PageBuilderRenderer';
 import { FunnelCheckoutWidget } from '../cms/builder/FunnelCheckoutWidget';
 import { RawHtmlFrame } from '../../components/common/RawHtmlFrame';
@@ -47,6 +48,7 @@ export function FunnelLandingPage() {
   });
 
   const funnel = data?.funnel || null;
+  const recentOrders = data?.recentOrders || [];
   const [submitting, setSubmitting] = useState(false);
   const [completedOrder, setCompletedOrder] = useState(null);
   const viewTrackedRef = useRef(false);
@@ -316,6 +318,15 @@ export function FunnelLandingPage() {
           onCheckoutClick={attachLiveCheckout ? handleRawCheckoutClick : undefined}
           onCtaClick={handleRawCtaClick}
         />
+
+        {!completedOrder && (
+          <FunnelSocialProofOverlay
+            socialProof={funnel.socialProof}
+            recentOrders={recentOrders}
+            hasStickyMobileBar={false}
+            hasPreviewBanner={isPreviewParam || funnel.status !== 'ACTIVE'}
+          />
+        )}
       </div>
     );
   }
@@ -502,17 +513,36 @@ export function FunnelLandingPage() {
             </button>
           </div>
         )}
+
+        {!completedOrder && (
+          <FunnelSocialProofOverlay
+            socialProof={funnel.socialProof}
+            recentOrders={recentOrders}
+            hasStickyMobileBar={showStickyBar}
+            hasPreviewBanner={isPreviewParam || funnel.status !== 'ACTIVE'}
+          />
+        )}
       </div>
     );
   }
 
   return (
-    <FunnelRenderer
-      funnel={funnel}
-      submittingOrder={submitting}
-      completedOrder={completedOrder}
-      onSubmitOrder={handleSubmitOrder}
-      onFormInteract={handleFormInteract}
-    />
+    <>
+      <FunnelRenderer
+        funnel={funnel}
+        submittingOrder={submitting}
+        completedOrder={completedOrder}
+        onSubmitOrder={handleSubmitOrder}
+        onFormInteract={handleFormInteract}
+      />
+      {!completedOrder && (
+        <FunnelSocialProofOverlay
+          socialProof={funnel.socialProof}
+          recentOrders={recentOrders}
+          hasStickyMobileBar={funnel.checkout?.showStickyMobileBar !== false}
+          hasPreviewBanner={isPreviewParam || funnel.status !== 'ACTIVE'}
+        />
+      )}
+    </>
   );
 }

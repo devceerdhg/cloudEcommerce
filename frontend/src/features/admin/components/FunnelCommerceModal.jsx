@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
+  Bell,
   Check,
+  CheckCircle2,
   ChevronDown,
   ChevronUp,
   Copy,
@@ -12,9 +14,12 @@ import {
   Plus,
   Save,
   Settings,
+  ShoppingBag,
   Tag,
   Trash2,
+  TrendingUp,
   Upload,
+  Users,
   X,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -32,6 +37,11 @@ import { SearchableSelect } from '../../../components/common/SearchableSelect';
 import { MediaPickerModal } from './MediaPickerModal';
 import { useDebouncedValue } from '../../../hooks/useDebouncedValue';
 import { buildFunnelBuilderData } from '../../cms/builder/funnelBuilderBridge';
+import {
+  DEFAULT_FUNNEL_SOCIAL_PROOF,
+  SAMPLE_CUSTOMER_NAMES_BN,
+  formatOrderProofMessage,
+} from '../../../utils/bdDistrictsBn';
 
 const getUid = (prefix = 'id') => `${prefix}-${Math.random().toString(36).slice(2, 8)}`;
 
@@ -68,6 +78,16 @@ function normalizeForCommerceModal(initialFunnel) {
       ...starter.checkout,
       ...(initialFunnel.checkout || {}),
     },
+    socialProof: {
+      ...DEFAULT_FUNNEL_SOCIAL_PROOF,
+      ...(initialFunnel.socialProof || {}),
+      fakeNames: Array.isArray(initialFunnel.socialProof?.fakeNames)
+        ? initialFunnel.socialProof.fakeNames
+        : [],
+      fakeDistricts: Array.isArray(initialFunnel.socialProof?.fakeDistricts)
+        ? initialFunnel.socialProof.fakeDistricts
+        : [],
+    },
     seo: {
       ...starter.seo,
       ...(initialFunnel.seo || {}),
@@ -83,6 +103,7 @@ const MODAL_TABS = [
   { id: 'packages', label: 'Packages & Bundles', icon: Package },
   { id: 'bumps', label: 'Order Bumps (Add-Ons)', icon: Tag },
   { id: 'checkout', label: 'Checkout, Shipping & SEO', icon: Settings },
+  { id: 'socialProof', label: 'Social Proof & Urgency', icon: TrendingUp },
 ];
 
 export function FunnelCommerceModal({
@@ -387,6 +408,14 @@ export function FunnelCommerceModal({
       }))
       .filter((p) => p.items.length > 0);
 
+    const sp = { ...DEFAULT_FUNNEL_SOCIAL_PROOF, ...(form.socialProof || {}) };
+    const visitorMin = Math.max(1, Math.min(50000, Number(sp.visitorMin) || 12));
+    const visitorMax = Math.max(visitorMin, Math.min(50000, Number(sp.visitorMax) || 48));
+    const parseList = (arr) =>
+      (Array.isArray(arr) ? arr : String(arr || '').split(/[\n,]+/))
+        .map((s) => String(s || '').trim())
+        .filter(Boolean);
+
     const payload = {
       title: form.title.trim(),
       slug: form.slug?.trim() || undefined,
@@ -395,6 +424,21 @@ export function FunnelCommerceModal({
       packages: cleanedPackages,
       orderBumps: (form.orderBumps || []).filter((b) => b.productId),
       checkout: form.checkout,
+      socialProof: {
+        visitorCounterEnabled: Boolean(sp.visitorCounterEnabled),
+        visitorMin,
+        visitorMax,
+        visitorLabel: String(sp.visitorLabel || '').trim() || 'জন এখন এই পেজটি দেখছেন',
+        orderPopupEnabled: Boolean(sp.orderPopupEnabled),
+        orderPopupMode: sp.orderPopupMode === 'REAL' ? 'REAL' : 'FAKE',
+        orderPopupIntervalSec: Math.max(3, Math.min(120, Number(sp.orderPopupIntervalSec) || 10)),
+        orderPopupDurationSec: Math.max(2, Math.min(30, Number(sp.orderPopupDurationSec) || 5)),
+        orderPopupTemplate:
+          String(sp.orderPopupTemplate || '').trim() || '{name} {district} থেকে এখনই অর্ডার করলেন',
+        fakeNames: parseList(sp.fakeNames),
+        useAll64Districts: sp.useAll64Districts !== false,
+        fakeDistricts: parseList(sp.fakeDistricts),
+      },
       seo: form.seo,
       style: form.style,
     };
@@ -1789,6 +1833,356 @@ export function FunnelCommerceModal({
               </div>
             </div>
           )}
+
+          {/* TAB 4: SOCIAL PROOF & URGENCY */}
+          {activeTab === 'socialProof' && (() => {
+            const sp = { ...DEFAULT_FUNNEL_SOCIAL_PROOF, ...(form.socialProof || {}) };
+            const updateSp = (patch) =>
+              setForm((p) => ({
+                ...p,
+                socialProof: { ...DEFAULT_FUNNEL_SOCIAL_PROOF, ...(p.socialProof || {}), ...patch },
+              }));
+            const namesText = Array.isArray(sp.fakeNames) ? sp.fakeNames.join('\n') : String(sp.fakeNames || '');
+            const districtsText = Array.isArray(sp.fakeDistricts)
+              ? sp.fakeDistricts.join('\n')
+              : String(sp.fakeDistricts || '');
+            const sampleName = (Array.isArray(sp.fakeNames) && sp.fakeNames[0]) || 'রিমা';
+            const sampleDistrict =
+              sp.useAll64Districts !== false
+                ? 'রংপুর'
+                : (Array.isArray(sp.fakeDistricts) && sp.fakeDistricts[0]) || 'রংপুর';
+            const previewMsg = formatOrderProofMessage(sp.orderPopupTemplate, sampleName, sampleDistrict);
+
+            return (
+              <div className="space-y-4 text-xs">
+                {/* Card 1: Dynamic Live Visitor Counter */}
+                <div className="space-y-3 rounded-2xl border border-[#E6DCDF] bg-white p-4 sm:p-5">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="flex items-start gap-2.5">
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+                        <Users className="h-4 w-4" />
+                      </span>
+                      <div>
+                        <h3 className="text-sm font-bold text-[#1F171A]">
+                          Dynamic Live Visitor Counter
+                        </h3>
+                        <p className="text-[11px] text-[#6B5B61]">
+                          Show a live fluctuating viewer count within your chosen min–max range.
+                        </p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={Boolean(sp.visitorCounterEnabled)}
+                      onClick={() => updateSp({ visitorCounterEnabled: !sp.visitorCounterEnabled })}
+                      className={`flex h-6 w-11 shrink-0 items-center rounded-full p-0.5 transition ${
+                        sp.visitorCounterEnabled ? 'justify-end bg-emerald-600' : 'justify-start bg-slate-300'
+                      }`}
+                    >
+                      <span className="h-5 w-5 rounded-full bg-white shadow-xs" />
+                    </button>
+                  </div>
+
+                  {sp.visitorCounterEnabled && (
+                    <div className="space-y-3 border-t border-slate-100 pt-3">
+                      <div className="grid grid-cols-2 gap-3">
+                        <div>
+                          <label htmlFor="sp-visitor-min" className="mb-1 block text-[11px] font-semibold text-slate-600">
+                            Min Visitors
+                          </label>
+                          <input
+                            id="sp-visitor-min"
+                            type="number"
+                            min={1}
+                            max={50000}
+                            value={sp.visitorMin ?? 12}
+                            onChange={(e) => updateSp({ visitorMin: Number(e.target.value) })}
+                            className="h-9 w-full rounded-lg border border-slate-200 px-3 tabular-nums"
+                          />
+                        </div>
+                        <div>
+                          <label htmlFor="sp-visitor-max" className="mb-1 block text-[11px] font-semibold text-slate-600">
+                            Max Visitors
+                          </label>
+                          <input
+                            id="sp-visitor-max"
+                            type="number"
+                            min={1}
+                            max={50000}
+                            value={sp.visitorMax ?? 48}
+                            onChange={(e) => updateSp({ visitorMax: Number(e.target.value) })}
+                            className="h-9 w-full rounded-lg border border-slate-200 px-3 tabular-nums"
+                          />
+                        </div>
+                      </div>
+
+                      <div>
+                        <label htmlFor="sp-visitor-label" className="mb-1 block text-[11px] font-semibold text-slate-600">
+                          Counter Text
+                        </label>
+                        <input
+                          id="sp-visitor-label"
+                          type="text"
+                          value={sp.visitorLabel || ''}
+                          onChange={(e) => updateSp({ visitorLabel: e.target.value })}
+                          placeholder="জন এখন এই পেজটি দেখছেন"
+                          className="h-9 w-full rounded-lg border border-slate-200 px-3"
+                        />
+                      </div>
+
+                      <div className="rounded-xl bg-[#FAF7F5] p-3">
+                        <p className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                          Live Preview
+                        </p>
+                        <div className="inline-flex items-center gap-2 rounded-full border border-[#E6DCDF] bg-white px-3 py-1.5 text-xs shadow-xs">
+                          <span className="relative flex h-2.5 w-2.5">
+                            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+                            <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-500" />
+                          </span>
+                          <span>
+                            <strong className="tabular-nums text-[#1F171A]">
+                              {Math.round(((Number(sp.visitorMin) || 12) + (Number(sp.visitorMax) || 48)) / 2)}
+                            </strong>{' '}
+                            <span className="text-[#4F4046]">{sp.visitorLabel || 'জন এখন এই পেজটি দেখছেন'}</span>
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Card 2: Sliding Recent Order Popup */}
+                <div className="space-y-3 rounded-2xl border border-[#E6DCDF] bg-white p-4 sm:p-5">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="flex items-start gap-2.5">
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-[#C25972]">
+                        <Bell className="h-4 w-4" />
+                      </span>
+                      <div>
+                        <h3 className="text-sm font-bold text-[#1F171A]">
+                          Sliding Recent Order Notification
+                        </h3>
+                        <p className="text-[11px] text-[#6B5B61]">
+                          Slide in real or simulated order alerts with customer name and district.
+                        </p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={Boolean(sp.orderPopupEnabled)}
+                      onClick={() => updateSp({ orderPopupEnabled: !sp.orderPopupEnabled })}
+                      className={`flex h-6 w-11 shrink-0 items-center rounded-full p-0.5 transition ${
+                        sp.orderPopupEnabled ? 'justify-end bg-emerald-600' : 'justify-start bg-slate-300'
+                      }`}
+                    >
+                      <span className="h-5 w-5 rounded-full bg-white shadow-xs" />
+                    </button>
+                  </div>
+
+                  {sp.orderPopupEnabled && (
+                    <div className="space-y-3.5 border-t border-slate-100 pt-3">
+                      {/* Mode selector */}
+                      <div className="space-y-1.5">
+                        <span className="block text-[11px] font-semibold text-slate-600">
+                          Counting Mode (অর্ডার কাউন্ট মোড)
+                        </span>
+                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                          <button
+                            type="button"
+                            onClick={() => updateSp({ orderPopupMode: 'REAL' })}
+                            className={`flex items-start gap-2.5 rounded-xl border p-3 text-left transition ${
+                              sp.orderPopupMode === 'REAL'
+                                ? 'border-[#C25972] bg-rose-50/50 ring-1 ring-[#C25972]/20'
+                                : 'border-slate-200 bg-white hover:border-slate-300'
+                            }`}
+                          >
+                            <Check
+                              className={`mt-0.5 h-4 w-4 shrink-0 ${
+                                sp.orderPopupMode === 'REAL' ? 'text-[#C25972]' : 'text-transparent'
+                              }`}
+                            />
+                            <div>
+                              <p className="font-bold text-[#1F171A]">Original Orders</p>
+                              <p className="text-[10.5px] text-[#6B5B61]">
+                                অরিজিনাল কাউন্টিং — real recent customer orders
+                              </p>
+                            </div>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => updateSp({ orderPopupMode: 'FAKE' })}
+                            className={`flex items-start gap-2.5 rounded-xl border p-3 text-left transition ${
+                              sp.orderPopupMode !== 'REAL'
+                                ? 'border-[#C25972] bg-rose-50/50 ring-1 ring-[#C25972]/20'
+                                : 'border-slate-200 bg-white hover:border-slate-300'
+                            }`}
+                          >
+                            <Check
+                              className={`mt-0.5 h-4 w-4 shrink-0 ${
+                                sp.orderPopupMode !== 'REAL' ? 'text-[#C25972]' : 'text-transparent'
+                              }`}
+                            />
+                            <div>
+                              <p className="font-bold text-[#1F171A]">Fake Social Proof</p>
+                              <p className="text-[10.5px] text-[#6B5B61]">
+                                ফেক কাউন্টিং — random names &amp; 64/custom districts
+                              </p>
+                            </div>
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Timing */}
+                      <div className="grid grid-cols-2 gap-3">
+                        <div>
+                          <label className="mb-1 block text-[11px] font-semibold text-slate-600">
+                            Slide Interval
+                          </label>
+                          <CustomSelect
+                            size="sm"
+                            value={String(sp.orderPopupIntervalSec || 10)}
+                            onChange={(v) => updateSp({ orderPopupIntervalSec: Number(v) })}
+                            options={[5, 8, 10, 15, 20, 30, 45, 60].map((sec) => ({
+                              value: String(sec),
+                              label: `Every ${sec} seconds`,
+                            }))}
+                          />
+                        </div>
+                        <div>
+                          <label className="mb-1 block text-[11px] font-semibold text-slate-600">
+                            Visible Duration
+                          </label>
+                          <CustomSelect
+                            size="sm"
+                            value={String(sp.orderPopupDurationSec || 5)}
+                            onChange={(v) => updateSp({ orderPopupDurationSec: Number(v) })}
+                            options={[3, 4, 5, 7, 10].map((sec) => ({
+                              value: String(sec),
+                              label: `Show for ${sec} seconds`,
+                            }))}
+                          />
+                        </div>
+                      </div>
+
+                      {/* Template */}
+                      <div>
+                        <label htmlFor="sp-order-template" className="mb-1 block text-[11px] font-semibold text-slate-600">
+                          Message Template
+                        </label>
+                        <input
+                          id="sp-order-template"
+                          type="text"
+                          value={sp.orderPopupTemplate || ''}
+                          onChange={(e) => updateSp({ orderPopupTemplate: e.target.value })}
+                          placeholder="{name} {district} থেকে এখনই অর্ডার করলেন"
+                          className="h-9 w-full rounded-lg border border-slate-200 px-3"
+                        />
+                        <p className="mt-1 text-[10px] text-slate-400">
+                          Use <code>{'{name}'}</code> and <code>{'{district}'}</code> placeholders.
+                        </p>
+                      </div>
+
+                      {/* Fake mode lists */}
+                      {sp.orderPopupMode !== 'REAL' && (
+                        <div className="space-y-3 rounded-xl border border-slate-200 bg-[#FAF7F5] p-3">
+                          <div className="space-y-1.5">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <label htmlFor="sp-fake-names" className="text-[11px] font-semibold text-slate-700">
+                                Customer Names (one per line or comma separated)
+                              </label>
+                              <button
+                                type="button"
+                                onClick={() => updateSp({ fakeNames: SAMPLE_CUSTOMER_NAMES_BN })}
+                                className="rounded-lg border border-[#C25972]/30 bg-white px-2.5 py-1 text-[10.5px] font-semibold text-[#C25972] transition hover:bg-rose-50"
+                              >
+                                Load Sample Bangla Names
+                              </button>
+                            </div>
+                            <textarea
+                              id="sp-fake-names"
+                              rows={4}
+                              value={namesText}
+                              onChange={(e) =>
+                                updateSp({
+                                  fakeNames: e.target.value.split(/[\n,]+/),
+                                })
+                              }
+                              placeholder={'রিমা\nতানভীর\nনুসরাত\nফাহিম'}
+                              className="w-full rounded-lg border border-slate-200 bg-white p-2.5 text-xs"
+                            />
+                          </div>
+
+                          <div className="space-y-2">
+                            <span className="block text-[11px] font-semibold text-slate-700">
+                              District Source (জেলার তালিকা)
+                            </span>
+                            <div className="grid grid-cols-2 gap-2">
+                              <button
+                                type="button"
+                                onClick={() => updateSp({ useAll64Districts: true })}
+                                className={`rounded-lg border px-3 py-2 text-[11px] font-semibold transition ${
+                                  sp.useAll64Districts !== false
+                                    ? 'border-[#C25972] bg-white text-[#C25972] shadow-2xs'
+                                    : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-white'
+                                }`}
+                              >
+                                All 64 BD Districts (Built-in)
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => updateSp({ useAll64Districts: false })}
+                                className={`rounded-lg border px-3 py-2 text-[11px] font-semibold transition ${
+                                  sp.useAll64Districts === false
+                                    ? 'border-[#C25972] bg-white text-[#C25972] shadow-2xs'
+                                    : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-white'
+                                }`}
+                              >
+                                Custom Districts
+                              </button>
+                            </div>
+
+                            {sp.useAll64Districts === false && (
+                              <textarea
+                                rows={3}
+                                value={districtsText}
+                                onChange={(e) =>
+                                  updateSp({
+                                    fakeDistricts: e.target.value.split(/[\n,]+/),
+                                  })
+                                }
+                                placeholder={'ঢাকা\nরংপুর\nচট্টগ্রাম\nসিলেট'}
+                                className="w-full rounded-lg border border-slate-200 bg-white p-2.5 text-xs"
+                              />
+                            )}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Live Toast Preview */}
+                      <div className="rounded-xl bg-[#FAF7F5] p-3">
+                        <p className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                          Notification Preview
+                        </p>
+                        <div className="inline-flex max-w-full items-start gap-2.5 rounded-2xl border border-[#E6DCDF] bg-white p-3 shadow-sm">
+                          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+                            <ShoppingBag className="h-4 w-4" />
+                          </span>
+                          <div className="min-w-0">
+                            <p className="text-xs font-semibold text-[#1F171A]">{previewMsg}</p>
+                            <p className="mt-0.5 inline-flex items-center gap-1 text-[10.5px] font-medium text-emerald-700">
+                              <CheckCircle2 className="h-3 w-3" /> Verified Order
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            );
+          })()}
         </div>
 
         {/* Footer */}
