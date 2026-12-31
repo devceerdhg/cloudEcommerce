@@ -1369,37 +1369,50 @@ export function AdminLayout() {
         })}
       </nav>
 
-      <div className={`border-t border-slate-100 space-y-2 ${isCompact ? 'p-2' : 'p-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] lg:pb-3.5'}`}>
-        {!isCompact && (canEditAdminTheme || canClearCache) && (
-          <div className="grid grid-cols-2 gap-1.5 sm:hidden">
+      <div className={`border-t border-slate-100 space-y-2 ${isCompact ? 'p-2' : 'p-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] lg:pb-2.5'}`}>
+        {isCompact ? (
+          <Link
+            to="/"
+            aria-label="View Storefront"
+            onMouseEnter={(e) => showCollapsedTip(e, 'View Storefront', { Icon: ArrowUpRight })}
+            onMouseLeave={hideCollapsedTip}
+            onClick={hideCollapsedTip}
+            className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-slate-50/70 text-xs font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-100"
+          >
+            <ArrowUpRight className="h-3.5 w-3.5 text-slate-400" />
+          </Link>
+        ) : (
+          <div className="flex items-center gap-1.5">
             {canEditAdminTheme && (
               <button
                 type="button"
                 onClick={cycleAdminMode}
-                className="flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-semibold text-slate-700"
+                aria-label={`Theme: ${adminTheme.mode}`}
+                data-tooltip={`Theme: ${adminTheme.mode}`}
+                className="flex h-9 flex-1 items-center justify-center rounded-xl border border-slate-200 bg-slate-50/80 text-slate-600 transition hover:border-slate-300 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40 active:scale-95 sm:hidden"
               >
                 {adminTheme.mode === 'dark' ? (
-                  <Moon className="h-3.5 w-3.5" />
+                  <Moon className="h-4 w-4" />
                 ) : adminTheme.mode === 'semi-dark' ? (
-                  <Contrast className="h-3.5 w-3.5" />
+                  <Contrast className="h-4 w-4" />
                 ) : (
-                  <Sun className="h-3.5 w-3.5" />
+                  <Sun className="h-4 w-4" />
                 )}
-                <span className="capitalize">{adminTheme.mode}</span>
               </button>
             )}
             {canEditAdminTheme && (
               <button
                 type="button"
                 onClick={toggleGlassmorphism}
-                className={`flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border px-2.5 text-[11px] font-semibold ${
+                aria-label={`Glass: ${effectiveGlassOn ? 'On' : 'Off'}`}
+                data-tooltip={`Glass: ${effectiveGlassOn ? 'On' : 'Off'}`}
+                className={`flex h-9 flex-1 items-center justify-center rounded-xl border transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40 active:scale-95 sm:hidden ${
                   effectiveGlassOn
                     ? 'border-indigo-300 bg-indigo-50 text-indigo-700'
-                    : 'border-slate-200 bg-slate-50/80 text-slate-700'
+                    : 'border-slate-200 bg-slate-50/80 text-slate-600 hover:border-slate-300 hover:bg-slate-100 hover:text-slate-900'
                 }`}
               >
-                <Layers className="h-3.5 w-3.5" />
-                <span>Glass: {effectiveGlassOn ? 'On' : 'Off'}</span>
+                <Layers className="h-4 w-4" />
               </button>
             )}
             {canClearCache && (
@@ -1407,34 +1420,24 @@ export function AdminLayout() {
                 type="button"
                 disabled={clearingCache}
                 onClick={handleClearCache}
-                className={`flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-semibold text-slate-700 disabled:opacity-50 ${
-                  canEditAdminTheme ? 'col-span-2' : 'col-span-2'
-                }`}
+                aria-label="Refresh Cache"
+                data-tooltip="Refresh Cache"
+                className="flex h-9 flex-1 items-center justify-center rounded-xl border border-slate-200 bg-slate-50/80 text-slate-600 transition hover:border-slate-300 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40 active:scale-95 disabled:opacity-50 sm:hidden"
               >
-                <RefreshCw className={`h-3.5 w-3.5 ${clearingCache ? 'animate-spin' : ''}`} />
-                <span>Refresh Cache</span>
+                <RefreshCw className={`h-4 w-4 ${clearingCache ? 'animate-spin' : ''}`} />
               </button>
             )}
+            <Link
+              to="/"
+              aria-label="View Storefront"
+              data-tooltip="View Storefront"
+              onClick={hideCollapsedTip}
+              className="flex h-9 flex-1 items-center justify-center rounded-xl border border-slate-200 bg-slate-50/80 text-slate-600 transition hover:border-slate-300 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40 active:scale-95"
+            >
+              <Globe className="h-4 w-4" />
+            </Link>
           </div>
         )}
-
-        <Link
-          to="/"
-          aria-label="View Storefront"
-          onMouseEnter={
-            isCompact
-              ? (e) => showCollapsedTip(e, 'View Storefront', { Icon: ArrowUpRight })
-              : undefined
-          }
-          onMouseLeave={isCompact ? hideCollapsedTip : undefined}
-          onClick={hideCollapsedTip}
-          className={`flex items-center rounded-xl border border-slate-200 bg-slate-50/70 text-xs font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-100 ${
-            isCompact ? 'mx-auto h-10 w-10 justify-center' : 'justify-between px-3.5 py-2'
-          }`}
-        >
-          {!isCompact && <span>View Storefront</span>}
-          <ArrowUpRight className="h-3.5 w-3.5 text-slate-400" />
-        </Link>
 
         {isCompact ? (
           <button
