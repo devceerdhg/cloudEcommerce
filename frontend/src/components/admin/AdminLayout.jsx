@@ -801,11 +801,13 @@ export function AdminLayout() {
   }, [sidebarCollapsed, tipVisible, hoveredTip, measuredWaveW]);
   const [commandOpen, setCommandOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
+  const [quickMenuOpen, setQuickMenuOpen] = useState(false);
   const [commandQuery, setCommandQuery] = useState('');
   const [sidebarFilter, setSidebarFilter] = useState('');
   const [collapsedGroups, setCollapsedGroups] = useState(() => readCollapsedGroups());
   const [clearingCache, setClearingCache] = useState(false);
   const notifRef = useRef(null);
+  const quickMenuRef = useRef(null);
 
   const [isDesktopViewport, setIsDesktopViewport] = useState(() =>
     typeof window !== 'undefined' ? window.matchMedia('(min-width: 1024px)').matches : true
@@ -881,6 +883,24 @@ export function AdminLayout() {
     document.addEventListener('mousedown', onOutsideClick);
     return () => document.removeEventListener('mousedown', onOutsideClick);
   }, [notifOpen]);
+
+  useEffect(() => {
+    if (!quickMenuOpen) return undefined;
+    const onOutsideClick = (e) => {
+      if (quickMenuRef.current && !quickMenuRef.current.contains(e.target)) {
+        setQuickMenuOpen(false);
+      }
+    };
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') setQuickMenuOpen(false);
+    };
+    document.addEventListener('mousedown', onOutsideClick);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onOutsideClick);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [quickMenuOpen]);
 
   const handleClearCache = async () => {
     setClearingCache(true);
@@ -1369,76 +1389,7 @@ export function AdminLayout() {
         })}
       </nav>
 
-      <div className={`border-t border-slate-100 space-y-2 ${isCompact ? 'p-2' : 'p-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] lg:pb-2.5'}`}>
-        {isCompact ? (
-          <Link
-            to="/"
-            aria-label="View Storefront"
-            onMouseEnter={(e) => showCollapsedTip(e, 'View Storefront', { Icon: ArrowUpRight })}
-            onMouseLeave={hideCollapsedTip}
-            onClick={hideCollapsedTip}
-            className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-slate-50/70 text-xs font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-100"
-          >
-            <ArrowUpRight className="h-3.5 w-3.5 text-slate-400" />
-          </Link>
-        ) : (
-          <div className="flex items-center gap-1.5">
-            {canEditAdminTheme && (
-              <button
-                type="button"
-                onClick={cycleAdminMode}
-                aria-label={`Theme: ${adminTheme.mode}`}
-                data-tooltip={`Theme: ${adminTheme.mode}`}
-                className="flex h-9 flex-1 items-center justify-center rounded-xl border border-slate-200 bg-slate-50/80 text-slate-600 transition hover:border-slate-300 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40 active:scale-95 sm:hidden"
-              >
-                {adminTheme.mode === 'dark' ? (
-                  <Moon className="h-4 w-4" />
-                ) : adminTheme.mode === 'semi-dark' ? (
-                  <Contrast className="h-4 w-4" />
-                ) : (
-                  <Sun className="h-4 w-4" />
-                )}
-              </button>
-            )}
-            {canEditAdminTheme && (
-              <button
-                type="button"
-                onClick={toggleGlassmorphism}
-                aria-label={`Glass: ${effectiveGlassOn ? 'On' : 'Off'}`}
-                data-tooltip={`Glass: ${effectiveGlassOn ? 'On' : 'Off'}`}
-                className={`flex h-9 flex-1 items-center justify-center rounded-xl border transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40 active:scale-95 sm:hidden ${
-                  effectiveGlassOn
-                    ? 'border-indigo-300 bg-indigo-50 text-indigo-700'
-                    : 'border-slate-200 bg-slate-50/80 text-slate-600 hover:border-slate-300 hover:bg-slate-100 hover:text-slate-900'
-                }`}
-              >
-                <Layers className="h-4 w-4" />
-              </button>
-            )}
-            {canClearCache && (
-              <button
-                type="button"
-                disabled={clearingCache}
-                onClick={handleClearCache}
-                aria-label="Refresh Cache"
-                data-tooltip="Refresh Cache"
-                className="flex h-9 flex-1 items-center justify-center rounded-xl border border-slate-200 bg-slate-50/80 text-slate-600 transition hover:border-slate-300 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40 active:scale-95 disabled:opacity-50 sm:hidden"
-              >
-                <RefreshCw className={`h-4 w-4 ${clearingCache ? 'animate-spin' : ''}`} />
-              </button>
-            )}
-            <Link
-              to="/"
-              aria-label="View Storefront"
-              data-tooltip="View Storefront"
-              onClick={hideCollapsedTip}
-              className="flex h-9 flex-1 items-center justify-center rounded-xl border border-slate-200 bg-slate-50/80 text-slate-600 transition hover:border-slate-300 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40 active:scale-95"
-            >
-              <Globe className="h-4 w-4" />
-            </Link>
-          </div>
-        )}
-
+      <div className={`border-t border-slate-100 ${isCompact ? 'p-2' : 'p-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] lg:pb-2.5'}`}>
         {isCompact ? (
           <button
             type="button"
@@ -1806,81 +1757,130 @@ export function AdminLayout() {
               </button>
             )}
 
-            {/* Glassmorphism Effect On/Off Switch (sm+ to prevent mobile topbar crowding) */}
-            {canEditAdminTheme && (
-              <button
-                type="button"
-                role="switch"
-                onClick={toggleGlassmorphism}
-                title={`Glassmorphism: ${effectiveGlassOn ? 'ON' : 'OFF'} (click to toggle)`}
-                aria-label={`Toggle Glassmorphism (${effectiveGlassOn ? 'ON' : 'OFF'})`}
-                aria-checked={effectiveGlassOn}
-                className={`admin-glass-switch hidden h-9 shrink-0 items-center gap-2 rounded-xl border px-2.5 text-xs font-semibold transition sm:inline-flex ${
-                  effectiveGlassOn
-                    ? 'border-indigo-400/40 bg-white/70 text-slate-800 shadow-xs hover:bg-white'
-                    : 'border-slate-200 bg-white text-slate-500 hover:bg-slate-50 hover:text-slate-700'
-                }`}
-              >
-                <Layers
-                  className={`h-3.5 w-3.5 shrink-0 transition ${
-                    effectiveGlassOn ? 'text-indigo-500' : 'text-slate-400'
-                  }`}
-                />
-                <span
-                  className={`relative inline-flex h-4.5 w-8 shrink-0 items-center rounded-full p-0.5 transition-colors duration-200 ${
-                    effectiveGlassOn
-                      ? 'bg-gradient-to-r from-indigo-500 via-violet-500 to-fuchsia-500 shadow-inner'
-                      : 'bg-slate-300'
+            {/* View Storefront Icon Link */}
+            <Link
+              to="/"
+              aria-label="View Storefront"
+              data-tooltip="View Storefront"
+              className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40 active:scale-95 sm:h-9 sm:w-9"
+            >
+              <Globe className="h-4 w-4" />
+            </Link>
+
+            {/* Unified Display & Utilities Popover */}
+            {(canEditAdminTheme || canClearCache) && (
+              <div ref={quickMenuRef} className="relative">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setNotifOpen(false);
+                    setQuickMenuOpen((prev) => !prev);
+                  }}
+                  aria-label="Display & Utilities"
+                  aria-expanded={quickMenuOpen}
+                  aria-haspopup="menu"
+                  data-tooltip="Display & Utilities"
+                  className={`flex h-10 w-10 items-center justify-center rounded-xl border transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40 active:scale-95 sm:h-9 sm:w-9 ${
+                    quickMenuOpen
+                      ? 'border-indigo-300 bg-indigo-50 text-indigo-700'
+                      : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900'
                   }`}
                 >
-                  <span
-                    data-switch-thumb="true"
-                    className={`admin-switch-thumb h-3.5 w-3.5 rounded-full bg-white shadow-sm transition-transform duration-200 ${
-                      effectiveGlassOn ? 'translate-x-3.5' : 'translate-x-0'
-                    }`}
-                  />
-                </span>
-              </button>
-            )}
+                  <SlidersHorizontal className="h-4 w-4" />
+                </button>
 
-            {/* Quick Light / Semi-Dark / Dark Mode Switch (sm+) */}
-            {canEditAdminTheme && (
-              <button
-                type="button"
-                onClick={cycleAdminMode}
-                title={`Mode: ${adminTheme.mode} (click to switch)`}
-                className="hidden h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50 sm:inline-flex"
-              >
-                {adminTheme.mode === 'dark' ? (
-                  <Moon className="h-3.5 w-3.5" />
-                ) : adminTheme.mode === 'semi-dark' ? (
-                  <Contrast className="h-3.5 w-3.5" />
-                ) : (
-                  <Sun className="h-3.5 w-3.5" />
+                {quickMenuOpen && (
+                  <div
+                    role="menu"
+                    className="animate-dropdown-down absolute right-0 z-50 mt-2 w-60 rounded-2xl border border-slate-200 bg-white p-2 shadow-xl"
+                  >
+                    <p className="px-2.5 py-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                      Display & Utilities
+                    </p>
+
+                    {canEditAdminTheme && (
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={effectiveGlassOn}
+                        onClick={toggleGlassmorphism}
+                        className="flex w-full items-center justify-between gap-3 rounded-xl px-2.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40"
+                      >
+                        <span className="flex items-center gap-2.5">
+                          <Layers
+                            className={`h-4 w-4 shrink-0 ${
+                              effectiveGlassOn ? 'text-indigo-500' : 'text-slate-400'
+                            }`}
+                          />
+                          <span>Glassmorphism</span>
+                        </span>
+                        <span
+                          className={`relative inline-flex h-4.5 w-8 shrink-0 items-center rounded-full p-0.5 transition-colors duration-200 ${
+                            effectiveGlassOn
+                              ? 'bg-gradient-to-r from-indigo-500 via-violet-500 to-fuchsia-500 shadow-inner'
+                              : 'bg-slate-300'
+                          }`}
+                        >
+                          <span
+                            data-switch-thumb="true"
+                            className={`admin-switch-thumb h-3.5 w-3.5 rounded-full bg-white shadow-sm transition-transform duration-200 ${
+                              effectiveGlassOn ? 'translate-x-3.5' : 'translate-x-0'
+                            }`}
+                          />
+                        </span>
+                      </button>
+                    )}
+
+                    {canEditAdminTheme && (
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={cycleAdminMode}
+                        className="flex w-full items-center justify-between gap-3 rounded-xl px-2.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40"
+                      >
+                        <span className="flex items-center gap-2.5">
+                          {adminTheme.mode === 'dark' ? (
+                            <Moon className="h-4 w-4 shrink-0 text-slate-500" />
+                          ) : adminTheme.mode === 'semi-dark' ? (
+                            <Contrast className="h-4 w-4 shrink-0 text-slate-500" />
+                          ) : (
+                            <Sun className="h-4 w-4 shrink-0 text-amber-500" />
+                          )}
+                          <span>Theme Mode</span>
+                        </span>
+                        <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold capitalize text-slate-600">
+                          {adminTheme.mode}
+                        </span>
+                      </button>
+                    )}
+
+                    {canClearCache && (
+                      <div className={canEditAdminTheme ? 'mt-1 border-t border-slate-100 pt-1' : ''}>
+                        <button
+                          type="button"
+                          role="menuitem"
+                          disabled={clearingCache}
+                          onClick={handleClearCache}
+                          className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-indigo-50/70 hover:text-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40 disabled:opacity-50"
+                        >
+                          <RefreshCw className={`h-4 w-4 shrink-0 ${clearingCache ? 'animate-spin' : ''}`} />
+                          <span>{clearingCache ? 'Clearing...' : 'Clear Cache'}</span>
+                        </button>
+                      </div>
+                    )}
+                  </div>
                 )}
-                <span className="hidden capitalize md:inline">{adminTheme.mode}</span>
-              </button>
-            )}
-
-            {/* Quick Clear Cache (sm+) */}
-            {canClearCache && (
-              <button
-                type="button"
-                disabled={clearingCache}
-                onClick={handleClearCache}
-                title="Clear API & browser cache"
-                className="hidden h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 transition hover:border-indigo-300 hover:bg-indigo-50/60 hover:text-indigo-700 disabled:opacity-50 sm:inline-flex sm:px-3"
-              >
-                <RefreshCw className={`h-3.5 w-3.5 ${clearingCache ? 'animate-spin' : ''}`} />
-                <span className="hidden md:inline">Clear Cache</span>
-              </button>
+              </div>
             )}
 
             {/* Notification Bell */}
             <div ref={notifRef} className="relative">
               <button
                 type="button"
-                onClick={() => setNotifOpen((prev) => !prev)}
+                onClick={() => {
+                  setQuickMenuOpen(false);
+                  setNotifOpen((prev) => !prev);
+                }}
                 aria-label="Notifications"
                 className={`relative flex h-10 w-10 items-center justify-center rounded-xl border transition sm:h-9 sm:w-9 ${
                   unreadOrders.length > 0
@@ -2017,13 +2017,6 @@ export function AdminLayout() {
                   </div>
                 </div>
               )}
-            </div>
-
-            <div className="hidden items-center gap-2 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 sm:flex">
-              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-indigo-600 text-[10px] font-bold text-white">
-                {initials}
-              </span>
-              <span className="text-xs font-semibold text-slate-700">{user?.name}</span>
             </div>
           </div>
         </header>
