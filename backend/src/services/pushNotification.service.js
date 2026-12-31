@@ -66,6 +66,11 @@ export const sendPushToSubscriptions = async (subscriptions = [], payload = {}) 
       } catch (err) {
         failed += 1;
         const status = err?.statusCode || err?.status;
+        console.error(
+          '[WebPush] sendNotification failed:',
+          status || err?.code || 'unknown',
+          err?.body || err?.message || err
+        );
         if (status === 404 || status === 410) {
           if (sub._id) deadIds.push(sub._id);
         }

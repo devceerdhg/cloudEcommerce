@@ -1,5 +1,5 @@
 // Lightweight PWA service worker: network-first for HTML/API, cache-first for static hashed assets + Web Push.
-const CACHE_NAME = 'shopbd-static-v3';
+const CACHE_NAME = 'shopbd-static-v4';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

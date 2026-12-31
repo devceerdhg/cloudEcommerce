@@ -25,17 +25,23 @@ export function urlBase64ToUint8Array(base64String) {
   return outputArray;
 }
 
+export const SW_SCRIPT_URL = '/sw.js?v=4';
+
 async function getReadyRegistration() {
-  const existing = await navigator.serviceWorker.getRegistration('/sw.js');
-  if (existing) return existing;
-  const reg = await navigator.serviceWorker.register('/sw.js');
+  const reg = await navigator.serviceWorker.register(SW_SCRIPT_URL, {
+    scope: '/',
+    updateViaCache: 'none',
+  });
+  await reg.update().catch(() => {});
   await navigator.serviceWorker.ready;
   return reg;
 }
 
 export async function getCurrentPushSubscription() {
   if (!isPushSupported()) return null;
-  const reg = await navigator.serviceWorker.getRegistration();
+  const reg =
+    (await navigator.serviceWorker.getRegistration('/')) ||
+    (await navigator.serviceWorker.getRegistration());
   if (!reg) return null;
   return reg.pushManager.getSubscription();
 }
