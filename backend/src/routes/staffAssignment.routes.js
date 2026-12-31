@@ -8,6 +8,7 @@ import {
   saveStaffAssignmentConfig,
 } from '../services/staffAssignment.service.js';
 import { hasPermission } from '../config/permissions.js';
+import { logActivity } from '../services/audit.service.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { ApiError } from '../utils/ApiError.js';
 import { ApiResponse } from '../utils/ApiResponse.js';
@@ -98,6 +99,23 @@ router.patch(
       }
     }
     const order = await manuallyAssignOrder(req.params.orderId, staffId);
+    const lastNote = Array.isArray(order?.statusHistory)
+      ? order.statusHistory[order.statusHistory.length - 1]?.note || ''
+      : '';
+    const assignedName = lastNote.startsWith('Order assigned to ')
+      ? lastNote.slice('Order assigned to '.length).trim()
+      : 'staff member';
+    const orderLabel = order?.orderNumber || `#${String(req.params.orderId).slice(-6)}`;
+    await logActivity(req, {
+      action: 'order.assigned',
+      category: 'order',
+      entityType: 'order',
+      entityId: order?._id || req.params.orderId,
+      entityLabel: order?.orderNumber || '',
+      summary: staffId
+        ? `Assigned order ${orderLabel} to ${assignedName}`
+        : `Unassigned order ${orderLabel}`,
+    });
     return res.status(200).json(new ApiResponse(200, { order }, 'Order assignment updated'));
   })
 );

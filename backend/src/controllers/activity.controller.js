@@ -180,10 +180,42 @@ export const getEntityActivity = asyncHandler(async (req, res) => {
     throw new ApiError(403, 'You do not have permission to view this history');
   }
 
-  const logs = await AuditLog.find({ entityType, entityId: String(entityId) })
+  const rawLogs = await AuditLog.find({ entityType, entityId: String(entityId) })
     .sort({ createdAt: -1 })
     .limit(200)
     .lean();
+
+  let logs = rawLogs;
+  if (entityType === 'order') {
+    const hasViewed = rawLogs.some((l) => l.action === 'order.viewed');
+    if (hasViewed) {
+      logs = rawLogs.filter((l) => l.action !== 'order.read');
+    } else {
+      // Keep only the single earliest legacy `order.read` entry (rawLogs is sorted newest first).
+      let earliestReadId = null;
+      for (let i = rawLogs.length - 1; i >= 0; i -= 1) {
+        if (rawLogs[i].action === 'order.read') {
+          earliestReadId = String(rawLogs[i]._id);
+          break;
+        }
+      }
+      if (earliestReadId) {
+        logs = rawLogs
+          .filter((l) => l.action !== 'order.read' || String(l._id) === earliestReadId)
+          .map((l) =>
+            String(l._id) === earliestReadId
+              ? {
+                  ...l,
+                  action: 'order.viewed',
+                  summary: l.entityLabel
+                    ? `Viewed new order ${l.entityLabel}`
+                    : `Viewed new order #${String(entityId).slice(-6)}`,
+                }
+              : l
+          );
+      }
+    }
+  }
 
   return res.status(200).json(new ApiResponse(200, { logs }, 'Entity history fetched'));
 });

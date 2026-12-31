@@ -1238,6 +1238,8 @@ export const updateOrderDetails = asyncHandler(async (req, res) => {
       summary: `Updated details on order ${order.orderNumber} (${changes.map((c) => c.label).join(', ')})`,
       changes,
     });
+  } else {
+    res.locals.auditLogged = true;
   }
 
   return res.status(200).json(new ApiResponse(200, { order }, 'Order details updated'));
@@ -1441,10 +1443,6 @@ export const editOrder = asyncHandler(async (req, res) => {
 
     await order.save();
 
-  if (orderStatus !== prevStatus && ['CONFIRMED', 'SHIPPED', 'DELIVERED'].includes(orderStatus)) {
-    dispatchAutomatedOrderNotifications(order, `ORDER_${orderStatus}`).catch(() => {});
-  }
-
     await Payment.updateOne(
       { order: order._id, gateway: 'COD', status: 'INITIATED' },
       { $set: { amount: order.totalAmount } }
@@ -1503,16 +1501,20 @@ export const editOrder = asyncHandler(async (req, res) => {
       }
     }
 
-    await logActivity(req, {
-      action: 'order.edited',
-      category: 'order',
-      entityType: 'order',
-      entityId: order._id,
-      entityLabel: order.orderNumber,
-      summary: `Edited order ${order.orderNumber}${editReason?.trim() ? ` — ${editReason.trim()}` : ''}`,
-      changes,
-      meta: editReason?.trim() ? { editReason: editReason.trim() } : undefined,
-    });
+    res.locals.auditLogged = true;
+    if (changes.length > 0 || Boolean(editReason?.trim())) {
+      const changedLabels = changes.map((c) => c.label).filter(Boolean).join(', ');
+      await logActivity(req, {
+        action: 'order.edited',
+        category: 'order',
+        entityType: 'order',
+        entityId: order._id,
+        entityLabel: order.orderNumber,
+        summary: `Edited order ${order.orderNumber}${changedLabels ? ` (${changedLabels})` : ''}${editReason?.trim() ? ` — ${editReason.trim()}` : ''}`,
+        changes,
+        meta: editReason?.trim() ? { editReason: editReason.trim() } : undefined,
+      });
+    }
   } catch (err) {
     if (toDeduct.length > 0) {
       await restoreStock(toDeduct);
@@ -1587,6 +1589,7 @@ export const getUnreadOrders = asyncHandler(async (_req, res) => {
 });
 
 export const markOrderAsRead = asyncHandler(async (req, res) => {
+  res.locals.auditLogged = true;
   const now = new Date();
   const readBy = {
     id: req.user?._id || null,
@@ -1608,6 +1611,14 @@ export const markOrderAsRead = asyncHandler(async (req, res) => {
       readAt: updated.readAt,
       readBy: updated.readBy,
     });
+    await logActivity(req, {
+      action: 'order.viewed',
+      category: 'order',
+      entityType: 'order',
+      entityId: updated._id,
+      entityLabel: updated.orderNumber,
+      summary: `Viewed new order ${updated.orderNumber}`,
+    });
   } else {
     // Still verify order exists (if already read, return idempotently)
     const existing = await Order.findById(req.params.id)
@@ -1625,6 +1636,7 @@ export const markOrderAsRead = asyncHandler(async (req, res) => {
 });
 
 export const markAllOrdersAsRead = asyncHandler(async (req, res) => {
+  res.locals.auditLogged = true;
   const now = new Date();
   const readBy = {
     id: req.user?._id || null,
@@ -1640,6 +1652,16 @@ export const markAllOrdersAsRead = asyncHandler(async (req, res) => {
     readAt: now.toISOString(),
     readBy,
   });
+
+  if ((result.modifiedCount || 0) > 0) {
+    await logActivity(req, {
+      action: 'order.read_all',
+      category: 'order',
+      entityType: 'order',
+      summary: `Marked ${result.modifiedCount} new order(s) as read`,
+      meta: { count: result.modifiedCount },
+    });
+  }
 
   return res
     .status(200)
