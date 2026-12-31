@@ -83,7 +83,10 @@ export const sendPushToSubscriptions = async (subscriptions = [], payload = {}) 
             },
           },
           body,
-          { TTL: 3600 }
+          {
+            TTL: 86400,
+            urgency: 'high',
+          }
         );
         sent += 1;
         if (sub._id) sentIds.push(sub._id);
