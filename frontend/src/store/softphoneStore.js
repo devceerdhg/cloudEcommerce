@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import toast from 'react-hot-toast';
 import { adminApi } from '../api/admin.api';
-import { playNewOrderSound } from '../utils/orderSound';
+import { playIncomingCallSound } from '../utils/orderSound';
 
 let uaInstance = null;
 let currentSession = null;
@@ -162,7 +162,7 @@ export const useSoftphoneStore = create((set, get) => ({
             mode: 'WEBRTC',
           },
         });
-        playNewOrderSound();
+        playIncomingCallSound();
 
         session.on('accepted', () => {
           attachRemoteStream(session);
@@ -405,7 +405,7 @@ export const useSoftphoneStore = create((set, get) => ({
         mode: 'SIMULATED',
       },
     });
-    playNewOrderSound();
+    playIncomingCallSound();
   },
 
   _finalizeCall: (finalStatus) => {

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Save, Lock, ShieldCheck, RefreshCw, Trash2, Plus, Palette, Globe, Upload, Image as ImageIcon, Images, Tag } from 'lucide-react';
+import { Save, Lock, ShieldCheck, RefreshCw, Trash2, Plus, Palette, Globe, Upload, Image as ImageIcon, Images, Tag, Volume2, Bell, PhoneIncoming, Play, Check } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { adminApi } from '../../api/admin.api';
 import { DEFAULT_CHECKOUT_CONFIG, useAdminMockStore } from '../../store/adminMockStore';
@@ -19,11 +19,24 @@ import {
 } from '../../utils/formatDate';
 import { useAuthStore } from '../../store/authStore';
 import { hasAnyPermission, hasPermission } from '../../utils/permissions';
+import {
+  CALL_TUNES,
+  ORDER_TUNES,
+  getCallSoundTune,
+  getOrderSoundTune,
+  isOrderSoundEnabled,
+  playIncomingCallSound,
+  playNewOrderSound,
+  setCallSoundTune,
+  setOrderSoundEnabled,
+  setOrderSoundTune,
+} from '../../utils/orderSound';
 
 const SETTINGS_TABS = [
   { id: 'general', label: 'General & Brand', icon: Save, perm: 'settings.general' },
   { id: 'statuses', label: 'Order Statuses', icon: Tag, perm: 'settings.checkout' },
   { id: 'checkout', label: 'Checkout Fields', icon: ShieldCheck, perm: 'settings.checkout' },
+  { id: 'sounds', label: 'Sounds & Alerts', icon: Volume2, anyPerm: ['settings.general', 'orders.view'] },
   { id: 'seo', label: 'Site SEO & Meta', icon: Globe, perm: 'settings.seo' },
   { id: 'theme', label: 'Admin Theme', icon: Palette, perm: 'settings.admin_theme' },
   { id: 'cache', label: 'Cache & Reset', icon: RefreshCw, anyPerm: ['system.cache_clear', 'system.backup_updates'] },
@@ -79,6 +92,41 @@ export function AdminSettingsPage() {
   const [clearingCache, setClearingCache] = useState(false);
   const [uploadingField, setUploadingField] = useState('');
   const [mediaPickerField, setMediaPickerField] = useState('');
+  const [orderSoundOn, setOrderSoundOn] = useState(() => isOrderSoundEnabled());
+  const [orderTune, setOrderTune] = useState(() => getOrderSoundTune() || generalSettings?.orderSoundTune || 'classic-chime');
+  const [callTune, setCallTune] = useState(() => getCallSoundTune() || generalSettings?.callSoundTune || 'classic-phone');
+
+  const canSaveGeneral = hasPermission(user, 'settings.general');
+
+  const handleToggleOrderSound = () => {
+    const next = !orderSoundOn;
+    setOrderSoundOn(next);
+    setOrderSoundEnabled(next);
+    if (next) playNewOrderSound(orderTune);
+    toast.success(next ? 'New order alert sound enabled' : 'New order alert sound muted');
+  };
+
+  const handleSelectOrderTune = (tuneId) => {
+    setOrderTune(tuneId);
+    setOrderSoundTune(tuneId);
+    playNewOrderSound(tuneId);
+    if (canSaveGeneral) {
+      updateGeneralSettings({ orderSoundTune: tuneId });
+    }
+    const found = ORDER_TUNES.find((t) => t.id === tuneId);
+    toast.success(`Order tune set: ${found?.name || tuneId}`);
+  };
+
+  const handleSelectCallTune = (tuneId) => {
+    setCallTune(tuneId);
+    setCallSoundTune(tuneId);
+    playIncomingCallSound(tuneId);
+    if (canSaveGeneral) {
+      updateGeneralSettings({ callSoundTune: tuneId });
+    }
+    const found = CALL_TUNES.find((t) => t.id === tuneId);
+    toast.success(`Call ringtone set: ${found?.name || tuneId}`);
+  };
 
   const handleImageUpload = async (field, e) => {
     const file = e.target.files?.[0];
@@ -887,6 +935,161 @@ export function AdminSettingsPage() {
                 ))}
               </div>
             )}
+          </div>
+        </div>
+      </div>
+      )}
+
+      {/* Sounds & Alerts */}
+      {visibleTabIds.includes('sounds') && activeTab === 'sounds' && (
+      <div className="grid gap-5 text-xs lg:grid-cols-2">
+        {/* New Order Alert Tunes */}
+        <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 sm:p-6">
+          <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-4">
+            <div className="flex items-start gap-2.5">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+                <Bell className="h-4 w-4" />
+              </span>
+              <div>
+                <h2 className="text-sm font-bold text-slate-900">New Order Alert Tune</h2>
+                <p className="text-[11px] text-slate-500">
+                  Choose the sound played when a new order arrives.
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={orderSoundOn}
+              aria-label="Toggle new order sound"
+              onClick={handleToggleOrderSound}
+              className={`flex h-6 w-11 shrink-0 items-center rounded-full p-0.5 transition ${
+                orderSoundOn ? 'justify-end bg-emerald-600' : 'justify-start bg-slate-300'
+              }`}
+            >
+              <span className="h-5 w-5 rounded-full bg-white shadow-xs" />
+            </button>
+          </div>
+
+          <div className="space-y-2.5">
+            {ORDER_TUNES.map((tune) => {
+              const selected = orderTune === tune.id;
+              return (
+                <div
+                  key={tune.id}
+                  onClick={() => handleSelectOrderTune(tune.id)}
+                  role="radio"
+                  aria-checked={selected}
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      handleSelectOrderTune(tune.id);
+                    }
+                  }}
+                  className={`flex cursor-pointer items-center justify-between gap-3 rounded-xl border p-3 transition ${
+                    selected
+                      ? 'border-indigo-500 bg-indigo-50/50 ring-1 ring-indigo-500/20'
+                      : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50'
+                  }`}
+                >
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span
+                      className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition ${
+                        selected
+                          ? 'border-indigo-600 bg-indigo-600 text-white'
+                          : 'border-slate-300 bg-white'
+                      }`}
+                    >
+                      {selected && <Check className="h-3 w-3" strokeWidth={2.8} />}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="truncate text-xs font-bold text-slate-900">{tune.name}</p>
+                      <p className="truncate text-[11px] text-slate-500">{tune.desc}</p>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      playNewOrderSound(tune.id);
+                    }}
+                    className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-[11px] font-semibold text-slate-700 transition hover:border-indigo-400 hover:text-indigo-700"
+                  >
+                    <Play className="h-3 w-3" /> Preview
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Incoming Call Ringtones */}
+        <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 sm:p-6">
+          <div className="flex items-start gap-2.5 border-b border-slate-100 pb-4">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+              <PhoneIncoming className="h-4 w-4" />
+            </span>
+            <div>
+              <h2 className="text-sm font-bold text-slate-900">Incoming Call Ringtone</h2>
+              <p className="text-[11px] text-slate-500">
+                Choose the ringtone played for incoming softphone calls.
+              </p>
+            </div>
+          </div>
+
+          <div className="space-y-2.5">
+            {CALL_TUNES.map((tune) => {
+              const selected = callTune === tune.id;
+              return (
+                <div
+                  key={tune.id}
+                  onClick={() => handleSelectCallTune(tune.id)}
+                  role="radio"
+                  aria-checked={selected}
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      handleSelectCallTune(tune.id);
+                    }
+                  }}
+                  className={`flex cursor-pointer items-center justify-between gap-3 rounded-xl border p-3 transition ${
+                    selected
+                      ? 'border-indigo-500 bg-indigo-50/50 ring-1 ring-indigo-500/20'
+                      : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50'
+                  }`}
+                >
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span
+                      className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition ${
+                        selected
+                          ? 'border-indigo-600 bg-indigo-600 text-white'
+                          : 'border-slate-300 bg-white'
+                      }`}
+                    >
+                      {selected && <Check className="h-3 w-3" strokeWidth={2.8} />}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="truncate text-xs font-bold text-slate-900">{tune.name}</p>
+                      <p className="truncate text-[11px] text-slate-500">{tune.desc}</p>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      playIncomingCallSound(tune.id);
+                    }}
+                    className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-[11px] font-semibold text-slate-700 transition hover:border-indigo-400 hover:text-indigo-700"
+                  >
+                    <Play className="h-3 w-3" /> Preview
+                  </button>
+                </div>
+              );
+            })}
           </div>
         </div>
       </div>
