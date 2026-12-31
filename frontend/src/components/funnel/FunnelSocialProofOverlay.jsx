@@ -166,29 +166,34 @@ export function FunnelSocialProofOverlay({
 
   return (
     <>
-      {/* Dynamic Live Visitor Counter Pill */}
+      {/* Dynamic Live Visitor Counter Pill (Right Edge, 90° Rotated) */}
       {showVisitor && (
         <div
-          className="fixed left-2.5 top-1/2 z-30 flex max-w-[calc(100vw-1.5rem)] -translate-y-1/2 items-center gap-2 rounded-full border border-[#E6DCDF] bg-white/95 py-1.5 pl-3 pr-2 text-xs text-[#1F171A] shadow-lg backdrop-blur-md sm:left-4"
+          className="fixed right-0 top-1/2 z-30"
           role="status"
           aria-live="polite"
         >
-          <span className="relative flex h-2.5 w-2.5 shrink-0">
-            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-            <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-500" />
-          </span>
-          <span className="truncate leading-tight">
-            <strong className="font-bold tabular-nums text-[#1F171A]">{visitorCount}</strong>{' '}
-            <span className="text-[#4F4046]">{cfg.visitorLabel || 'জন এখন এই পেজটি দেখছেন'}</span>
-          </span>
-          <button
-            type="button"
-            onClick={() => setVisitorDismissed(true)}
-            aria-label="Hide visitor counter"
-            className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[#8A7980] transition hover:bg-[#FAF7F5] hover:text-[#1F171A]"
+          <div
+            style={{ transform: 'translateX(calc(50% - 18px)) translateY(-50%) rotate(-90deg)' }}
+            className="absolute right-0 top-1/2 flex h-9 items-center gap-2 whitespace-nowrap rounded-t-2xl border border-b-0 border-[#E6DCDF] bg-white/95 pl-3 pr-2 text-xs text-[#1F171A] shadow-lg backdrop-blur-md"
           >
-            <X className="h-3.5 w-3.5" />
-          </button>
+            <span className="relative flex h-2.5 w-2.5 shrink-0">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+              <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-500" />
+            </span>
+            <span className="leading-tight">
+              <strong className="font-bold tabular-nums text-[#1F171A]">{visitorCount}</strong>{' '}
+              <span className="text-[#4F4046]">{cfg.visitorLabel || 'জন এখন এই পেজটি দেখছেন'}</span>
+            </span>
+            <button
+              type="button"
+              onClick={() => setVisitorDismissed(true)}
+              aria-label="Hide visitor counter"
+              className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[#8A7980] transition hover:bg-[#FAF7F5] hover:text-[#1F171A]"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
         </div>
       )}
 
