@@ -1065,16 +1065,16 @@ export function AdminSettingsPage() {
 
       {/* Sounds & Alerts */}
       {visibleTabIds.includes('sounds') && activeTab === 'sounds' && (
-      <div className="space-y-5 text-xs">
+      <div className="min-w-0 space-y-4 text-xs sm:space-y-5">
         {/* Browser & Mobile Push Notifications Card */}
-        <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 sm:p-6">
-          <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-4">
-            <div className="flex items-start gap-2.5">
+        <div className="min-w-0 space-y-4 rounded-2xl border border-slate-200 bg-white p-4 sm:p-6">
+          <div className="flex flex-col gap-3 border-b border-slate-100 pb-4 sm:flex-row sm:items-start sm:justify-between">
+            <div className="flex min-w-0 items-start gap-2.5">
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-rose-600">
                 <BellRing className="h-4 w-4" />
               </span>
-              <div>
-                <div className="flex flex-wrap items-center gap-2">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                   <h2 className="text-sm font-bold text-slate-900">Push Notifications (PC &amp; Mobile)</h2>
                   <span
                     className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
@@ -1100,19 +1100,19 @@ export function AdminSettingsPage() {
                             : 'Not enabled'}
                   </span>
                 </div>
-                <p className="mt-0.5 text-[11px] text-slate-500">
+                <p className="mt-1 text-[11px] leading-relaxed text-slate-500">
                   Receive instant OS notifications for new orders &amp; incoming calls even when the browser tab is closed.
                 </p>
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex w-full shrink-0 flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
               {pushSubscribed && (
                 <button
                   type="button"
                   disabled={pushTesting}
                   onClick={handleTestPush}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
+                  className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50 sm:h-9 sm:w-auto"
                 >
                   {pushTesting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
                   Send Test Push
@@ -1122,7 +1122,7 @@ export function AdminSettingsPage() {
                 type="button"
                 disabled={pushBusy || !pushSupported || !pushServerEnabled || pushPerm === 'denied'}
                 onClick={handleTogglePush}
-                className={`inline-flex h-9 items-center gap-1.5 rounded-xl px-4 text-xs font-semibold text-white transition disabled:opacity-50 ${
+                className={`inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-xl px-4 text-xs font-semibold text-white transition disabled:opacity-50 sm:h-9 sm:w-auto ${
                   pushSubscribed
                     ? 'bg-rose-600 hover:bg-rose-700'
                     : 'bg-slate-900 hover:bg-indigo-600'
@@ -1134,9 +1134,9 @@ export function AdminSettingsPage() {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-4">
-              <label className="inline-flex cursor-pointer items-center gap-2 font-semibold text-slate-700">
+          <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+            <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4">
+              <label className="inline-flex min-h-[36px] cursor-pointer items-center gap-2 font-semibold text-slate-700 sm:min-h-0">
                 <input
                   type="checkbox"
                   checked={pushOrders}
@@ -1145,7 +1145,7 @@ export function AdminSettingsPage() {
                 />
                 New Order Alerts
               </label>
-              <label className="inline-flex cursor-pointer items-center gap-2 font-semibold text-slate-700">
+              <label className="inline-flex min-h-[36px] cursor-pointer items-center gap-2 font-semibold text-slate-700 sm:min-h-0">
                 <input
                   type="checkbox"
                   checked={pushCalls}
@@ -1156,8 +1156,8 @@ export function AdminSettingsPage() {
               </label>
             </div>
 
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-500">
-              <Smartphone className="h-3.5 w-3.5 text-slate-400" />
+            <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-500 sm:bg-transparent sm:px-0 sm:py-0">
+              <Smartphone className="h-3.5 w-3.5 shrink-0 text-slate-400" />
               {pushDeviceCount} active device{pushDeviceCount === 1 ? '' : 's'} linked to your account
             </span>
           </div>
@@ -1177,13 +1177,13 @@ export function AdminSettingsPage() {
                 return (
                   <div
                     key={d._id}
-                    className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-[11px] text-slate-600"
+                    className="min-w-0 rounded-xl border border-slate-200 bg-slate-50/40 px-3 py-2.5 text-[11px] text-slate-600 sm:bg-white sm:py-2"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="font-semibold text-slate-800">
-                        {d.deviceLabel || 'Device'}
+                      <span className="flex min-w-0 flex-wrap items-center gap-1.5 font-semibold text-slate-800">
+                        <span className="truncate">{d.deviceLabel || 'Device'}</span>
                         {isMine && (
-                          <span className="ml-2 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
+                          <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
                             This device
                           </span>
                         )}
@@ -1194,9 +1194,9 @@ export function AdminSettingsPage() {
                         </span>
                       ) : null}
                     </div>
-                    <div className="mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-slate-500">
-                      <span>Sent to push service: {ago(d.lastSuccessAt)}</span>
-                      <span>Received by device: {ago(d.lastReceivedAt)}</span>
+                    <div className="mt-1.5 grid grid-cols-1 gap-0.5 text-slate-500 sm:mt-1 sm:flex sm:flex-wrap sm:gap-x-4">
+                      <span>Sent to push service: <strong className="font-semibold text-slate-700">{ago(d.lastSuccessAt)}</strong></span>
+                      <span>Received by device: <strong className="font-semibold text-slate-700">{ago(d.lastReceivedAt)}</strong></span>
                     </div>
                   </div>
                 );
@@ -1204,22 +1204,22 @@ export function AdminSettingsPage() {
             </div>
           )}
 
-          <p className="rounded-xl bg-slate-50 px-3 py-2 text-[11px] text-slate-500">
+          <p className="rounded-xl bg-slate-50 px-3 py-2.5 text-[11px] leading-relaxed text-slate-500">
             <strong>Tip:</strong> On Android/PC Chrome or Edge, push works even when the browser is closed. On iPhone (iOS 16.4+), add the site to your Home Screen first, then open it and enable push here. Logging out or revoking access automatically removes the device subscription.
           </p>
         </div>
 
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid min-w-0 gap-4 sm:gap-5 lg:grid-cols-2">
         {/* New Order Alert Tunes */}
-        <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 sm:p-6">
-          <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-4">
-            <div className="flex items-start gap-2.5">
+        <div className="min-w-0 space-y-4 rounded-2xl border border-slate-200 bg-white p-4 sm:p-6">
+          <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-4">
+            <div className="flex min-w-0 items-start gap-2.5">
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
                 <Bell className="h-4 w-4" />
               </span>
-              <div>
+              <div className="min-w-0">
                 <h2 className="text-sm font-bold text-slate-900">New Order Alert Tune</h2>
-                <p className="text-[11px] text-slate-500">
+                <p className="text-[11px] leading-snug text-slate-500">
                   Choose the sound played when a new order arrives.
                 </p>
               </div>
@@ -1254,13 +1254,13 @@ export function AdminSettingsPage() {
                       handleSelectOrderTune(tune.id);
                     }
                   }}
-                  className={`flex cursor-pointer items-center justify-between gap-3 rounded-xl border p-3 transition ${
+                  className={`flex min-w-0 cursor-pointer items-center justify-between gap-2.5 rounded-xl border p-3 transition sm:gap-3 ${
                     selected
                       ? 'border-indigo-500 bg-indigo-50/50 ring-1 ring-indigo-500/20'
                       : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50'
                   }`}
                 >
-                  <div className="flex min-w-0 items-center gap-3">
+                  <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
                     <span
                       className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition ${
                         selected
@@ -1271,8 +1271,8 @@ export function AdminSettingsPage() {
                       {selected && <Check className="h-3 w-3" strokeWidth={2.8} />}
                     </span>
                     <div className="min-w-0">
-                      <p className="truncate text-xs font-bold text-slate-900">{tune.name}</p>
-                      <p className="truncate text-[11px] text-slate-500">{tune.desc}</p>
+                      <p className="text-xs font-bold text-slate-900 sm:truncate">{tune.name}</p>
+                      <p className="text-[11px] leading-snug text-slate-500 sm:truncate">{tune.desc}</p>
                     </div>
                   </div>
 
@@ -1282,7 +1282,7 @@ export function AdminSettingsPage() {
                       e.stopPropagation();
                       playNewOrderSound(tune.id);
                     }}
-                    className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-[11px] font-semibold text-slate-700 transition hover:border-indigo-400 hover:text-indigo-700"
+                    className="inline-flex h-9 shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-[11px] font-semibold text-slate-700 transition hover:border-indigo-400 hover:text-indigo-700 sm:h-8"
                   >
                     <Play className="h-3 w-3" /> Preview
                   </button>
@@ -1293,14 +1293,14 @@ export function AdminSettingsPage() {
         </div>
 
         {/* Incoming Call Ringtones */}
-        <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 sm:p-6">
+        <div className="min-w-0 space-y-4 rounded-2xl border border-slate-200 bg-white p-4 sm:p-6">
           <div className="flex items-start gap-2.5 border-b border-slate-100 pb-4">
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
               <PhoneIncoming className="h-4 w-4" />
             </span>
-            <div>
+            <div className="min-w-0">
               <h2 className="text-sm font-bold text-slate-900">Incoming Call Ringtone</h2>
-              <p className="text-[11px] text-slate-500">
+              <p className="text-[11px] leading-snug text-slate-500">
                 Choose the ringtone played for incoming softphone calls.
               </p>
             </div>
@@ -1322,13 +1322,13 @@ export function AdminSettingsPage() {
                       handleSelectCallTune(tune.id);
                     }
                   }}
-                  className={`flex cursor-pointer items-center justify-between gap-3 rounded-xl border p-3 transition ${
+                  className={`flex min-w-0 cursor-pointer items-center justify-between gap-2.5 rounded-xl border p-3 transition sm:gap-3 ${
                     selected
                       ? 'border-indigo-500 bg-indigo-50/50 ring-1 ring-indigo-500/20'
                       : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50'
                   }`}
                 >
-                  <div className="flex min-w-0 items-center gap-3">
+                  <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
                     <span
                       className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition ${
                         selected
@@ -1339,8 +1339,8 @@ export function AdminSettingsPage() {
                       {selected && <Check className="h-3 w-3" strokeWidth={2.8} />}
                     </span>
                     <div className="min-w-0">
-                      <p className="truncate text-xs font-bold text-slate-900">{tune.name}</p>
-                      <p className="truncate text-[11px] text-slate-500">{tune.desc}</p>
+                      <p className="text-xs font-bold text-slate-900 sm:truncate">{tune.name}</p>
+                      <p className="text-[11px] leading-snug text-slate-500 sm:truncate">{tune.desc}</p>
                     </div>
                   </div>
 
@@ -1350,7 +1350,7 @@ export function AdminSettingsPage() {
                       e.stopPropagation();
                       playIncomingCallSound(tune.id);
                     }}
-                    className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-[11px] font-semibold text-slate-700 transition hover:border-indigo-400 hover:text-indigo-700"
+                    className="inline-flex h-9 shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-[11px] font-semibold text-slate-700 transition hover:border-indigo-400 hover:text-indigo-700 sm:h-8"
                   >
                     <Play className="h-3 w-3" /> Preview
                   </button>
