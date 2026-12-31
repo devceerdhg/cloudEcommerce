@@ -400,7 +400,10 @@ export const updateStaff = asyncHandler(async (req, res) => {
 
   if (body.isActive !== undefined) {
     target.isActive = Boolean(body.isActive);
-    if (!target.isActive) target.refreshTokenHash = undefined;
+    if (!target.isActive) {
+      target.refreshTokenHash = undefined;
+      target.refreshSessions = [];
+    }
   }
 
   await target.save();
@@ -454,12 +457,13 @@ export const resetStaffPassword = asyncHandler(async (req, res) => {
   if (!mongoose.isValidObjectId(id)) throw new ApiError(400, 'Invalid user id');
   if (password.length < 8) throw new ApiError(400, 'Password must be at least 8 characters');
 
-  const target = await User.findById(id).select('+passwordHash +refreshTokenHash');
+  const target = await User.findById(id).select('+passwordHash +refreshTokenHash +refreshSessions');
   if (!target || !['ADMIN', 'STAFF'].includes(target.role)) throw new ApiError(404, 'Staff account not found');
   assertCanTouchTarget(req.user, target);
 
   target.passwordHash = password;
   target.refreshTokenHash = undefined;
+  target.refreshSessions = [];
   await target.save();
 
   await logActivity(req, {
@@ -481,7 +485,7 @@ export const revokeStaffSessions = asyncHandler(async (req, res) => {
   if (!target || !['ADMIN', 'STAFF'].includes(target.role)) throw new ApiError(404, 'Staff account not found');
   assertCanTouchTarget(req.user, target);
 
-  await User.updateOne({ _id: target._id }, { $unset: { refreshTokenHash: 1 } });
+  await User.updateOne({ _id: target._id }, { $unset: { refreshTokenHash: 1 }, $set: { refreshSessions: [] } });
 
   await logActivity(req, {
     action: 'staff.sessions_revoked',
@@ -518,6 +522,7 @@ export const removeStaffAccess = asyncHandler(async (req, res) => {
   target.permissionOverrides = { grant: [], deny: [] };
   target.rolePolicies = null;
   target.refreshTokenHash = undefined;
+  target.refreshSessions = [];
   await target.save();
 
   await logActivity(req, {

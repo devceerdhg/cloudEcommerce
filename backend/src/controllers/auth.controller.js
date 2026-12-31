@@ -7,9 +7,10 @@ import { logActivity } from '../services/audit.service.js';
 import { issueAuthOtp, verifyAuthOtpCode, verifyAuthOtpToken } from '../services/authOtp.service.js';
 import {
   clearAuthCookies,
+  findMatchingRefreshSession,
   getClientIp,
-  hashToken,
   issueSession,
+  revokeSingleSession,
   signTwoFactorChallenge,
   verifyTwoFactorChallenge,
 } from '../services/authSession.service.js';
@@ -70,7 +71,7 @@ const finishPasswordLogin = async (req, res, user, { message = 'Logged in succes
   }
   recordSuccessfulLogin(req, user);
   auditAuth(req, user, 'auth.login', `${user.name} (${user.role}) signed in`);
-  return issueSession(res, user, 200, message);
+  return issueSession(res, user, 200, message, { req });
 };
 
 // ---------------------------------------------------------------------------
@@ -93,7 +94,7 @@ export const register = asyncHandler(async (req, res) => {
   }
 
   const user = await User.create({ name, email, passwordHash: password, phone: phone || undefined });
-  return issueSession(res, user, 201, 'Account registered successfully');
+  return issueSession(res, user, 201, 'Account registered successfully', { req });
 });
 
 export const login = asyncHandler(async (req, res) => {
@@ -176,7 +177,7 @@ export const verifyTwoFactorLogin = asyncHandler(async (req, res) => {
 
   recordSuccessfulLogin(req, user);
   auditAuth(req, user, 'auth.login', `${user.name} (${user.role}) signed in with 2FA`);
-  return issueSession(res, user, 200, 'Logged in successfully');
+  return issueSession(res, user, 200, 'Logged in successfully', { req });
 });
 
 export const refreshAccessToken = asyncHandler(async (req, res) => {
@@ -192,20 +193,25 @@ export const refreshAccessToken = asyncHandler(async (req, res) => {
     throw new ApiError(401, 'Invalid or expired refresh token');
   }
 
-  const user = await User.findById(decoded.sub).select('+refreshTokenHash');
-  if (!user || user.refreshTokenHash !== hashToken(incomingRefreshToken)) {
+  const user = await User.findById(decoded.sub).select('+refreshTokenHash +refreshSessions');
+  const match = user ? findMatchingRefreshSession(user, incomingRefreshToken) : null;
+  if (!user || !match) {
     throw new ApiError(401, 'Refresh token is invalid or revoked');
   }
   if (!user.isActive) {
     throw new ApiError(403, 'Account is deactivated. Contact support.');
   }
 
-  return issueSession(res, user, 200, 'Token refreshed successfully');
+  return issueSession(res, user, 200, 'Token refreshed successfully', {
+    req,
+    currentRefreshToken: incomingRefreshToken,
+    graceHit: match.kind === 'grace',
+  });
 });
 
 export const logout = asyncHandler(async (req, res) => {
   if (req.user) {
-    await User.findByIdAndUpdate(req.user._id, { $unset: { refreshTokenHash: 1 } });
+    await revokeSingleSession(req.user._id, req.cookies?.refreshToken);
     if (isBackOffice(req.user)) {
       logActivity(req, {
         action: 'auth.logout',
@@ -296,11 +302,12 @@ export const resetPassword = asyncHandler(async (req, res) => {
     throw new ApiError(400, msg);
   }
 
-  const user = await User.findById(verification.otp.user).select('+passwordHash +refreshTokenHash');
+  const user = await User.findById(verification.otp.user).select('+passwordHash +refreshTokenHash +refreshSessions');
   if (!user || !user.isActive) throw new ApiError(400, 'Account not available');
 
   user.passwordHash = password;
   user.refreshTokenHash = undefined; // sign out every device
+  user.refreshSessions = [];
   user.failedLoginAttempts = 0;
   user.lockUntil = null;
   if (verification.otp.channel === 'EMAIL') user.emailVerified = true;

@@ -444,6 +444,7 @@ export const updateAdminUser = asyncHandler(async (req, res) => {
 
   if (updates.isActive === false) {
     updates.refreshTokenHash = undefined;
+    updates.refreshSessions = [];
   }
 
   const user = await User.findByIdAndUpdate(id, updates, { returnDocument: 'after' });

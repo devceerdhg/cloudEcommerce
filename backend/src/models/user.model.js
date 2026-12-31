@@ -16,6 +16,20 @@ const addressSchema = new mongoose.Schema(
   { _id: true }
 );
 
+const refreshSessionSchema = new mongoose.Schema(
+  {
+    tokenHash: { type: String, required: true },
+    previousTokenHash: { type: String, default: '' },
+    rotatedAt: { type: Date, default: null },
+    userAgent: { type: String, default: '' },
+    ip: { type: String, default: '' },
+    createdAt: { type: Date, default: Date.now },
+    lastUsedAt: { type: Date, default: Date.now },
+    expiresAt: { type: Date, required: true },
+  },
+  { _id: false }
+);
+
 const userSchema = new mongoose.Schema(
   {
     name: {
@@ -75,6 +89,11 @@ const userSchema = new mongoose.Schema(
     },
     refreshTokenHash: {
       type: String,
+      select: false,
+    },
+    refreshSessions: {
+      type: [refreshSessionSchema],
+      default: [],
       select: false,
     },
     // --- Security ---

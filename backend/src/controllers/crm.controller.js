@@ -53,7 +53,7 @@ export const updateCrmCustomer = asyncHandler(async (req, res) => {
   if (typeof isActive === 'boolean' && details.customer.userId) {
     await User.findByIdAndUpdate(details.customer.userId, {
       isActive,
-      ...(isActive === false ? { refreshTokenHash: undefined } : {}),
+      ...(isActive === false ? { refreshTokenHash: undefined, refreshSessions: [] } : {}),
     });
   }
 
