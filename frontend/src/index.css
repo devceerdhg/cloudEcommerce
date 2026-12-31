@@ -2,7 +2,6 @@
 @import "./styles/circuitPro.css";
 @import "./styles/kasa.css";
 @import "./styles/folio.css";
-@import "./styles/ghorbazar.css";
 
 @theme {
   --color-canvas: #FAF8F6;
@@ -403,10 +402,7 @@
 
 .storefront-scope img[data-img-loaded="true"] {
   opacity: 1;
-  transition:
-    opacity 0.3s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
-    scale 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 0.32s cubic-bezier(0.22, 1, 0.36, 1), transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @layer components {
