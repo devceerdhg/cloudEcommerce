@@ -54,7 +54,7 @@ const STAT_THEMES = {
 function Stat({ icon: Icon, label, value, sub, delta, invert, tone = 'indigo' }) {
   const th = STAT_THEMES[tone] || STAT_THEMES.indigo;
   return (
-    <div className="group relative overflow-hidden rounded-2xl border border-slate-200/90 bg-white p-3.5 shadow-2xs transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md sm:p-5">
+    <div className="group relative min-w-0 overflow-hidden rounded-2xl border border-slate-200/90 bg-white p-3 shadow-2xs transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md sm:p-5">
       {/* Soft ambient corner color aura */}
       <span
         aria-hidden="true"
@@ -63,16 +63,16 @@ function Stat({ icon: Icon, label, value, sub, delta, invert, tone = 'indigo' })
       {/* Multi-color glossy tilted corner emblem (~75-80% visible, softly cropped at corner) */}
       <span
         aria-hidden="true"
-        className={`pointer-events-none absolute -bottom-2.5 -right-2.5 flex h-12 w-12 -rotate-12 items-start justify-start rounded-[14px] border border-white/40 p-2.5 ring-1 ring-white/20 transition-transform duration-300 group-hover:-translate-x-0.5 group-hover:-translate-y-0.5 group-hover:-rotate-6 group-hover:scale-105 sm:-bottom-3.5 sm:-right-3.5 sm:h-[82px] sm:w-[82px] sm:rounded-[22px] sm:p-4 ${th.badge}`}
+        className={`pointer-events-none absolute -bottom-2 -right-2 flex h-10 w-10 -rotate-12 items-start justify-start rounded-[12px] border border-white/40 p-2 ring-1 ring-white/20 transition-transform duration-300 group-hover:-translate-x-0.5 group-hover:-translate-y-0.5 group-hover:-rotate-6 group-hover:scale-105 sm:-bottom-3.5 sm:-right-3.5 sm:h-[82px] sm:w-[82px] sm:rounded-[22px] sm:p-4 ${th.badge}`}
       >
-        <Icon className="h-5 w-5 text-white drop-shadow-xs sm:h-9 sm:w-9" strokeWidth={1.9} />
+        <Icon className="h-4 w-4 text-white drop-shadow-xs sm:h-9 sm:w-9" strokeWidth={1.9} />
       </span>
-      <div className="relative z-10 pr-7 sm:pr-12">
-        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500">
-          <span className={`h-2 w-2 rounded-full ${th.dot}`} aria-hidden="true" />
-          {label}
+      <div className="relative z-10 min-w-0 pr-5 sm:pr-12">
+        <span className="inline-flex max-w-full items-center gap-1.5 text-xs font-medium text-slate-500">
+          <span className={`h-2 w-2 shrink-0 rounded-full ${th.dot}`} aria-hidden="true" />
+          <span className="truncate">{label}</span>
         </span>
-        <p className="mt-2 truncate text-xl font-bold tracking-tight text-slate-900 tabular-nums sm:text-2xl">{value}</p>
+        <p className="mt-2 truncate text-lg font-bold tracking-tight text-slate-900 tabular-nums sm:text-2xl">{value}</p>
         <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-slate-400">
           {delta !== undefined && <DeltaBadge value={delta} invert={invert} />}
           <span>{sub}</span>
@@ -222,13 +222,13 @@ export function AdminAnalyticsPage() {
   return (
     <div className="min-w-0 space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Analytics &amp; Reports</h1>
+        <div className="min-w-0">
+          <h1 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">Analytics &amp; Reports</h1>
           <p className="text-xs text-slate-500">
             Revenue, profitability, customers and operations · {rangeText}
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
           <DateTimeRangePicker
             dateFrom={dateFrom}
             dateTo={dateTo}
@@ -319,9 +319,9 @@ export function AdminAnalyticsPage() {
 
         <Card className={canViewProfit ? 'lg:col-span-5' : 'lg:col-span-12'} title="Abandoned Carts" subtitle="Carts with items, idle for over 1 hour">
           <div className="grid grid-cols-2 gap-3">
-            <div className="rounded-xl bg-slate-50 p-4">
+            <div className="min-w-0 rounded-xl bg-slate-50 p-3.5 sm:p-4">
               <p className="text-[11px] text-slate-500">Carts</p>
-              <p className="mt-1 text-2xl font-bold text-slate-900 tabular-nums">{abandoned.carts}</p>
+              <p className="mt-1 truncate text-lg font-bold text-slate-900 tabular-nums sm:text-2xl">{abandoned.carts}</p>
               <p className="text-[11px] text-slate-400">{abandoned.within24h} in last 24h</p>
             </div>
             <div className="min-w-0 rounded-xl bg-slate-50 p-3.5 sm:p-4">
@@ -487,8 +487,8 @@ export function AdminAnalyticsPage() {
 
       {/* Top products + coupons */}
       <div className="grid gap-6 lg:grid-cols-12">
-        <div className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-2xs lg:col-span-8">
-          <div className="border-b border-slate-100 px-5 py-4 sm:px-6">
+        <div className="min-w-0 overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-2xs lg:col-span-8">
+          <div className="border-b border-slate-100 px-4 py-3.5 sm:px-6 sm:py-4">
             <h2 className="text-sm font-bold text-slate-900">Top Products</h2>
             <p className="text-[11px] text-slate-400">
               {canViewProfit
@@ -563,17 +563,17 @@ export function AdminAnalyticsPage() {
           ) : (
             <div className="space-y-2.5">
               {coupons.map((c) => (
-                <div key={c.code} className="flex items-center justify-between rounded-xl bg-slate-50 px-3.5 py-3">
-                  <div className="flex items-center gap-2.5">
-                    <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
+                <div key={c.code} className="flex min-w-0 items-center justify-between gap-2 rounded-xl bg-slate-50 px-3.5 py-3">
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
                       <Ticket className="h-4 w-4" />
                     </span>
-                    <div>
-                      <p className="font-mono text-xs font-bold text-slate-900">{c.code}</p>
+                    <div className="min-w-0">
+                      <p className="truncate font-mono text-xs font-bold text-slate-900">{c.code}</p>
                       <p className="text-[10px] text-slate-400">{c.uses} uses</p>
                     </div>
                   </div>
-                  <span className="text-xs font-semibold text-rose-600 tabular-nums">-{formatPrice(c.discount)}</span>
+                  <span className="shrink-0 text-xs font-semibold text-rose-600 tabular-nums">-{formatPrice(c.discount)}</span>
                 </div>
               ))}
             </div>

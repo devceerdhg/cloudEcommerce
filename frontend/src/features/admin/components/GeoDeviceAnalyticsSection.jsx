@@ -52,10 +52,10 @@ export function GeoDeviceAnalyticsSection({ range = '30d', dateFrom = '', dateTo
   const lowStockProducts = data?.lowStockProducts || [];
 
   return (
-    <div className="space-y-4">
+    <div className="min-w-0 space-y-4">
       {/* Header & Tabs */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
+        <div className="min-w-0">
           <h2 className="text-base font-bold text-slate-900">
             District, Device &amp; Stock Reports
           </h2>
@@ -91,11 +91,11 @@ export function GeoDeviceAnalyticsSection({ range = '30d', dateFrom = '', dateTo
 
       {/* Highlights Row */}
       <div className="grid gap-3 sm:grid-cols-3">
-        <div className="rounded-2xl border border-slate-200 bg-white p-4">
+        <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-3.5 sm:p-4">
           <div className="flex items-center gap-2 text-xs font-semibold text-emerald-700">
-            <CheckCircle2 className="h-4 w-4" /> Top Delivered District
+            <CheckCircle2 className="h-4 w-4 shrink-0" /> <span className="truncate">Top Delivered District</span>
           </div>
-          <p className="mt-1.5 text-lg font-bold text-slate-900">
+          <p className="mt-1.5 truncate text-lg font-bold text-slate-900">
             {highlights.topDeliveredDistrict?.name || '—'}
           </p>
           <p className="text-[11px] text-slate-500">
@@ -104,11 +104,11 @@ export function GeoDeviceAnalyticsSection({ range = '30d', dateFrom = '', dateTo
               : 'No data'}
           </p>
         </div>
-        <div className="rounded-2xl border border-slate-200 bg-white p-4">
+        <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-3.5 sm:p-4">
           <div className="flex items-center gap-2 text-xs font-semibold text-rose-700">
-            <XCircle className="h-4 w-4" /> Highest Cancel District
+            <XCircle className="h-4 w-4 shrink-0" /> <span className="truncate">Highest Cancel District</span>
           </div>
-          <p className="mt-1.5 text-lg font-bold text-slate-900">
+          <p className="mt-1.5 truncate text-lg font-bold text-slate-900">
             {highlights.topCancelledDistrict?.name || '—'}
           </p>
           <p className="text-[11px] text-slate-500">
@@ -117,11 +117,11 @@ export function GeoDeviceAnalyticsSection({ range = '30d', dateFrom = '', dateTo
               : 'No data'}
           </p>
         </div>
-        <div className="rounded-2xl border border-slate-200 bg-white p-4">
+        <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-3.5 sm:p-4">
           <div className="flex items-center gap-2 text-xs font-semibold text-indigo-700">
-            <TrendingUp className="h-4 w-4" /> Top Revenue District
+            <TrendingUp className="h-4 w-4 shrink-0" /> <span className="truncate">Top Revenue District</span>
           </div>
-          <p className="mt-1.5 text-lg font-bold text-slate-900">
+          <p className="mt-1.5 truncate text-lg font-bold text-slate-900">
             {highlights.topRevenueDistrict?.name || '—'}
           </p>
           <p className="text-[11px] text-slate-500">
@@ -134,8 +134,61 @@ export function GeoDeviceAnalyticsSection({ range = '30d', dateFrom = '', dateTo
 
       {/* Tab 1: District Table */}
       {subTab === 'districts' && (
-        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-          <div className="overflow-x-auto">
+        <div className="min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white">
+          {/* Mobile Card View */}
+          <div className="divide-y divide-slate-100 md:hidden">
+            {districts.length === 0 ? (
+              <p className="py-10 text-center text-xs text-slate-400">
+                No district order data in this period.
+              </p>
+            ) : (
+              districts.map((d) => (
+                <div key={d.name} className="space-y-2 p-3.5 text-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex min-w-0 items-center gap-1.5">
+                      <MapPin className="h-3.5 w-3.5 shrink-0 text-indigo-500" />
+                      <span className="truncate font-semibold text-slate-900">{d.name}</span>
+                      <span className="shrink-0 rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-500 tabular-nums">
+                        {d.sharePercent}%
+                      </span>
+                    </div>
+                    <span className="shrink-0 font-bold text-slate-900 tabular-nums">
+                      {formatPrice(d.revenue)}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-3 gap-1.5 text-[11px]">
+                    <div className="rounded-lg bg-slate-50 px-2 py-1.5">
+                      <p className="text-[10px] text-slate-400">Orders</p>
+                      <p className="font-bold text-slate-800 tabular-nums">{d.orders}</p>
+                    </div>
+                    <div className="rounded-lg bg-emerald-50/70 px-2 py-1.5">
+                      <p className="text-[10px] text-emerald-700/80">Delivered</p>
+                      <p className="truncate font-bold text-emerald-700 tabular-nums">
+                        {d.delivered} <span className="text-[10px] font-normal">({d.deliveryRate}%)</span>
+                      </p>
+                    </div>
+                    <div className="rounded-lg bg-rose-50/70 px-2 py-1.5">
+                      <p className="text-[10px] text-rose-700/80">Cancelled</p>
+                      <p className="truncate font-bold text-rose-600 tabular-nums">
+                        {d.cancelled} <span className="text-[10px] font-normal">({d.cancelRate}%)</span>
+                      </p>
+                    </div>
+                  </div>
+                  {d.topProduct && (
+                    <div className="flex min-w-0 items-center gap-1 text-[11px] text-slate-500">
+                      <span className="shrink-0 font-medium text-slate-400">Top:</span>
+                      <span className="min-w-0 truncate text-slate-700">{d.topProduct}</span>
+                      {d.topProductUnits > 0 && (
+                        <span className="shrink-0 text-[10px] text-slate-400">(×{d.topProductUnits})</span>
+                      )}
+                    </div>
+                  )}
+                </div>
+              ))
+            )}
+          </div>
+
+          <div className="hidden overflow-x-auto md:block">
             <table className="w-full min-w-[620px] text-left text-xs">
               <thead className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold uppercase text-slate-500">
                 <tr>
@@ -196,14 +249,14 @@ export function GeoDeviceAnalyticsSection({ range = '30d', dateFrom = '', dateTo
       {/* Tab 2: Devices & Browsers */}
       {subTab === 'devices' && (
         <div className="grid gap-4 lg:grid-cols-2">
-          <div className="rounded-2xl border border-slate-200 bg-white p-5 space-y-3">
+          <div className="min-w-0 space-y-3 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
             <h3 className="text-sm font-bold text-slate-900">Orders by Device Type</h3>
             <div className="space-y-3">
               {devices.length === 0 ? (
                 <p className="py-6 text-center text-xs text-slate-400">No device data yet.</p>
               ) : (
                 devices.map((dev) => (
-                  <div key={dev.name} className="space-y-1.5 rounded-xl bg-slate-50 p-3">
+                  <div key={dev.name} className="min-w-0 space-y-1.5 rounded-xl bg-slate-50 p-3">
                     <div className="flex flex-wrap items-center justify-between gap-1.5 text-xs">
                       <span className="inline-flex items-center gap-2 font-bold text-slate-800">
                         <DeviceIcon name={dev.name} /> {dev.name}
@@ -218,7 +271,7 @@ export function GeoDeviceAnalyticsSection({ range = '30d', dateFrom = '', dateTo
                         style={{ width: `${Math.min(100, Math.max(2, dev.sharePercent))}%` }}
                       />
                     </div>
-                    <p className="text-[11px] text-slate-500">
+                    <p className="truncate text-[11px] text-slate-500">
                       Delivered: <strong className="text-emerald-700">{dev.deliveryRate}%</strong> ·
                       Cancelled: <strong className="text-rose-600">{dev.cancelRate}%</strong> ·
                       Top: <strong>{dev.topProduct}</strong>
@@ -229,7 +282,7 @@ export function GeoDeviceAnalyticsSection({ range = '30d', dateFrom = '', dateTo
             </div>
           </div>
 
-          <div className="rounded-2xl border border-slate-200 bg-white p-5 space-y-3">
+          <div className="min-w-0 space-y-3 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
             <h3 className="text-sm font-bold text-slate-900">Orders by Browser / App</h3>
             <div className="space-y-2.5">
               {browsers.length === 0 ? (
@@ -238,15 +291,15 @@ export function GeoDeviceAnalyticsSection({ range = '30d', dateFrom = '', dateTo
                 browsers.map((b) => (
                   <div
                     key={b.name}
-                    className="flex items-center justify-between rounded-xl border border-slate-100 bg-slate-50 px-3.5 py-2.5 text-xs"
+                    className="flex min-w-0 items-center justify-between gap-2 rounded-xl border border-slate-100 bg-slate-50 px-3.5 py-2.5 text-xs"
                   >
-                    <div>
-                      <p className="font-bold text-slate-800">{b.name}</p>
+                    <div className="min-w-0">
+                      <p className="truncate font-bold text-slate-800">{b.name}</p>
                       <p className="text-[10px] text-slate-500">
                         Delivery: {b.deliveryRate}% · Cancel: {b.cancelRate}%
                       </p>
                     </div>
-                    <div className="text-right tabular-nums">
+                    <div className="shrink-0 text-right tabular-nums">
                       <p className="font-bold text-slate-900">
                         {b.orders} <span className="text-[10px] text-slate-400">({b.sharePercent}%)</span>
                       </p>
@@ -262,8 +315,58 @@ export function GeoDeviceAnalyticsSection({ range = '30d', dateFrom = '', dateTo
 
       {/* Tab 3: Low-Stock Products */}
       {subTab === 'lowstock' && (
-        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-          <div className="overflow-x-auto">
+        <div className="min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white">
+          {/* Mobile Card View */}
+          <div className="divide-y divide-slate-100 md:hidden">
+            {lowStockProducts.length === 0 ? (
+              <p className="py-10 text-center text-xs font-semibold text-emerald-700">
+                All active products are well stocked!
+              </p>
+            ) : (
+              lowStockProducts.map((p) => (
+                <div key={p._id} className="space-y-2.5 p-3.5 text-xs">
+                  <div className="flex items-start gap-2.5">
+                    {p.image && (
+                      <img
+                        src={p.image}
+                        alt={p.title}
+                        className="h-10 w-10 shrink-0 rounded-lg border border-slate-200 object-cover"
+                      />
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <p className="line-clamp-2 font-semibold text-slate-900">{p.title}</p>
+                      <p className="mt-0.5 truncate font-mono text-[10px] text-slate-400">
+                        SKU: {p.sku}
+                      </p>
+                    </div>
+                    <span
+                      className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                        p.totalStock <= 0
+                          ? 'bg-rose-50 text-rose-700'
+                          : 'bg-amber-50 text-amber-700'
+                      }`}
+                    >
+                      {p.totalStock <= 0 ? 'OUT OF STOCK' : `${p.totalStock} left`}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-2 text-[11px]">
+                    <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5 text-slate-500">
+                      <span className="font-semibold text-slate-800 tabular-nums">{formatPrice(p.price)}</span>
+                      <span className="tabular-nums">Threshold ≤ {p.lowStockThreshold}</span>
+                    </div>
+                    <Link
+                      to={`/admin/products?search=${encodeURIComponent(p.sku || p.title)}`}
+                      className="inline-flex min-h-[34px] shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-indigo-700 hover:bg-indigo-50"
+                    >
+                      Manage <ExternalLink className="h-3 w-3" />
+                    </Link>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+
+          <div className="hidden overflow-x-auto md:block">
             <table className="w-full min-w-[620px] text-left text-xs">
               <thead className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold uppercase text-slate-500">
                 <tr>

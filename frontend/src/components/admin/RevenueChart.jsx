@@ -29,11 +29,13 @@ export function RevenueChart({ data = [] }) {
   }
 
   const height = 220;
-  const padX = 16;
+  const padX = width < 420 ? 10 : 16;
   const padTop = 18;
   const padBottom = 26;
   const plotW = width - padX * 2;
   const plotH = height - padTop - padBottom;
+  const maxLabels = width < 380 ? 3 : width < 520 ? 5 : 7;
+  const labelStep = Math.max(1, Math.ceil((data.length - 1) / Math.max(1, maxLabels - 1)));
 
   const values = data.map((d) => (metric === 'revenue' ? d.revenue : d.orders));
   const maxVal = Math.max(...values, metric === 'revenue' ? 1000 : 2);
@@ -59,7 +61,7 @@ export function RevenueChart({ data = [] }) {
   const activePt = points[activeIndex];
 
   return (
-    <div className="space-y-4">
+    <div className="min-w-0 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="text-xs font-medium text-slate-500">{activePt?.label}</p>
@@ -97,8 +99,8 @@ export function RevenueChart({ data = [] }) {
         </div>
       </div>
 
-      <div ref={wrapRef} className="relative w-full">
-        <svg viewBox={`0 0 ${width} ${height}`} className="h-[220px] w-full overflow-visible">
+      <div ref={wrapRef} className="relative w-full overflow-hidden">
+        <svg viewBox={`0 0 ${width} ${height}`} className="h-[220px] w-full touch-pan-y overflow-visible">
           <defs>
             <linearGradient id="adminAreaGrad" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="#4F46E5" stopOpacity="0.24" />
@@ -173,9 +175,9 @@ export function RevenueChart({ data = [] }) {
                   onClick={() => setHoverIdx(idx)}
                   onTouchStart={() => setHoverIdx(idx)}
                 />
-                {(points.length <= 10 ||
-                  idx % Math.ceil(points.length / 7) === 0 ||
-                  idx === points.length - 1) && (
+                {(idx === 0 ||
+                  idx === points.length - 1 ||
+                  (idx % labelStep === 0 && points.length - 1 - idx >= Math.ceil(labelStep * 0.5))) && (
                   <text
                     x={pt.x}
                     y={height - 4}

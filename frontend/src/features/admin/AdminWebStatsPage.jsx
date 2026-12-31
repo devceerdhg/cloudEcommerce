@@ -149,21 +149,21 @@ function MiniAreaSparkline({ values = [], color = '#3B82F6', id = 'sp' }) {
   );
 }
 
-function KpiSparkCard({ label, value, delta, invertDelta = false, sparkValues, color = '#3B82F6', sparkId, active, onClick }) {
+function KpiSparkCard({ label, value, delta, invertDelta = false, sparkValues, color = '#3B82F6', sparkId, active, onClick, className = '' }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className={`group flex flex-col justify-between overflow-hidden rounded-xl border bg-white pt-4 text-left transition ${
+      className={`group flex min-w-0 flex-col justify-between overflow-hidden rounded-xl border bg-white pt-3 text-left transition sm:pt-4 ${
         active
           ? 'border-blue-500 ring-1 ring-blue-500/20'
           : 'border-slate-200/90 hover:border-slate-300'
-      }`}
+      } ${className}`}
     >
-      <div className="px-4 pb-2">
-        <p className="text-[11px] font-medium text-slate-500">{label}</p>
-        <div className="mt-1.5 flex items-baseline gap-2">
-          <span className="text-2xl font-bold tracking-tight text-slate-900 tabular-nums">
+      <div className="min-w-0 px-3 pb-1.5 sm:px-4 sm:pb-2">
+        <p className="truncate text-[11px] font-medium text-slate-500">{label}</p>
+        <div className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 sm:mt-1.5">
+          <span className="truncate text-lg font-bold tracking-tight text-slate-900 tabular-nums sm:text-2xl">
             {value}
           </span>
           <DeltaInline value={delta} invert={invertDelta} />
@@ -209,8 +209,9 @@ function TimeSeriesChart({
     return () => ro.disconnect();
   }, []);
 
-  const H = 250;
-  const PAD = { top: 14, right: 16, bottom: 28, left: 54 };
+  const isNarrow = W < 420;
+  const H = isNarrow ? 205 : 250;
+  const PAD = { top: 14, right: isNarrow ? 10 : 16, bottom: 26, left: isNarrow ? 44 : 54 };
   const innerW = W - PAD.left - PAD.right;
   const innerH = H - PAD.top - PAD.bottom;
 
@@ -254,13 +255,13 @@ function TimeSeriesChart({
   const xStep = series.length > 1 ? innerW / (series.length - 1) : innerW;
   const xTickIndices = useMemo(() => {
     if (series.length <= 1) return [0];
-    const desired = 4;
+    const desired = W < 420 ? 3 : 4;
     const indices = new Set();
     for (let i = 0; i < desired; i += 1) {
       indices.add(Math.round((i / (desired - 1)) * (series.length - 1)));
     }
     return [...indices].sort((a, b) => a - b);
-  }, [series.length]);
+  }, [series.length, W]);
 
   const handleMouseMove = (e) => {
     if (!svgRef.current || !series.length) return;
@@ -274,7 +275,7 @@ function TimeSeriesChart({
   const hoverX = hoverIdx !== null ? PAD.left + hoverIdx * xStep : 0;
 
   return (
-    <div className="rounded-xl border border-slate-200/90 bg-white p-5">
+    <div className="min-w-0 overflow-hidden rounded-xl border border-slate-200/90 bg-white p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-sm font-semibold text-slate-900">{title}</h3>
         {onGroupByChange && (
@@ -315,11 +316,11 @@ function TimeSeriesChart({
       </div>
 
       {/* SVG Plot */}
-      <div ref={wrapRef} className="relative mt-4 w-full">
+      <div ref={wrapRef} className="relative mt-4 w-full overflow-hidden">
         <svg
           ref={svgRef}
           viewBox={`0 0 ${W} ${H}`}
-          className="h-[250px] w-full select-none touch-pan-y"
+          className="h-[205px] w-full select-none touch-pan-y sm:h-[250px]"
           onMouseMove={handleMouseMove}
           onMouseLeave={() => setHoverIdx(null)}
           onTouchStart={(e) => {
@@ -459,11 +460,11 @@ function TimeSeriesChart({
             <div className="mt-1 space-y-0.5">
               {lines.map((l) => (
                 <div key={l.key} className="flex items-center justify-between gap-3">
-                  <span className="inline-flex items-center gap-1.5 text-slate-500">
-                    <span className="h-2 w-2 rounded-full" style={{ backgroundColor: l.color }} />
-                    {l.key}
+                  <span className="inline-flex min-w-0 items-center gap-1.5 text-slate-500">
+                    <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: l.color }} />
+                    <span className="truncate">{l.key}</span>
                   </span>
-                  <span className="font-bold text-slate-900 tabular-nums">
+                  <span className="shrink-0 font-bold text-slate-900 tabular-nums">
                     {formatter(l.values[hoverIdx] ?? 0)}
                   </span>
                 </div>
@@ -479,7 +480,7 @@ function TimeSeriesChart({
 function SimpleBarPanel({ title, subtitle, items = [], formatter = fmtCount, empty = 'No data recorded in this period.' }) {
   const max = Math.max(...items.map((i) => i.value), 1);
   return (
-    <div className="rounded-xl border border-slate-200/90 bg-white p-5">
+    <div className="min-w-0 overflow-hidden rounded-xl border border-slate-200/90 bg-white p-4 sm:p-5">
       <div className="mb-4">
         <h3 className="text-sm font-semibold text-slate-900">{title}</h3>
         {subtitle && <p className="mt-0.5 text-[11px] text-slate-400">{subtitle}</p>}
@@ -489,9 +490,9 @@ function SimpleBarPanel({ title, subtitle, items = [], formatter = fmtCount, emp
       ) : (
         <div className="space-y-3">
           {items.map((item) => (
-            <div key={item.key} className="space-y-1">
-              <div className="flex items-center justify-between gap-3 text-xs">
-                <span className="truncate font-medium text-slate-700" title={item.key}>
+            <div key={item.key} className="min-w-0 space-y-1">
+              <div className="flex min-w-0 items-center justify-between gap-3 text-xs">
+                <span className="min-w-0 truncate font-medium text-slate-700" title={item.key}>
                   {item.key}
                 </span>
                 <span className="shrink-0 font-semibold text-slate-900 tabular-nums">
@@ -521,15 +522,15 @@ function InfoStatCard({ icon: Icon, label, value, sub, tone = 'slate' }) {
     rose: 'bg-rose-50 text-rose-600',
   };
   return (
-    <div className="rounded-xl border border-slate-200/90 bg-white p-4">
-      <div className="flex items-center gap-2.5">
-        <span className={`flex h-8 w-8 items-center justify-center rounded-lg ${toneMap[tone] || toneMap.slate}`}>
+    <div className="min-w-0 rounded-xl border border-slate-200/90 bg-white p-3.5 sm:p-4">
+      <div className="flex min-w-0 items-center gap-2.5">
+        <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${toneMap[tone] || toneMap.slate}`}>
           <Icon className="h-4 w-4" />
         </span>
-        <p className="text-xs font-medium text-slate-500">{label}</p>
+        <p className="min-w-0 truncate text-xs font-medium text-slate-500">{label}</p>
       </div>
-      <p className="mt-2.5 text-xl font-bold text-slate-900 tabular-nums">{value}</p>
-      {sub && <p className="mt-0.5 text-[11px] text-slate-400">{sub}</p>}
+      <p className="mt-2 truncate text-lg font-bold text-slate-900 tabular-nums sm:mt-2.5 sm:text-xl">{value}</p>
+      {sub && <p className="mt-0.5 truncate text-[11px] text-slate-400">{sub}</p>}
     </div>
   );
 }
@@ -603,7 +604,7 @@ export function AdminWebStatsPage() {
           })}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
           {/* Add Filter */}
           <div className="relative">
             <button
@@ -699,7 +700,7 @@ export function AdminWebStatsPage() {
           </div>
 
           {/* Date Range Picker */}
-          <div className="w-[146px]">
+          <div className="min-w-[132px] flex-1 sm:w-[146px] sm:flex-initial">
             <CustomSelect
               size="sm"
               value={range}
@@ -736,7 +737,7 @@ export function AdminWebStatsPage() {
 
       {/* Active Filter Chips */}
       {activeFilterEntries.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
           {activeFilterEntries.map(([k, v]) => (
             <span
               key={k}
@@ -759,7 +760,7 @@ export function AdminWebStatsPage() {
       )}
 
       {/* Top 5 KPI Sparkline Cards (always visible like Cloudflare) */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+      <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-5">
         <KpiSparkCard
           label="Total requests"
           value={isLoading ? '—' : fmtCount(kpis.totalRequests)}
@@ -805,6 +806,7 @@ export function AdminWebStatsPage() {
           color="#3B82F6"
           active={activeTab === 'security'}
           onClick={() => setActiveTab('security')}
+          className="col-span-2 lg:col-span-1"
         />
       </div>
 
@@ -870,18 +872,18 @@ export function AdminWebStatsPage() {
         <div className="space-y-4">
           {/* Live Visitors Summary Strip */}
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <div className="rounded-xl border border-emerald-200/90 bg-emerald-50/40 p-4">
-              <div className="flex items-center gap-2">
-                <span className="relative flex h-2.5 w-2.5">
+            <div className="min-w-0 rounded-xl border border-emerald-200/90 bg-emerald-50/40 p-3.5 sm:p-4">
+              <div className="flex min-w-0 items-center gap-2">
+                <span className="relative flex h-2.5 w-2.5 shrink-0">
                   <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
                   <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-500" />
                 </span>
-                <p className="text-xs font-semibold text-emerald-800">Live Visitors (5m)</p>
+                <p className="min-w-0 truncate text-xs font-semibold text-emerald-800">Live Visitors (5m)</p>
               </div>
-              <p className="mt-2 text-2xl font-bold text-slate-900 tabular-nums">
+              <p className="mt-2 truncate text-xl font-bold text-slate-900 tabular-nums sm:text-2xl">
                 {fmtCount(liveVisitors.activeNow)}
               </p>
-              <p className="mt-0.5 text-[11px] text-slate-500">Active on storefront right now</p>
+              <p className="mt-0.5 truncate text-[11px] text-slate-500">Active on storefront right now</p>
             </div>
             <InfoStatCard
               icon={Activity}
@@ -934,20 +936,50 @@ export function AdminWebStatsPage() {
               items={liveVisitors.topPages || []}
               empty="No active storefront visitors right now."
             />
-            <div className="overflow-hidden rounded-xl border border-slate-200/90 bg-white lg:col-span-2">
-              <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5">
-                <div>
+            <div className="min-w-0 overflow-hidden rounded-xl border border-slate-200/90 bg-white lg:col-span-2">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-3.5 sm:px-5">
+                <div className="min-w-0">
                   <h3 className="text-sm font-semibold text-slate-900">Live Visitor Sessions</h3>
                   <p className="mt-0.5 text-[11px] text-slate-400">
                     Anonymized active shoppers within the last 5 minutes (updates every 15s)
                   </p>
                 </div>
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-bold text-emerald-700">
+                <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-bold text-emerald-700">
                   <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
                   {liveVisitors.activeNow || 0} online
                 </span>
               </div>
-              <div className="overflow-x-auto">
+              {/* Mobile Card View */}
+              <div className="divide-y divide-slate-100 md:hidden">
+                {(liveVisitors.sessions || []).length === 0 ? (
+                  <p className="px-4 py-8 text-center text-xs text-slate-400">
+                    No live visitors in the last 5 minutes.
+                  </p>
+                ) : (
+                  liveVisitors.sessions.map((v) => (
+                    <div key={v.id} className="space-y-1.5 p-3.5 text-xs">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="min-w-0 truncate font-mono text-[11px] font-semibold text-slate-800">
+                          {v.country} · {v.id}
+                        </span>
+                        <span className="shrink-0 text-[11px] font-semibold text-emerald-700 tabular-nums">
+                          {fmtAgo(v.secondsAgo)}
+                        </span>
+                      </div>
+                      <p className="break-all font-mono text-[11px] text-slate-700">{v.currentPath}</p>
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
+                        <span className="truncate">
+                          {v.device} · {v.browser} · {v.referrer || 'Direct'}
+                        </span>
+                        <span className="shrink-0 font-semibold text-slate-800 tabular-nums">
+                          {v.hits} hits
+                        </span>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+              <div className="hidden overflow-x-auto md:block">
                 <table className="w-full min-w-[640px] text-left text-xs">
                   <thead className="bg-slate-50 text-[11px] font-semibold uppercase text-slate-500">
                     <tr>
@@ -1062,11 +1094,39 @@ export function AdminWebStatsPage() {
             chartId="latency-main"
           />
 
-          <div className="overflow-hidden rounded-xl border border-slate-200/90 bg-white">
-            <div className="border-b border-slate-100 px-5 py-3.5">
+          <div className="min-w-0 overflow-hidden rounded-xl border border-slate-200/90 bg-white">
+            <div className="border-b border-slate-100 px-4 py-3.5 sm:px-5">
               <h3 className="text-sm font-semibold text-slate-900">Slowest Endpoints</h3>
             </div>
-            <div className="overflow-x-auto">
+            {/* Mobile Card View */}
+            <div className="divide-y divide-slate-100 md:hidden">
+              {(breakdowns.slowestPaths || []).length === 0 ? (
+                <p className="px-4 py-8 text-center text-xs text-slate-400">
+                  No endpoint latency data yet.
+                </p>
+              ) : (
+                breakdowns.slowestPaths.map((row) => (
+                  <div key={row.path} className="space-y-1.5 p-3.5 text-xs">
+                    <p className="break-all font-mono text-[11px] font-medium text-slate-800">{row.path}</p>
+                    <div className="flex items-center justify-between gap-2 text-[11px]">
+                      <span className="text-slate-500 tabular-nums">{row.hits} requests</span>
+                      <span
+                        className={`font-semibold tabular-nums ${
+                          row.avgMs >= 500
+                            ? 'text-rose-600'
+                            : row.avgMs >= 150
+                              ? 'text-amber-600'
+                              : 'text-emerald-600'
+                        }`}
+                      >
+                        Avg {row.avgMs} ms
+                      </span>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+            <div className="hidden overflow-x-auto md:block">
               <table className="w-full min-w-[540px] text-left text-xs">
                 <thead className="bg-slate-50 text-[11px] font-semibold uppercase text-slate-500">
                   <tr>
@@ -1139,11 +1199,48 @@ export function AdminWebStatsPage() {
             />
           </div>
 
-          <div className="overflow-hidden rounded-xl border border-slate-200/90 bg-white">
-            <div className="border-b border-slate-100 px-5 py-3.5">
+          <div className="min-w-0 overflow-hidden rounded-xl border border-slate-200/90 bg-white">
+            <div className="border-b border-slate-100 px-4 py-3.5 sm:px-5">
               <h3 className="text-sm font-semibold text-slate-900">Recent 4xx / 5xx &amp; Slow Requests</h3>
             </div>
-            <div className="overflow-x-auto">
+            {/* Mobile Card View */}
+            <div className="divide-y divide-slate-100 md:hidden">
+              {recentEvents.length === 0 ? (
+                <p className="px-4 py-8 text-center text-xs text-slate-400">
+                  No errors or slow requests recorded recently.
+                </p>
+              ) : (
+                recentEvents.map((ev, idx) => (
+                  <div key={`${ev.ts}-${idx}`} className="space-y-1.5 p-3.5 text-xs">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <span
+                          className={`rounded-md px-1.5 py-0.5 font-mono text-[10px] font-bold ${
+                            ev.statusCode >= 500
+                              ? 'bg-rose-50 text-rose-700'
+                              : ev.statusCode >= 400
+                                ? 'bg-amber-50 text-amber-700'
+                                : 'bg-blue-50 text-blue-700'
+                          }`}
+                        >
+                          {ev.statusCode}
+                        </span>
+                        <span className="font-mono text-[11px] font-semibold text-slate-600">{ev.method}</span>
+                      </div>
+                      <span className="font-semibold text-slate-700 tabular-nums">{ev.durationMs} ms</span>
+                    </div>
+                    <p className="break-all font-mono text-[11px] text-slate-800">{ev.path}</p>
+                    <div className="flex items-center justify-between gap-2 text-[11px] text-slate-500">
+                      <span>
+                        {ev.country} {ev.cfPop !== '-' ? `· ${ev.cfPop}` : ''}
+                      </span>
+                      <span className="tabular-nums">{new Date(ev.ts).toLocaleTimeString()}</span>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+            <div className="hidden overflow-x-auto md:block">
               <table className="w-full min-w-[640px] text-left text-xs">
                 <thead className="bg-slate-50 text-[11px] font-semibold uppercase text-slate-500">
                   <tr>
@@ -1282,12 +1379,28 @@ export function AdminWebStatsPage() {
 
       {/* TAB: RULES */}
       {activeTab === 'rules' && (
-        <div className="overflow-hidden rounded-xl border border-slate-200/90 bg-white">
-          <div className="border-b border-slate-100 px-5 py-3.5">
+        <div className="min-w-0 overflow-hidden rounded-xl border border-slate-200/90 bg-white">
+          <div className="border-b border-slate-100 px-4 py-3.5 sm:px-5">
             <h3 className="text-sm font-semibold text-slate-900">Active Caching, Rate-Limit &amp; Security Rules</h3>
             <p className="mt-0.5 text-[11px] text-slate-400">Policy summary protecting this storefront</p>
           </div>
-          <div className="overflow-x-auto">
+          {/* Mobile Card View */}
+          <div className="divide-y divide-slate-100 md:hidden">
+            {rules.map((r) => (
+              <div key={r.name} className="space-y-1.5 p-3.5 text-xs">
+                <div className="flex items-start justify-between gap-2">
+                  <p className="min-w-0 font-semibold text-slate-900">{r.name}</p>
+                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
+                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                    {r.status}
+                  </span>
+                </div>
+                <p className="break-all font-mono text-[11px] text-slate-500">{r.scope}</p>
+                <p className="text-[11px] text-slate-700">{r.action}</p>
+              </div>
+            ))}
+          </div>
+          <div className="hidden overflow-x-auto md:block">
             <table className="w-full min-w-[640px] text-left text-xs">
               <thead className="bg-slate-50 text-[11px] font-semibold uppercase text-slate-500">
                 <tr>
