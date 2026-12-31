@@ -4,7 +4,7 @@ import {
   BD_64_DISTRICTS_BN,
   DEFAULT_FUNNEL_SOCIAL_PROOF,
   SAMPLE_CUSTOMER_NAMES_BN,
-  formatOrderProofMessage,
+  parseOrderProofSegments,
 } from '../../utils/bdDistrictsBn';
 
 function randomInt(min, max) {
@@ -137,7 +137,7 @@ export function FunnelSocialProofOverlay({
         const picked = pickNext();
         setCurrentToast({
           ...picked,
-          message: formatOrderProofMessage(cfg.orderPopupTemplate, picked.name, picked.district),
+          segments: parseOrderProofSegments(cfg.orderPopupTemplate, picked.name, picked.district),
           id: Date.now(),
         });
         setToastVisible(true);
@@ -208,12 +208,36 @@ export function FunnelSocialProofOverlay({
           aria-live="polite"
         >
           <div className="flex items-start gap-3 rounded-2xl border border-[#E6DCDF] bg-white/95 p-3 shadow-[0_14px_34px_rgba(31,23,26,0.14)] backdrop-blur-md">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
-              <ShoppingBag className="h-5 w-5" />
-            </span>
+            {cfg.orderPopupImageUrl ? (
+              <img
+                src={cfg.orderPopupImageUrl}
+                alt={currentToast.name || 'Order'}
+                className="h-11 w-11 shrink-0 rounded-xl border border-[#E6DCDF] bg-white object-cover"
+              />
+            ) : (
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+                <ShoppingBag className="h-5 w-5" />
+              </span>
+            )}
             <div className="min-w-0 flex-1 pr-1">
-              <p className="text-xs font-semibold leading-snug text-[#1F171A]">
-                {currentToast.message}
+              <p className="text-xs font-normal leading-snug text-[#4F4046]">
+                {(currentToast.segments || []).map((seg, i) => {
+                  if (seg.type === 'name') {
+                    return (
+                      <strong key={i} className="font-bold text-[#C25972]">
+                        {seg.text}
+                      </strong>
+                    );
+                  }
+                  if (seg.type === 'district') {
+                    return (
+                      <span key={i} className="font-normal text-emerald-700">
+                        {seg.text}
+                      </span>
+                    );
+                  }
+                  return <span key={i}>{seg.text}</span>;
+                })}
               </p>
               <div className="mt-1 flex items-center gap-1.5 text-[10.5px] font-medium text-emerald-700">
                 <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />

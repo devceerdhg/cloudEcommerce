@@ -40,7 +40,7 @@ import { buildFunnelBuilderData } from '../../cms/builder/funnelBuilderBridge';
 import {
   DEFAULT_FUNNEL_SOCIAL_PROOF,
   SAMPLE_CUSTOMER_NAMES_BN,
-  formatOrderProofMessage,
+  parseOrderProofSegments,
 } from '../../../utils/bdDistrictsBn';
 
 const getUid = (prefix = 'id') => `${prefix}-${Math.random().toString(36).slice(2, 8)}`;
@@ -434,7 +434,8 @@ export function FunnelCommerceModal({
         orderPopupIntervalSec: Math.max(3, Math.min(120, Number(sp.orderPopupIntervalSec) || 10)),
         orderPopupDurationSec: Math.max(2, Math.min(30, Number(sp.orderPopupDurationSec) || 5)),
         orderPopupTemplate:
-          String(sp.orderPopupTemplate || '').trim() || '{name} {district} থেকে এখনই অর্ডার করলেন',
+          String(sp.orderPopupTemplate || '').trim() || '{name}, {district} থেকে এখনই অর্ডার করলেন',
+        orderPopupImageUrl: String(sp.orderPopupImageUrl || '').trim(),
         fakeNames: parseList(sp.fakeNames),
         useAll64Districts: sp.useAll64Districts !== false,
         fakeDistricts: parseList(sp.fakeDistricts),
@@ -1851,7 +1852,7 @@ export function FunnelCommerceModal({
               sp.useAll64Districts !== false
                 ? 'রংপুর'
                 : (Array.isArray(sp.fakeDistricts) && sp.fakeDistricts[0]) || 'রংপুর';
-            const previewMsg = formatOrderProofMessage(sp.orderPopupTemplate, sampleName, sampleDistrict);
+            const previewSegments = parseOrderProofSegments(sp.orderPopupTemplate, sampleName, sampleDistrict);
 
             return (
               <div className="space-y-4 text-xs">
@@ -2076,12 +2077,80 @@ export function FunnelCommerceModal({
                           type="text"
                           value={sp.orderPopupTemplate || ''}
                           onChange={(e) => updateSp({ orderPopupTemplate: e.target.value })}
-                          placeholder="{name} {district} থেকে এখনই অর্ডার করলেন"
+                          placeholder="{name}, {district} থেকে এখনই অর্ডার করলেন"
                           className="h-9 w-full rounded-lg border border-slate-200 px-3"
                         />
                         <p className="mt-1 text-[10px] text-slate-400">
                           Use <code>{'{name}'}</code> and <code>{'{district}'}</code> placeholders.
                         </p>
+                      </div>
+
+                      {/* Notification Thumbnail Image */}
+                      <div className="space-y-1.5">
+                        <span className="block text-[11px] font-semibold text-slate-600">
+                          Notification Thumbnail Image <span className="font-normal text-slate-400">(optional)</span>
+                        </span>
+                        <div className="flex flex-wrap items-center gap-2.5">
+                          <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#E6DCDF] bg-[#FAF7F5]">
+                            {sp.orderPopupImageUrl ? (
+                              <img
+                                src={sp.orderPopupImageUrl}
+                                alt="Notification thumbnail"
+                                className="h-full w-full object-cover"
+                              />
+                            ) : (
+                              <ShoppingBag className="h-5 w-5 text-emerald-600" />
+                            )}
+                          </div>
+                          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
+                            <input
+                              type="text"
+                              value={sp.orderPopupImageUrl || ''}
+                              onChange={(e) => updateSp({ orderPopupImageUrl: e.target.value })}
+                              placeholder="Image URL (or pick from library)"
+                              aria-label="Notification thumbnail URL"
+                              className="h-9 min-w-[160px] flex-1 rounded-lg border border-slate-200 px-2.5 text-xs"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => setMediaTarget({ type: 'socialProof' })}
+                              className="inline-flex h-9 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-[11px] font-semibold text-[#1F171A] transition hover:border-[#C25972]"
+                            >
+                              <Images className="h-3.5 w-3.5 text-[#C25972]" />
+                              Library
+                            </button>
+                            <label className="inline-flex h-9 cursor-pointer items-center gap-1 rounded-lg border border-slate-200 bg-[#FAF7F5] px-2.5 text-[11px] font-semibold text-[#1F171A] transition hover:border-[#C25972]">
+                              <Upload className="h-3.5 w-3.5" />
+                              {uploadingKey === 'sp-thumb' ? 'Uploading...' : 'Upload'}
+                              <input
+                                type="file"
+                                accept="image/*"
+                                className="hidden"
+                                disabled={uploadingKey === 'sp-thumb'}
+                                onChange={(e) => {
+                                  const file = e.target.files?.[0];
+                                  if (!file) return;
+                                  handleImageUpload(
+                                    file,
+                                    (url) => updateSp({ orderPopupImageUrl: url }),
+                                    'sp-thumb'
+                                  );
+                                  e.target.value = '';
+                                }}
+                              />
+                            </label>
+                            {sp.orderPopupImageUrl && (
+                              <button
+                                type="button"
+                                onClick={() => updateSp({ orderPopupImageUrl: '' })}
+                                className="inline-flex h-9 items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 text-[11px] font-semibold text-rose-700 transition hover:bg-rose-100"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                                Remove
+                              </button>
+                            )}
+                          </div>
+                        </div>
                       </div>
 
                       {/* Fake mode lists */}
@@ -2097,7 +2166,7 @@ export function FunnelCommerceModal({
                                 onClick={() => updateSp({ fakeNames: SAMPLE_CUSTOMER_NAMES_BN })}
                                 className="rounded-lg border border-[#C25972]/30 bg-white px-2.5 py-1 text-[10.5px] font-semibold text-[#C25972] transition hover:bg-rose-50"
                               >
-                                Load Sample Bangla Names
+                                Load 100 Sample Names (BN + EN)
                               </button>
                             </div>
                             <textarea
@@ -2166,11 +2235,37 @@ export function FunnelCommerceModal({
                           Notification Preview
                         </p>
                         <div className="inline-flex max-w-full items-start gap-2.5 rounded-2xl border border-[#E6DCDF] bg-white p-3 shadow-sm">
-                          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
-                            <ShoppingBag className="h-4 w-4" />
-                          </span>
+                          {sp.orderPopupImageUrl ? (
+                            <img
+                              src={sp.orderPopupImageUrl}
+                              alt="Preview thumbnail"
+                              className="h-10 w-10 shrink-0 rounded-xl border border-[#E6DCDF] bg-white object-cover"
+                            />
+                          ) : (
+                            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+                              <ShoppingBag className="h-4 w-4" />
+                            </span>
+                          )}
                           <div className="min-w-0">
-                            <p className="text-xs font-semibold text-[#1F171A]">{previewMsg}</p>
+                            <p className="text-xs font-normal text-[#4F4046]">
+                              {previewSegments.map((seg, i) => {
+                                if (seg.type === 'name') {
+                                  return (
+                                    <strong key={i} className="font-bold text-[#C25972]">
+                                      {seg.text}
+                                    </strong>
+                                  );
+                                }
+                                if (seg.type === 'district') {
+                                  return (
+                                    <span key={i} className="font-normal text-emerald-700">
+                                      {seg.text}
+                                    </span>
+                                  );
+                                }
+                                return <span key={i}>{seg.text}</span>;
+                              })}
+                            </p>
                             <p className="mt-0.5 inline-flex items-center gap-1 text-[10.5px] font-medium text-emerald-700">
                               <CheckCircle2 className="h-3 w-3" /> Verified Order
                             </p>
@@ -2242,6 +2337,15 @@ export function FunnelCommerceModal({
             setForm((p) => ({
               ...p,
               seo: { ...p.seo, ogImage: url },
+            }));
+          } else if (mediaTarget?.type === 'socialProof') {
+            setForm((p) => ({
+              ...p,
+              socialProof: {
+                ...DEFAULT_FUNNEL_SOCIAL_PROOF,
+                ...(p.socialProof || {}),
+                orderPopupImageUrl: url,
+              },
             }));
           }
           setMediaTarget(null);

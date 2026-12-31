@@ -66,6 +66,7 @@ export const BD_64_DISTRICTS_BN = [
 ];
 
 export const SAMPLE_CUSTOMER_NAMES_BN = [
+  // 50 Bangla names
   'রিমা',
   'তানভীর',
   'নুসরাত',
@@ -86,6 +87,87 @@ export const SAMPLE_CUSTOMER_NAMES_BN = [
   'হাসান',
   'তানিয়া',
   'সাকিব',
+  'আফসানা',
+  'মারুফ',
+  'লামিয়া',
+  'জাহিদ',
+  'শায়লা',
+  'নাবিল',
+  'শারমিন',
+  'আতিক',
+  'ইশরাত',
+  'রিফাত',
+  'সাবরিনা',
+  'কামরুল',
+  'মৌসুমী',
+  'তৌহিদ',
+  'অর্পিতা',
+  'সাইফুল',
+  'নীলা',
+  'সোহেল',
+  'রুমানা',
+  'রাশেদ',
+  'তিথি',
+  'জুবায়ের',
+  'মেহজাবীন',
+  'আশিক',
+  'সুমি',
+  'রাহাত',
+  'সালমা',
+  'মাসুদ',
+  'ফারিহা',
+  'তানজিলা',
+  // 50 English names
+  'Rima',
+  'Tanvir',
+  'Nusrat',
+  'Fahim',
+  'Sumaiya',
+  'Rakib',
+  'Mim',
+  'Sadia',
+  'Arif',
+  'Tasnim',
+  'Mahfuz',
+  'Farhana',
+  'Imran',
+  'Jannat',
+  'Naim',
+  'Mehedi',
+  'Shamima',
+  'Hasan',
+  'Tania',
+  'Sakib',
+  'Afsana',
+  'Maruf',
+  'Lamia',
+  'Zahid',
+  'Shayla',
+  'Nabil',
+  'Sharmin',
+  'Atik',
+  'Ishrat',
+  'Rifat',
+  'Sabrina',
+  'Kamrul',
+  'Mousumi',
+  'Towhid',
+  'Arpita',
+  'Saiful',
+  'Nila',
+  'Sohel',
+  'Rumana',
+  'Rashed',
+  'Tithi',
+  'Zubayer',
+  'Mehjabin',
+  'Ashik',
+  'Sumi',
+  'Rahat',
+  'Salma',
+  'Masud',
+  'Fariha',
+  'Tanjila',
 ];
 
 export const DEFAULT_FUNNEL_SOCIAL_PROOF = {
@@ -97,15 +179,33 @@ export const DEFAULT_FUNNEL_SOCIAL_PROOF = {
   orderPopupMode: 'FAKE',
   orderPopupIntervalSec: 10,
   orderPopupDurationSec: 5,
-  orderPopupTemplate: '{name} {district} থেকে এখনই অর্ডার করলেন',
+  orderPopupTemplate: '{name}, {district} থেকে এখনই অর্ডার করলেন',
+  orderPopupImageUrl: '',
   fakeNames: [],
   useAll64Districts: true,
   fakeDistricts: [],
 };
 
 export function formatOrderProofMessage(template, name, district) {
-  const tpl = String(template || '').trim() || '{name} {district} থেকে এখনই অর্ডার করলেন';
+  const tpl = String(template || '').trim() || '{name}, {district} থেকে এখনই অর্ডার করলেন';
   return tpl
     .replace(/\{name\}/gi, name || 'একজন ক্রেতা')
     .replace(/\{district\}/gi, district || 'ঢাকা');
+}
+
+export function parseOrderProofSegments(template, name, district) {
+  const tpl = String(template || '').trim() || '{name}, {district} থেকে এখনই অর্ডার করলেন';
+  const parts = tpl.split(/(\{name\}|\{district\})/gi);
+  return parts
+    .filter((p) => p !== '')
+    .map((p) => {
+      const lower = p.toLowerCase();
+      if (lower === '{name}') {
+        return { type: 'name', text: name || 'একজন ক্রেতা' };
+      }
+      if (lower === '{district}') {
+        return { type: 'district', text: district || 'ঢাকা' };
+      }
+      return { type: 'text', text: p };
+    });
 }
