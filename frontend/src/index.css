@@ -2,6 +2,7 @@
 @import "./styles/circuitPro.css";
 @import "./styles/kasa.css";
 @import "./styles/folio.css";
+@import "./styles/ghorbazar.css";
 
 @theme {
   --color-canvas: #FAF8F6;
@@ -402,7 +403,10 @@
 
 .storefront-scope img[data-img-loaded="true"] {
   opacity: 1;
-  transition: opacity 0.32s cubic-bezier(0.22, 1, 0.36, 1), transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  transition:
+    opacity 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    scale 0.35s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @layer components {
@@ -653,9 +657,12 @@
 
 /* Soft Modern Table System across all Admin pages */
 .admin-main :where(.overflow-x-auto):not(.funnel-preview-canvas *) {
-  border-radius: inherit;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior-x: contain;
+}
+
+.admin-main :where(.overflow-x-auto):not([class*="rounded-"]):not(.funnel-preview-canvas *) {
+  border-radius: inherit;
 }
 
 .admin-main :where(table):not(.funnel-preview-canvas *) {

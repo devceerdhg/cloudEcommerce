@@ -584,7 +584,7 @@ export function AdminWebStatsPage() {
     <div className="min-w-0 space-y-4">
       {/* Cloudflare-style Header Bar: Tabs + Filter + Range + Actions */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="no-scrollbar flex w-full max-w-full items-center gap-1 overflow-x-auto rounded-xl border border-slate-200/90 bg-white p-1 sm:w-auto">
+        <div className="no-scrollbar inline-flex w-full max-w-full items-center gap-1.5 overflow-x-auto rounded-2xl border border-slate-200 bg-white p-1.5 sm:w-auto">
           {TABS.map((t) => {
             const active = activeTab === t.id;
             return (
@@ -592,10 +592,10 @@ export function AdminWebStatsPage() {
                 key={t.id}
                 type="button"
                 onClick={() => setActiveTab(t.id)}
-                className={`min-h-[36px] shrink-0 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-semibold transition sm:min-h-0 ${
+                className={`inline-flex min-h-[36px] shrink-0 items-center justify-center whitespace-nowrap rounded-xl px-3.5 py-2 text-xs font-semibold transition ${
                   active
-                    ? 'border border-slate-200/90 bg-slate-100 text-slate-900 shadow-2xs'
-                    : 'border border-transparent text-slate-500 hover:text-slate-900'
+                    ? 'bg-slate-900 text-white shadow-xs'
+                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
                 }`}
               >
                 {t.label}
