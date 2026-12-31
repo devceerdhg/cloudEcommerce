@@ -751,13 +751,13 @@ export function InboxSettingsForm({
                   value={testSmsPhone}
                   onChange={(e) => setTestSmsPhone(e.target.value)}
                   placeholder="017XXXXXXXX"
-                  className="min-h-[38px] flex-1 rounded-xl border border-slate-200 bg-white px-3 font-mono"
+                  className="min-h-[38px] w-full rounded-xl border border-slate-200 bg-white px-3 font-mono sm:w-auto sm:flex-1"
                 />
                 <button
                   type="button"
                   onClick={handleTestSms}
                   disabled={testingSms}
-                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-sky-600 px-4 font-semibold text-white hover:bg-sky-700 disabled:opacity-50"
+                  className="inline-flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-xl bg-sky-600 px-4 font-semibold text-white hover:bg-sky-700 disabled:opacity-50 sm:w-auto"
                 >
                   <Send className="h-3.5 w-3.5" />
                   {testingSms ? 'Sending...' : 'Save & Send Test SMS'}
@@ -915,13 +915,13 @@ export function InboxSettingsForm({
                   value={testEmailAddr}
                   onChange={(e) => setTestEmailAddr(e.target.value)}
                   placeholder="your-email@example.com"
-                  className="min-h-[38px] flex-1 rounded-xl border border-slate-200 bg-white px-3 font-mono"
+                  className="min-h-[38px] w-full rounded-xl border border-slate-200 bg-white px-3 font-mono sm:w-auto sm:flex-1"
                 />
                 <button
                   type="button"
                   onClick={handleTestEmail}
                   disabled={testingEmail}
-                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-rose-600 px-4 font-semibold text-white hover:bg-rose-700 disabled:opacity-50"
+                  className="inline-flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-xl bg-rose-600 px-4 font-semibold text-white hover:bg-rose-700 disabled:opacity-50 sm:w-auto"
                 >
                   <Send className="h-3.5 w-3.5" />
                   {testingEmail ? 'Sending...' : 'Save & Send Test Email'}
@@ -1361,14 +1361,14 @@ export function InboxSettingsForm({
 
         {tab === 'quick' && (
           <div className="space-y-3">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-[11px] text-slate-500">
                 1-click reply snippets shown above the chat composer in Unified Inbox.
               </p>
               <button
                 type="button"
                 onClick={addQuickReply}
-                className="inline-flex items-center gap-1 rounded-xl bg-slate-900 px-3 py-1.5 font-semibold text-white hover:bg-indigo-600"
+                className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-xl bg-slate-900 px-3 py-1.5 font-semibold text-white hover:bg-indigo-600"
               >
                 <Plus className="h-3.5 w-3.5" /> Add Quick Reply
               </button>
@@ -1862,7 +1862,7 @@ export function InboxSettingsForm({
                                   updateAiKey(section.keysField, idx, 'label', e.target.value)
                                 }
                                 placeholder={`Key ${idx + 1}`}
-                                className="min-h-[34px] w-32 rounded-lg border border-slate-200 bg-white px-2.5 text-[11px] font-semibold"
+                                className="min-h-[34px] w-full rounded-lg border border-slate-200 bg-white px-2.5 text-[11px] font-semibold sm:w-32"
                               />
                               <input
                                 type="text"
@@ -1871,7 +1871,7 @@ export function InboxSettingsForm({
                                   updateAiKey(section.keysField, idx, 'key', e.target.value)
                                 }
                                 placeholder={section.keyPlaceholder}
-                                className="min-h-[34px] min-w-[180px] flex-1 rounded-lg border border-slate-200 bg-white px-2.5 font-mono text-[11px]"
+                                className="min-h-[34px] w-full min-w-0 rounded-lg border border-slate-200 bg-white px-2.5 font-mono text-[11px] sm:min-w-[180px] sm:flex-1"
                               />
                               <input
                                 type="number"
@@ -1956,7 +1956,7 @@ export function InboxSettingsForm({
         )}
       </div>
 
-      <div className="flex shrink-0 items-center justify-end gap-2 border-t border-slate-200 bg-slate-50 px-4 py-3 sm:px-6">
+      <div className="flex shrink-0 items-center justify-end gap-2 border-t border-slate-200 bg-slate-50 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6">
         <button
           type="button"
           onClick={onClose}
@@ -1990,13 +1990,13 @@ export function InboxSettingsModal({ open, onClose }) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-6">
       <div
-        className="animate-backdrop-in fixed inset-0 bg-slate-900/50 backdrop-blur-[2px]"
+        className="animate-backdrop-in fixed inset-0 bg-slate-900/50"
         onClick={onClose}
       />
       <div
         role="dialog"
         aria-modal="true"
-        className="animate-modal-pop relative flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl sm:rounded-3xl"
+        className="animate-modal-pop relative flex max-h-[92dvh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl sm:rounded-3xl"
       >
         <div className="flex shrink-0 items-center justify-between border-b border-slate-200 px-4 py-3.5 sm:px-6">
           <div>

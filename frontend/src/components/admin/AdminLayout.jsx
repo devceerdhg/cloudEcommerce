@@ -91,6 +91,7 @@ import {
   ADMIN_RADIUS_OPTIONS,
   ADMIN_WIDTH_OPTIONS,
   mergeAdminThemeConfig,
+  normalizeAdminGlassMode,
 } from '../../utils/adminThemeDefaults';
 import { clearAppCache } from '../../utils/clearCache';
 import { useAuthStore } from '../../store/authStore';
@@ -806,10 +807,25 @@ export function AdminLayout() {
   const [clearingCache, setClearingCache] = useState(false);
   const notifRef = useRef(null);
 
+  const [isDesktopViewport, setIsDesktopViewport] = useState(() =>
+    typeof window !== 'undefined' ? window.matchMedia('(min-width: 1024px)').matches : true
+  );
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    const mq = window.matchMedia('(min-width: 1024px)');
+    const onChange = (e) => setIsDesktopViewport(e.matches);
+    setIsDesktopViewport(mq.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
   const adminThemeRaw = useAdminMockStore((s) => s.adminThemeConfig);
   const storeName = useAdminMockStore((s) => s.generalSettings?.storeName || 'Maison Rose');
   const updateAdminThemeConfig = useAdminMockStore((s) => s.updateAdminThemeConfig);
   const adminTheme = mergeAdminThemeConfig(adminThemeRaw);
+  const glassMode = normalizeAdminGlassMode(adminTheme.glassmorphism);
+  const effectiveGlassOn = glassMode === 'all' || (glassMode === 'desktop' && isDesktopViewport);
   const admColors = adminTheme.colors;
   const admFontStack =
     ADMIN_FONT_OPTIONS.find((f) => f.id === adminTheme.fontId)?.stack ||
@@ -833,9 +849,11 @@ export function AdminLayout() {
   };
 
   const toggleGlassmorphism = () => {
-    updateAdminThemeConfig({
-      glassmorphism: adminTheme.glassmorphism === false ? true : false,
-    });
+    if (effectiveGlassOn) {
+      updateAdminThemeConfig({ glassmorphism: 'off' });
+    } else {
+      updateAdminThemeConfig({ glassmorphism: isDesktopViewport ? 'desktop' : 'all' });
+    }
   };
 
   const canViewOrders = hasPermission(user, 'orders.view');
@@ -968,7 +986,7 @@ export function AdminLayout() {
   };
 
   const getNavLinkClass = (isActive) =>
-    `group flex items-center justify-between px-3 py-2 text-[13.5px] font-medium transition ${
+    `group flex min-h-[40px] items-center justify-between px-3 py-2 text-[13.5px] font-medium transition lg:min-h-0 ${
       isActive
         ? 'text-white shadow-xs'
         : isDarkSidebar
@@ -1123,9 +1141,14 @@ export function AdminLayout() {
         <button
           type="button"
           onClick={() => setSidebarOpen(false)}
-          className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 lg:hidden"
+          aria-label="Close menu"
+          className={`flex h-10 w-10 items-center justify-center rounded-lg transition lg:hidden ${
+            isDarkSidebar
+              ? 'text-slate-300 hover:bg-white/10 hover:text-white'
+              : 'text-slate-500 hover:bg-slate-100'
+          }`}
         >
-          <X className="h-4 w-4" />
+          <X className="h-5 w-5" />
         </button>
       </div>
 
@@ -1146,7 +1169,7 @@ export function AdminLayout() {
                 value={sidebarFilter}
                 onChange={(e) => setSidebarFilter(e.target.value)}
                 placeholder="Filter menu..."
-                className={`w-full rounded-lg border py-1.5 pl-8 pr-7 text-xs outline-none transition ${
+                className={`min-h-[36px] w-full rounded-lg border py-1.5 pl-8 pr-8 text-xs outline-none transition ${
                   isDarkSidebar
                     ? 'border-white/15 bg-white/10 text-white placeholder:text-slate-300/70 focus:border-white/30'
                     : 'border-slate-200/80 bg-white/60 text-slate-800 placeholder:text-slate-500 focus:border-indigo-400/60 focus:bg-white/85'
@@ -1156,10 +1179,10 @@ export function AdminLayout() {
                 <button
                   type="button"
                   onClick={() => setSidebarFilter('')}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-0.5 opacity-60 hover:opacity-100"
+                  className="absolute right-1 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded opacity-65 hover:opacity-100"
                   aria-label="Clear filter"
                 >
-                  <X className="h-3 w-3" />
+                  <X className="h-3.5 w-3.5" />
                 </button>
               )}
             </div>
@@ -1167,7 +1190,7 @@ export function AdminLayout() {
               type="button"
               onClick={toggleAllGroups}
               title={anyGroupCollapsed ? 'Expand all menu groups' : 'Compact view'}
-              className={`shrink-0 rounded-lg border px-2 py-1.5 text-[10px] font-semibold transition ${
+              className={`min-h-[36px] shrink-0 rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold transition ${
                 isDarkSidebar
                   ? 'border-white/10 bg-white/5 text-slate-300 hover:bg-white/10 hover:text-white'
                   : 'border-slate-200 bg-slate-50/80 text-slate-600 hover:bg-slate-100'
@@ -1198,7 +1221,7 @@ export function AdminLayout() {
                 <button
                   type="button"
                   onClick={() => toggleGroupCollapse(section.group)}
-                  className="flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 transition hover:text-slate-500"
+                  className="flex min-h-[36px] w-full items-center justify-between gap-2 rounded-md px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 transition hover:text-slate-500 lg:min-h-0"
                 >
                   <span className="truncate whitespace-nowrap">{section.group}</span>
                   <ChevronDown
@@ -1346,14 +1369,14 @@ export function AdminLayout() {
         })}
       </nav>
 
-      <div className={`border-t border-slate-100 space-y-2 ${isCompact ? 'p-2' : 'p-3.5'}`}>
+      <div className={`border-t border-slate-100 space-y-2 ${isCompact ? 'p-2' : 'p-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] lg:pb-3.5'}`}>
         {!isCompact && (canEditAdminTheme || canClearCache) && (
-          <div className={`grid gap-1.5 sm:hidden ${canEditAdminTheme && canClearCache ? 'grid-cols-2' : 'grid-cols-1'}`}>
+          <div className="grid grid-cols-2 gap-1.5 sm:hidden">
             {canEditAdminTheme && (
               <button
                 type="button"
                 onClick={cycleAdminMode}
-                className="flex min-h-[36px] items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-semibold text-slate-700"
+                className="flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-semibold text-slate-700"
               >
                 {adminTheme.mode === 'dark' ? (
                   <Moon className="h-3.5 w-3.5" />
@@ -1365,15 +1388,31 @@ export function AdminLayout() {
                 <span className="capitalize">{adminTheme.mode}</span>
               </button>
             )}
+            {canEditAdminTheme && (
+              <button
+                type="button"
+                onClick={toggleGlassmorphism}
+                className={`flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border px-2.5 text-[11px] font-semibold ${
+                  effectiveGlassOn
+                    ? 'border-indigo-300 bg-indigo-50 text-indigo-700'
+                    : 'border-slate-200 bg-slate-50/80 text-slate-700'
+                }`}
+              >
+                <Layers className="h-3.5 w-3.5" />
+                <span>Glass: {effectiveGlassOn ? 'On' : 'Off'}</span>
+              </button>
+            )}
             {canClearCache && (
               <button
                 type="button"
                 disabled={clearingCache}
                 onClick={handleClearCache}
-                className="flex min-h-[36px] items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-semibold text-slate-700 disabled:opacity-50"
+                className={`flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-semibold text-slate-700 disabled:opacity-50 ${
+                  canEditAdminTheme ? 'col-span-2' : 'col-span-2'
+                }`}
               >
                 <RefreshCw className={`h-3.5 w-3.5 ${clearingCache ? 'animate-spin' : ''}`} />
-                <span>Refresh</span>
+                <span>Refresh Cache</span>
               </button>
             )}
           </div>
@@ -1428,7 +1467,8 @@ export function AdminLayout() {
               type="button"
               onClick={handleLogout}
               title="Logout"
-              className="rounded-lg p-1.5 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600"
+              aria-label="Logout"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 lg:h-8 lg:w-8"
             >
               <LogOut className="h-4 w-4" />
             </button>
@@ -1441,8 +1481,8 @@ export function AdminLayout() {
   return (
     <div
       data-admin-mode={adminTheme.mode}
-      data-admin-glass={adminTheme.glassmorphism !== false ? 'on' : 'off'}
-      className="admin-shell flex min-h-screen"
+      data-admin-glass={effectiveGlassOn ? 'on' : 'off'}
+      className="admin-shell flex min-h-dvh"
       style={{
         '--adm-bg': admColors.bgColor,
         '--adm-surface': admColors.surfaceColor,
@@ -1465,7 +1505,7 @@ export function AdminLayout() {
       >
         {/* Unified Single-Surface Frosted Glass / Solid Backdrop + Continuous Wave Border for Collapsed Sidebar */}
         {sidebarCollapsed && (() => {
-          const glassOn = adminTheme.glassmorphism !== false;
+          const glassOn = effectiveGlassOn;
           const S = 72;
           const H = Math.max(240, sidebarHeight);
           const P = waveAnim.extent;
@@ -1639,13 +1679,13 @@ export function AdminLayout() {
 
       {/* Main Content */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="admin-header sticky top-0 z-30 flex h-14 items-center justify-between gap-2.5 border-b px-3.5 backdrop-blur-sm sm:gap-4 sm:px-6">
+        <header className="admin-header sticky top-0 z-30 flex h-14 items-center justify-between gap-2 border-b px-3 sm:gap-4 sm:px-6">
           <div className="flex min-w-0 items-center gap-2 sm:gap-3">
             <button
               type="button"
               onClick={() => setSidebarOpen(true)}
               aria-label="Open menu"
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-slate-600 hover:bg-slate-100 lg:hidden"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-slate-600 hover:bg-slate-100 lg:hidden"
             >
               <Menu className="h-5 w-5" />
             </button>
@@ -1690,7 +1730,7 @@ export function AdminLayout() {
               type="button"
               onClick={() => setCommandOpen(true)}
               aria-label="Quick search"
-              className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 sm:hidden"
+              className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 sm:hidden"
             >
               <Search className="h-4 w-4" />
             </button>
@@ -1700,7 +1740,7 @@ export function AdminLayout() {
               <Link
                 to="/admin/updates"
                 title={`New version v${headerUpdateStatus?.latestVersion} available`}
-                className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-2.5 text-xs font-bold text-emerald-700 transition hover:bg-emerald-100"
+                className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-2.5 text-xs font-bold text-emerald-700 transition hover:bg-emerald-100 sm:h-9"
               >
                 <ArrowUpCircle className="h-3.5 w-3.5 animate-pulse text-emerald-600" />
                 <span className="hidden sm:inline">Update v{headerUpdateStatus?.latestVersion}</span>
@@ -1716,7 +1756,7 @@ export function AdminLayout() {
                   markOrderRead(latest._id);
                   navigate(`/admin/orders?inspect=${encodeURIComponent(latest.orderNumber)}`);
                 }}
-                className="animate-new-order-pill inline-flex h-9 items-center gap-1.5 rounded-xl border border-amber-300 border-l-4 border-l-amber-500 bg-gradient-to-r from-amber-50 via-orange-50 to-rose-50 px-2.5 text-xs font-semibold text-amber-950 shadow-xs transition hover:from-amber-100 hover:to-orange-100 sm:px-3"
+                className="animate-new-order-pill inline-flex h-10 items-center gap-1.5 rounded-xl border border-amber-300 border-l-4 border-l-amber-500 bg-gradient-to-r from-amber-50 via-orange-50 to-rose-50 px-2.5 text-xs font-semibold text-amber-950 shadow-xs transition hover:from-amber-100 hover:to-orange-100 sm:h-9 sm:px-3"
               >
                 <span className="relative flex h-2 w-2">
                   <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-orange-500 opacity-75" />
@@ -1736,7 +1776,8 @@ export function AdminLayout() {
                 type="button"
                 onClick={toggleSoftphone}
                 title="Open Call Center Softphone"
-                className={`flex h-9 w-9 items-center justify-center rounded-xl border transition ${
+                aria-label="Open Call Center Softphone"
+                className={`flex h-10 w-10 items-center justify-center rounded-xl border transition sm:h-9 sm:w-9 ${
                   softphoneCallState !== 'IDLE'
                     ? 'animate-pulse border-emerald-300 bg-emerald-50 text-emerald-700'
                     : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
@@ -1762,29 +1803,29 @@ export function AdminLayout() {
               </button>
             )}
 
-            {/* Glassmorphism Effect On/Off Switch */}
+            {/* Glassmorphism Effect On/Off Switch (sm+ to prevent mobile topbar crowding) */}
             {canEditAdminTheme && (
               <button
                 type="button"
                 role="switch"
                 onClick={toggleGlassmorphism}
-                title={`Glassmorphism: ${adminTheme.glassmorphism !== false ? 'ON' : 'OFF'} (click to toggle)`}
-                aria-label={`Toggle Glassmorphism (${adminTheme.glassmorphism !== false ? 'ON' : 'OFF'})`}
-                aria-checked={adminTheme.glassmorphism !== false}
-                className={`admin-glass-switch inline-flex h-9 shrink-0 items-center gap-2 rounded-xl border px-2.5 text-xs font-semibold transition ${
-                  adminTheme.glassmorphism !== false
+                title={`Glassmorphism: ${effectiveGlassOn ? 'ON' : 'OFF'} (click to toggle)`}
+                aria-label={`Toggle Glassmorphism (${effectiveGlassOn ? 'ON' : 'OFF'})`}
+                aria-checked={effectiveGlassOn}
+                className={`admin-glass-switch hidden h-9 shrink-0 items-center gap-2 rounded-xl border px-2.5 text-xs font-semibold transition sm:inline-flex ${
+                  effectiveGlassOn
                     ? 'border-indigo-400/40 bg-white/70 text-slate-800 shadow-xs hover:bg-white'
                     : 'border-slate-200 bg-white text-slate-500 hover:bg-slate-50 hover:text-slate-700'
                 }`}
               >
                 <Layers
                   className={`h-3.5 w-3.5 shrink-0 transition ${
-                    adminTheme.glassmorphism !== false ? 'text-indigo-500' : 'text-slate-400'
+                    effectiveGlassOn ? 'text-indigo-500' : 'text-slate-400'
                   }`}
                 />
                 <span
                   className={`relative inline-flex h-4.5 w-8 shrink-0 items-center rounded-full p-0.5 transition-colors duration-200 ${
-                    adminTheme.glassmorphism !== false
+                    effectiveGlassOn
                       ? 'bg-gradient-to-r from-indigo-500 via-violet-500 to-fuchsia-500 shadow-inner'
                       : 'bg-slate-300'
                   }`}
@@ -1792,7 +1833,7 @@ export function AdminLayout() {
                   <span
                     data-switch-thumb="true"
                     className={`admin-switch-thumb h-3.5 w-3.5 rounded-full bg-white shadow-sm transition-transform duration-200 ${
-                      adminTheme.glassmorphism !== false ? 'translate-x-3.5' : 'translate-x-0'
+                      effectiveGlassOn ? 'translate-x-3.5' : 'translate-x-0'
                     }`}
                   />
                 </span>
@@ -1837,7 +1878,8 @@ export function AdminLayout() {
               <button
                 type="button"
                 onClick={() => setNotifOpen((prev) => !prev)}
-                className={`relative flex h-9 w-9 items-center justify-center rounded-xl border transition ${
+                aria-label="Notifications"
+                className={`relative flex h-10 w-10 items-center justify-center rounded-xl border transition sm:h-9 sm:w-9 ${
                   unreadOrders.length > 0
                     ? 'border-rose-200 bg-rose-50/60 text-rose-700 hover:bg-rose-100/60'
                     : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
@@ -1856,7 +1898,7 @@ export function AdminLayout() {
               </button>
 
               {notifOpen && (
-                <div className="animate-dropdown-down absolute right-0 mt-2 w-80 rounded-2xl border border-slate-200 bg-white p-3 shadow-xl sm:w-96">
+                <div className="animate-dropdown-down fixed inset-x-3 top-15 z-50 w-auto max-w-sm rounded-2xl border border-slate-200 bg-white p-3 shadow-xl sm:absolute sm:inset-x-auto sm:top-auto sm:right-0 sm:mt-2 sm:w-96 sm:max-w-none">
                   <div className="flex items-center justify-between gap-2 px-1 pb-2">
                     <div className="flex items-center gap-2">
                       <p className="text-xs font-bold text-slate-900">Notifications</p>
@@ -1983,7 +2025,7 @@ export function AdminLayout() {
           </div>
         </header>
 
-        <main className={`admin-main mx-auto w-full flex-1 px-4 pt-4 pb-24 sm:px-6 sm:pt-5 lg:px-8 lg:pb-8 ${admWidthClass}`}>
+        <main className={`admin-main mx-auto w-full flex-1 px-4 pt-4 pb-[calc(5.25rem+env(safe-area-inset-bottom))] sm:px-6 sm:pt-5 lg:px-8 lg:pb-8 ${admWidthClass}`}>
           <div key={location.pathname} className="animate-page-enter">
             {moduleStatusData?.connected &&
               (!moduleStatusData?.tokenValid || moduleStatusData?.status === 'SUSPENDED') && (
@@ -2010,7 +2052,7 @@ export function AdminLayout() {
 
       {/* Mobile Bottom Quick-Access Bar (lg:hidden) for 1-tap everyday operations */}
       <div
-        className="admin-mobile-bar fixed inset-x-0 bottom-0 z-30 border-t pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden"
+        className="admin-mobile-bar fixed inset-x-0 bottom-0 z-30 border-t pb-[env(safe-area-inset-bottom)] lg:hidden"
         style={{
           backgroundColor: admColors.surfaceColor,
           borderColor: admColors.borderColor,
@@ -2063,10 +2105,10 @@ export function AdminLayout() {
 
       {/* Quick Command Palette */}
       {commandOpen && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center bg-slate-900/40 px-4 pt-24 backdrop-blur-xs">
+        <div className="fixed inset-0 z-50 flex items-start justify-center bg-slate-900/40 px-4 pt-3 sm:pt-24 lg:backdrop-blur-xs">
           <div className="animate-backdrop-in fixed inset-0" onClick={() => setCommandOpen(false)} />
           <div className="admin-command-palette animate-modal-pop relative w-full max-w-md overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
-            <div className="flex items-center gap-3 border-b border-slate-100 px-4 py-3.5">
+            <div className="flex items-center gap-3 border-b border-slate-100 px-4 py-3">
               <Search className="h-4 w-4 shrink-0 text-slate-500" />
               <input
                 type="text"
@@ -2080,12 +2122,12 @@ export function AdminLayout() {
               <button
                 type="button"
                 onClick={() => setCommandOpen(false)}
-                className="admin-cmd-kbd shrink-0 rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600 transition hover:bg-slate-200 hover:text-slate-800"
+                className="admin-cmd-kbd min-h-[36px] shrink-0 rounded-md bg-slate-100 px-3 py-1 text-[11px] font-medium text-slate-600 transition hover:bg-slate-200 hover:text-slate-800"
               >
                 ESC
               </button>
             </div>
-            <div className="max-h-72 overflow-y-auto p-2">
+            <div className="max-h-[min(18rem,calc(100dvh-6.5rem))] overflow-y-auto p-2">
               {filteredCommands.map((item) => {
                 const Icon = item.icon;
                 return (

@@ -230,13 +230,13 @@ export function ProductStudioDrawer({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-6">
       <div
-        className="animate-backdrop-in fixed inset-0 bg-slate-900/50 backdrop-blur-[2px]"
+        className="animate-backdrop-in fixed inset-0 bg-slate-900/50"
         onClick={requestClose}
       />
       <div
         role="dialog"
         aria-modal="true"
-        className="animate-modal-in relative flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl sm:rounded-3xl"
+        className="animate-modal-in relative flex max-h-[calc(100dvh-1.25rem)] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl sm:max-h-[92dvh] sm:rounded-3xl"
       >
         {/* Header */}
         <div className="flex shrink-0 items-center justify-between border-b border-slate-200 px-4 py-3.5 sm:px-6">
@@ -563,7 +563,7 @@ export function ProductStudioDrawer({
                       <CustomSelect
                         value={uploadPreset}
                         onChange={setUploadPreset}
-                        className="min-w-[175px]"
+                        className="w-full sm:w-auto sm:min-w-[175px]"
                         options={[
                           { value: 'product', label: 'Crop 4:5 (1000×1250)' },
                           { value: 'square', label: 'Crop 1:1 (800×800)' },
@@ -620,7 +620,7 @@ export function ProductStudioDrawer({
                     {serverMedia.length === 0 ? (
                       <p className="text-xs text-slate-500">No files in Media Library yet.</p>
                     ) : (
-                      <div className="grid max-h-48 grid-cols-4 gap-2 overflow-y-auto sm:grid-cols-6">
+                      <div className="grid max-h-48 grid-cols-3 gap-2 overflow-y-auto sm:grid-cols-6">
                         {serverMedia.map((m) => (
                           <button
                             key={m.filename}
@@ -672,9 +672,9 @@ export function ProductStudioDrawer({
                                 images: prev.images.filter((_, i) => i !== idx),
                               }))
                             }
-                            className="absolute right-1.5 top-1.5 rounded-full bg-slate-900/80 p-1 text-white"
+                            className="absolute right-1.5 top-1.5 flex h-8 w-8 items-center justify-center rounded-full bg-slate-900/80 p-1.5 text-white"
                           >
-                            <X className="h-3 w-3" />
+                            <X className="h-3.5 w-3.5" />
                           </button>
                         </div>
                         <div className="flex items-center justify-between gap-1 p-1.5">
@@ -682,7 +682,7 @@ export function ProductStudioDrawer({
                             type="button"
                             disabled={idx === 0}
                             onClick={() => moveImage(idx, -1)}
-                            className="rounded p-1 text-slate-500 hover:bg-slate-100 disabled:opacity-30"
+                            className="flex h-8 w-8 items-center justify-center rounded p-1.5 text-slate-500 hover:bg-slate-100 disabled:opacity-30"
                           >
                             <ArrowLeft className="h-3.5 w-3.5" />
                           </button>
@@ -697,7 +697,7 @@ export function ProductStudioDrawer({
                             type="button"
                             disabled={idx === form.images.length - 1}
                             onClick={() => moveImage(idx, 1)}
-                            className="rounded p-1 text-slate-500 hover:bg-slate-100 disabled:opacity-30"
+                            className="flex h-8 w-8 items-center justify-center rounded p-1.5 text-slate-500 hover:bg-slate-100 disabled:opacity-30"
                           >
                             <ArrowRight className="h-3.5 w-3.5" />
                           </button>
@@ -752,18 +752,18 @@ export function ProductStudioDrawer({
 
                   <div className="mt-3 space-y-2">
                     {form.specifications.map((spec, idx) => (
-                      <div key={idx} className="flex items-center gap-2">
+                      <div key={idx} className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_1.3fr_auto]">
                         <input
                           placeholder="Attribute (e.g. Fabric)"
                           value={spec.key}
                           onChange={(e) => updateSpec(idx, 'key', e.target.value)}
-                          className="min-h-[38px] min-w-0 flex-1 rounded-lg border border-slate-200 px-3 py-1.5"
+                          className="min-h-[38px] min-w-0 rounded-lg border border-slate-200 px-3 py-1.5"
                         />
                         <input
                           placeholder="Value (e.g. 100% Muslin)"
                           value={spec.value}
                           onChange={(e) => updateSpec(idx, 'value', e.target.value)}
-                          className="min-h-[38px] min-w-0 flex-[1.3] rounded-lg border border-slate-200 px-3 py-1.5"
+                          className="min-h-[38px] min-w-0 rounded-lg border border-slate-200 px-3 py-1.5"
                         />
                         <button
                           type="button"
@@ -773,7 +773,7 @@ export function ProductStudioDrawer({
                               specifications: prev.specifications.filter((_, i) => i !== idx),
                             }))
                           }
-                          className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50"
+                          className="flex h-[38px] w-full shrink-0 items-center justify-center rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50 sm:w-[38px]"
                         >
                           <X className="h-3.5 w-3.5" />
                         </button>
@@ -964,7 +964,7 @@ export function ProductStudioDrawer({
                   <p className="mt-1 text-sm font-semibold text-indigo-700">
                     {form.seo.metaTitle || form.title || 'Product Title Preview'}
                   </p>
-                  <p className="text-[11px] text-emerald-700">
+                  <p className="break-all text-[11px] text-emerald-700">
                     https://new.nakfulhouse.com/product/{form.slug || 'product-slug'}
                   </p>
                   <p className="mt-1 line-clamp-2 text-xs text-slate-600">
@@ -1026,7 +1026,7 @@ export function ProductStudioDrawer({
           </div>
 
           {/* Footer */}
-          <div className="flex shrink-0 items-center justify-between gap-2.5 border-t border-slate-200 bg-white px-4 py-3.5 sm:px-6">
+          <div className="flex shrink-0 flex-wrap items-center justify-between gap-2.5 border-t border-slate-200 bg-white px-4 py-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] sm:px-6">
             <span className="text-[11px] text-slate-500">
               {form.variants.length > 0
                 ? `${form.variants.length} variant(s) · Total stock ${form.variants.reduce(

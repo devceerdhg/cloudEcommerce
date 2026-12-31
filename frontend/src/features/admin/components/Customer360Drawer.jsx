@@ -208,20 +208,31 @@ export function Customer360Drawer({ customerKey, onClose }) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-6">
       <div
-        className="animate-backdrop-in fixed inset-0 bg-slate-900/50 backdrop-blur-[2px]"
+        className="animate-backdrop-in fixed inset-0 bg-slate-900/50"
         onClick={onClose}
       />
       <div
         role="dialog"
         aria-modal="true"
-        className="animate-modal-pop relative flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl sm:rounded-3xl"
+        className="animate-modal-pop relative flex max-h-[92dvh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl sm:rounded-3xl"
       >
+        {/* Pinned Corner Close Button */}
+        <button
+          type="button"
+          onClick={onClose}
+          title="Close"
+          aria-label="Close modal"
+          className="absolute right-3 top-3 z-20 flex h-9 w-9 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-200/70 sm:right-4 sm:top-4"
+        >
+          <X className="h-4 w-4" />
+        </button>
+
         {/* Flat Embedded Softphone Bar (when in call / post-call) */}
         {canUseSoftphone && <SoftphoneFlatBar />}
 
         {/* Header */}
-        <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-slate-50/70 px-4 py-3.5 sm:px-6">
-          <div>
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-slate-50/70 py-3.5 pl-4 pr-14 sm:pl-6 sm:pr-16">
+          <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-base font-bold text-slate-900">
                 {customer?.name || 'Loading customer...'}
@@ -283,13 +294,6 @@ export function Customer360Drawer({ customerKey, onClose }) {
                 )}
               </>
             )}
-            <button
-              type="button"
-              onClick={onClose}
-              className="flex h-9 w-9 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-200/70"
-            >
-              <X className="h-4 w-4" />
-            </button>
           </div>
         </div>
 
@@ -396,9 +400,9 @@ export function Customer360Drawer({ customerKey, onClose }) {
                           </p>
                         ))}
                         {customer.email && (
-                          <p className="flex items-center gap-2">
-                            <Mail className="h-3.5 w-3.5 text-slate-400" />{' '}
-                            {canViewPii ? customer.email : maskEmail(customer.email)}
+                          <p className="flex min-w-0 items-center gap-2 break-all">
+                            <Mail className="h-3.5 w-3.5 shrink-0 text-slate-400" />{' '}
+                            <span>{canViewPii ? customer.email : maskEmail(customer.email)}</span>
                           </p>
                         )}
                       </div>

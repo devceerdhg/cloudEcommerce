@@ -190,7 +190,7 @@ export function AdminPaymentsPage() {
 
           return (
             <div key={gw.id} className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-              <div className="p-6">
+              <div className="p-4 sm:p-6">
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div className="flex min-w-0 flex-1 items-start gap-3.5">
                     <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
@@ -304,10 +304,10 @@ export function AdminPaymentsPage() {
               </div>
 
               {canManagePayments && isOnline && isSetupOpen && (
-                <div className="border-t border-slate-200 bg-slate-50/70 p-6">
+                <div className="border-t border-slate-200 bg-slate-50/70 p-4 sm:p-6">
                   <div className="grid gap-6 lg:grid-cols-12">
                     {/* Credential Form */}
-                    <div className="space-y-4 text-xs lg:col-span-7">
+                    <div className="min-w-0 space-y-4 text-xs lg:col-span-7">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700">
                           {gw.id.toUpperCase()} API Credentials
@@ -454,7 +454,7 @@ export function AdminPaymentsPage() {
                     </div>
 
                     {/* Callback URLs */}
-                    <div className="space-y-2.5 text-xs lg:col-span-5">
+                    <div className="min-w-0 space-y-2.5 text-xs lg:col-span-5">
                       <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700">
                         Callback / Webhook URLs
                       </h4>

@@ -157,7 +157,7 @@ export function AdminCampaignBuilderPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-6">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
@@ -179,7 +179,7 @@ export function AdminCampaignBuilderPage() {
       </div>
 
       {/* KPIs */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         {[
           {
             label: 'Total Campaigns',
@@ -210,16 +210,16 @@ export function AdminCampaignBuilderPage() {
           return (
             <div
               key={kpi.label}
-              className="flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-4"
+              className="flex items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white p-3.5 sm:p-4"
             >
-              <div>
+              <div className="min-w-0">
                 <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
                   {kpi.label}
                 </p>
-                <p className="mt-1 text-2xl font-bold text-slate-900">{kpi.val}</p>
+                <p className="mt-1 truncate text-xl font-bold text-slate-900 sm:text-2xl">{kpi.val}</p>
               </div>
-              <span className={`flex h-10 w-10 items-center justify-center rounded-xl ${kpi.tint}`}>
-                <Icon className="h-5 w-5" />
+              <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl sm:h-10 sm:w-10 ${kpi.tint}`}>
+                <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
               </span>
             </div>
           );
@@ -265,13 +265,13 @@ export function AdminCampaignBuilderPage() {
       {/* Campaigns List */}
       <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap gap-1.5">
+          <div className="no-scrollbar flex max-w-full flex-nowrap gap-1.5 overflow-x-auto pb-0.5 sm:flex-wrap sm:pb-0">
             {['ALL', 'ACTIVE', 'DRAFT', 'PAUSED', 'ENDED'].map((st) => (
               <button
                 key={st}
                 type="button"
                 onClick={() => setStatusFilter(st)}
-                className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
+                className={`shrink-0 rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
                   statusFilter === st
                     ? 'bg-slate-900 text-white'
                     : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
@@ -348,8 +348,8 @@ export function AdminCampaignBuilderPage() {
                       )}
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-4 text-[11px] text-slate-500">
-                      <span className="font-mono text-slate-600">/campaign/{camp.slug}</span>
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-slate-500">
+                      <span className="max-w-full break-all font-mono text-slate-600">/campaign/{camp.slug}</span>
                       <span>Views: {camp.analytics?.views || 0}</span>
                       <span>Orders: {camp.analytics?.ordersCount || 0}</span>
                       <span>Revenue: {formatPrice(camp.analytics?.revenueGenerated || 0)}</span>
@@ -364,7 +364,7 @@ export function AdminCampaignBuilderPage() {
                       type="button"
                       onClick={() => handleToggleStatus(camp)}
                       title={camp.status === 'ACTIVE' ? 'Pause' : 'Activate'}
-                      className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                      className="inline-flex h-9 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 sm:h-8"
                     >
                       {camp.status === 'ACTIVE' ? (
                         <>
@@ -381,7 +381,7 @@ export function AdminCampaignBuilderPage() {
                       type="button"
                       onClick={() => handleCopyUrl(camp.slug)}
                       title="Copy Landing Page URL"
-                      className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100"
+                      className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 sm:h-8 sm:w-8"
                     >
                       <Copy className="h-3.5 w-3.5" />
                     </button>
@@ -391,7 +391,7 @@ export function AdminCampaignBuilderPage() {
                       target="_blank"
                       rel="noreferrer"
                       title="Open Campaign Page"
-                      className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100"
+                      className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 sm:h-8 sm:w-8"
                     >
                       <ExternalLink className="h-3.5 w-3.5" />
                     </a>
@@ -400,7 +400,7 @@ export function AdminCampaignBuilderPage() {
                       type="button"
                       onClick={() => setEditingCampaign(camp)}
                       title="Edit Campaign"
-                      className="inline-flex h-8 items-center gap-1 rounded-lg bg-slate-900 px-3 text-xs font-semibold text-white hover:bg-indigo-600"
+                      className="inline-flex h-9 items-center gap-1 rounded-lg bg-slate-900 px-3 text-xs font-semibold text-white hover:bg-indigo-600 sm:h-8"
                     >
                       <Pencil className="h-3 w-3" /> Edit
                     </button>
@@ -409,7 +409,7 @@ export function AdminCampaignBuilderPage() {
                       type="button"
                       onClick={() => handleDuplicate(camp)}
                       title="Duplicate Campaign"
-                      className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100"
+                      className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 sm:h-8 sm:w-8"
                     >
                       <CopyPlus className="h-3.5 w-3.5" />
                     </button>
@@ -418,7 +418,7 @@ export function AdminCampaignBuilderPage() {
                       type="button"
                       onClick={() => handleDelete(camp)}
                       title="Delete Campaign"
-                      className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-rose-500 hover:bg-rose-50"
+                      className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-rose-500 hover:bg-rose-50 sm:h-8 sm:w-8"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>

@@ -189,13 +189,13 @@ export function CourierDispatchModal({ orders = [], open, onClose, onDispatched 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6">
       <div
-        className="animate-backdrop-in fixed inset-0 bg-slate-900/50 backdrop-blur-[2px]"
+        className="animate-backdrop-in fixed inset-0 bg-slate-900/50"
         onClick={onClose}
       />
       <div
         role="dialog"
         aria-modal="true"
-        className="animate-modal-in relative flex max-h-[90vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl sm:rounded-3xl"
+        className="animate-modal-in relative flex max-h-[92dvh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl sm:rounded-3xl"
       >
         {/* Header */}
         <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
@@ -224,22 +224,22 @@ export function CourierDispatchModal({ orders = [], open, onClose, onDispatched 
         </div>
 
         {/* Body */}
-        <div className="min-h-0 flex-1 overflow-y-auto p-5 text-xs">
+        <div className="min-h-0 flex-1 overflow-y-auto p-3.5 text-xs sm:p-5">
           {/* Batch Summary */}
-          <div className="mb-4 grid grid-cols-3 gap-2.5 rounded-2xl border border-slate-200 bg-slate-50 p-3.5">
-            <div>
-              <p className="text-[10px] font-semibold uppercase text-slate-400">Selected</p>
-              <p className="mt-0.5 text-sm font-bold text-slate-900">{orders.length} Order(s)</p>
+          <div className="mb-4 grid grid-cols-3 gap-2 rounded-2xl border border-slate-200 bg-slate-50 p-2.5 sm:gap-2.5 sm:p-3.5">
+            <div className="min-w-0">
+              <p className="truncate text-[10px] font-semibold uppercase text-slate-400">Selected</p>
+              <p className="mt-0.5 truncate text-xs font-bold text-slate-900 sm:text-sm">{orders.length} Order(s)</p>
             </div>
-            <div>
-              <p className="text-[10px] font-semibold uppercase text-slate-400">Total COD</p>
-              <p className="mt-0.5 text-sm font-bold text-slate-900 tabular-nums">
+            <div className="min-w-0">
+              <p className="truncate text-[10px] font-semibold uppercase text-slate-400">Total COD</p>
+              <p className="mt-0.5 truncate text-xs font-bold text-slate-900 tabular-nums sm:text-sm">
                 {formatPrice(totalCod)}
               </p>
             </div>
-            <div>
-              <p className="text-[10px] font-semibold uppercase text-slate-400">Already Booked</p>
-              <p className="mt-0.5 text-sm font-bold text-amber-600">{alreadyBookedCount}</p>
+            <div className="min-w-0">
+              <p className="truncate text-[10px] font-semibold uppercase text-slate-400">Already Booked</p>
+              <p className="mt-0.5 truncate text-xs font-bold text-amber-600 sm:text-sm">{alreadyBookedCount}</p>
             </div>
           </div>
 
@@ -255,10 +255,10 @@ export function CourierDispatchModal({ orders = [], open, onClose, onDispatched 
                     {result.succeeded.map((o) => (
                       <div
                         key={o._id}
-                        className="flex items-center justify-between rounded-lg bg-white/80 px-2.5 py-1.5"
+                        className="flex flex-wrap items-center justify-between gap-1 rounded-lg bg-white/80 px-2.5 py-1.5"
                       >
                         <span className="font-mono font-semibold">{o.orderNumber}</span>
-                        <span className="font-mono text-slate-700">
+                        <span className="break-all font-mono text-slate-700">
                           {o.tracking?.courierName} · {o.tracking?.trackingNumber}
                         </span>
                       </div>
@@ -306,7 +306,7 @@ export function CourierDispatchModal({ orders = [], open, onClose, onDispatched 
               </div>
             </div>
           ) : (
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <form id="courier-dispatch-form" onSubmit={handleSubmit} className="space-y-4">
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
                   <label className="mb-1 block font-semibold text-slate-700">
@@ -442,30 +442,34 @@ export function CourierDispatchModal({ orders = [], open, onClose, onDispatched 
                 </div>
               )}
 
-              <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={onClose}
-                  className="min-h-[40px] rounded-xl border border-slate-200 px-4 py-2 font-semibold text-slate-700 hover:bg-slate-50"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={submitting || hasBlockingApiErrors}
-                  className="inline-flex min-h-[40px] items-center gap-2 rounded-xl bg-indigo-600 px-5 py-2 font-semibold text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  <PackageCheck className="h-4 w-4" />
-                  {submitting
-                    ? 'Dispatching...'
-                    : orders.length === 1
-                      ? 'Confirm Courier Entry'
-                      : `Dispatch ${orders.length} Orders`}
-                </button>
-              </div>
             </form>
           )}
         </div>
+
+        {!result && (
+          <div className="flex shrink-0 items-center justify-end gap-2 border-t border-slate-200 bg-slate-50 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] text-xs sm:px-5">
+            <button
+              type="button"
+              onClick={onClose}
+              className="min-h-[40px] rounded-xl border border-slate-200 bg-white px-4 py-2 font-semibold text-slate-700 hover:bg-slate-50"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              form="courier-dispatch-form"
+              disabled={submitting || hasBlockingApiErrors}
+              className="inline-flex min-h-[40px] items-center gap-2 rounded-xl bg-indigo-600 px-5 py-2 font-semibold text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <PackageCheck className="h-4 w-4" />
+              {submitting
+                ? 'Dispatching...'
+                : orders.length === 1
+                  ? 'Confirm Courier Entry'
+                  : `Dispatch ${orders.length} Orders`}
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );

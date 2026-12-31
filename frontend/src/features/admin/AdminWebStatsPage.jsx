@@ -319,9 +319,15 @@ function TimeSeriesChart({
         <svg
           ref={svgRef}
           viewBox={`0 0 ${W} ${H}`}
-          className="h-[250px] w-full select-none"
+          className="h-[250px] w-full select-none touch-pan-y"
           onMouseMove={handleMouseMove}
           onMouseLeave={() => setHoverIdx(null)}
+          onTouchStart={(e) => {
+            if (e.touches[0]) handleMouseMove(e.touches[0]);
+          }}
+          onTouchMove={(e) => {
+            if (e.touches[0]) handleMouseMove(e.touches[0]);
+          }}
         >
           <defs>
             {lines.map((l, idx) => (
@@ -442,10 +448,12 @@ function TimeSeriesChart({
 
         {activePoint && (
           <div
-            style={{
-              left: `${Math.min(72, Math.max(8, ((hoverX / W) * 100)))}%`,
-            }}
-            className="pointer-events-none absolute top-2 z-10 min-w-[140px] rounded-lg border border-slate-200 bg-white/95 px-3 py-2 text-xs shadow-lg backdrop-blur-xs"
+            style={
+              hoverIdx > series.length / 2
+                ? { right: '0.5rem' }
+                : { left: `${Math.min(60, Math.max(4, (hoverX / W) * 100))}%` }
+            }
+            className="pointer-events-none absolute top-2 z-10 min-w-[140px] max-w-[calc(100%-1rem)] rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs shadow-lg"
           >
             <p className="font-semibold text-slate-800">{fmtTooltipTime(activePoint.ts)}</p>
             <div className="mt-1 space-y-0.5">
@@ -572,10 +580,10 @@ export function AdminWebStatsPage() {
   };
 
   return (
-    <div className="space-y-4">
+    <div className="min-w-0 space-y-4">
       {/* Cloudflare-style Header Bar: Tabs + Filter + Range + Actions */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex flex-wrap items-center gap-0.5 rounded-xl border border-slate-200/90 bg-white p-1">
+        <div className="no-scrollbar flex w-full max-w-full items-center gap-1 overflow-x-auto rounded-xl border border-slate-200/90 bg-white p-1 sm:w-auto">
           {TABS.map((t) => {
             const active = activeTab === t.id;
             return (
@@ -583,7 +591,7 @@ export function AdminWebStatsPage() {
                 key={t.id}
                 type="button"
                 onClick={() => setActiveTab(t.id)}
-                className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                className={`min-h-[36px] shrink-0 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-semibold transition sm:min-h-0 ${
                   active
                     ? 'border border-slate-200/90 bg-slate-100 text-slate-900 shadow-2xs'
                     : 'border border-transparent text-slate-500 hover:text-slate-900'
@@ -608,7 +616,7 @@ export function AdminWebStatsPage() {
             </button>
 
             {filterOpen && (
-              <div className="absolute right-0 z-30 mt-2 w-72 rounded-xl border border-slate-200 bg-white p-3.5 shadow-xl">
+              <div className="absolute left-0 z-30 mt-2 w-72 max-w-[calc(100vw-2rem)] rounded-xl border border-slate-200 bg-white p-3.5 shadow-xl sm:left-auto sm:right-0">
                 <p className="text-xs font-bold text-slate-900">Filter traffic</p>
                 <div className="mt-2.5 space-y-2.5">
                   <CustomSelect
@@ -940,7 +948,7 @@ export function AdminWebStatsPage() {
                 </span>
               </div>
               <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
+                <table className="w-full min-w-[640px] text-left text-xs">
                   <thead className="bg-slate-50 text-[11px] font-semibold uppercase text-slate-500">
                     <tr>
                       <th className="px-4 py-2.5">Visitor</th>
@@ -1059,7 +1067,7 @@ export function AdminWebStatsPage() {
               <h3 className="text-sm font-semibold text-slate-900">Slowest Endpoints</h3>
             </div>
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
+              <table className="w-full min-w-[540px] text-left text-xs">
                 <thead className="bg-slate-50 text-[11px] font-semibold uppercase text-slate-500">
                   <tr>
                     <th className="px-5 py-2.5">Endpoint</th>
@@ -1077,7 +1085,7 @@ export function AdminWebStatsPage() {
                   ) : (
                     breakdowns.slowestPaths.map((row) => (
                       <tr key={row.path} className="hover:bg-slate-50/70">
-                        <td className="px-5 py-2.5 font-mono text-[11px] text-slate-800">{row.path}</td>
+                        <td className="max-w-[200px] truncate px-5 py-2.5 font-mono text-[11px] text-slate-800" title={row.path}>{row.path}</td>
                         <td className="px-5 py-2.5 text-right tabular-nums text-slate-600">{row.hits}</td>
                         <td className="px-5 py-2.5 text-right font-semibold tabular-nums">
                           <span
@@ -1136,7 +1144,7 @@ export function AdminWebStatsPage() {
               <h3 className="text-sm font-semibold text-slate-900">Recent 4xx / 5xx &amp; Slow Requests</h3>
             </div>
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
+              <table className="w-full min-w-[640px] text-left text-xs">
                 <thead className="bg-slate-50 text-[11px] font-semibold uppercase text-slate-500">
                   <tr>
                     <th className="px-4 py-2.5">Time</th>
@@ -1173,8 +1181,8 @@ export function AdminWebStatsPage() {
                             {ev.statusCode}
                           </span>
                         </td>
-                        <td className="px-4 py-2 font-mono text-[11px] text-slate-600">{ev.method}</td>
-                        <td className="px-4 py-2 font-mono text-[11px] text-slate-800">{ev.path}</td>
+                        <td className="whitespace-nowrap px-4 py-2 font-mono text-[11px] text-slate-600">{ev.method}</td>
+                        <td className="max-w-[200px] truncate px-4 py-2 font-mono text-[11px] text-slate-800" title={ev.path}>{ev.path}</td>
                         <td className="px-4 py-2 text-right tabular-nums text-slate-700">{ev.durationMs} ms</td>
                         <td className="px-4 py-2 text-slate-500">
                           {ev.country} {ev.cfPop !== '-' ? `· ${ev.cfPop}` : ''}
@@ -1280,7 +1288,7 @@ export function AdminWebStatsPage() {
             <p className="mt-0.5 text-[11px] text-slate-400">Policy summary protecting this storefront</p>
           </div>
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
+            <table className="w-full min-w-[640px] text-left text-xs">
               <thead className="bg-slate-50 text-[11px] font-semibold uppercase text-slate-500">
                 <tr>
                   <th className="px-5 py-2.5">Rule</th>

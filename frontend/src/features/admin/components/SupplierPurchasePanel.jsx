@@ -249,7 +249,7 @@ export function SupplierPurchasePanel({ accounts = [] }) {
           <h3 className="text-sm font-bold text-slate-900">Stock Purchase Invoices</h3>
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
+          <table className="w-full min-w-[700px] text-left text-xs">
             <thead className="border-b border-slate-100 bg-slate-50 text-[11px] font-semibold uppercase text-slate-500">
               <tr>
                 <th className="px-5 py-3">PO # / Date</th>
@@ -379,11 +379,11 @@ export function SupplierPurchasePanel({ accounts = [] }) {
       {supModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-3">
           <div className="fixed inset-0 bg-slate-900/50" onClick={() => setSupModalOpen(false)} />
-          <form onSubmit={handleCreateSupplier} className="relative w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl">
+          <form onSubmit={handleCreateSupplier} className="relative max-h-[calc(100dvh-1.5rem)] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl">
             <div className="mb-3 flex items-center justify-between">
               <h3 className="text-sm font-bold text-slate-900">New Supplier</h3>
-              <button type="button" onClick={() => setSupModalOpen(false)}>
-                <X className="h-4 w-4 text-slate-400" />
+              <button type="button" onClick={() => setSupModalOpen(false)} className="inline-flex h-9 w-9 items-center justify-center rounded-xl text-slate-400 hover:bg-slate-100 hover:text-slate-600">
+                <X className="h-4 w-4" />
               </button>
             </div>
             <div className="space-y-3 text-xs">
@@ -396,7 +396,7 @@ export function SupplierPurchasePanel({ accounts = [] }) {
                   className="min-h-[38px] w-full rounded-xl border border-slate-200 px-3"
                 />
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
                   <label className="mb-1 block font-semibold text-slate-700">Company</label>
                   <input
@@ -439,11 +439,11 @@ export function SupplierPurchasePanel({ accounts = [] }) {
       {poModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-3">
           <div className="fixed inset-0 bg-slate-900/50" onClick={() => setPoModalOpen(false)} />
-          <form onSubmit={handleCreatePo} className="relative flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
+          <form onSubmit={handleCreatePo} className="relative flex max-h-[calc(100dvh-1.5rem)] w-full max-w-2xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
             <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3.5">
               <h3 className="text-sm font-bold text-slate-900">Record Stock Purchase Invoice</h3>
-              <button type="button" onClick={() => setPoModalOpen(false)}>
-                <X className="h-4 w-4 text-slate-400" />
+              <button type="button" onClick={() => setPoModalOpen(false)} className="inline-flex h-9 w-9 items-center justify-center rounded-xl text-slate-400 hover:bg-slate-100 hover:text-slate-600">
+                <X className="h-4 w-4" />
               </button>
             </div>
 
@@ -477,7 +477,7 @@ export function SupplierPurchasePanel({ accounts = [] }) {
                 </div>
                 <div>
                   <label className="mb-1 block font-semibold text-slate-700">PO Status &amp; Cost Method</label>
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-2">
                     <CustomSelect
                       value={poForm.status || 'RECEIVED'}
                       onChange={(v) => setPoForm((p) => ({ ...p, status: v }))}
@@ -518,8 +518,8 @@ export function SupplierPurchasePanel({ accounts = [] }) {
                 </div>
 
                 {poForm.items.map((it, idx) => (
-                  <div key={idx} className="grid gap-2 sm:grid-cols-12">
-                    <div className="sm:col-span-6">
+                  <div key={idx} className="grid grid-cols-2 gap-2 sm:grid-cols-12">
+                    <div className="col-span-2 sm:col-span-6">
                       <CustomSelect
                         value={it.productId}
                         onChange={(pid) => {
@@ -544,7 +544,8 @@ export function SupplierPurchasePanel({ accounts = [] }) {
                         ]}
                       />
                     </div>
-                    <div className="sm:col-span-2">
+                    <div className="col-span-1 sm:col-span-2">
+                      <label className="mb-1 block text-[10px] font-semibold text-slate-500 sm:hidden">Qty</label>
                       <input
                         type="number"
                         min="1"
@@ -561,7 +562,8 @@ export function SupplierPurchasePanel({ accounts = [] }) {
                         className="min-h-[38px] w-full rounded-xl border border-slate-200 px-2.5 font-mono"
                       />
                     </div>
-                    <div className="sm:col-span-3">
+                    <div className="col-span-1 sm:col-span-3">
+                      <label className="mb-1 block text-[10px] font-semibold text-slate-500 sm:hidden">Unit Cost</label>
                       <input
                         type="number"
                         min="0"
@@ -578,7 +580,7 @@ export function SupplierPurchasePanel({ accounts = [] }) {
                         className="min-h-[38px] w-full rounded-xl border border-slate-200 px-2.5 font-mono"
                       />
                     </div>
-                    <div className="flex items-center justify-end sm:col-span-1">
+                    <div className="col-span-2 flex items-center justify-end sm:col-span-1">
                       {poForm.items.length > 1 && (
                         <button
                           type="button"
@@ -640,13 +642,13 @@ export function SupplierPurchasePanel({ accounts = [] }) {
       {dueModalPo && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-3">
           <div className="fixed inset-0 bg-slate-900/50" onClick={() => setDueModalPo(null)} />
-          <form onSubmit={handlePayDue} className="relative w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl">
+          <form onSubmit={handlePayDue} className="relative max-h-[calc(100dvh-1.5rem)] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl">
             <div className="mb-3 flex items-center justify-between">
               <h3 className="text-sm font-bold text-slate-900">
                 Pay Supplier Due · {dueModalPo.purchaseNumber}
               </h3>
-              <button type="button" onClick={() => setDueModalPo(null)}>
-                <X className="h-4 w-4 text-slate-400" />
+              <button type="button" onClick={() => setDueModalPo(null)} className="inline-flex h-9 w-9 items-center justify-center rounded-xl text-slate-400 hover:bg-slate-100 hover:text-slate-600">
+                <X className="h-4 w-4" />
               </button>
             </div>
             <div className="space-y-3 text-xs">

@@ -548,7 +548,7 @@ export function AdminWpSyncPage() {
       </section>
 
       {/* Mode Switcher */}
-      <div className="flex flex-wrap gap-2 rounded-2xl border border-slate-200 bg-white p-1.5">
+      <div className="flex flex-col gap-2 rounded-2xl border border-slate-200 bg-white p-1.5 sm:flex-row">
         <button
           type="button"
           onClick={() => setActiveTab('catalog')}
@@ -607,7 +607,7 @@ export function AdminWpSyncPage() {
               </div>
             </div>
 
-            <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4">
+            <div className="mt-4 grid grid-cols-1 gap-2.5 min-[420px]:grid-cols-2 sm:grid-cols-3 md:grid-cols-4">
               {previewData.categories.map((cat) => {
                 const checked = selectedCategoryIds.includes(cat.wpId);
                 return (
@@ -654,8 +654,8 @@ export function AdminWpSyncPage() {
                 </p>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2">
-                <div className="relative">
+              <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+                <div className="relative w-full sm:w-auto">
                   <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
                   <input
                     type="text"
@@ -663,13 +663,13 @@ export function AdminWpSyncPage() {
                     onChange={(e) => setSearch(e.target.value)}
                     onKeyDown={(e) => e.key === 'Enter' && handleFetchPreview(1)}
                     placeholder="Search WP products..."
-                    className="rounded-xl border border-slate-200 bg-slate-50 py-1.5 pl-8 pr-3 text-xs outline-none focus:border-indigo-500"
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 py-1.5 pl-8 pr-3 text-xs outline-none focus:border-indigo-500 sm:w-auto"
                   />
                 </div>
                 <CustomSelect
                   value={categoryFilter}
                   onChange={setCategoryFilter}
-                  className="min-w-[170px]"
+                  className="w-full sm:w-auto sm:min-w-[170px]"
                   options={[
                     { value: '', label: 'All WP Categories' },
                     ...previewData.categories.map((c) => ({ value: String(c.wpId), label: c.name })),
@@ -678,7 +678,7 @@ export function AdminWpSyncPage() {
                 <button
                   type="button"
                   onClick={() => handleFetchPreview(1)}
-                  className="rounded-xl bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white"
+                  className="w-full rounded-xl bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white sm:w-auto"
                 >
                   Filter
                 </button>
@@ -879,7 +879,7 @@ export function AdminWpSyncPage() {
                   (selectedCategoryIds.length === 0 && selectedProductIds.length === 0)
                 }
                 onClick={handleImportSelected}
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-indigo-600 px-6 py-2.5 text-xs font-semibold text-white transition hover:bg-indigo-700 disabled:opacity-50"
+                className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-6 py-2.5 text-center text-xs font-semibold text-white transition hover:bg-indigo-700 disabled:opacity-50 sm:w-auto"
               >
                 {importing ? (
                   <RefreshCw className="h-4 w-4 animate-spin" />

@@ -158,7 +158,7 @@ export function AdminUpdatesPage() {
         ) : isUpdating ? (
           <div className="space-y-4 p-6">
             <div className="flex items-center gap-3">
-              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-indigo-50 text-indigo-600">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-indigo-50 text-indigo-600">
                 <Loader2 className="h-5 w-5 animate-spin" />
               </span>
               <div>
@@ -201,7 +201,7 @@ export function AdminUpdatesPage() {
             <button
               type="button"
               onClick={() => window.location.reload()}
-              className="rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-600"
+              className="w-full rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-600 sm:w-auto"
             >
               Reload Now
             </button>
@@ -246,7 +246,7 @@ export function AdminUpdatesPage() {
                 <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400">
                   What&apos;s New
                 </p>
-                <div className="whitespace-pre-line text-xs leading-relaxed text-slate-700">
+                <div className="whitespace-pre-line break-words text-xs leading-relaxed text-slate-700">
                   {data.releaseNotes}
                 </div>
               </div>
@@ -321,7 +321,7 @@ export function AdminUpdatesPage() {
                     )}
                   </div>
                   {rel.notes && (
-                    <p className="mt-1 whitespace-pre-line text-xs leading-relaxed text-slate-500">
+                    <p className="mt-1 whitespace-pre-line break-words text-xs leading-relaxed text-slate-500">
                       {rel.notes}
                     </p>
                   )}

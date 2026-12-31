@@ -105,7 +105,7 @@ export function HrAdvancesSection({ staffList = [] }) {
       </div>
 
       <div className="overflow-x-auto">
-        <table className="w-full text-left text-xs">
+        <table className="w-full min-w-[660px] text-left text-xs">
           <thead className="border-b border-slate-100 bg-slate-50 text-[11px] font-semibold uppercase text-slate-500">
             <tr>
               <th className="px-5 py-3">Staff</th>
@@ -186,7 +186,7 @@ export function HrAdvancesSection({ staffList = [] }) {
 
       {/* Issue Advance Modal */}
       {issueOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm" onClick={() => setIssueOpen(false)}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4" onClick={() => setIssueOpen(false)}>
           <form
             onClick={(e) => e.stopPropagation()}
             onSubmit={(e) => {
@@ -197,7 +197,7 @@ export function HrAdvancesSection({ staffList = [] }) {
                 monthlyInstallment: Number(issueForm.monthlyInstallment || 0),
               });
             }}
-            className="w-full max-w-md space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl text-xs"
+            className="max-h-[calc(100dvh-2rem)] w-full max-w-md space-y-3 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl text-xs"
           >
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-bold text-slate-900">Give Advance Salary / Loan</h3>
@@ -209,9 +209,15 @@ export function HrAdvancesSection({ staffList = [] }) {
                 <option key={s._id} value={s._id}>{s.name} ({s.salaryProfile?.designation || s.role})</option>
               ))}
             </select>
-            <div className="grid grid-cols-2 gap-2">
-              <input required type="number" min={1} placeholder="Advance Amount (৳) *" value={issueForm.amount} onChange={(e) => setIssueForm((p) => ({ ...p, amount: e.target.value }))} className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 font-mono" />
-              <input type="number" min={0} placeholder="Monthly Installment (৳)" value={issueForm.monthlyInstallment} onChange={(e) => setIssueForm((p) => ({ ...p, monthlyInstallment: e.target.value }))} className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 font-mono" />
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <div>
+                <label className="mb-1 block text-[11px] font-semibold text-slate-700">Advance Amount (৳) *</label>
+                <input required type="number" min={1} placeholder="e.g. 5000" value={issueForm.amount} onChange={(e) => setIssueForm((p) => ({ ...p, amount: e.target.value }))} className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 font-mono" />
+              </div>
+              <div>
+                <label className="mb-1 block text-[11px] font-semibold text-slate-700">Monthly Installment (৳)</label>
+                <input type="number" min={0} placeholder="e.g. 1000" value={issueForm.monthlyInstallment} onChange={(e) => setIssueForm((p) => ({ ...p, monthlyInstallment: e.target.value }))} className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 font-mono" />
+              </div>
             </div>
             <input placeholder="Reason" value={issueForm.reason} onChange={(e) => setIssueForm((p) => ({ ...p, reason: e.target.value }))} className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2" />
             <select value={issueForm.paymentMethod} onChange={(e) => setIssueForm((p) => ({ ...p, paymentMethod: e.target.value }))} className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
@@ -235,14 +241,14 @@ export function HrAdvancesSection({ staffList = [] }) {
 
       {/* Repay Modal */}
       {repayTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm" onClick={() => setRepayTarget(null)}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4" onClick={() => setRepayTarget(null)}>
           <form
             onClick={(e) => e.stopPropagation()}
             onSubmit={(e) => {
               e.preventDefault();
               repayMutation.mutate({ id: repayTarget._id, payload: { ...repayForm, amount: Number(repayForm.amount || 0) } });
             }}
-            className="w-full max-w-sm space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl text-xs"
+            className="max-h-[calc(100dvh-2rem)] w-full max-w-sm space-y-3 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl text-xs"
           >
             <h3 className="text-sm font-bold text-slate-900">Record Repayment — {repayTarget.staffId?.name}</h3>
             <p className="text-slate-500">Remaining: <strong className="text-rose-600">{formatPrice(repayTarget.remainingAmount)}</strong></p>

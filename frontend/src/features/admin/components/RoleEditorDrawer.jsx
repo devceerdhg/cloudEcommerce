@@ -202,16 +202,16 @@ export function RoleEditorDrawer({
   return (
     <div className="fixed inset-0 z-50 flex justify-end">
       <div
-        className="fixed inset-0 bg-slate-900/45 backdrop-blur-xs"
+        className="fixed inset-0 bg-slate-900/45"
         onClick={onClose}
       />
       <div
         role="dialog"
         aria-modal="true"
-        className="relative z-10 flex h-full w-full max-w-3xl flex-col bg-white shadow-2xl"
+        className="relative z-10 flex h-[100dvh] w-full max-w-3xl flex-col bg-white shadow-2xl"
       >
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
+        <div className="flex items-center justify-between border-b border-slate-200 px-4 py-4 sm:px-6">
           <div>
             <h2 className="text-base font-bold text-slate-900">
               {editingRole ? `Edit Role — ${editingRole.name}` : 'Create New User Role'}
@@ -230,11 +230,11 @@ export function RoleEditorDrawer({
         </div>
 
         {/* Drawer Tab Switcher */}
-        <div className="flex items-center gap-1 border-b border-slate-200 bg-slate-50/70 px-6 pt-2">
+        <div className="no-scrollbar flex items-center gap-1 overflow-x-auto border-b border-slate-200 bg-slate-50/70 px-4 pt-2 sm:px-6">
           <button
             type="button"
             onClick={() => setDrawerTab('permissions')}
-            className={`inline-flex items-center gap-1.5 border-b-2 px-3.5 py-2.5 text-xs font-semibold transition ${
+            className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 px-3.5 py-2.5 text-xs font-semibold transition ${
               drawerTab === 'permissions'
                 ? 'border-indigo-600 text-indigo-700'
                 : 'border-transparent text-slate-500 hover:text-slate-800'
@@ -246,7 +246,7 @@ export function RoleEditorDrawer({
           <button
             type="button"
             onClick={() => setDrawerTab('policies')}
-            className={`inline-flex items-center gap-1.5 border-b-2 px-3.5 py-2.5 text-xs font-semibold transition ${
+            className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 px-3.5 py-2.5 text-xs font-semibold transition ${
               drawerTab === 'policies'
                 ? 'border-indigo-600 text-indigo-700'
                 : 'border-transparent text-slate-500 hover:text-slate-800'
@@ -258,7 +258,7 @@ export function RoleEditorDrawer({
         </div>
 
         <form onSubmit={onSubmit} className="flex min-h-0 flex-1 flex-col">
-          <div className="flex-1 space-y-5 overflow-y-auto p-6 text-xs">
+          <div className="flex-1 space-y-5 overflow-y-auto p-4 text-xs sm:p-6">
             {editingRole && editingRole.memberCount > 0 && (
               <div className="flex items-center gap-2.5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-amber-900">
                 <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" />
@@ -722,7 +722,7 @@ export function RoleEditorDrawer({
           </div>
 
           {/* Sticky Footer */}
-          <div className="flex items-center justify-end gap-2 border-t border-slate-200 bg-white px-6 py-3.5">
+          <div className="flex items-center justify-end gap-2 border-t border-slate-200 bg-white px-4 py-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] sm:px-6">
             <button
               type="button"
               onClick={onClose}
@@ -744,3 +744,4 @@ export function RoleEditorDrawer({
     </div>
   );
 }
+

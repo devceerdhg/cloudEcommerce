@@ -295,7 +295,7 @@ export function AdminUsersPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="relative min-w-[220px] flex-1">
+          <div className="relative w-full sm:min-w-[220px] sm:flex-1">
             <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
             <input
               type="search"
@@ -315,7 +315,7 @@ export function AdminUsersPage() {
                 setTagFilter(val);
                 setPage(1);
               }}
-              className="w-40"
+              className="w-full sm:w-40"
               options={[
                 { value: '', label: 'All Tags' },
                 ...allTags.map((tg) => ({ value: tg, label: tg })),
@@ -328,7 +328,7 @@ export function AdminUsersPage() {
               setSortBy(val);
               setPage(1);
             }}
-            className="w-48"
+            className="w-full sm:w-48"
             options={SORT_OPTIONS}
           />
         </div>
@@ -360,6 +360,18 @@ export function AdminUsersPage() {
 
       {/* Mobile Cards */}
       <div className="space-y-3 md:hidden">
+        {canEditCustomers && customers.length > 0 && (
+          <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs">
+            <label className="flex items-center gap-2 font-semibold text-slate-700">
+              <input
+                type="checkbox"
+                checked={customers.length > 0 && selectedKeys.length === customers.length}
+                onChange={toggleSelectAll}
+              />
+              Select All ({customers.length})
+            </label>
+          </div>
+        )}
         {isLoading ? (
           <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-xs text-slate-400">
             Loading customers...
@@ -374,14 +386,32 @@ export function AdminUsersPage() {
             <div
               key={c.customerKey}
               onClick={() => setActiveCustomerKey(c.customerKey)}
-              className="space-y-2.5 rounded-2xl border border-slate-200 bg-white p-4 text-xs"
+              className={`space-y-2.5 rounded-2xl border p-4 text-xs transition ${
+                selectedKeys.includes(c.customerKey)
+                  ? 'border-indigo-300 bg-indigo-50/50'
+                  : 'border-slate-200 bg-white'
+              }`}
             >
               <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <p className="truncate font-bold text-slate-900">{c.name}</p>
-                  <p className="truncate font-mono text-[11px] text-slate-500">
-                    {canViewPii ? (c.phone || c.email) : (maskPhone(c.phone) || maskEmail(c.email))}
-                  </p>
+                <div className="flex min-w-0 items-start gap-2.5">
+                  {canEditCustomers && (
+                    <label
+                      onClick={(e) => e.stopPropagation()}
+                      className="-m-1.5 flex h-8 w-8 shrink-0 items-center justify-center p-1.5"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={selectedKeys.includes(c.customerKey)}
+                        onChange={() => toggleSelect(c.customerKey)}
+                      />
+                    </label>
+                  )}
+                  <div className="min-w-0">
+                    <p className="truncate font-bold text-slate-900">{c.name}</p>
+                    <p className="truncate font-mono text-[11px] text-slate-500">
+                      {canViewPii ? (c.phone || c.email) : (maskPhone(c.phone) || maskEmail(c.email))}
+                    </p>
+                  </div>
                 </div>
                 <span
                   className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-bold ${
@@ -391,12 +421,37 @@ export function AdminUsersPage() {
                   {c.segment}
                 </span>
               </div>
-              <div className="flex items-center justify-between text-[11px] text-slate-600">
+              <div className="flex items-center justify-between gap-2 text-[11px] text-slate-600">
                 <span>
                   {c.totalOrders} orders ({c.deliverySuccessRate}% success)
                 </span>
-                <span className="font-bold text-slate-900">{formatPrice(c.lifetimeSpend)}</span>
+                <span className="font-bold text-slate-900 tabular-nums">{formatPrice(c.lifetimeSpend)}</span>
               </div>
+              {canViewPii && c.phone && (
+                <div
+                  onClick={(e) => e.stopPropagation()}
+                  className="flex items-center justify-end gap-2 border-t border-slate-100 pt-2.5"
+                >
+                  <a
+                    href={`tel:${c.phone}`}
+                    title="Call customer"
+                    aria-label="Call customer"
+                    className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-indigo-600"
+                  >
+                    <Phone className="h-4 w-4" />
+                  </a>
+                  <a
+                    href={buildWhatsAppLink(c.phone)}
+                    target="_blank"
+                    rel="noreferrer"
+                    title="Open WhatsApp"
+                    aria-label="Open WhatsApp"
+                    className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
+                  >
+                    <MessageCircle className="h-4 w-4" />
+                  </a>
+                </div>
+              )}
             </div>
           ))
         )}

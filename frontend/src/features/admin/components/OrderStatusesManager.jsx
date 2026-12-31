@@ -13,7 +13,7 @@ import {
 } from '../../../utils/orderStatuses';
 import { useConfirm } from '../../../components/common/ConfirmDialog';
 
-function StatusIconPicker({ value, statusKey, onChange }) {
+function StatusIconPicker({ value, statusKey, onChange, align = 'right' }) {
   const [open, setOpen] = useState(false);
   const wrapRef = useRef(null);
   const ActiveIcon = getStatusIconComponent(value, statusKey);
@@ -40,7 +40,11 @@ function StatusIconPicker({ value, statusKey, onChange }) {
         <ActiveIcon className="h-4 w-4" />
       </button>
       {open && (
-        <div className="absolute left-0 top-full z-40 mt-1.5 w-60 rounded-xl border border-slate-200 bg-white p-2 shadow-xl">
+        <div
+          className={`absolute top-full z-40 mt-1.5 w-60 max-w-[calc(100vw-2rem)] rounded-xl border border-slate-200 bg-white p-2 shadow-xl ${
+            align === 'left' ? 'left-0' : 'right-0 sm:left-0 sm:right-auto'
+          }`}
+        >
           <p className="mb-1.5 px-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
             Select Icon
           </p>
@@ -292,31 +296,31 @@ export function OrderStatusesManager() {
             >
               <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
                 {/* Drag handle + mobile up/down */}
-                <div className="flex shrink-0 items-center gap-0.5">
+                <div className="flex shrink-0 items-center gap-1">
                   <span
                     title="Drag to reorder"
-                    className="inline-flex h-8 w-6 cursor-grab items-center justify-center rounded-md text-slate-400 hover:bg-slate-200/70 hover:text-slate-700 active:cursor-grabbing"
+                    className="hidden h-8 w-6 cursor-grab items-center justify-center rounded-md text-slate-400 hover:bg-slate-200/70 hover:text-slate-700 active:cursor-grabbing sm:inline-flex"
                   >
                     <GripVertical className="h-4 w-4" />
                   </span>
-                  <div className="flex flex-col sm:hidden">
+                  <div className="flex items-center gap-1 sm:hidden">
                     <button
                       type="button"
                       disabled={idx === 0}
                       onClick={() => moveItem(idx, -1)}
                       aria-label="Move up"
-                      className="rounded p-0.5 text-slate-400 hover:text-slate-800 disabled:opacity-30"
+                      className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 hover:bg-slate-100 hover:text-slate-800 disabled:opacity-30"
                     >
-                      <ArrowUp className="h-3 w-3" />
+                      <ArrowUp className="h-3.5 w-3.5" />
                     </button>
                     <button
                       type="button"
                       disabled={idx === items.length - 1}
                       onClick={() => moveItem(idx, 1)}
                       aria-label="Move down"
-                      className="rounded p-0.5 text-slate-400 hover:text-slate-800 disabled:opacity-30"
+                      className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 hover:bg-slate-100 hover:text-slate-800 disabled:opacity-30"
                     >
-                      <ArrowDown className="h-3 w-3" />
+                      <ArrowDown className="h-3.5 w-3.5" />
                     </button>
                   </div>
                 </div>
@@ -348,14 +352,14 @@ export function OrderStatusesManager() {
                 </div>
 
                 {/* Color selector */}
-                <div className="flex flex-wrap items-center gap-1">
+                <div className="flex flex-wrap items-center gap-1.5">
                   {STATUS_COLOR_OPTIONS.map((c) => (
                     <button
                       key={c.id}
                       type="button"
                       title={c.label}
                       onClick={() => patchItem(item.key, { color: c.id })}
-                      className={`h-5 w-5 rounded-full ${c.swatch} transition ${
+                      className={`h-7 w-7 rounded-full sm:h-5 sm:w-5 ${c.swatch} transition ${
                         item.color === c.id ? 'ring-2 ring-slate-900 ring-offset-1' : 'opacity-65 hover:opacity-100'
                       }`}
                     />
@@ -444,7 +448,7 @@ export function OrderStatusesManager() {
             <label className="mb-1 block text-[11px] font-semibold text-slate-600">
               Icon
             </label>
-            <StatusIconPicker value={newIcon} onChange={setNewIcon} />
+            <StatusIconPicker value={newIcon} onChange={setNewIcon} align="left" />
           </div>
           <div className="sm:col-span-4">
             <label className="mb-1 block text-[11px] font-semibold text-slate-600">
@@ -457,7 +461,7 @@ export function OrderStatusesManager() {
                   type="button"
                   title={c.label}
                   onClick={() => setNewColor(c.id)}
-                  className={`h-5 w-5 rounded-full ${c.swatch} transition ${
+                  className={`h-7 w-7 rounded-full sm:h-5 sm:w-5 ${c.swatch} transition ${
                     newColor === c.id ? 'ring-2 ring-slate-900 ring-offset-1' : 'opacity-65 hover:opacity-100'
                   }`}
                 />

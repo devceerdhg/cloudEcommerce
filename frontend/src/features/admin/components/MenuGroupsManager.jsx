@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  ArrowDown,
+  ArrowUp,
   CornerDownRight,
   FolderPlus,
   GripVertical,
@@ -699,7 +701,7 @@ export function MenuGroupsManager({ pages = [], posts = [] }) {
       </div>
 
       {/* Right: Drag & Drop Menu Structure Editor + Bulk Actions */}
-      <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 text-xs lg:col-span-7">
+      <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-3.5 text-xs sm:p-5 lg:col-span-7">
         {/* Header */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
           <div className="min-w-0 flex-1">
@@ -779,13 +781,13 @@ export function MenuGroupsManager({ pages = [], posts = [] }) {
               Move to Main
             </button>
 
-            <div className="flex items-center gap-1">
+            <div className="flex min-w-0 flex-1 items-center gap-1 sm:flex-none">
               <StyledSelect
                 value={bulkParentId}
                 onChange={setBulkParentId}
                 options={parentOptions}
                 placeholder="Sub of..."
-                className="w-36"
+                className="flex-1 sm:w-36 sm:flex-none"
               />
               <button
                 type="button"
@@ -844,7 +846,7 @@ export function MenuGroupsManager({ pages = [], posts = [] }) {
           </p>
         ) : (
           <div className="space-y-2.5">
-            {items.map((item) => {
+            {items.map((item, mainIdx) => {
               const children = Array.isArray(item.children) ? item.children : [];
               const hasChildren = children.length > 0;
               const isDropMain = dropTarget === `main-${item.id}`;
@@ -872,32 +874,106 @@ export function MenuGroupsManager({ pages = [], posts = [] }) {
                     setDragInfo(null);
                     setDropTarget(null);
                   }}
-                  className={`space-y-2 rounded-xl border p-3 transition ${
+                  className={`space-y-2 rounded-xl border p-2.5 transition sm:p-3 ${
                     isDropMain
                       ? 'border-indigo-500 bg-indigo-50/40 ring-1 ring-indigo-400'
                       : 'border-slate-200 bg-slate-50/70'
                   }`}
                 >
                   {/* Main Menu Row */}
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="cursor-grab text-slate-400 hover:text-slate-600 active:cursor-grabbing" title="Drag to reorder">
-                      <GripVertical className="h-4 w-4" />
-                    </span>
-                    <input
-                      type="checkbox"
-                      checked={selectedIds.has(item.id)}
-                      onChange={() => toggleSelect(item.id)}
-                      className="rounded border-slate-300 accent-indigo-600"
-                    />
-                    <input
-                      value={item.label}
-                      onChange={(e) =>
-                        updateItems((list) =>
-                          list.map((it) => (it.id === item.id ? { ...it, label: e.target.value } : it))
-                        )
-                      }
-                      className="min-w-[120px] flex-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-semibold"
-                    />
+                  <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+                    <div className="flex min-w-0 flex-1 items-center gap-1.5 sm:gap-2">
+                      <span className="hidden cursor-grab text-slate-400 hover:text-slate-600 active:cursor-grabbing sm:inline-flex" title="Drag to reorder">
+                        <GripVertical className="h-4 w-4" />
+                      </span>
+                      <input
+                        type="checkbox"
+                        checked={selectedIds.has(item.id)}
+                        onChange={() => toggleSelect(item.id)}
+                        className="h-4 w-4 shrink-0 rounded border-slate-300 accent-indigo-600"
+                      />
+                      <input
+                        value={item.label}
+                        onChange={(e) =>
+                          updateItems((list) =>
+                            list.map((it) => (it.id === item.id ? { ...it, label: e.target.value } : it))
+                          )
+                        }
+                        className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-semibold"
+                      />
+                      <div className="flex shrink-0 items-center gap-1">
+                        <button
+                          type="button"
+                          disabled={mainIdx === 0}
+                          onClick={() =>
+                            updateItems((list) => {
+                              if (mainIdx <= 0) return list;
+                              const next = [...list];
+                              [next[mainIdx - 1], next[mainIdx]] = [next[mainIdx], next[mainIdx - 1]];
+                              return next;
+                            })
+                          }
+                          title="Move up"
+                          className="inline-flex min-h-[34px] min-w-[34px] items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 disabled:opacity-35"
+                        >
+                          <ArrowUp className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          disabled={mainIdx === items.length - 1}
+                          onClick={() =>
+                            updateItems((list) => {
+                              if (mainIdx >= list.length - 1) return list;
+                              const next = [...list];
+                              [next[mainIdx], next[mainIdx + 1]] = [next[mainIdx + 1], next[mainIdx]];
+                              return next;
+                            })
+                          }
+                          title="Move down"
+                          className="inline-flex min-h-[34px] min-w-[34px] items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 disabled:opacity-35"
+                        >
+                          <ArrowDown className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            updateItems((list) =>
+                              list.map((it) =>
+                                it.id === item.id
+                                  ? {
+                                      ...it,
+                                      children: [
+                                        ...(it.children || []),
+                                        { id: makeItemId(), label: 'Sub Link', url: '/shop', openInNewTab: false },
+                                      ],
+                                    }
+                                  : it
+                              )
+                            )
+                          }
+                          className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1 text-[10.5px] font-bold text-slate-700 hover:bg-slate-100"
+                          title="Add sub-menu item"
+                        >
+                          <Plus className="h-3 w-3" /> Sub
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteMainItem(item)}
+                          title={
+                            hasChildren
+                              ? 'Cannot delete: remove or move sub-menus first'
+                              : 'Delete menu item'
+                          }
+                          className={`inline-flex min-h-[34px] min-w-[34px] items-center justify-center rounded-lg transition ${
+                            hasChildren
+                              ? 'cursor-not-allowed text-slate-300'
+                              : 'text-slate-400 hover:bg-rose-50 hover:text-rose-600'
+                          }`}
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    </div>
                     <input
                       value={item.url}
                       onChange={(e) =>
@@ -905,52 +981,14 @@ export function MenuGroupsManager({ pages = [], posts = [] }) {
                           list.map((it) => (it.id === item.id ? { ...it, url: e.target.value } : it))
                         )
                       }
-                      className="min-w-[120px] flex-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-mono text-[11px] text-slate-600"
+                      className="min-w-0 w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-mono text-[11px] text-slate-600 sm:min-w-[140px] sm:w-auto sm:flex-1"
                     />
-                    <button
-                      type="button"
-                      onClick={() =>
-                        updateItems((list) =>
-                          list.map((it) =>
-                            it.id === item.id
-                              ? {
-                                  ...it,
-                                  children: [
-                                    ...(it.children || []),
-                                    { id: makeItemId(), label: 'Sub Link', url: '/shop', openInNewTab: false },
-                                  ],
-                                }
-                              : it
-                          )
-                        )
-                      }
-                      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1 text-[10.5px] font-bold text-slate-700 hover:bg-slate-100"
-                      title="Add sub-menu item"
-                    >
-                      <Plus className="h-3 w-3" /> Sub
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteMainItem(item)}
-                      title={
-                        hasChildren
-                          ? 'Cannot delete: remove or move sub-menus first'
-                          : 'Delete menu item'
-                      }
-                      className={`rounded-lg p-1.5 transition ${
-                        hasChildren
-                          ? 'cursor-not-allowed text-slate-300'
-                          : 'text-slate-400 hover:bg-rose-50 hover:text-rose-600'
-                      }`}
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
                   </div>
 
                   {/* Nested Sub-Menu Children */}
                   {hasChildren && (
-                    <div className="ml-6 space-y-1.5 border-l-2 border-indigo-200 pl-3">
-                      {children.map((ch) => {
+                    <div className="ml-2.5 space-y-1.5 border-l-2 border-indigo-200 pl-2 sm:ml-6 sm:pl-3">
+                      {children.map((ch, subIdx) => {
                         const isDropSub = dropTarget === `sub-${ch.id}`;
                         return (
                           <div
@@ -977,38 +1015,88 @@ export function MenuGroupsManager({ pages = [], posts = [] }) {
                               setDragInfo(null);
                               setDropTarget(null);
                             }}
-                            className={`flex flex-wrap items-center gap-1.5 rounded-lg border bg-white px-2 py-1.5 transition ${
+                            className={`flex flex-col gap-1.5 rounded-lg border bg-white p-2 transition sm:flex-row sm:flex-wrap sm:items-center sm:py-1.5 ${
                               isDropSub ? 'border-indigo-500 ring-1 ring-indigo-300' : 'border-slate-200'
                             }`}
                           >
-                            <span className="cursor-grab text-slate-300 hover:text-slate-600">
-                              <GripVertical className="h-3.5 w-3.5" />
-                            </span>
-                            <CornerDownRight className="h-3 w-3 shrink-0 text-indigo-400" />
-                            <input
-                              type="checkbox"
-                              checked={selectedIds.has(ch.id)}
-                              onChange={() => toggleSelect(ch.id)}
-                              className="rounded border-slate-300 accent-indigo-600"
-                            />
-                            <input
-                              value={ch.label}
-                              onChange={(e) =>
-                                updateItems((list) =>
-                                  list.map((it) =>
-                                    it.id === item.id
-                                      ? {
-                                          ...it,
-                                          children: (it.children || []).map((c) =>
-                                            c.id === ch.id ? { ...c, label: e.target.value } : c
-                                          ),
-                                        }
-                                      : it
+                            <div className="flex min-w-0 flex-1 items-center gap-1.5">
+                              <span className="hidden cursor-grab text-slate-300 hover:text-slate-600 sm:inline-flex">
+                                <GripVertical className="h-3.5 w-3.5" />
+                              </span>
+                              <CornerDownRight className="h-3 w-3 shrink-0 text-indigo-400" />
+                              <input
+                                type="checkbox"
+                                checked={selectedIds.has(ch.id)}
+                                onChange={() => toggleSelect(ch.id)}
+                                className="h-4 w-4 shrink-0 rounded border-slate-300 accent-indigo-600"
+                              />
+                              <input
+                                value={ch.label}
+                                onChange={(e) =>
+                                  updateItems((list) =>
+                                    list.map((it) =>
+                                      it.id === item.id
+                                        ? {
+                                            ...it,
+                                            children: (it.children || []).map((c) =>
+                                              c.id === ch.id ? { ...c, label: e.target.value } : c
+                                            ),
+                                          }
+                                        : it
+                                    )
                                   )
-                                )
-                              }
-                              className="min-w-[100px] flex-1 rounded border border-slate-200 px-2 py-1 text-[11px] font-medium"
-                            />
+                                }
+                                className="min-w-0 flex-1 rounded border border-slate-200 px-2 py-1 text-[11px] font-medium"
+                              />
+                              <div className="flex shrink-0 items-center gap-0.5">
+                                <button
+                                  type="button"
+                                  disabled={subIdx === 0}
+                                  onClick={() =>
+                                    updateItems((list) =>
+                                      list.map((it) => {
+                                        if (it.id !== item.id) return it;
+                                        const arr = [...(it.children || [])];
+                                        if (subIdx <= 0) return it;
+                                        [arr[subIdx - 1], arr[subIdx]] = [arr[subIdx], arr[subIdx - 1]];
+                                        return { ...it, children: arr };
+                                      })
+                                    )
+                                  }
+                                  title="Move sub-item up"
+                                  className="inline-flex min-h-[34px] min-w-[34px] items-center justify-center rounded border border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 disabled:opacity-35"
+                                >
+                                  <ArrowUp className="h-3 w-3" />
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={subIdx === children.length - 1}
+                                  onClick={() =>
+                                    updateItems((list) =>
+                                      list.map((it) => {
+                                        if (it.id !== item.id) return it;
+                                        const arr = [...(it.children || [])];
+                                        if (subIdx >= arr.length - 1) return it;
+                                        [arr[subIdx], arr[subIdx + 1]] = [arr[subIdx + 1], arr[subIdx]];
+                                        return { ...it, children: arr };
+                                      })
+                                    )
+                                  }
+                                  title="Move sub-item down"
+                                  className="inline-flex min-h-[34px] min-w-[34px] items-center justify-center rounded border border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 disabled:opacity-35"
+                                >
+                                  <ArrowDown className="h-3 w-3" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteSubItem(item.id, ch.id)}
+                                  className="inline-flex min-h-[34px] min-w-[34px] items-center justify-center rounded text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                                  title="Delete sub-item"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </button>
+                              </div>
+                            </div>
                             <input
                               value={ch.url}
                               onChange={(e) =>
@@ -1025,16 +1113,8 @@ export function MenuGroupsManager({ pages = [], posts = [] }) {
                                   )
                                 )
                               }
-                              className="min-w-[100px] flex-1 rounded border border-slate-200 px-2 py-1 font-mono text-[10.5px] text-slate-500"
+                              className="min-w-0 w-full rounded border border-slate-200 px-2 py-1 font-mono text-[10.5px] text-slate-500 sm:min-w-[120px] sm:w-auto sm:flex-1"
                             />
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteSubItem(item.id, ch.id)}
-                              className="rounded p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
-                              title="Delete sub-item"
-                            >
-                              <Trash2 className="h-3 w-3" />
-                            </button>
                           </div>
                         );
                       })}

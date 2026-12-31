@@ -283,7 +283,7 @@ export function AdminCategoriesPage() {
                     <button
                       type="button"
                       onClick={() => toggleCollapse(String(cat._id))}
-                      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-600"
+                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-600"
                     >
                       {cat.isCollapsed ? (
                         <ChevronRight className="h-4 w-4" />
@@ -302,7 +302,7 @@ export function AdminCategoriesPage() {
                       {cat.depth > 0 ? '└ ' : ''}
                       {cat.name}
                     </p>
-                    <p className="font-mono text-[11px] text-slate-400">
+                    <p className="truncate font-mono text-[11px] text-slate-400">
                       /{cat.slug} · {cat.productCount} products
                     </p>
                   </div>
@@ -468,7 +468,7 @@ export function AdminCategoriesPage() {
       {/* Add / Edit Category Modal */}
       {modalOpen && (
         <div className="animate-backdrop-in fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 p-3 sm:p-5">
-          <div className="animate-modal-pop flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl">
+          <div className="animate-modal-pop flex max-h-[calc(100dvh-1.5rem)] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl sm:max-h-[90dvh]">
             <div className="flex shrink-0 items-center justify-between border-b border-slate-100 px-5 py-4">
               <h2 className="text-sm font-bold text-slate-900">
                 {editingId ? 'Edit Category' : 'New Category'}
@@ -627,7 +627,7 @@ export function AdminCategoriesPage() {
                         <div className="space-y-1.5">
                           <div className="flex flex-wrap items-center justify-between gap-1.5 text-[10px] font-semibold text-slate-600">
                             <span>Click on image to set focal point ({fx}%, {fy}%)</span>
-                            <div className="flex gap-1">
+                            <div className="flex flex-wrap gap-1">
                               {[
                                 { label: 'Top', val: '50% 15%' },
                                 { label: 'Center', val: '50% 50%' },
@@ -637,7 +637,7 @@ export function AdminCategoriesPage() {
                                   key={p.label}
                                   type="button"
                                   onClick={() => setForm((prev) => ({ ...prev, coverPosition: p.val }))}
-                                  className={`rounded px-2 py-0.5 text-[10px] font-semibold ${
+                                  className={`min-h-[30px] rounded px-2.5 py-1 text-[10px] font-semibold ${
                                     form.coverPosition === p.val
                                       ? 'bg-indigo-600 text-white'
                                       : 'bg-white text-slate-600 border border-slate-200'
@@ -649,7 +649,7 @@ export function AdminCategoriesPage() {
                               <button
                                 type="button"
                                 onClick={() => setForm({ ...form, coverImage: '' })}
-                                className="rounded bg-rose-50 px-2 py-0.5 text-[10px] font-semibold text-rose-600"
+                                className="min-h-[30px] rounded bg-rose-50 px-2.5 py-1 text-[10px] font-semibold text-rose-600"
                               >
                                 Remove
                               </button>
@@ -674,8 +674,8 @@ export function AdminCategoriesPage() {
                         </div>
 
                         {/* Live Desktop & Mobile Crop Previews */}
-                        <div className="grid grid-cols-3 gap-2">
-                          <div className="col-span-2 space-y-1">
+                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                          <div className="space-y-1 sm:col-span-2">
                             <span className="text-[10px] font-semibold text-slate-500">
                               Desktop Preview
                             </span>
@@ -738,7 +738,7 @@ export function AdminCategoriesPage() {
                     {mediaFiles.length === 0 ? (
                       <p className="text-slate-500">No media files uploaded yet.</p>
                     ) : (
-                      <div className="grid max-h-40 grid-cols-4 gap-2 overflow-y-auto">
+                      <div className="grid max-h-40 grid-cols-3 gap-2 overflow-y-auto sm:grid-cols-4">
                         {mediaFiles.map((m) => (
                           <button
                             key={m.filename}

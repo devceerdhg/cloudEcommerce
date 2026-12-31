@@ -344,14 +344,14 @@ export function CouponEditorModal({ initialCoupon = null, onClose, onSaved }) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-6">
       <div
-        className="animate-backdrop-in fixed inset-0 bg-slate-900/50 backdrop-blur-[2px]"
+        className="animate-backdrop-in fixed inset-0 bg-slate-900/55"
         onClick={handleRequestClose}
       />
       <form
         onSubmit={handleSubmit}
         role="dialog"
         aria-modal="true"
-        className="animate-modal-pop relative flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl sm:rounded-3xl"
+        className="animate-modal-pop relative flex max-h-[calc(100dvh-1.25rem)] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl sm:max-h-[92dvh] sm:rounded-3xl"
       >
         {/* Header */}
         <div className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-200 bg-slate-50/70 px-4 py-3.5 sm:px-6">
@@ -501,7 +501,7 @@ export function CouponEditorModal({ initialCoupon = null, onClose, onSaved }) {
               )}
 
               {form.discountType === 'BUY_X_GET_Y' && (
-                <div className="grid gap-3 rounded-2xl border border-indigo-200 bg-indigo-50/40 p-4 sm:grid-cols-4">
+                <div className="grid grid-cols-2 gap-2.5 rounded-2xl border border-indigo-200 bg-indigo-50/40 p-4 sm:grid-cols-4 sm:gap-3">
                   <div>
                     <label className="mb-1 block font-semibold text-slate-700">Buy Qty (X)</label>
                     <input
@@ -1073,12 +1073,12 @@ export function CouponEditorModal({ initialCoupon = null, onClose, onSaved }) {
 
         {/* Live Conditions Summary + Footer */}
         <div className="shrink-0 space-y-2.5 border-t border-slate-200 bg-slate-50 px-4 py-3 sm:px-6">
-          <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-            <span className="font-bold text-slate-600">Active Rules:</span>
+          <div className="no-scrollbar flex flex-nowrap items-center gap-1.5 overflow-x-auto text-[11px] sm:flex-wrap">
+            <span className="shrink-0 font-bold text-slate-600">Active Rules:</span>
             {summaryParts.map((part, idx) => (
               <span
                 key={idx}
-                className="rounded-full border border-indigo-200 bg-indigo-50 px-2 py-0.5 font-semibold text-indigo-700"
+                className="shrink-0 rounded-full border border-indigo-200 bg-indigo-50 px-2 py-0.5 font-semibold text-indigo-700"
               >
                 {part}
               </span>

@@ -391,7 +391,7 @@ export function AdminWarehousesPage() {
   }, [alerts]);
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-6">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
@@ -458,7 +458,7 @@ export function AdminWarehousesPage() {
       </div>
 
       {/* Tabs */}
-      <div className="flex flex-wrap gap-1 rounded-2xl border border-slate-200 bg-white p-1.5 text-xs">
+      <div className="no-scrollbar flex gap-1 overflow-x-auto rounded-2xl border border-slate-200 bg-white p-1.5 text-xs">
         {[
           { id: 'hubs', label: 'Warehouses', icon: Warehouse },
           { id: 'stock', label: 'Stock Matrix', icon: Boxes },
@@ -474,7 +474,7 @@ export function AdminWarehousesPage() {
               key={t.id}
               type="button"
               onClick={() => setActiveTab(t.id)}
-              className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 font-semibold transition ${
+              className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 py-2 font-semibold transition ${
                 active
                   ? 'bg-slate-900 text-white shadow-sm'
                   : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
@@ -582,7 +582,7 @@ export function AdminWarehousesPage() {
       {activeTab === 'stock' && (
         <div className="space-y-4">
           <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200 bg-white p-3">
-            <div className="relative min-w-[200px] flex-1">
+            <div className="relative w-full sm:min-w-[200px] sm:flex-1">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
               <input
                 value={stockSearch}
@@ -591,10 +591,10 @@ export function AdminWarehousesPage() {
                 className="w-full rounded-xl border border-slate-200 py-2 pl-9 pr-3 text-xs outline-none focus:border-indigo-500"
               />
             </div>
-            <div className="w-52">
+            <div className="w-full sm:w-52">
               <CustomSelect value={stockWh} onChange={setStockWh} options={whOptions} />
             </div>
-            <div className="w-40">
+            <div className="w-full sm:w-40">
               <CustomSelect
                 value={stockFilter}
                 onChange={setStockFilter}
@@ -611,7 +611,7 @@ export function AdminWarehousesPage() {
 
           <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
+              <table className="w-full min-w-[680px] text-left text-xs">
                 <thead className="border-b border-slate-100 bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                   <tr>
                     <th className="px-5 py-3">Product / Variant</th>
@@ -691,8 +691,8 @@ export function AdminWarehousesPage() {
       {activeTab === 'restock' && (
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white p-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="relative w-52">
+            <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
+              <div className="relative col-span-2 sm:w-52">
                 <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
                 <input
                   value={restockSearch}
@@ -701,10 +701,10 @@ export function AdminWarehousesPage() {
                   className="w-full rounded-xl border border-slate-200 py-2 pl-9 pr-3 text-xs outline-none focus:border-indigo-500"
                 />
               </div>
-              <div className="w-44">
+              <div className="col-span-2 sm:w-44">
                 <CustomSelect value={restockWh} onChange={setRestockWh} options={whOptions} />
               </div>
-              <div className="w-32">
+              <div className="w-full sm:w-32">
                 <CustomSelect
                   value={velocityDays}
                   onChange={setVelocityDays}
@@ -716,7 +716,7 @@ export function AdminWarehousesPage() {
                   ]}
                 />
               </div>
-              <div className="w-36">
+              <div className="w-full sm:w-36">
                 <CustomSelect
                   value={coverageDays}
                   onChange={setCoverageDays}
@@ -728,7 +728,7 @@ export function AdminWarehousesPage() {
                   ]}
                 />
               </div>
-              <div className="w-32">
+              <div className="col-span-2 sm:w-32">
                 <CustomSelect
                   value={restockUrgency}
                   onChange={setRestockUrgency}
@@ -746,7 +746,7 @@ export function AdminWarehousesPage() {
               type="button"
               disabled={selectedRestockList.length === 0}
               onClick={() => setDraftPoModalOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-600 disabled:opacity-40"
+              className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-600 disabled:opacity-40 sm:w-auto"
             >
               <PackageCheck className="h-3.5 w-3.5" />
               Draft PO ({selectedRestockList.length})
@@ -774,7 +774,7 @@ export function AdminWarehousesPage() {
 
           <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
+              <table className="w-full min-w-[680px] text-left text-xs">
                 <thead className="border-b border-slate-100 bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                   <tr>
                     <th className="w-10 px-4 py-3">
@@ -926,7 +926,7 @@ export function AdminWarehousesPage() {
 
           <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
+              <table className="w-full min-w-[560px] text-left text-xs">
                 <thead className="border-b border-slate-100 bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                   <tr>
                     <th className="px-5 py-3">Transfer #</th>
@@ -1005,7 +1005,7 @@ export function AdminWarehousesPage() {
       {activeTab === 'movements' && (
         <div className="space-y-4">
           <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200 bg-white p-3">
-            <div className="relative min-w-[200px] flex-1">
+            <div className="relative w-full sm:min-w-[200px] sm:flex-1">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
               <input
                 value={movSearch}
@@ -1014,10 +1014,10 @@ export function AdminWarehousesPage() {
                 className="w-full rounded-xl border border-slate-200 py-2 pl-9 pr-3 text-xs outline-none focus:border-indigo-500"
               />
             </div>
-            <div className="w-48">
+            <div className="w-full sm:w-48">
               <CustomSelect value={movWh} onChange={setMovWh} options={whOptions} />
             </div>
-            <div className="w-44">
+            <div className="w-full sm:w-44">
               <CustomSelect
                 value={movType}
                 onChange={setMovType}
@@ -1037,7 +1037,7 @@ export function AdminWarehousesPage() {
 
           <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
+              <table className="w-full min-w-[680px] text-left text-xs">
                 <thead className="border-b border-slate-100 bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                   <tr>
                     <th className="px-4 py-3">Date</th>
@@ -1108,7 +1108,7 @@ export function AdminWarehousesPage() {
       {activeTab === 'alerts' && (
         <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
+            <table className="w-full min-w-[560px] text-left text-xs">
               <thead className="border-b border-slate-100 bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                 <tr>
                   <th className="px-5 py-3">Product</th>
@@ -1165,10 +1165,10 @@ export function AdminWarehousesPage() {
       {/* ─── MODAL: CREATE / EDIT WAREHOUSE ─── */}
       {whModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="fixed inset-0 bg-slate-900/45 backdrop-blur-xs" onClick={() => setWhModalOpen(false)} />
+          <div className="fixed inset-0 bg-slate-900/45" onClick={() => setWhModalOpen(false)} />
           <form
             onSubmit={handleSaveWh}
-            className="relative z-10 w-full max-w-lg space-y-4 rounded-2xl border border-slate-200 bg-white p-6 text-xs shadow-2xl"
+            className="relative z-10 max-h-[calc(100dvh-2rem)] w-full max-w-lg space-y-4 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 text-xs shadow-2xl sm:p-6"
           >
             <div className="flex items-center justify-between">
               <h3 className="text-base font-bold text-slate-900">
@@ -1287,10 +1287,10 @@ export function AdminWarehousesPage() {
       {/* ─── MODAL: QUICK STOCK ADJUST ─── */}
       {adjustTarget && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="fixed inset-0 bg-slate-900/45 backdrop-blur-xs" onClick={() => setAdjustTarget(null)} />
+          <div className="fixed inset-0 bg-slate-900/45" onClick={() => setAdjustTarget(null)} />
           <form
             onSubmit={handleSaveAdjust}
-            className="relative z-10 w-full max-w-md space-y-4 rounded-2xl border border-slate-200 bg-white p-6 text-xs shadow-2xl"
+            className="relative z-10 max-h-[calc(100dvh-2rem)] w-full max-w-md space-y-4 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 text-xs shadow-2xl sm:p-6"
           >
             <div className="flex items-center justify-between">
               <div>
@@ -1370,10 +1370,10 @@ export function AdminWarehousesPage() {
       {/* ─── MODAL: BULK DRAFT PO FROM RESTOCK ─── */}
       {draftPoModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="fixed inset-0 bg-slate-900/45 backdrop-blur-xs" onClick={() => setDraftPoModalOpen(false)} />
+          <div className="fixed inset-0 bg-slate-900/45" onClick={() => setDraftPoModalOpen(false)} />
           <form
             onSubmit={handleBulkDraftPo}
-            className="relative z-10 w-full max-w-md space-y-4 rounded-2xl border border-slate-200 bg-white p-6 text-xs shadow-2xl"
+            className="relative z-10 max-h-[calc(100dvh-2rem)] w-full max-w-md space-y-4 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 text-xs shadow-2xl sm:p-6"
           >
             <h3 className="text-base font-bold text-slate-900">
               Draft PO for {selectedRestockList.length} Selected Item(s)
@@ -1418,10 +1418,10 @@ export function AdminWarehousesPage() {
       {/* ─── MODAL: NEW TRANSFER ─── */}
       {transferModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="fixed inset-0 bg-slate-900/45 backdrop-blur-xs" onClick={() => setTransferModalOpen(false)} />
+          <div className="fixed inset-0 bg-slate-900/45" onClick={() => setTransferModalOpen(false)} />
           <form
             onSubmit={handleCreateTransfer}
-            className="relative z-10 w-full max-w-lg space-y-4 rounded-2xl border border-slate-200 bg-white p-6 text-xs shadow-2xl"
+            className="relative z-10 max-h-[calc(100dvh-2rem)] w-full max-w-lg space-y-4 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 text-xs shadow-2xl sm:p-6"
           >
             <h3 className="text-base font-bold text-slate-900">Create Stock Transfer</h3>
             <div className="grid gap-3 sm:grid-cols-2">

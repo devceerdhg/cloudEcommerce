@@ -430,7 +430,7 @@ export function AdminFinancePage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-6">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
@@ -483,7 +483,7 @@ export function AdminFinancePage() {
       </div>
 
       {/* Tabs */}
-      <div className="no-scrollbar flex gap-2 overflow-x-auto border-b border-slate-200 pb-2">
+      <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto border-b border-slate-200 px-4 pb-2 sm:mx-0 sm:px-0">
         {visibleTabs.map((t) => {
           const Icon = t.icon;
           const active = activeTab === t.id;
@@ -508,16 +508,16 @@ export function AdminFinancePage() {
         <div className="space-y-6">
           {/* Date Controls */}
           <div className="flex flex-wrap items-end justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4">
-            <div className="flex flex-wrap items-end gap-3">
-              <div className="w-44">
+            <div className="flex w-full flex-wrap items-end gap-3 sm:w-auto">
+              <div className="w-full sm:w-44">
                 <label className="mb-1 block text-[11px] font-semibold text-slate-600">From Date</label>
                 <CustomDatePicker value={pnlFrom} onChange={setPnlFrom} />
               </div>
-              <div className="w-44">
+              <div className="w-full sm:w-44">
                 <label className="mb-1 block text-[11px] font-semibold text-slate-600">To Date</label>
                 <CustomDatePicker value={pnlTo} onChange={setPnlTo} />
               </div>
-              <div className="w-44">
+              <div className="w-full sm:w-44">
                 <label className="mb-1 block text-[11px] font-semibold text-slate-600">Date Basis</label>
                 <CustomSelect
                   value={dateBasis}
@@ -528,7 +528,7 @@ export function AdminFinancePage() {
                   ]}
                 />
               </div>
-              <div className="flex gap-1.5">
+              <div className="flex flex-wrap gap-1.5">
                 {[
                   {
                     label: 'This Month',
@@ -573,7 +573,7 @@ export function AdminFinancePage() {
                 type="button"
                 onClick={handleExportPnl}
                 disabled={!pnl}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+                className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40 sm:w-auto"
               >
                 <Download className="h-3.5 w-3.5" /> Export P&amp;L CSV
               </button>
@@ -650,10 +650,10 @@ export function AdminFinancePage() {
           {/* Detailed P&L + Category Breakdown */}
           <div className="grid gap-6 lg:grid-cols-2">
             <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-              <div className="border-b border-slate-100 px-6 py-4">
+              <div className="border-b border-slate-100 px-4 py-4 sm:px-6">
                 <h2 className="text-sm font-bold text-slate-900">Income &amp; Expenditure Statement</h2>
               </div>
-              <div className="divide-y divide-slate-100 px-6 text-xs">
+              <div className="divide-y divide-slate-100 px-4 text-xs sm:px-6">
                 {[
                   { label: 'Delivered Order Sales', val: pnl?.revenue?.deliveredRevenue || 0, cls: 'font-semibold text-slate-900' },
                   ...(pnl?.revenue?.rmaRefundTotal > 0
@@ -663,7 +663,7 @@ export function AdminFinancePage() {
                   ...(pnl?.costs?.damageWriteOffLoss > 0
                     ? [{ label: '(-) Damaged Inventory Write-off', val: -pnl.costs.damageWriteOffLoss, cls: 'text-rose-600' }]
                     : []),
-                  { label: '= Gross Profit', val: pnl?.profit?.grossProfit || 0, cls: 'font-bold text-indigo-700 bg-indigo-50/40 -mx-6 px-6' },
+                  { label: '= Gross Profit', val: pnl?.profit?.grossProfit || 0, cls: 'font-bold text-indigo-700 bg-indigo-50/40 -mx-4 px-4 sm:-mx-6 sm:px-6' },
                   { label: '(+) Other Operating Income', val: pnl?.revenue?.otherIncome || 0, cls: 'text-emerald-700' },
                   { label: '(-) Courier Delivery & COD Fees', val: -((pnl?.costs?.courierDeliveryFees || 0) + (pnl?.costs?.courierCodFees || 0)), cls: 'text-rose-600' },
                   ...(pnl?.costs?.courierReturnLoss > 0
@@ -677,28 +677,28 @@ export function AdminFinancePage() {
                   {
                     label: '= Net Profit / (Loss)',
                     val: pnl?.profit?.netProfit || 0,
-                    cls: `font-bold text-sm -mx-6 px-6 ${
+                    cls: `font-bold text-sm -mx-4 px-4 sm:-mx-6 sm:px-6 ${
                       (pnl?.profit?.netProfit || 0) >= 0
                         ? 'bg-emerald-50 text-emerald-700'
                         : 'bg-rose-50 text-rose-700'
                     }`,
                   },
                 ].map((row) => (
-                  <div key={row.label} className={`flex items-center justify-between py-3 ${row.cls}`}>
+                  <div key={row.label} className={`flex items-center justify-between gap-3 py-3 ${row.cls}`}>
                     <span>{row.label}</span>
-                    <span className="tabular-nums">{formatPrice(row.val)}</span>
+                    <span className="shrink-0 whitespace-nowrap tabular-nums">{formatPrice(row.val)}</span>
                   </div>
                 ))}
               </div>
               {((pnl?.costs?.excludedNonPnlExpense || 0) > 0 || (pnl?.costs?.excludedNonPnlIncome || 0) > 0) && (
-                <div className="border-t border-sky-100 bg-sky-50/70 px-6 py-2.5 text-[11px] text-sky-900">
+                <div className="border-t border-sky-100 bg-sky-50/70 px-4 py-2.5 text-[11px] text-sky-900 sm:px-6">
                   <strong>Double-Count Guard Active:</strong> Excluded Non-P&amp;L cashflows — Purchases/Payables/Advances:{' '}
                   <strong>{formatPrice(pnl?.costs?.excludedNonPnlExpense || 0)}</strong> · Capital/Settlement Deposits:{' '}
                   <strong>{formatPrice(pnl?.costs?.excludedNonPnlIncome || 0)}</strong>.
                 </div>
               )}
               {pnl?.costs?.itemsMissingCost > 0 && (
-                <div className="border-t border-amber-100 bg-amber-50/70 px-6 py-2.5 text-[11px] text-amber-800">
+                <div className="border-t border-amber-100 bg-amber-50/70 px-4 py-2.5 text-[11px] text-amber-800 sm:px-6">
                   Note: {pnl.costs.itemsMissingCost} sold item(s) had no Cost Price (<code>costPrice</code>) set, so their COGS counted as ৳0.
                 </div>
               )}
@@ -774,10 +774,10 @@ export function AdminFinancePage() {
 
           <div className="grid gap-6 lg:grid-cols-2">
             <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-              <div className="border-b border-slate-100 px-6 py-4">
+              <div className="border-b border-slate-100 px-4 py-4 sm:px-6">
                 <h2 className="text-sm font-bold text-slate-900">Assets &amp; Receivables</h2>
               </div>
-              <div className="divide-y divide-slate-100 px-6 text-xs">
+              <div className="divide-y divide-slate-100 px-4 text-xs sm:px-6">
                 {[
                   { label: 'Cash, Bank & MFS Balances', val: position?.assets?.cashAndBank || 0 },
                   { label: 'Inventory Asset Value (at WAC Cost)', val: position?.assets?.inventoryValue || 0 },
@@ -790,20 +790,20 @@ export function AdminFinancePage() {
                 ].map((r) => (
                   <div
                     key={r.label}
-                    className={`flex items-center justify-between py-3 ${r.bold ? 'bg-emerald-50/50 -mx-6 px-6 font-bold text-emerald-800' : 'text-slate-700'}`}
+                    className={`flex items-center justify-between gap-3 py-3 ${r.bold ? 'bg-emerald-50/50 -mx-4 px-4 font-bold text-emerald-800 sm:-mx-6 sm:px-6' : 'text-slate-700'}`}
                   >
                     <span>{r.label}</span>
-                    <span className="tabular-nums">{formatPrice(r.val)}</span>
+                    <span className="shrink-0 whitespace-nowrap tabular-nums">{formatPrice(r.val)}</span>
                   </div>
                 ))}
               </div>
             </div>
 
             <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-              <div className="border-b border-slate-100 px-6 py-4">
+              <div className="border-b border-slate-100 px-4 py-4 sm:px-6">
                 <h2 className="text-sm font-bold text-slate-900">Liabilities &amp; Payables</h2>
               </div>
-              <div className="divide-y divide-slate-100 px-6 text-xs">
+              <div className="divide-y divide-slate-100 px-4 text-xs sm:px-6">
                 {[
                   { label: 'Supplier PO Payables (Current Due)', val: position?.liabilities?.supplierPayables || 0 },
                   { label: 'Other Unpaid Bills (Utility / Vendor)', val: position?.liabilities?.otherBillsPayable || 0 },
@@ -813,10 +813,10 @@ export function AdminFinancePage() {
                 ].map((r) => (
                   <div
                     key={r.label}
-                    className={`flex items-center justify-between py-3 ${r.bold ? 'bg-rose-50/50 -mx-6 px-6 font-bold text-rose-800' : 'text-slate-700'}`}
+                    className={`flex items-center justify-between gap-3 py-3 ${r.bold ? 'bg-rose-50/50 -mx-4 px-4 font-bold text-rose-800 sm:-mx-6 sm:px-6' : 'text-slate-700'}`}
                   >
                     <span>{r.label}</span>
-                    <span className="tabular-nums">{formatPrice(r.val)}</span>
+                    <span className="shrink-0 whitespace-nowrap tabular-nums">{formatPrice(r.val)}</span>
                   </div>
                 ))}
               </div>
@@ -849,8 +849,8 @@ export function AdminFinancePage() {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3.5">
-            <div className="relative min-w-[200px] flex-1">
+          <div className="grid grid-cols-2 gap-2.5 rounded-2xl border border-slate-200 bg-white p-3.5 sm:flex sm:flex-wrap sm:items-center sm:gap-3">
+            <div className="relative col-span-2 sm:min-w-[200px] sm:flex-1">
               <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
               <input
                 value={expSearch}
@@ -859,7 +859,7 @@ export function AdminFinancePage() {
                 className="min-h-[38px] w-full rounded-xl border border-slate-200 bg-slate-50 pr-3 pl-9 text-xs outline-none focus:border-indigo-500 focus:bg-white"
               />
             </div>
-            <div className="w-40">
+            <div className="w-full sm:w-40">
               <CustomSelect
                 value={expType}
                 onChange={setExpType}
@@ -870,7 +870,7 @@ export function AdminFinancePage() {
                 ]}
               />
             </div>
-            <div className="w-40">
+            <div className="w-full sm:w-40">
               <CustomSelect
                 value={expStatus}
                 onChange={setExpStatus}
@@ -1150,7 +1150,7 @@ export function AdminFinancePage() {
       {activeTab === 'cashbook' && (
         <div className="space-y-4">
           <div className="flex flex-wrap gap-3 rounded-2xl border border-slate-200 bg-white p-3.5">
-            <div className="w-56">
+            <div className="w-full sm:w-56">
               <CustomSelect
                 value={txAccount}
                 onChange={setTxAccount}
@@ -1160,7 +1160,7 @@ export function AdminFinancePage() {
                 ]}
               />
             </div>
-            <div className="w-44">
+            <div className="w-full sm:w-44">
               <CustomSelect
                 value={txType}
                 onChange={setTxType}
@@ -1425,12 +1425,12 @@ export function AdminFinancePage() {
       {entryModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-3">
           <div
-            className="animate-backdrop-in fixed inset-0 bg-slate-900/50 backdrop-blur-[2px]"
+            className="animate-backdrop-in fixed inset-0 bg-slate-900/50"
             onClick={() => setEntryModalOpen(false)}
           />
           <form
             onSubmit={handleCreateEntry}
-            className="animate-modal-pop relative max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl"
+            className="animate-modal-pop relative max-h-[calc(100dvh-1.5rem)] w-full max-w-lg overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl"
           >
             <div className="mb-4 flex items-center justify-between">
               <h3 className="text-base font-bold text-slate-900">
@@ -1582,12 +1582,12 @@ export function AdminFinancePage() {
       {accountModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-3">
           <div
-            className="animate-backdrop-in fixed inset-0 bg-slate-900/50 backdrop-blur-[2px]"
+            className="animate-backdrop-in fixed inset-0 bg-slate-900/50"
             onClick={() => setAccountModalOpen(false)}
           />
           <form
             onSubmit={handleCreateAccount}
-            className="animate-modal-pop relative max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl"
+            className="animate-modal-pop relative max-h-[calc(100dvh-1.5rem)] w-full max-w-md overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl"
           >
             <div className="mb-4 flex items-center justify-between">
               <h3 className="text-base font-bold text-slate-900">New Cash / Bank / MFS Account</h3>
@@ -1674,12 +1674,12 @@ export function AdminFinancePage() {
       {transferModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-3">
           <div
-            className="animate-backdrop-in fixed inset-0 bg-slate-900/50 backdrop-blur-[2px]"
+            className="animate-backdrop-in fixed inset-0 bg-slate-900/50"
             onClick={() => setTransferModalOpen(false)}
           />
           <form
             onSubmit={handleTransfer}
-            className="animate-modal-pop relative max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl"
+            className="animate-modal-pop relative max-h-[calc(100dvh-1.5rem)] w-full max-w-md overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl"
           >
             <div className="mb-4 flex items-center justify-between">
               <h3 className="text-base font-bold text-slate-900">Transfer Between Accounts</h3>

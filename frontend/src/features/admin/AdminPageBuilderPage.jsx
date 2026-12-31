@@ -475,6 +475,7 @@ export function AdminPageBuilderPage({ mode = 'PAGE' }) {
     });
     setSelection({ kind: 'WIDGET', id: w.id });
     setInspectorTab('CONTENT');
+    setMobilePanel(null);
   };
 
   const handleDropWidget = (payload, toSecId, toColId, insertIndex) => {
@@ -652,7 +653,7 @@ export function AdminPageBuilderPage({ mode = 'PAGE' }) {
 
   if (isLoading) {
     return (
-      <div className="flex h-screen items-center justify-center bg-[#F8F9FB] text-sm text-slate-500">
+      <div className="flex h-[100dvh] items-center justify-center bg-[#F8F9FB] text-sm text-slate-500">
         Loading Visual Builder Studio...
       </div>
     );
@@ -660,7 +661,7 @@ export function AdminPageBuilderPage({ mode = 'PAGE' }) {
 
   if (!serverPage || !meta || !builderData) {
     return (
-      <div className="flex h-screen flex-col items-center justify-center bg-[#F8F9FB] p-6 text-center">
+      <div className="flex h-[100dvh] flex-col items-center justify-center bg-[#F8F9FB] p-6 text-center">
         <h1 className="text-lg font-bold text-slate-900">Page not found</h1>
         <p className="mt-1 text-xs text-slate-500">Return to Website Pages to select or create a page.</p>
         <Link
@@ -677,7 +678,7 @@ export function AdminPageBuilderPage({ mode = 'PAGE' }) {
     previewMode === 'mobile' ? '390px' : previewMode === 'tablet' ? '768px' : '100%';
 
   return (
-    <div className="flex h-screen w-full flex-col overflow-hidden bg-[#EFECE9]">
+    <div className="flex h-[100dvh] w-full flex-col overflow-hidden bg-[#EFECE9]">
       {/* TOP BAR */}
       <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-slate-200 bg-white px-3 sm:px-4">
         <div className="flex min-w-0 items-center gap-2.5">
@@ -926,9 +927,10 @@ export function AdminPageBuilderPage({ mode = 'PAGE' }) {
             type="button"
             disabled={saving}
             onClick={() => handleSave('DRAFT')}
-            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-50 disabled:opacity-50"
+            title="Save Draft"
+            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-50 disabled:opacity-50 sm:px-3"
           >
-            <Save className="h-3.5 w-3.5" /> Draft
+            <Save className="h-3.5 w-3.5" /> <span className="hidden sm:inline">Draft</span>
           </button>
           <button
             type="button"
@@ -1021,7 +1023,7 @@ export function AdminPageBuilderPage({ mode = 'PAGE' }) {
       )}
 
       {/* Mobile drawer toggle strip */}
-      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold xl:hidden">
+      <div className="flex shrink-0 items-center justify-between gap-1.5 border-b border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold xl:hidden">
         <button
           type="button"
           onClick={() => setMobilePanel((p) => (p === 'left' ? null : 'left'))}
@@ -1033,10 +1035,52 @@ export function AdminPageBuilderPage({ mode = 'PAGE' }) {
         >
           <LayoutGrid className="h-3.5 w-3.5" /> Widgets
         </button>
+
+        {/* Mobile/Tablet Quick Actions: Undo, Redo, Page Settings, Templates */}
+        <div className="flex items-center gap-1 md:hidden">
+          <button
+            type="button"
+            onClick={handleUndo}
+            disabled={!historyPast.length}
+            title="Undo"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 disabled:opacity-30"
+          >
+            <Undo2 className="h-3.5 w-3.5" />
+          </button>
+          <button
+            type="button"
+            onClick={handleRedo}
+            disabled={!historyFuture.length}
+            title="Redo"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 disabled:opacity-30"
+          >
+            <Redo2 className="h-3.5 w-3.5" />
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setSelection(null);
+              setMobilePanel('right');
+            }}
+            title={isFunnelMode ? 'Funnel Settings' : 'Page Settings'}
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100"
+          >
+            <Settings className="h-3.5 w-3.5" />
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowTemplatesModal(true)}
+            title="Templates"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100"
+          >
+            <LayoutTemplate className="h-3.5 w-3.5" />
+          </button>
+        </div>
+
         <button
           type="button"
           onClick={() => setMobilePanel((p) => (p === 'right' ? null : 'right'))}
-          className={`ml-auto inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 ${
+          className={`ml-auto inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 md:ml-auto ${
             mobilePanel === 'right'
               ? 'border-[#B76E79] bg-[#F9EEF1] text-[#1F171A]'
               : 'border-slate-200 bg-slate-50 text-slate-700'
@@ -1064,28 +1108,38 @@ export function AdminPageBuilderPage({ mode = 'PAGE' }) {
                 : 'hidden'
           } shrink-0 flex-col border-r border-slate-200 bg-white`}
         >
-          <div className="grid grid-cols-2 border-b border-slate-200 text-xs font-semibold">
+          <div className="flex items-center border-b border-slate-200 text-xs font-semibold">
+            <div className="grid flex-1 grid-cols-2">
+              <button
+                type="button"
+                onClick={() => setLeftTab('WIDGETS')}
+                className={`flex items-center justify-center gap-1.5 py-2.5 ${
+                  leftTab === 'WIDGETS'
+                    ? 'border-b-2 border-[#B76E79] text-[#1F171A]'
+                    : 'text-slate-500 hover:text-slate-800'
+                }`}
+              >
+                <LayoutGrid className="h-3.5 w-3.5" /> Widgets
+              </button>
+              <button
+                type="button"
+                onClick={() => setLeftTab('NAVIGATOR')}
+                className={`flex items-center justify-center gap-1.5 py-2.5 ${
+                  leftTab === 'NAVIGATOR'
+                    ? 'border-b-2 border-[#B76E79] text-[#1F171A]'
+                    : 'text-slate-500 hover:text-slate-800'
+                }`}
+              >
+                <Layers className="h-3.5 w-3.5" /> Navigator
+              </button>
+            </div>
             <button
               type="button"
-              onClick={() => setLeftTab('WIDGETS')}
-              className={`flex items-center justify-center gap-1.5 py-2.5 ${
-                leftTab === 'WIDGETS'
-                  ? 'border-b-2 border-[#B76E79] text-[#1F171A]'
-                  : 'text-slate-500 hover:text-slate-800'
-              }`}
+              onClick={() => setMobilePanel(null)}
+              title="Close Widgets drawer"
+              className="mr-1.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900 xl:hidden"
             >
-              <LayoutGrid className="h-3.5 w-3.5" /> Widgets
-            </button>
-            <button
-              type="button"
-              onClick={() => setLeftTab('NAVIGATOR')}
-              className={`flex items-center justify-center gap-1.5 py-2.5 ${
-                leftTab === 'NAVIGATOR'
-                  ? 'border-b-2 border-[#B76E79] text-[#1F171A]'
-                  : 'text-slate-500 hover:text-slate-800'
-              }`}
-            >
-              <Layers className="h-3.5 w-3.5" /> Navigator
+              <X className="h-4 w-4" />
             </button>
           </div>
 
@@ -1232,7 +1286,7 @@ export function AdminPageBuilderPage({ mode = 'PAGE' }) {
             type="button"
             onClick={() => setLeftOpen((v) => !v)}
             title={leftOpen ? 'Hide Widgets Panel' : 'Open Widgets Panel'}
-            className="fixed left-0 top-1/2 z-30 hidden h-12 w-5 -translate-y-1/2 items-center justify-center rounded-r-lg border border-l-0 border-slate-300 bg-white/95 text-slate-500 shadow-md backdrop-blur-sm transition hover:w-6 hover:bg-slate-900 hover:text-white lg:flex"
+            className="fixed left-0 top-1/2 z-30 hidden h-12 w-5 -translate-y-1/2 items-center justify-center rounded-r-lg border border-l-0 border-slate-300 bg-white text-slate-500 shadow-md transition hover:w-6 hover:bg-slate-900 hover:text-white lg:flex"
             style={leftOpen ? { left: '15rem' } : { left: '0' }}
           >
             {leftOpen ? <PanelLeftClose className="h-3.5 w-3.5" /> : <PanelLeftOpen className="h-3.5 w-3.5" />}
@@ -1241,7 +1295,7 @@ export function AdminPageBuilderPage({ mode = 'PAGE' }) {
             type="button"
             onClick={() => setRightOpen((v) => !v)}
             title={rightOpen ? 'Hide Inspector Panel' : 'Open Inspector Panel'}
-            className="fixed right-0 top-1/2 z-30 hidden h-12 w-5 -translate-y-1/2 items-center justify-center rounded-l-lg border border-r-0 border-slate-300 bg-white/95 text-slate-500 shadow-md backdrop-blur-sm transition hover:w-6 hover:bg-slate-900 hover:text-white xl:flex"
+            className="fixed right-0 top-1/2 z-30 hidden h-12 w-5 -translate-y-1/2 items-center justify-center rounded-l-lg border border-r-0 border-slate-300 bg-white text-slate-500 shadow-md transition hover:w-6 hover:bg-slate-900 hover:text-white xl:flex"
             style={rightOpen ? { right: '18rem' } : { right: '0' }}
           >
             {rightOpen ? <PanelRightClose className="h-3.5 w-3.5" /> : <PanelRightOpen className="h-3.5 w-3.5" />}
@@ -1361,19 +1415,29 @@ export function AdminPageBuilderPage({ mode = 'PAGE' }) {
                 : 'hidden'
           } shrink-0 flex-col border-l border-slate-200 bg-white`}
         >
-          <div className="border-b border-slate-200 px-3.5 py-2.5">
-            <p className="text-[10px] font-bold uppercase tracking-wider text-[#C25972]">
-              {selected ? `${selected.kind} Inspector` : isFunnelMode ? 'Funnel Settings' : 'Page Settings'}
-            </p>
-            <p className="truncate text-xs font-bold text-slate-900">
-              {selected?.kind === 'WIDGET'
-                ? selected.widget.widgetType
-                : selected?.kind === 'SECTION'
-                ? 'Section Container'
-                : selected?.kind === 'COLUMN'
-                ? 'Column'
-                : meta.title}
-            </p>
+          <div className="flex items-center justify-between gap-2 border-b border-slate-200 px-3.5 py-2.5">
+            <div className="min-w-0 flex-1">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-[#C25972]">
+                {selected ? `${selected.kind} Inspector` : isFunnelMode ? 'Funnel Settings' : 'Page Settings'}
+              </p>
+              <p className="truncate text-xs font-bold text-slate-900">
+                {selected?.kind === 'WIDGET'
+                  ? selected.widget.widgetType
+                  : selected?.kind === 'SECTION'
+                  ? 'Section Container'
+                  : selected?.kind === 'COLUMN'
+                  ? 'Column'
+                  : meta.title}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setMobilePanel(null)}
+              title="Close Inspector drawer"
+              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900 xl:hidden"
+            >
+              <X className="h-4 w-4" />
+            </button>
           </div>
 
           {!selected ? (
@@ -1850,7 +1914,7 @@ export function AdminPageBuilderPage({ mode = 'PAGE' }) {
       {exitPromptAction && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div
-            className="fixed inset-0 bg-[#1F171A]/55 backdrop-blur-[2px]"
+            className="fixed inset-0 bg-[#1F171A]/55"
             onClick={() => setExitPromptAction(null)}
           />
           <div className="relative w-full max-w-md overflow-hidden rounded-3xl border border-[#EAE2E4] bg-[#FAF7F5] shadow-2xl">

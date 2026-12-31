@@ -68,7 +68,7 @@ export function ReviewShowcaseCustomizerSection({ cfg = {}, onUpdate, defaultOpe
                     key={opt.id}
                     type="button"
                     onClick={() => onUpdate({ reviewShowcaseStyle: opt.id })}
-                    className={`flex flex-col items-center gap-1 rounded-lg border px-1.5 py-2 text-center transition ${
+                    className={`flex min-w-0 flex-col items-center gap-1 rounded-lg border px-1 py-2 text-center transition sm:px-1.5 ${
                       active
                         ? 'border-slate-900 bg-slate-900 text-white shadow-xs'
                         : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50'
@@ -147,22 +147,22 @@ export function ReviewShowcaseCustomizerSection({ cfg = {}, onUpdate, defaultOpe
                 Align Center
               </button>
             </div>
-            <label className="flex cursor-pointer items-center justify-between pt-1 text-[11px] font-semibold text-slate-700">
+            <label className="flex min-h-[36px] cursor-pointer items-center justify-between py-1.5 text-[11px] font-semibold text-slate-700">
               <span>Show Eyebrow Icon</span>
               <input
                 type="checkbox"
                 checked={cfg.reviewShowcaseShowIcon !== false}
                 onChange={(e) => onUpdate({ reviewShowcaseShowIcon: e.target.checked })}
-                className="h-3.5 w-3.5 accent-indigo-600"
+                className="h-4 w-4 accent-indigo-600"
               />
             </label>
-            <label className="flex cursor-pointer items-center justify-between text-[11px] font-semibold text-slate-700">
+            <label className="flex min-h-[36px] cursor-pointer items-center justify-between py-1.5 text-[11px] font-semibold text-slate-700">
               <span>Show Name &amp; Caption Below Image</span>
               <input
                 type="checkbox"
                 checked={cfg.reviewShowcaseShowCaption !== false}
                 onChange={(e) => onUpdate({ reviewShowcaseShowCaption: e.target.checked })}
-                className="h-3.5 w-3.5 accent-indigo-600"
+                className="h-4 w-4 accent-indigo-600"
               />
             </label>
           </div>
@@ -321,22 +321,22 @@ export function ReviewShowcaseCustomizerSection({ cfg = {}, onUpdate, defaultOpe
               <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
                 Slider Controls
               </p>
-              <label className="flex cursor-pointer items-center justify-between text-[11px] font-semibold text-slate-700">
+              <label className="flex min-h-[36px] cursor-pointer items-center justify-between py-1.5 text-[11px] font-semibold text-slate-700">
                 <span>Infinite Loop (Seamless Repeat)</span>
                 <input
                   type="checkbox"
                   checked={infinite}
                   onChange={(e) => onUpdate({ reviewShowcaseInfinite: e.target.checked })}
-                  className="h-3.5 w-3.5 accent-indigo-600"
+                  className="h-4 w-4 accent-indigo-600"
                 />
               </label>
-              <label className="flex cursor-pointer items-center justify-between text-[11px] font-semibold text-slate-700">
+              <label className="flex min-h-[36px] cursor-pointer items-center justify-between py-1.5 text-[11px] font-semibold text-slate-700">
                 <span>Auto Slide</span>
                 <input
                   type="checkbox"
                   checked={autoplay}
                   onChange={(e) => onUpdate({ reviewShowcaseAutoplay: e.target.checked })}
-                  className="h-3.5 w-3.5 accent-indigo-600"
+                  className="h-4 w-4 accent-indigo-600"
                 />
               </label>
               {autoplay && (
@@ -356,22 +356,22 @@ export function ReviewShowcaseCustomizerSection({ cfg = {}, onUpdate, defaultOpe
                   />
                 </div>
               )}
-              <label className="flex cursor-pointer items-center justify-between text-[11px] font-semibold text-slate-700">
+              <label className="flex min-h-[36px] cursor-pointer items-center justify-between py-1.5 text-[11px] font-semibold text-slate-700">
                 <span>Show Prev / Next Arrows</span>
                 <input
                   type="checkbox"
                   checked={cfg.reviewShowcaseShowArrows !== false}
                   onChange={(e) => onUpdate({ reviewShowcaseShowArrows: e.target.checked })}
-                  className="h-3.5 w-3.5 accent-indigo-600"
+                  className="h-4 w-4 accent-indigo-600"
                 />
               </label>
-              <label className="flex cursor-pointer items-center justify-between text-[11px] font-semibold text-slate-700">
+              <label className="flex min-h-[36px] cursor-pointer items-center justify-between py-1.5 text-[11px] font-semibold text-slate-700">
                 <span>Show Pagination Dots</span>
                 <input
                   type="checkbox"
                   checked={Boolean(cfg.reviewShowcaseShowDots)}
                   onChange={(e) => onUpdate({ reviewShowcaseShowDots: e.target.checked })}
-                  className="h-3.5 w-3.5 accent-indigo-600"
+                  className="h-4 w-4 accent-indigo-600"
                 />
               </label>
             </div>

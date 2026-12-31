@@ -671,7 +671,7 @@ export function AdminProductsPage() {
 
       {/* Bulk Action Bar */}
       {canBulkAny && selectedIds.length > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-indigo-200 bg-indigo-50 p-3.5">
+        <div className="sticky top-16 z-20 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-indigo-200 bg-indigo-50 p-3.5 shadow-sm">
           <div className="flex items-center gap-2 text-xs font-bold text-indigo-950">
             <span>{selectedIds.length} product(s) selected</span>
             <button
@@ -727,7 +727,7 @@ export function AdminProductsPage() {
               </>
             )}
             {canEditContent && (
-              <div className="flex items-center gap-1.5">
+              <div className="flex w-full items-center gap-1.5 sm:w-auto">
                 <CategoryTreePicker
                   categories={categories}
                   value={bulkCategoryId}
@@ -736,13 +736,13 @@ export function AdminProductsPage() {
                   allowNoneOption
                   noneLabel="Move category..."
                   placeholder="Move category..."
-                  className="min-w-[180px]"
+                  className="min-w-0 flex-1 sm:min-w-[180px]"
                 />
                 <button
                   type="button"
                   disabled={bulkBusy || !bulkCategoryId}
                   onClick={() => handleBulkAction('set_category')}
-                  className="min-h-[36px] rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-40"
+                  className="min-h-[36px] shrink-0 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-40"
                 >
                   Move
                 </button>
@@ -842,7 +842,7 @@ export function AdminProductsPage() {
                           type="button"
                           onClick={() => toggleSelect(prod._id)}
                           aria-label={`Select ${prod.title}`}
-                          className="absolute left-2 top-2 flex h-7 w-7 items-center justify-center rounded-lg bg-white/90 shadow-sm backdrop-blur-sm transition hover:bg-white"
+                          className="absolute left-2 top-2 flex h-9 w-9 items-center justify-center rounded-lg bg-white/95 shadow-sm transition hover:bg-white"
                         >
                           {isSelected ? (
                             <CheckSquare className="h-4 w-4 text-indigo-600" />
@@ -856,22 +856,22 @@ export function AdminProductsPage() {
                         type="button"
                         disabled={!canPublishToggle}
                         onClick={() => canPublishToggle && handleQuickToggle(prod, 'isActive')}
-                        className={`absolute right-2 top-2 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase shadow-sm backdrop-blur-sm transition disabled:cursor-default ${
+                        className={`absolute right-2 top-2 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase shadow-sm transition disabled:cursor-default ${
                           prod.isActive
-                            ? 'bg-emerald-600/90 text-white hover:bg-emerald-700'
-                            : 'bg-slate-900/75 text-white hover:bg-slate-900'
+                            ? 'bg-emerald-600 text-white hover:bg-emerald-700'
+                            : 'bg-slate-900/85 text-white hover:bg-slate-900'
                         }`}
                       >
                         {prod.isActive ? 'Active' : 'Draft'}
                       </button>
 
                       <span
-                        className={`absolute bottom-2 left-2 rounded-full px-2 py-0.5 text-[10px] font-bold shadow-sm backdrop-blur-sm ${
+                        className={`absolute bottom-2 left-2 rounded-full px-2 py-0.5 text-[10px] font-bold shadow-sm ${
                           prod.totalStock <= 0
-                            ? 'bg-rose-600/90 text-white'
+                            ? 'bg-rose-600 text-white'
                             : prod.totalStock <= 8
-                              ? 'bg-amber-500/95 text-white'
-                              : 'bg-white/90 text-slate-700'
+                              ? 'bg-amber-500 text-white'
+                              : 'bg-white/95 text-slate-700'
                         }`}
                       >
                         {prod.totalStock <= 0 ? 'Out' : `${prod.totalStock} stock`}
@@ -907,14 +907,14 @@ export function AdminProductsPage() {
                       </div>
 
                       {/* Compact Action Row */}
-                      <div className="mt-auto flex items-center justify-between gap-1 border-t border-slate-100 pt-2.5">
+                      <div className="mt-auto flex flex-wrap items-center justify-between gap-1 border-t border-slate-100 pt-2.5">
                         <button
                           type="button"
                           disabled={!canPublishToggle}
                           onClick={() => canPublishToggle && handleQuickToggle(prod, 'isFeatured')}
                           title={prod.isFeatured ? 'Unfeature' : 'Mark Featured'}
                           aria-label={prod.isFeatured ? 'Unfeature' : 'Mark Featured'}
-                          className={`flex h-7 w-7 items-center justify-center rounded-lg transition disabled:cursor-default sm:h-8 sm:w-8 ${
+                          className={`flex h-9 w-9 min-h-[36px] items-center justify-center rounded-lg transition disabled:cursor-default ${
                             prod.isFeatured
                               ? 'bg-amber-50 text-amber-500'
                               : 'text-slate-400 hover:bg-slate-100 hover:text-amber-500'
@@ -925,11 +925,11 @@ export function AdminProductsPage() {
                           />
                         </button>
 
-                        <div className="flex items-center gap-0.5 sm:gap-1">
+                        <div className="flex items-center gap-1">
                           <Link
                             to={`/product/${prod.slug}`}
                             target="_blank"
-                            className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 sm:h-8 sm:w-8"
+                            className="flex h-9 w-9 min-h-[36px] items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-900"
                             title="View live product"
                           >
                             <ExternalLink className="h-3.5 w-3.5" />
@@ -938,7 +938,7 @@ export function AdminProductsPage() {
                             <button
                               type="button"
                               onClick={() => handleDuplicate(prod)}
-                              className="hidden h-7 w-7 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 sm:flex sm:h-8 sm:w-8"
+                              className="flex h-9 w-9 min-h-[36px] items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-900"
                               title="Duplicate as draft"
                             >
                               <Copy className="h-3.5 w-3.5" />
@@ -948,7 +948,7 @@ export function AdminProductsPage() {
                             <button
                               type="button"
                               onClick={() => openEdit(prod)}
-                              className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 sm:h-8 sm:w-8"
+                              className="flex h-9 w-9 min-h-[36px] items-center justify-center rounded-lg text-slate-600 transition hover:bg-slate-100 hover:text-slate-900"
                               title="Edit product"
                             >
                               <Pencil className="h-3.5 w-3.5" />
@@ -958,7 +958,7 @@ export function AdminProductsPage() {
                             <button
                               type="button"
                               onClick={() => handleDelete(prod)}
-                              className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-500 transition hover:bg-rose-50 hover:text-rose-600 sm:h-8 sm:w-8"
+                              className="flex h-9 w-9 min-h-[36px] items-center justify-center rounded-lg text-slate-500 transition hover:bg-rose-50 hover:text-rose-600"
                               title="Delete product"
                             >
                               <Trash2 className="h-3.5 w-3.5" />
@@ -1017,7 +1017,7 @@ export function AdminProductsPage() {
                   <button
                     type="button"
                     onClick={() => toggleSelect(prod._id)}
-                    className="mt-1 shrink-0"
+                    className="-m-1.5 mt-0 shrink-0 p-1.5"
                     aria-label={`Select ${prod.title}`}
                   >
                     {isSelected ? (
@@ -1065,8 +1065,8 @@ export function AdminProductsPage() {
                 </div>
 
                 {/* Quick Toggles & Actions */}
-                <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
-                  <div className="flex items-center gap-2">
+                <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2.5 border-t border-slate-100 pt-3">
+                  <div className="flex w-full items-center justify-between gap-2 sm:w-auto sm:justify-start">
                     <button
                       type="button"
                       disabled={!canPublishToggle}
@@ -1096,7 +1096,7 @@ export function AdminProductsPage() {
                     </button>
                   </div>
 
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex w-full items-center justify-between gap-1.5 sm:w-auto sm:justify-end">
                     <Link
                       to={`/product/${prod.slug}`}
                       target="_blank"

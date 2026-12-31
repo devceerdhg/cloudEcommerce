@@ -42,7 +42,7 @@ export function AdminReviewsPage() {
   };
 
   return (
-    <div className="space-y-5">
+    <div className="min-w-0 space-y-5">
       <div>
         <h1 className="text-xl font-semibold tracking-tight text-slate-900">Reviews Moderation</h1>
         <p className="text-xs text-slate-500">Monitor customer ratings and moderate product feedback</p>
@@ -56,17 +56,17 @@ export function AdminReviewsPage() {
         ) : (
           <div className="divide-y divide-slate-100">
             {pagedReviews.map((rev) => (
-              <div key={rev._id} className="flex items-start justify-between gap-4 p-5 text-xs">
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2">
+              <div key={rev._id} className="flex items-start justify-between gap-3 p-4 text-xs sm:gap-4 sm:p-5">
+                <div className="min-w-0 flex-1 space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
                     <span className="font-semibold text-slate-900">{rev.product?.title || 'Product'}</span>
                     <span className="inline-flex items-center gap-0.5 rounded bg-slate-100 px-1.5 py-0.5 font-semibold text-slate-800">
                       {rev.rating} <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
                     </span>
                   </div>
-                  {rev.title && <p className="font-medium text-slate-800">{rev.title}</p>}
-                  <p className="text-slate-600">{rev.comment}</p>
-                  <p className="text-[11px] text-slate-400">
+                  {rev.title && <p className="break-words font-medium text-slate-800">{rev.title}</p>}
+                  <p className="break-words text-slate-600">{rev.comment}</p>
+                  <p className="break-words text-[11px] text-slate-400">
                     By {rev.user?.name} ({rev.user?.email}) · {new Date(rev.createdAt).toLocaleDateString()}
                   </p>
                 </div>
@@ -75,7 +75,8 @@ export function AdminReviewsPage() {
                   <button
                     type="button"
                     onClick={() => handleDelete(rev._id)}
-                    className="rounded-md p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                    aria-label="Delete review"
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-slate-400 hover:bg-rose-50 hover:text-rose-600"
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>

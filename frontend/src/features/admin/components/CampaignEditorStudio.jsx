@@ -139,6 +139,7 @@ export function CampaignEditorStudio({
 
   const [activeTab, setActiveTab] = useState('basics');
   const [showPreview, setShowPreview] = useState(true);
+  const [mobileStudioPane, setMobileStudioPane] = useState('controls');
   const [previewDevice, setPreviewDevice] = useState('desktop');
   const [productSearch, setProductSearch] = useState('');
   const [specialSearch, setSpecialSearch] = useState('');
@@ -350,10 +351,10 @@ export function CampaignEditorStudio({
           <button
             type="button"
             onClick={() => setShowPreview((p) => !p)}
-            className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            className="hidden h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 xl:inline-flex"
           >
             {showPreview ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
-            <span className="hidden sm:inline">{showPreview ? 'Hide Preview' : 'Show Preview'}</span>
+            <span>{showPreview ? 'Hide Preview' : 'Show Preview'}</span>
           </button>
 
           <CustomSelect
@@ -379,8 +380,38 @@ export function CampaignEditorStudio({
         </div>
       </div>
 
+      {/* Mobile/Tablet Segmented Toggle: Editor Controls | Live Preview */}
+      <div className="sticky top-14 z-20 flex items-center rounded-2xl border border-slate-200 bg-white p-1 shadow-xs xl:hidden">
+        <button
+          type="button"
+          onClick={() => setMobileStudioPane('controls')}
+          className={`flex min-h-[38px] flex-1 items-center justify-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition ${
+            mobileStudioPane === 'controls'
+              ? 'bg-slate-900 text-white shadow-2xs'
+              : 'text-slate-600 hover:bg-slate-100'
+          }`}
+        >
+          Editor Controls
+        </button>
+        <button
+          type="button"
+          onClick={() => setMobileStudioPane('preview')}
+          className={`flex min-h-[38px] flex-1 items-center justify-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition ${
+            mobileStudioPane === 'preview'
+              ? 'bg-slate-900 text-white shadow-2xs'
+              : 'text-slate-600 hover:bg-slate-100'
+          }`}
+        >
+          <Eye className="h-3.5 w-3.5" /> Live Preview
+        </button>
+      </div>
+
       {/* Sub-Tabs */}
-      <div className="flex flex-wrap gap-1.5 rounded-2xl border border-slate-200 bg-white p-1.5">
+      <div
+        className={`no-scrollbar flex flex-nowrap gap-1.5 overflow-x-auto rounded-2xl border border-slate-200 bg-white p-1.5 ${
+          mobileStudioPane === 'preview' ? 'hidden xl:flex' : ''
+        }`}
+      >
         {TABS.map((tab) => {
           const Icon = tab.icon;
           const active = activeTab === tab.id;
@@ -389,7 +420,7 @@ export function CampaignEditorStudio({
               key={tab.id}
               type="button"
               onClick={() => setActiveTab(tab.id)}
-              className={`inline-flex flex-1 items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-xs font-semibold transition sm:flex-none ${
+              className={`inline-flex shrink-0 items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-xs font-semibold transition ${
                 active
                   ? 'bg-slate-900 text-white shadow-2xs'
                   : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
@@ -405,7 +436,11 @@ export function CampaignEditorStudio({
       {/* Main Workspace: Editor + Optional Live Preview */}
       <div className={`grid gap-6 ${showPreview ? 'xl:grid-cols-12' : ''}`}>
         {/* Left Editor Panel */}
-        <div className={`${showPreview ? 'xl:col-span-7' : ''} space-y-5`}>
+        <div
+          className={`${showPreview ? 'xl:col-span-7' : ''} min-w-0 space-y-5 ${
+            mobileStudioPane === 'preview' ? 'hidden xl:block' : ''
+          }`}
+        >
           {/* TAB 1: BASICS & TYPE */}
           {activeTab === 'basics' && (
             <div className="space-y-5 rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
@@ -658,7 +693,7 @@ export function CampaignEditorStudio({
                             updateOffer({ tiers: next });
                           }}
                           placeholder="Min ৳"
-                          className="col-span-3 rounded-lg border border-slate-200 px-2 py-1.5 text-xs"
+                          className="col-span-1 rounded-lg border border-slate-200 px-2 py-1.5 text-xs sm:col-span-3"
                         />
                         <CustomSelect
                           value={tier.discountType}
@@ -667,7 +702,7 @@ export function CampaignEditorStudio({
                             next[idx] = { ...tier, discountType: val };
                             updateOffer({ tiers: next });
                           }}
-                          className="col-span-3"
+                          className="col-span-1 sm:col-span-3"
                           options={[
                             { value: 'PERCENTAGE', label: '%' },
                             { value: 'FIXED', label: '৳' },
@@ -682,7 +717,7 @@ export function CampaignEditorStudio({
                             updateOffer({ tiers: next });
                           }}
                           placeholder="Value"
-                          className="col-span-2 rounded-lg border border-slate-200 px-2 py-1.5 text-xs"
+                          className="col-span-1 rounded-lg border border-slate-200 px-2 py-1.5 text-xs sm:col-span-2"
                         />
                         <input
                           type="text"
@@ -693,7 +728,7 @@ export function CampaignEditorStudio({
                             updateOffer({ tiers: next });
                           }}
                           placeholder="Tier label"
-                          className="col-span-3 rounded-lg border border-slate-200 px-2 py-1.5 text-xs"
+                          className="col-span-2 rounded-lg border border-slate-200 px-2 py-1.5 text-xs sm:col-span-3"
                         />
                         <button
                           type="button"
@@ -702,7 +737,7 @@ export function CampaignEditorStudio({
                               tiers: form.offer.tiers.filter((_, i) => i !== idx),
                             })
                           }
-                          className="col-span-1 flex justify-center text-rose-500 hover:text-rose-700"
+                          className="col-span-2 flex justify-end text-rose-500 hover:text-rose-700 sm:col-span-1 sm:justify-center"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
@@ -950,11 +985,11 @@ export function CampaignEditorStudio({
 
                 {form.targetScope === 'SELECTED_PRODUCTS' && (
                   <div className="space-y-2.5">
-                    <div className="flex items-center justify-between">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="text-xs font-bold text-slate-700">
                         Pick Products ({form.productIds.length} selected)
                       </span>
-                      <div className="relative w-56">
+                      <div className="relative w-full sm:w-56">
                         <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
                         <input
                           type="text"
@@ -1341,13 +1376,13 @@ export function CampaignEditorStudio({
                   <label className="mb-1 block text-xs font-bold text-slate-700">
                     Desktop Banner Image URL
                   </label>
-                  <div className="flex gap-2">
+                  <div className="flex flex-wrap gap-2 sm:flex-nowrap">
                     <input
                       type="text"
                       value={form.design.bannerImageUrl}
                       onChange={(e) => updateDesign({ bannerImageUrl: e.target.value })}
                       placeholder="Leave empty to use the selected theme's default banner"
-                      className="flex-1 rounded-xl border border-slate-200 px-3 py-2 text-xs outline-none"
+                      className="min-w-0 w-full rounded-xl border border-slate-200 px-3 py-2 text-xs outline-none sm:w-auto sm:flex-1"
                     />
                     <button
                       type="button"
@@ -1374,13 +1409,13 @@ export function CampaignEditorStudio({
                   <label className="mb-1 block text-xs font-bold text-slate-700">
                     Mobile Banner Image URL (Optional)
                   </label>
-                  <div className="flex gap-2">
+                  <div className="flex flex-wrap gap-2 sm:flex-nowrap">
                     <input
                       type="text"
                       value={form.design.mobileBannerImageUrl}
                       onChange={(e) => updateDesign({ mobileBannerImageUrl: e.target.value })}
                       placeholder="Same as desktop if empty"
-                      className="flex-1 rounded-xl border border-slate-200 px-3 py-2 text-xs outline-none"
+                      className="min-w-0 w-full rounded-xl border border-slate-200 px-3 py-2 text-xs outline-none sm:w-auto sm:flex-1"
                     />
                     <button
                       type="button"
@@ -1800,8 +1835,12 @@ export function CampaignEditorStudio({
         </div>
 
         {/* Right Live Preview Column */}
-        {showPreview && (
-          <div className="xl:col-span-5">
+        {(showPreview || mobileStudioPane === 'preview') && (
+          <div
+            className={`min-w-0 xl:col-span-5 ${
+              mobileStudioPane === 'controls' ? 'hidden' : 'block'
+            } ${showPreview ? 'xl:block' : 'xl:hidden'}`}
+          >
             <div className="sticky top-20 space-y-3 rounded-2xl border border-slate-200 bg-white p-4">
               <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                 <div>
@@ -1831,8 +1870,8 @@ export function CampaignEditorStudio({
               </div>
 
               <div
-                className={`mx-auto max-h-[75vh] overflow-y-auto rounded-2xl border border-slate-200 bg-slate-100 p-2 transition-all ${
-                  previewDevice === 'mobile' ? 'max-w-[340px]' : 'w-full'
+                className={`mx-auto max-h-[75dvh] overflow-y-auto rounded-2xl border border-slate-200 bg-slate-100 p-2 transition-all ${
+                  previewDevice === 'mobile' ? 'max-w-full sm:max-w-[340px]' : 'w-full'
                 }`}
               >
                 <CampaignLandingView

@@ -436,13 +436,13 @@ export function AiFunnelClonerModal({
     : [];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-5">
       <div
-        className="fixed inset-0 bg-[#1F171A]/55 backdrop-blur-[2px]"
+        className="fixed inset-0 bg-[#1F171A]/55"
         onClick={handleClose}
       />
 
-      <div className="relative flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-[#E6DCDF] bg-[#FAF7F5] shadow-2xl">
+      <div className="relative flex max-h-[calc(100dvh-1.25rem)] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-[#E6DCDF] bg-[#FAF7F5] shadow-2xl sm:max-h-[92dvh] sm:rounded-3xl">
         {/* Header */}
         <div className="flex items-center justify-between gap-3 border-b border-[#E6DCDF] bg-white px-5 py-4">
           <div className="flex items-center gap-3">
@@ -585,13 +585,13 @@ export function AiFunnelClonerModal({
                       key={m.id}
                       type="button"
                       onClick={() => setMode(m.id)}
-                      className={`flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-bold transition ${
+                      className={`flex items-center justify-center gap-1 rounded-xl px-1.5 py-2.5 text-[11px] font-bold transition sm:gap-1.5 sm:text-xs ${
                         active
                           ? 'bg-[#1F171A] text-white'
                           : 'text-[#4A3F43] hover:bg-[#FAF7F5]'
                       }`}
                     >
-                      <Icon className="h-3.5 w-3.5" /> {m.label}
+                      <Icon className="h-3.5 w-3.5 shrink-0" /> <span className="truncate">{m.label}</span>
                     </button>
                   );
                 })}
@@ -928,7 +928,7 @@ export function AiFunnelClonerModal({
                       title="Standalone HTML Preview"
                       srcDoc={result.rawHtml}
                       sandbox="allow-same-origin"
-                      className={`h-[460px] max-w-full rounded-lg border border-slate-200 bg-white shadow-sm transition-all ${
+                      className={`h-[260px] max-w-full rounded-lg border border-slate-200 bg-white shadow-sm transition-all sm:h-[460px] ${
                         rawPreviewDevice === 'mobile' ? 'w-[390px]' : 'w-full'
                       }`}
                     />
@@ -1034,38 +1034,38 @@ export function AiFunnelClonerModal({
               )}
 
               {/* Footer Actions */}
-              <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                <div className="flex items-center gap-2">
+              <div className="flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+                <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
                     onClick={resetModal}
-                    className="rounded-full border border-[#D8CDD0] bg-white px-4 py-2 text-xs font-semibold text-[#1F171A] hover:border-[#1F171A]"
+                    className="flex-1 rounded-full border border-[#D8CDD0] bg-white px-4 py-2 text-xs font-semibold text-[#1F171A] hover:border-[#1F171A] sm:flex-none"
                   >
                     Back / Edit Input
                   </button>
                   <button
                     type="button"
                     onClick={handleGenerate}
-                    className="inline-flex items-center gap-1 rounded-full border border-[#E8CBD3] bg-[#F9EEF1] px-3.5 py-2 text-xs font-semibold text-[#C25972] hover:bg-[#F3E2E7]"
+                    className="inline-flex flex-1 items-center justify-center gap-1 rounded-full border border-[#E8CBD3] bg-[#F9EEF1] px-3.5 py-2 text-xs font-semibold text-[#C25972] hover:bg-[#F3E2E7] sm:flex-none"
                   >
                     <RefreshCw className="h-3.5 w-3.5" /> Regenerate
                   </button>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
                   {insideBuilder && !isRawHtmlResult ? (
                     <>
                       <button
                         type="button"
                         onClick={() => handleApplyCanvas('APPEND')}
-                        className="rounded-full border border-[#D8CDD0] bg-white px-4 py-2 text-xs font-semibold text-[#1F171A] hover:border-[#C25972]"
+                        className="flex-1 rounded-full border border-[#D8CDD0] bg-white px-4 py-2 text-xs font-semibold text-[#1F171A] hover:border-[#C25972] sm:flex-none"
                       >
                         Append Selected
                       </button>
                       <button
                         type="button"
                         onClick={() => handleApplyCanvas('REPLACE')}
-                        className="inline-flex items-center gap-1.5 rounded-full bg-[#1F171A] px-5 py-2 text-xs font-bold text-white hover:bg-[#C25972]"
+                        className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full bg-[#1F171A] px-5 py-2 text-xs font-bold text-white hover:bg-[#C25972] sm:flex-none"
                       >
                         <LayoutTemplate className="h-3.5 w-3.5" /> Replace Canvas
                       </button>
@@ -1075,7 +1075,7 @@ export function AiFunnelClonerModal({
                       type="button"
                       disabled={creating}
                       onClick={handleCreateEntity}
-                      className="inline-flex items-center gap-1.5 rounded-full bg-[#1F171A] px-6 py-2.5 text-xs font-bold text-white hover:bg-[#C25972] disabled:opacity-60"
+                      className="inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-[#1F171A] px-6 py-2.5 text-xs font-bold text-white hover:bg-[#C25972] disabled:opacity-60 sm:w-auto"
                     >
                       {isRawHtmlResult ? (
                         <Code2 className="h-3.5 w-3.5" />

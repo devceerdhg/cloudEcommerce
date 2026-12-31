@@ -342,13 +342,13 @@ export function OrderInspectorDrawer({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-6">
       <div
-        className="animate-backdrop-in fixed inset-0 bg-slate-900/50 backdrop-blur-[2px]"
+        className="animate-backdrop-in fixed inset-0 bg-slate-900/55"
         onClick={onClose}
       />
       <div
         role="dialog"
         aria-modal="true"
-        className="animate-modal-in relative flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-2xl sm:rounded-3xl"
+        className="animate-modal-in relative flex max-h-[92dvh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-2xl sm:rounded-3xl"
       >
         {/* Pinned Corner Close Button */}
         <button
@@ -681,7 +681,7 @@ export function OrderInspectorDrawer({
                   <button
                     type="submit"
                     disabled={updatingStatus}
-                    className="inline-flex min-h-[40px] items-center gap-2 rounded-xl bg-slate-900 px-5 py-2 font-semibold text-white hover:bg-indigo-600 disabled:opacity-50"
+                    className="inline-flex min-h-[40px] w-full items-center justify-center gap-2 rounded-xl bg-slate-900 px-5 py-2 font-semibold text-white hover:bg-indigo-600 disabled:opacity-50 sm:w-auto"
                   >
                     {updatingStatus ? 'Updating...' : 'Update Order Status'}
                   </button>
@@ -1014,14 +1014,16 @@ export function OrderInspectorDrawer({
               )}
 
               {canSaveDetailsForm && (
-                <button
-                  type="submit"
-                  disabled={savingDetails}
-                  className="inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-slate-900 px-5 py-2 font-semibold text-white hover:bg-indigo-600 disabled:opacity-50"
-                >
-                  <Save className="h-3.5 w-3.5" />
-                  {savingDetails ? 'Saving...' : 'Save Order Details'}
-                </button>
+                <div className="sticky -bottom-4 -mx-4 border-t border-slate-200 bg-white px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0">
+                  <button
+                    type="submit"
+                    disabled={savingDetails}
+                    className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl bg-slate-900 px-5 py-2 font-semibold text-white hover:bg-indigo-600 disabled:opacity-50 sm:w-auto"
+                  >
+                    <Save className="h-3.5 w-3.5" />
+                    {savingDetails ? 'Saving...' : 'Save Order Details'}
+                  </button>
+                </div>
               )}
             </form>
           )}
@@ -1060,11 +1062,11 @@ export function OrderInspectorDrawer({
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <p className="font-bold text-slate-900">Add Order Note</p>
-                    <div className="flex rounded-xl border border-slate-200 bg-white p-0.5 text-[11px]">
+                    <div className="flex w-full rounded-xl border border-slate-200 bg-white p-0.5 text-[11px] sm:w-auto">
                       <button
                         type="button"
                         onClick={() => setNoteType('private')}
-                        className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 font-semibold transition ${
+                        className={`inline-flex min-h-[36px] flex-1 items-center justify-center gap-1 rounded-lg px-2.5 py-1 font-semibold transition sm:min-h-0 sm:flex-none ${
                           noteType === 'private'
                             ? 'bg-slate-900 text-white'
                             : 'text-slate-600 hover:bg-slate-50'
@@ -1075,7 +1077,7 @@ export function OrderInspectorDrawer({
                       <button
                         type="button"
                         onClick={() => setNoteType('customer')}
-                        className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 font-semibold transition ${
+                        className={`inline-flex min-h-[36px] flex-1 items-center justify-center gap-1 rounded-lg px-2.5 py-1 font-semibold transition sm:min-h-0 sm:flex-none ${
                           noteType === 'customer'
                             ? 'bg-indigo-600 text-white'
                             : 'text-slate-600 hover:bg-slate-50'
@@ -1125,10 +1127,10 @@ export function OrderInspectorDrawer({
                       [...order.statusHistory].reverse().map((h, i) => (
                         <div
                           key={i}
-                          className="flex items-start justify-between gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-3.5"
+                          className="flex flex-wrap items-start justify-between gap-2 rounded-2xl border border-slate-200 bg-slate-50 p-3.5"
                         >
-                          <div>
-                            <div className="flex items-center gap-2">
+                          <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-2">
                               <OrderStatusBadge status={h.status} />
                               {h.by?.name && (
                                 <span className="text-[11px] font-semibold text-slate-600">
@@ -1200,7 +1202,7 @@ export function OrderInspectorDrawer({
                                   <span className="font-semibold text-slate-700">
                                     {c.label || c.field}:
                                   </span>
-                                  <span className="rounded bg-rose-50 px-1.5 py-0.5 font-mono text-rose-700 line-through">
+                                  <span className="break-all rounded bg-rose-50 px-1.5 py-0.5 font-mono text-rose-700 line-through">
                                     {c.from === null || c.from === undefined || c.from === ''
                                       ? '—'
                                       : typeof c.from === 'object'
@@ -1208,7 +1210,7 @@ export function OrderInspectorDrawer({
                                         : String(c.from)}
                                   </span>
                                   <span className="text-slate-400">&rarr;</span>
-                                  <span className="rounded bg-emerald-50 px-1.5 py-0.5 font-mono font-semibold text-emerald-700">
+                                  <span className="break-all rounded bg-emerald-50 px-1.5 py-0.5 font-mono font-semibold text-emerald-700">
                                     {c.to === null || c.to === undefined || c.to === ''
                                       ? '—'
                                       : typeof c.to === 'object'

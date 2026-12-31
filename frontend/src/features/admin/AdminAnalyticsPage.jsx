@@ -54,20 +54,20 @@ const STAT_THEMES = {
 function Stat({ icon: Icon, label, value, sub, delta, invert, tone = 'indigo' }) {
   const th = STAT_THEMES[tone] || STAT_THEMES.indigo;
   return (
-    <div className="group relative overflow-hidden rounded-2xl border border-slate-200/90 bg-white p-4 shadow-2xs transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md sm:p-5">
+    <div className="group relative overflow-hidden rounded-2xl border border-slate-200/90 bg-white p-3.5 shadow-2xs transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md sm:p-5">
       {/* Soft ambient corner color aura */}
       <span
         aria-hidden="true"
-        className={`pointer-events-none absolute -bottom-8 -right-8 h-28 w-28 rounded-full blur-2xl opacity-65 transition-opacity duration-300 group-hover:opacity-95 ${th.glow}`}
+        className={`pointer-events-none absolute -bottom-8 -right-8 hidden h-28 w-28 rounded-full blur-2xl opacity-65 transition-opacity duration-300 group-hover:opacity-95 sm:block ${th.glow}`}
       />
       {/* Multi-color glossy tilted corner emblem (~75-80% visible, softly cropped at corner) */}
       <span
         aria-hidden="true"
-        className={`pointer-events-none absolute -bottom-3 -right-3 flex h-[74px] w-[74px] -rotate-12 items-start justify-start rounded-[20px] border border-white/40 p-3.5 ring-1 ring-white/20 transition-transform duration-300 group-hover:-translate-x-0.5 group-hover:-translate-y-0.5 group-hover:-rotate-6 group-hover:scale-105 sm:-bottom-3.5 sm:-right-3.5 sm:h-[82px] sm:w-[82px] sm:rounded-[22px] sm:p-4 ${th.badge}`}
+        className={`pointer-events-none absolute -bottom-2.5 -right-2.5 flex h-12 w-12 -rotate-12 items-start justify-start rounded-[14px] border border-white/40 p-2.5 ring-1 ring-white/20 transition-transform duration-300 group-hover:-translate-x-0.5 group-hover:-translate-y-0.5 group-hover:-rotate-6 group-hover:scale-105 sm:-bottom-3.5 sm:-right-3.5 sm:h-[82px] sm:w-[82px] sm:rounded-[22px] sm:p-4 ${th.badge}`}
       >
-        <Icon className="h-8 w-8 text-white drop-shadow-xs sm:h-9 sm:w-9" strokeWidth={1.9} />
+        <Icon className="h-5 w-5 text-white drop-shadow-xs sm:h-9 sm:w-9" strokeWidth={1.9} />
       </span>
-      <div className="relative z-10 pr-12">
+      <div className="relative z-10 pr-7 sm:pr-12">
         <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500">
           <span className={`h-2 w-2 rounded-full ${th.dot}`} aria-hidden="true" />
           {label}
@@ -92,6 +92,7 @@ export function AdminAnalyticsPage() {
   const canViewGeoDevice = hasPermission(currentUser, 'analytics.geo_device');
 
   const [dateRange, setDateRange] = useState(() => computePresetRange('30d'));
+  const [activeDay, setActiveDay] = useState(null);
   const dateFrom = dateRange.from;
   const dateTo = dateRange.to;
 
@@ -219,7 +220,7 @@ export function AdminAnalyticsPage() {
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900">Analytics &amp; Reports</h1>
@@ -243,7 +244,7 @@ export function AdminAnalyticsPage() {
             <button
               type="button"
               onClick={exportReport}
-              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+              className="inline-flex h-10 min-h-[38px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 sm:h-8"
             >
               <Download className="h-3.5 w-3.5" /> Export
             </button>
@@ -283,25 +284,25 @@ export function AdminAnalyticsPage() {
             title="Profitability & Cost Breakdown"
             subtitle="Gross revenue minus product cost, fees and delivery"
             action={
-              <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-700 tabular-nums">
+              <span className="shrink-0 whitespace-nowrap rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-700 tabular-nums">
                 {profit.marginPct ?? 0}% margin
               </span>
             }
           >
             <div className="space-y-2.5 text-xs">
-              <div className="flex justify-between font-semibold text-slate-900">
-                <span>Gross revenue</span>
-                <span className="tabular-nums">{formatPrice(profit.grossRevenue || 0)}</span>
+              <div className="flex justify-between gap-2 font-semibold text-slate-900">
+                <span className="min-w-0">Gross revenue</span>
+                <span className="shrink-0 tabular-nums">{formatPrice(profit.grossRevenue || 0)}</span>
               </div>
               {costRows.map((r) => (
-                <div key={r.label} className="flex justify-between text-slate-500">
-                  <span>{r.label}</span>
-                  <span className="tabular-nums">-{formatPrice(r.value || 0)}</span>
+                <div key={r.label} className="flex justify-between gap-2 text-slate-500">
+                  <span className="min-w-0">{r.label}</span>
+                  <span className="shrink-0 tabular-nums">-{formatPrice(r.value || 0)}</span>
                 </div>
               ))}
-              <div className="flex justify-between border-t border-slate-200 pt-2.5 text-sm font-bold text-emerald-700">
-                <span>Estimated net profit</span>
-                <span className="tabular-nums">{formatPrice(profit.netProfit || 0)}</span>
+              <div className="flex justify-between gap-2 border-t border-slate-200 pt-2.5 text-sm font-bold text-emerald-700">
+                <span className="min-w-0">Estimated net profit</span>
+                <span className="shrink-0 tabular-nums">{formatPrice(profit.netProfit || 0)}</span>
               </div>
             </div>
             <div className="mt-4 flex gap-2 rounded-xl bg-slate-50 p-3 text-[11px] leading-relaxed text-slate-500">
@@ -393,19 +394,47 @@ export function AdminAnalyticsPage() {
         {canViewRevenue && (
           <Card title="Revenue by Weekday" subtitle={rangeText} className="lg:col-span-5">
             <div className="flex h-36 items-end gap-2">
-              {weekday.map((d) => (
-                <div key={d.day} className="group relative flex h-full flex-1 flex-col items-center justify-end gap-1.5">
-                  <div
-                    className="w-full rounded-t-md bg-gradient-to-t from-indigo-600 to-violet-400"
-                    style={{ height: `${d.revenue ? Math.max(6, (d.revenue / maxWeekday) * 100) : 3}%`, opacity: d.revenue ? 1 : 0.18 }}
-                  />
-                  <span className="text-[10px] font-medium text-slate-500">{d.day}</span>
-                  <span className="pointer-events-none absolute -top-6 z-10 hidden whitespace-nowrap rounded bg-slate-900 px-1.5 py-0.5 text-[10px] font-semibold text-white group-hover:block">
-                    {formatPrice(d.revenue)} · {d.orders}
-                  </span>
-                </div>
-              ))}
+              {weekday.map((d, idx) => {
+                const isSelected = activeDay?.day === d.day;
+                const edgePos =
+                  idx === 0
+                    ? 'left-0'
+                    : idx === weekday.length - 1
+                      ? 'right-0'
+                      : 'left-1/2 -translate-x-1/2';
+                return (
+                  <button
+                    key={d.day}
+                    type="button"
+                    onClick={() => setActiveDay((prev) => (prev?.day === d.day ? null : d))}
+                    className="group relative flex h-full flex-1 flex-col items-center justify-end gap-1.5 text-left focus:outline-none"
+                  >
+                    <div
+                      className={`w-full rounded-t-md bg-gradient-to-t from-indigo-600 to-violet-400 transition ${
+                        isSelected ? 'ring-2 ring-indigo-500 ring-offset-1' : ''
+                      }`}
+                      style={{
+                        height: `${d.revenue ? Math.max(6, (d.revenue / maxWeekday) * 100) : 3}%`,
+                        opacity: d.revenue ? 1 : 0.18,
+                      }}
+                    />
+                    <span className={`text-[10px] font-medium ${isSelected ? 'font-bold text-indigo-700' : 'text-slate-500'}`}>
+                      {d.day}
+                    </span>
+                    <span
+                      className={`pointer-events-none absolute -top-6 z-10 hidden whitespace-nowrap rounded bg-slate-900 px-1.5 py-0.5 text-[10px] font-semibold text-white group-hover:block ${edgePos}`}
+                    >
+                      {formatPrice(d.revenue)} · {d.orders}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
+            {activeDay && (
+              <p className="mt-2.5 text-[11px] font-medium text-slate-600">
+                <strong className="text-slate-900">{activeDay.day}</strong>: {formatPrice(activeDay.revenue)} · {activeDay.orders} orders
+              </p>
+            )}
           </Card>
         )}
       </div>

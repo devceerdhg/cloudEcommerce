@@ -615,7 +615,7 @@ export function AdminAbandonedCartsPage() {
         <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
           {/* Toolbar */}
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 p-4">
-            <div className="flex flex-wrap items-center gap-1.5">
+            <div className="no-scrollbar flex max-w-full items-center gap-1.5 overflow-x-auto pb-0.5">
               {STATUS_TABS.map((t) => (
                 <button
                   key={t.value}
@@ -624,7 +624,7 @@ export function AdminAbandonedCartsPage() {
                     setStatusFilter(t.value);
                     setPage(1);
                   }}
-                  className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
+                  className={`min-h-[36px] shrink-0 whitespace-nowrap rounded-xl px-3 py-1.5 text-xs font-semibold transition sm:min-h-0 ${
                     statusFilter === t.value
                       ? 'bg-indigo-600 text-white'
                       : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
@@ -635,8 +635,8 @@ export function AdminAbandonedCartsPage() {
               ))}
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="relative">
+            <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+              <div className="relative min-w-0 flex-1 sm:w-52 sm:flex-none">
                 <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
                 <input
                   value={search}
@@ -645,7 +645,7 @@ export function AdminAbandonedCartsPage() {
                     setPage(1);
                   }}
                   placeholder="Search name, phone, item..."
-                  className="h-9 w-52 rounded-xl border border-slate-200 bg-slate-50 pr-3 pl-8 text-xs outline-none focus:border-indigo-500 focus:bg-white"
+                  className="h-9 w-full rounded-xl border border-slate-200 bg-slate-50 pr-3 pl-8 text-xs outline-none focus:border-indigo-500 focus:bg-white"
                 />
               </div>
               <CustomSelect
@@ -655,7 +655,7 @@ export function AdminAbandonedCartsPage() {
                   setPage(1);
                 }}
                 options={SOURCE_OPTIONS}
-                className="w-36"
+                className="w-full min-[420px]:w-36"
               />
             </div>
           </div>
@@ -1037,12 +1037,12 @@ export function AdminAbandonedCartsPage() {
       {canContact && sendModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div
-            className="fixed inset-0 bg-slate-900/50 backdrop-blur-[2px]"
+            className="fixed inset-0 bg-slate-900/50"
             onClick={() => setSendModal(null)}
           />
           <form
             onSubmit={handleSendManual}
-            className="relative w-full max-w-lg space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl"
+            className="relative max-h-[92dvh] w-full max-w-lg space-y-4 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-4 shadow-2xl sm:p-5"
           >
             <div className="flex items-center justify-between">
               <div>

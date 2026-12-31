@@ -257,13 +257,13 @@ export function CreateAdminOrderModal({ open, onClose, onCreated, statusOptions 
   return (
     <div className="fixed inset-0 z-[90] flex items-center justify-center p-2 sm:p-4">
       <div
-        className="absolute inset-0 bg-slate-900/50 backdrop-blur-[2px]"
+        className="absolute inset-0 bg-slate-900/50"
         onClick={resetAndClose}
       />
 
       <form
         onSubmit={handleSubmit}
-        className="relative z-10 flex max-h-[94vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
+        className="relative z-10 flex max-h-[94dvh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
       >
         {/* Header */}
         <div className="flex shrink-0 items-center justify-between border-b border-slate-100 px-5 py-3.5">
@@ -601,34 +601,36 @@ export function CreateAdminOrderModal({ open, onClose, onCreated, statusOptions 
                     {items.map((it, idx) => (
                       <div
                         key={`${it.productId}-${it.variantId || 's'}-${idx}`}
-                        className="flex flex-wrap items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50/50 p-2.5"
+                        className="flex flex-col gap-2.5 rounded-xl border border-slate-200 bg-slate-50/50 p-2.5 sm:flex-row sm:items-center sm:justify-between"
                       >
-                        <img
-                          src={it.imageUrl || DEFAULT_PRODUCT_IMAGE}
-                          alt={it.title}
-                          className="h-10 w-10 shrink-0 rounded-lg border border-slate-200 bg-white object-cover"
-                        />
-                        <div className="min-w-0 flex-1">
-                          <p className="truncate text-xs font-semibold text-slate-800">{it.title}</p>
-                          {it.variantLabel && (
-                            <p className="truncate text-[10px] text-slate-500">{it.variantLabel}</p>
-                          )}
+                        <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                          <img
+                            src={it.imageUrl || DEFAULT_PRODUCT_IMAGE}
+                            alt={it.title}
+                            className="h-10 w-10 shrink-0 rounded-lg border border-slate-200 bg-white object-cover"
+                          />
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-xs font-semibold text-slate-800">{it.title}</p>
+                            {it.variantLabel && (
+                              <p className="truncate text-[10px] text-slate-500">{it.variantLabel}</p>
+                            )}
+                          </div>
                         </div>
-                        <div className="flex items-center gap-1.5">
+                        <div className="flex items-center justify-end gap-1.5">
                           <input
                             type="number"
                             min={0}
                             step="1"
                             value={it.unitPrice}
                             onChange={(e) => updateItemPrice(idx, e.target.value)}
-                            className="h-8 w-20 rounded-lg border border-slate-200 bg-white px-2 text-right font-mono text-xs outline-none focus:border-indigo-500"
+                            className="h-9 w-20 rounded-lg border border-slate-200 bg-white px-2 text-right font-mono text-xs outline-none focus:border-indigo-500 sm:h-8"
                             title="Unit price"
                           />
-                          <div className="inline-flex h-8 items-center rounded-lg border border-slate-200 bg-white">
+                          <div className="inline-flex h-9 items-center rounded-lg border border-slate-200 bg-white sm:h-8">
                             <button
                               type="button"
                               onClick={() => updateItemQty(idx, -1)}
-                              className="flex h-full w-7 items-center justify-center text-slate-600 hover:bg-slate-100"
+                              className="flex h-full w-8 items-center justify-center text-slate-600 hover:bg-slate-100 sm:w-7"
                             >
                               <Minus className="h-3 w-3" />
                             </button>
@@ -638,7 +640,7 @@ export function CreateAdminOrderModal({ open, onClose, onCreated, statusOptions 
                             <button
                               type="button"
                               onClick={() => updateItemQty(idx, 1)}
-                              className="flex h-full w-7 items-center justify-center text-slate-600 hover:bg-slate-100"
+                              className="flex h-full w-8 items-center justify-center text-slate-600 hover:bg-slate-100 sm:w-7"
                             >
                               <Plus className="h-3 w-3" />
                             </button>
@@ -646,7 +648,7 @@ export function CreateAdminOrderModal({ open, onClose, onCreated, statusOptions 
                           <button
                             type="button"
                             onClick={() => removeItem(idx)}
-                            className="flex h-8 w-8 items-center justify-center rounded-lg text-rose-500 hover:bg-rose-50"
+                            className="flex h-9 w-9 items-center justify-center rounded-lg text-rose-500 hover:bg-rose-50 sm:h-8 sm:w-8"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>
@@ -686,7 +688,7 @@ export function CreateAdminOrderModal({ open, onClose, onCreated, statusOptions 
                       />
                     </div>
                   </div>
-                  <div className="flex items-center justify-between rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-bold text-white">
+                  <div className="flex flex-wrap items-center justify-between gap-1 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-bold text-white">
                     <span>Total Amount</span>
                     <span className="font-mono tabular-nums">
                       {formatPrice(grandTotal)}
@@ -704,18 +706,18 @@ export function CreateAdminOrderModal({ open, onClose, onCreated, statusOptions 
         </div>
 
         {/* Footer */}
-        <div className="flex shrink-0 items-center justify-end gap-2 border-t border-slate-100 bg-slate-50/70 px-5 py-3">
+        <div className="flex shrink-0 items-center justify-end gap-2 border-t border-slate-100 bg-slate-50/70 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-5">
           <button
             type="button"
             onClick={resetAndClose}
-            className="h-9 rounded-xl border border-slate-200 bg-white px-4 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+            className="min-h-[42px] rounded-xl border border-slate-200 bg-white px-4 text-xs font-semibold text-slate-700 hover:bg-slate-100"
           >
             Cancel
           </button>
           <button
             type="submit"
             disabled={saving || items.length === 0}
-            className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-indigo-600 px-5 text-xs font-bold text-white transition hover:bg-indigo-700 disabled:opacity-50"
+            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-indigo-600 px-5 text-xs font-bold text-white transition hover:bg-indigo-700 disabled:opacity-50"
           >
             <Plus className="h-4 w-4" />
             {saving ? 'Creating...' : 'Create Order'}

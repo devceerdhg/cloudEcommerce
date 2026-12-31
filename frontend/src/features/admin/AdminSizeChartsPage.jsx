@@ -226,7 +226,7 @@ export function AdminSizeChartsPage() {
       ) : (
         <div className="grid gap-4 lg:grid-cols-2">
           {charts.map((c) => (
-            <div key={c._id} className="rounded-2xl border border-slate-200 bg-white p-5 space-y-3">
+            <div key={c._id} className="min-w-0 space-y-3 rounded-2xl border border-slate-200 bg-white p-5">
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <div className="flex items-center gap-2">
@@ -261,7 +261,7 @@ export function AdminSizeChartsPage() {
                   <thead className="bg-slate-50 font-bold text-slate-600">
                     <tr>
                       {(c.columns || []).map((col, idx) => (
-                        <th key={idx} className="px-3 py-2">
+                        <th key={idx} className="whitespace-nowrap px-3 py-2">
                           {col}
                         </th>
                       ))}
@@ -271,7 +271,7 @@ export function AdminSizeChartsPage() {
                     {(c.rows || []).slice(0, 4).map((r, rIdx) => (
                       <tr key={rIdx}>
                         {(c.columns || []).map((_col, cIdx) => (
-                          <td key={cIdx} className="px-3 py-1.5 text-slate-700">
+                          <td key={cIdx} className="whitespace-nowrap px-3 py-1.5 text-slate-700">
                             {r[cIdx] ?? ''}
                           </td>
                         ))}
@@ -305,12 +305,12 @@ export function AdminSizeChartsPage() {
       {/* Modal */}
       {modalOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4"
           onClick={() => setModalOpen(false)}
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
+            className="flex max-h-[calc(100dvh-2rem)] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
           >
             <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3.5">
               <h2 className="text-sm font-bold text-slate-900">
@@ -394,7 +394,7 @@ export function AdminSizeChartsPage() {
                     <thead className="bg-slate-50">
                       <tr>
                         {form.columns.map((col, cIdx) => (
-                          <th key={cIdx} className="p-1.5">
+                          <th key={cIdx} className="min-w-[100px] p-1.5">
                             <input
                               type="text"
                               value={col}
@@ -416,7 +416,7 @@ export function AdminSizeChartsPage() {
                       {form.rows.map((row, rIdx) => (
                         <tr key={rIdx} className="border-t border-slate-100">
                           {form.columns.map((_c, cIdx) => (
-                            <td key={cIdx} className="p-1.5">
+                            <td key={cIdx} className="min-w-[100px] p-1.5">
                               <input
                                 type="text"
                                 value={row[cIdx] ?? ''}

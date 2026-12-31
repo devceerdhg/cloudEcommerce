@@ -724,12 +724,12 @@ export function AdminStaffPage() {
       </div>
 
       {/* Sub-navigation Tabs */}
-      <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 pb-3">
+      <div className="no-scrollbar -mx-4 flex items-center gap-2 overflow-x-auto border-b border-slate-200 px-4 pb-3 sm:mx-0 sm:px-0">
         {canViewStaff && (
           <button
             type="button"
             onClick={() => setActiveTab('members')}
-            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition ${
+            className={`inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-4 py-2 text-xs font-semibold transition ${
               activeTab === 'members'
                 ? 'bg-slate-900 text-white'
                 : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
@@ -744,7 +744,7 @@ export function AdminStaffPage() {
           <button
             type="button"
             onClick={() => setActiveTab('roles')}
-            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition ${
+            className={`inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-4 py-2 text-xs font-semibold transition ${
               activeTab === 'roles'
                 ? 'bg-slate-900 text-white'
                 : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
@@ -769,7 +769,7 @@ export function AdminStaffPage() {
             key={hrTab.id}
             type="button"
             onClick={() => setActiveTab(hrTab.id)}
-            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition ${
+            className={`inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-4 py-2 text-xs font-semibold transition ${
               activeTab === hrTab.id
                 ? 'bg-slate-900 text-white'
                 : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
@@ -792,7 +792,7 @@ export function AdminStaffPage() {
       {activeTab === 'members' && (
         <div className="space-y-4">
           <div className="flex flex-wrap items-center gap-3">
-            <div className="relative min-w-[220px] flex-1 sm:max-w-xs">
+            <div className="relative w-full sm:min-w-[220px] sm:max-w-xs sm:flex-1">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
               <input
                 type="search"
@@ -803,27 +803,29 @@ export function AdminStaffPage() {
               />
             </div>
 
-            <CustomSelect
-              value={roleFilter}
-              onChange={setRoleFilter}
-              className="w-40"
-              options={[
-                { value: '', label: 'All Accounts' },
-                { value: 'ADMIN', label: 'Super Admin' },
-                { value: 'STAFF', label: 'Staff Only' },
-              ]}
-            />
+            <div className="grid w-full grid-cols-2 gap-2.5 sm:flex sm:w-auto sm:items-center sm:gap-3">
+              <CustomSelect
+                value={roleFilter}
+                onChange={setRoleFilter}
+                className="w-full sm:w-40"
+                options={[
+                  { value: '', label: 'All Accounts' },
+                  { value: 'ADMIN', label: 'Super Admin' },
+                  { value: 'STAFF', label: 'Staff Only' },
+                ]}
+              />
 
-            <CustomSelect
-              value={statusFilter}
-              onChange={setStatusFilter}
-              className="w-40"
-              options={[
-                { value: '', label: 'All Status' },
-                { value: 'active', label: 'Active' },
-                { value: 'suspended', label: 'Suspended' },
-              ]}
-            />
+              <CustomSelect
+                value={statusFilter}
+                onChange={setStatusFilter}
+                className="w-full sm:w-40"
+                options={[
+                  { value: '', label: 'All Status' },
+                  { value: 'active', label: 'Active' },
+                  { value: 'suspended', label: 'Suspended' },
+                ]}
+              />
+            </div>
           </div>
 
           <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
@@ -1407,11 +1409,11 @@ export function AdminStaffPage() {
       {staffDrawerOpen && (
         <div className="fixed inset-0 z-50 flex justify-end">
           <div
-            className="fixed inset-0 bg-slate-900/45 backdrop-blur-xs"
+            className="fixed inset-0 bg-slate-900/45"
             onClick={() => setStaffDrawerOpen(false)}
           />
-          <div className="relative z-10 flex h-full w-full max-w-xl flex-col bg-white shadow-2xl">
-            <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
+          <div className="relative z-10 flex h-[100dvh] w-full max-w-xl flex-col bg-white shadow-2xl">
+            <div className="flex items-center justify-between border-b border-slate-200 px-4 py-4 sm:px-6">
               <div>
                 <h2 className="text-base font-bold text-slate-900">
                   {editingMember ? `Edit Team Member — ${editingMember.name}` : 'Add Team Member'}
@@ -1431,7 +1433,8 @@ export function AdminStaffPage() {
               </button>
             </div>
 
-            <form onSubmit={handleSaveStaff} className="flex-1 space-y-6 overflow-y-auto p-6 text-xs">
+            <form onSubmit={handleSaveStaff} className="flex min-h-0 flex-1 flex-col">
+              <div className="flex-1 space-y-6 overflow-y-auto px-4 py-5 text-xs sm:px-6 sm:py-6">
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
                   <label className="mb-1 block font-semibold text-slate-700">Full Name *</label>
@@ -1806,7 +1809,9 @@ export function AdminStaffPage() {
                 </>
               )}
 
-              <div className="flex items-center justify-end gap-2 border-t border-slate-200 pt-4">
+              </div>
+
+              <div className="flex shrink-0 items-center justify-end gap-2 border-t border-slate-200 bg-white px-4 py-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] text-xs sm:px-6">
                 <button
                   type="button"
                   onClick={() => setStaffDrawerOpen(false)}
@@ -1853,12 +1858,12 @@ export function AdminStaffPage() {
       {deleteRoleTarget && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div
-            className="fixed inset-0 bg-slate-900/45 backdrop-blur-xs"
+            className="fixed inset-0 bg-slate-900/45"
             onClick={() => setDeleteRoleTarget(null)}
           />
           <form
             onSubmit={handleConfirmDeleteRole}
-            className="relative z-10 max-h-[90vh] w-full max-w-md space-y-4 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 text-xs shadow-2xl sm:p-6"
+            className="relative z-10 max-h-[calc(100dvh-2rem)] w-full max-w-md space-y-4 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 text-xs shadow-2xl sm:p-6"
           >
             <div className="flex items-center justify-between">
               <h3 className="text-base font-bold text-slate-900">
@@ -1936,12 +1941,12 @@ export function AdminStaffPage() {
       {pwModalMember && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div
-            className="fixed inset-0 bg-slate-900/45 backdrop-blur-xs"
+            className="fixed inset-0 bg-slate-900/45"
             onClick={() => setPwModalMember(null)}
           />
           <form
             onSubmit={handleResetPassword}
-            className="relative z-10 max-h-[90vh] w-full max-w-md space-y-4 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 text-xs shadow-2xl sm:p-6"
+            className="relative z-10 max-h-[calc(100dvh-2rem)] w-full max-w-md space-y-4 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 text-xs shadow-2xl sm:p-6"
           >
             <div className="flex items-center justify-between">
               <h3 className="text-base font-bold text-slate-900">

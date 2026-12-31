@@ -63,8 +63,8 @@ export function RevenueChart({ data = [] }) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="text-xs font-medium text-slate-500">{activePt?.label}</p>
-          <div className="mt-0.5 flex items-baseline gap-2.5">
-            <span className="text-2xl font-bold tracking-tight text-slate-900 tabular-nums">
+          <div className="mt-0.5 flex flex-wrap items-baseline gap-2.5">
+            <span className="text-xl font-bold tracking-tight text-slate-900 tabular-nums sm:text-2xl">
               {metric === 'revenue' ? formatPrice(activePt?.revenue || 0) : `${activePt?.orders || 0} orders`}
             </span>
             <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] font-semibold text-indigo-700 tabular-nums">
@@ -79,7 +79,7 @@ export function RevenueChart({ data = [] }) {
           <button
             type="button"
             onClick={() => setMetric('revenue')}
-            className={`rounded-md px-2.5 py-1 transition ${
+            className={`min-h-[34px] rounded-md px-3 transition sm:min-h-0 sm:px-2.5 sm:py-1 ${
               metric === 'revenue' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500'
             }`}
           >
@@ -88,7 +88,7 @@ export function RevenueChart({ data = [] }) {
           <button
             type="button"
             onClick={() => setMetric('orders')}
-            className={`rounded-md px-2.5 py-1 transition ${
+            className={`min-h-[34px] rounded-md px-3 transition sm:min-h-0 sm:px-2.5 sm:py-1 ${
               metric === 'orders' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500'
             }`}
           >
@@ -170,6 +170,8 @@ export function RevenueChart({ data = [] }) {
                   className="cursor-pointer"
                   onMouseEnter={() => setHoverIdx(idx)}
                   onMouseLeave={() => setHoverIdx(null)}
+                  onClick={() => setHoverIdx(idx)}
+                  onTouchStart={() => setHoverIdx(idx)}
                 />
                 {(points.length <= 10 ||
                   idx % Math.ceil(points.length / 7) === 0 ||
@@ -177,7 +179,7 @@ export function RevenueChart({ data = [] }) {
                   <text
                     x={pt.x}
                     y={height - 4}
-                    textAnchor="middle"
+                    textAnchor={idx === 0 ? 'start' : idx === points.length - 1 ? 'end' : 'middle'}
                     className="fill-slate-400 text-[10px] font-medium"
                   >
                     {pt.label}

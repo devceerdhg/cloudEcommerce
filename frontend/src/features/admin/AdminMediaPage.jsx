@@ -44,6 +44,7 @@ export function AdminMediaPage() {
   const [copiedUrl, setCopiedUrl] = useState('');
   const [selectedServer, setSelectedServer] = useState([]);
   const [selectedCatalog, setSelectedCatalog] = useState([]);
+  const [multiSelectMode, setMultiSelectMode] = useState(false);
   const [lastServerIdx, setLastServerIdx] = useState(null);
   const [lastCatalogIdx, setLastCatalogIdx] = useState(null);
   const [previewItem, setPreviewItem] = useState(null);
@@ -113,7 +114,7 @@ export function AdminMediaPage() {
 
   const handleMediaClick = (e, list, idx, keyField, selected, setSelected, lastIdx, setLastIdx) => {
     const key = list[idx][keyField];
-    const isMulti = e.ctrlKey || e.metaKey;
+    const isMulti = multiSelectMode || e.ctrlKey || e.metaKey;
 
     if (e.shiftKey && lastIdx !== null && list[lastIdx]) {
       const start = Math.min(lastIdx, idx);
@@ -366,7 +367,7 @@ export function AdminMediaPage() {
 
       {/* Tabs */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-3">
-        <div className="flex flex-wrap gap-2">
+        <div className="no-scrollbar flex w-full gap-2 overflow-x-auto sm:w-auto">
           {[
             { id: 'server', label: `Server WebP (${mediaFiles.length})`, icon: HardDrive },
             { id: 'catalog', label: `Catalog (${productImages.length})`, icon: ImageIcon },
@@ -379,7 +380,7 @@ export function AdminMediaPage() {
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
-                className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold transition ${
+                className={`inline-flex min-h-[38px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 py-1.5 text-xs font-semibold transition ${
                   active
                     ? 'bg-slate-900 text-white'
                     : 'bg-slate-50 text-slate-600 hover:bg-slate-100'
@@ -481,6 +482,7 @@ export function AdminMediaPage() {
                     onClick={() => {
                       setSelectedServer([]);
                       setLastServerIdx(null);
+                      setMultiSelectMode(false);
                     }}
                     className="inline-flex items-center gap-1 rounded-xl border border-indigo-200 bg-white px-2.5 py-1.5 font-semibold text-slate-600 hover:bg-slate-50"
                   >
@@ -489,9 +491,23 @@ export function AdminMediaPage() {
                 </div>
               </div>
             ) : (
-              <p className="px-1 text-[11px] text-slate-500">
-                Tip: Hold <kbd className="rounded border border-slate-200 bg-slate-100 px-1 py-0.5 font-mono text-[10px]">Ctrl</kbd> (or <kbd className="rounded border border-slate-200 bg-slate-100 px-1 py-0.5 font-mono text-[10px]">Cmd</kbd>) + Click to select multiple images, or <kbd className="rounded border border-slate-200 bg-slate-100 px-1 py-0.5 font-mono text-[10px]">Shift</kbd> + Click for a range.
-              </p>
+              <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+                <button
+                  type="button"
+                  onClick={() => setMultiSelectMode((v) => !v)}
+                  className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
+                    multiSelectMode
+                      ? 'border-indigo-500 bg-indigo-50 text-indigo-700'
+                      : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                  }`}
+                >
+                  <CheckCircle2 className="h-3.5 w-3.5" />
+                  {multiSelectMode ? 'Multi-Select Active' : 'Select Multiple'}
+                </button>
+                <p className="hidden text-[11px] text-slate-500 sm:block">
+                  Tip: Hold <kbd className="rounded border border-slate-200 bg-slate-100 px-1 py-0.5 font-mono text-[10px]">Ctrl</kbd> (or <kbd className="rounded border border-slate-200 bg-slate-100 px-1 py-0.5 font-mono text-[10px]">Cmd</kbd>) + Click to select multiple images, or <kbd className="rounded border border-slate-200 bg-slate-100 px-1 py-0.5 font-mono text-[10px]">Shift</kbd> + Click for a range.
+                </p>
+              </div>
             )}
 
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
@@ -548,7 +564,7 @@ export function AdminMediaPage() {
                         }}
                         title="Preview image"
                         aria-label={`Preview ${file.filename}`}
-                        className="absolute bottom-2 right-2 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-slate-900/70 text-white shadow-sm backdrop-blur-sm transition hover:bg-indigo-600 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100"
+                        className="absolute bottom-2 right-2 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-slate-900/80 text-white shadow-sm transition hover:bg-indigo-600 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100"
                       >
                         <Eye className="h-4 w-4" />
                       </button>
@@ -644,6 +660,7 @@ export function AdminMediaPage() {
                     onClick={() => {
                       setSelectedCatalog([]);
                       setLastCatalogIdx(null);
+                      setMultiSelectMode(false);
                     }}
                     className="inline-flex items-center gap-1 rounded-xl border border-indigo-200 bg-white px-2.5 py-1.5 font-semibold text-slate-600 hover:bg-slate-50"
                   >
@@ -652,9 +669,23 @@ export function AdminMediaPage() {
                 </div>
               </div>
             ) : (
-              <p className="px-1 text-[11px] text-slate-500">
-                Tip: Hold <kbd className="rounded border border-slate-200 bg-slate-100 px-1 py-0.5 font-mono text-[10px]">Ctrl</kbd> (or <kbd className="rounded border border-slate-200 bg-slate-100 px-1 py-0.5 font-mono text-[10px]">Cmd</kbd>) + Click to select multiple images, or <kbd className="rounded border border-slate-200 bg-slate-100 px-1 py-0.5 font-mono text-[10px]">Shift</kbd> + Click for a range.
-              </p>
+              <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+                <button
+                  type="button"
+                  onClick={() => setMultiSelectMode((v) => !v)}
+                  className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
+                    multiSelectMode
+                      ? 'border-indigo-500 bg-indigo-50 text-indigo-700'
+                      : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                  }`}
+                >
+                  <CheckCircle2 className="h-3.5 w-3.5" />
+                  {multiSelectMode ? 'Multi-Select Active' : 'Select Multiple'}
+                </button>
+                <p className="hidden text-[11px] text-slate-500 sm:block">
+                  Tip: Hold <kbd className="rounded border border-slate-200 bg-slate-100 px-1 py-0.5 font-mono text-[10px]">Ctrl</kbd> (or <kbd className="rounded border border-slate-200 bg-slate-100 px-1 py-0.5 font-mono text-[10px]">Cmd</kbd>) + Click to select multiple images, or <kbd className="rounded border border-slate-200 bg-slate-100 px-1 py-0.5 font-mono text-[10px]">Shift</kbd> + Click for a range.
+                </p>
+              </div>
             )}
 
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
@@ -708,7 +739,7 @@ export function AdminMediaPage() {
                         }}
                         title="Preview image"
                         aria-label={`Preview ${item.title}`}
-                        className="absolute bottom-2 right-2 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-slate-900/70 text-white shadow-sm backdrop-blur-sm transition hover:bg-indigo-600 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100"
+                        className="absolute bottom-2 right-2 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-slate-900/80 text-white shadow-sm transition hover:bg-indigo-600 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100"
                       >
                         <Eye className="h-4 w-4" />
                       </button>
@@ -805,12 +836,12 @@ export function AdminMediaPage() {
                       type="text"
                       readOnly
                       value={externalResult.directUrl}
-                      className="flex-1 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700"
+                      className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700"
                     />
                     <button
                       type="button"
                       onClick={() => copyUrl(externalResult.directUrl)}
-                      className="inline-flex min-h-[36px] items-center gap-1 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white"
+                      className="inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white"
                     >
                       <Copy className="h-3 w-3" /> Copy
                     </button>
@@ -819,7 +850,7 @@ export function AdminMediaPage() {
 
                 {externalResult.localFile && (
                   <div className="rounded-xl bg-emerald-50 p-3 text-xs text-emerald-800">
-                    Saved locally as WebP: <strong>{externalResult.localFile.url}</strong> (
+                    Saved locally as WebP: <strong className="break-all">{externalResult.localFile.url}</strong> (
                     {formatBytes(externalResult.localFile.sizeBytes)} ·{' '}
                     {externalResult.localFile.savedPercent}% smaller)
                     <button
@@ -840,14 +871,14 @@ export function AdminMediaPage() {
       {/* Image Preview Lightbox Modal */}
       {previewItem && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4"
           onClick={() => setPreviewItem(null)}
           role="dialog"
           aria-modal="true"
           aria-label={`Preview ${previewItem.title}`}
         >
           <div
-            className="relative flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
+            className="relative flex max-h-[calc(100dvh-2rem)] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-4 py-3">

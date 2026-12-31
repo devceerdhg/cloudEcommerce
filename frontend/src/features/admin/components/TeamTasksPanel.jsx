@@ -93,7 +93,7 @@ export function TeamTasksPanel() {
         <div className="flex flex-wrap items-center gap-2">
           <CheckSquare className="h-4 w-4 text-indigo-600" />
           <h3 className="text-sm font-bold text-slate-900">Team Tasks</h3>
-          <div className="ml-2 flex flex-wrap gap-1.5">
+          <div className="flex flex-wrap gap-1.5 sm:ml-2">
             {[
               { id: '', label: `All (${taskSummary.total})` },
               { id: 'TODO', label: `To Do (${taskSummary.todo})` },
@@ -209,7 +209,7 @@ export function TeamTasksPanel() {
       {/* Create Task Modal */}
       {taskModalOpen && canTasksManageAll && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4"
           onClick={() => setTaskModalOpen(false)}
         >
           <form
@@ -218,7 +218,7 @@ export function TeamTasksPanel() {
               e.preventDefault();
               createTaskMutation.mutate(taskForm);
             }}
-            className="w-full max-w-md space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl text-xs"
+            className="max-h-[calc(100dvh-2rem)] w-full max-w-md space-y-3 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl text-xs"
           >
             <div className="flex items-center justify-between">
               <h2 className="text-sm font-bold text-slate-900">Create Team Task</h2>
@@ -240,7 +240,7 @@ export function TeamTasksPanel() {
               onChange={(e) => setTaskForm((p) => ({ ...p, description: e.target.value }))}
               className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2"
             />
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               <select
                 value={taskForm.priority}
                 onChange={(e) => setTaskForm((p) => ({ ...p, priority: e.target.value }))}

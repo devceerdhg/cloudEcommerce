@@ -30,7 +30,7 @@ export function WpSyncFloatingStatus() {
   const isOk = activeJob.status === 'COMPLETED';
 
   return (
-    <div className="fixed bottom-4 right-4 z-50 w-[300px] max-w-[calc(100vw-2rem)] rounded-2xl border border-slate-200 bg-white p-3.5 shadow-xl">
+    <div className="fixed right-3 left-3 bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-40 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-xl sm:right-4 sm:left-auto sm:w-[300px] lg:bottom-4">
       <div className="flex items-start justify-between gap-2">
         <Link
           to="/admin/wp-sync"
@@ -69,10 +69,11 @@ export function WpSyncFloatingStatus() {
               if (ordersJob && ordersJob.status !== 'RUNNING') clearOrdersJob();
               if (catalogJob && catalogJob.status !== 'RUNNING') clearCatalogJob();
             }}
-            className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700"
             title="Dismiss"
+            aria-label="Dismiss"
           >
-            <X className="h-3.5 w-3.5" />
+            <X className="h-4 w-4" />
           </button>
         )}
       </div>

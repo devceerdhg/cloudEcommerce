@@ -246,7 +246,7 @@ export function AdminSmsAutomationPage() {
   ).length;
 
   return (
-    <div className="space-y-6 pb-20">
+    <div className="min-w-0 space-y-6 pb-20">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5">
         <div className="flex items-start gap-3.5">
@@ -264,7 +264,7 @@ export function AdminSmsAutomationPage() {
           <button
             type="button"
             onClick={() => updateDraft({ smsEnabled: !cfg?.smsEnabled })}
-            className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-semibold transition ${
+            className={`inline-flex min-h-[40px] items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-semibold transition ${
               cfg?.smsEnabled
                 ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
                 : 'border-slate-200 bg-slate-50 text-slate-600'
@@ -282,7 +282,7 @@ export function AdminSmsAutomationPage() {
           </button>
           <Link
             to="/admin/inbox/settings"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
           >
             <Settings className="h-3.5 w-3.5" /> API Key Setup
           </Link>
@@ -290,7 +290,7 @@ export function AdminSmsAutomationPage() {
             type="button"
             disabled={saveMutation.isPending}
             onClick={handleSave}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-indigo-700 disabled:opacity-60"
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-indigo-700 disabled:opacity-60"
           >
             <Save className="h-3.5 w-3.5" />
             {saveMutation.isPending ? 'Saving...' : 'Save All Changes'}
@@ -405,7 +405,7 @@ export function AdminSmsAutomationPage() {
               <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
                 Live SMS Preview
               </p>
-              <p className="mt-2 rounded-xl border border-slate-200 bg-white p-3 text-xs leading-relaxed text-slate-800 shadow-sm">
+              <p className="mt-2 break-words rounded-xl border border-slate-200 bg-white p-3 text-xs leading-relaxed text-slate-800 shadow-sm">
                 {renderPreview(adminTpl)}
               </p>
             </div>
@@ -501,7 +501,7 @@ export function AdminSmsAutomationPage() {
                       </button>
                     ))}
                   </div>
-                  <div className="rounded-xl border border-slate-100 bg-slate-50 px-3 py-2 text-[11px] text-slate-600">
+                  <div className="break-words rounded-xl border border-slate-100 bg-slate-50 px-3 py-2 text-[11px] text-slate-600">
                     <span className="font-semibold text-slate-400">Preview: </span>
                     {renderPreview(body)}
                   </div>
@@ -559,7 +559,7 @@ export function AdminSmsAutomationPage() {
 
       {/* Floating Save Bar when modified */}
       {draft && (
-        <div className="fixed bottom-16 left-1/2 z-40 flex max-w-[calc(100vw-1.5rem)] -translate-x-1/2 flex-wrap items-center justify-center gap-2 rounded-2xl border border-indigo-200 bg-white px-4 py-2.5 shadow-xl sm:gap-3 sm:px-5 sm:py-3 lg:bottom-4">
+        <div className="fixed inset-x-3 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-40 flex flex-wrap items-center justify-center gap-2 rounded-2xl border border-indigo-200 bg-white px-4 py-2.5 shadow-xl sm:inset-x-auto sm:left-1/2 sm:max-w-[calc(100vw-1.5rem)] sm:-translate-x-1/2 sm:gap-3 sm:px-5 sm:py-3 lg:bottom-4">
           <CheckCircle2 className="h-4 w-4 text-indigo-600" />
           <span className="text-xs font-semibold text-slate-800">Unsaved SMS changes</span>
           <button

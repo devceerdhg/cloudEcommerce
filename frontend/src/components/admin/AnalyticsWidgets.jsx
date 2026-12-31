@@ -1,15 +1,16 @@
+import { useState } from 'react';
 import { ArrowDownRight, ArrowUpRight, Minus } from 'lucide-react';
 import { RANGE_OPTIONS } from './analyticsConstants';
 
 export function RangeTabs({ value, onChange, children }) {
   return (
-    <div className="inline-flex items-center gap-0.5 rounded-xl border border-slate-200 bg-white p-1 text-xs font-semibold shadow-2xs">
+    <div className="no-scrollbar inline-flex max-w-full items-center gap-0.5 overflow-x-auto rounded-xl border border-slate-200 bg-white p-1 text-xs font-semibold shadow-2xs">
       {RANGE_OPTIONS.map((opt) => (
         <button
           key={opt.value}
           type="button"
           onClick={() => onChange(opt.value)}
-          className={`h-7 rounded-lg px-2.5 transition ${
+          className={`min-h-[36px] shrink-0 whitespace-nowrap rounded-lg px-3 transition sm:h-7 sm:min-h-0 sm:px-2.5 ${
             value === opt.value ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:text-slate-900'
           }`}
         >
@@ -80,7 +81,7 @@ export function Sparkline({ points = [], color = '#4F46E5', width = 84, height =
 
 export function Card({ title, subtitle, action, children, className = '' }) {
   return (
-    <div className={`rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs sm:p-6 ${className}`}>
+    <div className={`min-w-0 rounded-2xl border border-slate-200/90 bg-white p-4 shadow-2xs sm:p-6 ${className}`}>
       {(title || action) && (
         <div className="mb-4 flex items-start justify-between gap-3">
           <div className="min-w-0">
@@ -126,24 +127,45 @@ export function BarList({ items = [], empty = 'No data for this period.' }) {
 
 /** Orders by hour of day (24 columns). */
 export function HourlyBars({ data = [] }) {
+  const [selectedHour, setSelectedHour] = useState(null);
   const max = Math.max(...data.map((d) => d.orders), 1);
   const total = data.reduce((a, b) => a + b.orders, 0);
   const peak = data.reduce((a, b) => (b.orders > a.orders ? b : a), { hour: 0, orders: 0 });
   const fmt = (h) => `${h % 12 === 0 ? 12 : h % 12}${h < 12 ? 'am' : 'pm'}`;
+  const inspected = selectedHour !== null ? data.find((d) => d.hour === selectedHour) : null;
   return (
     <div>
-      <div className="flex h-28 items-end gap-[3px]">
-        {data.map((d) => (
-          <div key={d.hour} className="group relative flex h-full flex-1 items-end">
-            <div
-              className="w-full rounded-t bg-gradient-to-t from-indigo-600 to-violet-400 opacity-90 transition group-hover:opacity-100"
-              style={{ height: `${d.orders ? Math.max(6, (d.orders / max) * 100) : 3}%`, opacity: d.orders ? undefined : 0.18 }}
-            />
-            <span className="pointer-events-none absolute -top-6 left-1/2 z-10 hidden -translate-x-1/2 whitespace-nowrap rounded bg-slate-900 px-1.5 py-0.5 text-[10px] font-semibold text-white group-hover:block">
-              {fmt(d.hour)} · {d.orders}
-            </span>
-          </div>
-        ))}
+      <div className="flex h-28 items-end gap-[2px] sm:gap-[3px]">
+        {data.map((d, idx) => {
+          const isSelected = selectedHour === d.hour;
+          const tipPos =
+            idx <= 1
+              ? 'left-0'
+              : idx >= data.length - 2
+                ? 'right-0'
+                : 'left-1/2 -translate-x-1/2';
+          return (
+            <button
+              key={d.hour}
+              type="button"
+              onClick={() => setSelectedHour((prev) => (prev === d.hour ? null : d.hour))}
+              aria-label={`${fmt(d.hour)}: ${d.orders} orders`}
+              className="group relative flex h-full flex-1 items-end focus:outline-none"
+            >
+              <div
+                className={`w-full rounded-t bg-gradient-to-t from-indigo-600 to-violet-400 opacity-90 transition group-hover:opacity-100 ${
+                  isSelected ? 'ring-1 ring-indigo-600' : ''
+                }`}
+                style={{ height: `${d.orders ? Math.max(6, (d.orders / max) * 100) : 3}%`, opacity: d.orders ? undefined : 0.18 }}
+              />
+              <span
+                className={`pointer-events-none absolute -top-6 z-10 hidden whitespace-nowrap rounded bg-slate-900 px-1.5 py-0.5 text-[10px] font-semibold text-white group-hover:block ${tipPos}`}
+              >
+                {fmt(d.hour)} · {d.orders}
+              </span>
+            </button>
+          );
+        })}
       </div>
       <div className="mt-1.5 flex justify-between text-[10px] text-slate-400">
         <span>12am</span>
@@ -153,7 +175,11 @@ export function HourlyBars({ data = [] }) {
         <span>11pm</span>
       </div>
       <p className="mt-3 text-[11px] text-slate-500">
-        {total ? (
+        {inspected ? (
+          <>
+            Selected hour: <strong className="text-slate-800">{fmt(inspected.hour)}</strong> ({inspected.orders} orders)
+          </>
+        ) : total ? (
           <>
             Peak ordering time: <strong className="text-slate-800">{fmt(peak.hour)}</strong> ({peak.orders} orders)
           </>

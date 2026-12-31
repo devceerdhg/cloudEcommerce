@@ -287,13 +287,13 @@ export function AdminStaffCommissionPage() {
         </div>
 
         {activeTab === 'report' && (
-          <div className="flex gap-1.5">
+          <div className="no-scrollbar flex max-w-full gap-1.5 overflow-x-auto pb-0.5">
             {RANGE_OPTIONS.map((r) => (
               <button
                 key={r.id}
                 type="button"
                 onClick={() => setRange(r.id)}
-                className={`rounded-lg px-3 py-1.5 text-[11px] font-semibold transition ${
+                className={`shrink-0 whitespace-nowrap rounded-lg px-3 py-1.5 text-[11px] font-semibold transition ${
                   range === r.id
                     ? 'bg-indigo-50 text-indigo-700 border border-indigo-200'
                     : 'bg-white text-slate-500 border border-slate-200 hover:bg-slate-50'
@@ -546,7 +546,7 @@ export function AdminStaffCommissionPage() {
                         key={sid}
                         className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-100 bg-slate-50 px-3 py-2 text-xs"
                       >
-                        <span className="min-w-[110px] flex-1 truncate font-semibold text-slate-700">
+                        <span className="min-w-[85px] flex-1 truncate font-semibold text-slate-700">
                           {s.name || s.email}
                         </span>
                         <select
@@ -564,7 +564,7 @@ export function AdminStaffCommissionPage() {
                           placeholder="default"
                           value={ov?.value ?? ''}
                           onChange={(e) => setStaffOverride(sid, 'value', e.target.value)}
-                          className="w-20 rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px]"
+                          className="w-16 rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] sm:w-20"
                         />
                         {ov && (
                           <button

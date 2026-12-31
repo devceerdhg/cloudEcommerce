@@ -327,7 +327,7 @@ export function AdminReturnsPage() {
       .filter(Boolean);
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900">
@@ -364,7 +364,7 @@ export function AdminReturnsPage() {
 
       {/* Customizable RMA Policy & Reasons */}
       {canProcessRma && showRmaSettings && (
-        <div className="rounded-2xl border border-indigo-200 bg-white p-6">
+        <div className="rounded-2xl border border-indigo-200 bg-white p-4 sm:p-6">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="text-sm font-bold text-slate-900">Return &amp; Exchange (RMA) Policy &amp; Customization</h2>
@@ -801,7 +801,7 @@ export function AdminReturnsPage() {
       {/* RMA Workflow Section */}
       {canViewRma && (
       <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-6 py-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-4 py-4 sm:px-6">
           <div className="flex flex-wrap items-center gap-2">
             <RotateCcw className="h-4 w-4 text-indigo-600" />
             <h2 className="text-sm font-bold text-slate-900">Return &amp; Exchange Requests (RMA)</h2>
@@ -831,14 +831,14 @@ export function AdminReturnsPage() {
         </div>
 
         {/* Search & Filter Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 bg-slate-50/60 px-6 py-3">
-          <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 bg-slate-50/60 px-4 py-3 sm:px-6">
+          <div className="no-scrollbar flex max-w-full items-center gap-1.5 overflow-x-auto pb-0.5 text-[11px]">
             {RMA_STATUS_TABS.map((tab) => (
               <button
                 key={tab}
                 type="button"
                 onClick={() => setRmaStatusFilter(tab)}
-                className={`rounded-lg px-2.5 py-1 font-semibold transition ${
+                className={`min-h-[34px] shrink-0 whitespace-nowrap rounded-lg px-2.5 py-1 font-semibold transition sm:min-h-0 ${
                   rmaStatusFilter === tab
                     ? 'bg-slate-900 text-white'
                     : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-100'
@@ -931,7 +931,7 @@ export function AdminReturnsPage() {
                             payload: { status: 'APPROVED', timelineNote: 'Quick-approved by admin' },
                           })
                         }
-                        className="inline-flex items-center gap-1 rounded-lg bg-slate-900 px-3 py-1.5 font-semibold text-white hover:bg-emerald-600"
+                        className="inline-flex min-h-[36px] items-center gap-1 rounded-lg bg-slate-900 px-3 py-1.5 font-semibold text-white hover:bg-emerald-600"
                       >
                         <Check className="h-3.5 w-3.5" /> Approve
                       </button>
@@ -944,7 +944,7 @@ export function AdminReturnsPage() {
                             payload: { status: 'REJECTED', timelineNote: 'Rejected by admin' },
                           })
                         }
-                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 font-semibold text-slate-600 hover:bg-rose-50 hover:text-rose-600"
+                        className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 font-semibold text-slate-600 hover:bg-rose-50 hover:text-rose-600"
                       >
                         <X className="h-3.5 w-3.5" /> Reject
                       </button>
@@ -954,7 +954,7 @@ export function AdminReturnsPage() {
                     <button
                       type="button"
                       onClick={() => setActiveRma(rma)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50/60 px-3 py-1.5 font-semibold text-indigo-700 hover:bg-indigo-100"
+                      className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50/60 px-3 py-1.5 font-semibold text-indigo-700 hover:bg-indigo-100"
                     >
                       <ClipboardCheck className="h-3.5 w-3.5" /> Manage / QC
                     </button>
@@ -985,13 +985,13 @@ export function AdminReturnsPage() {
             </span>
           </div>
 
-          <div className="flex items-center gap-1.5 text-xs">
+          <div className="no-scrollbar flex max-w-full items-center gap-1.5 overflow-x-auto pb-0.5 text-xs">
             {['ALL', 'FLAGGED', 'BLOCKED', 'CLEARED'].map((tab) => (
               <button
                 key={tab}
                 type="button"
                 onClick={() => setFraudFilter(tab)}
-                className={`rounded-lg px-2.5 py-1 font-semibold transition ${
+                className={`min-h-[34px] shrink-0 whitespace-nowrap rounded-lg px-2.5 py-1 font-semibold transition sm:min-h-0 ${
                   fraudFilter === tab
                     ? 'bg-slate-900 text-white'
                     : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
@@ -1108,7 +1108,7 @@ export function AdminReturnsPage() {
                         type="button"
                         disabled={resolveFraudMutation.isPending}
                         onClick={() => resolveFraudMutation.mutate({ orderId: alert.id, action: 'CLEARED' })}
-                        className="rounded-lg border border-slate-200 px-3 py-1.5 font-semibold text-slate-700 hover:bg-slate-50"
+                        className="inline-flex min-h-[36px] items-center rounded-lg border border-slate-200 px-3 py-1.5 font-semibold text-slate-700 hover:bg-slate-50"
                       >
                         Mark Safe
                       </button>
@@ -1124,7 +1124,7 @@ export function AdminReturnsPage() {
                             addToBlacklist: true,
                           })
                         }
-                        className="inline-flex items-center gap-1 rounded-lg bg-rose-600 px-3 py-1.5 font-semibold text-white hover:bg-rose-700"
+                        className="inline-flex min-h-[36px] items-center gap-1 rounded-lg bg-rose-600 px-3 py-1.5 font-semibold text-white hover:bg-rose-700"
                       >
                         <ShieldBan className="h-3.5 w-3.5" /> Block &amp; Blacklist
                       </button>
@@ -1140,20 +1140,21 @@ export function AdminReturnsPage() {
 
       {/* Create RMA Modal */}
       {canProcessRma && showCreateRma && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
-          <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 shadow-xl sm:p-6">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3 sm:p-4">
+          <div className="flex max-h-[92dvh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl">
+            <div className="flex shrink-0 items-center justify-between border-b border-slate-100 px-4 py-3.5 sm:px-6">
               <h3 className="text-sm font-bold text-slate-900">Create Return / Exchange Request (RMA)</h3>
               <button
                 type="button"
                 onClick={() => setShowCreateRma(false)}
-                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            <div className="mt-4 grid gap-3 text-xs sm:grid-cols-2">
+            <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6">
+            <div className="grid gap-3 text-xs sm:grid-cols-2">
               <div>
                 <label className="mb-1 block font-semibold text-slate-700">Order Number *</label>
                 <input
@@ -1257,12 +1258,13 @@ export function AdminReturnsPage() {
                 />
               </div>
             </div>
+            </div>
 
-            <div className="mt-5 flex justify-end gap-2">
+            <div className="flex shrink-0 justify-end gap-2 border-t border-slate-100 bg-slate-50 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6">
               <button
                 type="button"
                 onClick={() => setShowCreateRma(false)}
-                className="rounded-lg border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600"
+                className="min-h-[38px] rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-600"
               >
                 Cancel
               </button>
@@ -1270,7 +1272,7 @@ export function AdminReturnsPage() {
                 type="button"
                 disabled={createRmaMutation.isPending || !newRmaForm.orderNumber.trim()}
                 onClick={() => createRmaMutation.mutate(newRmaForm)}
-                className="rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+                className="min-h-[38px] rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
               >
                 {createRmaMutation.isPending ? 'Creating...' : 'Create RMA'}
               </button>
@@ -1281,27 +1283,28 @@ export function AdminReturnsPage() {
 
       {/* Manage / QC RMA Modal */}
       {activeRma && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
-          <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-xl">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <div>
-                <h3 className="text-sm font-bold text-slate-900">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3 sm:p-4">
+          <div className="flex max-h-[92dvh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl">
+            <div className="flex shrink-0 items-center justify-between gap-2 border-b border-slate-100 px-4 py-3.5 sm:px-6">
+              <div className="min-w-0">
+                <h3 className="truncate text-sm font-bold text-slate-900">
                   Manage RMA {activeRma.rmaNumber} · Order {activeRma.orderNumber}
                 </h3>
-                <p className="text-[11px] text-slate-500">
+                <p className="truncate text-[11px] text-slate-500">
                   {activeRma.customerName} ({activeRma.customerPhone}) · {activeRma.reason}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setActiveRma(null)}
-                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            <div className="mt-4 grid gap-3 text-xs sm:grid-cols-3">
+            <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6">
+            <div className="grid gap-3 text-xs sm:grid-cols-3">
               <div>
                 <label className="mb-1 block font-semibold text-slate-700">Workflow Status</label>
                 <select
@@ -1432,11 +1435,11 @@ export function AdminReturnsPage() {
                   </p>
                   <div className="space-y-1.5">
                     {activeRma.timeline.map((t, idx) => (
-                      <div key={idx} className="flex items-center justify-between text-[11px]">
+                      <div key={idx} className="flex flex-wrap items-center justify-between gap-1 text-[11px]">
                         <span>
                           <strong className="text-slate-800">{t.status}</strong> — {t.note} ({t.by})
                         </span>
-                        <span className="text-slate-400">
+                        <span className="shrink-0 text-slate-400">
                           {t.at ? new Date(t.at).toLocaleDateString() : ''}
                         </span>
                       </div>
@@ -1445,12 +1448,13 @@ export function AdminReturnsPage() {
                 </div>
               )}
             </div>
+            </div>
 
-            <div className="mt-5 flex justify-end gap-2">
+            <div className="flex shrink-0 justify-end gap-2 border-t border-slate-100 bg-slate-50 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6">
               <button
                 type="button"
                 onClick={() => setActiveRma(null)}
-                className="rounded-lg border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600"
+                className="min-h-[38px] rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-600"
               >
                 Close
               </button>
@@ -1476,7 +1480,7 @@ export function AdminReturnsPage() {
                     },
                   })
                 }
-                className="rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
+                className="min-h-[38px] rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
               >
                 {updateRmaMutation.isPending ? 'Saving...' : 'Save RMA Changes'}
               </button>

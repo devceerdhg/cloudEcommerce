@@ -124,7 +124,7 @@ export function AdminMarketingPage() {
   );
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-6">
       <div>
         <h1 className="text-2xl font-bold tracking-tight text-slate-900">
           Flash Sales, Loyalty &amp; Growth Tools
@@ -136,7 +136,7 @@ export function AdminMarketingPage() {
 
       <div className="grid gap-6 lg:grid-cols-12">
         {/* Flash Sales */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 lg:col-span-6">
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-6 lg:col-span-6">
           <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
             <Zap className="h-4 w-4 text-amber-500" />
             <h2 className="text-sm font-bold text-slate-900">Scheduled Flash Campaigns</h2>
@@ -174,14 +174,14 @@ export function AdminMarketingPage() {
         </div>
 
         {/* Loyalty & Referral */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 lg:col-span-6">
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-6 lg:col-span-6">
           <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
             <Award className="h-4 w-4 text-indigo-600" />
             <h2 className="text-sm font-bold text-slate-900">Loyalty Points &amp; Referral Rules</h2>
           </div>
 
           <div className="mt-4 space-y-4 text-xs">
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <label className="mb-1 block font-semibold text-slate-700">Points Earned per ৳100</label>
                 <input
@@ -234,7 +234,7 @@ export function AdminMarketingPage() {
       </div>
 
       {/* Gift Cards & Store Credit */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-6">
+      <div className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-6">
         <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
           <Gift className="h-4 w-4 text-rose-600" />
           <h2 className="text-sm font-bold text-slate-900">Gift Cards (Redeemable to Store Credit)</h2>
@@ -311,7 +311,7 @@ export function AdminMarketingPage() {
 
       <div className="grid gap-6 lg:grid-cols-12">
         {/* Back-in-Stock Alerts */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 lg:col-span-6">
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-6 lg:col-span-6">
           <div className="flex items-center justify-between border-b border-slate-100 pb-3">
             <div className="flex items-center gap-2">
               <BellRing className="h-4 w-4 text-emerald-600" />
@@ -355,7 +355,7 @@ export function AdminMarketingPage() {
         </div>
 
         {/* SEO Sitemap & Product Feeds */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 lg:col-span-6">
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-6 lg:col-span-6">
           <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
             <Rss className="h-4 w-4 text-indigo-600" />
             <h2 className="text-sm font-bold text-slate-900">SEO Sitemap &amp; Catalog Feeds</h2>
@@ -365,14 +365,14 @@ export function AdminMarketingPage() {
             {feeds.map((feed) => (
               <div key={feed.id} className="rounded-xl border border-slate-200 bg-slate-50 p-3">
                 <p className="font-semibold text-slate-900">{feed.label}</p>
-                <div className="mt-1.5 flex items-center gap-2">
-                  <code className="min-w-0 flex-1 truncate rounded bg-white px-2 py-1 font-mono text-[11px] text-slate-600">
+                <div className="mt-1.5 flex flex-wrap items-center gap-2 sm:flex-nowrap">
+                  <code className="min-w-0 w-full truncate rounded bg-white px-2.5 py-1.5 font-mono text-[11px] text-slate-600 sm:w-auto sm:flex-1">
                     {feed.url}
                   </code>
                   <button
                     type="button"
                     onClick={() => copyText(feed.id, feed.url)}
-                    className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100"
+                    className="inline-flex min-h-[36px] flex-1 shrink-0 items-center justify-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100 sm:flex-none"
                   >
                     {copiedKey === feed.id ? <Check className="h-3 w-3 text-emerald-600" /> : <Copy className="h-3 w-3" />}
                     Copy
@@ -381,10 +381,10 @@ export function AdminMarketingPage() {
                     href={feed.url}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex shrink-0 items-center rounded-lg border border-slate-200 bg-white p-1.5 text-slate-700 hover:bg-slate-100"
+                    className="inline-flex min-h-[36px] min-w-[36px] shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white p-1.5 text-slate-700 hover:bg-slate-100"
                     title="Open feed"
                   >
-                    <ExternalLink className="h-3 w-3" />
+                    <ExternalLink className="h-3.5 w-3.5" />
                   </a>
                 </div>
               </div>

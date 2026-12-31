@@ -176,7 +176,7 @@ export function ThemeCustomizerPage() {
 
   if (!pkg || !Customizer) {
     return (
-      <div className="flex h-screen flex-col items-center justify-center gap-4 bg-slate-50 p-6 text-center">
+      <div className="flex h-[100dvh] flex-col items-center justify-center gap-4 bg-slate-50 p-6 text-center">
         <p className="text-sm font-bold text-slate-800">Theme customizer not found</p>
         <p className="text-xs text-slate-500">
           This theme may have been uninstalled or does not include a customizer package.
@@ -195,7 +195,7 @@ export function ThemeCustomizerPage() {
   const swatches = Array.isArray(pkg.manifest?.previewColors) ? pkg.manifest.previewColors : [];
 
   return (
-    <div className="flex h-screen w-screen flex-col overflow-hidden bg-slate-100">
+    <div className="flex h-[100dvh] w-full flex-col overflow-hidden bg-slate-100">
       {/* Slim Full-Page Top Toolbar */}
       <header className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-slate-200 bg-white px-3 sm:px-4">
         {/* Left: Back + Theme Info */}
@@ -212,7 +212,7 @@ export function ThemeCustomizerPage() {
           <button
             type="button"
             onClick={() => setSidebarOpen((v) => !v)}
-            className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 transition hover:bg-slate-50 md:inline-flex"
+            className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 transition hover:bg-slate-50 lg:inline-flex"
             title={sidebarOpen ? 'Hide customizer panel' : 'Show customizer panel'}
           >
             {sidebarOpen ? (
@@ -349,8 +349,8 @@ export function ThemeCustomizerPage() {
         </div>
       </header>
 
-      {/* Mobile Pane Toggle */}
-      <div className="flex shrink-0 border-b border-slate-200 bg-white p-1.5 md:hidden">
+      {/* Mobile / Tablet (<1024px) Pane Toggle */}
+      <div className="flex shrink-0 border-b border-slate-200 bg-white p-1.5 lg:hidden">
         <button
           type="button"
           onClick={() => setMobilePane('controls')}
@@ -383,7 +383,7 @@ export function ThemeCustomizerPage() {
         <aside
           className={`min-h-0 shrink-0 overflow-y-auto border-r border-slate-200 bg-[#F8F9FB] transition-all duration-200 ${
             mobilePane === 'controls' ? 'block w-full' : 'hidden'
-          } ${sidebarOpen ? 'md:block md:w-[390px] lg:w-[420px]' : 'md:hidden'}`}
+          } ${sidebarOpen ? 'lg:block lg:w-[420px]' : 'lg:hidden'}`}
         >
           <div className="p-3 sm:p-4">
             <Customizer />
@@ -392,36 +392,72 @@ export function ThemeCustomizerPage() {
 
         {/* Right Live Storefront Preview Stage */}
         <main
-          className={`relative min-h-0 min-w-0 flex-1 items-start justify-center overflow-auto bg-slate-200/70 ${
-            mobilePane === 'preview' ? 'flex' : 'hidden md:flex'
+          className={`relative min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-slate-200/70 ${
+            mobilePane === 'preview' ? 'flex' : 'hidden lg:flex'
           }`}
         >
-          {iframeLoading && (
-            <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-slate-100/60 backdrop-blur-[1px]">
-              <div className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-xs font-semibold text-slate-700 shadow-sm">
-                <Loader2 className="h-3.5 w-3.5 animate-spin text-slate-900" />
-                Loading live preview...
-              </div>
-            </div>
-          )}
-
-          <div
-            className={`transition-all duration-300 ${
-              viewport === 'desktop'
-                ? 'h-full w-full bg-white'
-                : viewport === 'tablet'
-                ? 'my-4 h-[calc(100%-32px)] w-[768px] max-w-[calc(100%-24px)] overflow-hidden rounded-2xl border border-slate-300 bg-white shadow-xl'
-                : 'my-4 h-[min(844px,calc(100%-32px))] w-[390px] max-w-[calc(100%-24px)] overflow-hidden rounded-[28px] border-[6px] border-slate-900 bg-white shadow-2xl'
-            }`}
-          >
-            <iframe
-              key={`${iframeKey}-${previewPath}`}
-              ref={iframeRef}
-              src={previewPath}
-              title="Storefront Live Preview"
-              onLoad={handleIframeLoad}
-              className="h-full w-full border-0 bg-white"
+          {/* Compact Mobile/Tablet Preview Route Switcher Sub-bar (<1024px) */}
+          <div className="flex shrink-0 items-center justify-between gap-2 border-b border-slate-200 bg-white px-3 py-2 lg:hidden">
+            <StyledSelect
+              value={previewPath}
+              onChange={(val) => {
+                setIframeLoading(true);
+                setPreviewPath(val);
+              }}
+              options={PREVIEW_PAGES.map((p) => ({
+                value: p.path,
+                label: `Preview: ${p.label}`,
+              }))}
+              className="min-w-0 flex-1"
+              buttonClassName="h-9 rounded-xl bg-slate-50 px-3 font-semibold"
             />
+            <button
+              type="button"
+              onClick={handleRefreshPreview}
+              title="Reload preview"
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 transition hover:bg-slate-50"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${iframeLoading ? 'animate-spin' : ''}`} />
+            </button>
+            <a
+              href={previewPath}
+              target="_blank"
+              rel="noopener noreferrer"
+              title="Open live page"
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 transition hover:bg-slate-50"
+            >
+              <ExternalLink className="h-3.5 w-3.5" />
+            </a>
+          </div>
+
+          <div className="relative flex min-h-0 flex-1 items-start justify-center overflow-auto">
+            {iframeLoading && (
+              <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-slate-100/70">
+                <div className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-xs font-semibold text-slate-700 shadow-sm">
+                  <Loader2 className="h-3.5 w-3.5 animate-spin text-slate-900" />
+                  Loading live preview...
+                </div>
+              </div>
+            )}
+
+            <div
+              className={`transition-all duration-300 ${
+                viewport === 'desktop'
+                  ? 'h-full w-full bg-white'
+                  : viewport === 'tablet'
+                  ? 'my-4 h-[calc(100%-32px)] w-[768px] max-w-[calc(100%-24px)] overflow-hidden rounded-2xl border border-slate-300 bg-white shadow-xl'
+                  : 'my-4 h-[min(844px,calc(100%-32px))] w-[390px] max-w-[calc(100%-24px)] overflow-hidden rounded-[28px] border-[6px] border-slate-900 bg-white shadow-2xl'
+              }`}
+            >
+              <iframe
+                key={`${iframeKey}-${previewPath}`}
+                ref={iframeRef}
+                src={previewPath}
+                title="Storefront Live Preview"
+                onLoad={handleIframeLoad}
+                className="h-full w-full border-0 bg-white"
+              />
+            </div>
           </div>
         </main>
       </div>

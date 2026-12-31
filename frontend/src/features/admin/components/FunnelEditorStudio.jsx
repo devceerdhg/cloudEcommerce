@@ -283,6 +283,7 @@ export function FunnelEditorStudio({ initialFunnel = null, onBack, onSaved }) {
   const [form, setForm] = useState(() => normalizeFunnelForEdit(initialFunnel));
   const [activeTab, setActiveTab] = useState(isEdit ? 'offers' : 'templates');
   const [viewMode, setViewMode] = useState('split'); // edit | split | preview
+  const [mobilePane, setMobilePane] = useState('controls'); // controls | preview (<1024px)
   const [previewDevice, setPreviewDevice] = useState('desktop'); // desktop | mobile
   const [nicheFilter, setNicheFilter] = useState('ALL');
   const [productSearch, setProductSearch] = useState('');
@@ -717,17 +718,76 @@ export function FunnelEditorStudio({ initialFunnel = null, onBack, onSaved }) {
         </div>
       </div>
 
+      {/* Mobile/Tablet Segmented Toggle (<1024px): Editor Controls | Live Preview + Device Toggle */}
+      <div className="sticky top-14 z-20 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-zinc-200 bg-white p-1.5 shadow-xs lg:hidden">
+        <div className="flex min-w-0 flex-1 items-center gap-1">
+          <button
+            type="button"
+            onClick={() => setMobilePane('controls')}
+            className={`min-h-[36px] flex-1 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+              mobilePane === 'controls'
+                ? 'bg-zinc-900 text-white shadow-2xs'
+                : 'text-zinc-600 hover:bg-zinc-100'
+            }`}
+          >
+            Editor Controls
+          </button>
+          <button
+            type="button"
+            onClick={() => setMobilePane('preview')}
+            className={`inline-flex min-h-[36px] flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+              mobilePane === 'preview'
+                ? 'bg-zinc-900 text-white shadow-2xs'
+                : 'text-zinc-600 hover:bg-zinc-100'
+            }`}
+          >
+            <Eye className="h-3.5 w-3.5" /> Live Preview
+          </button>
+        </div>
+
+        {mobilePane === 'preview' && (
+          <div className="flex shrink-0 items-center rounded-lg border border-slate-200 bg-slate-50 p-0.5">
+            <button
+              type="button"
+              onClick={() => setPreviewDevice('desktop')}
+              className={`rounded-md p-1.5 ${
+                previewDevice === 'desktop' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'
+              }`}
+              title="Desktop Preview"
+            >
+              <Monitor className="h-3.5 w-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setPreviewDevice('mobile')}
+              className={`rounded-md p-1.5 ${
+                previewDevice === 'mobile' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'
+              }`}
+              title="Mobile 390px Preview"
+            >
+              <Smartphone className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        )}
+      </div>
+
       {/* Editor + Live Preview Grid */}
       <div className="grid gap-4 lg:grid-cols-12">
         {/* LEFT PANE: EDITOR */}
-        {viewMode !== 'preview' && (
+        {(viewMode !== 'preview' || mobilePane === 'controls') && (
           <div
-            className={`space-y-4 rounded-xl border border-zinc-200 bg-white p-4 ${
-              viewMode === 'split' ? 'lg:col-span-5 xl:col-span-4' : 'lg:col-span-12'
+            className={`min-w-0 space-y-4 rounded-xl border border-zinc-200 bg-white p-4 ${
+              mobilePane === 'preview' ? 'hidden' : 'block'
+            } ${
+              viewMode === 'preview'
+                ? 'lg:hidden'
+                : viewMode === 'split'
+                ? 'lg:col-span-5 lg:block xl:col-span-4'
+                : 'lg:col-span-12 lg:block'
             }`}
           >
             {/* Tab Pills */}
-            <div className="flex flex-wrap gap-1.5 border-b border-zinc-200 pb-3">
+            <div className="no-scrollbar flex flex-nowrap gap-1.5 overflow-x-auto border-b border-zinc-200 pb-3 sm:flex-wrap">
               {EDITOR_TABS.map((t) => {
                 const Icon = t.icon;
                 const active = activeTab === t.id;
@@ -736,7 +796,7 @@ export function FunnelEditorStudio({ initialFunnel = null, onBack, onSaved }) {
                     key={t.id}
                     type="button"
                     onClick={() => setActiveTab(t.id)}
-                    className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition ${
+                    className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition ${
                       active
                         ? 'bg-zinc-900 text-white'
                         : 'bg-zinc-100 text-zinc-700 hover:bg-zinc-200'
@@ -749,7 +809,7 @@ export function FunnelEditorStudio({ initialFunnel = null, onBack, onSaved }) {
               })}
             </div>
 
-            <div className="max-h-[calc(100vh-205px)] space-y-5 overflow-y-auto pr-1">
+            <div className="space-y-5 pr-1 lg:max-h-[calc(100dvh-205px)] lg:overflow-y-auto">
               {/* TAB 1: TEMPLATES (20 DESIGNS) */}
               {activeTab === 'templates' && (
                 <div className="space-y-4">
@@ -839,7 +899,7 @@ export function FunnelEditorStudio({ initialFunnel = null, onBack, onSaved }) {
                         value={productSearch}
                         onChange={(e) => setProductSearch(e.target.value)}
                         placeholder="Filter catalog products..."
-                        className="w-44 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs outline-none"
+                        className="w-full rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs outline-none sm:w-44"
                       />
                       <select
                         value={quickProductId || products[0]?._id || ''}
@@ -879,9 +939,9 @@ export function FunnelEditorStudio({ initialFunnel = null, onBack, onSaved }) {
 
                     {form.packages.map((pkg, pkgIdx) => (
                       <div key={pkg.id} className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50/70 p-3.5">
-                        <div className="flex items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
                           <span className="text-xs font-bold text-slate-800">Package #{pkgIdx + 1}</span>
-                          <div className="flex items-center gap-2">
+                          <div className="flex flex-wrap items-center gap-2">
                             <label className="flex items-center gap-1 text-[11px] font-semibold">
                               <input
                                 type="checkbox"
@@ -1380,13 +1440,13 @@ export function FunnelEditorStudio({ initialFunnel = null, onBack, onSaved }) {
                         className="rounded-lg border border-slate-200 px-3 py-2"
                       />
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
                       <input
                         type="text"
                         value={form.content.hero?.heroImageUrl || ''}
                         onChange={(e) => setContentSection('hero', { heroImageUrl: e.target.value })}
                         placeholder="Hero Image URL"
-                        className="flex-1 rounded-lg border border-slate-200 px-3 py-2"
+                        className="min-w-0 w-full rounded-lg border border-slate-200 px-3 py-2 sm:w-auto sm:flex-1"
                       />
                       <button
                         type="button"
@@ -1497,7 +1557,7 @@ export function FunnelEditorStudio({ initialFunnel = null, onBack, onSaved }) {
                             next[i] = { ...b, icon: e.target.value };
                             setContentSection('benefits', { items: next });
                           }}
-                          className="col-span-3 rounded border border-slate-200 bg-white px-1.5 py-1"
+                          className="rounded border border-slate-200 bg-white px-1.5 py-1 sm:col-span-3"
                         >
                           {BENEFIT_ICONS.map((ic) => (
                             <option key={ic} value={ic}>
@@ -1513,7 +1573,7 @@ export function FunnelEditorStudio({ initialFunnel = null, onBack, onSaved }) {
                             next[i] = { ...b, title: e.target.value };
                             setContentSection('benefits', { items: next });
                           }}
-                          className="col-span-4 rounded border border-slate-200 bg-white px-2 py-1 font-semibold"
+                          className="rounded border border-slate-200 bg-white px-2 py-1 font-semibold sm:col-span-4"
                         />
                         <input
                           type="text"
@@ -1523,7 +1583,7 @@ export function FunnelEditorStudio({ initialFunnel = null, onBack, onSaved }) {
                             next[i] = { ...b, description: e.target.value };
                             setContentSection('benefits', { items: next });
                           }}
-                          className="col-span-4 rounded border border-slate-200 bg-white px-2 py-1"
+                          className="rounded border border-slate-200 bg-white px-2 py-1 sm:col-span-4"
                         />
                         <button
                           type="button"
@@ -1532,7 +1592,7 @@ export function FunnelEditorStudio({ initialFunnel = null, onBack, onSaved }) {
                               items: form.content.benefits.items.filter((_, idx) => idx !== i),
                             })
                           }
-                          className="col-span-1 flex items-center justify-center text-rose-600"
+                          className="flex items-center justify-end text-rose-600 sm:col-span-1 sm:justify-center"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
@@ -1652,7 +1712,7 @@ export function FunnelEditorStudio({ initialFunnel = null, onBack, onSaved }) {
                             next[i] = { ...r, feature: e.target.value };
                             setContentSection('comparison', { rows: next });
                           }}
-                          className="col-span-4 rounded border border-slate-200 px-2 py-1"
+                          className="rounded border border-slate-200 px-2 py-1 sm:col-span-4"
                         />
                         <input
                           type="text"
@@ -1662,7 +1722,7 @@ export function FunnelEditorStudio({ initialFunnel = null, onBack, onSaved }) {
                             next[i] = { ...r, ours: e.target.value };
                             setContentSection('comparison', { rows: next });
                           }}
-                          className="col-span-4 rounded border border-emerald-200 bg-emerald-50/40 px-2 py-1"
+                          className="rounded border border-emerald-200 bg-emerald-50/40 px-2 py-1 sm:col-span-4"
                         />
                         <input
                           type="text"
@@ -1672,7 +1732,7 @@ export function FunnelEditorStudio({ initialFunnel = null, onBack, onSaved }) {
                             next[i] = { ...r, others: e.target.value };
                             setContentSection('comparison', { rows: next });
                           }}
-                          className="col-span-3 rounded border border-slate-200 px-2 py-1"
+                          className="rounded border border-slate-200 px-2 py-1 sm:col-span-3"
                         />
                         <button
                           type="button"
@@ -1681,7 +1741,7 @@ export function FunnelEditorStudio({ initialFunnel = null, onBack, onSaved }) {
                               rows: form.content.comparison.rows.filter((_, idx) => idx !== i),
                             })
                           }
-                          className="col-span-1 text-rose-600"
+                          className="flex justify-end text-rose-600 sm:col-span-1 sm:justify-center"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
@@ -1718,7 +1778,7 @@ export function FunnelEditorStudio({ initialFunnel = null, onBack, onSaved }) {
                             next[i] = { ...st, stepLabel: e.target.value };
                             setContentSection('timeline', { steps: next });
                           }}
-                          className="col-span-3 rounded border border-slate-200 px-2 py-1 font-semibold"
+                          className="rounded border border-slate-200 px-2 py-1 font-semibold sm:col-span-3"
                         />
                         <input
                           type="text"
@@ -1728,7 +1788,7 @@ export function FunnelEditorStudio({ initialFunnel = null, onBack, onSaved }) {
                             next[i] = { ...st, title: e.target.value };
                             setContentSection('timeline', { steps: next });
                           }}
-                          className="col-span-4 rounded border border-slate-200 px-2 py-1"
+                          className="rounded border border-slate-200 px-2 py-1 sm:col-span-4"
                         />
                         <input
                           type="text"
@@ -1738,7 +1798,7 @@ export function FunnelEditorStudio({ initialFunnel = null, onBack, onSaved }) {
                             next[i] = { ...st, description: e.target.value };
                             setContentSection('timeline', { steps: next });
                           }}
-                          className="col-span-4 rounded border border-slate-200 px-2 py-1"
+                          className="rounded border border-slate-200 px-2 py-1 sm:col-span-4"
                         />
                         <button
                           type="button"
@@ -1747,7 +1807,7 @@ export function FunnelEditorStudio({ initialFunnel = null, onBack, onSaved }) {
                               steps: form.content.timeline.steps.filter((_, idx) => idx !== i),
                             })
                           }
-                          className="col-span-1 text-rose-600"
+                          className="flex justify-end text-rose-600 sm:col-span-1 sm:justify-center"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
@@ -1973,7 +2033,7 @@ export function FunnelEditorStudio({ initialFunnel = null, onBack, onSaved }) {
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-2.5">
+                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                     <div>
                       <label className="mb-1 block font-bold">WhatsApp Hotline</label>
                       <input
@@ -2000,7 +2060,7 @@ export function FunnelEditorStudio({ initialFunnel = null, onBack, onSaved }) {
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3 font-semibold">
+                  <div className="grid grid-cols-1 gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3 font-semibold sm:grid-cols-2">
                     {[
                       ['allowCod', 'Allow Cash on Delivery'],
                       ['allowSslcommerz', 'Allow SSLCommerz / bKash'],
@@ -2047,7 +2107,7 @@ export function FunnelEditorStudio({ initialFunnel = null, onBack, onSaved }) {
               {/* TAB 6: STYLE & SEO */}
               {activeTab === 'style' && (
                 <div className="space-y-4 text-xs">
-                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                     {[
                       ['primaryColor', 'Primary Color'],
                       ['accentColor', 'Accent / Badge Color'],
@@ -2075,7 +2135,7 @@ export function FunnelEditorStudio({ initialFunnel = null, onBack, onSaved }) {
                     ))}
                   </div>
 
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <div>
                       <label className="mb-1 block font-bold">Font Pairing</label>
                       <select
@@ -2158,13 +2218,19 @@ export function FunnelEditorStudio({ initialFunnel = null, onBack, onSaved }) {
         )}
 
         {/* RIGHT PANE: LIVE WYSIWYG PREVIEW */}
-        {viewMode !== 'edit' && (
+        {(viewMode !== 'edit' || mobilePane === 'preview') && (
           <div
-            className={`rounded-xl border border-zinc-200 bg-zinc-100/80 p-3 ${
-              viewMode === 'split' ? 'lg:col-span-7 xl:col-span-8' : 'lg:col-span-12'
+            className={`min-w-0 rounded-xl border border-zinc-200 bg-zinc-100/80 p-3 ${
+              mobilePane === 'controls' ? 'hidden' : 'block'
+            } ${
+              viewMode === 'edit'
+                ? 'lg:hidden'
+                : viewMode === 'split'
+                ? 'lg:col-span-7 lg:block xl:col-span-8'
+                : 'lg:col-span-12 lg:block'
             }`}
           >
-            <div className="mb-2 flex items-center justify-between px-1">
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2 px-1">
               <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-600">
                 <Eye className="h-3.5 w-3.5 text-zinc-500" />
                 Live Funnel Preview ({previewDevice === 'mobile' ? 'Mobile 390px' : 'Desktop'})
@@ -2174,8 +2240,8 @@ export function FunnelEditorStudio({ initialFunnel = null, onBack, onSaved }) {
               </span>
             </div>
             <div
-              className={`funnel-preview-canvas mx-auto max-h-[calc(100vh-180px)] max-w-full overflow-y-auto rounded-xl border border-zinc-200 bg-white shadow-sm transition-all ${
-                previewDevice === 'mobile' ? 'w-[390px]' : 'w-full'
+              className={`funnel-preview-canvas mx-auto max-w-full overflow-y-auto rounded-xl border border-zinc-200 bg-white shadow-sm transition-all lg:max-h-[calc(100dvh-180px)] ${
+                previewDevice === 'mobile' ? 'w-full max-w-[390px]' : 'w-full'
               }`}
             >
               <FunnelRenderer funnel={previewFunnel} isPreview />

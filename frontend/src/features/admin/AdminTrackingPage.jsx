@@ -258,7 +258,7 @@ export function AdminTrackingPage() {
   const ttActive = form.tiktok.enabled && Boolean(form.tiktok.pixelId);
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-6">
       {/* Header */}
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
@@ -288,17 +288,17 @@ export function AdminTrackingPage() {
 
       {/* Live Status Strip */}
       <div className="grid gap-3 sm:grid-cols-3">
-        <div className="flex items-center justify-between rounded-2xl border border-slate-200 bg-white px-4 py-3">
-          <div>
+        <div className="flex min-w-0 items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-3">
+          <div className="min-w-0">
             <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Meta (Facebook)</p>
-            <p className="mt-0.5 text-xs font-semibold text-slate-800">
+            <p className="mt-0.5 break-all text-xs font-semibold text-slate-800">
               {fbActive
                 ? `Pixel ${form.facebook.pixelId}${form.facebook.capiEnabled ? ' + Server CAPI' : ' (Browser only)'}`
                 : 'Not enabled'}
             </p>
           </div>
           <span
-            className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
+            className={`shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
               fbActive ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'
             }`}
           >
@@ -306,10 +306,10 @@ export function AdminTrackingPage() {
           </span>
         </div>
 
-        <div className="flex items-center justify-between rounded-2xl border border-slate-200 bg-white px-4 py-3">
-          <div>
+        <div className="flex min-w-0 items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-3">
+          <div className="min-w-0">
             <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Google Tracking</p>
-            <p className="mt-0.5 text-xs font-semibold text-slate-800">
+            <p className="mt-0.5 break-words text-xs font-semibold text-slate-800">
               {googleActive
                 ? [
                     form.google.ga4Enabled && form.google.measurementId ? `GA4${form.google.mpEnabled ? '+MP' : ''}` : null,
@@ -322,7 +322,7 @@ export function AdminTrackingPage() {
             </p>
           </div>
           <span
-            className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
+            className={`shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
               googleActive ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'
             }`}
           >
@@ -330,17 +330,17 @@ export function AdminTrackingPage() {
           </span>
         </div>
 
-        <div className="flex items-center justify-between rounded-2xl border border-slate-200 bg-white px-4 py-3">
-          <div>
+        <div className="flex min-w-0 items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-3">
+          <div className="min-w-0">
             <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">TikTok Tracking</p>
-            <p className="mt-0.5 text-xs font-semibold text-slate-800">
+            <p className="mt-0.5 break-all text-xs font-semibold text-slate-800">
               {ttActive
                 ? `Pixel ${form.tiktok.pixelId}${form.tiktok.eventsApiEnabled ? ' + Events API' : ' (Browser only)'}`
                 : 'Not enabled'}
             </p>
           </div>
           <span
-            className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
+            className={`shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
               ttActive ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'
             }`}
           >
@@ -350,7 +350,7 @@ export function AdminTrackingPage() {
       </div>
 
       {/* Tabs */}
-      <div className="flex flex-wrap gap-2 border-b border-slate-200 pb-3">
+      <div className="no-scrollbar flex flex-nowrap gap-2 overflow-x-auto border-b border-slate-200 pb-3 sm:flex-wrap">
         {[
           ...(canManageTracking
             ? [
@@ -366,7 +366,7 @@ export function AdminTrackingPage() {
             key={tab.id}
             type="button"
             onClick={() => setActiveTab(tab.id)}
-            className={`rounded-xl px-4 py-2 text-xs font-semibold transition ${
+            className={`shrink-0 rounded-xl px-4 py-2 text-xs font-semibold transition ${
               activeTab === tab.id
                 ? 'bg-slate-900 text-white'
                 : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
@@ -380,7 +380,7 @@ export function AdminTrackingPage() {
       {/* TAB 1: META / FACEBOOK */}
       {canManageTracking && activeTab === 'facebook' && (
         <div className="grid gap-6 lg:grid-cols-12">
-          <div className="space-y-5 rounded-2xl border border-slate-200 bg-white p-6 lg:col-span-7">
+          <div className="space-y-5 rounded-2xl border border-slate-200 bg-white p-4 sm:p-6 lg:col-span-7">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div>
                 <h2 className="text-sm font-bold text-slate-900">Meta Pixel &amp; Conversion API (CAPI)</h2>
@@ -868,7 +868,7 @@ export function AdminTrackingPage() {
                 <label className="mb-1 block text-xs font-semibold text-slate-700">
                   2. Landing Destination (Campaign or Storefront Path)
                 </label>
-                <div className="flex gap-2">
+                <div className="flex flex-col gap-2 sm:flex-row">
                   <CustomSelect
                     value={utmTarget}
                     onChange={(val) => {
@@ -877,7 +877,7 @@ export function AdminTrackingPage() {
                         setUtmCampaign(val.replace('/campaign/', ''));
                       }
                     }}
-                    className="w-1/2"
+                    className="w-full sm:w-1/2"
                     options={[
                       { value: '/', label: 'Home Page (/)' },
                       { value: '/shop', label: 'All Products (/shop)' },
@@ -893,7 +893,7 @@ export function AdminTrackingPage() {
                     value={utmTarget}
                     onChange={(e) => setUtmTarget(e.target.value)}
                     placeholder="/campaign/eid-sale or /product/..."
-                    className="w-1/2 rounded-xl border border-slate-200 px-3 py-2 text-xs outline-none"
+                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs outline-none sm:w-1/2"
                   />
                 </div>
               </div>
@@ -1086,7 +1086,7 @@ export function AdminTrackingPage() {
               <h3 className="text-sm font-bold text-slate-900">Recent Server-Side CAPI / Events API Dispatches</h3>
             </div>
             <div className="mt-3 overflow-x-auto">
-              <table className="w-full text-left text-xs">
+              <table className="w-full min-w-[640px] text-left text-xs">
                 <thead>
                   <tr className="border-b border-slate-100 text-[11px] uppercase tracking-wider text-slate-400">
                     <th className="py-2 pr-3">Time</th>

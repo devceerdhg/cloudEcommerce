@@ -191,6 +191,7 @@ export function AdminPrintStudioPage() {
   const [saving, setSaving] = useState(false);
   const [activeTab, setActiveTab] = useState('templates');
   const [previewMode, setPreviewMode] = useState('invoice');
+  const [mobilePane, setMobilePane] = useState('controls');
   const [uploadingLogo, setUploadingLogo] = useState(false);
   const [mediaPickerOpen, setMediaPickerOpen] = useState(false);
 
@@ -469,12 +470,38 @@ export function AdminPrintStudioPage() {
         </div>
       </div>
 
+      {/* Mobile Mode Switcher (Edit Controls vs Live Preview) */}
+      <div className="sticky top-16 z-20 flex rounded-2xl border border-slate-200 bg-white p-1 shadow-xs lg:hidden">
+        <button
+          type="button"
+          onClick={() => setMobilePane('controls')}
+          className={`min-h-[38px] flex-1 rounded-xl px-3 text-xs font-semibold transition ${
+            mobilePane === 'controls'
+              ? 'bg-slate-900 text-white shadow-xs'
+              : 'text-slate-600 hover:bg-slate-50'
+          }`}
+        >
+          Edit Controls
+        </button>
+        <button
+          type="button"
+          onClick={() => setMobilePane('preview')}
+          className={`min-h-[38px] flex-1 rounded-xl px-3 text-xs font-semibold transition ${
+            mobilePane === 'preview'
+              ? 'bg-slate-900 text-white shadow-xs'
+              : 'text-slate-600 hover:bg-slate-50'
+          }`}
+        >
+          Live Preview
+        </button>
+      </div>
+
       {/* Main Split: Controls + Sticky Live Preview */}
       <div className="grid gap-5 lg:grid-cols-12">
         {/* Left Controls */}
-        <div className="min-w-0 space-y-4 lg:col-span-5">
+        <div className={`min-w-0 space-y-4 lg:col-span-5 ${mobilePane === 'controls' ? 'block' : 'hidden lg:block'}`}>
           {/* Tabs */}
-          <div className="flex flex-wrap gap-1.5 rounded-2xl border border-slate-200 bg-white p-1.5">
+          <div className="no-scrollbar flex max-w-full gap-1.5 overflow-x-auto rounded-2xl border border-slate-200 bg-white p-1.5">
             {TABS.map((t) => {
               const Icon = t.icon;
               const active = activeTab === t.id;
@@ -483,7 +510,7 @@ export function AdminPrintStudioPage() {
                   key={t.id}
                   type="button"
                   onClick={() => handleTabSwitch(t.id)}
-                  className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-[11px] font-semibold whitespace-nowrap transition ${
+                  className={`inline-flex min-h-[36px] shrink-0 items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-[11px] font-semibold whitespace-nowrap transition sm:flex-1 sm:px-2.5 ${
                     active ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'
                   }`}
                 >
@@ -749,7 +776,7 @@ export function AdminPrintStudioPage() {
                     value={draft.content.logoUrl ?? ''}
                     onChange={(e) => patchContent({ logoUrl: e.target.value })}
                     placeholder="Logo Image URL (https://...)"
-                    className="min-w-0 flex-1 rounded-xl border border-slate-200 px-3 py-2 text-xs outline-none focus:border-indigo-500"
+                    className="w-full min-w-0 rounded-xl border border-slate-200 px-3 py-2 text-xs outline-none focus:border-indigo-500 sm:w-auto sm:flex-1"
                   />
                   <input
                     ref={logoInputRef}
@@ -1351,8 +1378,8 @@ export function AdminPrintStudioPage() {
         </div>
 
         {/* Right Sticky Live Preview */}
-        <div className="min-w-0 lg:col-span-7">
-          <div className="sticky top-20 space-y-3 rounded-2xl border border-slate-200 bg-white p-4">
+        <div className={`min-w-0 lg:col-span-7 ${mobilePane === 'preview' ? 'block' : 'hidden lg:block'}`}>
+          <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 lg:sticky lg:top-20">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
@@ -1387,7 +1414,7 @@ export function AdminPrintStudioPage() {
             <iframe
               title="Print template live preview"
               srcDoc={previewHtml}
-              className="h-[720px] w-full rounded-xl border border-slate-200 bg-slate-100"
+              className="h-[62dvh] max-h-[520px] w-full rounded-xl border border-slate-200 bg-slate-100 lg:h-[720px] lg:max-h-none"
             />
           </div>
         </div>

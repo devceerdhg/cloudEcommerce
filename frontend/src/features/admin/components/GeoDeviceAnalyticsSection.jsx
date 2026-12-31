@@ -63,7 +63,7 @@ export function GeoDeviceAnalyticsSection({ range = '30d', dateFrom = '', dateTo
             Identify top delivery districts, highest return/cancel areas, device conversion, and low-stock alerts.
           </p>
         </div>
-        <div className="flex flex-wrap gap-1.5">
+        <div className="no-scrollbar flex w-full max-w-full gap-1.5 overflow-x-auto pb-0.5 sm:w-auto">
           {[
             { id: 'districts', label: `Districts (${districts.length})`, icon: MapPin },
             { id: 'devices', label: 'Devices & Browsers', icon: Smartphone },
@@ -76,7 +76,7 @@ export function GeoDeviceAnalyticsSection({ range = '30d', dateFrom = '', dateTo
                 key={t.id}
                 type="button"
                 onClick={() => setSubTab(t.id)}
-                className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold transition ${
+                className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 py-2 text-xs font-semibold transition ${
                   active
                     ? 'bg-indigo-600 text-white shadow-sm'
                     : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
@@ -136,7 +136,7 @@ export function GeoDeviceAnalyticsSection({ range = '30d', dateFrom = '', dateTo
       {subTab === 'districts' && (
         <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
+            <table className="w-full min-w-[620px] text-left text-xs">
               <thead className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold uppercase text-slate-500">
                 <tr>
                   <th className="px-4 py-3">District / City</th>
@@ -164,16 +164,16 @@ export function GeoDeviceAnalyticsSection({ range = '30d', dateFrom = '', dateTo
                         </span>
                         <span className="ml-2 text-[10px] text-slate-400">{d.sharePercent}%</span>
                       </td>
-                      <td className="px-3 py-3 text-right font-semibold tabular-nums">{d.orders}</td>
-                      <td className="px-3 py-3 text-right tabular-nums">
+                      <td className="whitespace-nowrap px-3 py-3 text-right font-semibold tabular-nums">{d.orders}</td>
+                      <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums">
                         <span className="font-semibold text-emerald-700">{d.delivered}</span>
                         <span className="ml-1 text-[10px] text-slate-400">({d.deliveryRate}%)</span>
                       </td>
-                      <td className="px-3 py-3 text-right tabular-nums">
+                      <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums">
                         <span className="font-semibold text-rose-600">{d.cancelled}</span>
                         <span className="ml-1 text-[10px] text-slate-400">({d.cancelRate}%)</span>
                       </td>
-                      <td className="px-3 py-3 text-right font-semibold text-slate-900 tabular-nums">
+                      <td className="whitespace-nowrap px-3 py-3 text-right font-semibold text-slate-900 tabular-nums">
                         {formatPrice(d.revenue)}
                       </td>
                       <td className="max-w-[220px] truncate px-4 py-3 text-slate-600">
@@ -204,7 +204,7 @@ export function GeoDeviceAnalyticsSection({ range = '30d', dateFrom = '', dateTo
               ) : (
                 devices.map((dev) => (
                   <div key={dev.name} className="space-y-1.5 rounded-xl bg-slate-50 p-3">
-                    <div className="flex items-center justify-between text-xs">
+                    <div className="flex flex-wrap items-center justify-between gap-1.5 text-xs">
                       <span className="inline-flex items-center gap-2 font-bold text-slate-800">
                         <DeviceIcon name={dev.name} /> {dev.name}
                       </span>
@@ -264,7 +264,7 @@ export function GeoDeviceAnalyticsSection({ range = '30d', dateFrom = '', dateTo
       {subTab === 'lowstock' && (
         <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
+            <table className="w-full min-w-[620px] text-left text-xs">
               <thead className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold uppercase text-slate-500">
                 <tr>
                   <th className="px-4 py-3">Product</th>
@@ -299,9 +299,9 @@ export function GeoDeviceAnalyticsSection({ range = '30d', dateFrom = '', dateTo
                           </span>
                         </div>
                       </td>
-                      <td className="px-3 py-3 font-mono text-[11px] text-slate-500">{p.sku}</td>
-                      <td className="px-3 py-3 text-right tabular-nums">{formatPrice(p.price)}</td>
-                      <td className="px-3 py-3 text-right">
+                      <td className="whitespace-nowrap px-3 py-3 font-mono text-[11px] text-slate-500">{p.sku}</td>
+                      <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums">{formatPrice(p.price)}</td>
+                      <td className="whitespace-nowrap px-3 py-3 text-right">
                         <span
                           className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
                             p.totalStock <= 0
@@ -312,10 +312,10 @@ export function GeoDeviceAnalyticsSection({ range = '30d', dateFrom = '', dateTo
                           {p.totalStock <= 0 ? 'OUT OF STOCK' : `${p.totalStock} left`}
                         </span>
                       </td>
-                      <td className="px-3 py-3 text-right text-slate-500 tabular-nums">
+                      <td className="whitespace-nowrap px-3 py-3 text-right text-slate-500 tabular-nums">
                         ≤ {p.lowStockThreshold}
                       </td>
-                      <td className="px-4 py-3 text-right">
+                      <td className="whitespace-nowrap px-4 py-3 text-right">
                         <Link
                           to={`/admin/products?search=${encodeURIComponent(p.sku || p.title)}`}
                           className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-indigo-700 hover:bg-indigo-50"

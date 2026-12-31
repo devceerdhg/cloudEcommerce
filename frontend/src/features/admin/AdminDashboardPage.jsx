@@ -70,13 +70,13 @@ function KpiCard({ icon: Icon, tone, label, value, delta, foot, spark, sparkColo
 
 function OpsTile({ icon: Icon, label, value, tone, to }) {
   const body = (
-    <div className="flex items-center gap-3 rounded-xl border border-zinc-200/90 bg-white p-3.5 transition hover:border-zinc-300">
+    <div className="flex items-center gap-2.5 rounded-xl border border-zinc-200/90 bg-white p-3 transition hover:border-zinc-300 sm:gap-3 sm:p-3.5">
       <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${tone}`}>
         <Icon className="h-4 w-4" />
       </span>
       <div className="min-w-0">
         <p className="truncate text-[11px] font-medium text-slate-500">{label}</p>
-        <p className="text-base font-bold text-slate-900 tabular-nums">{value}</p>
+        <p className="truncate text-sm font-bold text-slate-900 tabular-nums sm:text-base">{value}</p>
       </div>
     </div>
   );
@@ -141,7 +141,7 @@ export function AdminDashboardPage() {
   const rangeText = RANGE_LABEL[range];
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-6">
       {/* Header */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
@@ -158,7 +158,7 @@ export function AdminDashboardPage() {
             type="button"
             onClick={() => refetch()}
             title="Refresh"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 hover:text-indigo-600"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 hover:text-indigo-600 sm:h-9 sm:w-9"
           >
             <RefreshCw className={`h-4 w-4 ${isFetching ? 'animate-spin' : ''}`} />
           </button>
@@ -179,7 +179,7 @@ export function AdminDashboardPage() {
           {canViewOrders && (
             <Link
               to="/admin/orders"
-              className="inline-flex min-h-[38px] shrink-0 items-center gap-2 rounded-xl border border-zinc-200 bg-white px-3.5 text-xs font-semibold text-slate-800 transition hover:border-indigo-300 hover:bg-indigo-50/40"
+              className="inline-flex min-h-[42px] shrink-0 items-center gap-2 rounded-xl border border-zinc-200 bg-white px-3.5 text-xs font-semibold text-slate-800 transition hover:border-indigo-300 hover:bg-indigo-50/40 sm:min-h-[38px]"
             >
               <ShoppingCart className="h-3.5 w-3.5 text-indigo-600" />
               <span>Orders</span>
@@ -193,7 +193,7 @@ export function AdminDashboardPage() {
           {canViewInbox && (
             <Link
               to="/admin/inbox"
-              className="inline-flex min-h-[38px] shrink-0 items-center gap-2 rounded-xl border border-zinc-200 bg-white px-3.5 text-xs font-semibold text-slate-800 transition hover:border-indigo-300 hover:bg-indigo-50/40"
+              className="inline-flex min-h-[42px] shrink-0 items-center gap-2 rounded-xl border border-zinc-200 bg-white px-3.5 text-xs font-semibold text-slate-800 transition hover:border-indigo-300 hover:bg-indigo-50/40 sm:min-h-[38px]"
             >
               <MessageCircle className="h-3.5 w-3.5 text-emerald-600" />
               <span>Unified Inbox</span>
@@ -202,7 +202,7 @@ export function AdminDashboardPage() {
           {canViewCouriers && (
             <Link
               to="/admin/couriers"
-              className="inline-flex min-h-[38px] shrink-0 items-center gap-2 rounded-xl border border-zinc-200 bg-white px-3.5 text-xs font-semibold text-slate-800 transition hover:border-indigo-300 hover:bg-indigo-50/40"
+              className="inline-flex min-h-[42px] shrink-0 items-center gap-2 rounded-xl border border-zinc-200 bg-white px-3.5 text-xs font-semibold text-slate-800 transition hover:border-indigo-300 hover:bg-indigo-50/40 sm:min-h-[38px]"
             >
               <Truck className="h-3.5 w-3.5 text-sky-600" />
               <span>Courier &amp; COD</span>
@@ -211,7 +211,7 @@ export function AdminDashboardPage() {
           {canViewCashbook && (
             <Link
               to="/admin/finance?tab=cashbook"
-              className="inline-flex min-h-[38px] shrink-0 items-center gap-2 rounded-xl border border-zinc-200 bg-white px-3.5 text-xs font-semibold text-slate-800 transition hover:border-indigo-300 hover:bg-indigo-50/40"
+              className="inline-flex min-h-[42px] shrink-0 items-center gap-2 rounded-xl border border-zinc-200 bg-white px-3.5 text-xs font-semibold text-slate-800 transition hover:border-indigo-300 hover:bg-indigo-50/40 sm:min-h-[38px]"
             >
               <BookOpen className="h-3.5 w-3.5 text-violet-600" />
               <span>Cashbook</span>
@@ -220,7 +220,7 @@ export function AdminDashboardPage() {
           {canViewAbandoned && (
             <Link
               to="/admin/abandoned-carts"
-              className="inline-flex min-h-[38px] shrink-0 items-center gap-2 rounded-xl border border-zinc-200 bg-white px-3.5 text-xs font-semibold text-slate-800 transition hover:border-indigo-300 hover:bg-indigo-50/40"
+              className="inline-flex min-h-[42px] shrink-0 items-center gap-2 rounded-xl border border-zinc-200 bg-white px-3.5 text-xs font-semibold text-slate-800 transition hover:border-indigo-300 hover:bg-indigo-50/40 sm:min-h-[38px]"
             >
               <ShoppingBag className="h-3.5 w-3.5 text-rose-600" />
               <span>Abandoned ({abandoned.carts || 0})</span>
@@ -450,7 +450,7 @@ export function AdminDashboardPage() {
           {/* Recent Orders */}
           {canViewOrders && (
             <div className={`overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-2xs ${canViewInventory ? 'lg:col-span-7' : 'lg:col-span-12'}`}>
-              <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4 sm:px-6">
+              <div className="flex items-center justify-between border-b border-slate-100 px-3.5 py-4 sm:px-6">
                 <h2 className="text-sm font-bold text-slate-900">Recent Transactions</h2>
                 <Link to="/admin/orders" className="text-xs font-semibold text-indigo-600 hover:underline">
                   View all →
@@ -463,7 +463,7 @@ export function AdminDashboardPage() {
                 {recentOrders.map((order) => {
                   const name = order.user?.name || order.shippingAddress?.fullName || 'Guest';
                   return (
-                    <div key={order._id} className="flex items-center gap-3 px-5 py-3 transition hover:bg-slate-50/80 sm:px-6">
+                    <div key={order._id} className="flex items-center gap-2.5 px-3.5 py-3 transition hover:bg-slate-50/80 sm:gap-3 sm:px-6">
                       <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-indigo-50 text-[10px] font-bold text-indigo-700">
                         {name.slice(0, 2).toUpperCase()}
                       </span>
@@ -472,6 +472,9 @@ export function AdminDashboardPage() {
                         <p className="truncate font-mono text-[10px] text-slate-400">
                           {order.orderNumber} · {order.paymentMethod}
                         </p>
+                      </div>
+                      <div className="sm:hidden">
+                        <OrderStatusBadge status={order.orderStatus} iconOnly />
                       </div>
                       <div className="hidden sm:block">
                         <OrderStatusBadge status={order.orderStatus} />

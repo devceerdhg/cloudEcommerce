@@ -180,7 +180,7 @@ export function AdminFunnelsPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-6">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-4">
         <div>
@@ -217,7 +217,7 @@ export function AdminFunnelsPage() {
       </div>
 
       {/* KPI Cards */}
-      <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-3.5 lg:grid-cols-4">
         <div className="rounded-2xl border border-slate-200 bg-white p-4">
           <div className="flex items-center justify-between text-xs font-medium text-slate-500">
             <span>Total Funnels</span>
@@ -349,7 +349,7 @@ export function AdminFunnelsPage() {
       {/* Filters & Existing Funnels Table */}
       <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 p-4 sm:px-5">
-          <div className="relative min-w-[220px] max-w-sm flex-1">
+          <div className="relative w-full sm:max-w-sm sm:flex-1">
             <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <input
               type="text"
@@ -360,18 +360,18 @@ export function AdminFunnelsPage() {
             />
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
             <CustomSelect
               value={statusFilter}
               onChange={setStatusFilter}
               options={STATUS_FILTER_OPTIONS}
-              className="w-40"
+              className="w-full sm:w-40"
             />
             <CustomSelect
               value={nicheFilter}
               onChange={setNicheFilter}
               options={nicheFilterOptions}
-              className="w-44"
+              className="w-full sm:w-44"
             />
           </div>
         </div>
@@ -391,7 +391,179 @@ export function AdminFunnelsPage() {
             </p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <>
+          {/* Mobile Cards */}
+          <div className="divide-y divide-slate-100 md:hidden">
+            {funnels.map((f) => {
+              const tpl = getFunnelTemplate(f.templateId);
+              const thumb = resolveFunnelThumb(f, tpl);
+              const pkgCount = f.packages?.length || 0;
+              const bumpCount = f.orderBumps?.length || 0;
+              const conv =
+                f.analytics?.views > 0
+                  ? ((f.analytics.ordersCount / f.analytics.views) * 100).toFixed(1)
+                  : '0.0';
+
+              return (
+                <div key={f._id} className="space-y-3 p-4 text-xs">
+                  <div className="flex items-start gap-3">
+                    {thumb ? (
+                      <img
+                        src={thumb}
+                        alt={f.title}
+                        className="h-11 w-11 shrink-0 rounded-xl border border-slate-200 object-cover"
+                      />
+                    ) : (
+                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-400">
+                        <LayoutTemplate className="h-4 w-4" />
+                      </div>
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="text-sm font-semibold text-slate-900">{f.title}</span>
+                        <StatusBadge status={f.status} />
+                        {f.renderMode === 'raw_html' && (
+                          <span className="inline-flex items-center rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-semibold text-indigo-700">
+                            HTML
+                          </span>
+                        )}
+                      </div>
+                      <p className="mt-0.5 break-all text-[11px] text-slate-500">
+                        <a
+                          href={`/lp/${f.slug}${f.status !== 'ACTIVE' ? '?preview=1' : ''}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="font-mono text-[#C25972] hover:underline"
+                        >
+                          /lp/{f.slug}
+                        </a>
+                        {' · '}
+                        {pkgCount} pkg · {bumpCount} bump
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2 rounded-xl bg-slate-50 p-2.5 text-center tabular-nums">
+                    <div>
+                      <p className="text-[10px] font-semibold uppercase text-slate-400">Views</p>
+                      <p className="mt-0.5 font-bold text-slate-800">
+                        {Number(f.analytics?.views || 0).toLocaleString()}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-[10px] font-semibold uppercase text-slate-400">Orders</p>
+                      <p className="mt-0.5 font-bold text-slate-800">
+                        {f.analytics?.ordersCount || 0}{' '}
+                        <span className="text-[10px] font-medium text-emerald-700">({conv}%)</span>
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-[10px] font-semibold uppercase text-slate-400">Revenue</p>
+                      <p className="mt-0.5 font-bold text-slate-900">
+                        {formatPrice(f.analytics?.revenueGenerated || 0)}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    {canCreateEdit && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          navigate(
+                            f.renderMode === 'raw_html'
+                              ? `/admin/funnels/html-editor/${f._id}`
+                              : `/admin/funnels/builder/${f._id}`
+                          )
+                        }
+                        className="inline-flex min-h-[38px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#1F171A] px-3 text-xs font-semibold text-white transition hover:bg-[#C25972]"
+                      >
+                        {f.renderMode === 'raw_html' ? (
+                          <><Code2 className="h-3.5 w-3.5" /> HTML Editor</>
+                        ) : (
+                          <><LayoutTemplate className="h-3.5 w-3.5" /> Builder</>
+                        )}
+                      </button>
+                    )}
+
+                    {canCommerceConfig && (
+                      <button
+                        type="button"
+                        onClick={() => setCommerceModalFunnel(f)}
+                        className={`inline-flex min-h-[38px] flex-1 items-center justify-center gap-1 rounded-xl border px-2.5 text-xs font-semibold transition ${
+                          pkgCount === 0
+                            ? 'border-amber-300 bg-amber-50 text-amber-900'
+                            : 'border-slate-200 bg-white text-slate-700'
+                        }`}
+                      >
+                        <Package className="h-3.5 w-3.5" /> Packages ({pkgCount})
+                      </button>
+                    )}
+
+                    {canPublishDelete && (
+                      <button
+                        type="button"
+                        onClick={() => handleToggleStatus(f)}
+                        className={`inline-flex min-h-[38px] items-center justify-center gap-1 rounded-xl border px-3 text-xs font-semibold transition ${
+                          f.status === 'ACTIVE'
+                            ? 'border-amber-200 bg-amber-50 text-amber-800'
+                            : 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                        }`}
+                      >
+                        {f.status === 'ACTIVE' ? (
+                          <><Pause className="h-3.5 w-3.5" /> Pause</>
+                        ) : (
+                          <><Play className="h-3.5 w-3.5" /> Live</>
+                        )}
+                      </button>
+                    )}
+
+                    <div className="flex w-full items-center justify-end gap-1.5 border-t border-slate-100 pt-2">
+                      <button
+                        type="button"
+                        onClick={() => handleCopyUrl(f.slug)}
+                        title="Copy Live Funnel Link"
+                        className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 text-slate-600"
+                      >
+                        <Copy className="h-3.5 w-3.5" />
+                      </button>
+                      <a
+                        href={`/lp/${f.slug}${f.status !== 'ACTIVE' ? '?preview=1' : ''}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        title="Open Landing Page"
+                        className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 text-slate-600"
+                      >
+                        <ExternalLink className="h-3.5 w-3.5" />
+                      </a>
+                      {canCreateEdit && (
+                        <button
+                          type="button"
+                          onClick={() => handleDuplicate(f)}
+                          title="Duplicate Funnel"
+                          className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 text-slate-600"
+                        >
+                          <CopyPlus className="h-3.5 w-3.5" />
+                        </button>
+                      )}
+                      {canPublishDelete && (
+                        <button
+                          type="button"
+                          onClick={() => handleDelete(f)}
+                          title="Delete Funnel"
+                          className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-rose-200 text-rose-600"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="hidden overflow-x-auto md:block">
             <table className="w-full min-w-[780px] text-left text-xs">
               <thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                 <tr>
@@ -605,6 +777,7 @@ export function AdminFunnelsPage() {
               </tbody>
             </table>
           </div>
+          </>
         )}
       </div>
 

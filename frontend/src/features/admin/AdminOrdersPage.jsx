@@ -465,7 +465,7 @@ export function AdminOrdersPage() {
     const endItem = Math.min(pagination.total, pagination.page * perPage);
 
     return (
-      <div className="flex items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white px-3 py-2.5 text-xs sm:px-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white px-3 py-2.5 text-xs sm:px-4">
         <div className="flex items-center gap-2">
           <div title="Items per page">
             <CustomSelect
@@ -558,7 +558,7 @@ export function AdminOrdersPage() {
             onClick={() => setColumnsModalOpen(true)}
             title={`Columns (${visibleColumns.length}/${columns.length})`}
             aria-label={`Columns (${visibleColumns.length}/${columns.length})`}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-indigo-600 transition hover:bg-slate-50"
+            className="hidden h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-indigo-600 transition hover:bg-slate-50 md:inline-flex"
           >
             <Columns3 className="h-4 w-4" />
           </button>
@@ -692,7 +692,7 @@ export function AdminOrdersPage() {
                     setStatusFilter(tab);
                     setPage(1);
                   }}
-                  className={`inline-flex h-8 shrink-0 items-center justify-center gap-1 rounded-lg px-2.5 text-[11px] font-semibold transition ${
+                  className={`inline-flex h-9 min-w-9 shrink-0 items-center justify-center gap-1 rounded-lg px-2.5 text-[11px] font-semibold transition sm:h-8 sm:min-w-8 ${
                     active ? meta.activeCls : 'bg-slate-50 text-slate-600 hover:bg-slate-100'
                   }`}
                 >
@@ -708,7 +708,7 @@ export function AdminOrdersPage() {
             <div className={`flex items-center gap-1.5 ${searchOpen || search ? 'min-w-0 flex-1 sm:flex-none' : 'shrink-0'}`}>
               {/* Expandable Search */}
               {searchOpen || search ? (
-                <div className="relative flex h-8 w-full min-w-0 items-center sm:w-52">
+                <div className="relative flex h-9 w-full min-w-0 items-center sm:h-8 sm:w-52">
                   <Search className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-slate-400" />
                   <input
                     ref={searchInputRef}
@@ -732,7 +732,7 @@ export function AdminOrdersPage() {
                       if (!search) setSearchOpen(false);
                     }}
                     placeholder="Order #, phone, city..."
-                    className="h-8 w-full rounded-lg border border-indigo-300 bg-white pl-8 pr-7 text-[11px] text-slate-900 outline-none ring-2 ring-indigo-500/15 transition-all"
+                    className="h-9 w-full rounded-lg border border-indigo-300 bg-white pl-8 pr-7 text-[11px] text-slate-900 outline-none ring-2 ring-indigo-500/15 transition-all sm:h-8"
                   />
                   <button
                     type="button"
@@ -758,7 +758,7 @@ export function AdminOrdersPage() {
                   }}
                   title="Search order #, phone, city..."
                   aria-label="Search orders"
-                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-600 transition hover:border-slate-300 hover:bg-white"
+                  className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-600 transition hover:border-slate-300 hover:bg-white sm:h-8 sm:w-8"
                 >
                   <Search className="h-3.5 w-3.5" />
                 </button>
@@ -770,7 +770,7 @@ export function AdminOrdersPage() {
                 onClick={() => setMobileFiltersOpen(true)}
                 aria-label="Open filters"
                 title="Filters"
-                className={`relative inline-flex h-8 shrink-0 items-center justify-center gap-1 rounded-lg border px-2.5 text-[11px] font-semibold transition sm:hidden ${
+                className={`relative inline-flex h-9 min-w-9 shrink-0 items-center justify-center gap-1 rounded-lg border px-2.5 text-[11px] font-semibold transition sm:hidden ${
                   activeFilterCount > 0
                     ? 'border-indigo-300 bg-indigo-50 text-indigo-700'
                     : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-white'
@@ -858,7 +858,7 @@ export function AdminOrdersPage() {
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
                 title="Previous page"
                 aria-label="Previous page"
-                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 disabled:opacity-40 sm:h-8 sm:w-8"
               >
                 <ChevronLeft className="h-3.5 w-3.5" />
               </button>
@@ -871,7 +871,7 @@ export function AdminOrdersPage() {
                 onClick={() => setPage((p) => p + 1)}
                 title="Next page"
                 aria-label="Next page"
-                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 disabled:opacity-40 sm:h-8 sm:w-8"
               >
                 <ChevronRight className="h-3.5 w-3.5" />
               </button>
@@ -882,7 +882,7 @@ export function AdminOrdersPage() {
 
       {/* Bulk Action Bar (icon-centric) */}
       {selectedIds.length > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-indigo-200 bg-indigo-50/80 px-3 py-2.5 text-xs sm:px-4">
+        <div className="sticky top-16 z-20 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-indigo-200 bg-indigo-50 px-3 py-2.5 text-xs shadow-md sm:px-4">
           <div className="flex items-center gap-2">
             <span className="inline-flex h-7 min-w-7 items-center justify-center rounded-full bg-indigo-600 px-2 font-mono text-[11px] font-bold text-white">
               {selectedIds.length}
@@ -892,18 +892,18 @@ export function AdminOrdersPage() {
               onClick={() => setSelectedIds([])}
               title="Clear selection"
               aria-label="Clear selection"
-              className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-indigo-200 bg-white text-indigo-700 hover:bg-indigo-100"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-indigo-200 bg-white text-indigo-700 hover:bg-indigo-100 sm:h-7 sm:w-7"
             >
               <X className="h-3.5 w-3.5" />
             </button>
           </div>
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex w-full flex-wrap items-center gap-1.5 sm:w-auto">
             {canBulkStatus && (
-              <>
+              <div className="flex w-full items-center gap-1.5 sm:w-auto">
                 <CustomSelect
                   value={bulkStatus}
                   onChange={(val) => setBulkStatus(val)}
-                  className="w-36"
+                  className="flex-1 sm:w-36 sm:flex-none"
                   options={configuredStatuses.map((st) => ({ value: st.key, label: st.label }))}
                 />
                 <button
@@ -912,11 +912,11 @@ export function AdminOrdersPage() {
                   onClick={handleBulkApply}
                   title="Apply bulk status"
                   aria-label="Apply bulk status"
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-50"
+                  className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-50"
                 >
                   <Check className="h-4 w-4" />
                 </button>
-              </>
+              </div>
             )}
             {canBulkBookCourier && (
               <button
@@ -1023,13 +1023,16 @@ export function AdminOrdersPage() {
                 {/* Row 1: Checkbox + Order # + NEW + Time | Total */}
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex min-w-0 items-center gap-2">
-                    <div onClick={(e) => e.stopPropagation()} className="flex shrink-0 items-center">
+                    <label
+                      onClick={(e) => e.stopPropagation()}
+                      className="-m-2 flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center p-2"
+                    >
                       <input
                         type="checkbox"
                         checked={isSelected}
                         onChange={() => toggleSelectOrder(order._id)}
                       />
-                    </div>
+                    </label>
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5">
                         <p className="truncate font-mono text-xs font-bold text-slate-900">
@@ -1122,7 +1125,7 @@ export function AdminOrdersPage() {
                     </span>
                     <OrderChannelBadge order={order} compact />
                   </div>
-                  <div className="flex shrink-0 items-center gap-1">
+                  <div className="flex shrink-0 items-center gap-1.5">
                     {canBookCourier &&
                       !order.tracking?.trackingNumber &&
                       !['CANCELLED', 'DELIVERED'].includes(order.orderStatus) && (
@@ -1136,9 +1139,9 @@ export function AdminOrdersPage() {
                             markOrderRead(order._id);
                             setDispatchOrders([order]);
                           }}
-                          className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-indigo-200 bg-indigo-50 text-indigo-700"
+                          className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-indigo-200 bg-indigo-50 text-indigo-700"
                         >
-                          <Truck className="h-3 w-3" />
+                          <Truck className="h-3.5 w-3.5" />
                         </button>
                       )}
                     {canEditOrderPerm && isOrderEditable(order) && (
@@ -1152,16 +1155,16 @@ export function AdminOrdersPage() {
                           markOrderRead(order._id);
                           setEditingOrder(order);
                         }}
-                        className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                        className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
                       >
-                        <Pencil className="h-3 w-3" />
+                        <Pencil className="h-3.5 w-3.5" />
                       </button>
                     )}
                     <span
                       title="Inspect order"
-                      className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600"
+                      className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600"
                     >
-                      <Eye className="h-3 w-3" />
+                      <Eye className="h-3.5 w-3.5" />
                     </span>
                   </div>
                 </div>
@@ -1637,10 +1640,10 @@ export function AdminOrdersPage() {
       {mobileFiltersOpen && (
         <div className="fixed inset-0 z-50 sm:hidden">
           <div
-            className="absolute inset-0 bg-slate-900/40 backdrop-blur-[1px]"
+            className="absolute inset-0 bg-slate-900/45"
             onClick={() => setMobileFiltersOpen(false)}
           />
-          <aside className="absolute inset-y-0 right-0 flex w-[86vw] max-w-[320px] flex-col rounded-l-2xl bg-white shadow-2xl">
+          <aside className="absolute inset-y-0 right-0 flex h-[100dvh] w-[86vw] max-w-[320px] flex-col rounded-l-2xl bg-white shadow-2xl">
             <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3.5">
               <div className="flex items-center gap-2">
                 <SlidersHorizontal className="h-4 w-4 text-indigo-600" />
@@ -1693,7 +1696,7 @@ export function AdminOrdersPage() {
                       setDateFrom(e.target.value);
                       setPage(1);
                     }}
-                    className="h-9 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs text-slate-800 outline-none focus:border-indigo-500 focus:bg-white"
+                    className="h-9 w-full min-w-0 max-w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs text-slate-800 outline-none focus:border-indigo-500 focus:bg-white"
                   />
                 </label>
                 <label className="block space-y-1">
@@ -1705,7 +1708,7 @@ export function AdminOrdersPage() {
                       setDateTo(e.target.value);
                       setPage(1);
                     }}
-                    className="h-9 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs text-slate-800 outline-none focus:border-indigo-500 focus:bg-white"
+                    className="h-9 w-full min-w-0 max-w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs text-slate-800 outline-none focus:border-indigo-500 focus:bg-white"
                   />
                 </label>
               </div>
@@ -1773,7 +1776,7 @@ export function AdminOrdersPage() {
               </div>
             </div>
 
-            <div className="flex items-center gap-2 border-t border-slate-100 p-4">
+            <div className="flex items-center gap-2 border-t border-slate-100 p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
               <button
                 type="button"
                 onClick={resetAllFilters}

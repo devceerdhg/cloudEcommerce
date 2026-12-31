@@ -231,13 +231,13 @@ export function ProductVariantsBuilder({ form, setForm }) {
         {attributes.length > 0 && (
           <div className="mt-3 space-y-2">
             {attributes.map((attr, idx) => (
-              <div key={idx} className="flex items-center gap-2">
+              <div key={idx} className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_1.5fr_auto]">
                 <input
                   type="text"
                   value={attr.name}
                   onChange={(e) => updateAttribute(idx, 'name', e.target.value)}
                   placeholder="Attribute (e.g. RAM)"
-                  className="min-h-[38px] min-w-0 flex-1 rounded-xl border border-indigo-200 bg-white px-3 py-1.5 outline-none focus:border-indigo-500"
+                  className="min-h-[38px] min-w-0 rounded-xl border border-indigo-200 bg-white px-3 py-1.5 outline-none focus:border-indigo-500"
                 />
                 <input
                   type="text"
@@ -248,12 +248,12 @@ export function ProductVariantsBuilder({ form, setForm }) {
                   }
                   onChange={(e) => updateAttribute(idx, 'valuesText', e.target.value)}
                   placeholder="Values comma-separated (e.g. 8GB, 12GB)"
-                  className="min-h-[38px] min-w-0 flex-[1.5] rounded-xl border border-indigo-200 bg-white px-3 py-1.5 outline-none focus:border-indigo-500"
+                  className="min-h-[38px] min-w-0 rounded-xl border border-indigo-200 bg-white px-3 py-1.5 outline-none focus:border-indigo-500"
                 />
                 <button
                   type="button"
                   onClick={() => removeAttribute(idx)}
-                  className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-xl border border-rose-200 bg-white text-rose-600 hover:bg-rose-50"
+                  className="flex h-[38px] w-full shrink-0 items-center justify-center rounded-xl border border-rose-200 bg-white text-rose-600 hover:bg-rose-50 sm:w-[38px]"
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
@@ -321,8 +321,8 @@ export function ProductVariantsBuilder({ form, setForm }) {
                 className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50 p-3.5"
               >
                 {/* Header: Variation Image + Core Pricing/Stock + Remove */}
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="flex items-center gap-3">
+                <div className="flex items-start justify-between gap-2.5">
+                  <div className="flex min-w-0 flex-1 items-start gap-3">
                     <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl border border-slate-200 bg-white">
                       {v.imageUrl ? (
                         <img loading="lazy" decoding="async"
@@ -337,7 +337,7 @@ export function ProductVariantsBuilder({ form, setForm }) {
                       )}
                     </div>
 
-                    <div className="space-y-1.5">
+                    <div className="min-w-0 flex-1 space-y-1.5">
                       <div className="flex flex-wrap items-center gap-1.5">
                         <label className="inline-flex min-h-[32px] cursor-pointer items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100">
                           <Upload className="h-3 w-3" />
@@ -374,7 +374,7 @@ export function ProductVariantsBuilder({ form, setForm }) {
                         value={v.imageUrl || ''}
                         onChange={(e) => updateVariant(idx, 'imageUrl', e.target.value)}
                         placeholder="Or variation image URL..."
-                        className="min-h-[32px] w-full min-w-[200px] rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] outline-none"
+                        className="min-h-[32px] w-full min-w-0 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] outline-none"
                       />
                     </div>
                   </div>
@@ -387,7 +387,7 @@ export function ProductVariantsBuilder({ form, setForm }) {
                         variants: prev.variants.filter((_, i) => i !== idx),
                       }))
                     }
-                    className="flex h-8 w-8 items-center justify-center rounded-lg border border-rose-200 bg-white text-rose-600 hover:bg-rose-50"
+                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-rose-200 bg-white text-rose-600 hover:bg-rose-50"
                     title="Remove variation"
                   >
                     <X className="h-3.5 w-3.5" />
@@ -437,18 +437,18 @@ export function ProductVariantsBuilder({ form, setForm }) {
                           placeholder="Name (e.g. RAM)"
                           value={attr.name}
                           onChange={(e) => updateVariantAttr(idx, aIdx, 'name', e.target.value)}
-                          className="min-h-[34px] w-28 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-xs font-semibold"
+                          className="min-h-[34px] w-24 shrink-0 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-xs font-semibold sm:w-28"
                         />
                         <input
                           placeholder="Value (e.g. 8GB)"
                           value={attr.value}
                           onChange={(e) => updateVariantAttr(idx, aIdx, 'value', e.target.value)}
-                          className="min-h-[34px] flex-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs"
+                          className="min-h-[34px] min-w-0 flex-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs"
                         />
                         <button
                           type="button"
                           onClick={() => removeAttrFromVariant(idx, aIdx)}
-                          className="rounded p-1 text-slate-400 hover:text-rose-600"
+                          className="shrink-0 rounded p-1 text-slate-400 hover:text-rose-600"
                         >
                           <X className="h-3.5 w-3.5" />
                         </button>
@@ -459,7 +459,7 @@ export function ProductVariantsBuilder({ form, setForm }) {
 
                 {/* SKU, Price Override, Stock & Optional Color Hex */}
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                  <div>
+                  <div className="col-span-2 sm:col-span-1">
                     <label className="mb-0.5 block text-[10px] font-semibold text-slate-500">
                       Variation SKU *
                     </label>

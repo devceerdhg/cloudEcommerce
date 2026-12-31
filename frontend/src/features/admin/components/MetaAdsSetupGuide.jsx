@@ -215,7 +215,7 @@ export function MetaAdsSetupGuide({ defaultOpen = false }) {
             </p>
           </div>
         </div>
-        <span className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700">
+        <span className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700">
           {open ? 'Hide Guide' : 'Show Guide'}
           {open ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
         </span>
@@ -226,19 +226,19 @@ export function MetaAdsSetupGuide({ defaultOpen = false }) {
           {STEPS.map((step) => (
             <div
               key={step.num}
-              className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-4"
+              className="flex min-w-0 flex-col justify-between rounded-xl border border-slate-200 bg-white p-4"
             >
-              <div>
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex items-center gap-2.5">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div className="flex min-w-0 flex-1 items-center gap-2.5">
                     <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-indigo-600 text-xs font-bold text-white">
                       {step.num}
                     </span>
-                    <div>
+                    <div className="min-w-0">
                       <h3 className="text-xs font-semibold text-slate-900 sm:text-sm">
                         {step.title}
                       </h3>
-                      <p className="font-mono text-[10px] text-slate-400">{step.subtitle}</p>
+                      <p className="break-all font-mono text-[10px] text-slate-400">{step.subtitle}</p>
                     </div>
                   </div>
                   <a

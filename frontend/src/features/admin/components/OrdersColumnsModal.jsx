@@ -43,13 +43,13 @@ export function OrdersColumnsModal({ open, columns = [], onChange, onReset, onCl
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6">
       <div
-        className="animate-backdrop-in fixed inset-0 bg-slate-900/50 backdrop-blur-[2px]"
+        className="animate-backdrop-in fixed inset-0 bg-slate-900/50"
         onClick={onClose}
       />
       <div
         role="dialog"
         aria-modal="true"
-        className="animate-modal-in relative flex max-h-[88vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl sm:rounded-3xl"
+        className="animate-modal-in relative flex max-h-[88dvh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl sm:rounded-3xl"
       >
         <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
           <div className="flex items-center gap-2.5">
@@ -89,7 +89,7 @@ export function OrdersColumnsModal({ open, columns = [], onChange, onReset, onCl
             >
               <div className="flex min-w-0 flex-1 items-center gap-2.5">
                 <span
-                  className="cursor-grab text-slate-400 hover:text-slate-600"
+                  className="hidden cursor-grab text-slate-400 hover:text-slate-600 sm:inline-flex"
                   title="Drag to reorder"
                 >
                   <GripVertical className="h-4 w-4" />

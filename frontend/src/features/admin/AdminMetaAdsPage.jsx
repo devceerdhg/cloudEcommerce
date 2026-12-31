@@ -617,7 +617,7 @@ export function AdminMetaAdsPage() {
     (activeTab === 'ads' && loadingAds);
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-6">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-4">
         <div>
@@ -632,7 +632,7 @@ export function AdminMetaAdsPage() {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
           {isConfigured && (
             <>
               {canConfigMeta && adAccounts.length > 0 && (
@@ -644,14 +644,14 @@ export function AdminMetaAdsPage() {
                     value: acc.id,
                     label: `${acc.name} (${acc.currency})`,
                   }))}
-                  className="w-56"
+                  className="w-full sm:w-56"
                 />
               )}
               <CustomSelect
                 value={datePreset}
                 onChange={setDatePreset}
                 options={DATE_PRESET_OPTIONS}
-                className="w-40"
+                className="flex-1 sm:w-40 sm:flex-none"
               />
               <button
                 type="button"
@@ -713,9 +713,9 @@ export function AdminMetaAdsPage() {
               </p>
             </div>
             {config?.accountName && (
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
-                <CheckCircle2 className="h-3.5 w-3.5" />
-                {config.accountName} ({config.adAccountId})
+              <span className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
+                <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+                <span className="truncate">{config.accountName} ({config.adAccountId})</span>
               </span>
             )}
           </div>
@@ -916,11 +916,11 @@ export function AdminMetaAdsPage() {
             </div>
           )}
 
-          <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="rounded-2xl border border-slate-200 bg-white p-4">
+          <div className="grid grid-cols-2 gap-3 sm:gap-3.5 lg:grid-cols-4">
+            <div className="rounded-2xl border border-slate-200 bg-white p-3.5 sm:p-4">
               <div className="flex items-center justify-between text-xs font-medium text-slate-500">
                 <span>{hasTableFilter ? 'Filtered Ad Spend' : 'Ad Spend'}</span>
-                <DollarSign className="h-4 w-4 text-slate-400" />
+                <DollarSign className="h-4 w-4 shrink-0 text-slate-400" />
               </div>
               {loadingOverview || isRefreshing ? (
                 <div className="mt-2.5 space-y-2">
@@ -929,7 +929,7 @@ export function AdminMetaAdsPage() {
                 </div>
               ) : (
                 <>
-                  <p className="mt-2 text-2xl font-semibold tracking-tight text-slate-900 tabular-nums">
+                  <p className="mt-2 text-lg font-semibold tracking-tight text-slate-900 tabular-nums sm:text-2xl">
                     {formatMoney(displaySummary?.spend, accountCurrency)}
                   </p>
                   {accountCurrency !== 'BDT' && displaySummary?.spendBdt !== undefined && (
@@ -942,12 +942,12 @@ export function AdminMetaAdsPage() {
               )}
             </div>
 
-            <div className="rounded-2xl border border-slate-200 bg-white p-4">
+            <div className="rounded-2xl border border-slate-200 bg-white p-3.5 sm:p-4">
               <div className="flex items-center justify-between text-xs font-medium text-slate-500">
                 <span>
                   {hasTableFilter ? 'Meta Purchase Value & ROAS' : 'Store Revenue & Blended ROAS'}
                 </span>
-                <TrendingUp className="h-4 w-4 text-slate-400" />
+                <TrendingUp className="h-4 w-4 shrink-0 text-slate-400" />
               </div>
               {loadingOverview || isRefreshing ? (
                 <div className="mt-2.5 space-y-2">
@@ -956,7 +956,7 @@ export function AdminMetaAdsPage() {
                 </div>
               ) : (
                 <>
-                  <p className="mt-2 text-2xl font-semibold tracking-tight text-slate-900 tabular-nums">
+                  <p className="mt-2 text-lg font-semibold tracking-tight text-slate-900 tabular-nums sm:text-2xl">
                     {hasTableFilter
                       ? formatMoney(displaySummary?.purchaseValue || 0, accountCurrency)
                       : formatPrice(displaySummary?.storeRevenueBdt || 0)}
@@ -970,10 +970,10 @@ export function AdminMetaAdsPage() {
               )}
             </div>
 
-            <div className="rounded-2xl border border-slate-200 bg-white p-4">
+            <div className="rounded-2xl border border-slate-200 bg-white p-3.5 sm:p-4">
               <div className="flex items-center justify-between text-xs font-medium text-slate-500">
                 <span>Impressions &amp; Reach</span>
-                <Megaphone className="h-4 w-4 text-slate-400" />
+                <Megaphone className="h-4 w-4 shrink-0 text-slate-400" />
               </div>
               {loadingOverview || isRefreshing ? (
                 <div className="mt-2.5 space-y-2">
@@ -982,7 +982,7 @@ export function AdminMetaAdsPage() {
                 </div>
               ) : (
                 <>
-                  <p className="mt-2 text-2xl font-semibold tracking-tight text-slate-900 tabular-nums">
+                  <p className="mt-2 text-lg font-semibold tracking-tight text-slate-900 tabular-nums sm:text-2xl">
                     {Number(displaySummary?.impressions || 0).toLocaleString()}
                   </p>
                   <p className="mt-1 text-[11px] text-slate-500">
@@ -993,10 +993,10 @@ export function AdminMetaAdsPage() {
               )}
             </div>
 
-            <div className="rounded-2xl border border-slate-200 bg-white p-4">
+            <div className="rounded-2xl border border-slate-200 bg-white p-3.5 sm:p-4">
               <div className="flex items-center justify-between text-xs font-medium text-slate-500">
                 <span>Purchases &amp; {hasTableFilter ? 'Meta CPA' : 'Cost / Purchase'}</span>
-                <ShoppingBag className="h-4 w-4 text-emerald-600" />
+                <ShoppingBag className="h-4 w-4 shrink-0 text-emerald-600" />
               </div>
               {loadingOverview || isRefreshing ? (
                 <div className="mt-2.5 space-y-2">
@@ -1006,9 +1006,9 @@ export function AdminMetaAdsPage() {
                 </div>
               ) : (
                 <>
-                  <p className="mt-2 text-2xl font-semibold tracking-tight text-slate-900 tabular-nums">
+                  <p className="mt-2 text-lg font-semibold tracking-tight text-slate-900 tabular-nums sm:text-2xl">
                     {Number(displaySummary?.purchases || 0).toLocaleString()}{' '}
-                    <span className="text-sm font-semibold text-emerald-700">Purchases</span>
+                    <span className="text-xs font-semibold text-emerald-700 sm:text-sm">Purchases</span>
                   </p>
                   <p className="mt-1 text-[11px] font-medium text-emerald-700">
                     CPA:{' '}
@@ -1063,10 +1063,10 @@ export function AdminMetaAdsPage() {
                 })}
 
                 {(selectedCampaign || selectedAdSet) && (
-                  <div className="ml-2 flex items-center gap-1.5 text-xs text-slate-500">
+                  <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500 sm:ml-2">
                     {selectedCampaign && (
-                      <span className="inline-flex items-center gap-1 rounded-lg bg-indigo-50 px-2.5 py-1 font-medium text-indigo-700">
-                        {selectedCampaign.name}
+                      <span className="inline-flex max-w-full items-center gap-1 rounded-lg bg-indigo-50 px-2.5 py-1 font-medium text-indigo-700">
+                        <span className="max-w-[160px] truncate">{selectedCampaign.name}</span>
                         <button
                           type="button"
                           onClick={() => {
@@ -1074,15 +1074,15 @@ export function AdminMetaAdsPage() {
                             setSelectedAdSet(null);
                           }}
                         >
-                          <X className="h-3 w-3" />
+                          <X className="h-3 w-3 shrink-0" />
                         </button>
                       </span>
                     )}
                     {selectedAdSet && (
-                      <span className="inline-flex items-center gap-1 rounded-lg bg-indigo-50 px-2.5 py-1 font-medium text-indigo-700">
-                        {selectedAdSet.name}
+                      <span className="inline-flex max-w-full items-center gap-1 rounded-lg bg-indigo-50 px-2.5 py-1 font-medium text-indigo-700">
+                        <span className="max-w-[160px] truncate">{selectedAdSet.name}</span>
                         <button type="button" onClick={() => setSelectedAdSet(null)}>
-                          <X className="h-3 w-3" />
+                          <X className="h-3 w-3 shrink-0" />
                         </button>
                       </span>
                     )}
@@ -1127,7 +1127,159 @@ export function AdminMetaAdsPage() {
                 </p>
               </div>
             ) : (
-              <div className="overflow-x-auto">
+              <>
+              {/* Mobile Cards */}
+              <div className="divide-y divide-slate-100 md:hidden">
+                {currentRows.map((row) => {
+                  const budgetAmt = row.dailyBudget ?? row.lifetimeBudget;
+                  const budgetKind = row.dailyBudget ? '/day' : row.lifetimeBudget ? ' total' : '';
+                  const isBusy = busyEntityId === row.id;
+                  const effective = row.effectiveStatus || row.status;
+                  const isPaused =
+                    row.status === 'PAUSED' || (Boolean(effective) && effective !== 'ACTIVE');
+
+                  return (
+                    <div
+                      key={row.id}
+                      className={`space-y-3 p-4 text-xs ${isPaused ? 'bg-slate-50/80 opacity-75' : ''}`}
+                    >
+                      <div className="flex items-start gap-3">
+                        {row.thumbnailUrl && (
+                          <img
+                            src={row.thumbnailUrl}
+                            alt={row.name}
+                            className={`h-10 w-10 shrink-0 rounded-lg border border-slate-200 object-cover ${
+                              isPaused ? 'grayscale-[45%]' : ''
+                            }`}
+                          />
+                        )}
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center justify-between gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (activeTab === 'campaigns') {
+                                  setSelectedCampaign({ id: row.id, name: row.name });
+                                  setActiveTab('adsets');
+                                } else if (activeTab === 'adsets') {
+                                  setSelectedAdSet({ id: row.id, name: row.name });
+                                  setActiveTab('ads');
+                                } else {
+                                  setInspectTarget({ id: row.id, entityType: 'ads', name: row.name });
+                                }
+                              }}
+                              className="text-left text-sm font-semibold text-slate-900 hover:text-indigo-600"
+                            >
+                              {row.name}
+                            </button>
+                            <StatusBadge status={row.effectiveStatus || row.status} />
+                          </div>
+                          <p className="mt-0.5 truncate font-mono text-[10px] text-slate-400">
+                            ID: {row.id}
+                            {row.objective ? ` · ${row.objective.replace('OUTCOME_', '')}` : ''}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-3 gap-2 rounded-xl bg-slate-50 p-2.5 text-center tabular-nums">
+                        <div>
+                          <p className="text-[10px] font-semibold uppercase text-slate-400">Spend</p>
+                          <p className="mt-0.5 font-bold text-slate-900">
+                            {formatMoney(row.insights?.spend, accountCurrency)}
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-[10px] font-semibold uppercase text-slate-400">Clicks</p>
+                          <p className="mt-0.5 font-bold text-slate-800">
+                            {Number(row.insights?.clicks || 0).toLocaleString()}{' '}
+                            <span className="text-[10px] font-normal text-slate-500">
+                              ({Number(row.insights?.ctr || 0).toFixed(1)}%)
+                            </span>
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-[10px] font-semibold uppercase text-slate-400">Purchases</p>
+                          <p className="mt-0.5 font-bold text-emerald-700">
+                            {row.insights?.purchases || 0}
+                          </p>
+                        </div>
+                      </div>
+
+                      {activeTab !== 'ads' && budgetAmt !== null && budgetAmt !== undefined && (
+                        <div className="flex items-center justify-between text-[11px] text-slate-500">
+                          <span>Budget</span>
+                          {canConfigMeta ? (
+                            <button
+                              type="button"
+                              onClick={() => openBudgetEditor(row)}
+                              className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2 py-1 font-semibold text-slate-800"
+                            >
+                              {formatMoney(budgetAmt, accountCurrency)}
+                              <span className="text-[10px] font-normal text-slate-500">{budgetKind}</span>
+                              <Pencil className="h-3 w-3 text-slate-400" />
+                            </button>
+                          ) : (
+                            <span className="font-semibold text-slate-800">
+                              {formatMoney(budgetAmt, accountCurrency)}{budgetKind}
+                            </span>
+                          )}
+                        </div>
+                      )}
+
+                      <div className="flex flex-wrap items-center gap-2">
+                        {canConfigMeta && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setInspectTarget({ id: row.id, entityType: activeTab, name: row.name })
+                            }
+                            className="inline-flex min-h-[38px] flex-1 items-center justify-center gap-1 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700"
+                          >
+                            <Pencil className="h-3.5 w-3.5" /> Details / Edit
+                          </button>
+                        )}
+                        {canConfigMeta && (
+                          <button
+                            type="button"
+                            disabled={isBusy}
+                            onClick={() => handleToggleStatus(row)}
+                            className={`inline-flex min-h-[38px] flex-1 items-center justify-center gap-1 rounded-xl border px-2.5 text-xs font-semibold transition disabled:opacity-50 ${
+                              row.status === 'ACTIVE'
+                                ? 'border-amber-200 bg-amber-50 text-amber-800'
+                                : 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                            }`}
+                          >
+                            {row.status === 'ACTIVE' ? (
+                              <><Pause className="h-3.5 w-3.5" /> Pause</>
+                            ) : (
+                              <><Play className="h-3.5 w-3.5" /> Activate</>
+                            )}
+                          </button>
+                        )}
+                        <a
+                          href={`https://adsmanager.facebook.com/adsmanager/manage/${activeTab}?act=${String(
+                            config?.adAccountId || ''
+                          ).replace('act_', '')}&${
+                            activeTab === 'campaigns'
+                              ? `selected_campaign_ids=${row.id}`
+                              : activeTab === 'adsets'
+                                ? `selected_adset_ids=${row.id}`
+                                : `selected_ad_ids=${row.id}`
+                          }`}
+                          target="_blank"
+                          rel="noreferrer"
+                          title="Open in Meta Ads Manager"
+                          className="inline-flex h-[38px] w-[38px] items-center justify-center rounded-xl border border-slate-200 text-slate-600"
+                        >
+                          <ExternalLink className="h-3.5 w-3.5" />
+                        </a>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="hidden overflow-x-auto md:block">
                 <table className="w-full min-w-[820px] text-left text-xs">
                   <thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                     <tr>
@@ -1346,6 +1498,7 @@ export function AdminMetaAdsPage() {
                   </tbody>
                 </table>
               </div>
+              </>
             )}
           </div>
         </>
@@ -1354,7 +1507,7 @@ export function AdminMetaAdsPage() {
       {/* Details & Edit Drawer */}
       {inspectTarget && (
         <div className="fixed inset-0 z-50 flex justify-end bg-slate-900/50">
-          <div className="flex h-full w-full max-w-2xl flex-col overflow-hidden border-l border-slate-200 bg-white shadow-2xl">
+          <div className="flex h-[100dvh] w-full max-w-2xl flex-col overflow-hidden border-l border-slate-200 bg-white shadow-2xl">
             <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
               <div className="min-w-0">
                 <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
@@ -1881,7 +2034,7 @@ export function AdminMetaAdsPage() {
                         )}
                       </div>
 
-                      <div className="flex justify-end gap-2 border-t border-slate-200 pt-3">
+                      <div className="sticky bottom-0 -mx-5 -mb-5 flex justify-end gap-2 border-t border-slate-200 bg-white px-5 py-3">
                         <button
                           type="button"
                           onClick={() => setInspectTarget(null)}
@@ -1980,9 +2133,9 @@ export function AdminMetaAdsPage() {
 
       {/* Quick Campaign Launcher Modal */}
       {createOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
-          <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 shadow-xl">
-            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-2.5 sm:p-4">
+          <div className="flex max-h-[calc(100dvh-1.5rem)] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl sm:max-h-[90dvh]">
+            <div className="flex shrink-0 items-center justify-between border-b border-slate-200 px-5 py-3.5">
               <div>
                 <h3 className="text-base font-semibold text-slate-900">
                   Launch New Meta Ad Campaign
@@ -2000,7 +2153,7 @@ export function AdminMetaAdsPage() {
               </button>
             </div>
 
-            <form onSubmit={handleQuickCreate} className="mt-4 grid gap-4 sm:grid-cols-2">
+            <form onSubmit={handleQuickCreate} className="grid min-h-0 flex-1 gap-4 overflow-y-auto p-5 sm:grid-cols-2">
               <div className="sm:col-span-2">
                 <label className="mb-1 block text-xs font-semibold text-slate-700">
                   Auto-fill from Store Landing Funnel (Optional)

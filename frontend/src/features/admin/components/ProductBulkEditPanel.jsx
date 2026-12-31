@@ -165,11 +165,11 @@ export function ProductBulkEditPanel({
           </p>
           <div className="space-y-1.5">
             <label className="block text-[11px] font-semibold text-slate-600">Regular Price</label>
-            <div className="flex gap-1.5">
+            <div className="flex flex-col gap-1.5 min-[380px]:flex-row">
               <select
                 value={changes.priceMode}
                 onChange={(e) => upd({ priceMode: e.target.value })}
-                className="h-9 flex-1 rounded-lg border border-slate-200 bg-white px-2 text-xs font-medium text-slate-800 outline-none focus:border-indigo-500"
+                className="min-h-[40px] min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-2 text-xs font-medium text-slate-800 outline-none focus:border-indigo-500"
               >
                 <option value="no_change">— No Change —</option>
                 <option value="set">Set to exact ৳</option>
@@ -186,7 +186,7 @@ export function ProductBulkEditPanel({
                   value={changes.priceValue}
                   onChange={(e) => upd({ priceValue: e.target.value })}
                   placeholder="0"
-                  className="h-9 w-24 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold outline-none focus:border-indigo-500"
+                  className="min-h-[40px] w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold outline-none focus:border-indigo-500 min-[380px]:w-24"
                 />
               )}
             </div>
@@ -194,11 +194,11 @@ export function ProductBulkEditPanel({
 
           <div className="space-y-1.5">
             <label className="block text-[11px] font-semibold text-slate-600">Sale / Discount Price</label>
-            <div className="flex gap-1.5">
+            <div className="flex flex-col gap-1.5 min-[380px]:flex-row">
               <select
                 value={changes.salePriceMode}
                 onChange={(e) => upd({ salePriceMode: e.target.value })}
-                className="h-9 flex-1 rounded-lg border border-slate-200 bg-white px-2 text-xs font-medium text-slate-800 outline-none focus:border-indigo-500"
+                className="min-h-[40px] min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-2 text-xs font-medium text-slate-800 outline-none focus:border-indigo-500"
               >
                 <option value="no_change">— No Change —</option>
                 <option value="set">Set exact ৳</option>
@@ -213,7 +213,7 @@ export function ProductBulkEditPanel({
                   value={changes.salePriceValue}
                   onChange={(e) => upd({ salePriceValue: e.target.value })}
                   placeholder={changes.salePriceMode === 'pct_off' ? '%' : '৳'}
-                  className="h-9 w-24 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold outline-none focus:border-indigo-500"
+                  className="min-h-[40px] w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold outline-none focus:border-indigo-500 min-[380px]:w-24"
                 />
               )}
             </div>
@@ -227,11 +227,11 @@ export function ProductBulkEditPanel({
           </p>
           <div className="space-y-1.5">
             <label className="block text-[11px] font-semibold text-slate-600">Stock Quantity</label>
-            <div className="flex gap-1.5">
+            <div className="flex flex-col gap-1.5 min-[380px]:flex-row">
               <select
                 value={changes.stockMode}
                 onChange={(e) => upd({ stockMode: e.target.value })}
-                className="h-9 flex-1 rounded-lg border border-slate-200 bg-white px-2 text-xs font-medium text-slate-800 outline-none focus:border-indigo-500"
+                className="min-h-[40px] min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-2 text-xs font-medium text-slate-800 outline-none focus:border-indigo-500"
               >
                 <option value="no_change">— No Change —</option>
                 <option value="set">Set exact qty</option>
@@ -245,7 +245,7 @@ export function ProductBulkEditPanel({
                   value={changes.stockValue}
                   onChange={(e) => upd({ stockValue: e.target.value })}
                   placeholder="0"
-                  className="h-9 w-20 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold outline-none focus:border-indigo-500"
+                  className="min-h-[40px] w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold outline-none focus:border-indigo-500 min-[380px]:w-20"
                 />
               )}
             </div>
@@ -285,7 +285,7 @@ export function ProductBulkEditPanel({
           <select
             value={changes.categoryMode}
             onChange={(e) => upd({ categoryMode: e.target.value })}
-            className="h-8 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-800 outline-none focus:border-indigo-500"
+            className="min-h-[36px] w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-800 outline-none focus:border-indigo-500 sm:w-auto"
           >
             <option value="no_change">— No Change —</option>
             <option value="add">Add to selected categories</option>
@@ -313,7 +313,7 @@ export function ProductBulkEditPanel({
           <select
             value={changes.attributeMode}
             onChange={(e) => upd({ attributeMode: e.target.value })}
-            className="h-8 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-800 outline-none focus:border-indigo-500"
+            className="min-h-[36px] w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-800 outline-none focus:border-indigo-500 sm:w-auto"
           >
             <option value="no_change">— No Change —</option>
             <option value="add">Add / Merge attributes</option>
@@ -336,14 +336,14 @@ export function ProductBulkEditPanel({
         <button
           type="button"
           onClick={onClose}
-          className="h-10 rounded-xl border border-slate-200 bg-white px-5 text-xs font-bold text-slate-700 hover:bg-slate-50"
+          className="h-10 flex-1 justify-center rounded-xl border border-slate-200 bg-white px-5 text-xs font-bold text-slate-700 hover:bg-slate-50 sm:flex-none"
         >
           Cancel
         </button>
         <button
           type="submit"
           disabled={saving}
-          className="inline-flex h-10 items-center gap-2 rounded-xl bg-indigo-600 px-6 text-xs font-bold text-white shadow-sm transition hover:bg-indigo-700 disabled:opacity-50"
+          className="inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-xl bg-indigo-600 px-6 text-xs font-bold text-white shadow-sm transition hover:bg-indigo-700 disabled:opacity-50 sm:flex-none"
         >
           {saving ? (
             <>

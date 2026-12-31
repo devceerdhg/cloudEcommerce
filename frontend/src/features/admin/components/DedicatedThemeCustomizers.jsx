@@ -307,7 +307,7 @@ export function DedicatedThemeCustomizer({ themeId }) {
   const effectiveTab = tabs.some((t) => t.id === tab) ? tab : 'palette';
 
   return (
-    <div className="space-y-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-2xs">
+    <div className="space-y-5 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs sm:p-6">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
         <div className="flex items-start gap-3">
@@ -435,8 +435,8 @@ export function DedicatedThemeCustomizer({ themeId }) {
                   key={cf.key}
                   className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/60 px-3 py-2.5"
                 >
-                  <span className="text-xs font-semibold text-slate-700">{cf.label}</span>
-                  <div className="flex items-center gap-2">
+                  <span className="min-w-0 flex-1 text-xs font-semibold text-slate-700">{cf.label}</span>
+                  <div className="flex shrink-0 items-center gap-2">
                     <input
                       type="color"
                       value={/^#[0-9A-Fa-f]{6}$/.test(cfg[cf.key] || '') ? cfg[cf.key] : '#000000'}
@@ -524,8 +524,8 @@ export function DedicatedThemeCustomizer({ themeId }) {
               key={imgField.key}
               className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/70 p-4"
             >
-              <div className="flex items-start justify-between gap-2">
-                <div>
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div className="min-w-0 flex-1">
                   <p className="text-xs font-bold text-slate-900">{imgField.label}</p>
                   {imgField.hint && (
                     <p className="mt-0.5 text-[10.5px] text-slate-500">{imgField.hint}</p>

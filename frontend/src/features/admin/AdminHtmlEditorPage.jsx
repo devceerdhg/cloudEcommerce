@@ -134,6 +134,7 @@ export function AdminHtmlEditorPage({ mode = 'FUNNEL' }) {
   const historyIndexRef = useRef(-1);
 
   const [editorMode, setEditorMode] = useState('visual'); // 'visual' | 'code'
+  const [mobileView, setMobileView] = useState('visual'); // 'visual' | 'code' | 'preview' (<768px)
   const [inspectorTab, setInspectorTab] = useState('element'); // 'element' | 'seo' | 'blocks'
   const [device, setDevice] = useState('desktop'); // 'desktop' | 'mobile'
   const [title, setTitle] = useState('');
@@ -155,7 +156,9 @@ export function AdminHtmlEditorPage({ mode = 'FUNNEL' }) {
   const [historyMeta, setHistoryMeta] = useState({ index: -1, length: 0 });
   const [mediaTarget, setMediaTarget] = useState(''); // '' | 'element' | 'og'
 
-  const [showAiBar, setShowAiBar] = useState(true);
+  const [showAiBar, setShowAiBar] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 768 : true
+  );
   const [aiInstruction, setAiInstruction] = useState('');
   const [aiSectionInstruction, setAiSectionInstruction] = useState('');
   const [aiScope, setAiScope] = useState('page'); // 'page' | 'selected'
@@ -1063,7 +1066,7 @@ export function AdminHtmlEditorPage({ mode = 'FUNNEL' }) {
 
   if (isLoading) {
     return (
-      <div className="flex h-screen items-center justify-center bg-[#FAF7F5] text-sm text-[#6B5B61]">
+      <div className="flex h-[100dvh] items-center justify-center bg-[#FAF7F5] text-sm text-[#6B5B61]">
         <Loader2 className="mr-2 h-5 w-5 animate-spin text-[#C25972]" /> Loading HTML Page Studio...
       </div>
     );
@@ -1071,7 +1074,7 @@ export function AdminHtmlEditorPage({ mode = 'FUNNEL' }) {
 
   if (!entity) {
     return (
-      <div className="flex h-screen flex-col items-center justify-center gap-3 bg-[#FAF7F5] px-4 text-center">
+      <div className="flex h-[100dvh] flex-col items-center justify-center gap-3 bg-[#FAF7F5] px-4 text-center">
         <p className="text-base font-bold text-[#1F171A]">Page not found</p>
         <button
           type="button"
@@ -1085,10 +1088,10 @@ export function AdminHtmlEditorPage({ mode = 'FUNNEL' }) {
   }
 
   return (
-    <div className="flex h-screen flex-col overflow-hidden bg-[#F5F1EF] text-[#1F171A]">
+    <div className="flex h-[100dvh] flex-col overflow-hidden bg-[#F5F1EF] text-[#1F171A]">
       {/* TOP TOOLBAR */}
       <header className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[#E6DCDF] bg-white px-3 py-2 sm:px-4">
-        <div className="flex min-w-0 items-center gap-2.5">
+        <div className="flex min-w-0 flex-1 items-center gap-2 sm:flex-none sm:gap-2.5">
           <Link
             to={isFunnelMode ? '/admin/funnels' : '/admin/pages'}
             className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#E6DCDF] bg-[#FAF7F5] text-[#1F171A] hover:border-[#C25972]"
@@ -1096,14 +1099,14 @@ export function AdminHtmlEditorPage({ mode = 'FUNNEL' }) {
           >
             <ArrowLeft className="h-4 w-4" />
           </Link>
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <input
               value={title}
               onChange={(e) => {
                 setTitle(e.target.value);
                 setDirty(true);
               }}
-              className="w-40 truncate rounded-lg border border-transparent bg-transparent px-1.5 py-0.5 text-sm font-bold text-[#1F171A] outline-none hover:border-[#E6DCDF] focus:border-[#C25972] focus:bg-[#FAF7F5] sm:w-56"
+              className="w-28 min-w-0 flex-1 truncate rounded-lg border border-transparent bg-transparent px-1.5 py-0.5 text-sm font-bold text-[#1F171A] outline-none hover:border-[#E6DCDF] focus:border-[#C25972] focus:bg-[#FAF7F5] sm:w-56"
             />
             <div className="flex items-center gap-1.5 px-1.5 text-[10px] font-semibold text-[#6B5B61]">
               <span className="rounded bg-indigo-50 px-1.5 py-0.5 text-indigo-700">HTML Studio</span>
@@ -1112,11 +1115,14 @@ export function AdminHtmlEditorPage({ mode = 'FUNNEL' }) {
           </div>
         </div>
 
-        {/* Center Mode Switcher */}
-        <div className="flex items-center gap-1 rounded-xl border border-[#E6DCDF] bg-[#FAF7F5] p-1">
+        {/* Center Mode Switcher: Desktop 2-way (Click-to-Edit | Code Editor) */}
+        <div className="hidden items-center gap-1 rounded-xl border border-[#E6DCDF] bg-[#FAF7F5] p-1 md:flex">
           <button
             type="button"
-            onClick={() => handleModeSwitch('visual')}
+            onClick={() => {
+              handleModeSwitch('visual');
+              setMobileView('visual');
+            }}
             className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
               editorMode === 'visual' ? 'bg-[#1F171A] text-white shadow-2xs' : 'text-[#4A3F43] hover:bg-white'
             }`}
@@ -1125,12 +1131,55 @@ export function AdminHtmlEditorPage({ mode = 'FUNNEL' }) {
           </button>
           <button
             type="button"
-            onClick={() => handleModeSwitch('code')}
+            onClick={() => {
+              handleModeSwitch('code');
+              setMobileView('code');
+            }}
             className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
               editorMode === 'code' ? 'bg-[#1F171A] text-white shadow-2xs' : 'text-[#4A3F43] hover:bg-white'
             }`}
           >
             <Code2 className="h-3.5 w-3.5" /> Code Editor
+          </button>
+        </div>
+
+        {/* Center Mode Switcher: Mobile 3-way (Visual | Code | Preview) */}
+        <div className="order-last flex w-full items-center gap-1 rounded-xl border border-[#E6DCDF] bg-[#FAF7F5] p-1 md:hidden">
+          <button
+            type="button"
+            onClick={() => {
+              handleModeSwitch('visual');
+              setMobileView('visual');
+            }}
+            className={`inline-flex flex-1 items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-xs font-bold transition ${
+              mobileView === 'visual' ? 'bg-[#1F171A] text-white shadow-2xs' : 'text-[#4A3F43] hover:bg-white'
+            }`}
+          >
+            <MousePointerClick className="h-3.5 w-3.5" /> Visual
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              handleModeSwitch('code');
+              setMobileView('code');
+            }}
+            className={`inline-flex flex-1 items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-xs font-bold transition ${
+              mobileView === 'code' ? 'bg-[#1F171A] text-white shadow-2xs' : 'text-[#4A3F43] hover:bg-white'
+            }`}
+          >
+            <Code2 className="h-3.5 w-3.5" /> Code
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              handleModeSwitch('code');
+              setMobileView('preview');
+            }}
+            className={`inline-flex flex-1 items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-xs font-bold transition ${
+              mobileView === 'preview' ? 'bg-[#1F171A] text-white shadow-2xs' : 'text-[#4A3F43] hover:bg-white'
+            }`}
+          >
+            <Eye className="h-3.5 w-3.5" /> Preview
           </button>
         </div>
 
@@ -1170,7 +1219,7 @@ export function AdminHtmlEditorPage({ mode = 'FUNNEL' }) {
               <span className="hidden xl:inline">History ({savedRevisions.length})</span>
             </button>
             {showHistory && (
-              <div className="absolute right-0 top-9 z-50 w-72 rounded-xl border border-[#E6DCDF] bg-white p-2 shadow-xl">
+              <div className="absolute left-0 top-9 z-50 w-72 max-w-[calc(100vw-1.5rem)] rounded-xl border border-[#E6DCDF] bg-white p-2 shadow-xl sm:left-auto sm:right-0">
                 <p className="px-2 pb-1 text-[11px] font-bold text-[#1F171A]">Saved versions</p>
                 {savedRevisions.length === 0 ? (
                   <p className="px-2 py-3 text-[11px] text-[#6B5B61]">
@@ -1391,12 +1440,12 @@ export function AdminHtmlEditorPage({ mode = 'FUNNEL' }) {
             </button>
           </form>
 
-          <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+          <div className="no-scrollbar mt-1.5 flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-0.5 sm:flex-wrap sm:pb-0">
             <button
               type="button"
               disabled={aiEditing}
               onClick={() => aiImageInputRef.current?.click()}
-              className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-bold transition ${
+              className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-bold transition ${
                 aiRefImages.length > 0
                   ? 'border-[#C25972] bg-[#C25972] text-white'
                   : 'border-[#DFC4CC] bg-white text-[#6B4E58] hover:border-[#C25972] hover:text-[#C25972]'
@@ -1409,7 +1458,7 @@ export function AdminHtmlEditorPage({ mode = 'FUNNEL' }) {
               type="button"
               disabled={aiEditing}
               onClick={() => setAiAttachOpen((v) => (v === 'url' ? null : 'url'))}
-              className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-bold transition ${
+              className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-bold transition ${
                 aiRefUrl.trim() || aiAttachOpen === 'url'
                   ? 'border-[#C25972] bg-[#C25972] text-white'
                   : 'border-[#DFC4CC] bg-white text-[#6B4E58] hover:border-[#C25972] hover:text-[#C25972]'
@@ -1422,7 +1471,7 @@ export function AdminHtmlEditorPage({ mode = 'FUNNEL' }) {
               type="button"
               disabled={aiEditing}
               onClick={() => setAiAttachOpen((v) => (v === 'html' ? null : 'html'))}
-              className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-bold transition ${
+              className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-bold transition ${
                 aiRefHtml.trim() || aiAttachOpen === 'html'
                   ? 'border-[#C25972] bg-[#C25972] text-white'
                   : 'border-[#DFC4CC] bg-white text-[#6B4E58] hover:border-[#C25972] hover:text-[#C25972]'
@@ -1435,7 +1484,7 @@ export function AdminHtmlEditorPage({ mode = 'FUNNEL' }) {
               <button
                 type="button"
                 onClick={() => setShowAiHistory((v) => !v)}
-                className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-bold transition ${
+                className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-bold transition ${
                   showAiHistory
                     ? 'border-[#1F171A] bg-[#1F171A] text-white'
                     : 'border-[#DFC4CC] bg-white text-[#1F171A] hover:border-[#1F171A]'
@@ -1445,7 +1494,7 @@ export function AdminHtmlEditorPage({ mode = 'FUNNEL' }) {
                 History ({Math.ceil(aiChatHistory.length / 2)})
               </button>
             )}
-            <span className="mx-1 h-3 w-px bg-[#E8CBD3]" />
+            <span className="mx-1 h-3 w-px shrink-0 bg-[#E8CBD3]" />
             {[
               'Translate all text into natural Bengali',
               'Change CTA button background to rich green (#16a34a)',
@@ -1457,7 +1506,7 @@ export function AdminHtmlEditorPage({ mode = 'FUNNEL' }) {
                 type="button"
                 disabled={aiEditing}
                 onClick={() => handleAiQuickEdit(null, chip)}
-                className="rounded-full border border-[#E8CBD3] bg-white px-2.5 py-0.5 text-[10px] font-semibold text-[#6B4E58] transition hover:border-[#C25972] hover:text-[#C25972] disabled:opacity-50"
+                className="shrink-0 rounded-full border border-[#E8CBD3] bg-white px-2.5 py-0.5 text-[10px] font-semibold text-[#6B4E58] transition hover:border-[#C25972] hover:text-[#C25972] disabled:opacity-50"
               >
                 {chip}
               </button>
@@ -1596,7 +1645,11 @@ export function AdminHtmlEditorPage({ mode = 'FUNNEL' }) {
       {/* MAIN WORKSPACE */}
       <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden md:flex-row">
         {editorMode === 'code' && (
-          <div className="flex h-[46vh] w-full shrink-0 flex-col border-b border-[#E6DCDF] bg-[#1E1E1E] md:h-auto md:w-[48%] md:min-w-[380px] md:border-b-0 md:border-r">
+          <div
+            className={`${
+              mobileView === 'preview' ? 'hidden md:flex' : 'flex'
+            } min-h-0 w-full flex-1 flex-col border-b border-[#E6DCDF] bg-[#1E1E1E] md:h-auto md:w-[48%] md:min-w-[380px] md:flex-none md:border-b-0 md:border-r`}
+          >
             <div className="flex items-center justify-between border-b border-white/10 px-3 py-1.5 text-[11px] font-semibold text-slate-300">
               <span className="inline-flex items-center gap-1.5">
                 <Code2 className="h-3.5 w-3.5 text-[#E390A3]" /> index.html (Monaco Editor)
@@ -1634,9 +1687,13 @@ export function AdminHtmlEditorPage({ mode = 'FUNNEL' }) {
         )}
 
         {/* LIVE PREVIEW CANVAS */}
-        <div className="flex min-w-0 flex-1 flex-col items-center overflow-auto bg-[#EFEAE7] p-3 sm:p-5">
+        <div
+          className={`${
+            editorMode === 'code' && mobileView === 'code' ? 'hidden md:flex' : 'flex'
+          } min-h-0 min-w-0 flex-1 flex-col items-center overflow-auto bg-[#EFEAE7] p-2.5 sm:p-5`}
+        >
           <div
-            className={`min-h-full flex-1 overflow-hidden rounded-xl border border-[#DFD4D7] bg-white shadow-md transition-all ${
+            className={`min-h-0 h-full flex-1 overflow-hidden rounded-xl border border-[#DFD4D7] bg-white shadow-md transition-all ${
               device === 'mobile' ? 'w-[390px] max-w-full' : 'w-full'
             }`}
           >
@@ -1647,7 +1704,7 @@ export function AdminHtmlEditorPage({ mode = 'FUNNEL' }) {
               srcDoc={iframeSrcDoc}
               sandbox="allow-same-origin"
               onLoad={attachIframeListeners}
-              className="block h-full min-h-[calc(100vh-140px)] w-full border-0 bg-white"
+              className="block h-full min-h-0 w-full border-0 bg-white"
             />
           </div>
         </div>
@@ -1658,7 +1715,7 @@ export function AdminHtmlEditorPage({ mode = 'FUNNEL' }) {
             <button
               type="button"
               onClick={() => setMobileInspectorOpen(true)}
-              className="fixed bottom-4 right-4 z-30 inline-flex items-center gap-1.5 rounded-full bg-[#1F171A] px-4 py-2.5 text-xs font-semibold text-white shadow-xl lg:hidden"
+              className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-4 z-30 inline-flex items-center gap-1.5 rounded-full bg-[#1F171A] px-4 py-2.5 text-xs font-semibold text-white shadow-xl lg:hidden"
             >
               <Layers className="h-3.5 w-3.5" /> Inspector
             </button>
@@ -1676,28 +1733,38 @@ export function AdminHtmlEditorPage({ mode = 'FUNNEL' }) {
               } shrink-0 flex-col border-l border-[#E6DCDF] bg-white`}
             >
             {/* Inspector Tabs */}
-            <div className="grid grid-cols-3 border-b border-[#E6DCDF] bg-[#FAF7F5] p-1 text-[11px] font-bold">
-              {[
-                { id: 'element', label: 'Edit', icon: Layers },
-                { id: 'blocks', label: 'Blocks', icon: Plus },
-                { id: 'seo', label: 'SEO & Head', icon: Globe },
-              ].map((t) => {
-                const Icon = t.icon;
-                return (
-                  <button
-                    key={t.id}
-                    type="button"
-                    onClick={() => setInspectorTab(t.id)}
-                    className={`flex items-center justify-center gap-1 rounded-lg py-1.5 transition ${
-                      inspectorTab === t.id
-                        ? 'bg-white text-[#C25972] shadow-2xs'
-                        : 'text-[#6B5B61] hover:text-[#1F171A]'
-                    }`}
-                  >
-                    <Icon className="h-3 w-3" /> {t.label}
-                  </button>
-                );
-              })}
+            <div className="flex items-center border-b border-[#E6DCDF] bg-[#FAF7F5] p-1 text-[11px] font-bold">
+              <div className="grid flex-1 grid-cols-3">
+                {[
+                  { id: 'element', label: 'Edit', icon: Layers },
+                  { id: 'blocks', label: 'Blocks', icon: Plus },
+                  { id: 'seo', label: 'SEO & Head', icon: Globe },
+                ].map((t) => {
+                  const Icon = t.icon;
+                  return (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => setInspectorTab(t.id)}
+                      className={`flex items-center justify-center gap-1 rounded-lg py-1.5 transition ${
+                        inspectorTab === t.id
+                          ? 'bg-white text-[#C25972] shadow-2xs'
+                          : 'text-[#6B5B61] hover:text-[#1F171A]'
+                      }`}
+                    >
+                      <Icon className="h-3 w-3" /> {t.label}
+                    </button>
+                  );
+                })}
+              </div>
+              <button
+                type="button"
+                onClick={() => setMobileInspectorOpen(false)}
+                title="Close Inspector"
+                className="ml-1 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[#6B5B61] hover:bg-white hover:text-[#1F171A] lg:hidden"
+              >
+                <X className="h-4 w-4" />
+              </button>
             </div>
 
             {inspectorTab === 'blocks' && (

@@ -61,7 +61,7 @@ export function AdminFormSubmissionsPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-6">
       <div>
         <h1 className="text-2xl font-bold tracking-tight text-slate-900">Form Submissions</h1>
         <p className="text-xs text-slate-500">
@@ -76,7 +76,7 @@ export function AdminFormSubmissionsPage() {
               key={st}
               type="button"
               onClick={() => setStatusFilter(st)}
-              className={`shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-semibold ${
+              className={`min-h-[36px] shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-semibold sm:min-h-0 ${
                 statusFilter === st
                   ? 'bg-[#1F171A] text-white'
                   : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
@@ -124,7 +124,7 @@ export function AdminFormSubmissionsPage() {
                   <button
                     type="button"
                     onClick={() => handleDelete(sub)}
-                    className="shrink-0 rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-slate-400 hover:bg-rose-50 hover:text-rose-600"
                     aria-label="Delete submission"
                   >
                     <Trash2 className="h-4 w-4" />
@@ -134,13 +134,13 @@ export function AdminFormSubmissionsPage() {
                   <div className="min-w-0">
                     <span className="font-medium text-slate-800">{sub.formName || 'Form'}</span>
                     {sub.pageSlug && (
-                      <span className="ml-1.5 font-mono text-[10px] text-slate-400">/page/{sub.pageSlug}</span>
+                      <span className="ml-1.5 break-all font-mono text-[10px] text-slate-400">/page/{sub.pageSlug}</span>
                     )}
                   </div>
                   <select
                     value={sub.status}
                     onChange={(e) => handleStatusChange(sub._id, e.target.value)}
-                    className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-semibold text-slate-700"
+                    className="h-9 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700"
                   >
                     <option value="NEW">NEW</option>
                     <option value="CONTACTED">CONTACTED</option>

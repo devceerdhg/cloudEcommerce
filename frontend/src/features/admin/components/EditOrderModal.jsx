@@ -313,14 +313,14 @@ export function EditOrderModal({ order, onClose, onSaved }) {
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center p-2 sm:p-6">
       <div
-        className="animate-backdrop-in fixed inset-0 bg-slate-900/50 backdrop-blur-[2px]"
+        className="animate-backdrop-in fixed inset-0 bg-slate-900/50"
         onClick={handleRequestClose}
       />
       <form
         onSubmit={handleSubmit}
         role="dialog"
         aria-modal="true"
-        className="animate-modal-in relative flex max-h-[94vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-2xl sm:rounded-3xl"
+        className="animate-modal-in relative flex max-h-[94dvh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-2xl sm:rounded-3xl"
       >
         {/* Pinned Corner Close Button */}
         <button
@@ -487,7 +487,7 @@ export function EditOrderModal({ order, onClose, onSaved }) {
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-between gap-2 sm:justify-end">
+                  <div className="flex flex-wrap items-center justify-between gap-2 sm:flex-nowrap sm:justify-end">
                     {/* Unit Price */}
                     <div className="flex items-center gap-1">
                       <span className="text-[11px] text-slate-400">৳</span>
@@ -499,7 +499,7 @@ export function EditOrderModal({ order, onClose, onSaved }) {
                         value={item.unitPrice}
                         onChange={(e) => handlePriceChange(idx, e.target.value)}
                         aria-label="Unit price"
-                        className="h-8 w-16 rounded-lg border border-slate-200/90 bg-slate-50/70 px-2 text-right font-semibold tabular-nums outline-none focus:border-slate-400 focus:bg-white disabled:cursor-not-allowed disabled:opacity-60 sm:w-20"
+                        className="h-9 w-16 rounded-lg border border-slate-200/90 bg-slate-50/70 px-2 text-right font-semibold tabular-nums outline-none focus:border-slate-400 focus:bg-white disabled:cursor-not-allowed disabled:opacity-60 sm:h-8 sm:w-20"
                       />
                     </div>
 
@@ -509,7 +509,7 @@ export function EditOrderModal({ order, onClose, onSaved }) {
                         type="button"
                         onClick={() => handleQtyChange(idx, item.quantity - 1)}
                         disabled={!canEditItems || item.quantity <= 1}
-                        className="flex h-8 w-7 items-center justify-center text-slate-500 hover:bg-slate-50 disabled:opacity-35"
+                        className="flex h-9 w-8 items-center justify-center text-slate-500 hover:bg-slate-50 disabled:opacity-35 sm:h-8 sm:w-7"
                       >
                         <Minus className="h-3 w-3" />
                       </button>
@@ -521,13 +521,13 @@ export function EditOrderModal({ order, onClose, onSaved }) {
                         value={item.quantity}
                         onChange={(e) => handleQtyChange(idx, e.target.value)}
                         aria-label="Quantity"
-                        className="h-8 w-9 border-x border-slate-100 bg-white text-center font-bold tabular-nums outline-none disabled:bg-slate-50 disabled:text-slate-500 sm:w-10"
+                        className="h-9 w-9 border-x border-slate-100 bg-white text-center font-bold tabular-nums outline-none disabled:bg-slate-50 disabled:text-slate-500 sm:h-8 sm:w-10"
                       />
                       <button
                         type="button"
                         disabled={!canEditItems}
                         onClick={() => handleQtyChange(idx, item.quantity + 1)}
-                        className="flex h-8 w-7 items-center justify-center text-slate-500 hover:bg-slate-50 disabled:opacity-35"
+                        className="flex h-9 w-8 items-center justify-center text-slate-500 hover:bg-slate-50 disabled:opacity-35 sm:h-8 sm:w-7"
                       >
                         <Plus className="h-3 w-3" />
                       </button>
@@ -743,18 +743,18 @@ export function EditOrderModal({ order, onClose, onSaved }) {
               {customFieldRows.length > 0 && (
                 <div className="mt-2 space-y-2">
                   {customFieldRows.map((row, idx) => (
-                    <div key={idx} className="flex items-center gap-2">
+                    <div key={idx} className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
                       <input
                         value={row.key}
                         onChange={(e) => handleUpdateCustomField(idx, 'key', e.target.value)}
                         placeholder="Label"
-                        className="h-9 w-1/3 rounded-xl border border-slate-200/90 bg-slate-50/60 px-3 outline-none focus:border-slate-400 focus:bg-white"
+                        className="h-9 w-full rounded-xl border border-slate-200/90 bg-slate-50/60 px-3 outline-none focus:border-slate-400 focus:bg-white sm:w-1/3"
                       />
                       <input
                         value={row.value}
                         onChange={(e) => handleUpdateCustomField(idx, 'value', e.target.value)}
                         placeholder="Value"
-                        className="h-9 flex-1 rounded-xl border border-slate-200/90 bg-slate-50/60 px-3 outline-none focus:border-slate-400 focus:bg-white"
+                        className="h-9 min-w-0 flex-1 rounded-xl border border-slate-200/90 bg-slate-50/60 px-3 outline-none focus:border-slate-400 focus:bg-white"
                       />
                       <button
                         type="button"
@@ -823,7 +823,7 @@ export function EditOrderModal({ order, onClose, onSaved }) {
         </div>
 
         {/* Footer */}
-        <div className="flex shrink-0 items-center justify-between gap-2 border-t border-slate-100 bg-white px-4 py-3 sm:px-5">
+        <div className="flex shrink-0 items-center justify-between gap-2 border-t border-slate-100 bg-white px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-5">
           <div className="min-w-0">
             <p className="text-[10px] font-medium uppercase tracking-wider text-slate-400">
               Total

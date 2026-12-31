@@ -1,8 +1,8 @@
 import { useCallback, useLayoutEffect, useState } from 'react';
 
-function getScrollBounds(el) {
+function getScrollBounds(el, viewportHeight) {
   let topBound = 0;
-  let bottomBound = window.innerHeight;
+  let bottomBound = viewportHeight;
   let parent = el?.parentElement;
 
   while (parent && parent !== document.body) {
@@ -44,32 +44,49 @@ export function useFloatingDropdown({
     if (!rootEl) return;
 
     const rect = rootEl.getBoundingClientRect();
-    const { topBound, bottomBound } = getScrollBounds(rootEl);
+    const viewportHeight = window.visualViewport?.height || window.innerHeight;
+    const viewportWidth = window.visualViewport?.width || window.innerWidth;
+    const { topBound, bottomBound } = getScrollBounds(rootEl, viewportHeight);
 
-    const spaceBelow = Math.max(0, Math.min(window.innerHeight, bottomBound) - rect.bottom);
+    const spaceBelow = Math.max(0, Math.min(viewportHeight, bottomBound) - rect.bottom);
     const spaceAbove = Math.max(0, rect.top - Math.max(0, topBound));
     const openUp = spaceBelow < estimatedHeight && spaceAbove > spaceBelow;
 
     const availableSpace = openUp ? spaceAbove : spaceBelow;
-    const computedMaxHeight = Math.max(140, Math.min(maxHeight, availableSpace - 12));
+    const crampedBothSides =
+      estimatedHeight >= 300 && spaceBelow < estimatedHeight && spaceAbove < estimatedHeight;
 
-    const width = fixedWidth || Math.max(rect.width, minWidth);
-    const maxRight = window.innerWidth - 12;
+    const maxAllowedHeight = Math.max(160, Math.min(maxHeight, viewportHeight - 24));
+    const computedMaxHeight = crampedBothSides
+      ? maxAllowedHeight
+      : Math.max(160, Math.min(maxHeight, availableSpace - 12));
+
+    const width = fixedWidth ? Math.min(fixedWidth, viewportWidth - 24) : Math.max(rect.width, minWidth);
+    const maxRight = viewportWidth - 12;
     let left = align === 'right' ? rect.right - width : rect.left;
     if (left + width > maxRight) left = Math.max(12, maxRight - width);
     if (left < 12) left = 12;
 
+    const verticalPos = crampedBothSides
+      ? {
+          top: Math.max(
+            12,
+            Math.min(rect.bottom + offset, viewportHeight - Math.min(estimatedHeight, maxAllowedHeight) - 12)
+          ),
+        }
+      : openUp
+        ? { bottom: Math.max(12, viewportHeight - rect.top + offset) }
+        : { top: Math.min(viewportHeight - 12, rect.bottom + offset) };
+
     const style = {
       position: 'fixed',
       left,
-      width: fixedWidth ? fixedWidth : undefined,
+      width: fixedWidth ? width : undefined,
       minWidth: fixedWidth ? undefined : width,
-      maxWidth: window.innerWidth - 24,
+      maxWidth: viewportWidth - 24,
       maxHeight: computedMaxHeight,
       zIndex: 9999,
-      ...(openUp
-        ? { bottom: Math.max(12, window.innerHeight - rect.top + offset) }
-        : { top: Math.min(window.innerHeight - 12, rect.bottom + offset) }),
+      ...verticalPos,
     };
 
     const portalTarget = rootEl.closest('.admin-shell') || document.body;
@@ -89,9 +106,11 @@ export function useFloatingDropdown({
 
     window.addEventListener('resize', handleScrollOrResize);
     window.addEventListener('scroll', handleScrollOrResize, true);
+    window.visualViewport?.addEventListener('resize', handleScrollOrResize);
     return () => {
       window.removeEventListener('resize', handleScrollOrResize);
       window.removeEventListener('scroll', handleScrollOrResize, true);
+      window.visualViewport?.removeEventListener('resize', handleScrollOrResize);
     };
   }, [open, menuRef, updatePosition]);
 

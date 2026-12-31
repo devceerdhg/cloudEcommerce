@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Calendar, ChevronLeft, ChevronRight, Clock, X } from 'lucide-react';
 
@@ -122,6 +122,38 @@ export function DateTimeRangePicker({
   const activePreset = detectActivePreset(dateFrom, dateTo);
   const hasValue = Boolean(dateFrom || dateTo);
 
+  const computePopoverPos = useCallback(() => {
+    if (!triggerRef.current) return;
+    const rect = triggerRef.current.getBoundingClientRect();
+    const vw = window.visualViewport?.width || window.innerWidth;
+    const vh = window.visualViewport?.height || window.innerHeight;
+    const width = Math.min(328, vw - 24);
+    const left = Math.max(12, Math.min(rect.left + rect.width / 2 - width / 2, vw - width - 12));
+    const maxAllowedH = Math.max(240, vh - 24);
+    const estHeight = Math.min(480, maxAllowedH);
+    const spaceBelow = vh - rect.bottom - 12;
+    const spaceAbove = rect.top - 12;
+
+    let top;
+    if (spaceBelow >= estHeight) {
+      top = rect.bottom + 8;
+    } else if (spaceAbove >= estHeight) {
+      top = rect.top - estHeight - 8;
+    } else {
+      top = Math.max(12, Math.min(rect.bottom + 8, vh - estHeight - 12));
+    }
+
+    setPos({
+      position: 'fixed',
+      width,
+      left,
+      top: Math.max(12, top),
+      maxHeight: 'calc(100dvh - 24px)',
+      overflowY: 'auto',
+      zIndex: 120,
+    });
+  }, []);
+
   const openPopover = () => {
     setDraftFrom(dateFrom);
     setDraftTo(dateTo);
@@ -129,26 +161,13 @@ export function DateTimeRangePicker({
     const now = new Date();
     setViewYear(now.getFullYear());
     setViewMonth(now.getMonth());
-    if (triggerRef.current) {
-      const rect = triggerRef.current.getBoundingClientRect();
-      const width = Math.min(320, window.innerWidth - 24);
-      const left = Math.max(12, Math.min(rect.left + rect.width / 2 - width / 2, window.innerWidth - width - 12));
-      const estHeight = 420;
-      const openUp = window.innerHeight - rect.bottom < estHeight && rect.top > estHeight;
-      setPos({
-        position: 'fixed',
-        width,
-        left,
-        top: openUp ? undefined : rect.bottom + 8,
-        bottom: openUp ? window.innerHeight - rect.top + 8 : undefined,
-        zIndex: 120,
-      });
-    }
+    computePopoverPos();
     setOpen((v) => !v);
   };
 
   useEffect(() => {
     if (!open) return undefined;
+    computePopoverPos();
     const onDown = (e) => {
       if (
         triggerRef.current?.contains(e.target) ||
@@ -161,13 +180,23 @@ export function DateTimeRangePicker({
     const onKey = (e) => {
       if (e.key === 'Escape') setOpen(false);
     };
+    const onScrollOrResize = (e) => {
+      if (e?.type === 'scroll' && popoverRef.current?.contains(e.target)) return;
+      computePopoverPos();
+    };
     document.addEventListener('mousedown', onDown);
     document.addEventListener('keydown', onKey);
+    window.addEventListener('resize', onScrollOrResize);
+    window.addEventListener('scroll', onScrollOrResize, true);
+    window.visualViewport?.addEventListener('resize', onScrollOrResize);
     return () => {
       document.removeEventListener('mousedown', onDown);
       document.removeEventListener('keydown', onKey);
+      window.removeEventListener('resize', onScrollOrResize);
+      window.removeEventListener('scroll', onScrollOrResize, true);
+      window.visualViewport?.removeEventListener('resize', onScrollOrResize);
     };
-  }, [open]);
+  }, [open, computePopoverPos]);
 
   const stepMonth = (delta) => {
     const next = new Date(viewYear, viewMonth + delta, 1);
@@ -262,15 +291,15 @@ export function DateTimeRangePicker({
         className={`inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg text-[11px] font-semibold transition ${
           embedded
             ? hasValue
-              ? 'h-7 bg-indigo-600 px-2.5 text-white hover:bg-indigo-700'
-              : 'h-7 w-7 text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+              ? 'h-9 bg-indigo-600 px-2.5 text-white hover:bg-indigo-700 sm:h-7'
+              : 'h-9 w-9 text-slate-600 hover:bg-slate-100 hover:text-slate-900 sm:h-7 sm:w-7'
             : hasValue
-              ? 'admin-date-trigger h-8 border border-indigo-300 bg-indigo-50 px-2.5 text-indigo-700 hover:bg-indigo-100'
-              : 'h-8 w-8 border border-slate-200 bg-slate-50 text-slate-600 hover:border-slate-300 hover:bg-white'
+              ? 'admin-date-trigger h-10 border border-indigo-300 bg-indigo-50 px-2.5 text-indigo-700 hover:bg-indigo-100 sm:h-8'
+              : 'h-10 w-10 border border-slate-200 bg-slate-50 text-slate-600 hover:border-slate-300 hover:bg-white sm:h-8 sm:w-8'
         }`}
       >
-        <Calendar className="h-3.5 w-3.5 shrink-0" />
-        {hasValue && <span className="max-w-[180px] truncate">{triggerLabel}</span>}
+        <Calendar className="h-4 w-4 shrink-0 sm:h-3.5 sm:w-3.5" />
+        {hasValue && <span className="max-w-[160px] truncate sm:max-w-[180px]">{triggerLabel}</span>}
         {hasValue && (
           <span
             role="button"
@@ -280,9 +309,9 @@ export function DateTimeRangePicker({
             onKeyDown={(e) => {
               if (e.key === 'Enter' || e.key === ' ') handleClear(e);
             }}
-            className="ml-0.5 rounded p-0.5 hover:bg-indigo-200/70"
+            className="ml-0.5 flex h-6 w-6 items-center justify-center rounded-md hover:bg-indigo-200/70"
           >
-            <X className="h-3 w-3" />
+            <X className="h-3.5 w-3.5" />
           </span>
         )}
       </button>
@@ -294,11 +323,11 @@ export function DateTimeRangePicker({
             ref={popoverRef}
             style={pos}
             data-admin-mode={document.querySelector('.admin-shell')?.getAttribute('data-admin-mode') || 'light'}
-            data-admin-glass={document.querySelector('.admin-shell')?.getAttribute('data-admin-glass') || 'on'}
+            data-admin-glass={document.querySelector('.admin-shell')?.getAttribute('data-admin-glass') || 'off'}
             className="admin-portal-popover animate-dropdown-down rounded-2xl border border-slate-200 bg-white p-3.5 shadow-[0_16px_40px_rgba(15,23,42,0.16)]"
           >
             {/* Quick Presets inside picker */}
-            <div className="mb-3 flex flex-wrap items-center gap-1 border-b border-slate-100 pb-2.5">
+            <div className="mb-3 flex flex-wrap items-center gap-1.5 border-b border-slate-100 pb-2.5">
               {PRESETS.map((p) => {
                 const isAct = detectActivePreset(draftFrom, draftTo) === p.id;
                 return (
@@ -306,7 +335,7 @@ export function DateTimeRangePicker({
                     key={p.id}
                     type="button"
                     onClick={() => handlePreset(p.id)}
-                    className={`h-7 flex-1 whitespace-nowrap rounded-lg px-2 text-[10.5px] font-semibold transition ${
+                    className={`min-h-[36px] flex-1 whitespace-nowrap rounded-lg px-2.5 text-[11px] font-semibold transition sm:min-h-[30px] sm:px-2 sm:text-[10.5px] ${
                       isAct
                         ? 'bg-indigo-600 text-white'
                         : 'border border-slate-200 bg-slate-50 text-slate-600 hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700'
@@ -319,11 +348,11 @@ export function DateTimeRangePicker({
             </div>
 
             {/* Active range step hint */}
-            <div className="mb-2 flex items-center justify-between text-[10.5px]">
+            <div className="mb-2 flex items-center justify-between gap-2 text-[11px]">
               <button
                 type="button"
                 onClick={() => setPickingEnd(false)}
-                className={`rounded-md px-2 py-0.5 font-semibold transition ${
+                className={`min-h-[32px] rounded-md px-2 py-1 font-semibold transition ${
                   !pickingEnd ? 'bg-indigo-50 text-indigo-700' : 'text-slate-500 hover:text-slate-800'
                 }`}
               >
@@ -332,7 +361,7 @@ export function DateTimeRangePicker({
               <button
                 type="button"
                 onClick={() => setPickingEnd(true)}
-                className={`rounded-md px-2 py-0.5 font-semibold transition ${
+                className={`min-h-[32px] rounded-md px-2 py-1 font-semibold transition ${
                   pickingEnd ? 'bg-indigo-50 text-indigo-700' : 'text-slate-500 hover:text-slate-800'
                 }`}
               >
@@ -346,9 +375,9 @@ export function DateTimeRangePicker({
                 type="button"
                 onClick={() => stepMonth(-1)}
                 aria-label="Previous month"
-                className="flex h-7 w-7 items-center justify-center rounded-full border border-slate-200 text-slate-600 transition hover:bg-slate-100"
+                className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 text-slate-600 transition hover:bg-slate-100 sm:h-7 sm:w-7"
               >
-                <ChevronLeft className="h-3.5 w-3.5" />
+                <ChevronLeft className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
               </button>
               <span className="text-xs font-bold text-slate-900">
                 {MONTH_NAMES[viewMonth]} {viewYear}
@@ -357,9 +386,9 @@ export function DateTimeRangePicker({
                 type="button"
                 onClick={() => stepMonth(1)}
                 aria-label="Next month"
-                className="flex h-7 w-7 items-center justify-center rounded-full border border-slate-200 text-slate-600 transition hover:bg-slate-100"
+                className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 text-slate-600 transition hover:bg-slate-100 sm:h-7 sm:w-7"
               >
-                <ChevronRight className="h-3.5 w-3.5" />
+                <ChevronRight className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
               </button>
             </div>
 
@@ -385,7 +414,7 @@ export function DateTimeRangePicker({
                     key={iso}
                     type="button"
                     onClick={() => handleDayClick(iso)}
-                    className={`mx-auto flex h-8 w-8 items-center justify-center rounded-lg font-medium transition ${
+                    className={`mx-auto flex h-9 w-9 items-center justify-center rounded-lg font-medium transition sm:h-8 sm:w-8 ${
                       isStart || isEnd
                         ? 'bg-indigo-600 font-bold text-white shadow-xs'
                         : inRange
@@ -411,7 +440,7 @@ export function DateTimeRangePicker({
                   type="time"
                   value={fromParts.time || '00:00'}
                   onChange={(e) => handleTimeChange('from', e.target.value)}
-                  className="h-8 w-full rounded-lg border border-slate-200 bg-slate-50 px-2 text-[11px] font-medium text-slate-800 outline-none focus:border-indigo-500 focus:bg-white"
+                  className="h-10 w-full rounded-lg border border-slate-200 bg-slate-50 px-2 text-xs font-medium text-slate-800 outline-none focus:border-indigo-500 focus:bg-white sm:h-8 sm:text-[11px]"
                 />
               </label>
               <label className="space-y-1">
@@ -422,7 +451,7 @@ export function DateTimeRangePicker({
                   type="time"
                   value={toParts.time || '23:59'}
                   onChange={(e) => handleTimeChange('to', e.target.value)}
-                  className="h-8 w-full rounded-lg border border-slate-200 bg-slate-50 px-2 text-[11px] font-medium text-slate-800 outline-none focus:border-indigo-500 focus:bg-white"
+                  className="h-10 w-full rounded-lg border border-slate-200 bg-slate-50 px-2 text-xs font-medium text-slate-800 outline-none focus:border-indigo-500 focus:bg-white sm:h-8 sm:text-[11px]"
                 />
               </label>
             </div>
@@ -432,14 +461,14 @@ export function DateTimeRangePicker({
               <button
                 type="button"
                 onClick={handleClear}
-                className="rounded-lg px-2.5 py-1.5 text-[11px] font-semibold text-slate-500 transition hover:bg-slate-100 hover:text-slate-800"
+                className="min-h-[38px] rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-500 transition hover:bg-slate-100 hover:text-slate-800"
               >
                 Clear
               </button>
               <button
                 type="button"
                 onClick={handleApply}
-                className="rounded-lg bg-indigo-600 px-4 py-1.5 text-[11px] font-bold text-white transition hover:bg-indigo-700"
+                className="min-h-[38px] rounded-lg bg-indigo-600 px-5 py-1.5 text-xs font-bold text-white transition hover:bg-indigo-700"
               >
                 Apply
               </button>

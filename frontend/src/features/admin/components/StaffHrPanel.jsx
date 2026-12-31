@@ -519,7 +519,7 @@ export function StaffHrPanel({ mode }) {
 
           <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
+              <table className="w-full min-w-[640px] text-left text-xs">
                 <thead className="border-b border-slate-100 bg-slate-50 text-[11px] font-semibold uppercase text-slate-500">
                   <tr>
                     <th className="px-5 py-3">Date</th>
@@ -602,7 +602,7 @@ export function StaffHrPanel({ mode }) {
 
           <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
+              <table className="w-full min-w-[640px] text-left text-xs">
                 <thead className="border-b border-slate-100 bg-slate-50 text-[11px] font-semibold uppercase text-slate-500">
                   <tr>
                     <th className="px-5 py-3">Staff</th>
@@ -698,7 +698,7 @@ export function StaffHrPanel({ mode }) {
             <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-5 py-3.5">
               <h3 className="text-sm font-bold text-slate-900">Staff Salary Profiles &amp; Shifts</h3>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <input
                   type="month"
                   value={monthKey}
@@ -716,7 +716,7 @@ export function StaffHrPanel({ mode }) {
             </div>
 
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
+              <table className="w-full min-w-[660px] text-left text-xs">
                 <thead className="border-b border-slate-100 bg-slate-50 text-[11px] font-semibold uppercase text-slate-500">
                   <tr>
                     <th className="px-5 py-3">Staff / ID</th>
@@ -825,7 +825,7 @@ export function StaffHrPanel({ mode }) {
               )}
             </div>
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
+              <table className="w-full min-w-[720px] text-left text-xs">
                 <thead className="border-b border-slate-100 bg-slate-50 text-[11px] font-semibold uppercase text-slate-500">
                   <tr>
                     <th className="px-5 py-3">Staff</th>
@@ -941,7 +941,7 @@ export function StaffHrPanel({ mode }) {
       {markModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-3">
           <div className="fixed inset-0 bg-slate-900/50" onClick={() => setMarkModalOpen(false)} />
-          <form onSubmit={handleMarkAttendance} className="relative max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl">
+          <form onSubmit={handleMarkAttendance} className="relative max-h-[calc(100dvh-1.5rem)] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl">
             <div className="mb-3 flex items-center justify-between">
               <h3 className="text-sm font-bold text-slate-900">Mark Staff Attendance</h3>
               <button type="button" onClick={() => setMarkModalOpen(false)}>
@@ -1005,7 +1005,7 @@ export function StaffHrPanel({ mode }) {
       {leaveModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-3">
           <div className="fixed inset-0 bg-slate-900/50" onClick={() => setLeaveModalOpen(false)} />
-          <form onSubmit={handleSubmitLeave} className="relative max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl">
+          <form onSubmit={handleSubmitLeave} className="relative max-h-[calc(100dvh-1.5rem)] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl">
             <div className="mb-3 flex items-center justify-between">
               <h3 className="text-sm font-bold text-slate-900">Submit Leave Request</h3>
               <button type="button" onClick={() => setLeaveModalOpen(false)}>
@@ -1069,7 +1069,7 @@ export function StaffHrPanel({ mode }) {
       {profileModalStaff && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-3">
           <div className="fixed inset-0 bg-slate-900/50" onClick={() => setProfileModalStaff(null)} />
-          <form onSubmit={handleSaveProfile} className="relative flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
+          <form onSubmit={handleSaveProfile} className="relative flex max-h-[calc(100dvh-1.5rem)] w-full max-w-2xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
             <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3.5">
               <div>
                 <h3 className="text-sm font-bold text-slate-900">
@@ -1083,7 +1083,7 @@ export function StaffHrPanel({ mode }) {
             </div>
 
             {/* Profile Tabs */}
-            <div className="flex flex-wrap gap-1.5 border-b border-slate-100 bg-slate-50 px-5 py-2">
+            <div className="no-scrollbar flex gap-1.5 overflow-x-auto border-b border-slate-100 bg-slate-50 px-4 py-2 sm:px-5">
               {[
                 { id: 'job', label: 'Identity & Job' },
                 { id: 'salary', label: 'Salary & Deductions' },
@@ -1094,7 +1094,7 @@ export function StaffHrPanel({ mode }) {
                   key={t.id}
                   type="button"
                   onClick={() => setProfileTab(t.id)}
-                  className={`rounded-lg px-3 py-1.5 text-[11px] font-semibold transition ${
+                  className={`shrink-0 whitespace-nowrap rounded-lg px-3 py-1.5 text-[11px] font-semibold transition ${
                     profileTab === t.id
                       ? 'bg-indigo-600 text-white shadow-sm'
                       : 'text-slate-600 hover:bg-white'
@@ -1553,7 +1553,7 @@ export function StaffHrPanel({ mode }) {
       {editPayroll && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-3">
           <div className="fixed inset-0 bg-slate-900/50" onClick={() => setEditPayroll(null)} />
-          <form onSubmit={handleSavePayrollEdit} className="relative max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl">
+          <form onSubmit={handleSavePayrollEdit} className="relative max-h-[calc(100dvh-1.5rem)] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl">
             <div className="mb-3 flex items-center justify-between">
               <h3 className="text-sm font-bold text-slate-900">Adjust Payroll · {editPayroll.staffId?.name}</h3>
               <button type="button" onClick={() => setEditPayroll(null)}>
@@ -1615,7 +1615,7 @@ export function StaffHrPanel({ mode }) {
       {payModalPayroll && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-3">
           <div className="fixed inset-0 bg-slate-900/50" onClick={() => setPayModalPayroll(null)} />
-          <form onSubmit={handlePayPayroll} className="relative max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl">
+          <form onSubmit={handlePayPayroll} className="relative max-h-[calc(100dvh-1.5rem)] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl">
             <div className="mb-3 flex items-center justify-between">
               <h3 className="text-sm font-bold text-slate-900">
                 Pay Salary · {payModalPayroll.staffId?.name} ({formatPrice(payModalPayroll.netPayable)})

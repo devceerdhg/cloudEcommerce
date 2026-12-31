@@ -629,7 +629,7 @@ export function AdminAppearancePage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-6">
       <div>
         <h1 className="text-2xl font-bold tracking-tight text-slate-900">
           Appearance, Website Themes &amp; CMS
@@ -670,10 +670,10 @@ export function AdminAppearancePage() {
       {appearanceTab === 'cms' && (
         <div className="space-y-6">
       {/* Multi-Slider Manager */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-6">
+      <div className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4">
           <div className="flex items-center gap-2.5">
-            <LayoutTemplate className="h-5 w-5 text-indigo-600" />
+            <LayoutTemplate className="h-5 w-5 shrink-0 text-indigo-600" />
             <div>
               <h2 className="text-sm font-bold text-slate-900">Sliders Library</h2>
               <p className="text-xs text-slate-500">
@@ -683,12 +683,12 @@ export function AdminAppearancePage() {
           </div>
 
           {canCustomize && (
-            <form onSubmit={handleCreateSlider} className="flex items-center gap-2">
+            <form onSubmit={handleCreateSlider} className="flex w-full items-center gap-2 sm:w-auto">
               <input
                 value={newSliderName}
                 onChange={(e) => setNewSliderName(e.target.value)}
                 placeholder="New slider name..."
-                className="h-9 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs outline-none focus:border-indigo-500 focus:bg-white"
+                className="h-9 min-w-0 flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs outline-none focus:border-indigo-500 focus:bg-white sm:w-48 sm:flex-none"
               />
               <button
                 type="submit"
@@ -723,7 +723,7 @@ export function AdminAppearancePage() {
                         if (e.key === 'Enter') handleRenameSlider(sl.id);
                         if (e.key === 'Escape') setRenamingSliderId(null);
                       }}
-                      className="w-36 rounded border border-indigo-300 bg-white px-2 py-0.5 text-xs outline-none"
+                      className="min-w-0 w-28 rounded border border-indigo-300 bg-white px-2 py-0.5 text-xs outline-none sm:w-36"
                       autoFocus
                     />
                     <button
@@ -1257,7 +1257,7 @@ export function AdminAppearancePage() {
                 value={reviewForm.imageUrl}
                 onChange={(e) => setReviewForm((p) => ({ ...p, imageUrl: e.target.value }))}
                 placeholder="https://... or upload"
-                className="h-9 min-w-[140px] flex-1 rounded-lg border border-slate-200 bg-white px-3 text-xs outline-none focus:border-indigo-500"
+                className="h-9 min-w-0 w-full basis-full rounded-lg border border-slate-200 bg-white px-3 text-xs outline-none focus:border-indigo-500 sm:w-auto sm:basis-auto sm:flex-1"
               />
               <button
                 type="button"
@@ -1415,8 +1415,8 @@ export function AdminAppearancePage() {
 
       {/* Add / Edit Slide Modal */}
       {modalOpen && canCustomize && (
-        <div className="animate-backdrop-in fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 p-4">
-          <div className="animate-modal-pop max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl">
+        <div className="animate-backdrop-in fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 p-2.5 sm:p-4">
+          <div className="animate-modal-pop max-h-[calc(100dvh-1.5rem)] w-full max-w-xl overflow-y-auto rounded-2xl border border-slate-200 bg-white p-4 shadow-2xl sm:max-h-[90dvh] sm:p-6">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <h2 className="text-base font-bold text-slate-900">
                 {editingSlideId ? 'Edit Hero Slide' : 'Add Hero Slide'}

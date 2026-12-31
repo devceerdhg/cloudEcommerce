@@ -65,20 +65,20 @@ export function OrderDonutChart({ statusBreakdown = {} }) {
         </div>
       </div>
 
-      <div className="grid w-full grid-cols-2 gap-x-4 gap-y-2.5 text-xs">
+      <div className="grid w-full grid-cols-1 gap-x-3 gap-y-2 text-xs min-[380px]:grid-cols-2 sm:gap-x-4">
         {SEGMENTS.map((seg) => {
           const count = statusBreakdown[seg.key] || 0;
           const pct = total > 0 ? Math.round((count / total) * 100) : 0;
           return (
-            <div key={seg.key} className="flex items-center justify-between">
-              <span className="flex items-center gap-2 text-slate-600">
+            <div key={seg.key} className="flex min-w-0 items-center justify-between gap-2">
+              <span className="flex min-w-0 items-center gap-2 text-slate-600">
                 <span
-                  className="h-2.5 w-2.5 rounded-full"
+                  className="h-2.5 w-2.5 shrink-0 rounded-full"
                   style={{ backgroundColor: seg.color }}
                 />
-                <span>{seg.label}</span>
+                <span className="min-w-0 truncate">{seg.label}</span>
               </span>
-              <span className="font-semibold text-slate-900 tabular-nums">
+              <span className="shrink-0 font-semibold text-slate-900 tabular-nums">
                 {count} <span className="font-normal text-slate-400">({pct}%)</span>
               </span>
             </div>

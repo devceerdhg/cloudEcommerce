@@ -426,7 +426,7 @@ export function AdminInboxPage() {
       </div>
 
       {/* 3-Pane Workspace (native tab-style chat switcher on mobile <lg) */}
-      <div className="grid h-[calc(100dvh-16rem)] min-h-[460px] overflow-hidden rounded-2xl border border-slate-200 bg-white lg:h-[72vh] lg:min-h-[540px] lg:grid-cols-12">
+      <div className="grid h-[calc(100dvh-13.5rem)] min-h-[300px] overflow-hidden rounded-2xl border border-slate-200 bg-white sm:min-h-[460px] lg:h-[72vh] lg:min-h-[540px] lg:grid-cols-12">
         {/* Pane 1: Conversations List */}
         <div
           className={`${
@@ -735,7 +735,7 @@ export function AdminInboxPage() {
                           key={qr.id}
                           type="button"
                           onClick={() => setReplyText(qr.text)}
-                          className="shrink-0 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[10px] font-semibold text-slate-700 hover:bg-indigo-50 hover:text-indigo-700"
+                          className="min-h-[32px] shrink-0 rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-[11px] font-semibold text-slate-700 hover:bg-indigo-50 hover:text-indigo-700"
                         >
                           {qr.title}
                         </button>
@@ -743,7 +743,7 @@ export function AdminInboxPage() {
                     </div>
                   )}
                   {pickerOpen && (
-                    <div className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50 p-3 text-xs">
+                    <div className="max-h-[42dvh] space-y-3 overflow-y-auto rounded-2xl border border-slate-200 bg-slate-50 p-3 text-xs">
                       <div className="flex items-center justify-between">
                         <span className="font-bold text-slate-800">
                           সিঙ্গেল বা মাল্টিপল প্রোডাক্ট ও লিংক বাটন ({attachedProducts.length}/5)
@@ -780,7 +780,7 @@ export function AdminInboxPage() {
                         {searchingProducts ? (
                           <p className="py-6 text-center text-xs text-slate-400">Searching products...</p>
                         ) : productResults.length > 0 ? (
-                          <div className="grid max-h-[340px] grid-cols-2 gap-2.5 overflow-y-auto pr-1 sm:grid-cols-3">
+                          <div className="grid max-h-[180px] grid-cols-2 gap-2.5 overflow-y-auto pr-1 sm:max-h-[320px] sm:grid-cols-3">
                             {productResults.map((p) => {
                               const imgs = Array.isArray(p?.images) ? p.images : [];
                               const primary =
@@ -966,10 +966,12 @@ export function AdminInboxPage() {
                           attachedProducts.length === 0 &&
                           attachedButtons.length === 0)
                       }
-                      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-slate-900 px-4 text-xs font-semibold text-white hover:bg-indigo-600 disabled:opacity-45"
+                      className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-xl bg-slate-900 px-3.5 text-xs font-semibold text-white hover:bg-indigo-600 disabled:opacity-45 sm:px-4"
                     >
                       <Send className="h-3.5 w-3.5" />
-                      {sending ? 'Sending...' : 'Send'}
+                      <span className="hidden min-[380px]:inline">
+                        {sending ? 'Sending...' : 'Send'}
+                      </span>
                     </button>
                   </form>
                 </div>

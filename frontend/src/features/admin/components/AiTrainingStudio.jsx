@@ -233,7 +233,7 @@ export function AiTrainingStudio({
         </div>
 
         {mode === 'train' && (
-          <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/70 px-4 py-2 text-[11px]">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 bg-slate-50/70 px-4 py-2 text-[11px]">
             <span className="text-slate-600">
               Chat naturally to teach rules. Saved rules work across <strong>Gemini, Groq &amp; any future AI</strong>.
             </span>
@@ -248,7 +248,7 @@ export function AiTrainingStudio({
           </div>
         )}
 
-        <div ref={listRef} className="h-[360px] space-y-3 overflow-y-auto bg-slate-50/40 p-4 text-xs">
+        <div ref={listRef} className="h-[280px] space-y-3 overflow-y-auto bg-slate-50/40 p-4 text-xs sm:h-[360px]">
           {messages.map((msg) => (
             <div
               key={msg.id}
@@ -266,7 +266,7 @@ export function AiTrainingStudio({
 
               {msg.extractedRule && (
                 <div className="mt-1.5 max-w-[88%] rounded-xl border border-emerald-200 bg-emerald-50/80 p-2.5 text-[11px]">
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="font-bold text-emerald-900">
                       [{msg.extractedRule.category}] {msg.extractedRule.title}
                     </span>
@@ -384,7 +384,7 @@ export function AiTrainingStudio({
           </div>
         </div>
 
-        <div className="h-[410px] space-y-2.5 overflow-y-auto p-3.5">
+        <div className="max-h-[340px] space-y-2.5 overflow-y-auto p-3.5 lg:h-[410px] lg:max-h-none">
           {entries.length === 0 ? (
             <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50 px-4 py-12 text-center text-xs text-slate-500">
               No training rules saved yet. Teach the AI on the left chat or click{' '}
@@ -401,7 +401,7 @@ export function AiTrainingStudio({
                 }`}
               >
                 <div className="flex flex-wrap items-center gap-2">
-                  <div className="w-40">
+                  <div className="w-full sm:w-40">
                     <CustomSelect
                       value={entry.category || 'General'}
                       onChange={(val) => updateEntry(idx, 'category', val)}
@@ -412,7 +412,7 @@ export function AiTrainingStudio({
                     value={entry.title || ''}
                     onChange={(e) => updateEntry(idx, 'title', e.target.value)}
                     placeholder="Rule title"
-                    className="min-h-[34px] flex-1 rounded-lg border border-slate-200 px-2.5 text-xs font-semibold"
+                    className="min-h-[34px] w-full rounded-lg border border-slate-200 px-2.5 text-xs font-semibold sm:w-auto sm:flex-1"
                   />
                   <label className="inline-flex cursor-pointer items-center gap-1 text-[11px] font-medium text-slate-700">
                     <input

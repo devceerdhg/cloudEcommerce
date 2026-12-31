@@ -125,7 +125,7 @@ export function SoftphoneWidget() {
         <button
           type="button"
           onClick={toggleOpen}
-          className={`fixed right-4 bottom-20 z-40 items-center gap-2 rounded-full px-4 py-2.5 text-xs font-bold shadow-lg transition hover:scale-105 lg:right-5 lg:bottom-5 ${
+          className={`fixed right-4 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-40 items-center gap-2 rounded-full px-4 py-2.5 text-xs font-bold shadow-lg transition hover:scale-105 lg:right-5 lg:bottom-5 ${
             callState !== 'IDLE'
               ? 'inline-flex animate-pulse bg-emerald-600 text-white'
               : 'hidden bg-slate-900 text-white hover:bg-indigo-600 lg:inline-flex'
@@ -145,9 +145,9 @@ export function SoftphoneWidget() {
 
       {/* Expanded Softphone Panel */}
       {drawerOpenCount === 0 && isOpen && (
-        <div className="fixed right-3 bottom-20 z-50 flex w-[calc(100vw-1.5rem)] max-w-[340px] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl lg:right-4 lg:bottom-4">
+        <div className="fixed right-3 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-50 flex max-h-[calc(100dvh-5.5rem-env(safe-area-inset-bottom))] w-[calc(100vw-1.5rem)] max-w-[340px] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl lg:right-4 lg:bottom-4 lg:max-h-[calc(100dvh-2rem)]">
           {/* Header */}
-          <div className="flex items-center justify-between bg-slate-900 px-4 py-3 text-white">
+          <div className="flex shrink-0 items-center justify-between bg-slate-900 px-4 py-3 text-white">
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <PhoneCall className="h-4 w-4 text-emerald-400" />
@@ -165,19 +165,21 @@ export function SoftphoneWidget() {
                 )}
               </div>
             </div>
-            <div className="flex items-center gap-1">
+            <div className="flex shrink-0 items-center gap-1">
               <button
                 type="button"
                 onClick={initSoftphone}
                 title="Reconnect SIP"
-                className="rounded-lg p-1.5 text-slate-300 hover:bg-slate-800 hover:text-white"
+                aria-label="Reconnect SIP"
+                className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-300 hover:bg-slate-800 hover:text-white"
               >
-                <RefreshCw className="h-3.5 w-3.5" />
+                <RefreshCw className="h-4 w-4" />
               </button>
               <button
                 type="button"
                 onClick={() => setOpen(false)}
-                className="rounded-lg p-1.5 text-slate-300 hover:bg-slate-800 hover:text-white"
+                aria-label="Close softphone"
+                className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-300 hover:bg-slate-800 hover:text-white"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -185,10 +187,13 @@ export function SoftphoneWidget() {
           </div>
 
           {regError && regStatus === 'DISCONNECTED' && (
-            <div className="bg-rose-50 px-3 py-1.5 text-[10px] font-medium text-rose-700">
+            <div className="shrink-0 bg-rose-50 px-3 py-1.5 text-[10px] font-medium text-rose-700">
               {regError}
             </div>
           )}
+
+          {/* Scrollable Body */}
+          <div className="min-h-0 flex-1 overflow-y-auto">
 
           {/* Active Call View */}
           {callState !== 'IDLE' && activeCallMeta ? (
@@ -323,7 +328,7 @@ export function SoftphoneWidget() {
                 <button
                   type="button"
                   onClick={clearLastEndedCall}
-                  className="text-[11px] font-semibold text-slate-400 hover:text-slate-600"
+                  className="min-h-[36px] rounded-lg px-2.5 text-xs font-semibold text-slate-400 hover:bg-slate-100 hover:text-slate-600"
                 >
                   Skip
                 </button>
@@ -398,8 +403,9 @@ export function SoftphoneWidget() {
                     {dialNumber && (
                       <button
                         type="button"
+                        aria-label="Backspace"
                         onClick={() => setDialNumber(dialNumber.slice(0, -1))}
-                        className="text-slate-400 hover:text-slate-700"
+                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-200/70 hover:text-slate-700"
                       >
                         <Delete className="h-4 w-4" />
                       </button>
@@ -430,7 +436,7 @@ export function SoftphoneWidget() {
                     <button
                       type="button"
                       onClick={() => simulateIncomingCall(dialNumber.trim() || '01739907183')}
-                      className="inline-flex min-h-[36px] w-full items-center justify-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50/70 px-3 text-[11px] font-bold text-indigo-700 hover:bg-indigo-100"
+                      className="inline-flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50/70 px-3 text-[11px] font-bold text-indigo-700 hover:bg-indigo-100"
                     >
                       <PhoneIncoming className="h-3.5 w-3.5" />
                       Simulate Incoming ({dialNumber.trim() || '01739907183'})
@@ -463,10 +469,11 @@ export function SoftphoneWidget() {
                         </div>
                         <button
                           type="button"
+                          aria-label={`Call ${c.contactName || c.phoneNumber}`}
                           onClick={() => startCall(c.phoneNumber)}
-                          className="rounded-lg border border-slate-200 p-1.5 text-emerald-600 hover:bg-emerald-50"
+                          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 text-emerald-600 hover:bg-emerald-50"
                         >
-                          <Phone className="h-3.5 w-3.5" />
+                          <Phone className="h-4 w-4" />
                         </button>
                       </div>
                     ))
@@ -475,6 +482,7 @@ export function SoftphoneWidget() {
               )}
             </>
           )}
+          </div>
         </div>
       )}
     </>
@@ -546,20 +554,20 @@ export function SoftphoneFlatBar() {
           </div>
         </div>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5">
           {callState === 'RINGING_IN' ? (
             <>
               <button
                 type="button"
                 onClick={answerCall}
-                className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-700"
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-700"
               >
                 <Phone className="h-3.5 w-3.5" /> Answer
               </button>
               <button
                 type="button"
                 onClick={hangupCall}
-                className="inline-flex items-center gap-1 rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-rose-700"
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-rose-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-rose-700"
               >
                 <PhoneOff className="h-3.5 w-3.5" /> Reject
               </button>
@@ -569,7 +577,7 @@ export function SoftphoneFlatBar() {
               <button
                 type="button"
                 onClick={toggleMute}
-                className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold ${
+                className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold ${
                   isMuted ? 'bg-rose-600 text-white' : 'bg-slate-800 text-slate-200 hover:bg-slate-700'
                 }`}
               >
@@ -579,7 +587,7 @@ export function SoftphoneFlatBar() {
               <button
                 type="button"
                 onClick={toggleHold}
-                className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold ${
+                className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold ${
                   isHeld ? 'bg-amber-600 text-white' : 'bg-slate-800 text-slate-200 hover:bg-slate-700'
                 }`}
               >
@@ -589,7 +597,7 @@ export function SoftphoneFlatBar() {
               <button
                 type="button"
                 onClick={hangupCall}
-                className="inline-flex items-center gap-1 rounded-lg bg-rose-600 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-rose-700"
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-rose-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-rose-700"
               >
                 <PhoneOff className="h-3.5 w-3.5" /> End
               </button>
@@ -624,20 +632,20 @@ export function SoftphoneFlatBar() {
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
           placeholder="Call note..."
-          className="min-h-[34px] flex-1 rounded-lg border border-slate-700 bg-slate-800 px-2.5 text-xs text-white placeholder:text-slate-400 outline-none"
+          className="min-h-[38px] min-w-[140px] flex-1 rounded-lg border border-slate-700 bg-slate-800 px-2.5 text-xs text-white placeholder:text-slate-400 outline-none"
         />
         <button
           type="button"
           onClick={handleSave}
           disabled={saving}
-          className="rounded-lg bg-emerald-600 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-emerald-700 disabled:opacity-50"
+          className="min-h-[38px] rounded-lg bg-emerald-600 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-emerald-700 disabled:opacity-50"
         >
           {saving ? 'Saving...' : 'Save'}
         </button>
         <button
           type="button"
           onClick={clearLastEndedCall}
-          className="text-[11px] font-semibold text-slate-400 hover:text-white"
+          className="min-h-[38px] rounded-lg px-2.5 text-xs font-semibold text-slate-400 hover:bg-slate-800 hover:text-white"
         >
           Skip
         </button>
@@ -646,9 +654,9 @@ export function SoftphoneFlatBar() {
   }
 
   return (
-    <div className="flex shrink-0 items-center justify-between bg-slate-900 px-4 py-2 text-[11px] text-slate-200 sm:px-6">
-      <div className="flex items-center gap-2">
-        <Phone className="h-3.5 w-3.5 text-emerald-400" />
+    <div className="flex shrink-0 flex-wrap items-center justify-between gap-1.5 bg-slate-900 px-4 py-2 text-[11px] text-slate-200 sm:px-6">
+      <div className="flex min-w-0 flex-wrap items-center gap-2">
+        <Phone className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
         <span className="font-bold text-white">Softphone</span>
         <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${pill.cls}`}>
           <span className={`h-1.5 w-1.5 rounded-full ${pill.dot}`} />
@@ -658,7 +666,7 @@ export function SoftphoneFlatBar() {
           <span className="font-mono text-[10px] text-slate-400">Ext {pbxConfig.pbxExtension}</span>
         )}
       </div>
-      <span className="text-[10px] text-slate-400">Use Call button below to dial</span>
+      <span className="truncate text-[10px] text-slate-400">Use Call button below to dial</span>
     </div>
   );
 }

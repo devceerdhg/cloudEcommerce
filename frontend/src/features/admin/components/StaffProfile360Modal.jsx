@@ -38,27 +38,27 @@ export function StaffProfile360Modal({ staffId, onClose, onEditProfile }) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-end bg-slate-950/60 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-end bg-slate-950/60"
       onClick={onClose}
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="flex h-full w-full max-w-xl flex-col overflow-hidden bg-white shadow-2xl"
+        className="flex h-[100dvh] w-full max-w-xl flex-col overflow-hidden bg-white shadow-2xl"
       >
         {/* Header */}
-        <div className="flex items-start justify-between gap-4 border-b border-slate-200 bg-slate-50 p-5">
-          <div className="flex items-center gap-4">
-            <div className="h-16 w-16 shrink-0 overflow-hidden rounded-2xl border-2 border-white bg-indigo-50 shadow-sm">
+        <div className="flex items-start justify-between gap-3 border-b border-slate-200 bg-slate-50 p-4 sm:gap-4 sm:p-5">
+          <div className="flex min-w-0 items-center gap-3 sm:gap-4">
+            <div className="h-12 w-12 shrink-0 overflow-hidden rounded-2xl border-2 border-white bg-indigo-50 shadow-sm sm:h-16 sm:w-16">
               {photo ? (
                 <img src={photo} alt={user.name || 'Staff'} className="h-full w-full object-cover" />
               ) : (
                 <div className="flex h-full w-full items-center justify-center text-indigo-400">
-                  <User className="h-7 w-7" />
+                  <User className="h-6 w-6 sm:h-7 sm:w-7" />
                 </div>
               )}
             </div>
-            <div>
-              <h2 className="text-base font-bold text-slate-900">{user.name || 'Loading...'}</h2>
+            <div className="min-w-0">
+              <h2 className="truncate text-base font-bold text-slate-900">{user.name || 'Loading...'}</h2>
               <p className="text-xs font-medium text-indigo-700">
                 {prof.designation || user.role || 'Staff'} · {prof.department || 'Operations'}
               </p>
@@ -83,7 +83,7 @@ export function StaffProfile360Modal({ staffId, onClose, onEditProfile }) {
               </div>
             </div>
           </div>
-          <div className="flex items-center gap-1.5">
+          <div className="flex shrink-0 items-center gap-1.5">
             {onEditProfile && !isLoading && (
               <button
                 type="button"
@@ -107,7 +107,7 @@ export function StaffProfile360Modal({ staffId, onClose, onEditProfile }) {
         </div>
 
         {/* Body */}
-        <div className="flex-1 space-y-5 overflow-y-auto p-5 text-xs">
+        <div className="flex-1 space-y-5 overflow-y-auto p-4 text-xs sm:p-5">
           {isLoading ? (
             <div className="space-y-3">
               {[1, 2, 3].map((n) => (
@@ -117,7 +117,7 @@ export function StaffProfile360Modal({ staffId, onClose, onEditProfile }) {
           ) : (
             <>
               {/* Quick KPIs */}
-              <div className="grid grid-cols-3 gap-2.5">
+              <div className="grid grid-cols-1 gap-2.5 min-[400px]:grid-cols-3">
                 <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
                   <p className="text-[10px] font-semibold uppercase text-slate-400">Base Salary</p>
                   <p className="mt-0.5 text-sm font-bold text-slate-900">
@@ -147,20 +147,20 @@ export function StaffProfile360Modal({ staffId, onClose, onEditProfile }) {
                   Personal &amp; Contact Information
                 </h3>
                 <div className="grid gap-2 sm:grid-cols-2">
-                  <p className="flex items-center gap-2 text-slate-700">
-                    <Mail className="h-3.5 w-3.5 text-slate-400" /> {user.email || '—'}
+                  <p className="flex items-center gap-2 break-all text-slate-700">
+                    <Mail className="h-3.5 w-3.5 shrink-0 text-slate-400" /> {user.email || '—'}
                   </p>
                   <p className="flex items-center gap-2 text-slate-700">
-                    <Phone className="h-3.5 w-3.5 text-slate-400" /> {user.phone || '—'}
+                    <Phone className="h-3.5 w-3.5 shrink-0 text-slate-400" /> {user.phone || '—'}
                   </p>
                   <p className="flex items-center gap-2 text-slate-700">
-                    <Calendar className="h-3.5 w-3.5 text-slate-400" /> Joined: {prof.joiningDate || '—'}
+                    <Calendar className="h-3.5 w-3.5 shrink-0 text-slate-400" /> Joined: {prof.joiningDate || '—'}
                   </p>
                   <p className="flex items-center gap-2 text-slate-700">
-                    <Droplets className="h-3.5 w-3.5 text-rose-400" /> Blood: {prof.bloodGroup || '—'}
+                    <Droplets className="h-3.5 w-3.5 shrink-0 text-rose-400" /> Blood: {prof.bloodGroup || '—'}
                   </p>
-                  <p className="flex items-center gap-2 text-slate-700">
-                    <Shield className="h-3.5 w-3.5 text-slate-400" /> NID: {prof.nidNumber || '—'}
+                  <p className="flex items-center gap-2 break-all text-slate-700">
+                    <Shield className="h-3.5 w-3.5 shrink-0 text-slate-400" /> NID: {prof.nidNumber || '—'}
                   </p>
                   <p className="flex items-center gap-2 text-slate-700">
                     <Calendar className="h-3.5 w-3.5 text-slate-400" /> DOB: {prof.dateOfBirth || '—'}

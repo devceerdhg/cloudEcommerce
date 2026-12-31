@@ -159,7 +159,7 @@ export function AdminAttributesPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-line pb-4">
         <div>
           <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-rose-brand">
@@ -301,32 +301,32 @@ export function AdminAttributesPage() {
             )}
           </div>
 
-          <div className="grid grid-cols-2 gap-2.5">
+          <div className="grid grid-cols-1 gap-2.5 min-[400px]:grid-cols-2">
             <label className="flex cursor-pointer items-center justify-between rounded-xl border border-line bg-canvas/50 px-3 py-2 text-xs font-semibold text-ink">
               <span className="inline-flex items-center gap-1.5">
-                <Filter className="h-3.5 w-3.5 text-rose-brand" /> Shop Filter
+                <Filter className="h-3.5 w-3.5 shrink-0 text-rose-brand" /> Shop Filter
               </span>
               <input
                 type="checkbox"
                 checked={form.isFilterable}
                 onChange={(e) => setForm((p) => ({ ...p, isFilterable: e.target.checked }))}
-                className="h-4 w-4 accent-rose-brand"
+                className="h-4 w-4 shrink-0 accent-rose-brand"
               />
             </label>
             <label className="flex cursor-pointer items-center justify-between rounded-xl border border-line bg-canvas/50 px-3 py-2 text-xs font-semibold text-ink">
               <span className="inline-flex items-center gap-1.5">
-                <Eye className="h-3.5 w-3.5 text-rose-brand" /> Show on Product
+                <Eye className="h-3.5 w-3.5 shrink-0 text-rose-brand" /> Show on Product
               </span>
               <input
                 type="checkbox"
                 checked={form.showOnProduct}
                 onChange={(e) => setForm((p) => ({ ...p, showOnProduct: e.target.checked }))}
-                className="h-4 w-4 accent-rose-brand"
+                className="h-4 w-4 shrink-0 accent-rose-brand"
               />
             </label>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 items-end gap-3">
             <div>
               <label className="mb-1 block text-xs font-semibold text-ink">Sort Order</label>
               <input
@@ -336,7 +336,7 @@ export function AdminAttributesPage() {
                 className="h-9 w-full rounded-xl border border-line bg-canvas px-3 text-xs text-ink outline-none focus:border-rose-brand"
               />
             </div>
-            <label className="mt-5 flex cursor-pointer items-center justify-between rounded-xl border border-line bg-canvas/50 px-3 py-2 text-xs font-semibold text-ink">
+            <label className="flex h-9 cursor-pointer items-center justify-between rounded-xl border border-line bg-canvas/50 px-3 text-xs font-semibold text-ink">
               <span>Active</span>
               <input
                 type="checkbox"
@@ -401,14 +401,14 @@ export function AdminAttributesPage() {
                     <button
                       type="button"
                       onClick={() => handleEdit(attr)}
-                      className="inline-flex h-8 items-center gap-1 rounded-lg border border-line px-2.5 text-xs font-semibold text-ink transition hover:border-rose-brand hover:text-rose-brand"
+                      className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center gap-1 rounded-lg border border-line px-2.5 text-xs font-semibold text-ink transition hover:border-rose-brand hover:text-rose-brand"
                     >
                       <Pencil className="h-3.5 w-3.5" /> Edit
                     </button>
                     <button
                       type="button"
                       onClick={() => handleDelete(attr)}
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-line text-ink-muted transition hover:border-rose-600 hover:text-rose-600"
+                      className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg border border-line text-ink-muted transition hover:border-rose-600 hover:text-rose-600"
                       title="Delete attribute"
                     >
                       <Trash2 className="h-3.5 w-3.5" />

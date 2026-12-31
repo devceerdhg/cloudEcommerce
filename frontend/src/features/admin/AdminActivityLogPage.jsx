@@ -242,8 +242,8 @@ export function AdminActivityLogPage() {
       </div>
 
       {/* Filters */}
-      <div className="flex flex-wrap items-center gap-2.5 rounded-2xl border border-slate-200 bg-white p-3.5">
-        <div className="relative min-w-[210px] flex-1">
+      <div className="grid grid-cols-2 gap-2.5 rounded-2xl border border-slate-200 bg-white p-3.5 sm:flex sm:flex-wrap sm:items-center">
+        <div className="relative col-span-2 min-w-0 sm:min-w-[210px] sm:flex-1">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
           <input
             type="search"
@@ -263,7 +263,7 @@ export function AdminActivityLogPage() {
             setCategory(v);
             setPage(1);
           }}
-          className="w-40"
+          className="w-full sm:w-40"
           options={[
             { value: '', label: 'All Categories' },
             { value: 'order', label: 'Orders' },
@@ -286,7 +286,7 @@ export function AdminActivityLogPage() {
             setSystemFilter(v);
             setPage(1);
           }}
-          className="w-36"
+          className="w-full sm:w-36"
           options={[
             { value: '', label: 'All Actors' },
             { value: 'false', label: 'Human Users' },
@@ -301,7 +301,7 @@ export function AdminActivityLogPage() {
             setFrom(e.target.value);
             setPage(1);
           }}
-          className="rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-700 outline-none"
+          className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-700 outline-none sm:w-auto"
         />
         <input
           type="date"
@@ -310,7 +310,7 @@ export function AdminActivityLogPage() {
             setTo(e.target.value);
             setPage(1);
           }}
-          className="rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-700 outline-none"
+          className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-700 outline-none sm:w-auto"
         />
 
         {(category || actorId || systemFilter || from || to || search) && (
@@ -326,7 +326,7 @@ export function AdminActivityLogPage() {
               setPage(1);
               setSearchParams({}, { replace: true });
             }}
-            className="rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+            className="col-span-2 rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 sm:col-span-1 sm:w-auto"
           >
             Reset
           </button>
@@ -386,7 +386,7 @@ export function AdminActivityLogPage() {
                           {log.category}
                         </span>
                         {log.entityLabel && (
-                          <span className="rounded bg-slate-100 px-2 py-0.5 font-mono text-[10px] font-semibold text-slate-700">
+                          <span className="break-all rounded bg-slate-100 px-2 py-0.5 font-mono text-[10px] font-semibold text-slate-700">
                             {log.entityLabel}
                           </span>
                         )}
@@ -402,7 +402,7 @@ export function AdminActivityLogPage() {
                     </div>
                   </div>
 
-                  <div className="flex flex-col items-end gap-1.5 text-right text-[11px] text-slate-400">
+                  <div className="flex w-full flex-row flex-wrap items-center justify-between gap-1.5 pl-11 text-left text-[11px] text-slate-400 sm:w-auto sm:flex-col sm:items-end sm:pl-0 sm:text-right">
                     <span className="font-medium text-slate-600">
                       {new Date(log.createdAt).toLocaleString()}
                     </span>

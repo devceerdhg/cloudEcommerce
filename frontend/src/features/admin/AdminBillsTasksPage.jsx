@@ -355,7 +355,7 @@ export function AdminBillsTasksPage() {
                               });
                               if (ok) deleteBillMutation.mutate(b._id);
                             }}
-                            className="rounded-lg border border-slate-200 p-1.5 text-rose-600 hover:bg-rose-50"
+                            className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg border border-slate-200 p-2 text-rose-600 hover:bg-rose-50"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>
@@ -644,7 +644,7 @@ export function AdminBillsTasksPage() {
                         <button
                           type="button"
                           onClick={() => updateTaskMutation.mutate({ id: t._id, payload: { status: 'DONE' } })}
-                          className="rounded-lg bg-emerald-50 p-1.5 text-emerald-700 hover:bg-emerald-100"
+                          className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg bg-emerald-50 p-2 text-emerald-700 hover:bg-emerald-100"
                           title="Mark Done"
                         >
                           <CheckCircle2 className="h-3.5 w-3.5" />
@@ -654,7 +654,7 @@ export function AdminBillsTasksPage() {
                         <button
                           type="button"
                           onClick={() => deleteTaskMutation.mutate(t._id)}
-                          className="rounded-lg p-1.5 text-rose-500 hover:bg-rose-50"
+                          className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg p-2 text-rose-500 hover:bg-rose-50"
                           title="Delete Task"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
@@ -671,7 +671,7 @@ export function AdminBillsTasksPage() {
 
       {/* New Bill Modal */}
       {billModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm" onClick={() => setBillModalOpen(false)}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4" onClick={() => setBillModalOpen(false)}>
           <form
             onClick={(e) => e.stopPropagation()}
             onSubmit={(e) => {
@@ -682,7 +682,7 @@ export function AdminBillsTasksPage() {
                 paidAmount: Number(billForm.paidAmount || 0),
               });
             }}
-            className="max-h-[90vh] w-full max-w-md space-y-3 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 text-xs shadow-2xl"
+            className="max-h-[calc(100dvh-2rem)] w-full max-w-md space-y-3 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 text-xs shadow-2xl"
           >
             <div className="flex items-center justify-between">
               <h2 className="text-sm font-bold text-slate-900">New Bill Statement</h2>
@@ -759,14 +759,14 @@ export function AdminBillsTasksPage() {
 
       {/* Record Payment Modal */}
       {payModalBill && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm" onClick={() => setPayModalBill(null)}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4" onClick={() => setPayModalBill(null)}>
           <form
             onClick={(e) => e.stopPropagation()}
             onSubmit={(e) => {
               e.preventDefault();
               recordPaymentMutation.mutate({ id: payModalBill._id, payload: { ...payForm, amount: Number(payForm.amount || 0) } });
             }}
-            className="max-h-[90vh] w-full max-w-sm space-y-3 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 text-xs shadow-2xl"
+            className="max-h-[calc(100dvh-2rem)] w-full max-w-sm space-y-3 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 text-xs shadow-2xl"
           >
             <h2 className="text-sm font-bold text-slate-900">Record Payment — {payModalBill.billNumber}</h2>
             <p className="text-slate-500">Party: <strong>{payModalBill.partyName}</strong></p>
@@ -797,14 +797,14 @@ export function AdminBillsTasksPage() {
 
       {/* New Task Modal */}
       {taskModalOpen && canTasksManageAll && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm" onClick={() => setTaskModalOpen(false)}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4" onClick={() => setTaskModalOpen(false)}>
           <form
             onClick={(e) => e.stopPropagation()}
             onSubmit={(e) => {
               e.preventDefault();
               createTaskMutation.mutate(taskForm);
             }}
-            className="max-h-[90vh] w-full max-w-md space-y-3 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 text-xs shadow-2xl"
+            className="max-h-[calc(100dvh-2rem)] w-full max-w-md space-y-3 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 text-xs shadow-2xl"
           >
             <div className="flex items-center justify-between">
               <h2 className="text-sm font-bold text-slate-900">Create Team Task</h2>

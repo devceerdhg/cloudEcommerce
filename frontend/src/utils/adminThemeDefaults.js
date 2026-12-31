@@ -44,6 +44,31 @@ export const ADMIN_WIDTH_OPTIONS = [
   { id: 'fluid', label: 'Full Fluid (100%)', className: 'max-w-none' },
 ];
 
+export const ADMIN_GLASS_OPTIONS = [
+  {
+    id: 'off',
+    label: 'Off',
+    description: 'Solid surfaces everywhere for maximum battery & contrast.',
+  },
+  {
+    id: 'desktop',
+    label: 'Desktop Only',
+    badge: 'Recommended',
+    description: 'Frosted glass on desktop (>=1024px), crisp solid UI on phones.',
+  },
+  {
+    id: 'all',
+    label: 'All Devices',
+    description: 'Frosted glass on desktop + 60fps translucent frost on mobile.',
+  },
+];
+
+export const normalizeAdminGlassMode = (value) => {
+  if (value === false || value === 'off') return 'off';
+  if (value === 'desktop') return 'desktop';
+  return 'all';
+};
+
 export const ADMIN_PREMADE_THEMES = [
   {
     id: 'light-studio',
@@ -183,7 +208,7 @@ export const ADMIN_PREMADE_THEMES = [
 export const DEFAULT_ADMIN_THEME_CONFIG = {
   presetId: 'light-studio',
   mode: 'light',
-  glassmorphism: true,
+  glassmorphism: 'desktop',
   colors: { ...ADMIN_PREMADE_THEMES[0].colors },
   fontId: 'dm-sans',
   radiusId: 'modern',

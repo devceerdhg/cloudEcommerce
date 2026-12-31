@@ -87,12 +87,12 @@ export function MetaCatalogFeedCard() {
                 type="text"
                 readOnly
                 value={row.url}
-                className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 font-mono text-[11px] text-slate-700"
+                className="min-w-0 w-full basis-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 font-mono text-[11px] text-slate-700 sm:w-auto sm:basis-auto sm:flex-1"
               />
               <button
                 type="button"
                 onClick={() => copyText(row.key, row.url)}
-                className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-indigo-50 hover:text-indigo-700"
+                className="inline-flex min-h-[38px] flex-1 items-center justify-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-indigo-50 hover:text-indigo-700 sm:flex-none"
               >
                 {copiedKey === row.key ? (
                   <>
@@ -108,7 +108,7 @@ export function MetaCatalogFeedCard() {
                 href={row.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 rounded-xl bg-indigo-600 px-3 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
+                className="inline-flex min-h-[38px] flex-1 items-center justify-center gap-1 rounded-xl bg-indigo-600 px-3 py-2 text-xs font-semibold text-white hover:bg-indigo-700 sm:flex-none"
               >
                 <ExternalLink className="h-3.5 w-3.5" /> Open
               </a>

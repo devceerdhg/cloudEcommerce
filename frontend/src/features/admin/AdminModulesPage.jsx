@@ -187,11 +187,11 @@ export function AdminModulesPage() {
       {/* Cloud E Hub License Card */}
       <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-700 dark:bg-slate-900">
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className={`flex h-11 w-11 items-center justify-center rounded-xl ${connection?.connected ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400' : 'bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-400'}`}>
+          <div className="flex min-w-0 items-start gap-3 sm:items-center">
+            <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${connection?.connected ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400' : 'bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-400'}`}>
               <Cloud className="h-5 w-5" />
             </div>
-            <div>
+            <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="text-sm font-bold text-slate-900 dark:text-white">
                   {connection?.connected ? 'Connected to Cloud E Hub' : 'Standalone Mode'}
@@ -206,10 +206,10 @@ export function AdminModulesPage() {
                   </span>
                 )}
               </div>
-              <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+              <p className="mt-0.5 break-all text-xs text-slate-500 dark:text-slate-400">
                 {connection?.connected ? (
                   <>
-                    {connection.hubUrl} · Key <code>{connection.licenseKeyMasked}</code>
+                    <span className="break-all">{connection.hubUrl}</span> · Key <code className="break-all">{connection.licenseKeyMasked}</code>
                     {connection.lastSyncedAt ? ` · Synced ${new Date(connection.lastSyncedAt).toLocaleString()}` : ''}
                   </>
                 ) : (
@@ -311,13 +311,13 @@ export function AdminModulesPage() {
 
       {/* Category & Search */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-1.5">
+        <div className="no-scrollbar -mx-4 flex w-[calc(100%+2rem)] gap-1.5 overflow-x-auto px-4 pb-0.5 sm:mx-0 sm:w-auto sm:flex-wrap sm:px-0 sm:pb-0">
           {CATEGORIES.map((c) => (
             <button
               key={c}
               type="button"
               onClick={() => setCategory(c)}
-              className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+              className={`shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
                 category === c
                   ? 'bg-indigo-600 text-white shadow-xs'
                   : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'

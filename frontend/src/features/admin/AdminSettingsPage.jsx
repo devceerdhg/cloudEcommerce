@@ -152,7 +152,7 @@ export function AdminSettingsPage() {
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-1.5">
+        <div className="no-scrollbar -mx-4 flex w-[calc(100%+2rem)] gap-1.5 overflow-x-auto px-4 pb-1 sm:mx-0 sm:w-auto sm:flex-wrap sm:px-0">
           {visibleTabs.map((tab) => {
             const Icon = tab.icon;
             const active = activeTab === tab.id;
@@ -161,7 +161,7 @@ export function AdminSettingsPage() {
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition ${
+                className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3.5 py-2 text-xs font-semibold transition ${
                   active
                     ? 'text-white shadow-xs'
                     : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
@@ -181,7 +181,7 @@ export function AdminSettingsPage() {
       {visibleTabIds.includes('statuses') && activeTab === 'statuses' && <OrderStatusesManager />}
 
       {visibleTabIds.includes('general') && activeTab === 'general' && (
-      <form onSubmit={handleSave} className="space-y-6 rounded-2xl border border-slate-200 bg-white p-6 text-xs sm:p-8">
+      <form onSubmit={handleSave} className="space-y-6 rounded-2xl border border-slate-200 bg-white p-4 text-xs sm:p-8">
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <label className="mb-1.5 block font-semibold text-slate-700">Website Title / Store Name</label>
@@ -204,7 +204,7 @@ export function AdminSettingsPage() {
           {/* Website Logo Upload */}
           <div className="rounded-2xl border border-slate-200 bg-slate-50/50 p-4">
             <label className="mb-2 block font-semibold text-slate-700">Website Logo</label>
-            <div className="flex items-center gap-3">
+            <div className="flex flex-col items-start gap-3 min-[420px]:flex-row min-[420px]:items-center">
               <div className="flex h-14 w-24 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-white p-1">
                 {form.logoUrl ? (
                   <img src={form.logoUrl} alt="Logo" className="h-full w-full object-contain" />
@@ -212,7 +212,7 @@ export function AdminSettingsPage() {
                   <ImageIcon className="h-5 w-5 text-slate-300" />
                 )}
               </div>
-              <div className="min-w-0 flex-1 space-y-2">
+              <div className="w-full min-w-0 flex-1 space-y-2">
                 <input
                   value={form.logoUrl || ''}
                   onChange={(e) => setForm({ ...form, logoUrl: e.target.value })}
@@ -254,7 +254,7 @@ export function AdminSettingsPage() {
           {/* Favicon Upload */}
           <div className="rounded-2xl border border-slate-200 bg-slate-50/50 p-4">
             <label className="mb-2 block font-semibold text-slate-700">Browser Favicon (32x32 / SVG / PNG)</label>
-            <div className="flex items-center gap-3">
+            <div className="flex flex-col items-start gap-3 min-[420px]:flex-row min-[420px]:items-center">
               <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-white p-2">
                 {form.faviconUrl ? (
                   <img src={form.faviconUrl} alt="Favicon" className="h-8 w-8 object-contain" />
@@ -262,7 +262,7 @@ export function AdminSettingsPage() {
                   <Globe className="h-5 w-5 text-slate-300" />
                 )}
               </div>
-              <div className="min-w-0 flex-1 space-y-2">
+              <div className="w-full min-w-0 flex-1 space-y-2">
                 <input
                   value={form.faviconUrl || ''}
                   onChange={(e) => setForm({ ...form, faviconUrl: e.target.value })}
@@ -438,7 +438,7 @@ export function AdminSettingsPage() {
       )}
 
       {visibleTabIds.includes('seo') && activeTab === 'seo' && (
-      <form onSubmit={handleSave} className="space-y-6 rounded-2xl border border-slate-200 bg-white p-6 text-xs sm:p-8">
+      <form onSubmit={handleSave} className="space-y-6 rounded-2xl border border-slate-200 bg-white p-4 text-xs sm:p-8">
         <div>
           <h2 className="text-base font-bold text-slate-900">Main Website SEO &amp; Social Meta</h2>
           <p className="mt-0.5 text-[11px] text-slate-500">
@@ -452,7 +452,7 @@ export function AdminSettingsPage() {
             Google Search Result Preview
           </p>
           <div className="space-y-1">
-            <p className="text-[11px] text-slate-600">
+            <p className="break-all text-[11px] text-slate-600">
               {form.canonicalUrl || (typeof window !== 'undefined' ? window.location.origin : 'https://yourdomain.com')}
             </p>
             <p className="text-base font-semibold text-indigo-700">
@@ -539,7 +539,7 @@ export function AdminSettingsPage() {
                 value={form.ogImageUrl || ''}
                 onChange={(e) => setForm({ ...form, ogImageUrl: e.target.value })}
                 placeholder="https://... or upload social share banner"
-                className="min-w-[220px] flex-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-[11px] outline-none"
+                className="min-w-0 w-full flex-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-[11px] outline-none sm:w-auto sm:min-w-[200px]"
               />
               <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-2 text-[11px] font-semibold text-white hover:bg-indigo-600">
                 <Upload className="h-3.5 w-3.5" />
@@ -594,7 +594,7 @@ export function AdminSettingsPage() {
 
       {/* Checkout & Shipping Details Customization */}
       {visibleTabIds.includes('checkout') && activeTab === 'checkout' && (
-      <div className="space-y-6 rounded-2xl border border-slate-200 bg-white p-6 text-xs">
+      <div className="space-y-6 rounded-2xl border border-slate-200 bg-white p-4 text-xs sm:p-6">
         <div className="flex items-center gap-2.5 border-b border-slate-100 pb-4">
           <ShieldCheck className="h-5 w-5 text-indigo-600" />
           <div>
@@ -716,7 +716,7 @@ export function AdminSettingsPage() {
                 key={key}
                 className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
               >
-                <div className="flex min-w-[200px] flex-1 items-center gap-3">
+                <div className="flex min-w-0 w-full flex-1 items-center gap-3 sm:w-auto sm:min-w-[200px]">
                   <input
                     value={field.label}
                     onChange={(e) => updateShippingField(key, { label: e.target.value })}
@@ -835,7 +835,7 @@ export function AdminSettingsPage() {
                     key={cf.id}
                     className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5"
                   >
-                    <div className="flex min-w-[180px] flex-1 items-center gap-2">
+                    <div className="flex min-w-0 w-full flex-1 items-center gap-2 sm:w-auto sm:min-w-[180px]">
                       <input
                         value={cf.label}
                         onChange={(e) =>
@@ -894,7 +894,7 @@ export function AdminSettingsPage() {
 
       {/* Cache & Storage Management */}
       {visibleTabIds.includes('cache') && activeTab === 'cache' && (
-      <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6 text-xs">
+      <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 text-xs sm:p-6">
         <div className="flex items-center gap-2.5 border-b border-slate-100 pb-4">
           <RefreshCw className="h-5 w-5 text-indigo-600" />
           <div>

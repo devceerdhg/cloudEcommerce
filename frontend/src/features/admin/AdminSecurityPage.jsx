@@ -33,7 +33,7 @@ export function AdminSecurityPage() {
 
       <div className="grid gap-6 lg:grid-cols-12">
         {/* Automation Rules */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 lg:col-span-6">
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-6 lg:col-span-6">
           <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
             <Webhook className="h-4 w-4 text-indigo-600" />
             <h2 className="text-sm font-bold text-slate-900">Event-Based Automation Rules</h2>
@@ -43,10 +43,10 @@ export function AdminSecurityPage() {
             {automationRules.map((rule) => (
               <div
                 key={rule.id}
-                className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs"
+                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs"
               >
-                <div>
-                  <div className="flex items-center gap-2">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
                     <span className="font-bold text-slate-900">{rule.name}</span>
                     <StatusBadge status={rule.enabled ? 'ACTIVE' : 'INACTIVE'} />
                   </div>
@@ -72,7 +72,7 @@ export function AdminSecurityPage() {
         </div>
 
         {/* RBAC Roles */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 lg:col-span-6">
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-6 lg:col-span-6">
           <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
             <ShieldCheck className="h-4 w-4 text-emerald-600" />
             <h2 className="text-sm font-bold text-slate-900">Role-Based Access Control (RBAC)</h2>
@@ -80,9 +80,9 @@ export function AdminSecurityPage() {
 
           <div className="mt-4 divide-y divide-slate-100 text-xs">
             {ROLES_MATRIX.map((item) => (
-              <div key={item.role} className="flex items-center justify-between gap-4 py-3">
+              <div key={item.role} className="flex flex-col gap-0.5 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
                 <span className="font-bold text-slate-900">{item.role}</span>
-                <span className="text-right text-slate-500">{item.perms}</span>
+                <span className="text-slate-500 sm:text-right">{item.perms}</span>
               </div>
             ))}
           </div>
@@ -91,14 +91,14 @@ export function AdminSecurityPage() {
 
       {/* Audit Log */}
       <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-        <div className="flex items-center gap-2 border-b border-slate-100 px-6 py-4">
+        <div className="flex items-center gap-2 border-b border-slate-100 px-4 py-4 sm:px-6">
           <History className="h-4 w-4 text-indigo-600" />
           <h2 className="text-sm font-bold text-slate-900">Audit Log / Activity Trail</h2>
         </div>
 
         <div className="divide-y divide-slate-100 text-xs">
           {auditLogs.map((log) => (
-            <div key={log.id} className="flex flex-wrap items-center justify-between gap-3 px-6 py-3.5">
+            <div key={log.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
               <div>
                 <p className="font-medium text-slate-900">{log.action}</p>
                 <p className="text-[11px] text-slate-400">

@@ -108,13 +108,13 @@ export function MediaPickerModal({
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-3 sm:p-4">
-      <div className="flex max-h-[88vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-[#E6DCDF] bg-white shadow-2xl">
-        <div className="flex items-center justify-between border-b border-[#E6DCDF] px-4 py-3 sm:px-5 sm:py-3.5">
-          <div className="flex items-center gap-2">
-            <ImageIcon className="h-4 w-4 text-[#C25972]" />
-            <h3 className="text-sm font-bold text-[#1F171A]">{title}</h3>
+      <div className="flex max-h-[calc(100dvh-1.5rem)] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-[#E6DCDF] bg-white shadow-2xl sm:max-h-[88dvh]">
+        <div className="flex items-center justify-between gap-2 border-b border-[#E6DCDF] px-4 py-3 sm:px-5 sm:py-3.5">
+          <div className="flex min-w-0 items-center gap-2">
+            <ImageIcon className="h-4 w-4 shrink-0 text-[#C25972]" />
+            <h3 className="min-w-0 truncate text-sm font-bold text-[#1F171A]">{title}</h3>
             {multiple && (
-              <span className="rounded-full bg-[#FAF7F5] px-2 py-0.5 text-[10px] font-semibold text-[#C25972] ring-1 ring-[#E6DCDF]">
+              <span className="shrink-0 rounded-full bg-[#FAF7F5] px-2 py-0.5 text-[10px] font-semibold text-[#C25972] ring-1 ring-[#E6DCDF]">
                 Multi-select
               </span>
             )}
@@ -123,14 +123,14 @@ export function MediaPickerModal({
             type="button"
             onClick={onClose}
             aria-label="Close media library"
-            className="rounded-lg p-1.5 text-[#6B5B61] hover:bg-[#FAF7F5] hover:text-[#1F171A]"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[#6B5B61] hover:bg-[#FAF7F5] hover:text-[#1F171A]"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 border-b border-[#E6DCDF] bg-[#FAF7F5] px-4 py-2.5 sm:px-5 sm:py-3">
-          <div className="flex min-w-[180px] flex-1 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-1.5">
+          <div className="flex min-w-[130px] flex-1 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-1.5">
             <Search className="h-3.5 w-3.5 shrink-0 text-slate-400" />
             <input
               type="text"
@@ -145,7 +145,7 @@ export function MediaPickerModal({
             type="button"
             disabled={uploading}
             onClick={() => fileRef.current?.click()}
-            className="inline-flex h-8 items-center gap-1.5 rounded-xl bg-[#C25972] px-3.5 text-xs font-bold text-white hover:bg-[#A44259] disabled:opacity-60"
+            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-[#C25972] px-3.5 text-xs font-bold text-white hover:bg-[#A44259] disabled:opacity-60"
           >
             {uploading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Upload className="h-3.5 w-3.5" />}
             {multiple ? 'Upload New' : 'Upload New'}

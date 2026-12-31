@@ -671,7 +671,7 @@ export function AdminCouriersPage() {
       </div>
 
       {/* Tabs */}
-      <div className="flex flex-wrap gap-1.5 rounded-2xl border border-slate-200 bg-white p-1.5">
+      <div className="no-scrollbar flex max-w-full gap-1.5 overflow-x-auto rounded-2xl border border-slate-200 bg-white p-1.5">
         {visibleTabs.map((t) => {
           const Icon = t.icon;
           const active = effectiveTab === t.id;
@@ -680,7 +680,7 @@ export function AdminCouriersPage() {
               key={t.id}
               type="button"
               onClick={() => setActiveTab(t.id)}
-              className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold whitespace-nowrap transition ${
+              className={`inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold whitespace-nowrap transition sm:flex-1 ${
                 active ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'
               }`}
             >
@@ -774,7 +774,7 @@ export function AdminCouriersPage() {
                   Clear
                 </button>
               </div>
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
                 {canSettle && (
                   <>
                     <input
@@ -782,7 +782,7 @@ export function AdminCouriersPage() {
                       value={settlementRef}
                       onChange={(e) => setSettlementRef(e.target.value)}
                       placeholder="Payout Ref / Bank Tx ID (optional)"
-                      className="min-h-[38px] w-48 rounded-xl border border-indigo-200 bg-white px-3 py-1.5 text-xs outline-none"
+                      className="min-h-[38px] w-full rounded-xl border border-indigo-200 bg-white px-3 py-1.5 text-xs outline-none sm:w-48"
                     />
                     <button
                       type="button"
@@ -847,12 +847,13 @@ export function AdminCouriersPage() {
                       <div key={order._id} className="space-y-2.5 p-4 text-xs">
                         <div className="flex items-start justify-between gap-2">
                           <label className="flex items-start gap-2.5">
-                            <input
-                              type="checkbox"
-                              checked={selectedIds.includes(order._id)}
-                              onChange={() => toggleSelect(order._id)}
-                              className="mt-0.5"
-                            />
+                            <span className="-m-1.5 flex h-8 w-8 shrink-0 items-center justify-center p-1.5">
+                              <input
+                                type="checkbox"
+                                checked={selectedIds.includes(order._id)}
+                                onChange={() => toggleSelect(order._id)}
+                              />
+                            </span>
                             <div>
                               <p className="font-mono text-xs font-bold text-slate-900">
                                 {order.orderNumber}
@@ -906,12 +907,12 @@ export function AdminCouriersPage() {
                           >
                             {t.settlementStatus || 'NA'}
                           </span>
-                          <div className="flex items-center gap-1.5">
+                          <div className="flex flex-wrap items-center gap-1.5">
                             {canPrintSlips && (
                               <button
                                 type="button"
                                 onClick={() => printCourierPackingSlips([order])}
-                                className="inline-flex min-h-[36px] items-center gap-1 rounded-xl border border-slate-200 px-3 font-semibold text-slate-700 hover:bg-slate-50"
+                                className="inline-flex min-h-[36px] items-center gap-1 rounded-xl border border-slate-200 px-2.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-50"
                               >
                                 <Printer className="h-3.5 w-3.5" /> Slip
                               </button>
@@ -919,7 +920,7 @@ export function AdminCouriersPage() {
                             <button
                               type="button"
                               onClick={() => handleBulkSync([order._id])}
-                              className="inline-flex min-h-[36px] items-center gap-1 rounded-xl border border-indigo-200 bg-indigo-50 px-3 font-semibold text-indigo-700"
+                              className="inline-flex min-h-[36px] items-center gap-1 rounded-xl border border-indigo-200 bg-indigo-50 px-2.5 text-[11px] font-semibold text-indigo-700"
                             >
                               <RefreshCw className="h-3.5 w-3.5" /> Sync
                             </button>
@@ -927,7 +928,7 @@ export function AdminCouriersPage() {
                               <button
                                 type="button"
                                 onClick={() => handleMarkSettled([order._id])}
-                                className="inline-flex min-h-[36px] items-center gap-1 rounded-xl border border-emerald-200 bg-emerald-50 px-3 font-semibold text-emerald-700"
+                                className="inline-flex min-h-[36px] items-center gap-1 rounded-xl border border-emerald-200 bg-emerald-50 px-2.5 text-[11px] font-semibold text-emerald-700"
                               >
                                 <CheckCircle2 className="h-3.5 w-3.5" /> Settle
                               </button>

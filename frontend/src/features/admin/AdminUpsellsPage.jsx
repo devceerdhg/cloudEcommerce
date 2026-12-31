@@ -337,7 +337,7 @@ export function AdminUpsellsPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-6">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5">
         <div className="flex items-start gap-3.5">
@@ -908,7 +908,9 @@ export function AdminUpsellsPage() {
 
                 <div
                   className={`p-4 ${
-                    configDraft.layout === 'banner' ? 'space-y-3 text-center' : 'flex gap-3'
+                    configDraft.layout === 'banner'
+                      ? 'space-y-3 text-center'
+                      : 'flex flex-col gap-3 sm:flex-row'
                   }`}
                 >
                   <div
@@ -929,9 +931,9 @@ export function AdminUpsellsPage() {
                     )}
                   </div>
 
-                  <div className="flex-1 space-y-2">
+                  <div className="min-w-0 flex-1 space-y-2">
                     <p className="text-sm font-bold text-slate-900">Sample Add-On Product</p>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <span
                         className="text-base font-extrabold"
                         style={{ color: configDraft.accentColor || '#B85C6E' }}
@@ -976,7 +978,7 @@ export function AdminUpsellsPage() {
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
+              <table className="w-full min-w-[640px] text-left text-xs">
                 <thead className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold uppercase text-slate-500">
                   <tr>
                     <th className="px-4 py-3">Order #</th>
@@ -1043,13 +1045,13 @@ export function AdminUpsellsPage() {
       {/* Create / Edit Offer Modal */}
       {modalOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-2.5 sm:p-4"
           onClick={() => setModalOpen(false)}
         >
           <form
             onSubmit={handleSubmitForm}
             onClick={(e) => e.stopPropagation()}
-            className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
+            className="flex max-h-[calc(100dvh-1.25rem)] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl sm:max-h-[90dvh]"
           >
             <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3.5">
               <h2 className="text-sm font-bold text-slate-900">

@@ -87,7 +87,7 @@ export function GlobalAttributesPicker({ value = [], onChange }) {
                 key={attr._id}
                 className="rounded-xl border border-slate-100 bg-slate-50/70 p-3"
               >
-                <div className="mb-2 flex items-center justify-between">
+                <div className="mb-2 flex flex-wrap items-center justify-between gap-1.5">
                   <span className="text-xs font-bold text-slate-800">
                     {attr.name}
                     {selected.length > 0 && (
@@ -96,7 +96,7 @@ export function GlobalAttributesPicker({ value = [], onChange }) {
                       </span>
                     )}
                   </span>
-                  <code className="font-mono text-[10px] text-slate-400">
+                  <code className="max-w-full truncate font-mono text-[10px] text-slate-400">
                     ?{attr.slug}=...
                   </code>
                 </div>
@@ -111,7 +111,7 @@ export function GlobalAttributesPicker({ value = [], onChange }) {
                           key={term.slug}
                           type="button"
                           onClick={() => toggleTerm(attr, term.slug)}
-                          className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition ${
+                          className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-semibold transition sm:min-h-0 sm:px-2.5 sm:py-1 ${
                             active
                               ? 'border-slate-900 bg-slate-900 text-white'
                               : 'border-slate-200 bg-white text-slate-700 hover:border-slate-400'

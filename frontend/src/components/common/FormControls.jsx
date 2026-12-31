@@ -103,7 +103,7 @@ export function CustomSelect({
                     onChange?.(opt.value);
                     setOpen(false);
                   }}
-                  className={`flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-xs transition ${
+                  className={`flex min-h-[40px] w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-xs transition ${
                     isSelected
                       ? 'bg-rose-tint font-semibold text-rose-deep'
                       : 'font-medium text-ink hover:bg-canvas'
@@ -170,9 +170,9 @@ export function CustomDatePicker({
     open,
     rootRef,
     menuRef: calendarRef,
-    fixedWidth: 280,
-    estimatedHeight: 330,
-    maxHeight: 360,
+    fixedWidth: 296,
+    estimatedHeight: 350,
+    maxHeight: 380,
   });
 
   const selectedDate = parseISODate(value);
@@ -259,7 +259,7 @@ export function CustomDatePicker({
                 onChange?.('');
               }
             }}
-            className="rounded-full p-0.5 text-ink-muted hover:bg-rose-tint hover:text-rose-brand"
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-ink-muted hover:bg-rose-tint hover:text-rose-brand"
           >
             <X className="h-3.5 w-3.5" />
           </span>
@@ -329,7 +329,7 @@ export function CustomDatePicker({
                     onChange?.(iso);
                     setOpen(false);
                   }}
-                  className={`flex h-8 w-8 items-center justify-center rounded-full font-medium transition ${
+                  className={`mx-auto flex h-9 w-9 items-center justify-center rounded-full font-medium transition ${
                     isSelected
                       ? 'bg-rose-brand font-bold text-white shadow-sm'
                       : isToday
@@ -351,7 +351,7 @@ export function CustomDatePicker({
                 onChange?.(todayIso);
                 setOpen(false);
               }}
-              className="rounded-full px-2.5 py-1 text-rose-brand hover:bg-rose-tint"
+              className="min-h-[36px] rounded-full px-3 py-1.5 text-rose-brand hover:bg-rose-tint"
             >
               Today
             </button>
@@ -362,7 +362,7 @@ export function CustomDatePicker({
                   onChange?.('');
                   setOpen(false);
                 }}
-                className="rounded-full px-2.5 py-1 text-ink-muted hover:bg-canvas hover:text-ink"
+                className="min-h-[36px] rounded-full px-3 py-1.5 text-ink-muted hover:bg-canvas hover:text-ink"
               >
                 Clear
               </button>
@@ -420,8 +420,8 @@ export function CustomDateTimePicker({
   };
 
   return (
-    <div className={`flex flex-wrap items-center gap-1.5 ${className}`}>
-      <div className="min-w-[140px] flex-1">
+    <div className={`grid grid-cols-2 items-center gap-1.5 sm:flex ${className}`}>
+      <div className="col-span-2 sm:min-w-[140px] sm:flex-1">
         <CustomDatePicker
           value={datePart || ''}
           onChange={handleDateChange}
@@ -429,7 +429,7 @@ export function CustomDateTimePicker({
           clearable={clearable}
         />
       </div>
-      <div className="w-[88px] shrink-0">
+      <div className="col-span-1 sm:w-[88px] sm:shrink-0">
         <CustomSelect
           value={hh || '00'}
           onChange={handleHourChange}
@@ -437,7 +437,7 @@ export function CustomDateTimePicker({
           disabled={!datePart}
         />
       </div>
-      <div className="w-[70px] shrink-0">
+      <div className="col-span-1 sm:w-[70px] sm:shrink-0">
         <CustomSelect
           value={mm || '00'}
           onChange={handleMinChange}
