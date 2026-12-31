@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
   Bell,
@@ -132,6 +133,22 @@ export function FunnelCommerceModal({
       setProductSearch('');
     }
   }, [open, initialFunnel]);
+
+  useEffect(() => {
+    if (!open || typeof document === 'undefined') return undefined;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKey = (e) => {
+      if (e.key === 'Escape' && !mediaTarget) {
+        onClose?.();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [open, mediaTarget, onClose]);
 
   const { data: catalogData } = useQuery({
     queryKey: ['admin', 'funnel-products-catalog'],
@@ -478,14 +495,16 @@ export function FunnelCommerceModal({
     label: n.label,
   }));
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-5">
+  if (!open || typeof document === 'undefined') return null;
+
+  return createPortal(
+    <div className="fixed inset-0 z-[80] flex items-center justify-center p-2 sm:p-5">
       <div
-        className="fixed inset-0 bg-[#1F171A]/55"
+        className="fixed inset-0 bg-[#1F171A]/55 backdrop-blur-[2px]"
         onClick={onClose}
       />
 
-      <div className="relative flex max-h-[calc(100dvh-1rem)] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-[#E6DCDF] bg-[#FAF7F5] shadow-2xl sm:max-h-[90dvh] sm:rounded-3xl">
+      <div className="relative flex max-h-[calc(100dvh-1rem)] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-[#E6DCDF] bg-[#FAF7F5] shadow-2xl sm:max-h-[92dvh] sm:rounded-3xl">
         {/* Header */}
         <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[#E6DCDF] bg-white px-4 py-3 sm:px-5 sm:py-4">
           <div className="flex min-w-0 items-center gap-3">
@@ -497,14 +516,15 @@ export function FunnelCommerceModal({
                 {isEdit ? 'Funnel Packages, Order Bumps & Checkout' : 'Create New Sales Funnel'}
               </h2>
               <p className="hidden text-xs text-[#6B5B61] sm:block">
-                Configure bundle tiers, 1-click order bumps, delivery fees, and checkout rules.
+                Configure bundle tiers, 1-click order bumps, delivery fees, checkout rules, and social proof.
               </p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="shrink-0 rounded-xl p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+            aria-label="Close modal"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
           >
             <X className="h-4 w-4" />
           </button>
@@ -536,7 +556,7 @@ export function FunnelCommerceModal({
                 <span>{t.label}</span>
                 {count !== null && (
                   <span
-                    className={`rounded-full px-1.5 py-0.2 text-[10px] font-bold ${
+                    className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold leading-none ${
                       active ? 'bg-white/20 text-white' : 'bg-white text-[#C25972]'
                     }`}
                   >
@@ -549,10 +569,10 @@ export function FunnelCommerceModal({
         </div>
 
         {/* Body */}
-        <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-4 text-xs sm:p-5">
+        <div className="min-h-0 min-w-0 flex-1 space-y-5 overflow-y-auto overflow-x-hidden p-4 text-xs sm:p-6">
           {/* Funnel Title Bar (inside scrollable body so mobile keyboard never starves content) */}
           <div className="grid grid-cols-2 gap-3 rounded-2xl border border-[#E6DCDF] bg-white p-3.5 text-xs sm:grid-cols-12">
-            <div className="col-span-2 sm:col-span-6">
+            <div className="col-span-2 min-w-0 sm:col-span-6">
               <label className="mb-1 block text-[11px] font-bold text-[#4A3F43]">
                 Funnel Campaign Title *
               </label>
@@ -564,7 +584,7 @@ export function FunnelCommerceModal({
                 className="h-9 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-900 outline-none focus:border-[#C25972]"
               />
             </div>
-            <div className="col-span-1 sm:col-span-3">
+            <div className="col-span-1 min-w-0 sm:col-span-3">
               <label className="mb-1 block text-[11px] font-bold text-[#4A3F43]">
                 URL Slug (/lp/...)
               </label>
@@ -576,7 +596,7 @@ export function FunnelCommerceModal({
                 className="h-9 w-full rounded-xl border border-slate-200 bg-white px-3 font-mono text-xs text-slate-800 outline-none focus:border-[#C25972]"
               />
             </div>
-            <div className="col-span-1 sm:col-span-3">
+            <div className="col-span-1 min-w-0 sm:col-span-3">
               <label className="mb-1 block text-[11px] font-bold text-[#4A3F43]">Category</label>
               <CustomSelect
                 value={form.niche || 'ORGANIC'}
@@ -605,7 +625,7 @@ export function FunnelCommerceModal({
                     placeholder="Select a product..."
                     searchPlaceholder="Search product name or SKU..."
                     emptyText="No products found"
-                    className="min-w-[240px] flex-1"
+                    className="w-full min-w-0 sm:min-w-[240px] sm:flex-1"
                   />
                   <button
                     type="button"
@@ -2281,7 +2301,7 @@ export function FunnelCommerceModal({
         </div>
 
         {/* Footer */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E6DCDF] bg-white px-5 py-3.5">
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-[#E6DCDF] bg-white px-4 py-3 sm:px-5 sm:py-3.5">
           <p className="text-[11px] text-[#6B5B61]">
             {(form.packages || []).length} package{(form.packages || []).length === 1 ? '' : 's'} ·{' '}
             {(form.orderBumps || []).length} order bump{(form.orderBumps || []).length === 1 ? '' : 's'}
@@ -2351,6 +2371,7 @@ export function FunnelCommerceModal({
           setMediaTarget(null);
         }}
       />
-    </div>
+    </div>,
+    document.body
   );
 }
