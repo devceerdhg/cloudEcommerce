@@ -604,7 +604,7 @@ export function FunnelCheckoutSection({
           </div>
         )}
 
-        <div className={autoCols}>
+        <div className={`${autoCols} pt-2`}>
           {packages.map((pkg) => {
             const isSelected = Boolean(activePkgMap[pkg.id]);
             const qty = Number(activePkgMap[pkg.id] || 1);
@@ -626,111 +626,140 @@ export function FunnelCheckoutSection({
                     handleTogglePkg(pkg.id);
                   }
                 }}
-                className="relative flex cursor-pointer flex-col justify-between rounded-2xl border-2 p-4 text-left transition-all duration-200 hover:-translate-y-0.5"
+                className={`relative flex cursor-pointer flex-col justify-between rounded-2xl border p-3.5 text-left transition-all duration-200 hover:-translate-y-0.5 sm:p-4 ${
+                  pkg.badgeText ? 'mt-1.5' : ''
+                } ${isSelected ? 'ring-1' : ''}`}
                 style={{
                   borderColor: isSelected ? palette.primaryColor : palette.borderColor,
+                  '--tw-ring-color': isSelected ? palette.primaryColor : 'transparent',
                   backgroundColor: isSelected ? palette.softTint : palette.surfaceColor,
-                  boxShadow: isSelected ? `0 10px 24px -16px ${palette.primaryColor}` : 'none',
+                  boxShadow: isSelected
+                    ? `0 8px 22px -14px ${palette.primaryColor}`
+                    : '0 1px 2px rgba(15,23,42,0.03)',
                 }}
               >
-                <div className="flex items-start gap-3">
+                {pkg.badgeText && (
                   <span
-                    className={`mt-1 flex h-4.5 w-4.5 shrink-0 items-center justify-center transition ${
-                      isMultiMode ? 'rounded-md border-2' : 'rounded-full border'
-                    }`}
-                    style={{
-                      borderColor: isSelected ? palette.primaryColor : palette.borderColor,
-                      backgroundColor: isSelected ? palette.primaryColor : 'transparent',
-                      color: '#FFFFFF',
-                    }}
+                    className="absolute -top-2.5 right-3 z-10 rounded-full px-2.5 py-0.5 text-[9.5px] font-bold uppercase tracking-wider text-white shadow-xs"
+                    style={{ backgroundColor: palette.accentColor }}
                   >
-                    {isSelected && <Check className="h-3 w-3" />}
+                    {pkg.badgeText}
                   </span>
-                  {pkgImg && (
-                    <img
-                      src={pkgImg}
-                      alt={pkg.name}
-                      className="h-12 w-12 shrink-0 rounded-lg border object-cover"
-                      style={{ borderColor: palette.borderColor }}
-                    />
-                  )}
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <p className="text-sm font-semibold leading-snug">{pkg.name}</p>
-                      {pkg.badgeText && (
-                        <span
-                          className="rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white"
-                          style={{ backgroundColor: palette.accentColor }}
-                        >
-                          {pkg.badgeText}
-                        </span>
-                      )}
+                )}
+
+                <div className="flex items-start gap-3">
+                  {pkgImg ? (
+                    <div className="relative shrink-0">
+                      <img
+                        src={pkgImg}
+                        alt={pkg.name}
+                        className="h-16 w-16 rounded-xl border bg-white object-cover sm:h-14 sm:w-14"
+                        style={{ borderColor: palette.borderColor }}
+                      />
+                      <span
+                        className={`absolute -left-1.5 -top-1.5 flex h-5 w-5 items-center justify-center shadow-xs ring-2 ring-white transition ${
+                          isMultiMode ? 'rounded-md border' : 'rounded-full border'
+                        }`}
+                        style={{
+                          borderColor: isSelected ? palette.primaryColor : palette.borderColor,
+                          backgroundColor: isSelected ? palette.primaryColor : '#FFFFFF',
+                          color: '#FFFFFF',
+                        }}
+                      >
+                        {isSelected && <Check className="h-3 w-3" strokeWidth={2.8} />}
+                      </span>
                     </div>
-                    {pkg.subtitle && (
-                      <p className="mt-0.5 text-xs" style={{ color: palette.mutedText }}>
-                        {pkg.subtitle}
-                      </p>
+                  ) : (
+                    <span
+                      className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center transition ${
+                        isMultiMode ? 'rounded-md border-2' : 'rounded-full border'
+                      }`}
+                      style={{
+                        borderColor: isSelected ? palette.primaryColor : palette.borderColor,
+                        backgroundColor: isSelected ? palette.primaryColor : 'transparent',
+                        color: '#FFFFFF',
+                      }}
+                    >
+                      {isSelected && <Check className="h-3 w-3" strokeWidth={2.8} />}
+                    </span>
+                  )}
+
+                  <div className="min-w-0 flex-1 pr-1">
+                    <p
+                      className={`text-[13px] font-semibold leading-snug sm:text-sm ${
+                        pkg.badgeText ? 'pt-0.5' : ''
+                      }`}
+                      style={{ color: palette.textColor }}
+                    >
+                      {pkg.name}
+                    </p>
+                    {(pkg.subtitle || pkg.freeShipping || saveAmt > 0) && (
+                      <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                        {pkg.subtitle && (
+                          <span className="text-[11px] leading-tight" style={{ color: palette.mutedText }}>
+                            {pkg.subtitle}
+                          </span>
+                        )}
+                        {pkg.freeShipping ? (
+                          <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
+                            Free Delivery
+                          </span>
+                        ) : saveAmt > 0 ? (
+                          <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-800">
+                            Save {formatPrice(saveAmt)}
+                          </span>
+                        ) : null}
+                      </div>
                     )}
                   </div>
                 </div>
 
                 <div
-                  className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t pt-2.5 text-xs"
+                  className="mt-3 flex items-center justify-between gap-2 border-t pt-2.5"
                   style={{ borderColor: palette.borderColor }}
                 >
-                  <div className="flex items-center gap-2">
-                    {pkg.freeShipping ? (
-                      <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
-                        Free Delivery
-                      </span>
-                    ) : saveAmt > 0 ? (
-                      <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-800">
-                        Save {formatPrice(saveAmt)}
-                      </span>
-                    ) : null}
-
-                    {isSelected && (
-                      <span
-                        onClick={(e) => e.stopPropagation()}
-                        className="inline-flex items-center gap-1 rounded-full border bg-white px-1.5 py-0.5 text-[11px] font-bold"
-                        style={{ borderColor: palette.borderColor }}
-                      >
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleChangePkgQty(pkg.id, qty - 1);
-                          }}
-                          aria-label={`Decrease quantity for ${pkg.name}`}
-                          className="flex h-5 w-5 items-center justify-center rounded-full hover:bg-slate-100"
-                        >
-                          <Minus className="h-3 w-3" />
-                        </button>
-                        <span className="min-w-[16px] text-center tabular-nums">{qty}</span>
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleChangePkgQty(pkg.id, qty + 1);
-                          }}
-                          aria-label={`Increase quantity for ${pkg.name}`}
-                          className="flex h-5 w-5 items-center justify-center rounded-full hover:bg-slate-100"
-                        >
-                          <Plus className="h-3 w-3" />
-                        </button>
-                      </span>
-                    )}
-                  </div>
-                  <div>
+                  <div className="flex min-w-0 flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
+                    <span className="text-base font-bold tabular-nums" style={{ color: palette.textColor }}>
+                      {formatPrice(offer)}
+                    </span>
                     {regular > offer && (
-                      <span className="mr-1.5 line-through" style={{ color: palette.subtleText }}>
+                      <span className="text-xs line-through tabular-nums" style={{ color: palette.subtleText }}>
                         {formatPrice(regular)}
                       </span>
                     )}
-                    <span className="text-sm font-bold tabular-nums" style={{ color: palette.textColor }}>
-                      {formatPrice(offer)}
-                    </span>
                   </div>
+
+                  {isSelected && (
+                    <span
+                      onClick={(e) => e.stopPropagation()}
+                      className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full border bg-white px-1 text-xs font-bold shadow-2xs"
+                      style={{ borderColor: palette.borderColor }}
+                    >
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleChangePkgQty(pkg.id, qty - 1);
+                        }}
+                        aria-label={`Decrease quantity for ${pkg.name}`}
+                        className="flex h-7 w-7 items-center justify-center rounded-full transition hover:bg-slate-100 active:scale-95"
+                      >
+                        <Minus className="h-3.5 w-3.5" />
+                      </button>
+                      <span className="min-w-[18px] text-center tabular-nums">{qty}</span>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleChangePkgQty(pkg.id, qty + 1);
+                        }}
+                        aria-label={`Increase quantity for ${pkg.name}`}
+                        className="flex h-7 w-7 items-center justify-center rounded-full transition hover:bg-slate-100 active:scale-95"
+                      >
+                        <Plus className="h-3.5 w-3.5" />
+                      </button>
+                    </span>
+                  )}
                 </div>
               </div>
             );
