@@ -169,9 +169,7 @@ export function FunnelSocialProofOverlay({
       {/* Dynamic Live Visitor Counter Pill */}
       {showVisitor && (
         <div
-          className={`fixed left-3 z-30 flex max-w-[calc(100vw-1.5rem)] items-center gap-2 rounded-full border border-[#E6DCDF] bg-white/95 py-1.5 pl-3 pr-2 text-xs text-[#1F171A] shadow-lg backdrop-blur-md sm:left-5 ${
-            hasPreviewBanner ? 'top-14' : 'top-3'
-          }`}
+          className="fixed left-2.5 top-1/2 z-30 flex max-w-[calc(100vw-1.5rem)] -translate-y-1/2 items-center gap-2 rounded-full border border-[#E6DCDF] bg-white/95 py-1.5 pl-3 pr-2 text-xs text-[#1F171A] shadow-lg backdrop-blur-md sm:left-4"
           role="status"
           aria-live="polite"
         >
@@ -194,15 +192,15 @@ export function FunnelSocialProofOverlay({
         </div>
       )}
 
-      {/* Sliding Recent Order Notification Toast */}
+      {/* Sliding Recent Order Notification Toast (Top Center) */}
       {showOrderPopup && (
         <div
-          className={`fixed left-3 z-30 w-[calc(100vw-1.5rem)] max-w-xs transition-all duration-500 ease-out sm:left-5 sm:max-w-sm ${
-            hasStickyMobileBar ? 'bottom-20 md:bottom-5' : 'bottom-4'
+          className={`fixed left-1/2 z-30 w-[calc(100vw-1.5rem)] max-w-xs -translate-x-1/2 transition-all duration-500 ease-out sm:max-w-sm ${
+            hasPreviewBanner ? 'top-14' : 'top-3'
           } ${
             toastVisible
-              ? 'translate-x-0 translate-y-0 opacity-100'
-              : 'pointer-events-none -translate-x-4 translate-y-3 opacity-0'
+              ? 'translate-y-0 opacity-100'
+              : 'pointer-events-none -translate-y-4 opacity-0'
           }`}
           role="status"
           aria-live="polite"
