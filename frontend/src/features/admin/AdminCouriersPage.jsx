@@ -1021,8 +1021,11 @@ export function AdminCouriersPage() {
                           <td className="px-4 py-3.5">
                             <OrderStatusBadge status={order.orderStatus} />
                             {t.courierStatus && (
-                              <p className="mt-1 text-[10px] font-semibold text-slate-500">
-                                {t.courierStatus}
+                              <p className="mt-1 max-w-[180px] break-words text-[10px] font-semibold leading-snug text-slate-500">
+                                {String(t.courierStatus)
+                                  .replace(/_/g, ' ')
+                                  .toLowerCase()
+                                  .replace(/\b\w/g, (c) => c.toUpperCase())}
                               </p>
                             )}
                           </td>

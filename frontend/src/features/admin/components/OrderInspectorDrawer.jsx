@@ -811,13 +811,16 @@ export function OrderInspectorDrawer({
                           {formatPrice(order.tracking?.netPayable || 0)}
                         </p>
                       </div>
-                      <div>
+                      <div className="min-w-0">
                         <p className="text-[10px] text-slate-400">Courier Status</p>
-                        <p className="font-semibold text-indigo-700">
-                          {order.tracking?.courierStatus || 'BOOKED'}
+                        <p className="break-words text-[11px] font-semibold leading-snug text-indigo-700">
+                          {String(order.tracking?.courierStatus || 'BOOKED')
+                            .replace(/_/g, ' ')
+                            .toLowerCase()
+                            .replace(/\b\w/g, (c) => c.toUpperCase())}
                         </p>
                       </div>
-                      <div className="flex items-center justify-between gap-1">
+                      <div className="flex min-w-0 items-center justify-between gap-1">
                         <div>
                           <p className="text-[10px] text-slate-400">Settlement</p>
                           <p className="font-bold text-slate-900">
