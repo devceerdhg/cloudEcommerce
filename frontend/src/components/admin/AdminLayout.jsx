@@ -1767,112 +1767,6 @@ export function AdminLayout() {
               <Globe className="h-4 w-4" />
             </Link>
 
-            {/* Unified Display & Utilities Popover */}
-            {(canEditAdminTheme || canClearCache) && (
-              <div ref={quickMenuRef} className="relative">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setNotifOpen(false);
-                    setQuickMenuOpen((prev) => !prev);
-                  }}
-                  aria-label="Display & Utilities"
-                  aria-expanded={quickMenuOpen}
-                  aria-haspopup="menu"
-                  data-tooltip="Display & Utilities"
-                  className={`flex h-10 w-10 items-center justify-center rounded-xl border transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40 active:scale-95 sm:h-9 sm:w-9 ${
-                    quickMenuOpen
-                      ? 'border-indigo-300 bg-indigo-50 text-indigo-700'
-                      : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900'
-                  }`}
-                >
-                  <SlidersHorizontal className="h-4 w-4" />
-                </button>
-
-                {quickMenuOpen && (
-                  <div
-                    role="menu"
-                    className="animate-dropdown-down absolute right-0 z-50 mt-2 w-60 rounded-2xl border border-slate-200 bg-white p-2 shadow-xl"
-                  >
-                    <p className="px-2.5 py-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                      Display & Utilities
-                    </p>
-
-                    {canEditAdminTheme && (
-                      <button
-                        type="button"
-                        role="switch"
-                        aria-checked={effectiveGlassOn}
-                        onClick={toggleGlassmorphism}
-                        className="flex w-full items-center justify-between gap-3 rounded-xl px-2.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40"
-                      >
-                        <span className="flex items-center gap-2.5">
-                          <Layers
-                            className={`h-4 w-4 shrink-0 ${
-                              effectiveGlassOn ? 'text-indigo-500' : 'text-slate-400'
-                            }`}
-                          />
-                          <span>Glassmorphism</span>
-                        </span>
-                        <span
-                          className={`relative inline-flex h-4.5 w-8 shrink-0 items-center rounded-full p-0.5 transition-colors duration-200 ${
-                            effectiveGlassOn
-                              ? 'bg-gradient-to-r from-indigo-500 via-violet-500 to-fuchsia-500 shadow-inner'
-                              : 'bg-slate-300'
-                          }`}
-                        >
-                          <span
-                            data-switch-thumb="true"
-                            className={`admin-switch-thumb h-3.5 w-3.5 rounded-full bg-white shadow-sm transition-transform duration-200 ${
-                              effectiveGlassOn ? 'translate-x-3.5' : 'translate-x-0'
-                            }`}
-                          />
-                        </span>
-                      </button>
-                    )}
-
-                    {canEditAdminTheme && (
-                      <button
-                        type="button"
-                        role="menuitem"
-                        onClick={cycleAdminMode}
-                        className="flex w-full items-center justify-between gap-3 rounded-xl px-2.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40"
-                      >
-                        <span className="flex items-center gap-2.5">
-                          {adminTheme.mode === 'dark' ? (
-                            <Moon className="h-4 w-4 shrink-0 text-slate-500" />
-                          ) : adminTheme.mode === 'semi-dark' ? (
-                            <Contrast className="h-4 w-4 shrink-0 text-slate-500" />
-                          ) : (
-                            <Sun className="h-4 w-4 shrink-0 text-amber-500" />
-                          )}
-                          <span>Theme Mode</span>
-                        </span>
-                        <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold capitalize text-slate-600">
-                          {adminTheme.mode}
-                        </span>
-                      </button>
-                    )}
-
-                    {canClearCache && (
-                      <div className={canEditAdminTheme ? 'mt-1 border-t border-slate-100 pt-1' : ''}>
-                        <button
-                          type="button"
-                          role="menuitem"
-                          disabled={clearingCache}
-                          onClick={handleClearCache}
-                          className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-indigo-50/70 hover:text-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40 disabled:opacity-50"
-                        >
-                          <RefreshCw className={`h-4 w-4 shrink-0 ${clearingCache ? 'animate-spin' : ''}`} />
-                          <span>{clearingCache ? 'Clearing...' : 'Clear Cache'}</span>
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
-            )}
-
             {/* Notification Bell */}
             <div ref={notifRef} className="relative">
               <button
@@ -2018,6 +1912,120 @@ export function AdminLayout() {
                 </div>
               )}
             </div>
+
+            {/* Unified Display & Utilities Popover */}
+            {(canEditAdminTheme || canClearCache) && (
+              <div ref={quickMenuRef} className="relative">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setNotifOpen(false);
+                    setQuickMenuOpen((prev) => !prev);
+                  }}
+                  aria-label="Display & Utilities"
+                  aria-expanded={quickMenuOpen}
+                  aria-haspopup="menu"
+                  data-tooltip="Display & Utilities"
+                  className={`flex h-10 w-10 items-center justify-center rounded-xl border transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40 active:scale-95 sm:h-9 sm:w-9 ${
+                    quickMenuOpen
+                      ? 'border-indigo-300 bg-indigo-50 text-indigo-700'
+                      : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900'
+                  }`}
+                >
+                  <SlidersHorizontal className="h-4 w-4" />
+                </button>
+
+                {quickMenuOpen && (
+                  <div
+                    role="menu"
+                    style={{
+                      backgroundColor:
+                        adminTheme.mode === 'dark'
+                          ? 'rgba(15, 23, 42, 0.90)'
+                          : 'rgba(255, 255, 255, 0.88)',
+                      backdropFilter: 'blur(24px) saturate(180%)',
+                      WebkitBackdropFilter: 'blur(24px) saturate(180%)',
+                    }}
+                    className="animate-dropdown-down absolute right-0 z-50 mt-2 w-60 rounded-2xl border border-slate-200/80 p-2 shadow-xl backdrop-blur-2xl"
+                  >
+                    <p className="px-2.5 py-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                      Display & Utilities
+                    </p>
+
+                    {canEditAdminTheme && (
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={effectiveGlassOn}
+                        onClick={toggleGlassmorphism}
+                        className="flex w-full items-center justify-between gap-3 rounded-xl px-2.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40"
+                      >
+                        <span className="flex items-center gap-2.5">
+                          <Layers
+                            className={`h-4 w-4 shrink-0 ${
+                              effectiveGlassOn ? 'text-indigo-500' : 'text-slate-400'
+                            }`}
+                          />
+                          <span>Glassmorphism</span>
+                        </span>
+                        <span
+                          className={`relative inline-flex h-4.5 w-8 shrink-0 items-center rounded-full p-0.5 transition-colors duration-200 ${
+                            effectiveGlassOn
+                              ? 'bg-gradient-to-r from-indigo-500 via-violet-500 to-fuchsia-500 shadow-inner'
+                              : 'bg-slate-300'
+                          }`}
+                        >
+                          <span
+                            data-switch-thumb="true"
+                            className={`admin-switch-thumb h-3.5 w-3.5 rounded-full bg-white shadow-sm transition-transform duration-200 ${
+                              effectiveGlassOn ? 'translate-x-3.5' : 'translate-x-0'
+                            }`}
+                          />
+                        </span>
+                      </button>
+                    )}
+
+                    {canEditAdminTheme && (
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={cycleAdminMode}
+                        className="flex w-full items-center justify-between gap-3 rounded-xl px-2.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40"
+                      >
+                        <span className="flex items-center gap-2.5">
+                          {adminTheme.mode === 'dark' ? (
+                            <Moon className="h-4 w-4 shrink-0 text-slate-500" />
+                          ) : adminTheme.mode === 'semi-dark' ? (
+                            <Contrast className="h-4 w-4 shrink-0 text-slate-500" />
+                          ) : (
+                            <Sun className="h-4 w-4 shrink-0 text-amber-500" />
+                          )}
+                          <span>Theme Mode</span>
+                        </span>
+                        <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold capitalize text-slate-600">
+                          {adminTheme.mode}
+                        </span>
+                      </button>
+                    )}
+
+                    {canClearCache && (
+                      <div className={canEditAdminTheme ? 'mt-1 border-t border-slate-100 pt-1' : ''}>
+                        <button
+                          type="button"
+                          role="menuitem"
+                          disabled={clearingCache}
+                          onClick={handleClearCache}
+                          className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-indigo-50/70 hover:text-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40 disabled:opacity-50"
+                        >
+                          <RefreshCw className={`h-4 w-4 shrink-0 ${clearingCache ? 'animate-spin' : ''}`} />
+                          <span>{clearingCache ? 'Clearing...' : 'Clear Cache'}</span>
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         </header>
 
