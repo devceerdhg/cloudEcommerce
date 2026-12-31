@@ -1,4 +1,4 @@
-import webpush from 'web-push';
+import * as webpush from 'web-push';
 import { PushSubscription } from '../models/pushSubscription.model.js';
 import { hasPermission } from '../config/permissions.js';
 
