@@ -85,6 +85,7 @@ export function CreateAdminOrderModal({ open, onClose, onCreated, statusOptions 
   const [productQuery, setProductQuery] = useState('');
   const debouncedQuery = useDebouncedValue(productQuery, 250);
   const [saving, setSaving] = useState(false);
+  const [mobileTab, setMobileTab] = useState('customer');
 
   const { data: productsRes, isFetching: searchingProducts } = useQuery({
     queryKey: ['admin', 'create-order-products', debouncedQuery],
@@ -134,6 +135,7 @@ export function CreateAdminOrderModal({ open, onClose, onCreated, statusOptions 
     setForm(INITIAL_FORM);
     setItems([]);
     setProductQuery('');
+    setMobileTab('customer');
     onClose?.();
   };
 
@@ -195,18 +197,22 @@ export function CreateAdminOrderModal({ open, onClose, onCreated, statusOptions 
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!form.fullName.trim() || form.fullName.trim().length < 2) {
+      setMobileTab('customer');
       toast.error('Customer name দিন');
       return;
     }
     if (!form.phone.trim() || form.phone.trim().length < 6) {
+      setMobileTab('customer');
       toast.error('সঠিক ফোন নাম্বার দিন');
       return;
     }
     if (!form.street.trim() || form.street.trim().length < 2) {
+      setMobileTab('customer');
       toast.error('ডেলিভারি ঠিকানা দিন');
       return;
     }
     if (items.length === 0) {
+      setMobileTab('products');
       toast.error('অন্তত ১টি প্রোডাক্ট যুক্ত করুন');
       return;
     }
@@ -255,7 +261,7 @@ export function CreateAdminOrderModal({ open, onClose, onCreated, statusOptions 
   };
 
   return (
-    <div className="fixed inset-0 z-[90] flex items-center justify-center p-2 sm:p-4">
+    <div className="fixed inset-0 z-[90] flex items-end justify-center p-0 sm:items-center sm:p-4">
       <div
         className="absolute inset-0 bg-slate-900/50"
         onClick={resetAndClose}
@@ -263,17 +269,20 @@ export function CreateAdminOrderModal({ open, onClose, onCreated, statusOptions 
 
       <form
         onSubmit={handleSubmit}
-        className="relative z-10 flex max-h-[94dvh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
+        noValidate
+        className="relative z-10 flex h-[100dvh] w-full max-w-5xl flex-col overflow-hidden bg-white shadow-2xl sm:h-auto sm:max-h-[94dvh] sm:rounded-2xl sm:border sm:border-slate-200"
       >
         {/* Header */}
-        <div className="flex shrink-0 items-center justify-between border-b border-slate-100 px-5 py-3.5">
-          <div className="flex items-center gap-2.5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+        <div className="flex shrink-0 items-center justify-between gap-2 border-b border-slate-100 px-3.5 py-3 sm:px-5 sm:py-3.5">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
               <ShoppingBag className="h-4 w-4" />
             </span>
-            <div>
-              <h2 className="text-base font-bold text-slate-900">Create Direct Order</h2>
-              <p className="text-[11px] text-slate-500">
+            <div className="min-w-0">
+              <h2 className="truncate text-sm font-bold text-slate-900 sm:text-base">
+                Create Direct Order
+              </h2>
+              <p className="truncate text-[11px] text-slate-500">
                 ফোন, ইনবক্স বা ওয়াক-ইন কাস্টমারের জন্য সরাসরি অর্ডার যুক্ত করুন
               </p>
             </div>
@@ -282,17 +291,58 @@ export function CreateAdminOrderModal({ open, onClose, onCreated, statusOptions 
             type="button"
             onClick={resetAndClose}
             aria-label="Close"
-            className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
+        {/* Mobile Tab Switcher */}
+        <div className="flex shrink-0 gap-1.5 border-b border-slate-100 bg-slate-50/70 px-3.5 py-2 lg:hidden">
+          <button
+            type="button"
+            onClick={() => setMobileTab('customer')}
+            className={`min-h-[38px] flex-1 rounded-xl px-2.5 text-xs font-bold transition ${
+              mobileTab === 'customer'
+                ? 'bg-slate-900 text-white shadow-xs'
+                : 'border border-slate-200 bg-white text-slate-600'
+            }`}
+          >
+            1. Customer &amp; Info
+          </button>
+          <button
+            type="button"
+            onClick={() => setMobileTab('products')}
+            className={`inline-flex min-h-[38px] flex-1 items-center justify-center gap-1.5 rounded-xl px-2.5 text-xs font-bold transition ${
+              mobileTab === 'products'
+                ? 'bg-indigo-600 text-white shadow-xs'
+                : 'border border-slate-200 bg-white text-slate-600'
+            }`}
+          >
+            <span>2. Products ({items.length})</span>
+            {items.length > 0 && (
+              <span
+                className={`rounded-full px-1.5 py-0.5 font-mono text-[10px] font-bold tabular-nums ${
+                  mobileTab === 'products'
+                    ? 'bg-white/20 text-white'
+                    : 'bg-indigo-50 text-indigo-700'
+                }`}
+              >
+                {formatPrice(subtotal)}
+              </span>
+            )}
+          </button>
+        </div>
+
         {/* Body */}
-        <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-5">
-          <div className="grid gap-5 lg:grid-cols-12">
+        <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden p-3.5 sm:p-5">
+          <div className="grid gap-4 lg:grid-cols-12 lg:gap-5">
             {/* Left: Customer & Settings */}
-            <div className="space-y-4 lg:col-span-5">
+            <div
+              className={`min-w-0 space-y-4 lg:col-span-5 ${
+                mobileTab === 'customer' ? 'block' : 'hidden'
+              } lg:block`}
+            >
               <div className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50/60 p-4">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-slate-600">
                   Customer Details
@@ -487,8 +537,12 @@ export function CreateAdminOrderModal({ open, onClose, onCreated, statusOptions 
             </div>
 
             {/* Right: Product Picker & Selected Items */}
-            <div className="space-y-4 lg:col-span-7">
-              <div className="space-y-2.5 rounded-2xl border border-slate-200 bg-white p-4">
+            <div
+              className={`min-w-0 space-y-4 lg:col-span-7 ${
+                mobileTab === 'products' ? 'block' : 'hidden'
+              } lg:block`}
+            >
+              <div className="min-w-0 space-y-2.5 rounded-2xl border border-slate-200 bg-white p-3.5 sm:p-4">
                 <div className="flex items-center justify-between gap-2">
                   <h3 className="text-xs font-bold uppercase tracking-wider text-slate-600">
                     Add Products
@@ -533,16 +587,16 @@ export function CreateAdminOrderModal({ open, onClose, onCreated, statusOptions 
                       return (
                         <div
                           key={p._id}
-                          className="flex flex-col gap-1.5 rounded-xl border border-slate-200 bg-slate-50/40 p-2 transition hover:border-indigo-300 hover:bg-indigo-50/20"
+                          className="flex min-w-0 flex-col gap-1.5 overflow-hidden rounded-xl border border-slate-200 bg-slate-50/40 p-2 transition hover:border-indigo-300 hover:bg-indigo-50/20"
                         >
-                          <div className="flex items-center gap-2.5">
+                          <div className="flex min-w-0 items-center gap-2.5">
                             <img
                               src={imgUrl}
                               alt={p.title}
                               className="h-11 w-11 shrink-0 rounded-lg border border-slate-200 bg-white object-cover"
                             />
                             <div className="min-w-0 flex-1">
-                              <p className="line-clamp-2 text-[11px] font-semibold leading-snug text-slate-800">
+                              <p className="line-clamp-2 break-words text-[11px] font-semibold leading-snug text-slate-800">
                                 {p.title}
                               </p>
                               <p className="mt-0.5 text-[10.5px] font-bold text-indigo-700">
@@ -556,7 +610,8 @@ export function CreateAdminOrderModal({ open, onClose, onCreated, statusOptions 
                               <button
                                 type="button"
                                 onClick={() => addProduct(p)}
-                                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-indigo-600 text-white transition hover:bg-indigo-700"
+                                aria-label={`Add ${p.title}`}
+                                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-indigo-600 text-white transition hover:bg-indigo-700 sm:h-8 sm:w-8"
                               >
                                 <Plus className="h-4 w-4" />
                               </button>
@@ -569,10 +624,12 @@ export function CreateAdminOrderModal({ open, onClose, onCreated, statusOptions 
                                   key={v._id}
                                   type="button"
                                   onClick={() => addProduct(p, v)}
-                                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-0.5 text-[10px] font-semibold text-slate-700 transition hover:border-indigo-400 hover:text-indigo-700"
+                                  className="inline-flex max-w-full items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1 text-left text-[10px] font-semibold whitespace-normal break-words text-slate-700 transition hover:border-indigo-400 hover:text-indigo-700"
                                 >
-                                  <Plus className="h-2.5 w-2.5" />
-                                  {getVariantLabel(v)} ({Number(v.stock || 0)})
+                                  <Plus className="h-2.5 w-2.5 shrink-0" />
+                                  <span>
+                                    {getVariantLabel(v)} ({Number(v.stock || 0)})
+                                  </span>
                                 </button>
                               ))}
                             </div>
@@ -585,10 +642,12 @@ export function CreateAdminOrderModal({ open, onClose, onCreated, statusOptions 
               </div>
 
               {/* Selected Items */}
-              <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4">
-                <h3 className="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-slate-600">
+              <div className="min-w-0 space-y-3 rounded-2xl border border-slate-200 bg-white p-3.5 sm:p-4">
+                <h3 className="flex items-center justify-between gap-2 text-xs font-bold uppercase tracking-wider text-slate-600">
                   <span>Order Items ({items.length})</span>
-                  <span className="font-mono text-indigo-700">{formatPrice(subtotal)}</span>
+                  <span className="font-mono tabular-nums text-indigo-700">
+                    {formatPrice(subtotal)}
+                  </span>
                 </h3>
 
                 {items.length === 0 ? (
@@ -601,57 +660,71 @@ export function CreateAdminOrderModal({ open, onClose, onCreated, statusOptions 
                     {items.map((it, idx) => (
                       <div
                         key={`${it.productId}-${it.variantId || 's'}-${idx}`}
-                        className="flex flex-col gap-2.5 rounded-xl border border-slate-200 bg-slate-50/50 p-2.5 sm:flex-row sm:items-center sm:justify-between"
+                        className="flex min-w-0 flex-col gap-2.5 overflow-hidden rounded-xl border border-slate-200 bg-slate-50/50 p-2.5 sm:flex-row sm:items-center sm:justify-between"
                       >
-                        <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                        <div className="flex min-w-0 flex-1 items-start gap-2.5 sm:items-center">
                           <img
                             src={it.imageUrl || DEFAULT_PRODUCT_IMAGE}
                             alt={it.title}
                             className="h-10 w-10 shrink-0 rounded-lg border border-slate-200 bg-white object-cover"
                           />
                           <div className="min-w-0 flex-1">
-                            <p className="truncate text-xs font-semibold text-slate-800">{it.title}</p>
+                            <p className="line-clamp-2 break-words text-xs font-semibold leading-snug text-slate-800">
+                              {it.title}
+                            </p>
                             {it.variantLabel && (
-                              <p className="truncate text-[10px] text-slate-500">{it.variantLabel}</p>
+                              <p className="mt-0.5 line-clamp-2 break-words text-[10px] text-slate-500">
+                                {it.variantLabel}
+                              </p>
                             )}
                           </div>
                         </div>
-                        <div className="flex items-center justify-end gap-1.5">
-                          <input
-                            type="number"
-                            min={0}
-                            step="1"
-                            value={it.unitPrice}
-                            onChange={(e) => updateItemPrice(idx, e.target.value)}
-                            className="h-9 w-20 rounded-lg border border-slate-200 bg-white px-2 text-right font-mono text-xs outline-none focus:border-indigo-500 sm:h-8"
-                            title="Unit price"
-                          />
-                          <div className="inline-flex h-9 items-center rounded-lg border border-slate-200 bg-white sm:h-8">
-                            <button
-                              type="button"
-                              onClick={() => updateItemQty(idx, -1)}
-                              className="flex h-full w-8 items-center justify-center text-slate-600 hover:bg-slate-100 sm:w-7"
-                            >
-                              <Minus className="h-3 w-3" />
-                            </button>
-                            <span className="min-w-[24px] text-center font-mono text-xs font-semibold">
-                              {it.quantity}
+                        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 sm:justify-end">
+                          <div className="flex items-center gap-1.5">
+                            <span className="text-[10px] font-semibold text-slate-500 sm:hidden">
+                              Price (৳)
                             </span>
+                            <input
+                              type="number"
+                              min={0}
+                              step="1"
+                              value={it.unitPrice}
+                              aria-label={`Unit price for ${it.title}`}
+                              onChange={(e) => updateItemPrice(idx, e.target.value)}
+                              className="h-9 w-20 rounded-lg border border-slate-200 bg-white px-2 text-right font-mono text-xs outline-none focus:border-indigo-500 sm:h-8"
+                            />
+                          </div>
+                          <div className="flex items-center gap-1.5">
+                            <div className="inline-flex h-9 items-center rounded-lg border border-slate-200 bg-white sm:h-8">
+                              <button
+                                type="button"
+                                aria-label={`Decrease quantity for ${it.title}`}
+                                onClick={() => updateItemQty(idx, -1)}
+                                className="flex h-full w-8 items-center justify-center text-slate-600 hover:bg-slate-100 sm:w-7"
+                              >
+                                <Minus className="h-3 w-3" />
+                              </button>
+                              <span className="min-w-[24px] text-center font-mono text-xs font-semibold tabular-nums">
+                                {it.quantity}
+                              </span>
+                              <button
+                                type="button"
+                                aria-label={`Increase quantity for ${it.title}`}
+                                onClick={() => updateItemQty(idx, 1)}
+                                className="flex h-full w-8 items-center justify-center text-slate-600 hover:bg-slate-100 sm:w-7"
+                              >
+                                <Plus className="h-3 w-3" />
+                              </button>
+                            </div>
                             <button
                               type="button"
-                              onClick={() => updateItemQty(idx, 1)}
-                              className="flex h-full w-8 items-center justify-center text-slate-600 hover:bg-slate-100 sm:w-7"
+                              aria-label={`Remove ${it.title}`}
+                              onClick={() => removeItem(idx)}
+                              className="flex h-9 w-9 items-center justify-center rounded-lg text-rose-500 hover:bg-rose-50 sm:h-8 sm:w-8"
                             >
-                              <Plus className="h-3 w-3" />
+                              <Trash2 className="h-3.5 w-3.5" />
                             </button>
                           </div>
-                          <button
-                            type="button"
-                            onClick={() => removeItem(idx)}
-                            className="flex h-9 w-9 items-center justify-center rounded-lg text-rose-500 hover:bg-rose-50 sm:h-8 sm:w-8"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
                         </div>
                       </div>
                     ))}
@@ -706,22 +779,30 @@ export function CreateAdminOrderModal({ open, onClose, onCreated, statusOptions 
         </div>
 
         {/* Footer */}
-        <div className="flex shrink-0 items-center justify-end gap-2 border-t border-slate-100 bg-slate-50/70 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-5">
-          <button
-            type="button"
-            onClick={resetAndClose}
-            className="min-h-[42px] rounded-xl border border-slate-200 bg-white px-4 text-xs font-semibold text-slate-700 hover:bg-slate-100"
-          >
-            Cancel
-          </button>
-          <button
-            type="submit"
-            disabled={saving || items.length === 0}
-            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-indigo-600 px-5 text-xs font-bold text-white transition hover:bg-indigo-700 disabled:opacity-50"
-          >
-            <Plus className="h-4 w-4" />
-            {saving ? 'Creating...' : 'Create Order'}
-          </button>
+        <div className="flex shrink-0 items-center justify-between gap-2 border-t border-slate-100 bg-slate-50/70 px-3.5 py-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:justify-end sm:px-5 sm:py-3">
+          <div className="min-w-0 sm:hidden">
+            <p className="text-[10px] font-semibold uppercase text-slate-500">Total</p>
+            <p className="truncate font-mono text-sm font-bold tabular-nums text-slate-900">
+              {formatPrice(grandTotal)}
+            </p>
+          </div>
+          <div className="flex shrink-0 items-center gap-2">
+            <button
+              type="button"
+              onClick={resetAndClose}
+              className="min-h-[42px] rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 sm:px-4"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={saving || items.length === 0}
+              className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl bg-indigo-600 px-4 text-xs font-bold text-white transition hover:bg-indigo-700 disabled:opacity-50 sm:px-5"
+            >
+              <Plus className="h-4 w-4" />
+              {saving ? 'Creating...' : 'Create Order'}
+            </button>
+          </div>
         </div>
       </form>
     </div>
