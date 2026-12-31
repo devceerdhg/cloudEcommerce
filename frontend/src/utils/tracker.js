@@ -66,7 +66,8 @@ export const captureAttributionFromUrl = (campaignSlugHint = '') => {
   const ttclid = params.get('ttclid');
 
   let updated = { ...stored };
-  if (!updated.landingPage) {
+  const isAdminPath = window.location.pathname.startsWith('/admin');
+  if (!isAdminPath && (!updated.landingPage || String(updated.landingPage).includes('/admin'))) {
     updated.landingPage = window.location.href.slice(0, 500);
   }
   if (!updated.referrer && document.referrer && !document.referrer.includes(window.location.hostname)) {

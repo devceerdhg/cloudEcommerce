@@ -38,7 +38,14 @@ export function getOrderChannelInfo(order) {
   );
 
   const isInternalMetaTool = INTERNAL_META_TOOL_HOSTS.some((h) => refHost.includes(h));
-  const isAdminLanding = lpLower.includes('/admin');
+  const sourceUpper = String(order?.source || '').trim().toUpperCase();
+  const hasManualHistory =
+    Array.isArray(order?.statusHistory) &&
+    order.statusHistory.some((h) => /manual order created from admin/i.test(String(h?.note || '')));
+  const isAdminOrder =
+    sourceUpper === 'ADMIN_MANUAL' ||
+    (srcLower === 'admin' && medLower === 'manual') ||
+    hasManualHistory;
   const isRealFbReferrer =
     !isInternalMetaTool &&
     (refHost === 'facebook.com' ||
@@ -53,7 +60,7 @@ export function getOrderChannelInfo(order) {
   let channel = 'Website';
   let isPaid = false;
 
-  if (isAdminLanding) {
+  if (isAdminOrder) {
     platform = 'admin';
     channel = 'Admin';
   } else if (refHost.includes('eventsmanager.facebook.com')) {

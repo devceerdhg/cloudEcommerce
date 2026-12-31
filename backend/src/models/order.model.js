@@ -159,6 +159,12 @@ const orderSchema = new mongoose.Schema(
       purchaseEventId: { type: String, trim: true, default: '' },
       capiPurchaseSentAt: { type: Date, default: null },
     },
+    source: {
+      type: String,
+      enum: ['WEBSITE', 'FUNNEL', 'ADMIN_MANUAL', 'WOOCOMMERCE', 'API'],
+      default: 'WEBSITE',
+      index: true,
+    },
     funnel: {
       funnelId: { type: mongoose.Schema.Types.ObjectId, ref: 'Funnel', default: null },
       slug: { type: String, trim: true, default: '' },

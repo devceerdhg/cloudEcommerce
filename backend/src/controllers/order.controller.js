@@ -646,6 +646,11 @@ export const createAdminOrder = asyncHandler(async (req, res) => {
         },
       ],
       source: 'ADMIN_MANUAL',
+      attribution: {
+        utmSource: 'admin',
+        utmMedium: 'manual',
+        landingPage: '/admin/orders',
+      },
     });
   } catch (err) {
     if (stockDeducted) {
