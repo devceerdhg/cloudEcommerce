@@ -17,7 +17,7 @@ export const getProductReviews = asyncHandler(async (req, res) => {
     throw new ApiError(400, 'Invalid product ID');
   }
 
-  const [reviews, total, breakdown] = await Promise.all([
+  const [rawReviews, total, breakdown] = await Promise.all([
     Review.find({ product: productId })
       .populate('user', 'name avatar')
       .sort({ createdAt: -1 })
@@ -30,6 +30,12 @@ export const getProductReviews = asyncHandler(async (req, res) => {
       { $group: { _id: '$rating', count: { $sum: 1 } } },
     ]),
   ]);
+
+  const reviews = rawReviews.map((r) =>
+    !r.user && r.customerName
+      ? { ...r, user: { name: r.customerName, avatar: '' } }
+      : r
+  );
 
   const ratingBreakdown = { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 };
   breakdown.forEach((b) => {
@@ -80,7 +86,7 @@ export const deleteReview = asyncHandler(async (req, res) => {
     throw new ApiError(404, 'Review not found');
   }
 
-  const isOwner = String(review.user) === String(req.user._id);
+  const isOwner = Boolean(review.user) && String(review.user) === String(req.user._id);
   if (!isOwner && !hasPermission(req.user, 'reviews.delete')) {
     throw new ApiError(403, 'You are not authorized to delete this review');
   }

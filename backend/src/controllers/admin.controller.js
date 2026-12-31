@@ -1,3 +1,4 @@
+import mongoose from 'mongoose';
 import { env } from '../config/env.js';
 import { Order } from '../models/order.model.js';
 import { Product } from '../models/product.model.js';
@@ -473,12 +474,73 @@ export const updateAdminUser = asyncHandler(async (req, res) => {
 export const getAdminReviews = asyncHandler(async (_req, res) => {
   const reviews = await Review.find()
     .populate('user', 'name email')
+    .populate('createdByAdmin', 'name')
     .populate('product', 'title slug')
     .sort({ createdAt: -1 })
-    .limit(50)
+    .limit(200)
     .lean();
 
   return res.status(200).json(new ApiResponse(200, { reviews }, 'Reviews fetched'));
+});
+
+export const createAdminReview = asyncHandler(async (req, res) => {
+  const { productId, customerName, rating, title = '', comment, isVerifiedPurchase = false } = req.body || {};
+
+  if (!productId || !mongoose.Types.ObjectId.isValid(productId)) {
+    throw new ApiError(400, 'Please select a valid product');
+  }
+
+  const cleanName = String(customerName || '').trim();
+  if (cleanName.length < 2 || cleanName.length > 80) {
+    throw new ApiError(400, 'Customer name must be between 2 and 80 characters');
+  }
+
+  const numericRating = Number(rating);
+  if (!Number.isInteger(numericRating) || numericRating < 1 || numericRating > 5) {
+    throw new ApiError(400, 'Rating must be between 1 and 5');
+  }
+
+  const cleanTitle = String(title || '').trim().slice(0, 100);
+  const cleanComment = String(comment || '').trim();
+  if (cleanComment.length < 2 || cleanComment.length > 1000) {
+    throw new ApiError(400, 'Review comment must be between 2 and 1000 characters');
+  }
+
+  const product = await Product.findById(productId).select('_id title slug').lean();
+  if (!product) {
+    throw new ApiError(404, 'Product not found');
+  }
+
+  const verified = Boolean(isVerifiedPurchase);
+
+  const created = await Review.create({
+    user: null,
+    product: product._id,
+    customerName: cleanName,
+    rating: numericRating,
+    title: cleanTitle,
+    comment: cleanComment,
+    isVerifiedPurchase: verified,
+    createdByAdmin: req.user._id,
+  });
+
+  await Review.recalculateProductRating(product._id);
+
+  await logActivity(req, {
+    action: 'review.created',
+    category: 'review',
+    entityType: 'review',
+    entityId: created._id,
+    entityLabel: `${cleanName} (${numericRating}★)`,
+    summary: `Added ${numericRating}★${verified ? ' verified' : ''} review for "${product.title}" by ${cleanName}`,
+  });
+
+  const review = await Review.findById(created._id)
+    .populate('createdByAdmin', 'name')
+    .populate('product', 'title slug')
+    .lean();
+
+  return res.status(201).json(new ApiResponse(201, { review }, 'Review added successfully'));
 });
 
 export const getFraudAlerts = asyncHandler(async (req, res) => {

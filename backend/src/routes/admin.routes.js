@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import {
   bulkUpdateProducts,
+  createAdminReview,
   duplicateProduct,
   getAdminCategories,
   getAdminFraudConfig,
@@ -40,6 +41,7 @@ router.get('/categories', requireAnyPermission('products.view', 'categories.mana
 router.get('/users', requireAnyPermission('customers.view', 'customers.edit'), getAdminUsers);
 router.patch('/users/:id', requireAnyPermission('customers.status_manage', 'customers.edit'), updateAdminUser);
 router.get('/reviews', requireAnyPermission('reviews.view', 'reviews.moderate'), getAdminReviews);
+router.post('/reviews', requireAnyPermission('reviews.moderate'), createAdminReview);
 router.post('/wp-sync/preview', requireModule('wp_sync'), requirePermission('products.bulk_import_export'), previewWpSync);
 router.post('/wp-sync/all-product-ids', requireModule('wp_sync'), requirePermission('products.bulk_import_export'), getAllWpProductIds);
 router.post('/wp-sync/import', requireModule('wp_sync'), requirePermission('products.bulk_import_export'), importWpSelected);

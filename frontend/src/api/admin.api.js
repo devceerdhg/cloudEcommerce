@@ -731,6 +731,10 @@ export const adminApi = {
     const { data } = await apiClient.get('/admin/reviews');
     return data.data.reviews;
   },
+  createReview: async (payload) => {
+    const { data } = await apiClient.post('/admin/reviews', payload);
+    return data.data.review;
+  },
   deleteReview: async (id) => {
     const { data } = await apiClient.delete(`/reviews/${id}`);
     return data;

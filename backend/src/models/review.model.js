@@ -6,7 +6,19 @@ const reviewSchema = new mongoose.Schema(
     user: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',
-      required: true,
+      required: false,
+      default: null,
+    },
+    customerName: {
+      type: String,
+      trim: true,
+      maxlength: 80,
+      default: '',
+    },
+    createdByAdmin: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      default: null,
     },
     product: {
       type: mongoose.Schema.Types.ObjectId,
@@ -40,7 +52,10 @@ const reviewSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-reviewSchema.index({ user: 1, product: 1 }, { unique: true });
+reviewSchema.index(
+  { user: 1, product: 1 },
+  { unique: true, partialFilterExpression: { user: { $type: 'objectId' } } }
+);
 
 reviewSchema.statics.recalculateProductRating = async function (productId) {
   const stats = await this.aggregate([
