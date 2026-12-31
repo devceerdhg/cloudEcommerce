@@ -999,7 +999,7 @@ export function AdminOrdersPage() {
                 onClick={() => handleOpenOrder(order)}
                 className={`relative overflow-hidden rounded-xl border px-3 py-2.5 transition active:scale-[0.995] ${
                   isJustArrived
-                    ? 'animate-new-order-card border-amber-300 bg-gradient-to-r from-amber-50 via-orange-50/95 to-rose-50/85 pl-4'
+                    ? 'animate-new-order-card border-amber-300/90 bg-amber-50/50'
                     : isSelected
                       ? 'border-indigo-300 bg-indigo-50/80'
                       : isAltRow
@@ -1007,19 +1007,6 @@ export function AdminOrdersPage() {
                         : 'border-slate-200/75 bg-white shadow-2xs'
                 }`}
               >
-                {isJustArrived && (
-                  <>
-                    <span
-                      aria-hidden="true"
-                      className="animate-warm-side-bar pointer-events-none absolute inset-y-0 left-0 w-1.5 bg-gradient-to-b from-amber-500 via-orange-500 to-rose-500"
-                    />
-                    <span
-                      aria-hidden="true"
-                      className="animate-warm-side-bar pointer-events-none absolute inset-y-0 right-0 w-1 bg-gradient-to-b from-amber-400/80 via-orange-400/80 to-rose-400/80"
-                    />
-                  </>
-                )}
-
                 {/* Row 1: Checkbox + Order # + NEW + Time | Total */}
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex min-w-0 items-center gap-2">
@@ -1257,7 +1244,7 @@ export function AdminOrdersPage() {
                     onClick={() => handleOpenOrder(order)}
                     className={`cursor-pointer transition ${
                       isJustArrived
-                        ? 'animate-new-order-row bg-gradient-to-r from-amber-50 via-orange-50/90 to-rose-50/80 hover:from-amber-100/85 hover:to-orange-100/80'
+                        ? 'animate-new-order-row bg-amber-50/45 hover:bg-amber-50/75'
                         : isSelected
                           ? 'bg-indigo-50/85 hover:bg-indigo-100/60'
                           : 'bg-white hover:bg-slate-50/80'

@@ -504,12 +504,7 @@
 
 .animate-new-order-row {
   position: relative;
-  z-index: 1;
-  box-shadow:
-    inset 5px 0 0 #f59e0b,
-    inset -4px 0 0 #fb923c,
-    inset 0 0 18px rgba(251, 146, 60, 0.18);
-  animation: newOrderWarmPop 1.7s ease-in-out infinite;
+  box-shadow: inset 0 0 14px rgba(245, 158, 11, 0.14);
 }
 
 @keyframes newOrderCardPop {
@@ -526,13 +521,9 @@
 
 .animate-new-order-card {
   position: relative;
-  z-index: 10;
   box-shadow:
-    inset 5px 0 0 #f59e0b,
-    inset -4px 0 0 #fb923c,
-    0 0 0 1.5px rgba(251, 146, 60, 0.38),
-    0 6px 16px -6px rgba(245, 158, 11, 0.28);
-  animation: newOrderCardPop 1.7s ease-in-out infinite;
+    inset 0 0 16px rgba(245, 158, 11, 0.16),
+    0 1px 2px rgba(245, 158, 11, 0.08);
 }
 
 @keyframes newOrderPillPop {
@@ -548,18 +539,14 @@
 }
 
 .animate-new-order-pill {
-  box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.28);
-  animation: newOrderPillPop 1.7s ease-in-out infinite;
+  box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.25);
 }
 
 @media (max-width: 1023px), (pointer: coarse) {
   .animate-new-order-row,
-  .animate-new-order-card {
-    animation: none;
-  }
-
+  .animate-new-order-card,
   .animate-new-order-pill {
-    animation: newOrderWarmPop 2s ease-in-out infinite;
+    animation: none;
   }
 }
 
