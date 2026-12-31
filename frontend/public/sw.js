@@ -1,5 +1,5 @@
-// Lightweight PWA service worker: network-first for HTML/API, cache-first for static hashed assets + Web Push.
-const CACHE_NAME = 'shopbd-static-v4';
+﻿// Lightweight PWA service worker: network-first for HTML/API, cache-first for static hashed assets + Web Push.
+const CACHE_NAME = 'shopbd-static-v5';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -70,6 +70,18 @@ self.addEventListener('fetch', (event) => {
   );
 });
 
+const ACK_URL = '/api/v1/tracking/push-ack';
+
+function ackDelivery(payload) {
+  if (!payload || !payload.ack) return Promise.resolve();
+  return fetch(ACK_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ack: payload.ack, tag: payload.tag || '' }),
+    keepalive: true,
+  }).catch(() => {});
+}
+
 self.addEventListener('push', (event) => {
   let payload = {};
   try {
@@ -79,18 +91,57 @@ self.addEventListener('push', (event) => {
   }
 
   const title = payload.title || 'Admin Notification';
-  const options = {
+  const baseOptions = {
     body: payload.body || '',
-    icon: payload.icon || '/favicon.svg',
-    badge: payload.badge || '/favicon.svg',
     tag: payload.tag || 'admin-alert',
     renotify: true,
     requireInteraction: Boolean(payload.requireInteraction),
-    vibrate: [200, 100, 200],
-    data: { url: payload.url || '/admin/orders' },
+    vibrate: [200, 100, 200, 100, 300],
+    timestamp: payload.timestamp || Date.now(),
+    data: { url: payload.url || '/admin/orders', tag: payload.tag || '' },
   };
 
-  event.waitUntil(self.registration.showNotification(title, options));
+  // A push MUST always end in a visible notification. If the rich version fails
+  // (bad icon option etc.) fall back progressively so the alert is never dropped.
+  const show = async () => {
+    const attempts = [
+      { ...baseOptions, icon: payload.icon || '/favicon.svg', badge: payload.badge || '/favicon.svg' },
+      { ...baseOptions, icon: payload.icon || '/favicon.svg' },
+      { body: baseOptions.body, tag: baseOptions.tag, data: baseOptions.data },
+    ];
+    let lastErr = null;
+    for (const opts of attempts) {
+      try {
+        await self.registration.showNotification(title, opts);
+        return;
+      } catch (err) {
+        lastErr = err;
+      }
+    }
+    throw lastErr;
+  };
+
+  event.waitUntil(Promise.all([show(), ackDelivery(payload)]));
+});
+
+self.addEventListener('pushsubscriptionchange', (event) => {
+  event.waitUntil(
+    (async () => {
+      try {
+        const oldOptions = event.oldSubscription && event.oldSubscription.options;
+        const applicationServerKey =
+          (event.newSubscription && event.newSubscription.options && event.newSubscription.options.applicationServerKey) ||
+          (oldOptions && oldOptions.applicationServerKey);
+        if (!event.newSubscription && applicationServerKey) {
+          await self.registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey });
+        }
+      } catch {
+        // the admin app re-syncs the subscription on its next load
+      }
+      const clients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      clients.forEach((c) => c.postMessage({ type: 'PUSH_SUBSCRIPTION_CHANGED' }));
+    })()
+  );
 });
 
 self.addEventListener('notificationclick', (event) => {

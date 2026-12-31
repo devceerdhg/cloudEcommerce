@@ -8,12 +8,16 @@ import {
   sendAdminTestEvent,
   updateAdminTrackingConfig,
 } from '../controllers/tracking.controller.js';
+import { ackPush } from '../controllers/push.controller.js';
 import { requireAnyPermission, requirePermission, optionalProtect, protect } from '../middlewares/auth.middleware.js';
 import { requireModule, softModuleGate } from '../middlewares/moduleGate.middleware.js';
 import { ApiResponse } from '../utils/ApiResponse.js';
 import { publicCache } from '../utils/memoryCache.js';
 
 const router = Router();
+
+// Public: service worker push delivery receipt (HMAC-signed, no auth/session available in SW)
+router.post('/push-ack', ackPush);
 
 // Public storefront endpoints (soft-gated cleanly when meta_ads_tracking module is disabled)
 router.get(

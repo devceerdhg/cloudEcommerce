@@ -2,6 +2,7 @@ import { PushSubscription } from '../models/pushSubscription.model.js';
 import {
   getVapidPublicKey,
   isPushConfigured,
+  recordPushReceipt,
   removePushSubscriptionByEndpoint,
   sendPushToSubscriptions,
 } from '../services/pushNotification.service.js';
@@ -47,7 +48,9 @@ export const getPushPublicKey = asyncHandler(async (_req, res) => {
 export const listMyPushSubscriptions = asyncHandler(async (req, res) => {
   const subs = await PushSubscription.find({ user: req.user._id })
     .sort({ lastUsedAt: -1 })
-    .select('_id endpoint deviceLabel notifyOrders notifyCalls lastUsedAt createdAt')
+    .select(
+      '_id endpoint deviceLabel notifyOrders notifyCalls lastUsedAt createdAt lastSuccessAt lastFailureAt lastStatusCode lastError failCount lastReceivedAt'
+    )
     .lean();
 
   return res.status(200).json(
@@ -84,6 +87,8 @@ export const subscribePush = asyncHandler(async (req, res) => {
         userAgent: ua,
         deviceLabel,
         lastUsedAt: new Date(),
+        lastError: '',
+        failCount: 0,
       },
     },
     { upsert: true, returnDocument: 'after' }
@@ -123,4 +128,11 @@ export const sendTestPush = asyncHandler(async (req, res) => {
   return res
     .status(200)
     .json(new ApiResponse(200, result, `Test push sent to ${result.sent} device(s)`));
+});
+
+// Public endpoint: the service worker confirms a push reached the device (HMAC-signed token).
+export const ackPush = asyncHandler(async (req, res) => {
+  const { ack, tag } = req.body || {};
+  await recordPushReceipt(ack, tag).catch(() => false);
+  return res.status(204).end();
 });

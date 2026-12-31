@@ -23,6 +23,17 @@ const pushSubscriptionSchema = new mongoose.Schema(
     userAgent: { type: String, default: '' },
     deviceLabel: { type: String, default: '' },
     lastUsedAt: { type: Date, default: Date.now },
+
+    // Delivery health tracking (server -> push service)
+    lastSuccessAt: { type: Date, default: null },
+    lastFailureAt: { type: Date, default: null },
+    lastStatusCode: { type: Number, default: 0 },
+    lastError: { type: String, default: '' },
+    failCount: { type: Number, default: 0 },
+
+    // Device receipt tracking (push service -> device, confirmed by the service worker)
+    lastReceivedAt: { type: Date, default: null },
+    lastReceivedTag: { type: String, default: '' },
   },
   { timestamps: true }
 );

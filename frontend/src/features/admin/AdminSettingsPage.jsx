@@ -112,6 +112,8 @@ export function AdminSettingsPage() {
   const [pushCalls, setPushCalls] = useState(true);
   const [pushBusy, setPushBusy] = useState(false);
   const [pushTesting, setPushTesting] = useState(false);
+  const [pushDevices, setPushDevices] = useState([]);
+  const [pushCurrentEndpoint, setPushCurrentEndpoint] = useState('');
 
   const canSaveGeneral = hasPermission(user, 'settings.general');
 
@@ -128,6 +130,8 @@ export function AdminSettingsPage() {
         if (cancelled) return;
         setPushServerEnabled(Boolean(keyInfo?.enabled));
         setPushDeviceCount(Number(subList?.count || 0));
+        setPushDevices(subList?.subscriptions || []);
+        setPushCurrentEndpoint(currentSub?.endpoint || '');
         setPushPerm(getPushPermission());
         const matched = currentSub
           ? (subList?.subscriptions || []).find((s) => s.endpoint === currentSub.endpoint)
@@ -185,9 +189,31 @@ export function AdminSettingsPage() {
 
   const handleTestPush = async () => {
     setPushTesting(true);
+    const startedAt = Date.now();
     try {
       const res = await adminApi.sendTestPush();
-      toast.success(`Test push sent to ${res?.sent || 1} device(s)`);
+      if (!res?.sent) {
+        const why = res?.results?.[0]?.error || 'push service rejected the message';
+        toast.error(`Test push failed: ${why}`);
+        return;
+      }
+      toast.success('Test push sent — waiting for your device to confirm...');
+      await new Promise((resolve) => setTimeout(resolve, 3500));
+      const subList = await adminApi.getPushSubscriptions().catch(() => null);
+      if (subList) {
+        setPushDevices(subList.subscriptions || []);
+        setPushDeviceCount(Number(subList.count || 0));
+        const mine = (subList.subscriptions || []).find((s) => s.endpoint === pushCurrentEndpoint);
+        const gotIt = mine?.lastReceivedAt && new Date(mine.lastReceivedAt).getTime() >= startedAt - 1000;
+        if (gotIt) {
+          toast.success('Device confirmed: notification was delivered to this device.');
+        } else {
+          toast.error(
+            'Push service accepted it but this device has not confirmed yet. Check phone notification settings, Do Not Disturb and Battery → Unrestricted for Chrome.',
+            { duration: 8000 }
+          );
+        }
+      }
     } catch (err) {
       toast.error(err?.response?.data?.message || 'Failed to send test push');
     } finally {
@@ -1135,6 +1161,48 @@ export function AdminSettingsPage() {
               {pushDeviceCount} active device{pushDeviceCount === 1 ? '' : 's'} linked to your account
             </span>
           </div>
+
+          {pushDevices.length > 0 && (
+            <div className="space-y-2">
+              {pushDevices.map((d) => {
+                const isMine = d.endpoint === pushCurrentEndpoint;
+                const ago = (v) => {
+                  if (!v) return '—';
+                  const mins = Math.max(0, Math.round((Date.now() - new Date(v).getTime()) / 60000));
+                  if (mins < 1) return 'just now';
+                  if (mins < 60) return `${mins}m ago`;
+                  if (mins < 1440) return `${Math.round(mins / 60)}h ago`;
+                  return `${Math.round(mins / 1440)}d ago`;
+                };
+                return (
+                  <div
+                    key={d._id}
+                    className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-[11px] text-slate-600"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-semibold text-slate-800">
+                        {d.deviceLabel || 'Device'}
+                        {isMine && (
+                          <span className="ml-2 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
+                            This device
+                          </span>
+                        )}
+                      </span>
+                      {d.lastError ? (
+                        <span className="rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-semibold text-rose-700">
+                          Last error: {d.lastStatusCode || 'network'}
+                        </span>
+                      ) : null}
+                    </div>
+                    <div className="mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-slate-500">
+                      <span>Sent to push service: {ago(d.lastSuccessAt)}</span>
+                      <span>Received by device: {ago(d.lastReceivedAt)}</span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
 
           <p className="rounded-xl bg-slate-50 px-3 py-2 text-[11px] text-slate-500">
             <strong>Tip:</strong> On Android/PC Chrome or Edge, push works even when the browser is closed. On iPhone (iOS 16.4+), add the site to your Home Screen first, then open it and enable push here. Logging out or revoking access automatically removes the device subscription.

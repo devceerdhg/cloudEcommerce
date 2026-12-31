@@ -94,6 +94,7 @@ import {
   normalizeAdminGlassMode,
 } from '../../utils/adminThemeDefaults';
 import { clearAppCache } from '../../utils/clearCache';
+import { syncAdminPushSubscription } from '../../utils/pushNotifications';
 import { useAuthStore } from '../../store/authStore';
 import { useLiveOrdersStore } from '../../store/liveOrdersStore';
 import { useLiveOrdersStream } from '../../hooks/useLiveOrdersStream';
@@ -901,6 +902,36 @@ export function AdminLayout() {
       document.removeEventListener('keydown', onKeyDown);
     };
   }, [quickMenuOpen]);
+
+  // Keep this device's push subscription healthy (self-heal expired/rotated/removed subscriptions).
+  useEffect(() => {
+    if (!user?._id && !user?.id) return undefined;
+    let lastRun = 0;
+    const run = () => {
+      const now = Date.now();
+      if (now - lastRun < 5 * 60 * 1000) return;
+      lastRun = now;
+      syncAdminPushSubscription().catch(() => {});
+    };
+    run();
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') run();
+    };
+    const onSwMessage = (e) => {
+      if (e?.data?.type === 'PUSH_SUBSCRIPTION_CHANGED') {
+        lastRun = 0;
+        run();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('online', run);
+    navigator.serviceWorker?.addEventListener?.('message', onSwMessage);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('online', run);
+      navigator.serviceWorker?.removeEventListener?.('message', onSwMessage);
+    };
+  }, [user?._id, user?.id]);
 
   const handleClearCache = async () => {
     setClearingCache(true);
