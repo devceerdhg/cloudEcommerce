@@ -13,6 +13,7 @@ import {
 } from '../services/aiChat.service.js';
 import { getAiUsageSummary, resetAiUsageSummary } from '../services/aiUsage.service.js';
 import { isModuleEnabled } from '../services/hubLicense.service.js';
+import { sendIncomingCallPushNotification } from '../services/pushNotification.service.js';
 import { optimizeBufferToWebp } from '../utils/imageOptimizer.js';
 import {
   getOmnichannelConfig,
@@ -913,6 +914,10 @@ export const createCallLog = asyncHandler(async (req, res) => {
     agentName: req.user?.name || 'Agent',
     startedAt: new Date(),
   });
+
+  if (direction === 'INBOUND') {
+    sendIncomingCallPushNotification(call.toObject()).catch(() => {});
+  }
 
   return res.status(201).json(
     new ApiResponse(201, { call: call.toObject(), customer360 }, 'Call log created')

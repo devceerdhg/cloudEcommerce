@@ -5,6 +5,7 @@ import { env } from '../config/env.js';
 import { User } from '../models/user.model.js';
 import { logActivity } from '../services/audit.service.js';
 import { issueAuthOtp, verifyAuthOtpCode, verifyAuthOtpToken } from '../services/authOtp.service.js';
+import { removeUserPushSubscriptions } from '../services/pushNotification.service.js';
 import {
   clearAuthCookies,
   findMatchingRefreshSession,
@@ -313,6 +314,7 @@ export const resetPassword = asyncHandler(async (req, res) => {
   if (verification.otp.channel === 'EMAIL') user.emailVerified = true;
   if (verification.otp.channel === 'SMS') user.phoneVerified = true;
   await user.save();
+  removeUserPushSubscriptions(user._id).catch(() => {});
 
   auditAuth(req, user, 'auth.password_reset', `${user.name} reset their password`);
   sendSecurityAlertEmail({

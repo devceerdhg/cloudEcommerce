@@ -24,6 +24,13 @@ import {
 } from '../controllers/wpSync.controller.js';
 import { getAdminAnalytics, getGeoDeviceAnalytics } from '../controllers/analytics.controller.js';
 import { getWebStats } from '../controllers/webStats.controller.js';
+import {
+  getPushPublicKey,
+  listMyPushSubscriptions,
+  sendTestPush,
+  subscribePush,
+  unsubscribePush,
+} from '../controllers/push.controller.js';
 import { protect, requireAnyPermission, requirePermission, requireStaff } from '../middlewares/auth.middleware.js';
 import { requireModule } from '../middlewares/moduleGate.middleware.js';
 
@@ -42,6 +49,12 @@ router.get('/users', requireAnyPermission('customers.view', 'customers.edit'), g
 router.patch('/users/:id', requireAnyPermission('customers.status_manage', 'customers.edit'), updateAdminUser);
 router.get('/reviews', requireAnyPermission('reviews.view', 'reviews.moderate'), getAdminReviews);
 router.post('/reviews', requireAnyPermission('reviews.moderate'), createAdminReview);
+
+router.get('/push/public-key', getPushPublicKey);
+router.get('/push/subscriptions', listMyPushSubscriptions);
+router.post('/push/subscribe', subscribePush);
+router.post('/push/unsubscribe', unsubscribePush);
+router.post('/push/test', sendTestPush);
 router.post('/wp-sync/preview', requireModule('wp_sync'), requirePermission('products.bulk_import_export'), previewWpSync);
 router.post('/wp-sync/all-product-ids', requireModule('wp_sync'), requirePermission('products.bulk_import_export'), getAllWpProductIds);
 router.post('/wp-sync/import', requireModule('wp_sync'), requirePermission('products.bulk_import_export'), importWpSelected);

@@ -2,6 +2,7 @@ import { EventEmitter } from 'events';
 import Redis from 'ioredis';
 import { env } from '../config/env.js';
 import { getRedis } from '../config/redis.js';
+import { sendOrderPushNotification } from './pushNotification.service.js';
 
 const ORDER_NEW_CHANNEL = 'events:orders:new';
 const ORDER_READ_CHANNEL = 'events:orders:read';
@@ -76,6 +77,7 @@ const publishEvent = (channel, eventName, payload) => {
 export const publishOrderCreated = (order) => {
   const payload = order?.toObject ? order.toObject() : order;
   publishEvent(ORDER_NEW_CHANNEL, 'order:new', payload);
+  sendOrderPushNotification(payload).catch(() => {});
 };
 
 export const publishOrderRead = (payload) => {

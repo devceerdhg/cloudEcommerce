@@ -740,6 +740,28 @@ export const adminApi = {
     return data;
   },
 
+  // Web Push Notifications
+  getPushPublicKey: async () => {
+    const { data } = await apiClient.get('/admin/push/public-key');
+    return data.data;
+  },
+  getPushSubscriptions: async () => {
+    const { data } = await apiClient.get('/admin/push/subscriptions');
+    return data.data;
+  },
+  subscribePush: async (payload) => {
+    const { data } = await apiClient.post('/admin/push/subscribe', payload);
+    return data.data;
+  },
+  unsubscribePush: async (endpoint) => {
+    const { data } = await apiClient.post('/admin/push/unsubscribe', { endpoint });
+    return data;
+  },
+  sendTestPush: async () => {
+    const { data } = await apiClient.post('/admin/push/test');
+    return data.data;
+  },
+
   // Staff & Granular RBAC
   getStaffMeta: async () => {
     const { data } = await apiClient.get('/admin/staff/meta');

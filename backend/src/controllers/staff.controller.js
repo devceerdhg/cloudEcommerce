@@ -16,6 +16,7 @@ import { AuditLog } from '../models/auditLog.model.js';
 import { StaffRole, ensureDefaultStaffRoles } from '../models/staffRole.model.js';
 import { User } from '../models/user.model.js';
 import { diffFields, logActivity } from '../services/audit.service.js';
+import { removeUserPushSubscriptions } from '../services/pushNotification.service.js';
 import { ApiError } from '../utils/ApiError.js';
 import { ApiResponse } from '../utils/ApiResponse.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
@@ -403,6 +404,7 @@ export const updateStaff = asyncHandler(async (req, res) => {
     if (!target.isActive) {
       target.refreshTokenHash = undefined;
       target.refreshSessions = [];
+      removeUserPushSubscriptions(target._id).catch(() => {});
     }
   }
 
@@ -465,6 +467,7 @@ export const resetStaffPassword = asyncHandler(async (req, res) => {
   target.refreshTokenHash = undefined;
   target.refreshSessions = [];
   await target.save();
+  removeUserPushSubscriptions(target._id).catch(() => {});
 
   await logActivity(req, {
     action: 'staff.password_reset',
@@ -486,6 +489,7 @@ export const revokeStaffSessions = asyncHandler(async (req, res) => {
   assertCanTouchTarget(req.user, target);
 
   await User.updateOne({ _id: target._id }, { $unset: { refreshTokenHash: 1 }, $set: { refreshSessions: [] } });
+  removeUserPushSubscriptions(target._id).catch(() => {});
 
   await logActivity(req, {
     action: 'staff.sessions_revoked',
@@ -524,6 +528,7 @@ export const removeStaffAccess = asyncHandler(async (req, res) => {
   target.refreshTokenHash = undefined;
   target.refreshSessions = [];
   await target.save();
+  removeUserPushSubscriptions(target._id).catch(() => {});
 
   await logActivity(req, {
     action: 'staff.access_removed',

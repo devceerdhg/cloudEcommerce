@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Save, Lock, ShieldCheck, RefreshCw, Trash2, Plus, Palette, Globe, Upload, Image as ImageIcon, Images, Tag, Volume2, Bell, PhoneIncoming, Play, Check } from 'lucide-react';
+import { Save, Lock, ShieldCheck, RefreshCw, Trash2, Plus, Palette, Globe, Upload, Image as ImageIcon, Images, Tag, Volume2, Bell, BellRing, PhoneIncoming, Play, Check, Send, Smartphone, Loader2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { adminApi } from '../../api/admin.api';
 import { DEFAULT_CHECKOUT_CONFIG, useAdminMockStore } from '../../store/adminMockStore';
@@ -31,6 +31,13 @@ import {
   setOrderSoundEnabled,
   setOrderSoundTune,
 } from '../../utils/orderSound';
+import {
+  getCurrentPushSubscription,
+  getPushPermission,
+  isPushSupported,
+  subscribeToAdminPush,
+  unsubscribeFromAdminPush,
+} from '../../utils/pushNotifications';
 
 const SETTINGS_TABS = [
   { id: 'general', label: 'General & Brand', icon: Save, perm: 'settings.general' },
@@ -96,7 +103,97 @@ export function AdminSettingsPage() {
   const [orderTune, setOrderTune] = useState(() => getOrderSoundTune() || generalSettings?.orderSoundTune || 'classic-chime');
   const [callTune, setCallTune] = useState(() => getCallSoundTune() || generalSettings?.callSoundTune || 'classic-phone');
 
+  const [pushSupported] = useState(() => isPushSupported());
+  const [pushPerm, setPushPerm] = useState(() => getPushPermission());
+  const [pushSubscribed, setPushSubscribed] = useState(false);
+  const [pushServerEnabled, setPushServerEnabled] = useState(true);
+  const [pushDeviceCount, setPushDeviceCount] = useState(0);
+  const [pushOrders, setPushOrders] = useState(true);
+  const [pushCalls, setPushCalls] = useState(true);
+  const [pushBusy, setPushBusy] = useState(false);
+  const [pushTesting, setPushTesting] = useState(false);
+
   const canSaveGeneral = hasPermission(user, 'settings.general');
+
+  useEffect(() => {
+    if (activeTab !== 'sounds') return undefined;
+    let cancelled = false;
+    (async () => {
+      try {
+        const [keyInfo, subList, currentSub] = await Promise.all([
+          adminApi.getPushPublicKey().catch(() => ({ enabled: false })),
+          adminApi.getPushSubscriptions().catch(() => ({ count: 0, subscriptions: [] })),
+          getCurrentPushSubscription().catch(() => null),
+        ]);
+        if (cancelled) return;
+        setPushServerEnabled(Boolean(keyInfo?.enabled));
+        setPushDeviceCount(Number(subList?.count || 0));
+        setPushPerm(getPushPermission());
+        const matched = currentSub
+          ? (subList?.subscriptions || []).find((s) => s.endpoint === currentSub.endpoint)
+          : null;
+        setPushSubscribed(Boolean(currentSub && matched));
+        if (matched) {
+          setPushOrders(matched.notifyOrders !== false);
+          setPushCalls(matched.notifyCalls !== false);
+        }
+      } catch {
+        // ignore initial push status check errors
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [activeTab]);
+
+  const handleTogglePush = async () => {
+    if (pushBusy) return;
+    setPushBusy(true);
+    try {
+      if (pushSubscribed) {
+        await unsubscribeFromAdminPush();
+        setPushSubscribed(false);
+        setPushDeviceCount((c) => Math.max(0, c - 1));
+        toast.success('Push notifications disabled on this device');
+      } else {
+        await subscribeToAdminPush({ notifyOrders: pushOrders, notifyCalls: pushCalls });
+        setPushSubscribed(true);
+        setPushPerm(getPushPermission());
+        const subList = await adminApi.getPushSubscriptions().catch(() => null);
+        if (subList) setPushDeviceCount(Number(subList.count || 0));
+        toast.success('Push notifications enabled on this device!');
+      }
+    } catch (err) {
+      setPushPerm(getPushPermission());
+      toast.error(err?.response?.data?.message || err?.message || 'Failed to update push settings');
+    } finally {
+      setPushBusy(false);
+    }
+  };
+
+  const handleUpdatePushPrefs = async (nextOrders, nextCalls) => {
+    setPushOrders(nextOrders);
+    setPushCalls(nextCalls);
+    if (!pushSubscribed) return;
+    try {
+      await subscribeToAdminPush({ notifyOrders: nextOrders, notifyCalls: nextCalls });
+      toast.success('Push preferences updated');
+    } catch {
+      toast.error('Failed to update preferences');
+    }
+  };
+
+  const handleTestPush = async () => {
+    setPushTesting(true);
+    try {
+      const res = await adminApi.sendTestPush();
+      toast.success(`Test push sent to ${res?.sent || 1} device(s)`);
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'Failed to send test push');
+    } finally {
+      setPushTesting(false);
+    }
+  };
 
   const handleToggleOrderSound = () => {
     const next = !orderSoundOn;
@@ -942,7 +1039,109 @@ export function AdminSettingsPage() {
 
       {/* Sounds & Alerts */}
       {visibleTabIds.includes('sounds') && activeTab === 'sounds' && (
-      <div className="grid gap-5 text-xs lg:grid-cols-2">
+      <div className="space-y-5 text-xs">
+        {/* Browser & Mobile Push Notifications Card */}
+        <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 sm:p-6">
+          <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-4">
+            <div className="flex items-start gap-2.5">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-rose-600">
+                <BellRing className="h-4 w-4" />
+              </span>
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="text-sm font-bold text-slate-900">Push Notifications (PC &amp; Mobile)</h2>
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                      !pushSupported
+                        ? 'bg-slate-100 text-slate-500'
+                        : !pushServerEnabled
+                          ? 'bg-amber-50 text-amber-700'
+                          : pushPerm === 'denied'
+                            ? 'bg-rose-50 text-rose-700'
+                            : pushSubscribed
+                              ? 'bg-emerald-50 text-emerald-700'
+                              : 'bg-slate-100 text-slate-600'
+                    }`}
+                  >
+                    {!pushSupported
+                      ? 'Not Supported'
+                      : !pushServerEnabled
+                        ? 'Server Keys Missing'
+                        : pushPerm === 'denied'
+                          ? 'Blocked in Browser'
+                          : pushSubscribed
+                            ? 'Active on this device'
+                            : 'Not enabled'}
+                  </span>
+                </div>
+                <p className="mt-0.5 text-[11px] text-slate-500">
+                  Receive instant OS notifications for new orders &amp; incoming calls even when the browser tab is closed.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {pushSubscribed && (
+                <button
+                  type="button"
+                  disabled={pushTesting}
+                  onClick={handleTestPush}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
+                >
+                  {pushTesting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
+                  Send Test Push
+                </button>
+              )}
+              <button
+                type="button"
+                disabled={pushBusy || !pushSupported || !pushServerEnabled || pushPerm === 'denied'}
+                onClick={handleTogglePush}
+                className={`inline-flex h-9 items-center gap-1.5 rounded-xl px-4 text-xs font-semibold text-white transition disabled:opacity-50 ${
+                  pushSubscribed
+                    ? 'bg-rose-600 hover:bg-rose-700'
+                    : 'bg-slate-900 hover:bg-indigo-600'
+                }`}
+              >
+                {pushBusy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                {pushSubscribed ? 'Disable on This Device' : 'Enable Push Notifications'}
+              </button>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-4">
+              <label className="inline-flex cursor-pointer items-center gap-2 font-semibold text-slate-700">
+                <input
+                  type="checkbox"
+                  checked={pushOrders}
+                  onChange={(e) => handleUpdatePushPrefs(e.target.checked, pushCalls)}
+                  className="h-4 w-4 accent-indigo-600"
+                />
+                New Order Alerts
+              </label>
+              <label className="inline-flex cursor-pointer items-center gap-2 font-semibold text-slate-700">
+                <input
+                  type="checkbox"
+                  checked={pushCalls}
+                  onChange={(e) => handleUpdatePushPrefs(pushOrders, e.target.checked)}
+                  className="h-4 w-4 accent-indigo-600"
+                />
+                Incoming Call Alerts
+              </label>
+            </div>
+
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-500">
+              <Smartphone className="h-3.5 w-3.5 text-slate-400" />
+              {pushDeviceCount} active device{pushDeviceCount === 1 ? '' : 's'} linked to your account
+            </span>
+          </div>
+
+          <p className="rounded-xl bg-slate-50 px-3 py-2 text-[11px] text-slate-500">
+            <strong>Tip:</strong> On Android/PC Chrome or Edge, push works even when the browser is closed. On iPhone (iOS 16.4+), add the site to your Home Screen first, then open it and enable push here. Logging out or revoking access automatically removes the device subscription.
+          </p>
+        </div>
+
+      <div className="grid gap-5 lg:grid-cols-2">
         {/* New Order Alert Tunes */}
         <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 sm:p-6">
           <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-4">
@@ -1092,6 +1291,7 @@ export function AdminSettingsPage() {
             })}
           </div>
         </div>
+      </div>
       </div>
       )}
 
