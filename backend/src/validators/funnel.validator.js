@@ -109,7 +109,7 @@ const socialProofSchema = z
     visitorLabel: z.string().trim().max(120).optional(),
     orderPopupEnabled: z.boolean().optional(),
     orderPopupMode: z.enum(['REAL', 'FAKE']).optional(),
-    orderPopupIntervalSec: z.coerce.number().int().min(3).max(120).optional(),
+    orderPopupIntervalSec: z.coerce.number().int().min(0).max(120).optional(),
     orderPopupDurationSec: z.coerce.number().int().min(2).max(30).optional(),
     orderPopupTemplate: z.string().trim().max(160).optional(),
     orderPopupImageUrl: z.string().trim().max(500).optional(),

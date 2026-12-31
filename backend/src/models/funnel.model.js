@@ -203,7 +203,7 @@ const funnelSchema = new mongoose.Schema(
         enum: ['REAL', 'FAKE'],
         default: 'FAKE',
       },
-      orderPopupIntervalSec: { type: Number, min: 3, max: 120, default: 10 },
+      orderPopupIntervalSec: { type: Number, min: 0, max: 120, default: 10 },
       orderPopupDurationSec: { type: Number, min: 2, max: 30, default: 5 },
       orderPopupTemplate: {
         type: String,

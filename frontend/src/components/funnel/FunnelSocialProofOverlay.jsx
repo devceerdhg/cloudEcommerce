@@ -102,9 +102,15 @@ export function FunnelSocialProofOverlay({
       return undefined;
     }
 
-    const intervalMs = Math.max(3, Math.min(120, Number(cfg.orderPopupIntervalSec) || 10)) * 1000;
+    const isRandomInterval = Number(cfg.orderPopupIntervalSec) === 0;
+    const getNextIntervalMs = () =>
+      isRandomInterval
+        ? randomInt(5, 25) * 1000
+        : Math.max(3, Math.min(120, Number(cfg.orderPopupIntervalSec) || 10)) * 1000;
     const durationMs = Math.max(2, Math.min(30, Number(cfg.orderPopupDurationSec) || 5)) * 1000;
-    const initialDelayMs = Math.min(4000, intervalMs);
+    const initialDelayMs = isRandomInterval
+      ? randomInt(3, 6) * 1000
+      : Math.min(4000, getNextIntervalMs());
 
     let cancelled = false;
     let showTimer = null;
@@ -145,7 +151,7 @@ export function FunnelSocialProofOverlay({
         hideTimer = setTimeout(() => {
           if (cancelled) return;
           setToastVisible(false);
-          scheduleShow(intervalMs);
+          scheduleShow(getNextIntervalMs());
         }, durationMs);
       }, delay);
     };

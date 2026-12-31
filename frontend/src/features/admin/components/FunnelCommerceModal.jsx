@@ -448,7 +448,10 @@ export function FunnelCommerceModal({
         visitorLabel: String(sp.visitorLabel || '').trim() || 'জন এখন এই পেজটি দেখছেন',
         orderPopupEnabled: Boolean(sp.orderPopupEnabled),
         orderPopupMode: sp.orderPopupMode === 'REAL' ? 'REAL' : 'FAKE',
-        orderPopupIntervalSec: Math.max(3, Math.min(120, Number(sp.orderPopupIntervalSec) || 10)),
+        orderPopupIntervalSec:
+          Number(sp.orderPopupIntervalSec) === 0
+            ? 0
+            : Math.max(3, Math.min(120, Number(sp.orderPopupIntervalSec) || 10)),
         orderPopupDurationSec: Math.max(2, Math.min(30, Number(sp.orderPopupDurationSec) || 5)),
         orderPopupTemplate:
           String(sp.orderPopupTemplate || '').trim() || '{name}, {district} থেকে এখনই অর্ডার করলেন',
@@ -2063,12 +2066,15 @@ export function FunnelCommerceModal({
                           </label>
                           <CustomSelect
                             size="sm"
-                            value={String(sp.orderPopupIntervalSec || 10)}
+                            value={String(sp.orderPopupIntervalSec ?? 10)}
                             onChange={(v) => updateSp({ orderPopupIntervalSec: Number(v) })}
-                            options={[5, 8, 10, 15, 20, 30, 45, 60].map((sec) => ({
-                              value: String(sec),
-                              label: `Every ${sec} seconds`,
-                            }))}
+                            options={[
+                              { value: '0', label: 'Random (5–25 seconds)' },
+                              ...[5, 8, 10, 15, 20, 30, 45, 60].map((sec) => ({
+                                value: String(sec),
+                                label: `Every ${sec} seconds`,
+                              })),
+                            ]}
                           />
                         </div>
                         <div>
