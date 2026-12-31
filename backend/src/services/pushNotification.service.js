@@ -1,8 +1,30 @@
 import * as webpush from 'web-push';
 import { PushSubscription } from '../models/pushSubscription.model.js';
+import { StoreConfig } from '../models/storeConfig.model.js';
 import { hasPermission } from '../config/permissions.js';
 
 let configured = false;
+let cachedIcon = '';
+let cachedIconAt = 0;
+
+const getStoreNotificationIcon = async () => {
+  const now = Date.now();
+  if (cachedIcon && now - cachedIconAt < 60_000) return cachedIcon;
+  try {
+    const cfg = await StoreConfig.findOne({ key: 'default' })
+      .select('generalSettings.faviconUrl generalSettings.logoUrl')
+      .lean();
+    const raw = String(cfg?.generalSettings?.faviconUrl || cfg?.generalSettings?.logoUrl || '').trim();
+    if (raw) {
+      cachedIcon = raw;
+      cachedIconAt = now;
+      return raw;
+    }
+  } catch {
+    // fall back to default icon
+  }
+  return '/favicon.svg';
+};
 
 const getVapidConfig = () => ({
   publicKey: String(process.env.VAPID_PUBLIC_KEY || '').trim(),
@@ -31,14 +53,16 @@ export const sendPushToSubscriptions = async (subscriptions = [], payload = {}) 
     return { sent: 0, failed: 0 };
   }
 
+  const defaultIcon = payload.icon && payload.badge ? '/favicon.svg' : await getStoreNotificationIcon();
+
   const body = JSON.stringify({
     title: payload.title || 'Admin Notification',
     body: payload.body || '',
     url: payload.url || '/admin/orders',
     tag: payload.tag || 'admin-alert',
     requireInteraction: Boolean(payload.requireInteraction),
-    icon: payload.icon || '/favicon.svg',
-    badge: payload.badge || '/favicon.svg',
+    icon: payload.icon || defaultIcon,
+    badge: payload.badge || defaultIcon,
     timestamp: Date.now(),
   });
 
