@@ -626,6 +626,9 @@ export function createWidget(widgetType) {
         content: {
           columns: 4,
           aspectRatio: '1/1',
+          clickAction: 'lightbox',
+          openLinksInNewTab: false,
+          imageLinks: {},
           images: [
             'https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?w=600&q=80',
             'https://images.unsplash.com/photo-1535632066927-ab7c9ab60908?w=600&q=80',

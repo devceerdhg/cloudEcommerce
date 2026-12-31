@@ -584,6 +584,13 @@ export function DynamicWidgetInspector({
 
     case 'IMAGE_GALLERY': {
       const imgs = Array.isArray(c.images) ? c.images : [];
+      const clickAction = c.clickAction || 'lightbox';
+      const linkMap =
+        c.imageLinks && typeof c.imageLinks === 'object' && !Array.isArray(c.imageLinks)
+          ? c.imageLinks
+          : {};
+      const getLinkVal = (url, idx) =>
+        linkMap[url] ?? (Array.isArray(c.imageLinks) ? c.imageLinks[idx] : '') ?? '';
       return (
         <div className="space-y-2.5">
           <div className="grid grid-cols-2 gap-2">
@@ -610,11 +617,66 @@ export function DynamicWidgetInspector({
               />
             </Field>
           </div>
+          <Field label="Click Action">
+            <CustomSelect
+              value={clickAction}
+              onChange={(v) => set('clickAction', v)}
+              options={[
+                { value: 'lightbox', label: 'Lightbox (Zoom)' },
+                { value: 'link', label: 'Link (Open URL)' },
+              ]}
+            />
+          </Field>
           <MultiMediaGalleryField
             label="Gallery Images"
             images={imgs}
             onChange={(next) => set('images', next)}
           />
+          {clickAction === 'link' && (
+            <div className="space-y-2.5 rounded-xl border border-slate-200 bg-slate-50/70 p-2.5">
+              <Field label="Open Links In">
+                <CustomSelect
+                  value={c.openLinksInNewTab ? 'new' : 'same'}
+                  onChange={(v) => set('openLinksInNewTab', v === 'new')}
+                  options={[
+                    { value: 'same', label: 'Same Tab' },
+                    { value: 'new', label: 'New Tab' },
+                  ]}
+                />
+              </Field>
+              {imgs.length > 0 && (
+                <div className="space-y-1.5">
+                  <p className="text-[11px] font-semibold text-slate-600">Image Links</p>
+                  {imgs.map((url, idx) => (
+                    <div key={`${idx}-${url}`} className="flex items-center gap-2">
+                      <div className="relative h-8 w-8 shrink-0 overflow-hidden rounded-md border border-slate-200 bg-white">
+                        <img
+                          src={url}
+                          alt={`Gallery ${idx + 1}`}
+                          className="h-full w-full object-cover"
+                        />
+                        <span className="absolute bottom-0 right-0 rounded-tl bg-slate-900/75 px-1 text-[8px] font-bold text-white">
+                          #{idx + 1}
+                        </span>
+                      </div>
+                      <input
+                        type="text"
+                        value={getLinkVal(url, idx)}
+                        onChange={(e) =>
+                          set('imageLinks', {
+                            ...linkMap,
+                            [url]: e.target.value,
+                          })
+                        }
+                        placeholder="https://... or /product/..."
+                        className={inspectorInputCls}
+                      />
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
         </div>
       );
     }
