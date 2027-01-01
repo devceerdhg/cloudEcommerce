@@ -17,6 +17,7 @@ import {
   Search,
   Send,
   Settings2,
+  ShoppingBag,
   ShoppingCart,
   Smartphone,
   Trash2,
@@ -27,6 +28,8 @@ import toast from 'react-hot-toast';
 import { adminApi } from '../../api/admin.api';
 import { CustomSelect } from '../../components/common/FormControls';
 import { CallActionButton } from './components/CallActionButton';
+import { CreateAdminOrderModal } from './components/CreateAdminOrderModal';
+import { useAdminMockStore } from '../../store/adminMockStore';
 import { useDebouncedValue } from '../../hooks/useDebouncedValue';
 import { formatPrice } from '../../utils/formatPrice';
 import { useAuthStore } from '../../store/authStore';
@@ -379,6 +382,8 @@ export function AdminAbandonedCartsPage() {
   const currentUser = useAuthStore((s) => s.user);
   const canContact = hasPermission(currentUser, 'abandoned_carts.contact');
   const canConvert = hasPermission(currentUser, 'abandoned_carts.convert');
+  const canRecoverOrder = canConvert || hasPermission(currentUser, 'orders.create_manual');
+  const rawOrderStatuses = useAdminMockStore((s) => s.orderStatuses);
   const canClaimAssign = hasPermission(currentUser, 'abandoned_carts.claim_assign');
   const canDelete = hasPermission(currentUser, 'abandoned_carts.export_delete');
   const canSaveRecoveryConfig = hasPermission(currentUser, 'settings.checkout');
@@ -397,6 +402,7 @@ export function AdminAbandonedCartsPage() {
   const [sendCoupon, setSendCoupon] = useState('');
   const [sendCustomMsg, setSendCustomMsg] = useState('');
   const [sendingMsg, setSendingMsg] = useState(false);
+  const [recoverItem, setRecoverItem] = useState(null);
 
   const { data, isLoading, isFetching } = useQuery({
     queryKey: ['admin', 'abandoned-carts', statusFilter, sourceFilter, debouncedSearch, page],
@@ -755,6 +761,15 @@ export function AdminAbandonedCartsPage() {
                               <MessageCircle className="h-3.5 w-3.5" /> WhatsApp
                             </a>
                           )}
+                          {canRecoverOrder && item.status !== 'RECOVERED' && (
+                            <button
+                              type="button"
+                              onClick={() => setRecoverItem(item)}
+                              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl bg-emerald-600 px-3 text-xs font-semibold text-white transition hover:bg-emerald-700"
+                            >
+                              <ShoppingBag className="h-3.5 w-3.5" /> Recover
+                            </button>
+                          )}
                           {canContact && item.status !== 'RECOVERED' && (
                             <button
                               type="button"
@@ -953,6 +968,16 @@ export function AdminAbandonedCartsPage() {
                                 <MessageCircle className="h-3 w-3" /> WA
                               </a>
                             )}
+                            {canRecoverOrder && item.status !== 'RECOVERED' && (
+                              <button
+                                type="button"
+                                onClick={() => setRecoverItem(item)}
+                                title="Create order & mark recovered"
+                                className="inline-flex h-8 items-center gap-1 rounded-lg bg-emerald-600 px-2.5 text-[11px] font-semibold text-white transition hover:bg-emerald-700"
+                              >
+                                <ShoppingBag className="h-3 w-3" /> Recover
+                              </button>
+                            )}
                             {canContact && item.status !== 'RECOVERED' && (
                               <button
                                 type="button"
@@ -1123,6 +1148,30 @@ export function AdminAbandonedCartsPage() {
           </form>
         </div>
       )}
+
+      <CreateAdminOrderModal
+        open={Boolean(recoverItem)}
+        onClose={() => setRecoverItem(null)}
+        statusOptions={rawOrderStatuses}
+        initialDraft={
+          recoverItem
+            ? {
+                abandonedCheckoutId: recoverItem._id,
+                customer: recoverItem.customer || {},
+                items: recoverItem.items || [],
+                discountAmount: recoverItem.discountAmount || 0,
+                notes: recoverItem.notes || '',
+                adminNotes: `Recovered from abandoned checkout (${recoverItem.source || 'CHECKOUT'})`,
+              }
+            : null
+        }
+        onCreated={() => {
+          queryClient.invalidateQueries({ queryKey: ['admin', 'abandoned-carts'] });
+          queryClient.invalidateQueries({ queryKey: ['admin', 'orders'] });
+          queryClient.invalidateQueries({ queryKey: ['admin', 'analytics'] });
+          setRecoverItem(null);
+        }}
+      />
     </div>
   );
 }

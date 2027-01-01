@@ -1,6 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
+  AlertCircle,
   Minus,
   Package,
   Plus,
@@ -79,13 +80,77 @@ function getDefaultProductPrice(product, variant = null) {
   return base;
 }
 
-export function CreateAdminOrderModal({ open, onClose, onCreated, statusOptions = [] }) {
+export function CreateAdminOrderModal({
+  open,
+  onClose,
+  onCreated,
+  statusOptions = [],
+  initialDraft = null,
+}) {
   const [form, setForm] = useState(INITIAL_FORM);
   const [items, setItems] = useState([]);
   const [productQuery, setProductQuery] = useState('');
   const debouncedQuery = useDebouncedValue(productQuery, 250);
   const [saving, setSaving] = useState(false);
   const [mobileTab, setMobileTab] = useState('customer');
+
+  const isRecovery = Boolean(initialDraft?.abandonedCheckoutId);
+
+  useEffect(() => {
+    if (!open) return;
+    if (initialDraft) {
+      const cust = initialDraft.customer || {};
+      const city = String(cust.city || '').trim();
+      const area = /dhaka/i.test(city) ? 'DHAKA_CITY' : 'OUTSIDE_DHAKA';
+      setForm({
+        ...INITIAL_FORM,
+        fullName: String(cust.fullName || '').trim(),
+        phone: String(cust.phone || '').trim(),
+        email: String(cust.email || '').trim(),
+        street: String(cust.street || '').trim(),
+        city,
+        deliveryArea: area,
+        discountAmount: String(Math.max(0, Number(initialDraft.discountAmount || 0))),
+        notes: String(initialDraft.notes || '').trim(),
+        adminNotes: String(initialDraft.adminNotes || '').trim(),
+      });
+      const preItems = Array.isArray(initialDraft.items)
+        ? initialDraft.items
+            .filter((it) => it?.productId && /^[a-fA-F0-9]{24}$/.test(String(it.productId)))
+            .map((it) => ({
+              productId: String(it.productId),
+              variantId:
+                it.variantId && /^[a-fA-F0-9]{24}$/.test(String(it.variantId))
+                  ? String(it.variantId)
+                  : null,
+              title: it.title || 'Product',
+              sku: it.sku || '',
+              imageUrl: it.image || it.imageUrl || '',
+              variantLabel: it.variantLabel || '',
+              unitPrice: Number(it.unitPrice || 0),
+              quantity: Math.max(1, Number(it.quantity || 1)),
+              stock: 0,
+            }))
+        : [];
+      setItems(preItems);
+      setProductQuery('');
+      setMobileTab('customer');
+    } else {
+      setForm(INITIAL_FORM);
+      setItems([]);
+      setProductQuery('');
+      setMobileTab('customer');
+    }
+  }, [open, initialDraft]);
+
+  const missingFields = useMemo(() => {
+    const list = [];
+    if (!form.fullName.trim() || form.fullName.trim().length < 2) list.push('Customer Name');
+    if (!form.phone.trim() || form.phone.trim().length < 6) list.push('Phone Number');
+    if (!form.street.trim() || form.street.trim().length < 2) list.push('Delivery Address');
+    if (items.length === 0) list.push('At least 1 Product');
+    return list;
+  }, [form.fullName, form.phone, form.street, items.length]);
 
   const { data: productsRes, isFetching: searchingProducts } = useQuery({
     queryKey: ['admin', 'create-order-products', debouncedQuery],
@@ -247,10 +312,17 @@ export function CreateAdminOrderModal({ open, onClose, onCreated, statusOptions 
         adminNotes: form.adminNotes.trim(),
         deductStock: Boolean(form.deductStock),
         notifyCustomer: Boolean(form.notifyCustomer),
+        ...(initialDraft?.abandonedCheckoutId
+          ? { abandonedCheckoutId: initialDraft.abandonedCheckoutId }
+          : {}),
       };
 
       const res = await adminApi.createOrder(payload);
-      toast.success(`অর্ডার তৈরি হয়েছে: ${res?.order?.orderNumber || ''}`);
+      toast.success(
+        isRecovery
+          ? `অর্ডার রিকভার হয়েছে: ${res?.order?.orderNumber || ''}`
+          : `অর্ডার তৈরি হয়েছে: ${res?.order?.orderNumber || ''}`
+      );
       onCreated?.(res?.order);
       resetAndClose();
     } catch (err) {
@@ -280,10 +352,12 @@ export function CreateAdminOrderModal({ open, onClose, onCreated, statusOptions 
             </span>
             <div className="min-w-0">
               <h2 className="truncate text-sm font-bold text-slate-900 sm:text-base">
-                Create Direct Order
+                {isRecovery ? 'Recover Abandoned Order' : 'Create Direct Order'}
               </h2>
               <p className="truncate text-[11px] text-slate-500">
-                ফোন, ইনবক্স বা ওয়াক-ইন কাস্টমারের জন্য সরাসরি অর্ডার যুক্ত করুন
+                {isRecovery
+                  ? 'মিসিং তথ্য পূরণ করে অর্ডার তৈরি করলেই এটি অটোমেটিক Recovered হয়ে যাবে'
+                  : 'ফোন, ইনবক্স বা ওয়াক-ইন কাস্টমারের জন্য সরাসরি অর্ডার যুক্ত করুন'}
               </p>
             </div>
           </div>
@@ -296,6 +370,15 @@ export function CreateAdminOrderModal({ open, onClose, onCreated, statusOptions 
             <X className="h-4 w-4" />
           </button>
         </div>
+
+        {isRecovery && missingFields.length > 0 && (
+          <div className="flex shrink-0 items-start gap-2 border-b border-amber-200 bg-amber-50 px-3.5 py-2 text-[11px] font-medium text-amber-800 sm:px-5">
+            <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600" />
+            <span>
+              <strong>মিসিং তথ্য:</strong> {missingFields.join(', ')} — অর্ডার তৈরি করতে এগুলো পূরণ করুন।
+            </span>
+          </div>
+        )}
 
         {/* Mobile Tab Switcher */}
         <div className="flex shrink-0 gap-1.5 border-b border-slate-100 bg-slate-50/70 px-3.5 py-2 lg:hidden">

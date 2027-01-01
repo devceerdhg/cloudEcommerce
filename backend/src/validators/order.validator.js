@@ -204,6 +204,11 @@ export const createAdminOrderSchema = z.object({
     adminNotes: z.string().trim().max(1000).optional().default(''),
     deductStock: z.boolean().optional().default(true),
     notifyCustomer: z.boolean().optional().default(false),
+    abandonedCheckoutId: z
+      .string()
+      .trim()
+      .regex(/^[a-fA-F0-9]{24}$/, 'Invalid abandoned checkout ID')
+      .optional(),
   }),
 });
 

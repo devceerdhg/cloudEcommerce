@@ -78,7 +78,7 @@ router.get('/admin/stream', protect, requireAnyPermission('orders.view'), stream
 router.get('/admin/unread', protect, requireAnyPermission('orders.view'), getUnreadOrders);
 router.patch('/admin/read-all', protect, requireAnyPermission('orders.view'), markAllOrdersAsRead);
 router.get('/admin/all', protect, requireAnyPermission('orders.view'), getAllOrders);
-router.post('/admin/create', protect, requireAnyPermission('orders.create_manual'), validate(createAdminOrderSchema), createAdminOrder);
+router.post('/admin/create', protect, requireAnyPermission('orders.create_manual', 'abandoned_carts.convert'), validate(createAdminOrderSchema), createAdminOrder);
 router.get('/:orderNumber', orderLookupLimiter, optionalProtect, getOrderByNumber);
 router.patch('/:id/read', protect, requireAnyPermission('orders.view'), markOrderAsRead);
 router.patch('/:id/cancel', protect, cancelMyOrder);

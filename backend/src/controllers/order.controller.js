@@ -1,4 +1,5 @@
 import { env } from '../config/env.js';
+import { AbandonedCheckout } from '../models/abandonedCheckout.model.js';
 import { Cart } from '../models/cart.model.js';
 import { Campaign } from '../models/campaign.model.js';
 import { Coupon } from '../models/coupon.model.js';
@@ -472,6 +473,7 @@ export const createAdminOrder = asyncHandler(async (req, res) => {
     adminNotes = '',
     deductStock = true,
     notifyCustomer = false,
+    abandonedCheckoutId = null,
   } = req.body;
 
   const mergedEntries = new Map();
@@ -640,7 +642,9 @@ export const createAdminOrder = asyncHandler(async (req, res) => {
       statusHistory: [
         {
           status: initialStatus,
-          note: 'Manual order created from Admin panel',
+          note: abandonedCheckoutId
+            ? 'Manual order recovered from Abandoned Checkout'
+            : 'Manual order created from Admin panel',
           by: actorSnapshot(req),
           updatedAt: now,
         },
@@ -668,6 +672,18 @@ export const createAdminOrder = asyncHandler(async (req, res) => {
     transactionId: `MANUAL-${order.orderNumber}`,
     paidAt: paymentStatus === 'PAID' ? now : null,
   });
+
+  if (abandonedCheckoutId) {
+    await AbandonedCheckout.findByIdAndUpdate(abandonedCheckoutId, {
+      $set: {
+        status: 'RECOVERED',
+        recoveredOrderId: order._id,
+        recoveredOrderNumber: order.orderNumber,
+        recoveredAt: now,
+        nextReminderAt: null,
+      },
+    }).catch(() => {});
+  }
 
   publishOrderCreated(order.toObject());
 
