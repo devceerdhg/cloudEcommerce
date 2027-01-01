@@ -657,17 +657,14 @@ export function AdminOrdersPage() {
             setPage(1);
           }}
           title={`Delivered (${stats.deliveredCount})`}
-          aria-label={`Delivered ${stats.deliveredCount}: ${formatPrice(stats.deliveredRevenue)}`}
+          aria-label={`Delivered: ${stats.deliveredCount}`}
           className="flex min-w-0 items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3 text-left transition hover:border-emerald-300"
         >
-          <span className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
             <CheckCircle2 className="h-4 w-4" />
-            <span className="absolute -right-1 -top-1 rounded-full bg-emerald-600 px-1 font-mono text-[9px] font-bold text-white">
-              {stats.deliveredCount}
-            </span>
           </span>
           <span className="min-w-0 truncate text-base font-bold text-emerald-600 tabular-nums sm:text-lg">
-            {formatPrice(stats.deliveredRevenue)}
+            {stats.deliveredCount}
           </span>
         </button>
       </div>
