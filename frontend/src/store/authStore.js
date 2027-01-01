@@ -41,14 +41,16 @@ export const useAuthStore = create((set) => ({
   user: null,
   isAuthenticated: false,
   isInitializing: shouldForceSessionCheck() || readSessionHint() !== '0',
+  impersonation: { active: false },
 
-  setUser: (user) => {
+  setUser: (user, impersonation = null) => {
     writeSessionHint(user ? '1' : '0');
     clearSsoHintCookie();
     set({
       user,
       isAuthenticated: Boolean(user),
       isInitializing: false,
+      ...(impersonation !== null ? { impersonation } : {}),
     });
   },
 
@@ -56,7 +58,7 @@ export const useAuthStore = create((set) => ({
     // Avoid firing 2 sequential 401 requests (/auth/me -> /auth/refresh-token) on repeat guest visits,
     // while always verifying HTTP-only session cookies on /admin or after Cloud E Hub SSO handoff.
     if (readSessionHint() === '0' && !shouldForceSessionCheck()) {
-      set({ user: null, isAuthenticated: false, isInitializing: false });
+      set({ user: null, isAuthenticated: false, isInitializing: false, impersonation: { active: false } });
       return;
     }
     try {
@@ -67,6 +69,7 @@ export const useAuthStore = create((set) => ({
         user: data.user,
         isAuthenticated: true,
         isInitializing: false,
+        impersonation: data.impersonation || { active: false },
       });
     } catch {
       writeSessionHint('0');
@@ -75,8 +78,21 @@ export const useAuthStore = create((set) => ({
         user: null,
         isAuthenticated: false,
         isInitializing: false,
+        impersonation: { active: false },
       });
     }
+  },
+
+  stopImpersonation: async () => {
+    const data = await authApi.stopImpersonation();
+    writeSessionHint('1');
+    set({
+      user: data.user,
+      isAuthenticated: true,
+      isInitializing: false,
+      impersonation: { active: false },
+    });
+    return data.user;
   },
 
   logout: async () => {
@@ -87,6 +103,7 @@ export const useAuthStore = create((set) => ({
       set({
         user: null,
         isAuthenticated: false,
+        impersonation: { active: false },
       });
     }
   },

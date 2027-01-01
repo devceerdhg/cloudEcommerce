@@ -790,6 +790,10 @@ export const adminApi = {
     const { data } = await apiClient.post(`/admin/staff/${id}/revoke-sessions`);
     return data;
   },
+  impersonateUser: async (id) => {
+    const { data } = await apiClient.post(`/admin/staff/${id}/impersonate`);
+    return data.data;
+  },
   removeStaffAccess: async (id) => {
     const { data } = await apiClient.delete(`/admin/staff/${id}`);
     return data;

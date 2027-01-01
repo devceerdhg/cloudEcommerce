@@ -47,10 +47,12 @@ export const clearAuthCookies = (res) => {
   };
   res.clearCookie('accessToken', opts);
   res.clearCookie('refreshToken', opts);
+  res.clearCookie('impersonatorToken', opts);
   if (env.nodeEnv === 'production' && env.cookieSameSite !== 'none') {
     const legacyOpts = { httpOnly: true, secure: true, sameSite: 'none', path: '/' };
     res.clearCookie('accessToken', legacyOpts);
     res.clearCookie('refreshToken', legacyOpts);
+    res.clearCookie('impersonatorToken', legacyOpts);
   }
 };
 

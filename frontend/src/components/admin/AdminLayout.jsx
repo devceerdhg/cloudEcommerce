@@ -2,6 +2,7 @@ import { Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { SoftphoneWidget } from '../../features/admin/components/SoftphoneWidget';
 import { WpSyncFloatingStatus } from './WpSyncFloatingStatus';
+import { ImpersonationBanner } from './ImpersonationBanner';
 import { lazyWithRetry } from '../../utils/lazyWithRetry';
 import { useSoftphoneStore } from '../../store/softphoneStore';
 
@@ -2062,6 +2063,7 @@ export function AdminLayout() {
 
         <main className={`admin-main mx-auto w-full flex-1 px-4 pt-4 pb-[calc(5.25rem+env(safe-area-inset-bottom))] sm:px-6 sm:pt-5 lg:px-8 lg:pb-8 ${admWidthClass}`}>
           <div key={location.pathname} className="animate-page-enter">
+            <ImpersonationBanner />
             {moduleStatusData?.connected &&
               (!moduleStatusData?.tokenValid || moduleStatusData?.status === 'SUSPENDED') && (
                 <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-medium text-rose-800 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-200">

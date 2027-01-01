@@ -2,6 +2,7 @@ import { Router } from 'express';
 import {
   createStaff,
   getStaffMeta,
+  impersonateUser,
   listStaff,
   removeStaffAccess,
   resetStaffPassword,
@@ -23,6 +24,7 @@ import {
   listActivity,
 } from '../controllers/activity.controller.js';
 import {
+  authorize,
   protect,
   requireAnyPermission,
   requirePermission,
@@ -40,6 +42,7 @@ router.post('/staff', requirePermission('staff.create_edit'), createStaff);
 router.patch('/staff/:id', requirePermission('staff.create_edit'), updateStaff);
 router.post('/staff/:id/reset-password', requirePermission('staff.suspend_security'), resetStaffPassword);
 router.post('/staff/:id/revoke-sessions', requirePermission('staff.suspend_security'), revokeStaffSessions);
+router.post('/staff/:id/impersonate', authorize('ADMIN'), impersonateUser);
 router.delete('/staff/:id', requirePermission('staff.delete'), removeStaffAccess);
 
 // User Roles & Permissions CRUD

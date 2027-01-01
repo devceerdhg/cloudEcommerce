@@ -17,6 +17,10 @@ export const authApi = {
     const { data } = await apiClient.post('/auth/logout');
     return data;
   },
+  stopImpersonation: async () => {
+    const { data } = await apiClient.post('/auth/impersonate/stop');
+    return data.data;
+  },
   getMe: async () => {
     const { data } = await apiClient.get('/auth/me');
     return data.data;

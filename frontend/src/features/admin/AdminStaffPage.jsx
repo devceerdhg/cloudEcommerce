@@ -9,6 +9,7 @@ import {
   Eye,
   History,
   KeyRound,
+  LogIn,
   LogOut,
   Pencil,
   Plus,
@@ -460,6 +461,23 @@ export function AdminStaffPage() {
       toast.success('All active sessions revoked');
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to revoke sessions');
+    }
+  };
+
+  const handleLoginAs = async (member) => {
+    const ok = await confirm({
+      title: `Login as ${member.name}?`,
+      message: `You will switch to ${member.name}'s account (${member.staffRoleName || member.role}) to view and test their exact permissions. Click "Return to Admin" in the top banner to switch back anytime.`,
+      confirmText: 'Login As User',
+      tone: 'primary',
+    });
+    if (!ok) return;
+    try {
+      await adminApi.impersonateUser(member._id);
+      toast.success(`Now logged in as ${member.name}`);
+      window.location.href = '/admin';
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Unable to log in as this user');
     }
   };
 
@@ -943,6 +961,16 @@ export function AdminStaffPage() {
                             <Pencil className="h-3 w-3" /> Edit
                           </button>
                         )}
+                        {currentUser?.role === 'ADMIN' && !isSelf && member.role !== 'ADMIN' && member.isActive && (
+                          <button
+                            type="button"
+                            onClick={() => handleLoginAs(member)}
+                            title={`Login as ${member.name}`}
+                            className="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1.5 text-[11px] font-semibold text-indigo-700 hover:bg-indigo-100"
+                          >
+                            <LogIn className="h-3 w-3" /> Login As
+                          </button>
+                        )}
                         {canSuspendStaff && (
                           <>
                             <button
@@ -1171,6 +1199,17 @@ export function AdminStaffPage() {
                                   className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40"
                                 >
                                   <Pencil className="h-3 w-3" /> Edit
+                                </button>
+                              )}
+
+                              {currentUser?.role === 'ADMIN' && !isSelf && member.role !== 'ADMIN' && member.isActive && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleLoginAs(member)}
+                                  title={`Login directly as ${member.name}`}
+                                  className="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50 px-2 py-1.5 text-[11px] font-semibold text-indigo-700 hover:bg-indigo-100"
+                                >
+                                  <LogIn className="h-3 w-3" /> Login As
                                 </button>
                               )}
 

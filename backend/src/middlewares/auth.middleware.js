@@ -37,6 +37,7 @@ export const protect = asyncHandler(async (req, _res, next) => {
   }
 
   req.user = user;
+  req.impersonatedBy = decoded.impBy || null;
   next();
 });
 
@@ -55,6 +56,7 @@ export const optionalProtect = asyncHandler(async (req, _res, next) => {
     const decoded = jwt.verify(token, env.jwtAccessSecret);
     const user = await User.findById(decoded.sub);
     req.user = user && user.isActive && !isTokenStale(decoded, user) ? user : null;
+    req.impersonatedBy = req.user ? decoded.impBy || null : null;
   } catch {
     req.user = null;
   }

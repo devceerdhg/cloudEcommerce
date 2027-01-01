@@ -14,6 +14,7 @@ import {
   requestPhoneLoginOtp,
   resetPassword,
   setupTwoFactor,
+  stopImpersonation,
   verifyPhoneLoginOtp,
   verifyTwoFactorLogin,
 } from '../controllers/auth.controller.js';
@@ -62,6 +63,7 @@ router.post('/login', loginIpLimiter, loginLimiter, validate(loginSchema), login
 router.post('/login/2fa', otpVerifyLimiter, validate(twoFactorLoginSchema), verifyTwoFactorLogin);
 router.post('/refresh-token', refreshAccessToken);
 router.post('/logout', protect, logout);
+router.post('/impersonate/stop', stopImpersonation);
 router.get('/me', protect, getMe);
 
 router.post('/forgot-password', otpSendLimiter, validate(forgotPasswordSchema), forgotPassword);

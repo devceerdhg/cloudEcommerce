@@ -230,7 +230,64 @@ export const logout = asyncHandler(async (req, res) => {
 });
 
 export const getMe = asyncHandler(async (req, res) => {
-  return res.status(200).json(new ApiResponse(200, { user: req.user.toSafeObject() }, 'Profile fetched'));
+  return res.status(200).json(
+    new ApiResponse(
+      200,
+      {
+        user: req.user.toSafeObject(),
+        impersonation: req.impersonatedBy
+          ? { active: true, adminId: String(req.impersonatedBy) }
+          : { active: false },
+      },
+      'Profile fetched'
+    )
+  );
+});
+
+export const stopImpersonation = asyncHandler(async (req, res) => {
+  const impToken = req.cookies?.impersonatorToken;
+  if (!impToken) {
+    throw new ApiError(400, 'No active impersonation session found');
+  }
+
+  let decoded;
+  try {
+    decoded = jwt.verify(impToken, env.jwtAccessSecret);
+  } catch {
+    clearAuthCookies(res);
+    throw new ApiError(401, 'Impersonation session expired. Please sign in again.');
+  }
+
+  if (!decoded?.imp || decoded.role !== 'ADMIN' || !decoded.sub) {
+    clearAuthCookies(res);
+    throw new ApiError(403, 'Invalid impersonation token');
+  }
+
+  const admin = await User.findById(decoded.sub);
+  if (!admin || !admin.isActive || admin.role !== 'ADMIN') {
+    clearAuthCookies(res);
+    throw new ApiError(403, 'Admin account is no longer active');
+  }
+
+  // Clear impersonation cookie before issuing fresh normal admin session
+  res.clearCookie('impersonatorToken', {
+    httpOnly: true,
+    secure: env.nodeEnv === 'production',
+    sameSite: env.cookieSameSite,
+    path: '/',
+  });
+
+  logActivity(req, {
+    actor: { id: admin._id, name: admin.name, email: admin.email, role: admin.role },
+    action: 'auth.impersonate_stop',
+    category: 'auth',
+    entityType: 'staff',
+    entityId: req.user?._id || admin._id,
+    entityLabel: `${admin.name} returned to Admin`,
+    summary: `${admin.name} exited impersonation mode`,
+  });
+
+  return issueSession(res, admin, 200, 'Returned to Admin account', { req });
 });
 
 // ---------------------------------------------------------------------------

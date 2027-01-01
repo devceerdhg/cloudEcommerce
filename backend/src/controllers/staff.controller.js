@@ -1,4 +1,6 @@
+import jwt from 'jsonwebtoken';
 import mongoose from 'mongoose';
+import { env } from '../config/env.js';
 import {
   ALL_PERMISSIONS,
   DEFAULT_ROLE_POLICIES,
@@ -16,6 +18,7 @@ import { AuditLog } from '../models/auditLog.model.js';
 import { StaffRole, ensureDefaultStaffRoles } from '../models/staffRole.model.js';
 import { User } from '../models/user.model.js';
 import { diffFields, logActivity } from '../services/audit.service.js';
+import { getCookieOptions } from '../services/authSession.service.js';
 import { removeUserPushSubscriptions } from '../services/pushNotification.service.js';
 import { ApiError } from '../utils/ApiError.js';
 import { ApiResponse } from '../utils/ApiResponse.js';
@@ -541,6 +544,70 @@ export const removeStaffAccess = asyncHandler(async (req, res) => {
   });
 
   return res.status(200).json(new ApiResponse(200, null, 'Back-office access removed'));
+});
+
+export const impersonateUser = asyncHandler(async (req, res) => {
+  if (req.user?.role !== 'ADMIN') {
+    throw new ApiError(403, 'Only a Super Admin can log in as another user');
+  }
+  const targetId = String(req.params.id || '').trim();
+  if (!mongoose.isValidObjectId(targetId)) {
+    throw new ApiError(400, 'Invalid user ID');
+  }
+  if (String(req.user._id) === targetId) {
+    throw new ApiError(400, 'You are already logged in as yourself');
+  }
+
+  const target = await User.findById(targetId);
+  if (!target || !target.isActive) {
+    throw new ApiError(404, 'User not found or inactive');
+  }
+  if (target.role === 'ADMIN') {
+    throw new ApiError(403, 'Cannot impersonate another Super Admin account');
+  }
+
+  const twoHoursMs = 2 * 60 * 60 * 1000;
+  const impersonatorToken = jwt.sign(
+    { sub: req.user._id.toString(), role: 'ADMIN', imp: true },
+    env.jwtAccessSecret,
+    { expiresIn: '2h' }
+  );
+  const accessToken = jwt.sign(
+    { sub: target._id.toString(), role: target.role, impBy: req.user._id.toString() },
+    env.jwtAccessSecret,
+    { expiresIn: '2h' }
+  );
+
+  // Store original Admin token safely in HTTP-only cookie and clear refreshToken
+  // so impersonation never mutates or leaks the target user's real sessions.
+  res.cookie('impersonatorToken', impersonatorToken, getCookieOptions(twoHoursMs));
+  res.cookie('accessToken', accessToken, getCookieOptions(twoHoursMs));
+  res.clearCookie('refreshToken', {
+    httpOnly: true,
+    secure: env.nodeEnv === 'production',
+    sameSite: env.cookieSameSite,
+    path: '/',
+  });
+
+  await logActivity(req, {
+    action: 'auth.impersonate_start',
+    category: 'auth',
+    entityType: 'staff',
+    entityId: target._id,
+    entityLabel: `${target.name} <${target.email}>`,
+    summary: `${req.user.name} logged in directly as ${target.name} (${target.staffRoleName || target.role})`,
+  }).catch(() => {});
+
+  return res.status(200).json(
+    new ApiResponse(
+      200,
+      {
+        user: target.toSafeObject(),
+        impersonation: { active: true, adminId: req.user._id.toString() },
+      },
+      `Now logged in as ${target.name}`
+    )
+  );
 });
 
 export { STAFF_ROLE_KEYS };
