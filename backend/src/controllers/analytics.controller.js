@@ -496,7 +496,7 @@ export const getAdminAnalytics = asyncHandler(async (req, res) => {
           avgOrderValue: Math.round(summary.avgOrderValue || 0),
           todayRevenue: Math.round(todaySummary[0]?.revenue || 0),
           todayOrders: todaySummary[0]?.orders || 0,
-          pendingOrders: statusBreakdown.PENDING + statusBreakdown.CONFIRMED,
+          pendingOrders: statusBreakdown.PENDING,
           totalCustomers,
           totalProducts,
           outOfStock: outOfStockCount,
