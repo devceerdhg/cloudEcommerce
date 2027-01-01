@@ -61,8 +61,12 @@ export const maskOrderForUser = (order, user) => {
   const policies = getEffectivePolicies(user);
   const obj = typeof order.toObject === 'function' ? order.toObject() : { ...order };
 
+  const canViewPhone =
+    hasPermission(user, 'orders.view_customer_phone') ||
+    hasPermission(user, 'customers.view_unmasked_pii') ||
+    hasPermission(user, 'orders.edit_customer');
   const shouldMaskPii =
-    !hasPermission(user, 'customers.view_unmasked_pii') ||
+    !canViewPhone ||
     (policies.masking?.maskCustomerPhoneAfterDispatch && DISPATCHED_OR_LATER.has(String(obj.orderStatus || obj.status || '').toUpperCase()));
 
   if (shouldMaskPii) {

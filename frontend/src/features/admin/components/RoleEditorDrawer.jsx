@@ -537,7 +537,7 @@ export function RoleEditorDrawer({
                   <div className="grid gap-2 sm:grid-cols-2">
                     {[
                       ['hideProductCostAndProfit', 'Hide Product Cost (COGS) & Profit Margin'],
-                      ['maskCustomerPhoneAfterDispatch', 'Mask Customer Phone after Dispatch'],
+                      ['maskCustomerPhoneAfterDispatch', 'Mask Customer Phone after Dispatch (Shipped/Delivered)'],
                       ['hideGatewayAndApiSecrets', 'Hide Payment / Courier API Secrets'],
                       ['hideStaffSalaries', 'Hide Staff Salary & Payroll Data'],
                     ].map(([key, label]) => (

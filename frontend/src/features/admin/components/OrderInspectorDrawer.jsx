@@ -119,7 +119,10 @@ export function OrderInspectorDrawer({
   const canManageNotes = hasPermission(currentUser, 'orders.notes_manage');
   const canPrintInvoices = hasPermission(currentUser, 'print.invoices_labels');
   const canManagePrintTemplates = hasPermission(currentUser, 'print.templates_manage');
-  const canViewPii = hasPermission(currentUser, 'customers.view_unmasked_pii');
+  const canViewPii =
+    hasPermission(currentUser, 'orders.view_customer_phone') ||
+    hasPermission(currentUser, 'customers.view_unmasked_pii') ||
+    hasPermission(currentUser, 'orders.edit_customer');
   const canDeletePerm = hasPermission(currentUser, 'orders.delete');
   const canShowDetailsTab =
     canBookCourier || canViewCourier || canEditPaymentStatus || canEditCustomer || canManageNotes;

@@ -33,6 +33,7 @@ export const PERMISSION_GROUPS = [
     description: 'Order queue, manual orders, pricing edits, per-stage status transitions & exports',
     permissions: [
       { key: 'orders.view', label: 'View orders & order details' },
+      { key: 'orders.view_customer_phone', label: 'View unmasked customer phone number in orders', sensitive: true },
       { key: 'orders.create_manual', label: 'Create manual / phone / POS orders' },
       { key: 'orders.edit_customer', label: 'Edit customer name, phone, address & zone' },
       { key: 'orders.edit_items', label: 'Edit order items, variants & quantities' },
@@ -637,6 +638,7 @@ export const ROLE_PRESETS = {
     permissions: pick(
       'dashboard.view',
       'orders.view',
+      'orders.view_customer_phone',
       'orders.create_manual',
       'orders.edit_customer',
       'orders.edit_items',
@@ -662,7 +664,7 @@ export const ROLE_PRESETS = {
     ),
     policies: sanitizePolicies({
       scopes: { orders: 'ASSIGNED_ONLY', abandonedCarts: 'ASSIGNED_ONLY', orderHistoryDays: 14 },
-      masking: { hideProductCostAndProfit: true, maskCustomerPhoneAfterDispatch: true, hideGatewayAndApiSecrets: true },
+      masking: { hideProductCostAndProfit: true, maskCustomerPhoneAfterDispatch: false, hideGatewayAndApiSecrets: true },
       limits: { maxManualDiscountPercent: 10, maxManualDiscountAmount: 200, allowFreeShippingOverride: false, maxRefundApprovalAmount: 0 },
     }),
   },
@@ -673,6 +675,7 @@ export const ROLE_PRESETS = {
     permissions: pick(
       'dashboard.view',
       'orders.view',
+      'orders.view_customer_phone',
       'orders.status_dispatch',
       'orders.notes_manage',
       'couriers.view',
@@ -683,12 +686,13 @@ export const ROLE_PRESETS = {
       'returns.process',
       'products.view',
       'inventory.view',
+      'customers.view_unmasked_pii',
       'hr.attendance_own',
       'hr.payroll_view_own',
       'tasks.own'
     ),
     policies: sanitizePolicies({
-      masking: { hideProductCostAndProfit: true, maskCustomerPhoneAfterDispatch: true, hideGatewayAndApiSecrets: true },
+      masking: { hideProductCostAndProfit: true, maskCustomerPhoneAfterDispatch: false, hideGatewayAndApiSecrets: true },
       limits: { maxManualDiscountPercent: 0, maxManualDiscountAmount: 0, allowFreeShippingOverride: false },
     }),
   },
