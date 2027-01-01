@@ -1035,15 +1035,11 @@ export const getAllOrders = asyncHandler(async (req, res) => {
   const pageNum = Math.max(1, Number(page) || 1);
   const limitNum = Math.min(200, Math.max(1, Number(limit) || 15));
 
-  const [
-    orders,
-    total,
-    totalCount,
-    pendingCount,
-    inTransitCount,
-    deliveredAgg,
-    cancelledCount,
-  ] = await Promise.all([
+  // Build stats filter from all active universal filters (excluding orderStatus
+  // so status KPI pills stay meaningful while reacting to payment, date & search filters).
+  const { orderStatus: _ignoredStatus, ...statsFilter } = filter;
+
+  const [orders, total, statsAgg] = await Promise.all([
     Order.find(filter)
       .populate('user', 'name email phone')
       .sort(sortOrder)
@@ -1051,15 +1047,39 @@ export const getAllOrders = asyncHandler(async (req, res) => {
       .limit(limitNum)
       .lean(),
     Order.countDocuments(filter),
-    Order.countDocuments(),
-    Order.countDocuments({ orderStatus: 'PENDING' }),
-    Order.countDocuments({ orderStatus: { $in: ['CONFIRMED', 'PROCESSING', 'SHIPPED'] } }),
     Order.aggregate([
-      { $match: { orderStatus: 'DELIVERED' } },
-      { $group: { _id: null, count: { $sum: 1 }, revenue: { $sum: '$totalAmount' } } },
+      ...(Object.keys(statsFilter).length > 0 ? [{ $match: statsFilter }] : []),
+      {
+        $group: {
+          _id: '$orderStatus',
+          count: { $sum: 1 },
+          revenue: { $sum: '$totalAmount' },
+        },
+      },
     ]),
-    Order.countDocuments({ orderStatus: 'CANCELLED' }),
   ]);
+
+  let totalCount = 0;
+  let pendingCount = 0;
+  let inTransitCount = 0;
+  let deliveredCount = 0;
+  let deliveredRevenue = 0;
+  let cancelledCount = 0;
+
+  for (const row of statsAgg) {
+    const c = Number(row.count || 0);
+    totalCount += c;
+    if (row._id === 'PENDING') {
+      pendingCount += c;
+    } else if (row._id === 'CONFIRMED' || row._id === 'PROCESSING' || row._id === 'SHIPPED') {
+      inTransitCount += c;
+    } else if (row._id === 'DELIVERED') {
+      deliveredCount += c;
+      deliveredRevenue += Number(row.revenue || 0);
+    } else if (row._id === 'CANCELLED') {
+      cancelledCount += c;
+    }
+  }
 
   const maskedOrders = orders.map((o) => maskOrderForUser(o, req.user));
 
@@ -1072,8 +1092,8 @@ export const getAllOrders = asyncHandler(async (req, res) => {
           totalCount,
           pendingCount,
           inTransitCount,
-          deliveredCount: deliveredAgg[0]?.count || 0,
-          deliveredRevenue: deliveredAgg[0]?.revenue || 0,
+          deliveredCount,
+          deliveredRevenue,
           cancelledCount,
         },
         pagination: { page: pageNum, limit: limitNum, total, totalPages: Math.ceil(total / limitNum) },
