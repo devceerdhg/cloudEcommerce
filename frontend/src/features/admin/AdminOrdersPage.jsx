@@ -1595,6 +1595,7 @@ export function AdminOrdersPage() {
 
       <EditOrderModal
         order={editingOrder}
+        statusOptions={configuredStatuses}
         onClose={() => setEditingOrder(null)}
         onSaved={(updated) => {
           setEditingOrder(null);

@@ -49,13 +49,34 @@ function getVariantDisplayLabel(variant) {
   return [variant.color, variant.size, variant.material].filter(Boolean).join(' · ') || variant.sku;
 }
 
-export function EditOrderModal({ order, onClose, onSaved }) {
+export function EditOrderModal({ order, onClose, onSaved, statusOptions = [] }) {
   const currentUser = useAuthStore((s) => s.user);
   const canEditItems = hasPermission(currentUser, 'orders.edit_items');
   const canEditPricing = hasPermission(currentUser, 'orders.edit_pricing');
   const canEditCustomer = hasPermission(currentUser, 'orders.edit_customer');
   const canEditPaymentStatus = hasPermission(currentUser, 'orders.payment_status');
   const canManageNotes = hasPermission(currentUser, 'orders.notes_manage');
+  const canChangeAnyStatus =
+    hasPermission(currentUser, 'orders.status_confirm') ||
+    hasPermission(currentUser, 'orders.status_dispatch') ||
+    hasPermission(currentUser, 'orders.status_complete') ||
+    hasPermission(currentUser, 'orders.status_cancel');
+  const resolvedStatusOptions = useMemo(() => {
+    if (Array.isArray(statusOptions) && statusOptions.length > 0) {
+      return statusOptions.map((s) => ({
+        value: String(s.key || s.value || '').toUpperCase(),
+        label: s.label || s.key || s.value,
+      }));
+    }
+    return [
+      { value: 'PENDING', label: 'Pending' },
+      { value: 'CONFIRMED', label: 'Confirmed' },
+      { value: 'PROCESSING', label: 'Processing' },
+      { value: 'SHIPPED', label: 'Shipped' },
+      { value: 'DELIVERED', label: 'Delivered' },
+      { value: 'CANCELLED', label: 'Cancelled' },
+    ];
+  }, [statusOptions]);
   const { confirm } = useConfirm();
   const [items, setItems] = useState([]);
   const [form, setForm] = useState({
@@ -69,6 +90,7 @@ export function EditOrderModal({ order, onClose, onSaved }) {
     deliveryMethod: 'STANDARD',
     paymentMethod: 'COD',
     paymentStatus: 'PENDING',
+    orderStatus: 'PENDING',
     shippingFee: 0,
     discountAmount: 0,
     notes: '',
@@ -107,6 +129,7 @@ export function EditOrderModal({ order, onClose, onSaved }) {
       deliveryMethod: order.deliveryMethod || 'STANDARD',
       paymentMethod: order.paymentMethod || 'COD',
       paymentStatus: order.paymentStatus || 'PENDING',
+      orderStatus: order.orderStatus || 'PENDING',
       shippingFee: Number(order.shippingFee || 0),
       discountAmount: Number(order.discountAmount || 0),
       notes: order.notes || '',
@@ -293,6 +316,7 @@ export function EditOrderModal({ order, onClose, onSaved }) {
         deliveryMethod: form.deliveryMethod,
         paymentMethod: form.paymentMethod,
         paymentStatus: form.paymentStatus,
+        orderStatus: form.orderStatus,
         shippingFee: Math.max(0, Number(form.shippingFee || 0)),
         discountAmount: Math.max(0, Number(form.discountAmount || 0)),
         notes: form.notes.trim(),
@@ -559,6 +583,15 @@ export function EditOrderModal({ order, onClose, onSaved }) {
           {/* Section 2: Pricing & Payment */}
           <div className="grid gap-3.5 rounded-2xl border border-slate-100 bg-white p-3.5 sm:p-4 lg:grid-cols-3">
             <div className="grid gap-2.5 sm:grid-cols-2 lg:col-span-2">
+              <div className="sm:col-span-2">
+                <label className="mb-1 block text-[11px] font-medium text-slate-500">Order Status</label>
+                <CustomSelect
+                  disabled={!canChangeAnyStatus}
+                  value={form.orderStatus}
+                  onChange={(v) => updateFormField('orderStatus', v)}
+                  options={resolvedStatusOptions}
+                />
+              </div>
               <div>
                 <label className="mb-1 block text-[11px] font-medium text-slate-500">Delivery</label>
                 <CustomSelect

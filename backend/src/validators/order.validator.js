@@ -151,6 +151,14 @@ export const editOrderSchema = z.object({
     deliveryMethod: z.enum(['STANDARD', 'EXPRESS']).optional(),
     paymentMethod: z.enum(['COD', 'SSLCOMMERZ', 'BKASH', 'NAGAD']).optional(),
     paymentStatus: z.enum(['PENDING', 'PAID', 'FAILED', 'CANCELLED', 'REFUNDED']).optional(),
+    orderStatus: z
+      .string()
+      .trim()
+      .min(2)
+      .max(40)
+      .regex(/^[A-Za-z0-9_]+$/)
+      .transform((val) => val.toUpperCase())
+      .optional(),
     shippingFee: z.coerce.number().min(0).optional(),
     discountAmount: z.coerce.number().min(0).optional(),
     notes: z.string().trim().max(500).optional(),

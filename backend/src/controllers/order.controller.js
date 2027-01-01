@@ -1275,6 +1275,7 @@ export const editOrder = asyncHandler(async (req, res) => {
     deliveryMethod,
     paymentMethod,
     paymentStatus,
+    orderStatus,
     shippingFee,
     discountAmount,
     notes,
@@ -1430,6 +1431,30 @@ export const editOrder = asyncHandler(async (req, res) => {
     if (deliveryMethod !== undefined) order.deliveryMethod = deliveryMethod;
     if (paymentMethod !== undefined) order.paymentMethod = paymentMethod;
     if (paymentStatus !== undefined) order.paymentStatus = paymentStatus;
+    if (orderStatus !== undefined) {
+      const nextStatus = String(orderStatus).trim().toUpperCase();
+      if (nextStatus && nextStatus !== order.orderStatus) {
+        const neededStatusPerm = requiredPermissionForOrderStatus(nextStatus);
+        if (!hasPermission(req.user, neededStatusPerm)) {
+          throw new ApiError(
+            403,
+            `You do not have permission to change order status to ${nextStatus}.`
+          );
+        }
+        const storeCfg = await StoreConfig.findOne({ key: 'default' }).select('orderStatuses').lean();
+        const configuredStatuses = Array.isArray(storeCfg?.orderStatuses) ? storeCfg.orderStatuses : [];
+        const statusMeta = configuredStatuses.find(
+          (s) => String(s?.key || '').trim().toUpperCase() === nextStatus
+        );
+        if (!CORE_ORDER_STATUSES.includes(nextStatus) && !statusMeta) {
+          throw new ApiError(400, `Unknown order status: ${nextStatus}`);
+        }
+        order.orderStatus = nextStatus;
+        if (nextStatus === 'DELIVERED' && !order.deliveredAt) {
+          order.deliveredAt = new Date();
+        }
+      }
+    }
     if (notes !== undefined) order.notes = notes;
     if (adminNotes !== undefined) order.adminNotes = adminNotes;
 
@@ -1471,6 +1496,7 @@ export const editOrder = asyncHandler(async (req, res) => {
 
     const after = order.toObject();
     const changes = diffFields(before, after, [
+      ['orderStatus', 'Order Status'],
       ['deliveryMethod', 'Delivery Method'],
       ['paymentMethod', 'Payment Method'],
       ['paymentStatus', 'Payment Status'],
