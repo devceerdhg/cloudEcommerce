@@ -456,12 +456,13 @@ export const getWebchatHistory = asyncHandler(async (req, res) => {
   const sessionId = String(req.query.sessionId || '').trim();
   const cfg = await getOmnichannelConfig({ includeSecrets: false });
   const himuAvatarId = safeHimuAvatarId(cfg.himuAvatarId);
+  const aiChatEnabled = Boolean(cfg.aiChatEnabled && (await isModuleEnabled('ai_support_bot')));
 
   if (!sessionId || !isValidWebchatSessionId(sessionId)) {
     return res.status(200).json(
       new ApiResponse(
         200,
-        { messages: [], himuAvatarId, agentName: HIMU_NAME, sessionReset: Boolean(sessionId) },
+        { messages: [], himuAvatarId, aiChatEnabled, agentName: HIMU_NAME, sessionReset: Boolean(sessionId) },
         'Empty session'
       )
     );
@@ -472,7 +473,7 @@ export const getWebchatHistory = asyncHandler(async (req, res) => {
     return res.status(200).json(
       new ApiResponse(
         200,
-        { messages: [], himuAvatarId, agentName: HIMU_NAME },
+        { messages: [], himuAvatarId, aiChatEnabled, agentName: HIMU_NAME },
         'No chat history yet'
       )
     );
@@ -534,6 +535,7 @@ export const getWebchatHistory = asyncHandler(async (req, res) => {
       {
         conversationId: conv._id,
         himuAvatarId,
+        aiChatEnabled,
         agentName: HIMU_NAME,
         activeAgents: Array.from(activeAgentsMap.values()),
         messages,
@@ -544,6 +546,10 @@ export const getWebchatHistory = asyncHandler(async (req, res) => {
 });
 
 export const logWebchatNudge = asyncHandler(async (req, res) => {
+  const cfg = await getOmnichannelConfig({ includeSecrets: false });
+  if (!cfg.aiChatEnabled || !(await isModuleEnabled('ai_support_bot'))) {
+    return res.status(200).json(new ApiResponse(200, { skipped: true }, 'AI chatbot is disabled'));
+  }
   const sessionId = String(req.body?.sessionId || '').trim();
   const message = String(req.body?.message || '').trim().slice(0, 600);
   if (!isValidWebchatSessionId(sessionId) || !message) {

@@ -420,6 +420,7 @@ export function FloatingSupportWidget() {
   const [uploading, setUploading] = useState(false);
   const [attachment, setAttachment] = useState(null);
   const [himuAvatarId, setHimuAvatarId] = useState('himu-1');
+  const [aiChatEnabled, setAiChatEnabled] = useState(false);
   const [activeAgents, setActiveAgents] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [incomingAlert, setIncomingAlert] = useState(null);
@@ -488,7 +489,7 @@ export function FloatingSupportWidget() {
       behaviorRef.current = nextBehavior;
       writeJsonStorage(BEHAVIOR_KEY, nextBehavior);
 
-      if (chatOpen) return;
+      if (!aiChatEnabled || chatOpen) return;
       const nudgeState = readJsonStorage(NUDGE_KEY, { count: 0, shownKeys: [], dismissed: false });
       if (nudgeState.dismissed || nudgeState.count >= MAX_NUDGES_PER_SESSION) return;
 
@@ -520,7 +521,7 @@ export function FloatingSupportWidget() {
       clearTimeout(captureTimer);
       if (showTimer) clearTimeout(showTimer);
     };
-  }, [location.pathname, storeName, cartCount, chatOpen]);
+  }, [location.pathname, storeName, cartCount, chatOpen, aiChatEnabled]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return undefined;
@@ -573,6 +574,12 @@ export function FloatingSupportWidget() {
         }
         if (payload?.himuAvatarId) {
           setHimuAvatarId(payload.himuAvatarId);
+        }
+        if (typeof payload?.aiChatEnabled === 'boolean') {
+          setAiChatEnabled(payload.aiChatEnabled);
+          if (!payload.aiChatEnabled) {
+            setProactiveNudge(null);
+          }
         }
         if (Array.isArray(payload?.activeAgents)) {
           setActiveAgents(payload.activeAgents);

@@ -7,6 +7,7 @@ import {
   sendRecoveryMessage,
   upsertAbandonedCheckout,
 } from '../services/abandonedCart.service.js';
+import { getOmnichannelConfig } from '../services/omnichannel.service.js';
 import { ApiError } from '../utils/ApiError.js';
 import { ApiResponse } from '../utils/ApiResponse.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
@@ -47,7 +48,7 @@ export const listAbandonedCheckouts = asyncHandler(async (req, res) => {
   const pageNum = Math.max(1, Number(page) || 1);
   const limitNum = Math.min(100, Math.max(1, Number(limit) || 20));
 
-  const [rows, total, statsAgg] = await Promise.all([
+  const [rows, total, statsAgg, omniCfg] = await Promise.all([
     AbandonedCheckout.find(filter)
       .sort({ lastActivityAt: -1 })
       .skip((pageNum - 1) * limitNum)
@@ -63,7 +64,14 @@ export const listAbandonedCheckouts = asyncHandler(async (req, res) => {
         },
       },
     ]),
+    getOmnichannelConfig({ includeSecrets: false }).catch(() => ({})),
   ]);
+
+  const channels = {
+    whatsappEnabled: Boolean(omniCfg?.whatsappEnabled && omniCfg?.whatsappPhoneNumberId),
+    smsEnabled: Boolean(omniCfg?.smsEnabled),
+    emailEnabled: Boolean(omniCfg?.emailEnabled),
+  };
 
   const byStatus = Object.fromEntries(statsAgg.map((s) => [s._id, s]));
   const abandonedCount = byStatus.ABANDONED?.count || 0;
@@ -90,6 +98,7 @@ export const listAbandonedCheckouts = asyncHandler(async (req, res) => {
       {
         items: rows,
         stats,
+        channels,
         pagination: {
           page: pageNum,
           limit: limitNum,

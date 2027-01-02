@@ -424,6 +424,11 @@ export function AdminAbandonedCartsPage() {
   });
 
   const items = data?.items || [];
+  const channels = data?.channels || {
+    whatsappEnabled: false,
+    smsEnabled: false,
+    emailEnabled: false,
+  };
   const stats = data?.stats || {
     activeCount: 0,
     abandonedCount: 0,
@@ -751,7 +756,7 @@ export function AdminAbandonedCartsPage() {
 
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex flex-wrap items-center gap-1.5">
-                          {canContact && waUrl && (
+                          {canContact && channels.whatsappEnabled && waUrl && (
                             <a
                               href={waUrl}
                               target="_blank"
@@ -957,7 +962,7 @@ export function AdminAbandonedCartsPage() {
 
                         <td className="px-4 py-3.5 text-right">
                           <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
-                            {canContact && waUrl && (
+                            {canContact && channels.whatsappEnabled && waUrl && (
                               <a
                                 href={waUrl}
                                 target="_blank"
@@ -1086,8 +1091,8 @@ export function AdminAbandonedCartsPage() {
               </button>
             </div>
 
-            <div className="grid grid-cols-3 gap-2">
-              {['SMS', 'WHATSAPP', 'EMAIL'].map((ch) => (
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+              {['SMS', ...(channels.whatsappEnabled ? ['WHATSAPP'] : []), 'EMAIL'].map((ch) => (
                 <button
                   key={ch}
                   type="button"
